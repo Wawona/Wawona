@@ -341,7 +341,7 @@ fn entry() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     let action = args.first().map(String::as_str).unwrap_or("tui");
     if matches!(action, "help" | "--help" | "-h") {
-        println!("Wawona physical-iPhone CarPlay lab\n\nnix run .#carplay                  Open the interactive CarPlay menu\nnix run .#carplay -- setup         Build and privately import identity\nnix run .#carplay -- doctor        Check build and identity readiness\nnix run .#carplay -- scan          Find the iPhone Bluetooth address\nnix run .#carplay -- pair ADDRESS  Pair once; confirm on iPhone\nnix run .#carplay -- run [FLAGS]   Pass display/network flags to Playport\n\nPrivate files: ~/.playport/wawona-lab (never add to Git or RAG).");
+        println!("Wawona physical-iPhone CarPlay lab\n\ncargo run --manifest-path scripts/carplay/Cargo.toml                  Open the interactive CarPlay menu\ncargo run --manifest-path scripts/carplay/Cargo.toml -- setup         Build and privately import identity\ncargo run --manifest-path scripts/carplay/Cargo.toml -- doctor        Check build and identity readiness\ncargo run --manifest-path scripts/carplay/Cargo.toml -- scan          Find the iPhone Bluetooth address\ncargo run --manifest-path scripts/carplay/Cargo.toml -- pair ADDRESS  Pair once; confirm on iPhone\ncargo run --manifest-path scripts/carplay/Cargo.toml -- run [FLAGS]   Pass display/network flags to Playport\n\nPrivate files: ~/.playport/wawona-lab (never add to Git or RAG).");
         return Ok(());
     }
     if !cfg!(target_os = "macos") {
@@ -380,7 +380,10 @@ fn entry() -> Result<()> {
             lab.bridge(&["--pair".into(), args[1].clone()])
         }
         "run" => lab.launch(if args.is_empty() { &[] } else { &args[1..] }),
-        _ => Err("Unknown command or wrong arguments. Run nix run .#carplay -- help.".into()),
+        _ => Err(
+            "Unknown command or wrong arguments. Run: cargo run --manifest-path scripts/carplay/Cargo.toml -- help"
+                .into(),
+        ),
     }
 }
 #[cfg(test)]

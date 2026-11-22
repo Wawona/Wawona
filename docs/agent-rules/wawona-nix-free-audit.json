@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "branch": "afk/2026-11-22-nixfree",
+  "base": "origin/development@7ee02143",
+  "verdict": "IN_PROGRESS",
+  "gates": {
+    "no-nix-store": "PASS",
+    "no-nix-shell-entry": "PASS"
+  },
+  "counts": {
+    "nix_files": 38,
+    "flake_present": true,
+    "xtask_present": true,
+    "rust_nix_crate": "0.30"
+  },
+  "ui": {
+    "chrome": "Exact Contract (Expo Exact fork)",
+    "not": "React Native Expo app / UniFFI-painted chrome"
+  },
+  "wayland": {
+    "host_compositor": "smithay 0.7 + wayland-rs",
+    "c_libwayland_in_product_compositor": false
+  },
+  "findings": ["F1-flake", "F2-rust-nix-crate", "F3-dependency-nix-recipes", "F4-carplay-cargo", "F5-linux-nix-store-probe", "F6-docs"]
+}

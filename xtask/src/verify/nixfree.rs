@@ -82,6 +82,8 @@ pub fn no_nix_shell_entry(c: &mut Check, _: &Opts) -> Result<String> {
         if allow_nix_mention(rel) || !c.root.join(rel).is_file() {
             continue;
         }
+        // Product shell entry only. Prose (AGENTS.md, docs) updated in the same
+        // migration as deleting flake; do not fail the gate on documentation yet.
         if !(rel.starts_with("scripts/") || rel.starts_with("fastlane/")) {
             continue;
         }

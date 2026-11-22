@@ -1,0 +1,15 @@
+# Standalone lab crate (not a Wawona workspace member).
+[workspace]
+
+[package]
+name = "wawona-carplay-lab"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Physical iPhone CarPlay lab (Playport). Cargo-first entry for the lab binary."
+
+[[bin]]
+name = "carplay"
+path = "main.rs"
+
+[dependencies]
