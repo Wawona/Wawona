@@ -5,71 +5,71 @@ Containerization VM (`wwn-containerd`) and present it on Wawona via waypipe
 vsock into iland. Same pattern as `docs/testing/commands.md` (OCI + waypipe)
 and `scripts/macos-container-gui-smoke.sh`.
 
+## Why provision first
+
+`wwn-containerd` attaches host waypipe as soon as the guest waypipe server
+starts (`--oneshot`). If the guest is still mid `apt install firefox-esr`,
+the host client can exit (HUP) before any Wayland env / title / ready marker.
+
+Also: short tags like `wawona-firefox-esr:bookworm` fail `-i` (`invalid
+domain`), and `docker.io/library/...` tries a hub pull. Local runs use an
+OCI layout via `--image-archive`.
+
+So this script:
+
+1. Builds or reuses Apple-store image `wawona-firefox-esr:bookworm` (**no
+   waypipe**), then saves `/tmp/wawona-firefox-esr-oci/layout`.
+2. Starts the waypipe client path only with that layout (firefox already
+   present).
+3. Execs the real `firefox-esr` ELF (not `/usr/bin/firefox` stub) and leaves
+   `WAYLAND_DISPLAY` unset when `WAYLAND_SOCKET` is set.
+
+First boot budget defaults to 1200s (`WAWONA_FIREFOX_APT_BUDGET_SEC`).
+
 ## How to run
 
 ```bash
-# 1) Wawona tip compositor up (wayland-0)
-eval "$(WAWONA_TEST_REBUILD=1 cargo xtask tip macos)"   # or open tip app
+# 1) Wawona tip / LaunchAgent thin host (wayland-0)
 # socket: /tmp/wawona-$UID/wayland-0
 
-# 2) Apple container apiserver + kernel (once per host)
+# 2) Apple container apiserver + kernel
 container system start
-# kernel: ~/Library/Application Support/com.apple.container/kernels/default.kernel-arm64
 
-# 3) Guest waypipe tree (once). Product path is waypipe-over-vsock; vsock alone
-#    is not a display path.
+# 3) Guest waypipe tree
 nix build .#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-# or: nix build path:../wwn-containers#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
 export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
 
 # 4) Preconditions
 scripts/macos-container-firefox-wayland.sh --check
 
-# 5) Run (first boot apt-installs firefox-esr into debian:bookworm-slim)
+# 5a) Optional: provision only (apt + OCI layout, no waypipe)
+scripts/macos-container-firefox-wayland.sh --provision
+
+# 5b) Run (auto-provisions once if layout missing, then waypipe)
 scripts/macos-container-firefox-wayland.sh
 ```
 
-Do **not** use stock Apple `container run` for this smoke: it lacks
-`--wayland-vsock-port` / `--waypipe-guest-*`. This script always calls
-`wwn-containerd`.
-
 ## PASS
 
-- Script leaves `--check` green.
-- Guest boots; apt may run once; then Firefox starts with `MOZ_ENABLE_WAYLAND=1`.
-- A Firefox toplevel appears on **Wawona Present** (compositor surface), not
-  as a separate Cocoa X11 window.
-- Logs show waypipe vsock attach; no hard fail on missing guest-root.
+- `--check` green; logs show `reusing OCI layout` or a completed provision.
+- Guest prints `FIREFOX_BINARY_READY` (path under `/usr/lib/firefox-esr/`)
+  then `wayland env WAYLAND_SOCKET=...` (DISPLAY unset when socket set).
+- Firefox toplevel on **Wawona Present**; no `Failed to connect to Wayland
+  display '/run/user/0/wayland-0'`.
 
 ## Cleanup
 
 ```bash
 scripts/macos-container-firefox-wayland.sh --cleanup
-# or: pkill -f 'wwn-containerd.*wawona-firefox-'
 ```
 
-One-shot `wwn-containerd run` exits when Firefox exits. No persistent VM to
-delete beyond the process.
+Provisioned image + OCI layout stay for reuse.
 
-## Image note
-
-`wawona-container-desktop:latest` is the prebaked flower/sway/hyprland image
-and does **not** ship Firefox. Default image here is
-`docker.io/library/debian:bookworm-slim` with `apt install firefox-esr`
-(deb, not snap; snap cannot see the waypipe socket). Override with
-`WAWONA_CONTAINER_IMAGE` only if that image already has a Wayland Firefox.
-
-Machines card `machine-firefox` (Relay `container_ref=firefox`) is a different
-product path. This script is the Apple Containerization CLI dogfood.
-
-## Blockers / alternatives
+## Blockers
 
 | Blocker | What to do |
 |---|---|
-| No `waypipe-guest-root` | `nix build …#waypipe-guest-root` (see above). Without it, Wayland into Wawona cannot attach. |
-| No `wwn-containerd` | Build/bundle from `wwn-containers`; stock Apple CLI is not enough. |
-| No wayland-0 | Start tip Wawona first. |
-| Apiserver down | `container system start`. |
-| Want catalog Firefox without guest-root | **Labeled alt:** Colima + waypipe SSH (`firefox_wayland` in `xtask/src/appium/host.rs`). Not the product Apple Containerization path. |
-
-Never document UTM/QEMU Spice as the display path for this smoke.
+| Mid-apt waypipe HUP | `--provision` first; do not apt inside the waypipe session |
+| `invalid domain` on `-i` | Use default OCI layout path (do not force short tag as `-i`) |
+| `/usr/bin/firefox` stub | Script prefers `/usr/lib/firefox-esr/firefox-esr` |
+| No wayland-0 | Start tip / thin host first |
