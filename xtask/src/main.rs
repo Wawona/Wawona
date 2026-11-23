@@ -1,5 +1,6 @@
 //! Wawona's build and repository tasks: `cargo xtask <command>`.
 
+mod android_run;
 mod appium;
 mod artifact;
 mod backend;
@@ -50,8 +51,11 @@ enum Cmd {
     },
     /// Build an app via Exact bun host (simulator unless --device).
     Build(product::Args),
-    /// Build Exact tip then launch. macOS opens the .app; ios family installs on a simulator. `--no-rebuild` skips the build.
+    /// Build Exact tip then launch. macOS / Apple sims / Wear / Android. `--no-rebuild` skips the build.
     Run(product::RunArgs),
+    /// Contract UI loop: Exact rebuild + open. No deps, no libwawona, no backend.
+    /// Edit `exact/apps/wawona/app.contract` (and `modules/apple`), then `cargo ui`.
+    Ui(product::UiArgs),
     /// Exact agent driver (bun under cargo). Drive or grade Exact Contract UI. Never computer-use.
     #[command(subcommand)]
     Agent(exact_agent::Cmd),
@@ -120,6 +124,7 @@ fn main() -> Result<()> {
         Cmd::Deps { cmd, get } => deps::main(cmd.unwrap_or(deps::Cmd::Get(get))),
         Cmd::Build(a) => product::build(a),
         Cmd::Run(a) => product::run_app(a),
+        Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
         Cmd::Test(a) => product::test(a),
         Cmd::Archive(a) => product::archive(a),

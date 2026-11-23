@@ -35,7 +35,7 @@ pub struct ArchiveArgs {
 
 #[derive(clap::Args)]
 pub struct RunArgs {
-    /// macos | ios | ipados | tvos | visionos | watchos.
+    /// macos | ios | ipados | tvos | visionos | watchos | android | wearos.
     pub target: String,
     /// Skip Exact rebuild and launch the tip already under `.build/exact/`.
     /// Default is rebuild then launch (same shape as `cargo run`).
@@ -43,17 +43,91 @@ pub struct RunArgs {
     pub no_rebuild: bool,
 }
 
+#[derive(clap::Args)]
+pub struct UiArgs {
+    /// macos | ios | ipados | tvos | visionos | watchos (default macos).
+    #[arg(default_value = "macos")]
+    pub target: String,
+    /// Rebuild tip only; do not open / simctl launch.
+    #[arg(long)]
+    pub no_open: bool,
+    /// Stamp tip with Exact `--url` so Contract edits hot-reload from the
+    /// web dev server (default `http://127.0.0.1:8765`). Start that server
+    /// first: `cd ../exact && bun host/web/dev.mjs --app wawona --port 8765`.
+    #[arg(long)]
+    pub live: bool,
+    /// Dev-server URL when `--live` (default http://127.0.0.1:8765).
+    #[arg(long, default_value = "http://127.0.0.1:8765")]
+    pub url: String,
+}
+
+/// Contract + Exact modules only. No deps slice, no `libwawona`, no UniFFI.
+/// Use while iterating `apps/wawona/app.contract` and `modules/apple/*`.
+pub fn ui(a: UiArgs) -> Result<()> {
+    match a.target.as_str() {
+        "macos" | "ios" | "ipados" | "tvos" | "visionos" | "watchos" => {}
+        other => bail!(
+            "cargo xtask ui: macos|ios|ipados|tvos|visionos|watchos (got {other}). \
+             For product+backend: cargo xtask run {other}"
+        ),
+    }
+    let key = if a.target == "ipados" {
+        "ios"
+    } else {
+        a.target.as_str()
+    };
+    let t = exact_host::target(key)?;
+    let tip = if a.live {
+        exact_host::build_apple_ui_live(&t, &a.url)?
+    } else {
+        exact_host::build_apple_ui(&t)?
+    };
+    eprintln!(
+        "cargo xtask ui: rebuilt {} (UI-only, no backend link{})",
+        tip.display(),
+        if a.live {
+            format!(", live {}", a.url)
+        } else {
+            String::new()
+        }
+    );
+    if a.no_open {
+        return Ok(());
+    }
+    if a.live && a.target == "macos" {
+        // `open` drops env; launch the binary so Exact keeps the --url plan.
+        let bin = tip
+            .join("Contents/MacOS")
+            .join("Wawona");
+        if !bin.is_file() {
+            bail!("no {}", bin.display());
+        }
+        eprintln!(
+            "cargo xtask ui --live: launching {} (EXACT_DEV_PLAN from --url tip)",
+            bin.display()
+        );
+        let _ = std::process::Command::new(&bin).spawn()?;
+        return Ok(());
+    }
+    run_app(RunArgs {
+        target: a.target,
+        no_rebuild: true,
+    })
+}
+
 /// Open Exact tip UI. Always rebuilds unless `--no-rebuild`.
 /// macOS: `open` the .app. Apple sims: install + launch.
+/// android / wearos: Exact APK, boot AVD if needed, adb install + launch.
 pub fn run_app(a: RunArgs) -> Result<()> {
     match a.target.as_str() {
         "macos" => run_macos(!a.no_rebuild),
         "ios" | "ipados" | "tvos" | "visionos" | "watchos" => {
             run_apple_sim(&a.target, !a.no_rebuild)
         }
+        "android" | "wearos" => crate::android_run::run(&a.target, !a.no_rebuild),
         other => bail!(
-            "cargo xtask run: macos|ios|ipados|tvos|visionos|watchos (got {other}). \
-             Android / web / linux: cargo xtask build {other}"
+            "cargo xtask run: macos|ios|ipados|tvos|visionos|watchos|android|wearos (got {other}). \
+             web / windows / linux / asteroidos: cargo xtask build {other}"
         ),
     }
 }

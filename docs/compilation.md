@@ -25,6 +25,8 @@ cargo xtask deps get macosx iphonesimulator android src
 cargo app
 cargo xtask run macos
 cargo xtask run ios
+cargo xtask run wearos   # Wear AVD + Exact --wear APK + adb launch
+cargo xtask run android
 # Build only:
 cargo xtask build macos
 cargo xtask build ios
