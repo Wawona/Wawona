@@ -374,17 +374,26 @@ case "${MODE}" in
     ok "image=${IMAGE} id=${CID} mem=${MEM_MIB} vsock=${VSOCK}"
     ok "PASS looks like: Firefox window on Wawona Present (Wayland), not X11."
 
-    # Attach a PTY so guest stdout (apt progress) is visible.
-    exec script -q /dev/null "${WCD}" run \
-      --kernel "${KERNEL}" \
-      --id "${CID}" \
-      -m "${MEM_MIB}" \
-      --fs-size "${FS_MIB}" \
-      --wayland-vsock-port "${VSOCK}" \
-      --waypipe-guest-bin "${GUEST_BIN}" \
-      --waypipe-guest-root "${GUEST_ROOT}" \
-      -i "${IMAGE}" \
+    # Attach a PTY so guest stdout (apt progress) is visible when interactive.
+    # Under nohup/closed stdin, script(1) delivers ^D and closes guest stdin
+    # (vminitd closes TerminalIO), so run containerd directly.
+    run_argv=(
+      "${WCD}" run
+      --kernel "${KERNEL}"
+      --id "${CID}"
+      -m "${MEM_MIB}"
+      --fs-size "${FS_MIB}"
+      --wayland-vsock-port "${VSOCK}"
+      --waypipe-guest-bin "${GUEST_BIN}"
+      --waypipe-guest-root "${GUEST_ROOT}"
+      -i "${IMAGE}"
       /bin/sh -c "$(guest_shell_cmd)"
+    )
+    if [[ -t 0 ]]; then
+      exec script -q /dev/null "${run_argv[@]}"
+    else
+      exec "${run_argv[@]}"
+    fi
     ;;
   *)
     die "internal: bad mode ${MODE}"

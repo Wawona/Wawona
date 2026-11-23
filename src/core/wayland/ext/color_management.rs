@@ -291,5 +291,6 @@ impl Dispatch<WpImageDescriptionCreatorParamsV1, ()> for CompositorState {
 pub fn register_color_management(display: &DisplayHandle) -> wayland_server::backend::GlobalId {
     // Advertise v1 until waypipe learns wp_image_description_v1.ready2 (opcode 2).
     // Firefox over waypipe 0.11 crashes on v2: "has no event 2".
+    tracing::warn!("wp_color_manager_v1 advertise version=1 (waypipe/Firefox ready2 gate)");
     display.create_global::<CompositorState, WpColorManagerV1, ()>(1, ())
 }
