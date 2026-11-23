@@ -75,6 +75,18 @@ Requires `/usr/local/bin/container system start` (apiserver) and a kernel under
 bundled CLI (`/Applications/Wawona.app/Contents/Resources/bin/container`) over
 Apple's `/usr/local/bin/container` (different flags).
 
+**GUI transport:** guest Wayland client → guest waypipe → virtio-vsock → host
+waypipe → Wawona `wayland-0` → iland Present. **vsock alone is not a display
+path**; waypipe speaks Wayland across that socket. Stage guest-root once if the
+bundle lacks it:
+
+```bash
+nix build .#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
+export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
+# helpers: scripts/macos-container-gui-smoke.sh
+#           scripts/macos-container-firefox-wayland.sh
+```
+
 ```bash
 export PATH="/Applications/Wawona.app/Contents/Resources/bin:$PATH"
 export WAWONA_CONTAINER_BACKEND=containerization
@@ -84,7 +96,7 @@ export XDG_RUNTIME_DIR=/tmp/wawona-$(id -u)
 BIN="$(dirname "$(command -v container)")"
 export WWNP_WAYPIPE_BIN="$BIN/waypipe-fds"
 export WAWONA_WAYPIPE_GUEST="$BIN/waypipe-guest"
-export WAWONA_WAYPIPE_GUEST_ROOT="$BIN/waypipe-guest-root"
+export WAWONA_WAYPIPE_GUEST_ROOT="${WAWONA_WAYPIPE_GUEST_ROOT:-$BIN/waypipe-guest-root}"
 # Host ICD for GPU waypipe client (MoltenVK / KosmicKrisp)
 export VK_DRIVER_FILES="$BIN/../vulkan/icd.d/MoltenVK_icd.json"
 unset WAWONA_WAYPIPE_NO_GPU
