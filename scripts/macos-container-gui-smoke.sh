@@ -37,6 +37,11 @@ CONTAINERS_FLAKE="${WAWONA_CONTAINERS_FLAKE:-${ROOT}/../wwn-containers}"
 die() { echo "macos-container-gui-smoke: $*" >&2; exit 1; }
 warn() { echo "macos-container-gui-smoke: $*" >&2; }
 
+# xtask util::socket_accepts: UnixStream::connect succeeds (not test -S alone).
+socket_accepts() {
+  nc -U "$1" </dev/null >/dev/null 2>&1
+}
+
 resolve_containerd() {
   if [[ -n "${WAWONA_CONTAINERD:-}" && -x "${WAWONA_CONTAINERD}" ]]; then
     echo "${WAWONA_CONTAINERD}"
@@ -138,7 +143,11 @@ Then re-run: ./scripts/macos-container-gui-smoke.sh
 EOF
 }
 
+# Match lab macos-runtime / xtask util::socket_accepts: inode alone is not enough
+# (stale wayland-0 yields ECONNREFUSED while test -S still passes).
 [[ -S "${SOCKET}" ]] || die "compositor socket missing at ${SOCKET}. Start Wawona tip first."
+socket_accepts "${SOCKET}" \
+  || die "compositor socket present but not accepting at ${SOCKET} (stale inode?). Clear ${RUNTIME}/{wayland-0,wayland-0.lock,compositor-host.lock} and restart tip --compositor-host."
 
 if ! WCD="$(resolve_containerd)"; then
   die "wwn-containerd not found. Set WAWONA_CONTAINERD (stock Apple container CLI lacks waypipe flags)."

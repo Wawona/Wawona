@@ -123,8 +123,9 @@ impl Dispatch<WpColorManagementOutputV1, ColorOutputData> for CompositorState {
         match request {
             wp_color_management_output_v1::Request::GetImageDescription { image_description } => {
                 let desc = data_init.init(image_description, ImageDescriptionData);
-                // sRGB/BT.1886 output description; send ready2 so client can use get_information
-                desc.ready2(0, 1);
+                // sRGB/BT.1886. Use ready (v1): waypipe 0.11 and some Firefox builds
+                // crash on ready2 ("wp_image_description_v1 has no event 2").
+                desc.ready(0);
                 tracing::debug!("Created output image description (sRGB/BT.1886)");
             }
             wp_color_management_output_v1::Request::Destroy => {}
@@ -196,7 +197,8 @@ impl Dispatch<WpColorManagementSurfaceFeedbackV1, SurfaceFeedbackData> for Compo
                 image_description,
             } => {
                 let desc = data_init.init(image_description, ImageDescriptionData);
-                desc.ready2(0, 1);
+                // v1 ready: see GetImageDescription note (waypipe / Firefox ready2).
+                desc.ready(0);
                 tracing::debug!("Created preferred image description (sRGB/BT.1886)");
             }
             wp_color_management_surface_feedback_v1::Request::Destroy => {}
@@ -287,5 +289,7 @@ impl Dispatch<WpImageDescriptionCreatorParamsV1, ()> for CompositorState {
 }
 
 pub fn register_color_management(display: &DisplayHandle) -> wayland_server::backend::GlobalId {
-    display.create_global::<CompositorState, WpColorManagerV1, ()>(2, ())
+    // Advertise v1 until waypipe learns wp_image_description_v1.ready2 (opcode 2).
+    // Firefox over waypipe 0.11 crashes on v2: "has no event 2".
+    display.create_global::<CompositorState, WpColorManagerV1, ()>(1, ())
 }

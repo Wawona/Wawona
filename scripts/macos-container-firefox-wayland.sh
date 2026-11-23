@@ -72,6 +72,12 @@ die() { echo "macos-container-firefox-wayland: FAIL: $*" >&2; exit 1; }
 warn() { echo "macos-container-firefox-wayland: $*" >&2; }
 ok() { echo "macos-container-firefox-wayland: $*"; }
 
+# xtask util::socket_accepts: UnixStream::connect succeeds (not test -S alone).
+socket_accepts() {
+  # macOS nc: UNIX connect; stdin closed so client exits after handshake attempt.
+  nc -U "$1" </dev/null >/dev/null 2>&1
+}
+
 RUNTIME="${WAWONA_RUNTIME:-${XDG_RUNTIME_DIR:-/tmp/wawona-${UID_N}}}"
 DISPLAY_NAME="${WAYLAND_DISPLAY:-wayland-0}"
 SOCKET="${RUNTIME}/${DISPLAY_NAME}"
@@ -221,12 +227,18 @@ check_prereqs() {
     failed=1
   fi
 
+  # Match lab macos-runtime / xtask util::socket_accepts: inode alone is not enough
+  # (stale wayland-0 yields ECONNREFUSED while test -S still passes).
   if [[ ! -S "${SOCKET}" ]]; then
     warn "compositor socket missing at ${SOCKET}"
     warn "  Start Wawona tip first (cargo xtask tip macos / open tip Wawona.app)."
     failed=1
+  elif ! socket_accepts "${SOCKET}"; then
+    warn "compositor socket present but not accepting at ${SOCKET} (stale inode?)"
+    warn "  Clear ${RUNTIME}/{wayland-0,wayland-0.lock,compositor-host.lock} and restart tip --compositor-host."
+    failed=1
   else
-    ok "wayland socket OK (${SOCKET})"
+    ok "wayland socket accepting (${SOCKET})"
   fi
 
   if ! apiserver_up; then
@@ -290,19 +302,32 @@ check_prereqs() {
 }
 
 guest_shell_cmd() {
-  # waypipe sets WAYLAND_SOCKET; leave WAYLAND_DISPLAY unset (docs/testing/commands.md).
-  # Prefer firefox-esr deb (not snap): snap cannot see the waypipe socket.
+  # waypipe server -- <cmd> injects WAYLAND_SOCKET. Only drop X11 DISPLAY.
+  # Debian firefox-esr wrapper errors on empty DISPLAY+WAYLAND_DISPLAY and
+  # does not look at WAYLAND_SOCKET; set a placeholder WAYLAND_DISPLAY so the
+  # stub passes. libwayland still prefers WAYLAND_SOCKET for the real connect.
+  # Guest /bin/sh is dash: use [ not [[.
   cat <<'EOS'
 set -e
 export DEBIAN_FRONTEND=noninteractive
-unset WAYLAND_DISPLAY DISPLAY || true
+unset DISPLAY || true
 export MOZ_ENABLE_WAYLAND=1
+export GDK_BACKEND=wayland
 export QT_QPA_PLATFORM=wayland
 if ! command -v firefox >/dev/null 2>&1 && ! command -v firefox-esr >/dev/null 2>&1; then
   echo "macos-container-firefox-wayland: installing firefox-esr (first run)..." >&2
   apt-get update -qq
   apt-get install -y -qq firefox-esr ca-certificates fonts-dejavu-core
 fi
+if [ -z "${WAYLAND_SOCKET-}" ] && [ -z "${WAYLAND_DISPLAY-}" ]; then
+  echo "macos-container-firefox-wayland: FAIL: no WAYLAND_SOCKET/WAYLAND_DISPLAY (waypipe server wrap missing?)" >&2
+  exit 1
+fi
+# Satisfy debian firefox stub; keep WAYLAND_SOCKET as the real connection.
+if [ -z "${WAYLAND_DISPLAY-}" ]; then
+  export WAYLAND_DISPLAY=wayland-0
+fi
+echo "macos-container-firefox-wayland: wayland env WAYLAND_SOCKET=${WAYLAND_SOCKET-} WAYLAND_DISPLAY=${WAYLAND_DISPLAY-} GDK_BACKEND=$GDK_BACKEND" >&2
 if command -v firefox >/dev/null 2>&1; then
   exec firefox --no-remote about:blank
 fi
