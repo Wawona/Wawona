@@ -518,17 +518,22 @@ if [ -z "\${WAYLAND_SOCKET-}" ] && [ -z "\${WAYLAND_DISPLAY-}" ]; then
   echo "macos-container-firefox-wayland: FAIL: no WAYLAND_SOCKET/WAYLAND_DISPLAY (waypipe server wrap missing?)" >&2
   exit 1
 fi
-# Firefox refuses to start with neither DISPLAY nor WAYLAND_DISPLAY ("no
-# DISPLAY environment variable specified") even when WAYLAND_SOCKET is set.
-# Set a placeholder; libwayland prefers WAYLAND_SOCKET fd for the connect.
-# Use the real firefox-esr ELF (not /usr/bin/firefox stub) so the stub's
-# Wayland Proxy does not open the missing path.
-if [ -z "\${WAYLAND_DISPLAY-}" ]; then
+# waypipe --oneshot injects WAYLAND_SOCKET (fd) only; XDG_RUNTIME_DIR has no
+# named wayland-0. Gecko still wants DISPLAY or WAYLAND_DISPLAY ("no DISPLAY
+# environment variable specified"). If WAYLAND_DISPLAY=wayland-0, the Wayland
+# Proxy opens that missing path. Prefer the fd: unset WAYLAND_DISPLAY and set
+# DISPLAY=:99 as a stub; GDK_BACKEND=wayland + MOZ_ENABLE_WAYLAND use the fd.
+if [ -n "\${WAYLAND_SOCKET-}" ]; then
+  unset WAYLAND_DISPLAY || true
+  if [ -z "\${DISPLAY-}" ]; then
+    export DISPLAY=:99
+  fi
+elif [ -z "\${WAYLAND_DISPLAY-}" ]; then
   export WAYLAND_DISPLAY=wayland-0
 fi
-echo "macos-container-firefox-wayland: wayland env WAYLAND_SOCKET=\${WAYLAND_SOCKET-} WAYLAND_DISPLAY=\${WAYLAND_DISPLAY-} GDK_BACKEND=\$GDK_BACKEND" >&2
-# Minimal profile: no e10s so child Wayland Proxy is less likely to reopen
-# WAYLAND_DISPLAY as a missing path (WAYLAND_SOCKET fd stays on the main process).
+echo "macos-container-firefox-wayland: wayland env WAYLAND_SOCKET=\${WAYLAND_SOCKET-} WAYLAND_DISPLAY=\${WAYLAND_DISPLAY-} DISPLAY=\${DISPLAY-} GDK_BACKEND=\$GDK_BACKEND" >&2
+# Minimal profile: disable e10s so a child Wayland Proxy is less likely to
+# reopen a named WAYLAND_DISPLAY path; keep SHM path simple.
 mkdir -p /tmp/wawona-ff-profile
 printf '%s\n' \
   'user_pref("browser.tabs.remote.autostart", false);' \
