@@ -335,6 +335,7 @@
         filter = path: type: let
           relPath = pkgs.lib.removePrefix (toString ./.) (toString path);
           isImportant = pkgs.lib.any (p: pkgs.lib.hasPrefix p relPath) [
+            "/crates"
             "/src"
             "/Sources"
             "/Darwin"
