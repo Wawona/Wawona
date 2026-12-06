@@ -236,21 +236,33 @@ pub fn swift(lane: Lane) -> Result<()> {
 
 pub fn kotlin(lane: Lane) -> Result<()> {
     // Host-Wayland Android lives under Exact (`host/android`); legacy root `gradlew` is gone.
-    let exact_android = crate::exact_host::exact_root().ok().map(|e| e.join("host/android"));
+    let exact = crate::exact_host::exact_root().ok();
+    let exact_android = exact.as_ref().map(|e| e.join("host/android"));
+    let wawona_manifest = exact.as_ref().map(|e| e.join("apps/wawona/app.json"));
     if let Some(dir) = exact_android.as_ref().filter(|d| d.join("gradlew").is_file()) {
-        let tasks = ["-Papp=wawona", ":app:lintDebug"];
-        let gradle = || {
-            let mut c = cmd(dir.join("gradlew"));
-            c.current_dir(dir).args(tasks).env("WAWONA_VERIFICATION_KOTLIN", env_or("WAWONA_VERIFICATION_KOTLIN", "1"));
-            c
-        };
-        if !ok(gradle().arg("--offline")) && !ok(&mut gradle()) {
-            lane.error(
+        if wawona_manifest.as_ref().is_some_and(|p| p.is_file()) {
+            let tasks = ["-Papp=wawona", ":app:lintDebug"];
+            let gradle = || {
+                let mut c = cmd(dir.join("gradlew"));
+                c.current_dir(dir).args(tasks).env("WAWONA_VERIFICATION_KOTLIN", env_or("WAWONA_VERIFICATION_KOTLIN", "1"));
+                c
+            };
+            if !ok(gradle().arg("--offline")) && !ok(&mut gradle()) {
+                lane.error(
+                    "gradle",
+                    "exact/host/android/app/build.gradle.kts",
+                    "lint",
+                    "Exact Android lintDebug failed",
+                    &format!("cd {} && ./gradlew {}", dir.display(), tasks.join(" ")),
+                );
+            }
+        } else {
+            lane.warn(
                 "gradle",
-                "exact/host/android/app/build.gradle.kts",
-                "lint",
-                "Exact Android lintDebug failed",
-                &format!("cd {} && ./gradlew {}", dir.display(), tasks.join(" ")),
+                "exact/apps/wawona/app.json",
+                "missing-wawona-app",
+                "Exact checkout has host/android but no apps/wawona/app.json; skipped lintDebug until Wawona ships on exact main",
+                "merge apps/wawona into Wawona/exact or set EXACT_ROOT to a tree that includes it",
             );
         }
     } else {
