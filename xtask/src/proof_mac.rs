@@ -172,6 +172,32 @@ fn half_build_jobs() -> usize {
         .unwrap_or(1)
 }
 
+/// Compositor-host for product proof. With `--skip-tip-build`, reuse a recent
+/// `target/.../wawona-macos-compositor-host` so long agent shells do not SIGTERM
+/// a full slice rebuild mid-proof.
+fn resolve_macos_compositor_host(root: &Path, skip_rebuild: bool) -> Result<PathBuf> {
+    if let Ok(raw) = std::env::var("WAWONA_MACOS_COMPOSITOR_HOST") {
+        let p = PathBuf::from(raw);
+        if p.is_file() {
+            return Ok(p);
+        }
+        bail!(
+            "WAWONA_MACOS_COMPOSITOR_HOST is not a file: {}",
+            p.display()
+        );
+    }
+    let cached = root
+        .join("target/aarch64-apple-darwin/debug/wawona-macos-compositor-host");
+    if skip_rebuild && cached.is_file() {
+        eprintln!(
+            "proof: reusing compositor-host at {} (skip tip/host rebuild)",
+            cached.display()
+        );
+        return Ok(cached);
+    }
+    crate::backend::build_macos_compositor_host(root)
+}
+
 fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<()> {
     if !cfg!(target_os = "macos") {
         bail!("mac-rootless-product requires macOS");
@@ -208,7 +234,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
         "crates/wawona-guest-agent/Cargo.toml",
         "--release",
     ]))?;
-    let host_bin = crate::backend::build_macos_compositor_host(&root)?;
+    let host_bin = resolve_macos_compositor_host(&root, skip_tip_build)?;
     let agent_bin = find_agent_bin(&root)?;
 
     let runtime = wawona_runtime();
