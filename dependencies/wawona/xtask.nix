@@ -4,10 +4,21 @@
 rustPlatform.buildRustPackage {
   pname = "wawona-xtask";
   version = "0";
+  # Path dep wawona-bridge lives beside xtask; the Nix src must include both.
   src = lib.cleanSourceWith {
-    src = ../../xtask;
-    filter = path: _: baseNameOf path != "target";
+    src = ../..;
+    filter = path: _:
+      let
+        root = toString ../..;
+        relPath = lib.removePrefix (root + "/") (toString path);
+      in
+        lib.hasPrefix "xtask/" relPath
+        || relPath == "xtask"
+        || lib.hasPrefix "crates/wawona-bridge/" relPath
+        || relPath == "crates/wawona-bridge"
+        || relPath == "crates";
   };
+  cargoRoot = "xtask";
   cargoLock.lockFile = ../../xtask/Cargo.lock;
   doCheck = false;
 }
