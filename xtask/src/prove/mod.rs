@@ -427,31 +427,7 @@ fn nix(lane: Lane) -> Result<()> {
             lane.error("nix-parse", &rel, "parse", &err, &format!("nix-instantiate --parse {rel}"));
         }
     }
-    let tool = |attr: &str, args: &[&str]| -> Command {
-        if have(attr) {
-            let mut c = cmd(attr);
-            c.args(args);
-            c
-        } else {
-            let mut c = cmd("nix");
-            c.args(["shell", &format!("nixpkgs#{attr}"), "-c", attr]).args(args);
-            c
-        }
-    };
-    if !ok(&mut tool("nixfmt", &["--check", "flake.nix"])) {
-        lane.error("nixfmt", "flake.nix", "nixfmt", "nixfmt --check failed", "nixfmt --check flake.nix");
-    }
-    for (name, args) in [("statix", &["check", "flake.nix"][..]), ("deadnix", &["-f", "flake.nix"][..])] {
-        if let Some(t) = tail_on_failure(&mut tool(name, args), 8) {
-            lane.warn(
-                name,
-                "flake.nix",
-                name,
-                &t.chars().take(400).collect::<String>(),
-                &format!("{name} {}", args.join(" ")),
-            );
-        }
-    }
+    // No formatter or lint floor here (alejandra/nixfmt/statix/deadnix). Gate: packages owns flake check.
     if let Some(t) = tail_on_failure(cmd("nix").args(["flake", "metadata", "--json"]), 5) {
         lane.error("flake-metadata", "flake.nix", "metadata", &t, "nix flake metadata --json");
     }

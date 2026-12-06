@@ -1,18 +1,22 @@
 # No alejandra (hard)
 
 Wawona does **not** use [alejandra](https://github.com/kamadorueda/alejandra) for
-Nix formatting anywhere in this repo.
+Nix formatting in `cargo xtask prove`, Verification report, or reusable Nix
+floors.
 
-## Use instead
+## Do
 
-Official **nixfmt** / **nixfmt-tree** (RFC 166). See `docs/agent-rules/wawona-nix-format.md`
-and skill `wawona-nix-format`.
+- Product build and verify through **`cargo xtask`**; shrink required Nix tooling.
+- `cargo xtask prove nix`: `nix-instantiate --parse` on `*.nix` and `nix flake metadata` (error). No formatter or statix/deadnix floor.
+- Edit `.nix` by hand or local-only tooling; do not wire a formatter into CI to unblock tips.
 
-## Hard rejects
+## Do not
 
-- `alejandra`, `alejandra --check`, or `nix shell nixpkgs#alejandra` in xtask, workflows, or gates
-- Committing alejandra-shaped `flake.nix` to green CI
+- `alejandra`, `alejandra --check`, or `nix shell nixpkgs#alejandra` in xtask, workflows, or gates.
+- Grow **nixfmt** / `nix fmt --check` investment as a substitute floor. Prefer no format gate.
+- Require Nix formatters for Mac `cargo xtask` dogfood (`wawona-nix-less-mac`).
 
 ## Related
 
-`wawona-nix-format`, `docs/verification-matrix.md`.
+`docs/agent-rules/wawona-nix-less-mac.md`, `docs/verification-matrix.md`, rule
+`wawona-no-alejandra`.
