@@ -30,7 +30,12 @@ public final class WWNHostWindowController: NSObject {
 
     func handleCreated(_ event: WWNWindowEvent, preferStandalone: Bool) {
         let store = WWNNestedClientTabStore.shared
-        let standalone = preferStandalone || store.preferStandaloneOnCreate
+        let standalone: Bool
+        if RootlessPresentRouter.shared.isEnabled {
+            standalone = true
+        } else {
+            standalone = preferStandalone || store.preferStandaloneOnCreate
+        }
         store.preferStandaloneOnCreate = false
         store.upsertCreated(
             id: event.windowId,
@@ -52,12 +57,24 @@ public final class WWNHostWindowController: NSObject {
     }
 
     public func handleDestroyed(windowId: UInt64) {
+        if RootlessPresentRouter.shared.isEnabled {
+            RootlessPresentRouter.shared.closeWindow(id: windowId)
+        }
         closeStandalone(windowId: windowId, notifyStore: false)
         WWNNestedClientTabStore.shared.remove(id: windowId)
     }
 
     public func handleTitleChanged(windowId: UInt64, title: String) {
         WWNNestedClientTabStore.shared.updateTitle(id: windowId, title: title)
+        if RootlessPresentRouter.shared.isEnabled {
+            RootlessPresentRouter.shared.ensureWindow(
+                id: windowId,
+                width: 640,
+                height: 480,
+                title: title
+            )
+            return
+        }
         if let window = windows[windowId] {
             window.title = title.isEmpty ? "Client" : title
         }
@@ -144,6 +161,15 @@ public final class WWNHostWindowController: NSObject {
     }
 
     private func presentStandalone(_ event: WWNWindowEvent) {
+        if RootlessPresentRouter.shared.isEnabled {
+            RootlessPresentRouter.shared.ensureWindow(
+                id: event.windowId,
+                width: Int(max(event.width, 640)),
+                height: Int(max(event.height, 480)),
+                title: event.title
+            )
+            return
+        }
         if let existing = windows[event.windowId] {
             existing.makeKeyAndOrderFront(nil)
             return

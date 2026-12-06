@@ -94,6 +94,22 @@ impl SharedPool {
         self.read_at(offset, &mut px)?;
         Ok(px)
     }
+
+    /// Read a contiguous SHM region (virland pool → host present).
+    pub fn read_shm_region(
+        &mut self,
+        offset: u64,
+        byte_len: u64,
+    ) -> Result<Vec<u8>, SharedPoolError> {
+        let len = usize::try_from(byte_len).map_err(|_| SharedPoolError::OutOfRange {
+            offset,
+            len: byte_len,
+            size: self.size,
+        })?;
+        let mut out = vec![0u8; len];
+        self.read_at(offset, &mut out)?;
+        Ok(out)
+    }
 }
 
 #[cfg(test)]

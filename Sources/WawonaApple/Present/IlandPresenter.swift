@@ -26,8 +26,12 @@ private func WWNCoreGetTimestampMs(_ core: UnsafeMutableRawPointer?) -> UInt32
 @_silgen_name("WWNCoreFlushClients")
 private func WWNCoreFlushClientsDrain(_ core: UnsafeMutableRawPointer?)
 
+@_silgen_name("WWNBridgePopPendingBuffer")
+private func WWNBridgePopPendingBuffer() -> UnsafeMutableRawPointer?
+
 /// Field offsets for Rust `#[repr(C)] CBufferData` (64-bit).
 private enum CBufferDataLayout {
+    static let windowId = 0
     static let surfaceId = 8
     static let bufferId = 16
     static let width = 24
@@ -54,12 +58,27 @@ private enum CompositorShmPresent {
         }
     }
 
+    static func drainBridgePending(core: UnsafeMutableRawPointer?) {
+        #if os(macOS)
+        guard RootlessPresentRouter.shared.isEnabled, let core else { return }
+        guard let raw = WWNBridgePopPendingBuffer() else { return }
+        defer { WWNBufferDataFree(raw) }
+        _ = presentRawBuffer(raw, core: core, engine: nil)
+        #endif
+    }
+
     static func drain(core: UnsafeMutableRawPointer?, engine: IlandPresentEngine) {
         guard let core else { return }
+        #if os(macOS)
+        if RootlessPresentRouter.shared.isEnabled {
+            drainBridgePending(core: core)
+        }
+        #endif
         // Late-mounted session surface starts at drawableSize 0. Popping now
         // would free SHM without a successful present and stall waypipe clients.
         let drawable = engine.layer.drawableSize
-        guard drawable.width >= 1, drawable.height >= 1 else {
+        let rootless = RootlessPresentRouter.shared.isEnabled
+        guard rootless || (drawable.width >= 1 && drawable.height >= 1) else {
             // One-shot: proves blank session when Metal never got a real layout.
             struct Once { static var logged = false }
             if !Once.logged {
@@ -86,7 +105,34 @@ private enum CompositorShmPresent {
             return
         }
 
+        if presentRawBuffer(raw, core: core, engine: engine) {
+            WWNBufferDataFree(raw)
+            WWNCoreFlushClientsDrain(core)
+        } else {
+            // Keep the buffer for the next tick. Do not frame_done: the client
+            // must wait until Metal actually blits (avoids frozen last frame).
+            heldRaw = raw
+            struct Once { static var logged = false }
+            if !Once.logged {
+                Once.logged = true
+                let sid = UnsafeRawPointer(raw).load(
+                    fromByteOffset: CBufferDataLayout.surfaceId, as: UInt32.self)
+                NSLog(
+                    "WWNShmPresent: present failed; holding buffer surf=%u for retry",
+                    sid
+                )
+            }
+        }
+    }
+
+    @discardableResult
+    private static func presentRawBuffer(
+        _ raw: UnsafeMutableRawPointer,
+        core: UnsafeMutableRawPointer,
+        engine: IlandPresentEngine?
+    ) -> Bool {
         let base = UnsafeRawPointer(raw)
+        let windowId = base.load(fromByteOffset: CBufferDataLayout.windowId, as: UInt64.self)
         let surfaceId = base.load(fromByteOffset: CBufferDataLayout.surfaceId, as: UInt32.self)
         let bufferId = base.load(fromByteOffset: CBufferDataLayout.bufferId, as: UInt64.self)
         let width = Int(base.load(fromByteOffset: CBufferDataLayout.width, as: UInt32.self))
@@ -97,6 +143,38 @@ private enum CompositorShmPresent {
         let pixels = base.load(
             fromByteOffset: CBufferDataLayout.pixels, as: UnsafeMutablePointer<UInt8>?.self)
 
+        #if os(macOS)
+        let useRootless = RootlessPresentRouter.shared.isEnabled && windowId != 0
+        if useRootless {
+            let ok: Bool
+            if iosurfaceId != 0, let surface = IOSurfaceLookup(IOSurfaceID(iosurfaceId)) {
+                ok = RootlessPresentRouter.shared.presentIOSurface(
+                    windowId: windowId,
+                    surface: surface,
+                    frameSeq: bufferId
+                )
+            } else if let pixels, width > 0, height > 0, stride > 0 {
+                ok = RootlessPresentRouter.shared.presentShm(
+                    windowId: windowId,
+                    pixels: pixels,
+                    width: width,
+                    height: height,
+                    stride: stride,
+                    frameSeq: bufferId,
+                    bottomUp: yFlip
+                )
+            } else {
+                ok = false
+            }
+            if ok {
+                WWNCoreNotifyFramePresented(
+                    core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
+            }
+            return ok
+        }
+        #endif
+
+        guard let engine else { return false }
         var ok = false
         if iosurfaceId != 0, let surface = IOSurfaceLookup(IOSurfaceID(iosurfaceId)) {
             ok = engine.presentCompositorIOSurface(
@@ -113,25 +191,10 @@ private enum CompositorShmPresent {
                 bottomUp: yFlip
             )
         }
-
         if ok {
-            WWNCoreNotifyFramePresented(
-                core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
-            WWNBufferDataFree(raw)
-            WWNCoreFlushClientsDrain(core)
-        } else {
-            // Keep the buffer for the next tick. Do not frame_done: the client
-            // must wait until Metal actually blits (avoids frozen last frame).
-            heldRaw = raw
-            struct Once { static var logged = false }
-            if !Once.logged {
-                Once.logged = true
-                NSLog(
-                    "WWNShmPresent: present failed; holding buffer surf=%u for retry",
-                    surfaceId
-                )
-            }
+            WWNCoreNotifyFramePresented(core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
         }
+        return ok
     }
 }
 

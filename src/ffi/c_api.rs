@@ -39,6 +39,7 @@ pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -
 
     match core.start(socket) {
         Ok(()) => {
+            crate::ffi::bridge_present::bridge_present_auto_start_from_env();
             crate::wlog!(
                 crate::util::logging::C_API,
                 "Compositor started successfully"
@@ -919,6 +920,15 @@ pub struct CBufferData {
     /// (row 0 is the top). This is the inverse of `cpu_y_flip`: normal SHM
     /// stays 0, nested weston GL (Metal already-corrected) stays 1.
     pub top_origin_row_reverse: u8,
+}
+
+/// Pop the next bridge shared-pool frame (macOS host-Wayland). Caller frees with WWNBufferDataFree.
+#[no_mangle]
+pub extern "C" fn WWNBridgePopPendingBuffer() -> *mut CBufferData {
+    match crate::ffi::bridge_present::bridge_present_pop() {
+        Some(data) => Box::into_raw(data),
+        None => std::ptr::null_mut(),
+    }
 }
 
 /// Pop the next pending buffer update

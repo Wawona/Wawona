@@ -1,5 +1,5 @@
 [workspace]
-members = ["."]
+members = [".", "crates/wawona-bridge"]
 # Its own workspace: it must run before .deps supplies the path crates.
 exclude = ["xtask"]
 
@@ -72,6 +72,7 @@ crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]
 wawona-laws = { path = "crates/wawona-laws" }
+wawona-bridge = { path = "crates/wawona-bridge" }
 thiserror = "2.0.17"
 anyhow = "1.0.100"
 tracing = "0.1.44"
@@ -128,8 +129,9 @@ xkbcommon = { version = "0.8", features = ["wayland"] }
 wayland-scanner = "0.31.8"
 tempfile = "3.25.0"
 
-# waypipe: integrated as optional dependency for unified static library (`cargo xtask deps get src` links ./waypipe)
-waypipe = { path = "./waypipe", optional = true, default-features = false, features = ["lz4", "zstd", "video"] }
+# RETIRED (host-Wayland pivot): waypipe-rs is not a product transport.
+# Own bridge: crates/wawona-bridge. Do not re-enable without rewriting wawona-host-wayland.
+# waypipe = { path = "./waypipe", optional = true, default-features = false, features = ["lz4", "zstd", "video"] }
 
 # uutils coreutils umbrella: in-process ls/cat/cp/... dispatched from zsh on the
 # App-Store-compliant build (no fork/exec). Ownership: wwn-uutils-rs (pin, patch,
@@ -189,10 +191,9 @@ iland-baremetal = []
 verbose-logs = []
 linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita"]
 
-# Enable in-process waypipe integration
-waypipe = ["dep:waypipe"]
-# Enable waypipe with static libssh2 transport (iOS/Android: no subprocess spawning)
-waypipe-ssh = ["waypipe", "dep:ssh2"]
+# RETIRED host-Wayland pivot: waypipe features removed.
+# waypipe = ["dep:waypipe"]
+# waypipe-ssh = ["waypipe", "dep:ssh2"]
 
 # Enable in-process uutils coreutils (ls/cat/cp/...) linked into the staticlib.
 coreutils = ["dep:coreutils"]

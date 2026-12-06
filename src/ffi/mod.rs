@@ -13,6 +13,16 @@ pub use api::*;
 
 pub use callbacks::*;
 pub mod c_api;
+#[cfg(target_os = "macos")]
+pub mod bridge_present;
+#[cfg(not(target_os = "macos"))]
+pub mod bridge_present {
+    pub fn bridge_present_auto_start_from_env() {}
+    pub fn bridge_present_stop() {}
+    pub fn bridge_present_pop() -> Option<Box<super::c_api::CBufferData>> {
+        None
+    }
+}
 pub mod input;
 pub mod launch;
 pub mod poll;
