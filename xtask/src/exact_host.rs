@@ -77,14 +77,40 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
         })?;
     }
     let deps_lib = root().join(".deps").join(sdk).join("lib");
+    // Present.swift resolves WWNCore* via dlsym. Prefer libwawona.dylib when
+    // present (avoids force_load compiler_rt duplicates in the .a). `-u`
+    // anchors keep the dylib load even with no static refs at link time.
+    let wawona_dylib = lib.join("libwawona.dylib");
     let mut args = vec![
         format!("-L{}", lib.display()),
         "-lwawona".into(),
+        "-Xlinker".into(),
+        "-u".into(),
+        "-Xlinker".into(),
+        "_WWNCoreNew".into(),
+        "-Xlinker".into(),
+        "-u".into(),
+        "-Xlinker".into(),
+        "_WWNCoreStart".into(),
+        "-Xlinker".into(),
+        "-u".into(),
+        "-Xlinker".into(),
+        "_WWNCoreProcessEvents".into(),
+        "-Xlinker".into(),
+        "-u".into(),
+        "-Xlinker".into(),
+        "_WWNCoreSetOutputSize".into(),
         "-framework".into(),
         "Metal".into(),
         "-framework".into(),
         "QuartzCore".into(),
+        "-framework".into(),
+        "IOSurface".into(),
     ];
+    if !wawona_dylib.is_file() && wawona_a.is_file() {
+        // Static-only slice: pull just the WWNCore objects via -u (no force_load).
+        args.insert(1, format!("-L{}", lib.display()));
+    }
     if deps_lib.is_dir() {
         args.insert(0, format!("-L{}", deps_lib.display()));
     }
@@ -95,22 +121,44 @@ pub fn bun() -> &'static str {
     "bun"
 }
 
+/// How Exact swiftc links product Rust (`libwawona`).
+pub enum ExactLink {
+    /// Stage deps + rebuild backend, then `-lwawona`.
+    Full,
+    /// Reuse existing `libwawona.a` when present (agent grade loop).
+    Quick,
+    /// Contract + `modules/apple` only. No deps, no backend, no `-lwawona`.
+    /// Present / Terminal resolve `WWNCore*` / `wwn_term_*` via dlsym fallbacks.
+    UiOnly,
+}
+
 /// Build Exact apps/wawona for one target. Returns the .app path when known.
 pub fn build_apple(t: &ExactTarget) -> Result<PathBuf> {
-    build_apple_inner(t, false)
+    build_apple_inner(t, ExactLink::Full, None)
 }
 
 /// Exact Contract rebuild without refreshing Nix deps / backend archives.
 pub fn build_apple_quick(t: &ExactTarget) -> Result<PathBuf> {
-    build_apple_inner(t, true)
+    build_apple_inner(t, ExactLink::Quick, None)
 }
 
-fn build_apple_inner(t: &ExactTarget, quick: bool) -> Result<PathBuf> {
+/// Exact Contract + native modules only. Never touches Rust backend.
+pub fn build_apple_ui(t: &ExactTarget) -> Result<PathBuf> {
+    build_apple_inner(t, ExactLink::UiOnly, None)
+}
+
+/// Same as `build_apple_ui`, plus Exact `--url` so the tip hot-reloads
+/// Contract from the web dev server (no full re-link on each edit).
+pub fn build_apple_ui_live(t: &ExactTarget, url: &str) -> Result<PathBuf> {
+    build_apple_inner(t, ExactLink::UiOnly, Some(url))
+}
+
+fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -> Result<PathBuf> {
     let exact = exact_root()?;
-    let link = if quick {
-        prepare_link_quick(t.sdk)?
-    } else {
-        prepare_link(t.sdk)?
+    let link_args = match link {
+        ExactLink::Full => prepare_link(t.sdk)?,
+        ExactLink::Quick => prepare_link_quick(t.sdk)?,
+        ExactLink::UiOnly => String::new(),
     };
     let build_mjs = exact.join("host/apple/build.mjs");
     let mut c = cmd(bun());
@@ -119,35 +167,104 @@ fn build_apple_inner(t: &ExactTarget, quick: bool) -> Result<PathBuf> {
         .args(t.bun_args)
         .arg("wawona-apple")
         .arg("--no-install")
-        .env("WAWONA_LINK_ARGS", &link)
+        .env("WAWONA_LINK_ARGS", &link_args)
         .env("EXACT_APP_DIR", app_dir(&exact));
+    if let Some(url) = live_url {
+        // Exact requires --bundle|--run with --url so the opening plan sticks.
+        c.arg("--bundle").arg("--url").arg(url);
+        eprintln!(
+            "exact-host: UI-only live reload via {url} (edit app.contract; web server must be up)."
+        );
+    } else if matches!(link, ExactLink::UiOnly) {
+        eprintln!(
+            "exact-host: UI-only (no libwawona). Edit apps/wawona/app.contract + modules/apple."
+        );
+    }
     run(&mut c)?;
     let app = find_wawona_app(&exact, t.name)?;
-    // Mirror into Wawona .build so Target::app / package / tip stay stable.
-    let tip = root().join(".build/exact").join(t.name).join("Wawona.app");
+    Ok(mirror_exact_tip_at(t.name, &app)?)
+}
+
+/// Public bundle id for Exact `apps/wawona` (agent grade, `cargo ui`, …).
+pub const EXACT_WAWONA_BUNDLE_ID: &str = "com.aspauldingcode.wawona.exact";
+
+/// Copy an Exact-built `.app` into `Wawona/.build/exact/<name>/Wawona.app`.
+pub fn mirror_exact_tip_at(name: &str, app: &Path) -> Result<PathBuf> {
+    if !app.is_dir() {
+        bail!("mirror_exact_tip_at: not a directory: {}", app.display());
+    }
+    if name == "macos" {
+        let id = read_bundle_identifier(app)?;
+        if id != EXACT_WAWONA_BUNDLE_ID {
+            bail!(
+                "refuse mirror {} (CFBundleIdentifier {}); need {}",
+                app.display(),
+                id,
+                EXACT_WAWONA_BUNDLE_ID,
+            );
+        }
+    }
+    let tip = root().join(".build/exact").join(name).join("Wawona.app");
     if tip != app {
         let _ = std::fs::remove_dir_all(&tip);
         std::fs::create_dir_all(tip.parent().unwrap())?;
-        run(cmd("ditto").arg(&app).arg(&tip))?;
+        run(cmd("ditto").arg(app).arg(&tip))?;
     }
     Ok(tip)
+}
+
+/// Locate latest Exact `wawona.exact` tip under the Exact checkout and mirror it.
+pub fn sync_exact_tip_mirror(name: &str) -> Result<PathBuf> {
+    let exact = exact_root()?;
+    let app = find_wawona_app(&exact, name)?;
+    mirror_exact_tip_at(name, &app)
+}
+
+fn read_bundle_identifier(app: &Path) -> Result<String> {
+    let plist = app.join("Contents/Info.plist");
+    if !plist.is_file() {
+        bail!("missing {}", plist.display());
+    }
+    let out = std::process::Command::new("plutil")
+        .args(["-extract", "CFBundleIdentifier", "raw"])
+        .arg(&plist)
+        .output()
+        .with_context(|| format!("plutil {}", plist.display()))?;
+    if !out.status.success() {
+        bail!(
+            "plutil CFBundleIdentifier: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
     if let Ok(p) = std::env::var("WAWONA_APP_PATH") {
         let p = PathBuf::from(p);
         if p.is_dir() {
+            if name == "macos" {
+                let id = read_bundle_identifier(&p)?;
+                if id != EXACT_WAWONA_BUNDLE_ID {
+                    bail!(
+                        "WAWONA_APP_PATH bundle id is {id}, expected {EXACT_WAWONA_BUNDLE_ID}"
+                    );
+                }
+            }
             return Ok(p);
         }
     }
     // Exact host-dev: target/clients/<hash>/<bundleId>/<platform>/…/Wawona.app
-    // Prefer the newest store id over the Wawona tip mirror. Returning the tip
-    // first made `build_apple_quick` ditto a no-op and grades kept a stale
-    // contract (sheet width pegs never landed).
+    // Agent + `apps/wawona/app.json` use com.aspauldingcode.wawona.exact.
+    // Legacy product tip builds still land under com.aspauldingcode.Wawona;
+    // never mirror those into `.build/exact` (agent refuses wrong bundle id).
+    const EXACT_ID: &str = EXACT_WAWONA_BUNDLE_ID;
+    const PRODUCT_ID: &str = "com.aspauldingcode.Wawona";
     let clients = exact.join("target/clients");
     if clients.is_dir() {
-        let mut store: Option<(std::time::SystemTime, PathBuf)> = None;
-        let mut any: Option<(std::time::SystemTime, PathBuf)> = None;
+        let mut exact_tip: Option<(std::time::SystemTime, PathBuf)> = None;
+        let mut other: Option<(std::time::SystemTime, PathBuf)> = None;
+        let mut saw_product = false;
         for e in walkdir::WalkDir::new(&clients).max_depth(12).into_iter().flatten() {
             if e.file_name() != "Wawona.app" || !e.file_type().is_dir() {
                 continue;
@@ -155,18 +272,28 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
             let path = e.path().to_path_buf();
             let m = e.metadata().ok().and_then(|m| m.modified().ok());
             let Some(m) = m else { continue };
-            let is_store = path
-                .components()
-                .any(|c| c.as_os_str() == "com.aspauldingcode.Wawona");
-            if is_store && store.as_ref().map(|(t, _)| m > *t).unwrap_or(true) {
-                store = Some((m, path.clone()));
+            let is_exact = path.components().any(|c| c.as_os_str() == EXACT_ID);
+            let is_product = path.components().any(|c| c.as_os_str() == PRODUCT_ID);
+            if is_product {
+                saw_product = true;
+                continue;
             }
-            if any.as_ref().map(|(t, _)| m > *t).unwrap_or(true) {
-                any = Some((m, path));
+            if is_exact && exact_tip.as_ref().map(|(t, _)| m > *t).unwrap_or(true) {
+                exact_tip = Some((m, path.clone()));
+            } else if !is_exact
+                && other.as_ref().map(|(t, _)| m > *t).unwrap_or(true)
+            {
+                other = Some((m, path));
             }
         }
-        if let Some((_, p)) = store.or(any) {
+        if let Some((_, p)) = exact_tip.or(other) {
             return Ok(p);
+        }
+        if saw_product {
+            bail!(
+                "found legacy product bundle under {PRODUCT_ID} but Exact agent needs {EXACT_ID}; \
+                 run `cargo xtask build macos` (not Appium tip)"
+            );
         }
     }
     for cand in [
@@ -174,7 +301,17 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
         exact.join("target/host-dev/Wawona.app"),
         root().join(".build/exact").join(name).join("Wawona.app"),
     ] {
-        if cand.is_dir() {
+        if !cand.is_dir() {
+            continue;
+        }
+        if name == "macos" {
+            if let Ok(id) = read_bundle_identifier(&cand) {
+                if id == EXACT_ID {
+                    return Ok(cand);
+                }
+                continue;
+            }
+        } else {
             return Ok(cand);
         }
     }
@@ -182,8 +319,17 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
         .max_depth(6)
         .into_iter()
         .flatten()
-        .find(|e| e.file_name() == "Wawona.app" && e.file_type().is_dir())
+        .filter(|e| e.file_name() == "Wawona.app" && e.file_type().is_dir())
+        .filter(|e| {
+            if name != "macos" {
+                return true;
+            }
+            read_bundle_identifier(e.path())
+                .map(|id| id == EXACT_ID)
+                .unwrap_or(false)
+        })
         .map(|e| e.into_path())
+        .next()
         .context("Exact build produced no Wawona.app; set WAWONA_APP_PATH")
 }
 

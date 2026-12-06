@@ -4,4 +4,6 @@
 # bin `wawona` (src/bin/wawona.rs) or these aliases:
 dev = "run --quiet --manifest-path xtask/Cargo.toml -- run macos"
 app = "run --quiet --manifest-path xtask/Cargo.toml -- run macos"
+# Contract / modules only (no libwawona). Iterate Exact UI fast.
+ui = "run --quiet --manifest-path xtask/Cargo.toml -- ui"
 xtask = "run --quiet --manifest-path xtask/Cargo.toml --"

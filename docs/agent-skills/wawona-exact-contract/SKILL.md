@@ -42,6 +42,10 @@ target React Native, not Contract. Fix with
 - **Forced Exact.** Product Machines/Settings chrome is Exact only (pure Rust
   policy + Exact paint). Hard reject iced/egui/gpui or a second hand
   SwiftUI/Compose Machines tree. Rule: `wawona-exact-forced`.
+- **Native controls only.** Contract roles (`switch`, `tablist`, `navigationSplit`,
+  sourceList promote). Host adapters paint NSSwitch, UITabBar, Safari-class primary
+  tabs, not web fakes or NSButton theming. Rule: `wawona-exact-native-controls`.
+  No WKWebView/CSS/React product chrome.
 - **Author writes structure** (header, list, tablist, routes, grouped-form).
 - **Leave look unsaid:** no hex chrome, no `font-size` / `font-weight` (use
   `-exact-*` roles / text styles). Gate: `bun scripts/no-tells.mjs apps/wawona`.
@@ -51,10 +55,16 @@ target React Native, not Contract. Fix with
   Bend = never break. Computer-use critic = verify. Platforms may look
   different. Shared semantics stay.
 - **One catalog: machines.** Settings is a cover (`openSettings` / gear).
-  No Machines|Settings tab pair. Keep one hidden root tablist
-  (`display="none"`) so Mac can promote the wide list into `.sourceList`;
-  without it `appearance="none"` smashes rows. Wide: `appearance="none"` +
-  `navigationSplit`. Compact: inset-grouped. Literal `appearance` only.
+  No Machines|Settings tab pair. **One native sidebar only** (ALL platforms):
+  wide root `tablist` `display="none"`; promote Machines list or Settings
+  catalog (`appearance="none"` flat listRows) into host sourceList /
+  NavigationView / rail. Never Library strip + catalog (double sidebar).
+  Never painted `wawona-settings-sidebar`. Settings wide: catalog is stack
+  root, section is detail. Compact: inset-grouped / UITabBar (not a sidebar).
+  Literal `appearance` only. Rule: `wawona-native-sidebar`.
+- **No double buttons.** Primary Add is header-only (`testId=machine-add`).
+  Hard reject `machine-add-card`, `machine-add-row`, or any in-content
+  dashed / list-row Add duplicate. One primary action; titlebar owns Add.
 - **Titles.** Each route has one `head title` (never a raw id). Only the
   top header is visible.
 - **Wayland surface.** Session route only. Open in Tab or Window
@@ -85,6 +95,11 @@ cargo xtask agent grade macos --rebuild
 cargo xtask agent drive macos -- tree state check "tap toolbar-settings"
 ```
 
+macOS **grade** uses Exact tip `com.aspauldingcode.wawona.exact`, mirrored to
+`.build/exact/macos/Wawona.app` (`sync_exact_tip_mirror`). Not product
+`com.aspauldingcode.Wawona`. No `| tail` on grade. Sole-sidebar pass: list +
+catalog only (no Library sourceList strip).
+
 Never computer-use for Exact chrome. Rule: `wawona-exact-macos-run`.
 Report a host matrix. `implemented` ≠ `verified`.
 
@@ -107,7 +122,7 @@ Read `platforms.json`. Report every id. Typical tip (2026-11-14):
 | web | available | Exact host; product web planned |
 | windows | available | Exact compile-checked; product planned |
 | android | available | Exact crate checks; Canvas package planned (M6) |
-| asteroidos | available | Exact asteroid host; agent tree/state |
+| asteroidos | available | Semantics: asteroid host + agent. Paint bar: 1:1 qml-asteroid (`wawona-asteroid-native-paint`) |
 | visionos / tvos / watchos | available | tvOS agent Machines; watch embeds ExactWatch; visionOS sim build |
 | wearos | available | `--wear` APK: watch feature, round safe-area, rotary |
 

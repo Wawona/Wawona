@@ -146,14 +146,15 @@ fn grade(a: GradeArgs) -> Result<()> {
             a.host
         );
     }
+    ensure_macos_exact_tip_mirrored(a.rebuild)?;
     // Hold display + idle sleep off for the whole grade. CGWindowListCreateImage
     // returns an empty picture when the display is asleep / locked.
     // `caffeinate -d` does not wake an already-asleep panel; poke HID first.
     // Mid-pass the panel can still sleep (long settle clocks); keep poking.
     let _wake = DisplayWakeGuard::arm();
     if a.rebuild {
-        // Contract UI loop: bun Exact rebuild only. Full deps/backend via
-        // `cargo xtask build macos`.
+        // Contract UI loop: bun Exact rebuild; reuses libwawona if present.
+        // Zero-backend chrome loop: `cargo ui`. Full product: `cargo xtask build macos`.
         let t = exact_host::target("macos")?;
         let tip = exact_host::build_apple_quick(&t)?;
         eprintln!("cargo xtask agent grade: rebuilt {}", tip.display());
@@ -194,11 +195,11 @@ fn grade(a: GradeArgs) -> Result<()> {
             "tap machines-search".into(),
             "clock settle".into(),
             format!("screenshot {} window", shot("catalog")),
-            // Inset-grouped list rows (unsaid list-detail). Not card browser ids.
-            "tap wwn.machines.row.auth51".into(),
+            // Catalog row select (MachineCatalogRow). List-detail opens inspector.
+            "tap wwn.machines.row.desk".into(),
             "clock settle".into(),
             format!("screenshot {} window", shot("inspector-planned")),
-            "back".into(),
+            // Wide list row select does not push a back stack; stay on Machines.
             "clock settle".into(),
         ],
         {
@@ -208,13 +209,20 @@ fn grade(a: GradeArgs) -> Result<()> {
                 "tap toolbar-settings".into(),
                 "clock settle".into(),
                 "clock +800 real".into(),
-                format!("screenshot {} window", shot("settings-display")),
+                // Gear opens General (Fig Settings cover). Nav sidebar on section.
+                format!("screenshot {} window", shot("settings-general")),
                 "tree".into(),
-                "tap settings-all-categories".into(),
+                "tap settings-section-display".into(),
+                "clock settle".into(),
+                "clock +800 real".into(),
+                format!("screenshot {} window", shot("settings-display")),
+                "tap settings-section-input".into(),
                 "clock settle".into(),
                 "clock +800 real".into(),
                 format!("screenshot {} window", shot("settings")),
-                "back".into(),
+                "tap settings-section-close".into(),
+                "clock settle".into(),
+                "tap client-tab-library".into(),
                 "clock settle".into(),
                 "tap machine-add".into(),
                 "clock settle".into(),
@@ -227,18 +235,8 @@ fn grade(a: GradeArgs) -> Result<()> {
         {
             DisplayWakeGuard::poke_hid();
             vec![
-                // Library tabs → Mac sourceList. Sessions only here: switching
-                // Sessions → Machines re-enters SplitHost reveal and can hang
-                // the agent (120s). Machines inspector already graded in chunk 1.
-                "tap wwn.nav.sessions".into(),
-                "clock settle".into(),
-                format!("screenshot {} window", shot("tabs")),
-                "tap wwn.nav.images".into(),
-                "clock settle".into(),
-                format!("screenshot {} window", shot("images")),
-                "tap wwn.nav.runtimes".into(),
-                "clock settle".into(),
-                format!("screenshot {} window", shot("runtimes")),
+                // Outer Library tablist retired (sole catalog list on Machines).
+                format!("screenshot {} window", shot("machines-sole-sidebar")),
                 "tree".into(),
                 "state window".into(),
             ]
@@ -302,10 +300,27 @@ fn run_agent(
     }
 
     // Prefer the Wawona-mirrored tip when present so grade matches `xtask run`.
-    let tip_bin = root()
-        .join(".build/exact/macos/Wawona.app/Contents/MacOS/Wawona");
+    let tip_app = root().join(".build/exact/macos/Wawona.app");
+    let tip_bin = tip_app.join("Contents/MacOS/Wawona");
     if host == "macos" && tip_bin.is_file() {
+        assert_exact_macos_tip_bundle(&tip_app)?;
         c.env("EXACT_MAC_BIN", &tip_bin);
+        let resources = tip_app.join("Contents/Resources");
+        if resources.is_dir() {
+            // EXACT_MAC_BIN overrides the binary; assets must come from that bundle.
+            c.env("EXACT_ASSETS", &resources);
+        }
+    }
+    // Live Contract loop: `bun host/web/dev.mjs --port 8765` + EXACT_DEV_PLAN.
+    // When set, macOS tip reloads plan without a tip rebuild (~20ms web bake).
+    if let Ok(plan) = std::env::var("EXACT_DEV_PLAN") {
+        if !plan.is_empty() {
+            c.env("EXACT_DEV_PLAN", plan);
+            c.env(
+                "EXACT_UPDATE_TRUST",
+                std::env::var("EXACT_UPDATE_TRUST").unwrap_or_else(|_| "development".into()),
+            );
+        }
     }
 
     if let Some(s) = storage {
@@ -321,6 +336,52 @@ fn run_agent(
         c.arg(op);
     }
     run(&mut c)
+}
+
+fn ensure_macos_exact_tip_mirrored(rebuild_just_ran: bool) -> Result<()> {
+    if rebuild_just_ran {
+        return Ok(());
+    }
+    let tip = root().join(".build/exact/macos/Wawona.app");
+    let bin = tip.join("Contents/MacOS/Wawona");
+    let ok = bin.is_file() && assert_exact_macos_tip_bundle(&tip).is_ok();
+    if ok {
+        return Ok(());
+    }
+    let mirrored = exact_host::sync_exact_tip_mirror("macos")?;
+    eprintln!(
+        "cargo xtask agent grade: mirrored Exact tip {}",
+        mirrored.display()
+    );
+    Ok(())
+}
+
+fn assert_exact_macos_tip_bundle(app: &PathBuf) -> Result<()> {
+    let plist = app.join("Contents/Info.plist");
+    if !plist.is_file() {
+        bail!("missing {}", plist.display());
+    }
+    // plutil `raw -` reads stdin; pass the plist path as the file operand.
+    let out = std::process::Command::new("plutil")
+        .args(["-extract", "CFBundleIdentifier", "raw"])
+        .arg(&plist)
+        .output()
+        .with_context(|| format!("plutil {}", plist.display()))?;
+    if !out.status.success() {
+        bail!(
+            "plutil CFBundleIdentifier: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let id = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if id != exact_host::EXACT_WAWONA_BUNDLE_ID {
+        bail!(
+            "tip CFBundleIdentifier is {id}, expected {}; \
+             rebuild Exact macOS (`cargo xtask ui macos`), not Appium product tip",
+            exact_host::EXACT_WAWONA_BUNDLE_ID
+        );
+    }
+    Ok(())
 }
 
 fn chrono_stamp() -> String {
