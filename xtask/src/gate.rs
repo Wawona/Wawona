@@ -77,6 +77,20 @@ fn bridge() -> Result<()> {
         "--fps",
         "60",
     ]))?;
+    if std::env::var("WAWONA_APP_PATH").is_ok() {
+        run(cmd("cargo").current_dir(&root).args([
+            "xtask",
+            "proof",
+            "mac-rootless-product",
+            "--frames",
+            "30",
+            "--fps",
+            "60",
+            "--skip-tip-build",
+        ]))?;
+    } else {
+        eprintln!("gate bridge: WAWONA_APP_PATH unset; skipped mac-rootless-product (run after tip)");
+    }
     stamp("bridge", "ok")?;
     Ok(())
 }

@@ -33,4 +33,13 @@ done
 echo "[smoke] running cargo xtask proof mac-rootless"
 cargo xtask proof mac-rootless --frames 45 --fps 60
 
+TIP_APP="${WAWONA_APP_PATH:-/tmp/wawona-macos-tip/Wawona.app}"
+if [[ -d "$TIP_APP" ]]; then
+  echo "[smoke] product rootless present (in-app bridge listener; no wawona-bridge-host)"
+  export WAWONA_APP_PATH="$TIP_APP"
+  cargo xtask proof mac-rootless-product --frames 45 --fps 60 --skip-tip-build
+else
+  echo "[smoke] skip mac-rootless-product (no tip at $TIP_APP; run cargo xtask tip macos)"
+fi
+
 echo "[smoke] OK"

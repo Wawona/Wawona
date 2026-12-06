@@ -39,6 +39,7 @@ enum WawonaCompositorHostApp {
             WawonaLaunchLockState.releaseAll()
             exit(1)
         }
+        CompositorHostHeadlessPresenter.armIfNeeded()
         setenv("WAYLAND_DISPLAY", "wayland-0", 1)
         writeRuntimeExports()
         writeRuntimeState(healthy: true, error: nil)

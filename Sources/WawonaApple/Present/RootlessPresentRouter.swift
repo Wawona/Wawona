@@ -94,6 +94,7 @@ public final class RootlessPresentRouter: NSObject {
             }
         }
         window.presentShmBytes(data, width: width, height: height, stride: rowBytes, frameSeq: frameSeq)
+        recordProofStamp(frameSeq: frameSeq, windowId: windowId)
         return true
     }
 
@@ -109,7 +110,19 @@ public final class RootlessPresentRouter: NSObject {
         )
         guard let window = windows[windowId] else { return false }
         window.presentIOSurface(surface, frameSeq: frameSeq)
+        recordProofStamp(frameSeq: frameSeq, windowId: windowId)
         return true
+    }
+
+    /// Highest `lastPresentedFrameSeq` across live rootless windows (proof harness).
+    @objc public var maxLastPresentedFrameSeq: UInt64 {
+        windows.values.map(\.lastPresentedFrameSeq).max() ?? 0
+    }
+
+    private func recordProofStamp(frameSeq: UInt64, windowId: UInt64) {
+        guard let path = ProcessInfo.processInfo.environment["WWN_ROOTLESS_PROBE"] else { return }
+        let body = "frame_seq=\(frameSeq)\nwindow_id=\(windowId)\nmax_seq=\(maxLastPresentedFrameSeq)\n"
+        try? body.write(to: URL(fileURLWithPath: path), atomically: true, encoding: .utf8)
     }
 }
 #endif
