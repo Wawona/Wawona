@@ -64,7 +64,7 @@ jobs:
         with:
           repository: Wawona/exact
           path: exact
-          ref: development
+          ref: main
       - uses: oven-sh/setup-bun@v2
       - uses: ./.github/actions/setup-xtask
         with:

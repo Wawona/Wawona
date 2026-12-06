@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/wawona-bridge"]
+members = ["."]
 # Its own workspace: it must run before .deps supplies the path crates.
 exclude = ["xtask"]
 
