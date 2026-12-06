@@ -17,11 +17,15 @@ pub fn exact_root() -> Result<PathBuf> {
         }
         bail!("EXACT_ROOT={} is not a directory", p.display());
     }
+    let in_repo = root().join("exact");
+    if in_repo.is_dir() {
+        return Ok(in_repo);
+    }
     let sibling = root().parent().unwrap().join("exact");
     if sibling.is_dir() {
         return Ok(sibling);
     }
-    bail!("Exact checkout not found at {} (set EXACT_ROOT)", sibling.display());
+    bail!("Exact checkout not found at {} or {} (set EXACT_ROOT)", in_repo.display(), sibling.display());
 }
 
 pub fn app_dir(exact: &Path) -> PathBuf {
@@ -123,6 +127,37 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
     Ok(args.join(" "))
 }
 
+/// Xcode may still write under `target/.../Intermediates.noindex` while we restage; `rm -rf`
+/// can then fail with "Directory not empty". Rename aside, then delete best-effort.
+fn clear_staged_exact_app_tree(staged: &Path) -> Result<()> {
+    if !staged.exists() {
+        return Ok(());
+    }
+    let trash = staged.with_file_name(format!(
+        "{}.trash.{}",
+        staged
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("exact-wawona-app"),
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&trash);
+    if fs::rename(staged, &trash).is_ok() {
+        let _ = fs::remove_dir_all(&trash);
+        return Ok(());
+    }
+    for attempt in 0..8 {
+        if fs::remove_dir_all(staged).is_ok() || !staged.exists() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150 * (attempt + 1)));
+    }
+    bail!(
+        "could not clear staged Exact app at {} (retry after stopping xcodebuild)",
+        staged.display()
+    );
+}
+
 /// Exact reads `host.<os>.link` in `app.json`; `WAWONA_LINK_ARGS` alone is ignored.
 fn stage_exact_app_with_link(
     exact: &Path,
@@ -131,10 +166,23 @@ fn stage_exact_app_with_link(
 ) -> Result<PathBuf> {
     let src = app_dir(exact);
     let staged = root().join(".build/exact-wawona-app");
-    if staged.exists() {
-        run(cmd("rm").arg("-rf").arg(&staged))?;
-    }
-    run(cmd("ditto").arg(&src).arg(&staged))?;
+    clear_staged_exact_app_tree(&staged)?;
+    // Never copy `apps/wawona/target`: huge, rebuilt here, and incremental races
+    // ditto/rsync (missing artifacts → partial stage, no app.json).
+    fs::create_dir_all(&staged)?;
+    run(
+        cmd("rsync")
+            .args([
+                "-a",
+                "--delete",
+                "--exclude",
+                "target",
+                "--exclude",
+                ".git",
+            ])
+            .arg(format!("{}/", src.display()))
+            .arg(&staged),
+    )?;
     fix_staged_exact_vendor_patches(&staged, exact)?;
     fix_staged_exact_member_cargo_paths(&staged)?;
     stage_exact_staging_modules(&staged, t)?;
