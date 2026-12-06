@@ -15,6 +15,7 @@ on:
       - "xtask/src/ship.rs"
       - "xtask/src/gfx.rs"
       - "scripts/wawona-bridge/**"
+      - "deps.lock"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
   pull_request:
@@ -26,6 +27,7 @@ on:
       - "xtask/src/gate.rs"
       - "xtask/src/ship.rs"
       - "scripts/wawona-bridge/**"
+      - "deps.lock"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
   workflow_dispatch:
@@ -36,6 +38,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   bridge-linux:
@@ -53,11 +56,25 @@ jobs:
 
   bridge-macos:
     name: bridge + proof (macOS)
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
+        with:
+          repository: Wawona/exact
+          path: exact
+          ref: development
+      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: host-wayland
+      - name: macOS tip and deps mirror
+        env:
+          EXACT_ROOT: ${{ github.workspace }}/exact
+        run: |
+          chmod +x ./scripts/wawona-bridge/ensure-mac-tip-ci.sh
+          ./scripts/wawona-bridge/ensure-mac-tip-ci.sh
       - name: Gate bridge
         run: cargo xtask gate bridge
       - name: Smoke host

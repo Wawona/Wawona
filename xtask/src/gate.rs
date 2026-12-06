@@ -77,6 +77,8 @@ fn bridge() -> Result<()> {
         "--fps",
         "60",
     ]))?;
+    let ci_macos = cfg!(target_os = "macos")
+        && std::env::var("GITHUB_ACTIONS").ok().as_deref() == Some("true");
     if std::env::var("WAWONA_APP_PATH").is_ok() {
         run(cmd("cargo").current_dir(&root).args([
             "xtask",
@@ -88,6 +90,10 @@ fn bridge() -> Result<()> {
             "60",
             "--skip-tip-build",
         ]))?;
+    } else if ci_macos {
+        bail!(
+            "gate bridge: WAWONA_APP_PATH unset on macOS CI; run scripts/wawona-bridge/ensure-mac-tip-ci.sh first"
+        );
     } else {
         eprintln!("gate bridge: WAWONA_APP_PATH unset; skipped mac-rootless-product (run after tip)");
     }
