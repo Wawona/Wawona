@@ -155,6 +155,119 @@ pub fn main(a: Args) -> Result<()> {
     stage(s, &root, &triple, &profile, &out, &tools)
 }
 
+/// `wawona-macos-compositor-host` for host-Wayland proofs (same slice env as backend).
+pub fn build_macos_compositor_host(root: &Path) -> Result<PathBuf> {
+    let s = slices::get("macosx")?;
+    let deps = root.join(".deps").join(s.name);
+    let src = root.join(".deps/src");
+    if !deps.join("slice.json").exists() || !src.join("waypipe").exists() {
+        bail!("macosx deps missing; run: cargo xtask deps get macosx");
+    }
+    let j = SliceJson::load(&deps)?;
+    let profile = "dev";
+    let min = s.min_os;
+    crate::deps::link_path_crates(false)?;
+    let triple = s.triple.to_string();
+    let u = triple.replace('-', "_");
+    let upper = u.to_uppercase();
+    let tools = crate::tools::install(root)?;
+    let mut c = cmd("cargo");
+    c.current_dir(root);
+    for (k, v) in &j.env {
+        c.env(k, v);
+    }
+    let incs: String = j.include_dirs.iter().map(|d| format!(" -I{d}")).collect();
+    let mut rustflags: String = j.lib_dirs.iter().map(|d| format!(" -L native={d}")).collect();
+    for l in &j.link_libs {
+        rustflags += &format!(" -l {l}");
+    }
+    let mut cflags = incs.clone();
+    c.env("PATH", prepend_path(&tools))
+        .env("PKG_CONFIG", tools.join("pkg-config"))
+        .env("BINDGEN", tools.join("bindgen"))
+        .env("PKG_CONFIG_PATH", j.pkgconfig_dirs.join(":"))
+        .env("PKG_CONFIG_ALLOW_CROSS", "1");
+    if let Some(apple) = &s.apple {
+        for k in ["SDKROOT", "DEVELOPER_DIR", "IPHONEOS_DEPLOYMENT_TARGET", "MACOSX_DEPLOYMENT_TARGET"] {
+            c.env_remove(k);
+        }
+        let sdkroot = output(cmd("xcrun").args(["--sdk", apple.sdk, "--show-sdk-path"]))?;
+        let cc = output(cmd("xcrun").args(["--sdk", apple.sdk, "-f", "clang"]))?;
+        let target = format!("{}{min}{}", apple.clang, if apple.simulator { "-simulator" } else { "" });
+        cflags += &format!(" -isysroot {sdkroot}");
+        rustflags += &format!(" -C link-arg=-target -C link-arg={target} -C link-arg=-isysroot -C link-arg={sdkroot}");
+        c.env(apple.deploy_var, min)
+            .env(format!("CC_{u}"), &cc)
+            .env(format!("CARGO_TARGET_{upper}_LINKER"), &cc)
+            .env(format!("BINDGEN_EXTRA_CLANG_ARGS_{u}"), format!("--target={target} -isysroot {sdkroot}{incs}"))
+            .env("LIBCLANG_PATH", xcode_libclang()?);
+    }
+    c.env(format!("CFLAGS_{u}"), cflags.trim()).env(format!("CARGO_TARGET_{upper}_RUSTFLAGS"), rustflags.trim());
+    let lock = root.join("target/wawona-lock/Cargo.lock");
+    let committed = root.join("Cargo.lock");
+    if !lock.exists() || mtime(&committed)? > mtime(&lock)? {
+        std::fs::create_dir_all(lock.parent().unwrap())?;
+        std::fs::copy(&committed, &lock)?;
+    }
+    c.args([
+        "build",
+        "--bin",
+        "wawona-macos-compositor-host",
+        "--target",
+        &triple,
+        "--profile",
+        profile,
+        "--no-default-features",
+    ])
+    .args(["--features", &s.features.join(" ")])
+    .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
+    for (key, package, dir) in patched_crates(&src)? {
+        c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
+            .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
+    }
+    run(&mut c).context("build wawona-macos-compositor-host")?;
+    Ok(root
+        .join("target")
+        .join(triple)
+        .join("debug")
+        .join("wawona-macos-compositor-host"))
+}
+
+/// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running
+/// cargo-built binaries that link Nix-pathed dylibs on a non-Nix Mac.
+pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
+    let deps = root.join(".deps/macosx");
+    let j = SliceJson::load(&deps)?;
+    let base = j.lib_dirs.join(":");
+    Ok(match std::env::var("DYLD_LIBRARY_PATH") {
+        Ok(extra) if !extra.trim().is_empty() => format!("{base}:{extra}"),
+        _ => base,
+    })
+}
+
+/// Bundled `xkeyboard-config` rules tree for cargo-built macOS compositor binaries.
+pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
+    let mut candidates = vec![
+        root.join(".deps/macosx/bundle/Resources/share/X11/xkb"),
+        root.join(
+            ".deps/macosx/store/5kmwkmc9rzs24qnnarzkcicq1f4yvkf0-xkeyboard-config-2.48/share/X11/xkb",
+        ),
+    ];
+    let store = root.join(".deps/macosx/store");
+    if let Ok(entries) = std::fs::read_dir(store) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.contains("xkeyboard-config") {
+                continue;
+            }
+            for sub in ["share/xkeyboard-config-2", "etc/xkeyboard-config-2"] {
+                candidates.push(entry.path().join(sub));
+            }
+        }
+    }
+    candidates.into_iter().find(|p| p.join("rules").is_dir())
+}
+
 /// The crates `.deps/src/crates/<name>-<version>` patches, as
 /// (`[patch.crates-io]` key, package, path). One key per directory lets two
 /// versions of one crate both be patched.

@@ -5,6 +5,7 @@
 
 #![cfg(target_os = "macos")]
 
+use std::fs;
 use std::io::BufRead;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
@@ -16,9 +17,20 @@ use wawona_bridge::{BufferKind, ControlMessage, PresentHint, SharedPool, PROTOCO
 
 use super::c_api::CBufferData;
 
+/// Pixel ownership stays in `Vec<u8>` until Swift pops; `CBufferData` is built on the pop path.
+struct PendingFrame {
+    window_id: u64,
+    surface_id: u32,
+    buffer_id: u64,
+    width: u32,
+    height: u32,
+    stride: u32,
+    pixels: Vec<u8>,
+}
+
 struct BridgePresentState {
     pool_size: u64,
-    pending: Vec<CBufferData>,
+    pending: Vec<PendingFrame>,
     host_thread: Option<JoinHandle<()>>,
     running: Arc<AtomicBool>,
 }
@@ -36,24 +48,52 @@ fn state() -> &'static Mutex<BridgePresentState> {
     })
 }
 
-fn hint_to_cbuffer(pool: &mut SharedPool, hint: PresentHint) -> Option<CBufferData> {
+fn hint_to_pending(pool: &mut SharedPool, hint: PresentHint) -> Option<PendingFrame> {
     let byte_len = u64::from(hint.stride) * u64::from(hint.height);
     let pixels = match hint.kind {
         BufferKind::ShmArgb8888 => pool.read_shm_region(hint.pool_offset, byte_len).ok()?,
         BufferKind::IoSurfaceId | BufferKind::RemotedVulkan => return None,
     };
-    let size = pixels.len();
-    let capacity = pixels.capacity();
-    let mut pixels = pixels;
-    let ptr = pixels.as_mut_ptr();
-    std::mem::forget(pixels);
-    Some(CBufferData {
+    Some(PendingFrame {
         window_id: hint.surface_id,
         surface_id: hint.surface_id as u32,
         buffer_id: hint.frame_seq,
         width: hint.width,
         height: hint.height,
         stride: hint.stride,
+        pixels,
+    })
+}
+
+fn touch_rootless_probe(frame_seq: u64) {
+    let Ok(path) = std::env::var("WWN_ROOTLESS_PROBE") else {
+        return;
+    };
+    let body = format!("frame_seq={frame_seq}\nmax_seq={frame_seq}\n");
+    let _ = fs::write(path, body);
+}
+
+fn pending_to_cbuffer(frame: PendingFrame) -> CBufferData {
+    let PendingFrame {
+        window_id,
+        surface_id,
+        buffer_id,
+        width,
+        height,
+        stride,
+        mut pixels,
+    } = frame;
+    let size = pixels.len();
+    let capacity = pixels.capacity();
+    let ptr = pixels.as_mut_ptr();
+    std::mem::forget(pixels);
+    CBufferData {
+        window_id,
+        surface_id,
+        buffer_id,
+        width,
+        height,
+        stride,
         format: 0,
         pixels: ptr,
         size,
@@ -62,7 +102,7 @@ fn hint_to_cbuffer(pool: &mut SharedPool, hint: PresentHint) -> Option<CBufferDa
         cpu_y_flip: 0,
         _pad_present: [0; 3],
         top_origin_row_reverse: 0,
-    })
+    }
 }
 
 fn host_loop(control: PathBuf, pool_path: PathBuf, pool_size: u64, running: Arc<AtomicBool>) {
@@ -70,12 +110,17 @@ fn host_loop(control: PathBuf, pool_path: PathBuf, pool_size: u64, running: Arc<
     let listener = match UnixListener::bind(&control) {
         Ok(l) => l,
         Err(e) => {
-            tracing::warn!("bridge present: bind {}: {e}", control.display());
+            crate::wlog!(
+                crate::util::logging::FFI,
+                "bridge present: bind {} failed: {e}",
+                control.display()
+            );
             running.store(false, Ordering::SeqCst);
             return;
         }
     };
-    tracing::info!(
+    crate::wlog!(
+        crate::util::logging::FFI,
         "bridge present host listening {} pool {}",
         control.display(),
         pool_path.display()
@@ -112,7 +157,9 @@ fn host_loop(control: PathBuf, pool_path: PathBuf, pool_size: u64, running: Arc<
                     ControlMessage::Hello { version } if version == PROTOCOL_VERSION => {}
                     ControlMessage::SurfaceCommit(c) => {
                         let hint = PresentHint::from_commit(c);
-                        if let Some(buf) = hint_to_cbuffer(&mut pool, hint) {
+                        let seq = hint.frame_seq;
+                        if let Some(buf) = hint_to_pending(&mut pool, hint) {
+                            touch_rootless_probe(seq);
                             if let Ok(mut st) = state().lock() {
                                 st.pending.push(buf);
                             }
@@ -144,6 +191,11 @@ pub fn bridge_present_start(control: &Path, pool: &Path, pool_size: u64) -> bool
     st.host_thread = Some(thread::spawn(move || {
         host_loop(control_path, pool_path, pool_size, running);
     }));
+    crate::wlog!(
+        crate::util::logging::FFI,
+        "bridge present listener spawning on {}",
+        control.display()
+    );
     true
 }
 
@@ -161,7 +213,7 @@ pub fn bridge_present_stop() {
 
 pub fn bridge_present_pop() -> Option<Box<CBufferData>> {
     let mut st = state().lock().ok()?;
-    st.pending.pop().map(Box::new)
+    st.pending.pop().map(|f| Box::new(pending_to_cbuffer(f)))
 }
 
 pub fn bridge_present_auto_start_from_env() {

@@ -6,7 +6,6 @@ use clap::{Parser, Subcommand};
 use image::RgbaImage;
 use std::fs;
 use std::io::{BufRead, BufReader};
-use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -167,6 +166,12 @@ fn mac_rootless(frames: u64, fps: u32) -> Result<()> {
     Ok(())
 }
 
+fn half_build_jobs() -> usize {
+    std::thread::available_parallelism()
+        .map(|n| (n.get() / 2).max(1))
+        .unwrap_or(1)
+}
+
 fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<()> {
     if !cfg!(target_os = "macos") {
         bail!("mac-rootless-product requires macOS");
@@ -176,7 +181,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
     fs::create_dir_all(&out)?;
 
     if !skip_tip_build {
-        let jobs = (libc::sysconf(libc::_SC_NPROCESSORS_ONLN) / 2).max(1);
+        let jobs = half_build_jobs();
         eprintln!("tip: building macOS product (jobs={jobs})");
         run(
             cmd("cargo")
@@ -203,6 +208,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
         "crates/wawona-guest-agent/Cargo.toml",
         "--release",
     ]))?;
+    let host_bin = crate::backend::build_macos_compositor_host(&root)?;
     let agent_bin = find_agent_bin(&root)?;
 
     let runtime = wawona_runtime();
@@ -216,16 +222,23 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
     let _ = fs::remove_file("/tmp/wawona-freshness.done");
 
     let host_log = out.join("rootless-product-host.log");
-    let jobs = (libc::sysconf(libc::_SC_NPROCESSORS_ONLN) / 2).max(1);
-    let mut host = cmd(&bin)
-        .arg("--compositor-host")
+    let dyld = crate::backend::macosx_dyld_library_path(&root)?;
+    // Exact tip UI does not implement `--compositor-host` yet; use the Rust
+    // service binary (same bridge listener + WWNCore socket as the product plan).
+    let mut host_cmd = cmd(&host_bin);
+    host_cmd
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("WAYLAND_DISPLAY", &socket)
+        .env("DYLD_LIBRARY_PATH", &dyld)
         .env("WWN_ROOTLESS_PRESENT", "1")
         .env("WWN_BRIDGE_PRESENT", "1")
         .env("WWN_BRIDGE_CONTROL", &bridge_sock)
         .env("WWN_BRIDGE_POOL", &bridge_pool)
-        .env("WWN_ROOTLESS_PROBE", &probe_path)
+        .env("WWN_ROOTLESS_PROBE", &probe_path);
+    if let Some(xkb) = crate::backend::macosx_xkb_config_root(&root) {
+        host_cmd.env("XKB_CONFIG_ROOT", xkb);
+    }
+    let host = host_cmd
         .stdout(Stdio::null())
         .stderr(Stdio::from(
             fs::File::create(&host_log).context("host log")?,
@@ -256,11 +269,49 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
             host_log.display()
         );
     }
+    let mut host_ready = false;
+    let start_ok = wait_for(45, 200, || {
+        host_died = host_guard.0.try_wait().ok().flatten().is_some();
+        if host_died {
+            return true;
+        }
+        let tail = fs::read_to_string(&host_log).unwrap_or_default();
+        if tail.contains("panicked at") {
+            return true;
+        }
+        if tail.contains("Compositor started successfully") {
+            host_ready = true;
+            return true;
+        }
+        false
+    });
+    let host_tail = fs::read_to_string(&host_log).unwrap_or_default();
+    if host_died || host_tail.contains("panicked at") {
+        bail!(
+            "compositor-host panicked during start (see {})",
+            host_log.display()
+        );
+    }
+    if !start_ok || !host_ready {
+        bail!(
+            "compositor-host did not finish start (see {})",
+            host_log.display()
+        );
+    }
 
     // In-app listener must own the bridge sock (never `wawona-bridge-host` in parallel).
-    if !wait_for(10, 200, || bridge_sock.exists()) {
+    if !wait_for(30, 200, || bridge_sock.exists()) {
+        let tail: String = host_tail
+            .lines()
+            .rev()
+            .take(20)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n");
         bail!(
-            "in-app bridge control socket missing at {} (do not start wawona-bridge-host)",
+            "in-app bridge control socket missing at {} (do not start wawona-bridge-host). host log tail:\n{tail}",
             bridge_sock.display()
         );
     }
@@ -368,9 +419,10 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
              png_non_blank={png_ok}\n\
              wayland_client={wayland_note}\n\
              \n\
-             Sock rule: only the tip compositor-host binds `{}`. Do not run \
-             `wawona-bridge-host` or `scripts/wawona-bridge/start-host.sh` while \
-             the product listener is enabled (`WWN_BRIDGE_PRESENT` defaults on).\n",
+             Host binary: `wawona-macos-compositor-host` (until Exact tip honors \
+             `--compositor-host`). Sock rule: only that compositor binds `{}`. \
+             Do not run `wawona-bridge-host` beside the in-app listener \
+             (`WWN_BRIDGE_PRESENT` defaults on).\n",
             bridge_sock.display(),
             sock_path.display(),
             bridge_sock.display()
