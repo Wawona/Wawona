@@ -213,6 +213,10 @@ name = "wawona-linux-tray"
 path = "src/bin/wawona-linux-tray.rs"
 required-features = ["linux-ui"]
 
+[[bin]]
+name = "wawona-macos-compositor-host"
+path = "src/bin/wawona-macos-compositor-host.rs"
+
 # Build-perf profiles (p21). panic stays "unwind": the FFI boundary relies on
 # std::panic::catch_unwind for poison recovery, so panic=abort is unsafe here.
 [profile.release]

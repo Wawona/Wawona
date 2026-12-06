@@ -255,6 +255,22 @@ pub fn ensure_xkb_data_root() {
                 candidates.push(root.join("share/X11/xkb"));
             }
         }
+        if let Ok(cwd) = std::env::current_dir() {
+            let store = cwd.join(".deps/macosx/store");
+            if store.is_dir() {
+                if let Ok(entries) = std::fs::read_dir(&store) {
+                    for entry in entries.flatten() {
+                        let name = entry.file_name().to_string_lossy().into_owned();
+                        if !name.contains("xkeyboard-config") {
+                            continue;
+                        }
+                        for sub in ["share/xkeyboard-config-2", "etc/xkeyboard-config-2"] {
+                            candidates.push(entry.path().join(sub));
+                        }
+                    }
+                }
+            }
+        }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
                 let exe_str = exe.to_string_lossy();

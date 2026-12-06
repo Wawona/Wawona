@@ -601,6 +601,7 @@ impl WawonaCore {
     /// # Arguments
     /// * `socket_name` - Optional Wayland socket name (defaults to "wayland-0")
     pub fn start(&self, socket_name: Option<String>) -> Result<()> {
+        crate::core::input::xkb::ensure_xkb_data_root();
         let mut compositor_guard = self.compositor.lock_recover();
 
         if let Some(existing) = compositor_guard.as_ref() {
@@ -671,6 +672,8 @@ impl WawonaCore {
         *self.ipc_server.lock_recover() = Some(ipc);
 
         crate::wlog!(crate::util::logging::FFI, "Compositor started successfully");
+        #[cfg(target_os = "macos")]
+        crate::ffi::bridge_present::bridge_present_auto_start_from_env();
         Ok(())
     }
 
