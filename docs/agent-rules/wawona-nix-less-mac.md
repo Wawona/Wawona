@@ -26,8 +26,8 @@ cargo xtask gfx status
 Flake inputs that pointed at deleted org repos (`wwn-toolchain`, `wwn-waypipe`,
 `Relay`, …) stay retired. Do not restore them.
 
-`cargo xtask prove nix` runs parse + `nix flake metadata` only. No alejandra,
-nixfmt, statix, or deadnix floor (`wawona-no-alejandra`).
+`cargo xtask prove nix` runs parse + `nixfmt --check flake.nix` + flake metadata
+(statix/deadnix warn). Never alejandra (`wawona-nix-format`).
 
 Product scripts must not require `nix develop` / `nix build` as the entry.
 Gate: `cargo xtask verify no-nix-shell-entry`. Product glue must not embed

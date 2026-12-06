@@ -34,6 +34,7 @@ jobs:
             done < <(find . -name '*.nix' -not -path './.git/*' -not -path './result*' -print0)
             if [[ -f flake.nix ]]; then
               nix flake metadata --json >/dev/null || fail=1
+              nix fmt -- --check || fail=1
             fi
             exit "$fail"
           fi

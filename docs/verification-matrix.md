@@ -105,7 +105,7 @@ Push and PR on `development` / `master`. Final job name **Verification report**
 | `cargo xtask prove c` | cproof ASan/UBSan, clang-tidy (cert/bugprone on cproof TU), scan-build, CBMC, Valgrind, MSan, CDSChecker harness when installed, TSan; Frama-C/KLEE/CPA/CDSChecker warn if missing |
 | `cargo xtask prove swift` | SSH vector (Swift Testing), strict concurrency, ASan/UBSan/TSan |
 | `cargo xtask prove kotlin` | Kotest, detekt, lint; SpotBugs/JBMC/JPF warn if unwired/missing |
-| `cargo xtask prove nix` | parse all `.nix`, flake metadata; no Nix formatter floor (alejandra/nixfmt forbidden); `nix flake check` stays in Gate: packages |
+| `cargo xtask prove nix` | parse all `.nix`, nixfmt on `flake.nix`, flake metadata; full-tree `nix fmt` on inline nix-repo-floor; `nix flake check` stays in Gate: packages |
 | `cargo xtask verify no-nix-store` | product surfaces must not embed `/nix/store` paths |
 | `cargo xtask verify no-nix-shell-entry` | `scripts/` and `fastlane/` must not require `nix develop` / `nix build` as entry |
 | `cargo xtask prove bend` | Bend 2.0.40 on `verification/bend` (`bend PROOF.bend` and `--verdict`). Session, nav, keyboard eligibility, clamp axis, SSH port, and protocol predicates. Error if a `.c`/`.h`/`.js` output sits in that directory. Error if `LAWS.bend` disagrees with `laws.lock` |
@@ -176,9 +176,10 @@ No Astrée, Polyspace, Coverity, SonarQube, Helix QAC, VCC.
 On **Wawona** (`cargo xtask prove nix`):
 
 - `nix-instantiate --parse` on every `*.nix` (error if broken)
+- nixfmt `--check flake.nix` (error; RFC 166; never alejandra)
+- statix / deadnix on `flake.nix` (warning)
 - `nix flake metadata` (error)
-- No alejandra, nixfmt, statix, or deadnix in prove/Verification floors (product builds use `cargo xtask`)
-- Full `nix flake check` remains Gate: packages work
+- Full `nix fmt` / `nix flake check` remain Gate: packages / nix-repo-floor inline work
 
 Verification also runs `cargo xtask verify no-nix-store` and `no-nix-shell-entry` on Ubuntu (no Nix install required).
 
