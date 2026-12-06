@@ -75,6 +75,9 @@ pub fn main(a: Args) -> Result<()> {
         }
         // Copy tree (Exact build dir must stay; tip needs a stable path).
         run(cmd("cp").args(["-R", &built.display().to_string(), &app_link.display().to_string()]))?;
+        if name == "macos" {
+            install_tip_compositor_host(&app_link)?;
+        }
         write(tip.join("git-HEAD"), output(cmd("git").current_dir(root()).args(["rev-parse", "HEAD"]))?)?;
         write(tip.join("product-FP"), &fp)?;
         // Fingerprint Exact Present module too.
@@ -213,6 +216,27 @@ fn simulator(runtime: &str, device: &str) -> Result<String> {
 
 fn wawona_runtime() -> PathBuf {
     PathBuf::from(format!("/tmp/wawona-{}", unsafe { libc::getuid() }))
+}
+
+/// Rust compositor service beside the Exact tip binary (`--compositor-host` exec shim).
+fn install_tip_compositor_host(app: &Path) -> Result<()> {
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+        let r = root();
+        let host = crate::backend::build_macos_compositor_host(&r)?;
+        let dst = app.join("Contents/MacOS/WawonaCompositorHost");
+        fs::copy(&host, &dst)?;
+        fs::set_permissions(&dst, fs::Permissions::from_mode(0o755))?;
+        eprintln!("tip: bundled compositor host at {}", dst.display());
+        Ok(())
+    }
 }
 
 fn launch(app: &Path, tip: &Path, rt: &Path) -> Result<()> {

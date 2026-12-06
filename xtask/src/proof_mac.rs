@@ -175,7 +175,25 @@ fn half_build_jobs() -> usize {
 /// Compositor-host for product proof. With `--skip-tip-build`, reuse a recent
 /// `target/.../wawona-macos-compositor-host` so long agent shells do not SIGTERM
 /// a full slice rebuild mid-proof.
-fn resolve_macos_compositor_host(root: &Path, skip_rebuild: bool) -> Result<PathBuf> {
+fn tip_bundled_compositor_host(app: &Path) -> Option<PathBuf> {
+    let p = app.join("Contents/MacOS/WawonaCompositorHost");
+    p.is_file().then_some(p)
+}
+
+fn resolve_macos_compositor_host(
+    root: &Path,
+    skip_rebuild: bool,
+    app: Option<&Path>,
+) -> Result<PathBuf> {
+    if let Some(app) = app {
+        if let Some(p) = tip_bundled_compositor_host(app) {
+            eprintln!(
+                "proof: using tip-bundled compositor host at {}",
+                p.display()
+            );
+            return Ok(p);
+        }
+    }
     if let Ok(raw) = std::env::var("WAWONA_MACOS_COMPOSITOR_HOST") {
         let p = PathBuf::from(raw);
         if p.is_file() {
@@ -234,7 +252,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
         "crates/wawona-guest-agent/Cargo.toml",
         "--release",
     ]))?;
-    let host_bin = resolve_macos_compositor_host(&root, skip_tip_build)?;
+    let host_bin = resolve_macos_compositor_host(&root, skip_tip_build, Some(&app))?;
     let agent_bin = find_agent_bin(&root)?;
 
     let runtime = wawona_runtime();
@@ -249,8 +267,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
 
     let host_log = out.join("rootless-product-host.log");
     let dyld = crate::backend::macosx_dyld_library_path(&root)?;
-    // Exact tip UI does not implement `--compositor-host` yet; use the Rust
-    // service binary (same bridge listener + WWNCore socket as the product plan).
+    // Tip ships `WawonaCompositorHost` + argv exec shim; proof spawns it directly.
     let mut host_cmd = cmd(&host_bin);
     host_cmd
         .env("XDG_RUNTIME_DIR", &runtime)

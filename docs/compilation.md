@@ -109,6 +109,11 @@ Contract Focus/Start on a running machine mounts it
 `host.macos.link` / `host.ios.link` into `.build/exact-wawona-app/app.json`
 from `prepare_link` (Exact reads the manifest, not `WAWONA_LINK_ARGS` alone).
 
+macOS `--compositor-host`: `cargo xtask tip macos` bundles `Contents/MacOS/WawonaCompositorHost`
+(Rust bridge + Wayland socket) and stages `scripts/exact-staging/modules/apple/CompositorHostArgv.swift`
+into the Exact build. The tip binary execs the helper when given `--compositor-host`. Swift
+accessory + full Metal rootless drain in-process is still WawonaApple work.
+
 ## Retired
 
 - `Wawona.xcodeproj` / XcodeGen

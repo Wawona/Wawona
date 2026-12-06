@@ -132,6 +132,7 @@ fn stage_exact_app_with_link(
     let src = app_dir(exact);
     let staged = root().join(".build/exact-wawona-app");
     run(cmd("ditto").arg(&src).arg(&staged))?;
+    stage_exact_staging_modules(&staged, t)?;
     let tokens: Vec<String> = link_args.split_whitespace().map(String::from).collect();
     if tokens.is_empty() {
         bail!("prepare_link returned empty link tokens");
@@ -145,6 +146,30 @@ fn stage_exact_app_with_link(
         tokens.len()
     );
     Ok(staged)
+}
+
+/// Extra Exact module Swift copied into staged `apps/wawona` before bun build
+/// (compositor-host argv without editing the Exact checkout).
+fn stage_exact_staging_modules(staged: &Path, t: &ExactTarget) -> Result<()> {
+    if t.name != "macos" {
+        return Ok(());
+    }
+    let staging = root().join("scripts/exact-staging/modules/apple");
+    if !staging.is_dir() {
+        return Ok(());
+    }
+    let dest = staged.join("modules/apple");
+    fs::create_dir_all(&dest)?;
+    for entry in fs::read_dir(&staging)? {
+        let entry = entry?;
+        if entry.path().extension().is_some_and(|ext| ext == "swift") {
+            let target = dest.join(entry.file_name());
+            fs::copy(entry.path(), &target)
+                .with_context(|| format!("stage {}", target.display()))?;
+        }
+    }
+    eprintln!("exact-host: staged Exact modules from {}", staging.display());
+    Ok(())
 }
 
 fn patch_app_json_host_link(path: &Path, host_key: &str, tokens: &[String]) -> Result<()> {
