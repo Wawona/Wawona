@@ -260,11 +260,16 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
     // never mirror those into `.build/exact` (agent refuses wrong bundle id).
     const EXACT_ID: &str = EXACT_WAWONA_BUNDLE_ID;
     const PRODUCT_ID: &str = "com.aspauldingcode.Wawona";
-    let clients = exact.join("target/clients");
-    if clients.is_dir() {
-        let mut exact_tip: Option<(std::time::SystemTime, PathBuf)> = None;
-        let mut other: Option<(std::time::SystemTime, PathBuf)> = None;
-        let mut saw_product = false;
+    let mut exact_tip: Option<(std::time::SystemTime, PathBuf)> = None;
+    let mut other: Option<(std::time::SystemTime, PathBuf)> = None;
+    let mut saw_product = false;
+    for clients in [
+        exact.join("target/clients"),
+        exact.join("apps/wawona/target/clients"),
+    ] {
+        if !clients.is_dir() {
+            continue;
+        }
         for e in walkdir::WalkDir::new(&clients).max_depth(12).into_iter().flatten() {
             if e.file_name() != "Wawona.app" || !e.file_type().is_dir() {
                 continue;
@@ -286,15 +291,9 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
                 other = Some((m, path));
             }
         }
-        if let Some((_, p)) = exact_tip.or(other) {
-            return Ok(p);
-        }
-        if saw_product {
-            bail!(
-                "found legacy product bundle under {PRODUCT_ID} but Exact agent needs {EXACT_ID}; \
-                 run `cargo xtask build macos` (not Appium tip)"
-            );
-        }
+    }
+    if let Some((_, p)) = exact_tip.or(other) {
+        return Ok(p);
     }
     for cand in [
         exact.join("apps/wawona/.exact/Wawona.app"),
@@ -315,8 +314,8 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
             return Ok(cand);
         }
     }
-    walkdir::WalkDir::new(exact.join("apps/wawona"))
-        .max_depth(6)
+    if let Some(p) = walkdir::WalkDir::new(exact.join("apps/wawona"))
+        .max_depth(8)
         .into_iter()
         .flatten()
         .filter(|e| e.file_name() == "Wawona.app" && e.file_type().is_dir())
@@ -330,7 +329,16 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
         })
         .map(|e| e.into_path())
         .next()
-        .context("Exact build produced no Wawona.app; set WAWONA_APP_PATH")
+    {
+        return Ok(p);
+    }
+    if saw_product {
+        bail!(
+            "found legacy product bundle under {PRODUCT_ID} but Exact agent needs {EXACT_ID}; \
+             run `cargo xtask ui macos` or set WAWONA_APP_PATH to the Exact tip"
+        );
+    }
+    bail!("Exact build produced no Wawona.app; set WAWONA_APP_PATH")
 }
 
 /// Device IPA via Exact --archive.

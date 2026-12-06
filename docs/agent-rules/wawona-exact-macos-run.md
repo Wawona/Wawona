@@ -40,8 +40,13 @@ Targets are `testId`s. Never raw coordinates. Never computer-use.
 
 - **Bundle id:** `com.aspauldingcode.wawona.exact` only. Not product
   `com.aspauldingcode.Wawona` (`cargo xtask tip macos` / Appium).
-- **`find_wawona_app`** walks `exact/target/clients` but **skips** paths under
-  `com.aspauldingcode.Wawona`. A stale product tip must not win.
+- **`find_wawona_app`** walks `exact/target/clients` and
+  `exact/apps/wawona/target/clients` but **skips** paths under
+  `com.aspauldingcode.Wawona`. A stale product tip at the repo root must not
+  win over `com.aspauldingcode.wawona.exact` under the app client dir.
+- **Exact bake / dep-info:** nested `EXACT_APP_DIR` builds need
+  `unitDepInfo` build-script `.d` resolution and `readBuildScriptStdout`
+  retries (`exact/docs/cargo-dep-info-bake.md`, commit `39e4a3751`).
 - **Mirror before grade:** `sync_exact_tip_mirror` /
   `ensure_macos_exact_tip_mirrored` (`xtask/src/exact_host.rs`,
   `exact_agent.rs`) copy the newest Exact tip to

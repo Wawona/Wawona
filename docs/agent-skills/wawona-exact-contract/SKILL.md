@@ -103,6 +103,12 @@ catalog only (no Library sourceList strip).
 Never computer-use for Exact chrome. Rule: `wawona-exact-macos-run`.
 Report a host matrix. `implemented` ≠ `verified`.
 
+## Exact bake / cargo-dep-info
+
+Nested `EXACT_APP_DIR` needs `unitDepInfo` build-script `.d` resolution
+(proc-macro2 class) and `readBuildScriptStdout` after `build-script-executed`.
+`exact/docs/cargo-dep-info-bake.md` (commit `39e4a3751`).
+
 ## Related
 
 - Exact skills: `llp-orient`, Exact `AGENTS.md`, `docs/start-here.md`
