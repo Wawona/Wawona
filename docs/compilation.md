@@ -37,6 +37,12 @@ cargo xtask archive ios   # needs EXACT_IDENTITY + EXACT_PROFILE, or unsigned
 eval "$(WAWONA_TEST_REBUILD=1 cargo xtask tip macos)"
 ```
 
+Linux agent hosts (no macOS) can still drive an iOS Simulator against a tip
+artifact with [agent-sim](https://github.com/Developing-Gamer/agent-sim)
+(`wawona-agent-sim-linux`). Exact Apple tip compile still needs Darwin +
+Xcode 27 unless a separate Linux builder is proven.
+
+
 ### `cargo app` / `cargo dev` vs `cargo build` / `cargo check`
 
 From `Wawona/`, **`cargo app`** and **`cargo dev`** (see `.cargo/config.toml`)
@@ -99,8 +105,9 @@ cargo xtask test all           # every ALL_TARGETS host, then a summary
 
 `apps/wawona/modules/apple/Present.swift` registers `wayland-present`.
 Contract Focus/Start on a running machine mounts it
-(`testId="wwn.compositor.surface"`). `libwawona` resolves at runtime when
-`WAWONA_LINK_ARGS` linked it.
+(`testId="wwn.compositor.surface"`). `libwawona` links when `cargo xtask tip` / `build` stages
+`host.macos.link` / `host.ios.link` into `.build/exact-wawona-app/app.json`
+from `prepare_link` (Exact reads the manifest, not `WAWONA_LINK_ARGS` alone).
 
 ## Retired
 

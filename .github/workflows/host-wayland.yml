@@ -48,6 +48,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Workspace path crate stubs
+        run: chmod +x ./scripts/wawona-bridge/ci-workspace-stubs.sh && ./scripts/wawona-bridge/ci-workspace-stubs.sh
       - name: Guest agent + bridge tests
         run: |
           cargo test --manifest-path crates/wawona-bridge/Cargo.toml --release

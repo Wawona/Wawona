@@ -4,6 +4,8 @@ use crate::backend;
 use crate::deps;
 use crate::util::{cmd, env_or, root, run};
 use anyhow::{bail, Context, Result};
+use serde_json::Value;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Sibling Exact checkout (…/Wawona/exact) or EXACT_ROOT.
@@ -100,6 +102,10 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
         "-u".into(),
         "-Xlinker".into(),
         "_WWNCoreSetOutputSize".into(),
+        "-Xlinker".into(),
+        "-u".into(),
+        "-Xlinker".into(),
+        "_WWNBridgePopPendingBuffer".into(),
         "-framework".into(),
         "Metal".into(),
         "-framework".into(),
@@ -115,6 +121,50 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
         args.insert(0, format!("-L{}", deps_lib.display()));
     }
     Ok(args.join(" "))
+}
+
+/// Exact reads `host.<os>.link` in `app.json`; `WAWONA_LINK_ARGS` alone is ignored.
+fn stage_exact_app_with_link(
+    exact: &Path,
+    t: &ExactTarget,
+    link_args: &str,
+) -> Result<PathBuf> {
+    let src = app_dir(exact);
+    let staged = root().join(".build/exact-wawona-app");
+    run(cmd("ditto").arg(&src).arg(&staged))?;
+    let tokens: Vec<String> = link_args.split_whitespace().map(String::from).collect();
+    if tokens.is_empty() {
+        bail!("prepare_link returned empty link tokens");
+    }
+    let host_key = if t.name == "macos" { "macos" } else { "ios" };
+    patch_app_json_host_link(&staged.join("app.json"), host_key, &tokens)?;
+    eprintln!(
+        "exact-host: staged {} with host.{}.link ({} tokens)",
+        staged.display(),
+        host_key,
+        tokens.len()
+    );
+    Ok(staged)
+}
+
+fn patch_app_json_host_link(path: &Path, host_key: &str, tokens: &[String]) -> Result<()> {
+    let raw = fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let mut root: Value =
+        serde_json::from_str(&raw).with_context(|| format!("parse {}", path.display()))?;
+    let host = root
+        .get_mut("host")
+        .and_then(Value::as_object_mut)
+        .context("app.json: missing host")?;
+    let plat = host
+        .entry(host_key)
+        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+    let obj = plat
+        .as_object_mut()
+        .context("app.json: host platform must be an object")?;
+    obj.insert("link".into(), Value::Array(tokens.iter().map(|s| Value::String(s.clone())).collect()));
+    fs::write(path, serde_json::to_string_pretty(&root)? + "\n")
+        .with_context(|| format!("write {}", path.display()))?;
+    Ok(())
 }
 
 pub fn bun() -> &'static str {
@@ -160,6 +210,11 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
         ExactLink::Quick => prepare_link_quick(t.sdk)?,
         ExactLink::UiOnly => String::new(),
     };
+    let build_app_dir = if matches!(link, ExactLink::UiOnly) {
+        app_dir(&exact)
+    } else {
+        stage_exact_app_with_link(&exact, t, &link_args)?
+    };
     let build_mjs = exact.join("host/apple/build.mjs");
     let mut c = cmd(bun());
     c.current_dir(&exact)
@@ -168,7 +223,7 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
         .arg("wawona-apple")
         .arg("--no-install")
         .env("WAWONA_LINK_ARGS", &link_args)
-        .env("EXACT_APP_DIR", app_dir(&exact));
+        .env("EXACT_APP_DIR", &build_app_dir);
     if let Some(url) = live_url {
         // Exact requires --bundle|--run with --url so the opening plan sticks.
         c.arg("--bundle").arg("--url").arg(url);
