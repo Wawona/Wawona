@@ -4,19 +4,24 @@ mod android_run;
 mod appium;
 mod artifact;
 mod backend;
+mod bench_mac;
 mod ci;
 mod deps;
 mod exact_agent;
 mod exact_host;
 mod gen;
+mod gate;
+mod gfx;
 mod install;
 mod lab;
 mod macho;
 mod package;
 mod parity;
 mod product;
+mod proof_mac;
 mod prove;
 mod secrets;
+mod ship;
 mod slices;
 mod testflight;
 mod tip;
@@ -113,6 +118,21 @@ enum Cmd {
     /// Legacy Xcode build-phase shims (no-op / backend staging after Exact cutover).
     #[command(subcommand)]
     Xcode(xcode::Cmd),
+    /// Mac rootless / freshness proof (fail closed).
+    #[command(subcommand)]
+    Proof(proof_mac::Cmd),
+    /// Mac present benches (JSON artifacts).
+    #[command(subcommand)]
+    Bench(bench_mac::Cmd),
+    /// Forced Vulkan ICD builds (KosmicKrisp / MoltenVK).
+    #[command(subcommand)]
+    Gfx(gfx::Cmd),
+    /// Per-product compile + link gates (slim host-Wayland).
+    #[command(subcommand)]
+    Gate(gate::Cmd),
+    /// Ship channels: matrix, downloads manifest, preflight.
+    #[command(subcommand)]
+    Ship(ship::Cmd),
 }
 
 fn main() -> Result<()> {
@@ -144,5 +164,10 @@ fn main() -> Result<()> {
         Cmd::Cli(c) => install::cli(c),
         Cmd::Tip(a) => tip::main(a),
         Cmd::Xcode(c) => xcode::main(c),
+        Cmd::Proof(c) => proof_mac::run_cmd(proof_mac::Args { cmd: c }),
+        Cmd::Bench(c) => bench_mac::run_cmd(bench_mac::Args { cmd: c }),
+        Cmd::Gfx(c) => gfx::run(gfx::Args { cmd: c }),
+        Cmd::Gate(c) => gate::main(c),
+        Cmd::Ship(c) => ship::main(c),
     }
 }

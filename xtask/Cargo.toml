@@ -11,6 +11,7 @@ name = "xtask"
 path = "src/main.rs"
 
 [dependencies]
+wawona-bridge = { path = "../crates/wawona-bridge" }
 libc = "0.2"
 anyhow = "1"
 bindgen = "0.72"

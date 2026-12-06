@@ -1,0 +1,111 @@
+//! Host-backed shared buffer pool (virland nvdimm idea without kernel module).
+
+use std::fs::OpenOptions;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+
+/// Default pool size: 256 MiB (same class as virland).
+pub const DEFAULT_POOL_BYTES: u64 = 256 * 1024 * 1024;
+
+#[derive(Debug, thiserror::Error)]
+pub enum SharedPoolError {
+    #[error("io: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("offset {offset} + {len} exceeds pool size {size}")]
+    OutOfRange { offset: u64, len: u64, size: u64 },
+}
+
+#[derive(Debug)]
+pub struct SharedPool {
+    path: PathBuf,
+    size: u64,
+    file: std::fs::File,
+}
+
+impl SharedPool {
+    pub fn create_or_open(path: impl AsRef<Path>, size: u64) -> Result<Self, SharedPoolError> {
+        let path = path.as_ref().to_path_buf();
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)?;
+        file.set_len(size)?;
+        Ok(Self { path, size, file })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn size(&self) -> u64 {
+        self.size
+    }
+
+    pub fn write_at(&mut self, offset: u64, bytes: &[u8]) -> Result<(), SharedPoolError> {
+        let end = offset
+            .checked_add(bytes.len() as u64)
+            .ok_or(SharedPoolError::OutOfRange {
+                offset,
+                len: bytes.len() as u64,
+                size: self.size,
+            })?;
+        if end > self.size {
+            return Err(SharedPoolError::OutOfRange {
+                offset,
+                len: bytes.len() as u64,
+                size: self.size,
+            });
+        }
+        self.file.seek(SeekFrom::Start(offset))?;
+        self.file.write_all(bytes)?;
+        Ok(())
+    }
+
+    pub fn read_at(&mut self, offset: u64, out: &mut [u8]) -> Result<(), SharedPoolError> {
+        let end = offset
+            .checked_add(out.len() as u64)
+            .ok_or(SharedPoolError::OutOfRange {
+                offset,
+                len: out.len() as u64,
+                size: self.size,
+            })?;
+        if end > self.size {
+            return Err(SharedPoolError::OutOfRange {
+                offset,
+                len: out.len() as u64,
+                size: self.size,
+            });
+        }
+        self.file.seek(SeekFrom::Start(offset))?;
+        self.file.read_exact(out)?;
+        Ok(())
+    }
+
+    /// Read the top-left ARGB8888 pixel for freshness probes.
+    pub fn read_argb_pixel(
+        &mut self,
+        offset: u64,
+        stride: u32,
+    ) -> Result<[u8; 4], SharedPoolError> {
+        let _ = stride;
+        let mut px = [0u8; 4];
+        self.read_at(offset, &mut px)?;
+        Ok(px)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn write_read_pixel() {
+        let dir = tempdir().unwrap();
+        let mut pool = SharedPool::create_or_open(dir.path().join("p"), 4096).unwrap();
+        pool.write_at(0, &[1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+        assert_eq!(pool.read_argb_pixel(0, 8).unwrap(), [1, 2, 3, 4]);
+    }
+}

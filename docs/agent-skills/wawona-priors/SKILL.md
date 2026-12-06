@@ -31,6 +31,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wasm-packages-gha` | Store WASI P1 sources now live in `repo.wawona.io` `catalog/wasm/src/p1`. Not laptop publish. |
 | `wawona-wasm-cli-ports` | Port CLI to WASI P1 vs WASIX inside `catalog/wasm`. `abi` is a field. GTK4 is `wasm/lib`. No stubs / nixpkgs2wasi. |
 | `wawona-package` | Before any dependency or package compile: write LIBC, TEXT, GPU. Android is Bionic. cairo, harfbuzz, pango are not substitutes. |
+| `wawona-host-wayland` | Host-Wayland pivot: bridge, rootless Mac present, proof/bench, forced VK/Zink. |
 | `repo-wawona-io-catalogs` | Dual wasm/deb catalogs; GHA build vs catalog host split. |
 | `wawona-remote-only` | Product: remote pairing + SSH/waypipe. No on-device VM/wasm/container/shell ports |
 | `wawona-machine-types` | Machines UI: paired remotes only (retire Native/VM/Container picker) |
@@ -60,6 +61,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-mission-critical-assurance` | Risk-tiered evidence for critical and AI-authored changes |
 | `wawona-rust-first` | New Wawona-owned logic; Exact chrome forced (`wawona-exact-forced`) |
 | `wawona-exact-forced` | Pure Rust policy + forced Exact Machines/Settings chrome. Hard reject iced/egui. |
+| `wawona-exact-native-controls` | Exact chrome: native host adapters only; no web fakes or WKWebView product shell. |
 | `wawona-asteroid-native-paint` | Asteroid Exact UI must match native qml-asteroid / stock apps 1:1 |
 | `wawona-uniffi-domain` | Product domain vs `WWNCore*`; no JFFI fork |
 | `wawona-nix-generated` | Generated files are Nix outputs; never git-track UniFFI |

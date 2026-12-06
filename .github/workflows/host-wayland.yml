@@ -1,0 +1,66 @@
+name: "Gate: host-Wayland"
+
+# Slim tip for the host-Wayland pivot: bridge compile, guest agent, Mac proof.
+# Full Gate: products / Ship stay separate. Never cancel this tip gate.
+
+on:
+  push:
+    branches: [development, master]
+    paths:
+      - "crates/wawona-bridge/**"
+      - "crates/wawona-guest-agent/**"
+      - "xtask/src/proof_mac.rs"
+      - "xtask/src/bench_mac.rs"
+      - "xtask/src/gate.rs"
+      - "xtask/src/ship.rs"
+      - "xtask/src/gfx.rs"
+      - "scripts/wawona-bridge/**"
+      - "Makefile"
+      - ".github/workflows/host-wayland.yml"
+  pull_request:
+    paths:
+      - "crates/wawona-bridge/**"
+      - "crates/wawona-guest-agent/**"
+      - "xtask/src/proof_mac.rs"
+      - "xtask/src/bench_mac.rs"
+      - "xtask/src/gate.rs"
+      - "xtask/src/ship.rs"
+      - "scripts/wawona-bridge/**"
+      - "Makefile"
+      - ".github/workflows/host-wayland.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: host-wayland-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  bridge-linux:
+    name: bridge + guest (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Guest agent + bridge tests
+        run: |
+          cargo test --manifest-path crates/wawona-bridge/Cargo.toml --release
+          cargo build --manifest-path crates/wawona-guest-agent/Cargo.toml --release
+          cargo build --manifest-path crates/wawona-bridge/Cargo.toml --release --bin wawona-bridge-host
+
+  bridge-macos:
+    name: bridge + proof (macOS)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Gate bridge
+        run: cargo xtask gate bridge
+      - name: Smoke host
+        run: ./scripts/wawona-bridge/smoke-host.sh
+      - name: Ship preflight
+        run: cargo xtask ship preflight
