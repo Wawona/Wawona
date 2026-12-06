@@ -218,7 +218,10 @@ fn wawona_runtime() -> PathBuf {
     PathBuf::from(format!("/tmp/wawona-{}", unsafe { libc::getuid() }))
 }
 
-/// Rust compositor service beside the Exact tip binary (`--compositor-host` exec shim).
+/// Swift accessory compositor host beside the Exact tip (`WawonaCompositorHost` copy).
+/// Same Mach-O as the tip binary; `CompositorHostArgv` runs `CompositorHostInProcess`
+/// when argv0 basename is `WawonaCompositorHost`. Rust helper remains for dev proofs
+/// that spawn `target/.../wawona-macos-compositor-host` directly.
 fn install_tip_compositor_host(app: &Path) -> Result<()> {
     #[cfg(not(target_os = "macos"))]
     {
@@ -229,14 +232,54 @@ fn install_tip_compositor_host(app: &Path) -> Result<()> {
     {
         use std::fs;
         use std::os::unix::fs::PermissionsExt;
-        let r = root();
-        let host = crate::backend::build_macos_compositor_host(&r)?;
-        let dst = app.join("Contents/MacOS/WawonaCompositorHost");
-        fs::copy(&host, &dst)?;
+        let macos = app.join("Contents/MacOS");
+        let dst = macos.join("WawonaCompositorHost");
+        let main_exe = tip_main_executable(&macos)?;
+        fs::copy(&main_exe, &dst)?;
         fs::set_permissions(&dst, fs::Permissions::from_mode(0o755))?;
-        eprintln!("tip: bundled compositor host at {}", dst.display());
+        eprintln!(
+            "tip: bundled Swift compositor host (copy of {}) at {}",
+            main_exe.file_name().unwrap().to_string_lossy(),
+            dst.display()
+        );
         Ok(())
     }
+}
+
+#[cfg(target_os = "macos")]
+fn tip_main_executable(macos: &Path) -> Result<PathBuf> {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for entry in fs::read_dir(macos).context("read Contents/MacOS")? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name == "WawonaCompositorHost" {
+            continue;
+        }
+        let path = entry.path();
+        if fs::metadata(&path)
+            .map(|m| m.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
+        {
+            candidates.push(path);
+        }
+    }
+    candidates.sort();
+    let preferred = candidates
+        .iter()
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("Wawona"))
+        })
+        .cloned();
+    preferred
+        .or_else(|| candidates.into_iter().next())
+        .context("no tip MacOS executable to copy for WawonaCompositorHost")
 }
 
 fn launch(app: &Path, tip: &Path, rt: &Path) -> Result<()> {

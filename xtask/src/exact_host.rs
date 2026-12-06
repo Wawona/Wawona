@@ -131,7 +131,12 @@ fn stage_exact_app_with_link(
 ) -> Result<PathBuf> {
     let src = app_dir(exact);
     let staged = root().join(".build/exact-wawona-app");
+    if staged.exists() {
+        run(cmd("rm").arg("-rf").arg(&staged))?;
+    }
     run(cmd("ditto").arg(&src).arg(&staged))?;
+    fix_staged_exact_vendor_patches(&staged, exact)?;
+    fix_staged_exact_member_cargo_paths(&staged)?;
     stage_exact_staging_modules(&staged, t)?;
     let tokens: Vec<String> = link_args.split_whitespace().map(String::from).collect();
     if tokens.is_empty() {
@@ -146,6 +151,41 @@ fn stage_exact_app_with_link(
         tokens.len()
     );
     Ok(staged)
+}
+
+/// Staged app lives under `.build/exact-wawona-app`; rewrite vendor patch paths to the
+/// real Exact checkout (relative `../../vendor` from `apps/wawona` is wrong there).
+fn fix_staged_exact_vendor_patches(staged: &Path, _exact: &Path) -> Result<()> {
+    let cargo_path = staged.join("Cargo.toml");
+    if !cargo_path.is_file() {
+        return Ok(());
+    }
+    let raw = fs::read_to_string(&cargo_path)?;
+    if !raw.contains("../../vendor/") {
+        return Ok(());
+    }
+    // `build.mjs` rejects `apps/wawona/../../vendor`; staged tree must use this shape.
+    let patched = raw.replace("../../vendor/", "../../../exact/vendor/");
+    fs::write(&cargo_path, patched)
+        .with_context(|| format!("write {}", cargo_path.display()))?;
+    Ok(())
+}
+
+fn fix_staged_exact_member_cargo_paths(staged: &Path) -> Result<()> {
+    for member in ["apple", "data", "windows"] {
+        let cargo_path = staged.join(member).join("Cargo.toml");
+        if !cargo_path.is_file() {
+            continue;
+        }
+        let raw = fs::read_to_string(&cargo_path)?;
+        if !raw.contains("path = \"../../../") {
+            continue;
+        }
+        let patched = raw.replace("path = \"../../../", "path = \"../../../../exact/");
+        fs::write(&cargo_path, patched)
+            .with_context(|| format!("write {}", cargo_path.display()))?;
+    }
+    Ok(())
 }
 
 /// Extra Exact module Swift copied into staged `apps/wawona` before bun build
@@ -168,6 +208,16 @@ fn stage_exact_staging_modules(staged: &Path, t: &ExactTarget) -> Result<()> {
                 .with_context(|| format!("stage {}", target.display()))?;
         }
     }
+    for name in ["RootlessPresentRouter.swift", "RootlessMetalWindow.swift"] {
+        let src = root().join("Sources/WawonaApple/Present").join(name);
+        let target = dest.join(name);
+        fs::copy(&src, &target).with_context(|| format!("stage {}", target.display()))?;
+    }
+    let lock_src = root()
+        .join("Sources/WawonaApple/Lifecycle")
+        .join("WawonaProcessLock.swift");
+    let lock_dst = dest.join("WawonaProcessLock.swift");
+    fs::copy(&lock_src, &lock_dst).with_context(|| format!("stage {}", lock_dst.display()))?;
     eprintln!("exact-host: staged Exact modules from {}", staging.display());
     Ok(())
 }

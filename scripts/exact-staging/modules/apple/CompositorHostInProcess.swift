@@ -1,0 +1,251 @@
+#if os(macOS)
+import AppKit
+import Foundation
+import IOSurface
+import Metal
+import QuartzCore
+
+/// Exact tip `WawonaCompositorHost`: accessory Wayland socket + Metal rootless drain.
+/// Runs in-process when the bundle executable is `WawonaCompositorHost` (tip copies the
+/// main binary beside `Wawona`). Replaces the Rust-only helper over time.
+@MainActor
+enum CompositorHostInProcess {
+    private static var core: UnsafeMutableRawPointer?
+    private static var lockFd: Int32 = -1
+    private static var eventTimer: Timer?
+
+    static func run() {
+        if !Thread.isMainThread {
+            DispatchQueue.main.sync { run() }
+            return
+        }
+        MainActor.assumeIsolated { runOnMain() }
+    }
+
+    private static func runOnMain() {
+        guard acquireHostLock() else {
+            fputs("Wawona: compositor host already running; exiting.\n", stderr)
+            return
+        }
+        atexit {
+            releaseHostLock()
+        }
+
+        ProcessInfo.processInfo.processName = "WawonaCompositor"
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+
+        let runtimeDir = WawonaProcessLock.ensureRuntimeDirectory()
+        setenv("XDG_RUNTIME_DIR", runtimeDir, 1)
+        setenv("WAYLAND_DISPLAY", "wayland-0", 1)
+
+        guard startCompositor(socket: "wayland-0") else {
+            writeRuntimeState(healthy: false, error: "failed to start compositor")
+            releaseHostLock()
+            exit(1)
+        }
+        armHeadlessMetalPresenterIfNeeded()
+        writeRuntimeExports(runtimeDir: runtimeDir)
+        writeRuntimeState(healthy: true, error: nil)
+
+        let delegate = HostDelegate()
+        app.delegate = delegate
+        objc_setAssociatedObject(
+            app,
+            "wawona.compositorhost.delegate",
+            delegate,
+            .OBJC_ASSOCIATION_RETAIN
+        )
+        app.run()
+        stopCompositor()
+        releaseHostLock()
+    }
+
+    private static func acquireHostLock() -> Bool {
+        guard let fd = WawonaProcessLock.acquire("compositor-host.lock") else { return false }
+        lockFd = fd
+        return true
+    }
+
+    private static func releaseHostLock() {
+        WawonaProcessLock.release(&lockFd)
+    }
+
+    private static func startCompositor(socket: String) -> Bool {
+        core = WWNCoreNew()
+        guard let core else { return false }
+        let ok = socket.withCString { WWNCoreStart(core, $0) }
+        let running = ok || WWNCoreIsRunning(core)
+        if running {
+            startEventPump()
+        }
+        return running
+    }
+
+    private static func stopCompositor() {
+        eventTimer?.invalidate()
+        eventTimer = nil
+        if let core {
+            _ = WWNCoreStop(core)
+        }
+        core = nil
+    }
+
+    private static func startEventPump() {
+        guard eventTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { _ in
+            pumpEvents()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        eventTimer = timer
+    }
+
+    private static func pumpEvents() {
+        guard let core else { return }
+        _ = WWNCoreProcessEvents(core)
+        drainBridgePending(core: core)
+    }
+
+    private static func armHeadlessMetalPresenterIfNeeded() {
+        guard RootlessPresentRouter.shared.isEnabled else { return }
+        // IlandPresenter drains via bridge pop; headless layer keeps Metal alive for tests.
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let layer = CAMetalLayer()
+        layer.device = device
+        layer.pixelFormat = .bgra8Unorm
+        layer.drawableSize = CGSize(width: 1, height: 1)
+        _ = layer
+    }
+
+    private static func drainBridgePending(core: UnsafeMutableRawPointer) {
+        guard RootlessPresentRouter.shared.isEnabled else { return }
+        while let raw = WWNBridgePopPendingBuffer() {
+            defer { WWNBufferDataFree(raw) }
+            _ = presentRawBuffer(raw, core: core)
+        }
+    }
+
+    private static func presentRawBuffer(
+        _ raw: UnsafeMutableRawPointer,
+        core: UnsafeMutableRawPointer
+    ) -> Bool {
+        let base = UnsafeRawPointer(raw)
+        let windowId = base.load(fromByteOffset: CBufferDataLayout.windowId, as: UInt64.self)
+        let surfaceId = base.load(fromByteOffset: CBufferDataLayout.surfaceId, as: UInt32.self)
+        let bufferId = base.load(fromByteOffset: CBufferDataLayout.bufferId, as: UInt64.self)
+        let width = Int(base.load(fromByteOffset: CBufferDataLayout.width, as: UInt32.self))
+        let height = Int(base.load(fromByteOffset: CBufferDataLayout.height, as: UInt32.self))
+        let stride = Int(base.load(fromByteOffset: CBufferDataLayout.stride, as: UInt32.self))
+        let iosurfaceId = base.load(fromByteOffset: CBufferDataLayout.iosurfaceId, as: UInt32.self)
+        let yFlip = base.load(fromByteOffset: CBufferDataLayout.cpuYFlip, as: UInt8.self) != 0
+        let pixels = base.load(
+            fromByteOffset: CBufferDataLayout.pixels,
+            as: UnsafeMutablePointer<UInt8>?.self
+        )
+
+        guard RootlessPresentRouter.shared.isEnabled, windowId != 0 else { return false }
+
+        let ok: Bool
+        if iosurfaceId != 0, let surface = IOSurfaceLookup(IOSurfaceID(iosurfaceId)) {
+            ok = RootlessPresentRouter.shared.presentIOSurface(
+                windowId: windowId,
+                surface: surface,
+                frameSeq: bufferId
+            )
+        } else if let pixels, width > 0, height > 0, stride > 0 {
+            ok = RootlessPresentRouter.shared.presentShm(
+                windowId: windowId,
+                pixels: pixels,
+                width: width,
+                height: height,
+                stride: stride,
+                frameSeq: bufferId,
+                bottomUp: yFlip
+            )
+        } else {
+            ok = false
+        }
+        if ok {
+            WWNCoreNotifyFramePresented(core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
+        }
+        return ok
+    }
+
+    private static func writeRuntimeExports(runtimeDir: String) {
+        let body = """
+        #!/bin/sh
+        export XDG_RUNTIME_DIR="\(runtimeDir)"
+        export WAYLAND_DISPLAY="wayland-0"
+        """
+        let path = (runtimeDir as NSString).appendingPathComponent("wawona-env.sh")
+        try? body.write(toFile: path, atomically: true, encoding: .utf8)
+        chmod(path, 0o700)
+    }
+
+    private static func writeRuntimeState(healthy: Bool, error: String?) {
+        let dir = WawonaProcessLock.ensureRuntimeDirectory()
+        var state: [String: Any] = [
+            "healthy": healthy,
+            "pid": Int(getpid()),
+            "mode": "compositor-host-swift",
+            "xdgRuntimeDir": dir,
+            "waylandDisplay": "wayland-0",
+            "socketPath": (dir as NSString).appendingPathComponent("wayland-0"),
+            "startedAt": Date().timeIntervalSince1970,
+        ]
+        if let error, !error.isEmpty {
+            state["lastError"] = error
+        }
+        let path = (dir as NSString).appendingPathComponent("wawona-runtime-state.plist")
+        (state as NSDictionary).write(toFile: path, atomically: true)
+    }
+}
+
+private enum CBufferDataLayout {
+    static let windowId = 0
+    static let surfaceId = 8
+    static let bufferId = 16
+    static let width = 24
+    static let height = 28
+    static let stride = 32
+    static let pixels = 40
+    static let iosurfaceId = 64
+    static let cpuYFlip = 68
+}
+
+@_silgen_name("WWNCoreNew")
+private func WWNCoreNew() -> UnsafeMutableRawPointer?
+@_silgen_name("WWNCoreStart")
+private func WWNCoreStart(_ core: UnsafeMutableRawPointer?, _ socket: UnsafePointer<CChar>?) -> Bool
+@_silgen_name("WWNCoreStop")
+private func WWNCoreStop(_ core: UnsafeMutableRawPointer?) -> Bool
+@_silgen_name("WWNCoreIsRunning")
+private func WWNCoreIsRunning(_ core: UnsafeMutableRawPointer?) -> Bool
+@_silgen_name("WWNCoreProcessEvents")
+private func WWNCoreProcessEvents(_ core: UnsafeMutableRawPointer?) -> Bool
+@_silgen_name("WWNBridgePopPendingBuffer")
+private func WWNBridgePopPendingBuffer() -> UnsafeMutableRawPointer?
+@_silgen_name("WWNBufferDataFree")
+private func WWNBufferDataFree(_ data: UnsafeMutableRawPointer?)
+@_silgen_name("WWNCoreNotifyFramePresented")
+private func WWNCoreNotifyFramePresented(
+    _ core: UnsafeMutableRawPointer?,
+    _ surfaceId: UInt32,
+    _ bufferId: UInt64,
+    _ timestamp: UInt32
+)
+@_silgen_name("WWNCoreGetTimestampMs")
+private func WWNCoreGetTimestampMs(_ core: UnsafeMutableRawPointer?) -> UInt32
+
+private final class HostDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldHandleReopen(
+        _ sender: NSApplication,
+        hasVisibleWindows flag: Bool
+    ) -> Bool {
+        _ = sender
+        _ = flag
+        NSApp.setActivationPolicy(.accessory)
+        return false
+    }
+}
+#endif
