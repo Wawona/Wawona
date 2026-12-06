@@ -30,6 +30,9 @@ pub struct DriveArgs {
     /// Named Exact scratch store.
     #[arg(long)]
     pub storage: Option<String>,
+    /// Empty the named scratch store before the drive (same as grade chunk 0).
+    #[arg(long)]
+    pub reset_storage: bool,
     /// Forward `--json` to Exact agent.
     #[arg(long)]
     pub json: bool,
@@ -73,7 +76,7 @@ fn drive(a: DriveArgs) -> Result<()> {
         &a.host,
         &a.size,
         a.storage.as_deref(),
-        false,
+        a.reset_storage,
         a.json,
         chrome,
         &a.ops,
@@ -333,9 +336,9 @@ fn run_agent(
 
     if let Some(s) = storage {
         c.arg("--storage").arg(s);
-        if reset_storage {
-            c.arg("--reset-storage");
-        }
+    }
+    if reset_storage {
+        c.arg("--reset-storage");
     }
     if let Some(chrome) = chrome {
         c.arg("--chrome").arg(chrome);
