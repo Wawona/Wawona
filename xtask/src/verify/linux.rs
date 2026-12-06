@@ -4,30 +4,41 @@ use anyhow::Result;
 use regex::Regex;
 use serde_json::Value;
 
-/// `src/linux/bundled_clients.rs` stays 1:1 with Android's catalog: same
-/// ids, names and order.
+/// `src/linux/bundled_clients.rs` stays 1:1 with Apple's kAllBundledClients:
+/// same ids, names and order.
 pub fn bundled_clients(c: &mut Check, _: &Opts) -> Result<String> {
-    let android = "android/app/src/main/java/com/aspauldingcode/wawona/BundledClients.kt";
+    let apple = "Sources/WawonaUI/Machines/Catalog/WWNMachinesViewModel.swift";
     let linux = "src/linux/bundled_clients.rs";
-    let (Some(a), Some(l)) = (c.text(android), c.text(linux)) else { return Ok(String::new()) };
+    let (Some(a), Some(l)) = (c.text(apple), c.text(linux)) else { return Ok(String::new()) };
     let pairs = |re: &str, src: &str| -> Vec<(String, String)> {
         Regex::new(re).unwrap().captures_iter(src).map(|m| (m[1].to_string(), m[2].to_string())).collect()
     };
-    let a = pairs(r#"BundledClientOption\(\s*"([^"]+)"\s*,\s*"([^"]+)""#, &a);
+    let all = pairs(
+        r#"BundledClient\(\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)""#,
+        &a,
+    );
+    let keep: Vec<_> = all.into_iter().filter(|(id, _)| id == "wawona-shell" || id == "wawona-wasm").collect();
+    if keep.len() != 2 {
+        c.fail(format!(
+            "expected wawona-shell and wawona-wasm in kAllBundledClients, found {:?}",
+            keep.iter().map(|p| &p.0).collect::<Vec<_>>()
+        ));
+    }
+    let a = keep;
     let l = pairs(r#"BundledClient\s*\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)""#, &l);
-    for (name, v) in [("Android", &a), ("Linux", &l)] {
+    for (name, v) in [("Apple", &a), ("Linux", &l)] {
         if v.len() != 2 {
             c.fail(format!("expected 2 {name} product clients, found {}", v.len()));
         }
     }
     let ids = |v: &[(String, String)]| v.iter().map(|p| p.0.clone()).collect::<Vec<_>>();
     if ids(&a) != ids(&l) {
-        c.fail(format!("Linux client ids or order differ from Android: android={:?} linux={:?}", ids(&a), ids(&l)));
+        c.fail(format!("Linux client ids or order differ from Apple: apple={:?} linux={:?}", ids(&a), ids(&l)));
     }
     for (id, name) in &l {
         if let Some((_, an)) = a.iter().find(|p| &p.0 == id) {
             if an != name {
-                c.fail(format!("display name mismatch for {id}: android={an:?} linux={name:?}"));
+                c.fail(format!("display name mismatch for {id}: apple={an:?} linux={name:?}"));
             }
         }
     }

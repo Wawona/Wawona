@@ -131,9 +131,12 @@
     # L3′ Zig libghostty (VT re-export + Darwin GhosttyLib + draw-proof).
     # Tip Zig paint: ensure-tip defaults WAWONA_LINK_LIBGHOSTTY=1. GhosttyGpu fallback. Cited: docs/ghostty-host.md.
     wwn-ghostty.url = "github:Wawona/Ghostty/development";
+    wwn-ghostty.inputs.nixpkgs.follows = "nixpkgs";
+    wwn-ghostty.inputs.ghostty.follows = "ghostty";
     # Upstream Ghostty VT (Zig). Pin matches Terminal/libghostty-rs GHOSTTY_COMMIT.
     # Used by `nix run .#terminal` pkg-config path until wwn-ghostty owns Metal.
     ghostty.url = "github:ghostty-org/ghostty/521cf2c5d30bd48028ca61546c64e7913764073d";
+    ghostty.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = inputs @ {
@@ -836,6 +839,21 @@
           gl-cts-android = gl-cts-android;
         })
         // (pkgs.lib.optionalAttrs isLinuxHost (let
+          workspace-src-linux-deps = pkgs.callPackage ./dependencies/wawona/workspace-src.nix {
+            wawonaSrc = rustSrc;
+            waypipeSrc = waypipe-src;
+            coreutilsSrc = coreutils-src;
+            terminalSrc = inputs.terminal;
+            platform = "linux";
+            inherit wawonaVersion;
+          };
+          deps-src = import ./dependencies/wawona/deps-src.nix {
+            inherit pkgs;
+            appleWorkspace = workspace-src-linux-deps;
+            androidWorkspace = workspace-src-android;
+            terminalSrc = inputs.terminal;
+            toolbarKeysSrc = inputs."toolbar-keys";
+          };
           wawona-linux-ui-bin = pkgs.callPackage ./dependencies/wawona/linux-ui-prebuilt.nix {
             inherit wawonaVersion;
             waypipeSrc = waypipe-src;
@@ -854,7 +872,7 @@
           };
         in
           {
-            inherit wawona-linux-ui-bin;
+            inherit wawona-linux-ui-bin deps-src;
             # p26-vm-nixos: prebuilt NixOS guest (kernel+initrd+rootfs) for the
             # native Virtualization.framework bridge (wawona-vz on the macOS host).
             # Built here on the Linux/NixOS host and copied to the Mac, since VZ
