@@ -169,7 +169,7 @@ pub fn shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
 /// Every patched dependency builds against one nixpkgs so source hashes
 /// agree. Only pure build tooling outside the artifact closure may differ.
 pub fn nixpkgs_lineage(c: &mut Check, _: &Opts) -> Result<String> {
-    const TOOLING: &[&str] = &["cachix"];
+    const TOOLING: &[&str] = &["cachix", "crate2nix"];
     let Some(lock) = c.text("flake.lock") else { return Ok(String::new()) };
     let lock: Value = serde_json::from_str(&lock)?;
     let nodes = lock["nodes"].as_object().cloned().unwrap_or_default();

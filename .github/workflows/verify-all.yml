@@ -50,6 +50,8 @@ jobs:
         with:
           key: verify-formal
       - uses: ./.github/actions/setup-nix-flakehub
+      - name: Ensure Cargo workspace path stubs
+        run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
       - run: cargo xtask deps get src
       - run: cargo install cargo-deny --locked
       # The release tarball under ~/.kani; the formal lane runs its harnesses.
@@ -148,6 +150,11 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: verify-kotlin
+      - uses: actions/checkout@v5
+        with:
+          repository: Wawona/exact
+          ref: main
+          path: exact
       # MainActivity Compose terminal face lives in Wawona/Terminal (not this repo).
       - uses: actions/checkout@v5
         with:

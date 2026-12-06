@@ -114,6 +114,9 @@ jobs:
         with:
           key: prepare-matrix
 
+      - name: Ensure Cargo workspace path stubs
+        run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
+
       - name: Load curated package matrix
         id: matrix
         env:
@@ -161,6 +164,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Cache cargo artifacts
         uses: Swatinem/rust-cache@v2
+      - name: Ensure Cargo workspace path stubs
+        run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
+
       - name: Ensure Cargo path dependencies
         run: cargo xtask deps get src
 
@@ -209,6 +215,8 @@ jobs:
             max-jobs = auto
             cores = 0
       - uses: DeterminateSystems/flakehub-cache-action@v3
+      - name: Ensure Cargo workspace path stubs
+        run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
       - name: Ensure Cargo path dependencies
         run: cargo xtask deps get src
       - name: Run Rust tests (native aarch64-darwin)

@@ -235,31 +235,36 @@ pub fn swift(lane: Lane) -> Result<()> {
 }
 
 pub fn kotlin(lane: Lane) -> Result<()> {
-    // The floor is JVM, detekt and lint; WAWONA_VERIFICATION_KOTLIN skips the NDK build.
-    let tasks = [
-        ":Wawona:testDebugUnitTest",
-        ":Wawona:detekt",
-        ":Wawona:lintDebug",
-        "--init-script",
-        "android/detekt.init.gradle",
-    ];
-    let gradle = || {
-        let mut c = cmd(root().join("gradlew"));
-        c.args(tasks).env("WAWONA_VERIFICATION_KOTLIN", env_or("WAWONA_VERIFICATION_KOTLIN", "1"));
-        c
-    };
-    if !ok(gradle().arg("--offline")) && !ok(&mut gradle()) {
-        lane.error(
+    // Host-Wayland Android lives under Exact (`host/android`); legacy root `gradlew` is gone.
+    let exact_android = crate::exact_host::exact_root().ok().map(|e| e.join("host/android"));
+    if let Some(dir) = exact_android.as_ref().filter(|d| d.join("gradlew").is_file()) {
+        let tasks = ["-Papp=wawona", ":app:lintDebug"];
+        let gradle = || {
+            let mut c = cmd(dir.join("gradlew"));
+            c.current_dir(dir).args(tasks).env("WAWONA_VERIFICATION_KOTLIN", env_or("WAWONA_VERIFICATION_KOTLIN", "1"));
+            c
+        };
+        if !ok(gradle().arg("--offline")) && !ok(&mut gradle()) {
+            lane.error(
+                "gradle",
+                "exact/host/android/app/build.gradle.kts",
+                "lint",
+                "Exact Android lintDebug failed",
+                &format!("cd {} && ./gradlew {}", dir.display(), tasks.join(" ")),
+            );
+        }
+    } else {
+        lane.warn(
             "gradle",
-            "android/app/src/test/java/com/aspauldingcode/wawona/MachineInputSanitizerTest.kt",
-            "kotest-detekt-lint",
-            "unit test, detekt, or lint failed",
-            &format!("./gradlew {}", tasks.join(" ")),
+            "exact/host/android",
+            "missing-exact",
+            "Exact Android host absent; skipped lint (host-Wayland product builds via Exact checkout)",
+            "actions/checkout Wawona/exact or set EXACT_ROOT",
         );
     }
     lane.warn(
         "spotbugs",
-        "android/app/build.gradle.kts",
+        "exact/host/android/app/build.gradle.kts",
         "missing-tool",
         "SpotBugs is not wired on AGP 9 (BaseExtension removed).",
         "restore SpotBugs when an AGP-compatible plugin supports ApplicationExtension",

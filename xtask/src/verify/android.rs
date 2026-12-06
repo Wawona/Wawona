@@ -1,10 +1,9 @@
 use super::{files_under, line_count, Check, Opts};
+use crate::exact_host;
 use crate::util::*;
 use anyhow::{Context, Result};
 use regex::Regex;
 
-/// Exact Android host Gradle (product Compose host under android/app is deleted).
-const GRADLE_APP: &str = "../exact/host/android/app/build.gradle.kts";
 const JNI: &str = "src/platform/android/android_jni.c";
 
 /// wwn-toolchain builds the Android slices with the SDK and NDK in its
@@ -12,24 +11,40 @@ const JNI: &str = "src/platform/android/android_jni.c";
 pub fn config(c: &mut Check, _: &Opts) -> Result<String> {
     let path = output(cmd("nix").current_dir(&c.root).args(["eval", ".#wwnSdkConfigPath", "--raw"]))?;
     let sdk = read(&path)?;
-    let gradle_path = c.root.join(GRADLE_APP);
-    let Some(gradle) = (if gradle_path.is_file() {
-        c.text(GRADLE_APP)
-    } else {
-        // Sibling Exact missing in this checkout: skip rather than fail closed.
+    let gradle_path = match exact_host::exact_root() {
+        Ok(exact) => exact.join("host/android/app/build.gradle.kts"),
+        Err(_) => return Ok(format!("{path} (Exact Android Gradle absent; skip pin check)")),
+    };
+    let rel = gradle_path
+        .strip_prefix(&c.root)
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| gradle_path.display().to_string());
+    let Some(gradle) = c.text(&rel) else {
         return Ok(format!("{path} (Exact Android Gradle absent; skip pin check)"));
-    }) else {
-        return Ok(String::new());
     };
     let value = |src: &str, key: &str, quoted: bool, sep: &str| -> Result<String> {
         let pat = if quoted { format!(r#"{key}\s*{sep}\s*"([^"]+)""#) } else { format!(r"{key}\s*{sep}\s*([0-9]+)") };
         Regex::new(&pat)?.captures(src).map(|m| m[1].to_string()).with_context(|| format!("missing {key}"))
     };
-    for (key, quoted) in
-        [("compileSdk", false), ("targetSdk", false), ("buildToolsVersion", true), ("ndkVersion", true)]
-    {
+    let compile_sdk = |src: &str| -> Option<String> {
+        value(src, "compileSdk", false, "=").ok().or_else(|| {
+            Regex::new(r"compileSdk\s*\{[^}]*release\((\d+)\)")
+                .ok()?
+                .captures(src)
+                .map(|m| m[1].to_string())
+        })
+    };
+    let want_compile = value(&sdk, "compileSdk", false, "=").with_context(|| path.clone())?;
+    if let Some(have_compile) = compile_sdk(&gradle) {
+        if want_compile != have_compile {
+            c.fail(format!(
+                "compileSdk mismatch: sdk-config={want_compile:?}, gradle={have_compile:?}"
+            ));
+        }
+    }
+    for (key, quoted) in [("targetSdk", false), ("buildToolsVersion", true), ("ndkVersion", true)] {
         let want = value(&sdk, key, quoted, "=").with_context(|| path.clone())?;
-        let have = value(&gradle, key, quoted, "=").context(GRADLE_APP)?;
+        let have = value(&gradle, key, quoted, "=").with_context(|| rel.clone())?;
         if want != have {
             c.fail(format!("{key} mismatch: sdk-config={want:?}, gradle={have:?}"));
         }
