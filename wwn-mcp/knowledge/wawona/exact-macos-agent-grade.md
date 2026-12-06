@@ -28,8 +28,11 @@ Before grade, xtask mirrors the newest Exact tip to
 ## Machine menu (context menu)
 
 Wide Machines uses list rows, not browser cards. Open the shared popover with
-`tap wwn.machines.row.<id> contextmenu` (not `tap machine-menu`). Prefer
-`--reset-storage` on drive when prior agent sessions left a running machine /
-Present panel focused.
+`tap wwn.machines.row.<id> contextmenu` (not `tap machine-menu`). Grade chunk 1
+runs `tree machine-menu` and `machine-ctxmenu` screenshot after catalog.
+
+`cargo xtask agent grade` passes `--reset-storage` on the first chunk only
+(fresh `wawona-grade-*` store). Manual drive: same when a prior session left
+Present focused or a machine running.
 
 Reindex: `nix run .#wwn-mcp -- index --only wwn-knowledge-wawona` (from `wwn-mcp`).

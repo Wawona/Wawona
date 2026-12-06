@@ -51,6 +51,10 @@ Targets are `testId`s. Never raw coordinates. Never computer-use.
   `tail` (hides the real exit).
 - **Sole-sidebar check:** wide Machines = list promote; Settings wide = catalog
   promote. No Library `sourceList` strip beside catalog (double sidebar).
+- **Machine context menu:** grade uses
+  `tap wwn.machines.row.desk contextmenu`, then `tree machine-menu` and a
+  `machine-ctxmenu` window screenshot. First agent chunk uses `--reset-storage`
+  with the grade store name.
 
 Docs: Exact `AGENTS.md`, `docs/start-here.md`. Skill: `wawona-exact-contract`.
 `cargo xtask tip macos` stays Appium / agent-device product proof.

@@ -73,6 +73,7 @@ fn drive(a: DriveArgs) -> Result<()> {
         &a.host,
         &a.size,
         a.storage.as_deref(),
+        false,
         a.json,
         chrome,
         &a.ops,
@@ -195,6 +196,11 @@ fn grade(a: GradeArgs) -> Result<()> {
             "tap machines-search".into(),
             "clock settle".into(),
             format!("screenshot {} window", shot("catalog")),
+            // Idle machine menu (LLP contextPopover). Row target, not `tap machine-menu`.
+            "tap wwn.machines.row.desk contextmenu".into(),
+            "clock settle".into(),
+            "tree machine-menu".into(),
+            format!("screenshot {} window", shot("machine-ctxmenu")),
             // Catalog row select (MachineCatalogRow). List-detail opens inspector.
             "tap wwn.machines.row.desk".into(),
             "clock settle".into(),
@@ -252,6 +258,7 @@ fn grade(a: GradeArgs) -> Result<()> {
             "macos",
             "900x700",
             Some(&storage),
+            i == 0,
             false,
             Some("platform"),
             ops,
@@ -268,6 +275,7 @@ fn run_agent(
     host: &str,
     size: &str,
     storage: Option<&str>,
+    reset_storage: bool,
     json: bool,
     chrome: Option<&str>,
     ops: &[String],
@@ -325,6 +333,9 @@ fn run_agent(
 
     if let Some(s) = storage {
         c.arg("--storage").arg(s);
+        if reset_storage {
+            c.arg("--reset-storage");
+        }
     }
     if let Some(chrome) = chrome {
         c.arg("--chrome").arg(chrome);
