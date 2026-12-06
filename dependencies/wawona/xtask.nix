@@ -19,7 +19,12 @@ rustPlatform.buildRustPackage {
           || relPath == "crates")
         && !(lib.hasInfix "/target/" relPath);
   };
-  cargoRoot = "xtask";
   cargoLock.lockFile = ../../xtask/Cargo.lock;
+  # Multi-crate src (xtask + crates/wawona-bridge); hook still builds from source/.
+  postUnpack = ''
+    chmod -R u+w source
+    cd source/xtask
+    sourceRoot=$PWD
+  '';
   doCheck = false;
 }
