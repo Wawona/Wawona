@@ -12,11 +12,12 @@ rustPlatform.buildRustPackage {
         root = toString ../..;
         relPath = lib.removePrefix (root + "/") (toString path);
       in
-        lib.hasPrefix "xtask/" relPath
-        || relPath == "xtask"
-        || lib.hasPrefix "crates/wawona-bridge/" relPath
-        || relPath == "crates/wawona-bridge"
-        || relPath == "crates";
+        (lib.hasPrefix "xtask/" relPath
+          || relPath == "xtask"
+          || lib.hasPrefix "crates/wawona-bridge/" relPath
+          || relPath == "crates/wawona-bridge"
+          || relPath == "crates")
+        && !(lib.hasInfix "/target/" relPath);
   };
   cargoRoot = "xtask";
   cargoLock.lockFile = ../../xtask/Cargo.lock;
