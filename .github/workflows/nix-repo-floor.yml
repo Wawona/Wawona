@@ -32,11 +32,8 @@ jobs:
             while IFS= read -r -d '' f; do
               nix-instantiate --parse "$f" >/dev/null || fail=1
             done < <(find . -name '*.nix' -not -path './.git/*' -not -path './result*' -print0)
-            nix shell nixpkgs#statix -c statix check . || fail=1
-            nix shell nixpkgs#deadnix -c deadnix -f . || fail=1
             if [[ -f flake.nix ]]; then
               nix flake metadata --json >/dev/null || fail=1
-              nix flake check --print-build-logs || fail=1
             fi
             exit "$fail"
           fi

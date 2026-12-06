@@ -38,6 +38,9 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-machine-card-actions` | Machines grid Focus/Stop/Edit/Delete must fit inside card. No ViewThatFits HStack clip. |
 | `wawona-ios-native-shell` | Every Start = Wawona Terminal (`$ argv` + CLI logs). Native Shell = live zsh. No StartupLog preview / first-frame auto-dismiss. |
 | `wawona-ghostty-host` | Terminal grid = Zig libghostty (`Wawona/Ghostty`, `wwn-ghostty`). Native chrome only. No GhosttyKit. |
+| `wawona-no-alejandra` | No prove-time Nix formatters; shrink Nix CI; product = cargo xtask. |
+| `wawona-nix-less-mac` | Mac tip/proof/bench without Nix; inventory what CI still needs flakes for. |
+| `wawona-host-wayland` | Host-Wayland pivot; nix-less Mac tip; `cargo xtask proof` / `bench`. |
 | `wawona-apple-swift` | Apple compositor Swift/SwiftUI. Always load `swiftui-pro` + `swiftui-expert-skill` first. |
 | `wawona-android-compose` | Android Kotlin/Compose. Always load `compose-agent` + `modern-jetpack-compose` first. |
 | `wawona-appium` | Mode A Appium UI on GH runners. Tip host app + clean launch; Darwin catalog = Colima only; Present surface PNG; no local-bundle. |
@@ -100,6 +103,8 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-agent-device-multitouch` | Wayland client taps |
 | `wawona-android-jbr` | Android Gradle / Studio JBR 21 |
 | `wawona-local-before-ci` | Link/eval before push |
+| `wawona-no-alejandra` | No alejandra/nixfmt in prove nix; cargo xtask over Nix for product |
+| `wawona-nix-less-mac` | Mac product path without Nix |
 | `wawona-branch-workflow` | `development` vs `master` |
 | `wawona-asc-swift-support` | ITMS-90426 |
 | `wawona-release-assets` | Ship filenames; macOS DMG drag-install |

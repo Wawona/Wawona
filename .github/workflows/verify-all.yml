@@ -223,11 +223,24 @@ jobs:
           name: ndjson-nix
           path: verification-out/nix.ndjson
 
+  product-nixfree:
+    name: "Check: cargo xtask product surfaces"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: verify-nixfree
+      - run: cargo xtask verify no-nix-store no-nix-shell-entry
+
   report:
     # Job name is a GitHub ruleset check. Keep exact: Verification report
     name: Verification report
     if: always() && !cancelled()
-    needs: [tip, formal, heavy, c-owned, swift, kotlin, nix]
+    needs: [tip, formal, heavy, c-owned, swift, kotlin, nix, product-nixfree]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -267,6 +280,7 @@ jobs:
           SWIFT: ${{ needs.swift.result }}
           KOTLIN: ${{ needs.kotlin.result }}
           NIX: ${{ needs.nix.result }}
+          NIXFREE: ${{ needs.product-nixfree.result }}
         run: |
           set -euo pipefail
           word() {
@@ -291,6 +305,7 @@ jobs:
             echo "| Swift policy | $(word "$SWIFT") |"
             echo "| Kotlin / Android lint | $(word "$KOTLIN") |"
             echo "| Nix files parse | $(word "$NIX") |"
+            echo "| Product (no Nix entry) | $(word "$NIXFREE") |"
             echo ""
           } >>"$GITHUB_STEP_SUMMARY"
           for pair in \
@@ -299,7 +314,8 @@ jobs:
             "C helpers:$C" \
             "Swift:$SWIFT" \
             "Kotlin:$KOTLIN" \
-            "Nix:$NIX"; do
+            "Nix:$NIX" \
+            "Product nix-free:$NIXFREE"; do
             name="${pair%%:*}"
             result="${pair#*:}"
             echo "$name → $(word "$result")"

@@ -6,6 +6,7 @@
 mod android;
 mod apple;
 mod linux;
+mod nixfree;
 mod policy;
 pub mod report;
 mod wayland;
@@ -142,6 +143,16 @@ const CHECKS: &[(&str, &str, CheckFn)] = &[
     ("nixpkgs-lineage", "build-critical inputs follow the root nixpkgs (issue #47)", linux::nixpkgs_lineage),
     ("no-tar-wildcards", "no Nix recipe uses tar --wildcards (a bsdtar no-op)", linux::no_tar_wildcards),
     ("no-python", "no Python file, shebang or command where the build, CI or tools run", policy::no_python),
+    (
+        "no-nix-store",
+        "product Sources/src/android/xtask/CI must not embed /nix/store paths",
+        nixfree::no_nix_store,
+    ),
+    (
+        "no-nix-shell-entry",
+        "scripts/ and fastlane/ must not require nix develop|build|shell as entry",
+        nixfree::no_nix_shell_entry,
+    ),
     ("profile-schema-lift", "MachineProfile store goes through rust (#67); mirrors are adapters", policy::profile_schema_lift),
     ("smithay-coverage", "the protocol manifest agrees with the Smithay runtime", wayland::smithay_coverage),
     ("wayland-no-equivalent-closure", "every no-equivalent protocol has a disposition", wayland::no_equivalent_closure),

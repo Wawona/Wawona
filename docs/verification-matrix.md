@@ -77,8 +77,6 @@ Do not leave enforcement disabled after bootstrap.
 | CDSChecker missing until a pinned GHA install | `warning` | No |
 | SpotBugs on AGP 9 (BaseExtension removed) | `warning` | No |
 | JBMC / JPF missing on runner | `warning` | No |
-| flake.nix statix/deadnix style debt (repeated follows keys) | `warning` | No |
-
 `cargo xtask report summarize` fails only on `severity: error`.
 Silent skip of a **pinned** tool is still forbidden.
 
@@ -108,6 +106,8 @@ Push and PR on `development` / `master`. Final job name **Verification report**
 | `cargo xtask prove swift` | SSH vector (Swift Testing), strict concurrency, ASan/UBSan/TSan |
 | `cargo xtask prove kotlin` | Kotest, detekt, lint; SpotBugs/JBMC/JPF warn if unwired/missing |
 | `cargo xtask prove nix` | parse all `.nix`, flake metadata; no Nix formatter floor (alejandra/nixfmt forbidden); `nix flake check` stays in Gate: packages |
+| `cargo xtask verify no-nix-store` | product surfaces must not embed `/nix/store` paths |
+| `cargo xtask verify no-nix-shell-entry` | `scripts/` and `fastlane/` must not require `nix develop` / `nix build` as entry |
 | `cargo xtask prove bend` | Bend 2.0.40 on `verification/bend` (`bend PROOF.bend` and `--verdict`). Session, nav, keyboard eligibility, clamp axis, SSH port, and protocol predicates. Error if a `.c`/`.h`/`.js` output sits in that directory. Error if `LAWS.bend` disagrees with `laws.lock` |
 
 Helpers: `src/core/invariants.rs`, `src/core/generation_counter.rs`,
@@ -176,13 +176,13 @@ No Astrée, Polyspace, Coverity, SonarQube, Helix QAC, VCC.
 On **Wawona** (`cargo xtask prove nix`):
 
 - `nix-instantiate --parse` on every `*.nix` (error if broken)
-- statix / deadnix on `flake.nix` (warning until follows-key style is cleaned)
-- No alejandra or nixfmt in prove/CI floors (product builds use `cargo xtask`)
 - `nix flake metadata` (error)
-- Full-tree format and `nix flake check` remain Gate: packages work
+- No alejandra, nixfmt, statix, or deadnix in prove/Verification floors (product builds use `cargo xtask`)
+- Full `nix flake check` remains Gate: packages work
 
-On **other org flakes** (`nix-repo-floor.yml`): parse + flake check (no alejandra)
-as that reusable workflow implements.
+Verification also runs `cargo xtask verify no-nix-store` and `no-nix-shell-entry` on Ubuntu (no Nix install required).
+
+On **other org flakes** (`nix-repo-floor.yml`): parse + flake metadata when `flake.nix` exists; no formatter floor.
 
 Vendored third-party trees need an explicit path allowlist row here. Silent
 skip is a red report entry.

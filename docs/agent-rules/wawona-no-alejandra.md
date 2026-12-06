@@ -7,7 +7,7 @@ floors.
 ## Do
 
 - Product build and verify through **`cargo xtask`**; shrink required Nix tooling.
-- `cargo xtask prove nix`: `nix-instantiate --parse` on `*.nix`, optional statix/deadnix **warnings** on `flake.nix`, `nix flake metadata` (error). No formatter gate.
+- `cargo xtask prove nix`: `nix-instantiate --parse` on `*.nix` and `nix flake metadata` (error). No formatter or statix/deadnix floor.
 - Edit `.nix` by hand or local-only tooling; do not wire a formatter into CI to unblock tips.
 
 ## Do not
