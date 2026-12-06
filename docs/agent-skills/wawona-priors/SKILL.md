@@ -32,7 +32,8 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-wasm-cli-ports` | Port CLI to WASI P1 vs WASIX inside `catalog/wasm`. `abi` is a field. GTK4 is `wasm/lib`. No stubs / nixpkgs2wasi. |
 | `wawona-package` | Before any dependency or package compile: write LIBC, TEXT, GPU. Android is Bionic. cairo, harfbuzz, pango are not substitutes. |
 | `repo-wawona-io-catalogs` | Dual wasm/deb catalogs; GHA build vs catalog host split. |
-| `wawona-machine-types` | Machines UI: Native Shell / VM / Container. Sessions under Native Shell. |
+| `wawona-remote-only` | Product: remote pairing + SSH/waypipe. No on-device VM/wasm/container/shell ports |
+| `wawona-machine-types` | Machines UI: paired remotes only (retire Native/VM/Container picker) |
 | `wawona-machine-card-actions` | Machines grid Focus/Stop/Edit/Delete must fit inside card. No ViewThatFits HStack clip. |
 | `wawona-ios-native-shell` | Every Start = Wawona Terminal (`$ argv` + CLI logs). Native Shell = live zsh. No StartupLog preview / first-frame auto-dismiss. |
 | `wawona-ghostty-host` | Terminal grid = Zig libghostty (`Wawona/Ghostty`, `wwn-ghostty`). Native chrome only. No GhosttyKit. |
@@ -44,6 +45,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-icon-composer` | Layered icon drafts, native rendering, shared IDE tooling. |
 | `wawona-exact-contract` | Exact Machines/Settings Contract UI. Load with Exact `llp-orient`. `no-tells` + ALL_TARGETS. Dual-run M1-M8: `wawona-exact-dual-run`. Forced Exact: `wawona-exact-forced`. No Expo RN MCP; Exact CLI + AGENTS.md. |
 | `wawona-exact-ui-design` | Exact chrome: load `frontend-design` / `impeccable` / `better-*` / `web-design-guidelines`; Contract-safe only (no React/hex tells). |
+| `wawona-asteroid-native-paint` | Asteroid ExactKit paint = 1:1 qml-asteroid / helloworld / stock Asteroid apps. Headless CPU smoke ≠ product look. |
 | Exact `llp-orient` / `llp-create` / `exact-panel` / `exact-orchestrate` | Exact checkout skills (symlinked into `~/.agents/skills`). |
 
 ## Rules (hard gates)
@@ -58,6 +60,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-mission-critical-assurance` | Risk-tiered evidence for critical and AI-authored changes |
 | `wawona-rust-first` | New Wawona-owned logic; Exact chrome forced (`wawona-exact-forced`) |
 | `wawona-exact-forced` | Pure Rust policy + forced Exact Machines/Settings chrome. Hard reject iced/egui. |
+| `wawona-asteroid-native-paint` | Asteroid Exact UI must match native qml-asteroid / stock apps 1:1 |
 | `wawona-uniffi-domain` | Product domain vs `WWNCore*`; no JFFI fork |
 | `wawona-nix-generated` | Generated files are Nix outputs; never git-track UniFFI |
 | `wawona-repo-dag` | Flake input / registry key; rename cascade → skill `wawona-flake-consumer-rename` |
@@ -91,13 +94,14 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-apple-swift-glue` | Rust + Swift only; zero ObjC product classes |
 | `wawona-swinging-bridge` | Not Desktop, not LockScreen |
 | `wawona-test-control` / `wawona-agent-device` | Local dogfood / vphone (not GH Mode A Appium) |
+| `wawona-agent-sim-linux` | Linux host: iOS Simulator via Developing-Gamer/agent-sim (not Appium Gate, not vphone) |
 | `wawona-agent-device-multitouch` | Wayland client taps |
 | `wawona-android-jbr` | Android Gradle / Studio JBR 21 |
 | `wawona-local-before-ci` | Link/eval before push |
 | `wawona-branch-workflow` | `development` vs `master` |
 | `wawona-asc-swift-support` | ITMS-90426 |
 | `wawona-release-assets` | Ship filenames; macOS DMG drag-install |
-| `wawona-settings-permissions` | Permissions, Launch Agents, Check for Updates |
+| `wawona-settings-permissions` | Permissions, Launch Agents, Open at Login, Menubar/Tray, Check for Updates (`host_lifecycle`) |
 | `wawona-no-em-dash` | Copy |
 | `wawona-host-keymap-bridge` | Keyboard / IME. Bridge host TIS / KeyCharacterMap. No Settings layout. |
 | `wawona-gh` | `gh` via Shell. No GitHub MCP. Authorship ban is not a `gh` ban. |
@@ -108,7 +112,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-package` | Fail closed on libc and text-stack guesses before compile. Android Bionic. cairo is not harfbuzz and not GLES. |
 | `wawona-native-over-wasm` | No wasm twin of native-all-targets CLIs |
 | `wawona-optional-software` | Unbundle Wayland clients to wasm/deb. Keep zsh, uutils, fastfetch. Debs skip App Store patches. |
-| `wawona-machine-types` | Three Machines kinds. SSH/wasm/waypipe are Native Shell sessions. |
+| `wawona-machine-types` | Paired remote only. See `wawona-remote-only`. |
 | `wawona-machine-card-actions` | Card action chips always inside glass; Flow measure + card hug height |
 | `wawona-ios-native-shell` | Apple-mobile Wawona Terminal Start. No splash stub. Fake `weston_terminal_main` is not a shell. |
 | `wawona-apple-mobile-mode-a-backends` | Mode A SSH/zsh/uutils/`system()`: wwn-* owners, no Swift backends, patch budget, iOS 15 |
@@ -212,13 +216,11 @@ skill, add one row. Capture flow: `wawona-learn`.
   Always flow-wrap; `resolvedMaxWidth` ~2 chips/line; card
   `fixedSize` vertical before stretch. Rule/skill:
   `wawona-machine-card-actions`. RAG: `machine-card-actions.md`.
-- Machines UI kinds are only Native Shell / VM / Container. Wasm, SSH, and
-  Waypipe are **Native Shell sessions** (Terminal / Wayland / Wasm / Waypipe),
-  not type-picker rows. Wawona Terminal is `wawona-shell`. Skill
-  `wawona-machine-types`. Legacy `type=wasm|ssh_*` still loads. Do not strip
-  `bundledAppID` on wasm session load. Catalog is `repo.wawona.io/wasm/v1`
-  only. Package **builds** live in `catalog/wasm/src/p1` (not laptop blobs,
-  not a `Wawona/wasm-packages` repo). Skill `wasm-packages-gha`. Android Start uses JNI
+- Machines are **remote only** (paired Linux / SSH+waypipe). No product
+  Native Shell, on-device VM, container, or Wasm kinds. Rules
+  `wawona-remote-only` / `wawona-machine-types`. Legacy local kinds may still
+  load until schema migrate; do not offer them as new machines. Catalog wasm
+  builds (if any remain as optional channels) are not Machines kinds. Android Start uses JNI
   `nativeRunWasm`. Do not `-lwawona_wasm` until `libwawona_wasm.a` exists
   (current Android package is header-only).
 - nixpkgs Swift rewrite: STEP 0 must show Swift **6.2.x** and

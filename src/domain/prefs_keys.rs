@@ -75,6 +75,28 @@ pub const LOCKSCREEN_REPLACEMENT_ENABLED: PrefKey = PrefKey {
     default_string: None,
 };
 
+/// Settings → Permissions → Check for Updates. Default on for desktop hosts.
+/// Apple-mobile Mode A omits the row (store updates only).
+pub const CHECK_FOR_UPDATES_ENABLED: PrefKey = PrefKey {
+    key: "CheckForUpdatesEnabled",
+    default_bool: Some(true),
+    default_string: None,
+};
+
+/// Settings → Permissions → Open at Login (macOS Login Item / Linux autostart).
+pub const OPEN_AT_LOGIN_ENABLED: PrefKey = PrefKey {
+    key: "OpenAtLoginEnabled",
+    default_bool: Some(false),
+    default_string: None,
+};
+
+/// Settings → Permissions → Menubar / tray applet.
+pub const MENUBAR_TRAY_ENABLED: PrefKey = PrefKey {
+    key: "MenubarTrayEnabled",
+    default_bool: Some(true),
+    default_string: None,
+};
+
 /// JSON object of known keys → default (bool as true/false, string quoted).
 pub fn defaults_json() -> String {
     let pairs: &[(&str, &str)] = &[
@@ -89,6 +111,9 @@ pub fn defaults_json() -> String {
         (DESKTOP_REPLACEMENT_ENABLED.key, "false"),
         (DESKTOP_REPLACEMENT_MACHINE_ID.key, "\"\""),
         (LOCKSCREEN_REPLACEMENT_ENABLED.key, "false"),
+        (CHECK_FOR_UPDATES_ENABLED.key, "true"),
+        (OPEN_AT_LOGIN_ENABLED.key, "false"),
+        (MENUBAR_TRAY_ENABLED.key, "true"),
     ];
     let body = pairs
         .iter()

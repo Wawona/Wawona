@@ -167,6 +167,8 @@ public enum GlobalSettingsSectionID: String, Sendable, CaseIterable, Hashable {
     /// iPhone/iPad send-side companion documents (WatchConnectivity). Not a watchOS catalog twin.
     case appleWatch
     case desktop
+    /// Permissions, Launch Agents / services, Open at Login, Updates, Tray.
+    case permissions
     case waypipe
     case ssh
     case about
@@ -185,6 +187,7 @@ public enum GlobalSettingsSectionID: String, Sendable, CaseIterable, Hashable {
         case .iCloudSync: return "iCloud Sync"
         case .appleWatch: return "Apple Watch"
         case .desktop: return "Desktop"
+        case .permissions: return "Permissions"
         case .waypipe: return "Waypipe"
         case .ssh: return "SSH"
         case .about: return "About"
@@ -197,6 +200,7 @@ public enum GlobalSettingsSectionID: String, Sendable, CaseIterable, Hashable {
         switch self {
         case .environment: return "Environment Variables"
         case .desktop: return "Desktop Replacement"
+        case .permissions: return "Permissions"
         default: return title
         }
     }
@@ -222,6 +226,7 @@ public enum GlobalSettingsSectionID: String, Sendable, CaseIterable, Hashable {
         case .iCloudSync: return "icloud"
         case .appleWatch: return "applewatch"
         case .desktop: return "macwindow.on.rectangle"
+        case .permissions: return "hand.raised"
         case .waypipe: return "arrow.triangle.2.circlepath"
         case .ssh: return "lock.shield"
         case .about: return "info.circle"
@@ -304,6 +309,12 @@ public enum GlobalSettingsFieldID: String, Sendable, CaseIterable {
     case watchSendDocument
     case watchOpenDocumentsHint
     case dependenciesInventory
+    /// Settings → Permissions (host lifecycle chrome).
+    case hostPrivacy
+    case openAtLogin
+    case menubarTray
+    case launchAgents
+    case checkForUpdates
 }
 
 /// Single catalog for global Wawona Settings. Every host (Apple, Android,
@@ -377,7 +388,7 @@ public struct GlobalSettingsCatalog: Sendable {
         case .macOS:
             return [
                 .display, .input, .graphics, .environment,
-                .iCloudSync, .desktop, .waypipe, .ssh, .about,
+                .iCloudSync, .desktop, .permissions, .waypipe, .ssh, .about,
                 .dependencies,
             ]
         case .iOS:
@@ -389,23 +400,25 @@ public struct GlobalSettingsCatalog: Sendable {
             #if WWN_MODE_B
             sections.append(.desktop)
             #endif
-            sections.append(contentsOf: [.waypipe, .ssh, .about, .dependencies])
+            sections.append(contentsOf: [
+                .permissions, .waypipe, .ssh, .about, .dependencies,
+            ])
             return sections
         case .visionOS:
             return [
                 .display, .input, .graphics, .environment,
-                .iCloudSync, .waypipe, .ssh, .about,
+                .iCloudSync, .permissions, .waypipe, .ssh, .about,
                 .dependencies,
             ]
         case .android:
             return [
                 .display, .input, .graphics, .environment,
-                .desktop, .waypipe, .ssh, .about, .dependencies,
+                .desktop, .permissions, .waypipe, .ssh, .about, .dependencies,
             ]
         case .linux:
             return [
                 .display, .input, .graphics, .environment,
-                .waypipe, .ssh, .about, .dependencies,
+                .permissions, .waypipe, .ssh, .about, .dependencies,
             ]
         case .tvOS:
             return [
@@ -478,6 +491,8 @@ public struct GlobalSettingsCatalog: Sendable {
         case .display:
             // Was "Advanced" plus HDR. Same on iOS and Android.
             var fields: [GlobalSettingsFieldID] = [.colorOperations]
+            // CSD / Force SSD: macOS (+ Windows in Exact `showCsdDecorationSettings`).
+            // This Swift catalog has no Windows host case yet.
             if host == .macOS {
                 fields.append(.forceSSD)
             }
@@ -589,6 +604,23 @@ public struct GlobalSettingsCatalog: Sendable {
                 : []
         case .desktop:
             return host == .macOS ? [] : []
+        case .permissions:
+            // Detail hosts WWNPermissionsSettingsView on Apple; fields document
+            // the catalog contract for Exact / Android / Linux mirrors.
+            var fields: [GlobalSettingsFieldID] = [.hostPrivacy]
+            switch host {
+            case .macOS, .linux:
+                fields.append(contentsOf: [
+                    .openAtLogin, .menubarTray, .launchAgents, .checkForUpdates,
+                ])
+            case .android:
+                fields.append(.checkForUpdates)
+            case .iOS, .visionOS:
+                break
+            case .tvOS, .watchOS:
+                return []
+            }
+            return fields
         case .waypipe:
             return [
                 .waypipeByDefault,

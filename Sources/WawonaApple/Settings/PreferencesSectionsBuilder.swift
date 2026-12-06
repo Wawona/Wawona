@@ -32,6 +32,10 @@ public final class WWNPreferencesSectionsBuilder: NSObject {
                 section.items = []
             } else if id == .desktop {
                 section.items = desktopItems()
+            } else if id == .permissions {
+                // Privacy deep links in WWNPermissionsSettingsView; inventory =
+                // Launch Agents / Open at Login / Updates (macOS).
+                section.items = permissionsItems()
             } else if id == .about {
                 section.items = aboutItems(for: host)
             } else if id == .dependencies {

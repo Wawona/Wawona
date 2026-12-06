@@ -53,7 +53,9 @@ Global Settings sections come from Rust `settings_catalog` /
 `GlobalSettingsCatalog.visibleSections` (`SettingsContracts.swift`). Store
 hosts share: Display, Input, Graphics, Env Vars, Waypipe, SSH, About,
 Dependencies. Every Apple host adds iCloud Sync. iOS adds Apple Watch (and
-Desktop only in Mode B).
+Desktop only in Mode B). Desktop hosts and phone/tablet Android / Web /
+iOS/visionOS add **Permissions** (privacy, Open at Login, Updates, tray).
+tvOS and watchOS omit Permissions.
 There is **no Advanced** sidebar row: nested compositors / Display Backend /
 Multiple Clients live under Display; shake / swipe under Input; session
 thumbnails under Graphics. watchOS omits Desktop. Watch globals edit on the
@@ -79,7 +81,7 @@ A Settings row is two columns. Never put a paragraph in both.
 | Setting | Key | Type | Default | Platforms | Description |
 |---------|-----|------|---------|------------|-------------|
 | **Color Operations / HDR** | `colorOperations` / `ColorOperations` | Switch | On | All | Allow HDR when clients negotiate `wp_color_management` / HDR buffers. Does not force Metal EDR for SDR |
-| **Force Server-Side Decorations** | `forceServerSideDecorations` / `ForceServerSideDecorations` | Switch | Off | macOS only | When off, weston-family clients draw CSD. Other hosts always use SSD (no Settings row) |
+| **Force Server-Side Decorations** | `forceServerSideDecorations` / `ForceServerSideDecorations` | Switch | Off | macOS, Windows | When off, clients may draw CSD (windowless custom chrome). Every other `ALL_TARGETS` host always uses SSD (no Settings row) |
 | **Respect Safe Area** | `respectSafeArea` / `RespectSafeArea` | Switch | On | iPhone / iPad | Avoid notches, Dynamic Island, display cutouts |
 | **Show macOS Cursor** | `RenderMacOSPointer` | Switch | Off | macOS only | Toggle visibility of the macOS system cursor |
 
@@ -282,6 +284,26 @@ Apple mobile terminal/Settings keygen uses **libssh2 CLI** (`libwwn-ssh-cli.a`).
 
 ---
 
+## Permissions (host lifecycle)
+
+AX id: `wwn.settings.permissions`. Catalog from Rust `settings_catalog`
+Permissions + `host_lifecycle` gates. Rule:
+[`agent-rules/wawona-settings-permissions.md`](agent-rules/wawona-settings-permissions.md).
+
+Shown on macOS, Linux, Windows, Android, Web, iOS/iPadOS/visionOS. Omitted on
+tvOS and watchOS (narrow catalog).
+
+| Setting | Key / control | Type | Platforms | Description |
+|---------|---------------|------|-----------|-------------|
+| **Screen / Accessibility / Mic / Camera** | System deep link / Settings URL | Button | Privacy hosts | Opens host privacy UI. Grants are not Wawona prefs. |
+| **Open at Login** | `OpenAtLoginEnabled` + LaunchAgent / XDG | Button / switch | macOS, Linux, Windows | Login Item / autostart. Forbidden on Apple mobile and web (web = blocked). |
+| **Menubar / Tray** | `MenubarTrayEnabled` + agent | Button / switch | macOS, Linux, Windows | Status item. Forbidden on Android (notification shade ≠ menubar) and Apple mobile. |
+| **Install Launch Agents** | (action) | Button | macOS (Linux: systemd page) | Compositor host + menubar agents. |
+| **Check for Updates** | `CheckForUpdatesEnabled` | Switch | macOS, Linux, Windows, Android, Web | Default on. Forbidden on Apple-mobile Mode A (store updates only). |
+| **Check Now** | (action) | Button | same as Check for Updates | Opens GitHub latest release. Download stays manual. |
+
+---
+
 ## Desktop Replacement (macOS + Android planned; TrollStore iOS Mode B toggle; App Store iOS forbidden)
 
 Never ship Desktop/LockScreen UI on App Store Apple-mobile
@@ -376,9 +398,9 @@ Sideloaded iOS IPAs have no TestFlight crash pipeline. TestFlight testers should
 
 ## Platform-Specific Defaults
  
-| Setting | macOS | iOS | tvOS | Android | Linux |
-|---------|-------|-----|------|---------|-------|
-| Force SSD | Off (toggle) | Always SSD (no row) | Always SSD (no row) | Always SSD (no row) | Always SSD (no row) |
+| Setting | macOS | Windows | iOS | tvOS | Android | Linux | web / other |
+|---------|-------|---------|-----|------|---------|-------|-------------|
+| Force SSD | Off (toggle) | Off (toggle) | Always SSD (no row) | Always SSD (no row) | Always SSD (no row) | Always SSD (no row) | Always SSD (no row) |
 | Multiple Clients | On | On | On | On | On |
 | Color Operations / HDR | On | On | On | On | On |
 | Vulkan Driver | KosmicKrisp (Apple Silicon + macOS 26+), else moltenvk | moltenvk | moltenvk (GPU bundle) | system | system |

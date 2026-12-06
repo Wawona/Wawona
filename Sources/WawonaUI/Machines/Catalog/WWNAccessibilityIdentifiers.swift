@@ -84,6 +84,11 @@ enum WWNA11y {
   static let settingsICloudSyncToggle = "wwn.settings.iCloudSync.toggle"
   static let settingsICloudSyncNow = "wwn.settings.iCloudSync.syncNow"
   static let settingsICloudDriveToggle = "wwn.settings.iCloudSync.driveToggle"
+  static let settingsPermissions = "wwn.settings.permissions"
+  static let settingsPermissionsOpenAtLogin = "wwn.settings.permissions.openAtLogin"
+  static let settingsPermissionsMenubar = "wwn.settings.permissions.menubar"
+  static let settingsPermissionsCheckUpdates = "wwn.settings.permissions.checkUpdates"
+  static let settingsPermissionsCheckNow = "wwn.settings.permissions.checkNow"
   static let settingsDone = "wwn.settings.done"
 
   static let compositorSurface = "wwn.compositor.surface"

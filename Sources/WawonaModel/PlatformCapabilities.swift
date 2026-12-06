@@ -354,12 +354,65 @@ public enum PlatformCapabilities: Sendable {
     /// - Warning: Deprecated name for ``swingingBridgeGate``.
     public static var anowaWGate: CapabilityGate { swingingBridgeGate }
 
-    /// Client-side decorations (CSD) only render correctly on macOS Wawona,
-    /// which draws host chrome around a client-decorated surface. Every other
-    /// target draws server-side decorations unconditionally because a Wayland
-    /// client cannot present standalone CSD in the fill-primary / desktop
-    /// shell. Gates the Force SSD setting UI to macOS only and forces effective
-    /// SSD elsewhere. See Force SSD per-machine (#120) and
+    /// Menubar / tray applet (NSStatusItem, AppIndicator, NotifyIcon).
+    /// Forbidden on Apple mobile, Android notification shade, and web.
+    public static var menubarTrayGate: CapabilityGate {
+        if let rust = rustGate("menubar_tray") { return rust }
+        #if os(macOS)
+        return .available
+        #else
+        return .forbidden(reason: "Menubar/tray is desktop-only")
+        #endif
+    }
+
+    /// Open at login / Login Items / XDG autostart.
+    public static var openAtLoginGate: CapabilityGate {
+        if let rust = rustGate("open_at_login") { return rust }
+        #if os(macOS)
+        return .available
+        #else
+        return .forbidden(reason: "Open at Login is desktop-only")
+        #endif
+    }
+
+    /// Check for Updates (GitHub / Play). Forbidden on Apple-mobile Mode A
+    /// (App Store / TestFlight only).
+    public static var appUpdatesGate: CapabilityGate {
+        if let rust = rustGate("app_updates") { return rust }
+        #if os(macOS)
+        return .available
+        #else
+        return .forbidden(reason: "In-app updates are not offered on this host")
+        #endif
+    }
+
+    /// launchd / systemd user units / background services.
+    public static var backgroundServicesGate: CapabilityGate {
+        if let rust = rustGate("background_services") { return rust }
+        #if os(macOS)
+        return .available
+        #else
+        return .forbidden(reason: "Background services are desktop-only")
+        #endif
+    }
+
+    /// Host privacy prompts / Settings deep links (TCC, runtime permissions).
+    public static var hostPermissionsGate: CapabilityGate {
+        if let rust = rustGate("host_permissions") { return rust }
+        #if os(macOS) || os(iOS) || os(visionOS)
+        return .available
+        #elseif os(tvOS) || os(watchOS)
+        return .planned(flag: "WWN_HOST_PERMISSIONS")
+        #else
+        return .planned(flag: "WWN_HOST_PERMISSIONS")
+        #endif
+    }
+
+    /// Client-side decorations (CSD) need windowless custom chrome. Product
+    /// hosts: **macOS** and **Windows** only (`ALL_TARGETS`). Exact Contract
+    /// gates Windows via `showCsdDecorationSettings`. This Apple Swift mirror
+    /// is macOS-only. Every other target always SSD (fill-primary / no
+    /// windowless CSD). See Force SSD per-machine (#120) and
     /// `.cursor/rules/wawona-platform-targets.mdc`.
     public static var supportsClientSideDecorations: Bool {
         #if os(macOS)

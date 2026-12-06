@@ -52,6 +52,11 @@ struct WWNSettingsSectionView: View {
                 appleWatchDetail
             } else if section.accessibilityIdentifier == WWNA11y.settingsICloudSync {
                 iCloudSyncDetail
+            } else if section.accessibilityIdentifier == WWNA11y.settingsPermissions
+                || section.accessibilityIdentifier == "wwn.settings.permissions"
+            {
+                WWNPermissionsSettingsView(section: section, model: model)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Form {
                     if section.accessibilityIdentifier == "wwn.settings.desktop" {
@@ -155,7 +160,7 @@ struct WWNSettingsSectionView: View {
 
 /// One settings row, rendered by `WWNSettingType` (same semantics as the
 /// AppKit `WWNPreferencesContent` cell configuration).
-private struct WWNSettingsRowView: View {
+struct WWNSettingsRowView: View {
     let item: WWNSettingItem
     @ObservedObject var model: WWNSettingsValueModel
     @Environment(\.settingsSectionAccent) private var sectionAccent

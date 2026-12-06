@@ -133,6 +133,86 @@ extension WWNPreferencesSectionsBuilder {
         #endif
     }
 
+    /// Settings → Permissions inventory (macOS Launch Agents / Updates).
+    /// Privacy deep links stay in `WWNPermissionsSettingsView`.
+    /// Open at Login / Menubar use buttons (switch rows only write prefs;
+    /// `actionBlock` runs for buttons via `WWNSettingsValueModel`).
+    static func permissionsItems() -> [WWNSettingItem] {
+        #if os(macOS)
+        let enableLogin = button(
+            "Enable Open at Login",
+            "OpenAtLoginEnable",
+            "Install the applaunch LaunchAgent (Login Item)."
+        )
+        enableLogin.actionBlock = {
+            _ = WWNLaunchAgentManager.sharedManager.enableAppLaunchAtLogin()
+            UserDefaults.standard.set(true, forKey: "OpenAtLoginEnabled")
+        }
+        let disableLogin = button(
+            "Disable Open at Login",
+            "OpenAtLoginDisable",
+            "Remove the applaunch LaunchAgent."
+        )
+        disableLogin.actionBlock = {
+            _ = WWNLaunchAgentManager.sharedManager.disableAppLaunchAtLogin()
+            UserDefaults.standard.set(false, forKey: "OpenAtLoginEnabled")
+        }
+        let startMenubar = button(
+            "Start Menubar Applet",
+            "MenubarTrayStart",
+            "Bootstrap the --menubar LaunchAgent."
+        )
+        startMenubar.actionBlock = {
+            var err: NSError?
+            _ = WWNLaunchAgentManager.sharedManager.ensureMenuBarAgent(&err)
+            UserDefaults.standard.set(true, forKey: "MenubarTrayEnabled")
+        }
+        let stopMenubar = button(
+            "Stop Menubar Applet",
+            "MenubarTrayStop",
+            "Boot out the menubar LaunchAgent."
+        )
+        stopMenubar.actionBlock = {
+            _ = WWNLaunchAgentManager.sharedManager.stopMenuBarAgent()
+            UserDefaults.standard.set(false, forKey: "MenubarTrayEnabled")
+        }
+        let checkUpdates = sw(
+            "Check for Updates",
+            "CheckForUpdatesEnabled",
+            true,
+            "Prefer checking GitHub releases for newer builds."
+        )
+        let checkNow = button(
+            "Check Now",
+            "CheckForUpdatesNow",
+            "Open the latest GitHub release (download stays manual)."
+        )
+        checkNow.actionBlock = {
+            guard UserDefaults.standard.object(forKey: "CheckForUpdatesEnabled") as? Bool ?? true
+            else { return }
+            if let url = URL(string: "https://github.com/Wawona/Wawona/releases/latest") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        let install = button(
+            "Install Launch Agents",
+            "InstallLaunchAgents",
+            "Install compositor host and menubar LaunchAgents."
+        )
+        install.actionBlock = {
+            var err: NSError?
+            _ = WWNLaunchAgentManager.sharedManager.installCompositorAndMenuAgents(&err)
+        }
+        return [
+            enableLogin, disableLogin, startMenubar, stopMenubar, install,
+            checkUpdates, checkNow,
+        ]
+        #else
+        // Apple-mobile Mode A: privacy-only (no Launch Agents / in-app updater).
+        return []
+        #endif
+    }
+
     static func desktopMachinePickerOptions() -> (titles: [String], values: [String]) {
         return WWNMachineProfileStore.desktopReplacementMachinePickerOptions()
     }
@@ -169,6 +249,7 @@ extension WWNPreferencesSectionsBuilder {
         case .iCloudSync: return NSColor(calibratedRed: 0.20, green: 0.68, blue: 0.90, alpha: 1)
         case .appleWatch: return .systemPink
         case .desktop: return .systemTeal
+        case .permissions: return .systemPurple
         case .waypipe: return .systemGreen
         case .ssh: return .systemBlue
         case .about: return .systemPurple
@@ -189,6 +270,7 @@ extension WWNPreferencesSectionsBuilder {
         case .iCloudSync: return UIColor(red: 0.20, green: 0.68, blue: 0.90, alpha: 1)
         case .appleWatch: return .systemPink
         case .desktop: return .systemTeal
+        case .permissions: return .systemPurple
         case .waypipe: return .systemGreen
         case .ssh: return .systemBlue
         case .about: return .systemPurple

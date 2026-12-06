@@ -186,6 +186,22 @@ pub fn capability_gate(platform: String, feature: String) -> String {
     super::capabilities::gate(&platform, &feature).to_string()
 }
 
+/// Lifecycle chrome gate (`menubar_tray`, `app_updates`, `open_at_login`,
+/// `background_services`, `host_permissions`). Same four states as
+/// `capability_gate`.
+#[uniffi::export]
+pub fn host_lifecycle_gate(platform: String, feature: String) -> String {
+    match super::host_lifecycle::LifecycleFeature::from_slug(&feature) {
+        Some(f) => super::host_lifecycle::gate(&platform, f).to_string(),
+        None => "forbidden".to_string(),
+    }
+}
+
+#[uniffi::export]
+pub fn host_lifecycle_show_permissions(platform: String) -> bool {
+    super::host_lifecycle::show_permissions_section(&platform)
+}
+
 #[uniffi::export]
 pub fn session_is_forbidden_client_id(id: String) -> bool {
     super::validation::is_forbidden_machines_client_id(&id)

@@ -82,13 +82,14 @@ public enum WawonaSettingsHubChrome {
                 nsColor: NSColor(calibratedRed: 0.20, green: 0.68, blue: 0.90, alpha: 1)
             )
         case .appleWatch: return Color(nsColor: .systemPink)
+        case .permissions: return Color(nsColor: .systemPurple)
         case .dependencies: return Color(nsColor: .systemBrown)
         }
         #elseif os(watchOS)
         // watchOS: UIColor.systemBlue / systemTeal / … unavailable.
         switch id {
         case .display, .ssh: return .blue
-        case .input, .about: return .purple
+        case .input, .about, .permissions: return .purple
         case .graphics: return .red
         case .connection: return .orange
         case .environment, .desktop:
@@ -105,7 +106,7 @@ public enum WawonaSettingsHubChrome {
         #elseif canImport(UIKit)
         switch id {
         case .display, .ssh: return Color(UIColor.systemBlue)
-        case .input, .about: return Color(UIColor.systemPurple)
+        case .input, .about, .permissions: return Color(UIColor.systemPurple)
         case .graphics: return Color(UIColor.systemRed)
         case .connection: return Color(UIColor.systemOrange)
         case .environment, .desktop: return Color(UIColor.systemTeal)
@@ -119,7 +120,7 @@ public enum WawonaSettingsHubChrome {
         #else
         switch id {
         case .display, .ssh: return .blue
-        case .input, .about: return .purple
+        case .input, .about, .permissions: return .purple
         case .graphics: return .red
         case .connection: return .orange
         case .environment, .desktop:

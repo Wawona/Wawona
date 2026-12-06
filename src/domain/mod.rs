@@ -9,6 +9,7 @@ pub mod c_api;
 pub mod client_catalog;
 pub mod darwin_cli;
 pub mod error;
+pub mod host_lifecycle;
 pub mod launch_resolve;
 pub mod machine_profile;
 pub mod prefs_keys;
@@ -35,6 +36,10 @@ pub mod settings_catalog {
         VisionOs,
         Android,
         Linux,
+        /// Exact / product Windows host (planned ship).
+        Windows,
+        /// Exact web / browser host.
+        Web,
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -49,6 +54,8 @@ pub mod settings_catalog {
         ICloudSync,
         AppleWatch,
         Desktop,
+        /// Permissions, Launch Agents / services, Open at Login, Updates, Tray.
+        Permissions,
         Waypipe,
         Ssh,
         About,
@@ -68,6 +75,7 @@ pub mod settings_catalog {
                 Self::ICloudSync => "iCloud Sync",
                 Self::AppleWatch => "Apple Watch",
                 Self::Desktop => "Desktop",
+                Self::Permissions => "Permissions",
                 Self::Waypipe => "Waypipe",
                 Self::Ssh => "SSH",
                 Self::About => "About",
@@ -87,6 +95,7 @@ pub mod settings_catalog {
                 Self::ICloudSync => "iCloudSync",
                 Self::AppleWatch => "appleWatch",
                 Self::Desktop => "desktop",
+                Self::Permissions => "permissions",
                 Self::Waypipe => "waypipe",
                 Self::Ssh => "ssh",
                 Self::About => "about",
@@ -99,19 +108,22 @@ pub mod settings_catalog {
     pub fn host_from_slug(slug: &str) -> Option<SettingsHost> {
         match slug {
             "macos" | "macOS" | "MacOs" => Some(SettingsHost::MacOs),
-            "ios" | "iOS" | "Ios" => Some(SettingsHost::Ios),
+            "ios" | "iOS" | "Ios" | "ipados" | "iPadOS" => Some(SettingsHost::Ios),
             "tvos" | "tvOS" | "TvOs" => Some(SettingsHost::TvOs),
             "watchos" | "watchOS" | "WatchOs" => Some(SettingsHost::WatchOs),
             "visionos" | "visionOS" | "VisionOs" => Some(SettingsHost::VisionOs),
             "android" | "Android" => Some(SettingsHost::Android),
             "linux" | "Linux" => Some(SettingsHost::Linux),
+            "windows" | "Windows" => Some(SettingsHost::Windows),
+            "web" | "Web" => Some(SettingsHost::Web),
             _ => None,
         }
     }
 
     /// Sidebar order for a host. Swift `GlobalSettingsCatalog.visibleSections`
     /// and Android / GTK sidebars must match this list (Linux extras such as
-    /// Launch Agent stay after About / Dependencies).
+    /// Launch Agent stay under Permissions; GTK may also keep a Launch Agent
+    /// alias page that deep-links the same controls).
     pub fn visible_sections(host: SettingsHost) -> Vec<SettingsSectionId> {
         use SettingsSectionId::*;
         match host {
@@ -122,6 +134,7 @@ pub mod settings_catalog {
                 Environment,
                 ICloudSync,
                 Desktop,
+                Permissions,
                 Waypipe,
                 Ssh,
                 About,
@@ -140,7 +153,8 @@ pub mod settings_catalog {
                 // Mode B compile with profile-ios-mode-b (IOMFB + igetty).
                 #[cfg(feature = "profile-ios-mode-b")]
                 sections.push(Desktop);
-                sections.extend([Waypipe, Ssh, About, Dependencies]);
+                // Privacy deep links only. No Launch Agents / in-app updater.
+                sections.extend([Permissions, Waypipe, Ssh, About, Dependencies]);
                 sections
             }
             SettingsHost::VisionOs => vec![
@@ -149,6 +163,7 @@ pub mod settings_catalog {
                 Graphics,
                 Environment,
                 ICloudSync,
+                Permissions,
                 Waypipe,
                 Ssh,
                 About,
@@ -162,6 +177,7 @@ pub mod settings_catalog {
                 Graphics,
                 Environment,
                 Desktop,
+                Permissions,
                 Waypipe,
                 Ssh,
                 About,
@@ -172,11 +188,35 @@ pub mod settings_catalog {
                 Input,
                 Graphics,
                 Environment,
+                Permissions,
                 Waypipe,
                 Ssh,
                 About,
                 Dependencies,
             ],
+            SettingsHost::Windows => vec![
+                Display,
+                Input,
+                Graphics,
+                Environment,
+                Permissions,
+                Waypipe,
+                Ssh,
+                About,
+                Dependencies,
+            ],
+            SettingsHost::Web => vec![
+                Display,
+                Input,
+                Graphics,
+                Environment,
+                Permissions,
+                Waypipe,
+                Ssh,
+                About,
+                Dependencies,
+            ],
+            // tvOS / watchOS: omit Permissions (narrow catalog; no menubar/login).
             SettingsHost::TvOs => vec![
                 Display,
                 Input,
@@ -229,6 +269,16 @@ pub mod settings_catalog {
         ICloudDriveHome,
         AppleWatch,
         DesktopReplacement,
+        /// Pref `CheckForUpdatesEnabled` (desktop + Android). Not Apple-mobile Mode A.
+        CheckForUpdates,
+        /// Open at login / Login Item / XDG autostart.
+        OpenAtLogin,
+        /// Menubar applet / tray icon presence.
+        MenubarTray,
+        /// launchd / systemd user units / Windows services controls.
+        LaunchAgents,
+        /// Deep-link / prompt host privacy (screen, mic, camera, accessibility).
+        HostPrivacy,
         Waypipe,
         Ssh,
         About,
@@ -245,9 +295,10 @@ pub mod settings_catalog {
                 &["moltenvk", "kosmickrisp", "swiftshader", "none"]
             }
             SettingsHost::TvOs => &["moltenvk", "none"],
-            SettingsHost::WatchOs => &["none"],
-            SettingsHost::Android => &["system", "swiftshader", "none"],
-            SettingsHost::Linux => &["system", "swiftshader", "none"],
+            SettingsHost::WatchOs | SettingsHost::Web => &["none"],
+            SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => {
+                &["system", "swiftshader", "none"]
+            }
         }
     }
 
@@ -256,8 +307,8 @@ pub mod settings_catalog {
         match host {
             SettingsHost::MacOs => "kosmickrisp",
             SettingsHost::Ios | SettingsHost::VisionOs | SettingsHost::TvOs => "moltenvk",
-            SettingsHost::WatchOs => "none",
-            SettingsHost::Android | SettingsHost::Linux => "system",
+            SettingsHost::WatchOs | SettingsHost::Web => "none",
+            SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => "system",
         }
     }
 
@@ -268,8 +319,10 @@ pub mod settings_catalog {
             | SettingsHost::Ios
             | SettingsHost::VisionOs
             | SettingsHost::TvOs => &["angle", "none"],
-            SettingsHost::WatchOs => &["none"],
-            SettingsHost::Android | SettingsHost::Linux => &["system", "angle", "none"],
+            SettingsHost::WatchOs | SettingsHost::Web => &["none"],
+            SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => {
+                &["system", "angle", "none"]
+            }
         }
     }
 
@@ -280,8 +333,8 @@ pub mod settings_catalog {
             | SettingsHost::Ios
             | SettingsHost::VisionOs
             | SettingsHost::TvOs => "angle",
-            SettingsHost::WatchOs => "none",
-            SettingsHost::Android | SettingsHost::Linux => "system",
+            SettingsHost::WatchOs | SettingsHost::Web => "none",
+            SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => "system",
         }
     }
 
@@ -323,7 +376,9 @@ pub mod settings_catalog {
     /// The UI must not lie by presenting toggles for features that do not exist or are forbidden.
     pub fn is_field_allowed(field: SettingsFieldId, host: SettingsHost) -> bool {
         match field {
-            SettingsFieldId::ForceSsd => host == SettingsHost::MacOs,
+            SettingsFieldId::ForceSsd => {
+                matches!(host, SettingsHost::MacOs | SettingsHost::Windows)
+            }
             SettingsFieldId::RespectSafeArea => host == SettingsHost::Ios,
             SettingsFieldId::ColorOperations
             | SettingsFieldId::NestedCompositors
@@ -406,6 +461,42 @@ pub mod settings_catalog {
             SettingsFieldId::DesktopReplacement => {
                 matches!(host, SettingsHost::MacOs | SettingsHost::Android)
             }
+            SettingsFieldId::CheckForUpdates => matches!(
+                host,
+                SettingsHost::MacOs
+                    | SettingsHost::Linux
+                    | SettingsHost::Windows
+                    | SettingsHost::Android
+                    | SettingsHost::Web
+            ),
+            SettingsFieldId::OpenAtLogin => {
+                matches!(
+                    host,
+                    SettingsHost::MacOs | SettingsHost::Linux | SettingsHost::Windows
+                )
+            }
+            SettingsFieldId::MenubarTray => {
+                matches!(
+                    host,
+                    SettingsHost::MacOs | SettingsHost::Linux | SettingsHost::Windows
+                )
+            }
+            SettingsFieldId::LaunchAgents => {
+                matches!(
+                    host,
+                    SettingsHost::MacOs | SettingsHost::Linux | SettingsHost::Windows
+                )
+            }
+            SettingsFieldId::HostPrivacy => matches!(
+                host,
+                SettingsHost::MacOs
+                    | SettingsHost::Ios
+                    | SettingsHost::VisionOs
+                    | SettingsHost::Android
+                    | SettingsHost::Linux
+                    | SettingsHost::Windows
+                    | SettingsHost::Web
+            ),
             SettingsFieldId::Waypipe
             | SettingsFieldId::Ssh
             | SettingsFieldId::About
@@ -422,12 +513,18 @@ pub mod settings_catalog {
             let mac = visible_sections(SettingsHost::MacOs);
             let ios = visible_sections(SettingsHost::Ios);
             assert!(mac.contains(&SettingsSectionId::Desktop));
+            assert!(mac.contains(&SettingsSectionId::Permissions));
             #[cfg(not(feature = "profile-ios-mode-b"))]
             assert!(!ios.contains(&SettingsSectionId::Desktop));
             #[cfg(feature = "profile-ios-mode-b")]
             assert!(ios.contains(&SettingsSectionId::Desktop));
             assert!(ios.contains(&SettingsSectionId::AppleWatch));
+            assert!(ios.contains(&SettingsSectionId::Permissions));
             assert!(!mac.contains(&SettingsSectionId::AppleWatch));
+            assert!(!visible_sections(SettingsHost::WatchOs)
+                .contains(&SettingsSectionId::Permissions));
+            assert!(visible_sections(SettingsHost::Linux)
+                .contains(&SettingsSectionId::Permissions));
         }
 
         #[test]
@@ -582,6 +679,32 @@ pub mod settings_catalog {
                 SettingsFieldId::DesktopReplacement,
                 SettingsHost::Android
             ));
+
+            // Permissions lifecycle fields
+            assert!(is_field_allowed(
+                SettingsFieldId::OpenAtLogin,
+                SettingsHost::MacOs
+            ));
+            assert!(!is_field_allowed(
+                SettingsFieldId::OpenAtLogin,
+                SettingsHost::Ios
+            ));
+            assert!(!is_field_allowed(
+                SettingsFieldId::CheckForUpdates,
+                SettingsHost::Ios
+            ));
+            assert!(is_field_allowed(
+                SettingsFieldId::CheckForUpdates,
+                SettingsHost::Android
+            ));
+            assert!(is_field_allowed(
+                SettingsFieldId::HostPrivacy,
+                SettingsHost::Ios
+            ));
+            assert!(!is_field_allowed(
+                SettingsFieldId::MenubarTray,
+                SettingsHost::Android
+            ));
         }
     }
 }
@@ -626,6 +749,17 @@ mod capability_tests {
         assert_eq!(gate("watchos", "icloud_drive_home"), "blocked");
         assert_eq!(gate("tvos", "icloud_drive_home"), "blocked");
         assert_eq!(gate("ios", "icloud_drive_home"), "available");
+    }
+
+    #[test]
+    fn host_lifecycle_gates_via_capability_table() {
+        assert_eq!(gate("macos", "menubar_tray"), "available");
+        assert_eq!(gate("ios", "launch_agents"), "forbidden");
+        assert_eq!(gate("ios", "app_updates"), "forbidden");
+        assert_eq!(gate("linux", "background_services"), "available");
+        assert_eq!(gate("windows", "open_at_login"), "available");
+        assert_eq!(gate("web", "open_at_login"), "blocked");
+        assert_eq!(gate("android", "menubar_tray"), "forbidden");
     }
 }
 
@@ -900,6 +1034,38 @@ pub mod capabilities {
             ("tvos" | "watchos", "icloud_drive_home") => "blocked",
             ("macos" | "ios" | "ipados" | "visionos", "icloud_drive_home") => "available",
             (_, "icloud_drive_home") => "forbidden",
+            // Host lifecycle chrome (Settings → Permissions). Delegate to
+            // `host_lifecycle` so Exact / UniFFI / MCP share one matrix.
+            (_, "menubar_tray" | "menubar" | "tray" | "status_item") => {
+                super::host_lifecycle::gate(
+                    &p,
+                    super::host_lifecycle::LifecycleFeature::MenubarTray,
+                )
+            }
+            (_, "app_updates" | "updates" | "check_for_updates") => {
+                super::host_lifecycle::gate(
+                    &p,
+                    super::host_lifecycle::LifecycleFeature::AppUpdates,
+                )
+            }
+            (_, "open_at_login" | "login_item" | "autostart") => {
+                super::host_lifecycle::gate(
+                    &p,
+                    super::host_lifecycle::LifecycleFeature::OpenAtLogin,
+                )
+            }
+            (_, "background_services" | "launch_agents" | "launchd" | "systemd") => {
+                super::host_lifecycle::gate(
+                    &p,
+                    super::host_lifecycle::LifecycleFeature::BackgroundServices,
+                )
+            }
+            (_, "host_permissions" | "permissions" | "privacy" | "tcc") => {
+                super::host_lifecycle::gate(
+                    &p,
+                    super::host_lifecycle::LifecycleFeature::HostPermissions,
+                )
+            }
             _ => "available",
         }
     }
