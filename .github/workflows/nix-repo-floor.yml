@@ -32,7 +32,6 @@ jobs:
             while IFS= read -r -d '' f; do
               nix-instantiate --parse "$f" >/dev/null || fail=1
             done < <(find . -name '*.nix' -not -path './.git/*' -not -path './result*' -print0)
-            nix shell nixpkgs#alejandra -c alejandra --check . || fail=1
             nix shell nixpkgs#statix -c statix check . || fail=1
             nix shell nixpkgs#deadnix -c deadnix -f . || fail=1
             if [[ -f flake.nix ]]; then

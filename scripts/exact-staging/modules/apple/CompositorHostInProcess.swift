@@ -8,7 +8,6 @@ import QuartzCore
 /// Exact tip `WawonaCompositorHost`: accessory Wayland socket + Metal rootless drain.
 /// Runs in-process when the bundle executable is `WawonaCompositorHost` (tip copies the
 /// main binary beside `Wawona`). Replaces the Rust-only helper over time.
-@MainActor
 enum CompositorHostInProcess {
     private static var core: UnsafeMutableRawPointer?
     private static var lockFd: Int32 = -1
@@ -22,6 +21,7 @@ enum CompositorHostInProcess {
         MainActor.assumeIsolated { runOnMain() }
     }
 
+    @MainActor
     private static func runOnMain() {
         guard acquireHostLock() else {
             fputs("Wawona: compositor host already running; exiting.\n", stderr)

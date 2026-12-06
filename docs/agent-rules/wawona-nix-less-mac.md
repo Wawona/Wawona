@@ -16,3 +16,6 @@ is present.
 
 Flake inputs that pointed at deleted org repos (`wwn-toolchain`, `wwn-waypipe`,
 `Relay`, …) are retired. Do not restore them.
+
+`cargo xtask prove nix` does not run alejandra or other Nix formatters. See
+`wawona-no-alejandra`.

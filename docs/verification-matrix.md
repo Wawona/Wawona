@@ -107,7 +107,7 @@ Push and PR on `development` / `master`. Final job name **Verification report**
 | `cargo xtask prove c` | cproof ASan/UBSan, clang-tidy (cert/bugprone on cproof TU), scan-build, CBMC, Valgrind, MSan, CDSChecker harness when installed, TSan; Frama-C/KLEE/CPA/CDSChecker warn if missing |
 | `cargo xtask prove swift` | SSH vector (Swift Testing), strict concurrency, ASan/UBSan/TSan |
 | `cargo xtask prove kotlin` | Kotest, detekt, lint; SpotBugs/JBMC/JPF warn if unwired/missing |
-| `cargo xtask prove nix` | parse all `.nix`, alejandra on `flake.nix`, flake metadata; full-tree format and `nix flake check` stay in Gate: packages |
+| `cargo xtask prove nix` | parse all `.nix`, flake metadata; no Nix formatter floor (alejandra/nixfmt forbidden); `nix flake check` stays in Gate: packages |
 | `cargo xtask prove bend` | Bend 2.0.40 on `verification/bend` (`bend PROOF.bend` and `--verdict`). Session, nav, keyboard eligibility, clamp axis, SSH port, and protocol predicates. Error if a `.c`/`.h`/`.js` output sits in that directory. Error if `LAWS.bend` disagrees with `laws.lock` |
 
 Helpers: `src/core/invariants.rs`, `src/core/generation_counter.rs`,
@@ -176,12 +176,12 @@ No Astrée, Polyspace, Coverity, SonarQube, Helix QAC, VCC.
 On **Wawona** (`cargo xtask prove nix`):
 
 - `nix-instantiate --parse` on every `*.nix` (error if broken)
-- alejandra `--check flake.nix` (error)
 - statix / deadnix on `flake.nix` (warning until follows-key style is cleaned)
+- No alejandra or nixfmt in prove/CI floors (product builds use `cargo xtask`)
 - `nix flake metadata` (error)
 - Full-tree format and `nix flake check` remain Gate: packages work
 
-On **other org flakes** (`nix-repo-floor.yml`): parse + format + flake check
+On **other org flakes** (`nix-repo-floor.yml`): parse + flake check (no alejandra)
 as that reusable workflow implements.
 
 Vendored third-party trees need an explicit path allowlist row here. Silent

@@ -4,7 +4,6 @@ import Foundation
 
 /// Exact tip `--compositor-host`: in-process Swift accessory host when the executable
 /// is `WawonaCompositorHost` (tip copies the main binary). Otherwise exec that helper.
-/// Falls back to a Rust-only helper binary when the Swift copy is absent (UI-only builds).
 private enum WawonaCompositorHostArgvBootstrap {
     private static var executableBasename: String {
         Bundle.main.executableURL?.lastPathComponent ?? ""
@@ -26,7 +25,7 @@ private enum WawonaCompositorHostArgvBootstrap {
         if FileManager.default.isExecutableFile(atPath: helper.path) {
             let tail = Array(CommandLine.arguments.dropFirst().filter { $0 != "--compositor-host" })
             let cargv: [String] = [helper.path] + tail
-            cargv.withCStringArray { argv in
+            _ = cargv.withExecArgv { argv in
                 execv(helper.path, argv)
             }
             fputs("Wawona: exec WawonaCompositorHost failed\n", stderr)
@@ -41,16 +40,21 @@ private enum WawonaCompositorHostArgvBootstrap {
     }()
 }
 
-private let _wawonaCompositorHostArgvLink = WawonaCompositorHostArgvBootstrap.bootstrap
+private let _wawonaCompositorHostArgvLink: Void = WawonaCompositorHostArgvBootstrap.bootstrap
 
 private extension Array where Element == String {
-    func withCStringArray<R>(_ body: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> R) -> R {
-        var storage: [[CChar]] = map { Array($0.utf8CString) }
-        return storage.withUnsafeMutableBufferPointer { buf in
-            var ptrs = buf.map { $0.withUnsafeMutableBufferPointer { $0.baseAddress } }
-            return ptrs.withUnsafeMutableBufferPointer { argv in
-                body(argv.baseAddress)
+    func withExecArgv<R>(_ body: (UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> R) -> R {
+        var owned: [UnsafeMutablePointer<CChar>?] = map { strdup($0) }
+        defer {
+            for ptr in owned {
+                if let ptr {
+                    free(ptr)
+                }
             }
+        }
+        owned.append(nil)
+        return owned.withUnsafeMutableBufferPointer { buf in
+            body(UnsafeMutablePointer(mutating: buf.baseAddress))
         }
     }
 }

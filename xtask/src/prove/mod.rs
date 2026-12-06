@@ -439,9 +439,6 @@ fn nix(lane: Lane) -> Result<()> {
             c
         }
     };
-    if !ok(&mut tool("alejandra", &["--check", "flake.nix"])) {
-        lane.error("alejandra", "flake.nix", "alejandra", "alejandra --check failed", "alejandra flake.nix");
-    }
     for (name, args) in [("statix", &["check", "flake.nix"][..]), ("deadnix", &["-f", "flake.nix"][..])] {
         if let Some(t) = tail_on_failure(&mut tool(name, args), 8) {
             lane.warn(
