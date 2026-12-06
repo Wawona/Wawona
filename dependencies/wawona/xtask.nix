@@ -20,11 +20,11 @@ rustPlatform.buildRustPackage {
         && !(lib.hasInfix "/target/" relPath);
   };
   cargoLock.lockFile = ../../xtask/Cargo.lock;
-  # Multi-crate src (xtask + crates/wawona-bridge). cargoRoot keeps ../crates on disk.
+  # Build from source/xtask; ../crates/wawona-bridge stays on disk for the path dep.
   postUnpack = ''
     chmod -R u+w source
-    sourceRoot=source
+    cd source/xtask
+    sourceRoot=$PWD
   '';
-  cargoRoot = "xtask";
   doCheck = false;
 }
