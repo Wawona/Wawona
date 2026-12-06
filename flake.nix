@@ -969,23 +969,24 @@
             lib = pkgs.lib;
             inherit pkgs;
           };
-          macosDeps = {
-            libwayland = toolchains.buildForMacOS "libwayland" {};
-            xkbcommon = toolchains.buildForMacOS "xkbcommon" {};
-            pixman = toolchains.buildForMacOS "pixman" {};
-            "epoll-shim" = toolchains.buildForMacOS "epoll-shim" {};
-            waypipe = toolchains.buildForMacOS "waypipe" {};
-            sshpass = toolchains.buildForMacOS "sshpass" {};
-            # wwn-ssh macOS backend: regular OpenSSH (ssh, ssh-keygen, scp, ...)
-            # bundled into Resources/bin for the in-app terminal.
-            openssh = toolchains.buildForMacOS "openssh" {};
-            iland = toolchains.buildForMacOS "iland" {};
-            angle = toolchains.buildForMacOS "angle" {};
-            # Optional Wayland clients (weston/niri/foot/cubes) install later
-            # via repo.wawona.io. Do not force them into the macOS product slice.
-            "wawona-wasm" = toolchains.buildForMacOS "wawona-wasm" {};
-            "wawona-relay" = toolchains.buildForMacOS "wawona-relay" {};
-          };
+          macosDeps =
+            {
+              libwayland = toolchains.buildForMacOS "libwayland" {};
+              xkbcommon = toolchains.buildForMacOS "xkbcommon" {};
+              pixman = toolchains.buildForMacOS "pixman" {};
+              "epoll-shim" = toolchains.buildForMacOS "epoll-shim" {};
+              waypipe = toolchains.buildForMacOS "waypipe" {};
+              sshpass = toolchains.buildForMacOS "sshpass" {};
+              # wwn-ssh macOS backend: regular OpenSSH (ssh, ssh-keygen, scp, ...)
+              # bundled into Resources/bin for the in-app terminal.
+              openssh = toolchains.buildForMacOS "openssh" {};
+              iland = toolchains.buildForMacOS "iland" {};
+              angle = toolchains.buildForMacOS "angle" {};
+              # Optional Wayland clients (weston/niri/foot/cubes) install later
+              # via repo.wawona.io. Do not force them into the macOS product slice.
+              "wawona-wasm" = toolchains.buildForMacOS "wawona-wasm" {};
+              "wawona-relay" = toolchains.buildForMacOS "wawona-relay" {};
+            };
           # Cross-build Relay C ABI for every Apple-mobile dep set. Prefer
           # Relay's own recipes/relay-staticlib.nix (keeps import/wasm for the
           # relay-wasm → wpm path). L4 only wraps iosToolchain per platform.
