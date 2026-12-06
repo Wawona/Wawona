@@ -25,4 +25,11 @@ Before grade, xtask mirrors the newest Exact tip to
   promote. Fail if a Library `sourceList` strip sits beside catalog (double
   sidebar). See `wawona-exact-contract` one-sidebar rule.
 
+## Machine menu (context menu)
+
+Wide Machines uses list rows, not browser cards. Open the shared popover with
+`tap wwn.machines.row.<id> contextmenu` (not `tap machine-menu`). Prefer
+`--reset-storage` on drive when prior agent sessions left a running machine /
+Present panel focused.
+
 Reindex: `nix run .#wwn-mcp -- index --only wwn-knowledge-wawona` (from `wwn-mcp`).
