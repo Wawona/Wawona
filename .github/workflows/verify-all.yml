@@ -152,7 +152,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Wawona/exact
-          ref: main
+          ref: master
           path: exact
       # MainActivity Compose terminal face lives in Wawona/Terminal (not this repo).
       - uses: actions/checkout@v5
