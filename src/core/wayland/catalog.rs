@@ -52,7 +52,6 @@ pub enum ProtocolOrigin {
     Cosmic,
     River,
     Hyprland,
-    Weston,
     Treeland,
     External,
 }
@@ -68,7 +67,6 @@ impl ProtocolOrigin {
             Self::Cosmic => "cosmic",
             Self::River => "river",
             Self::Hyprland => "hyprland",
-            Self::Weston => "weston",
             Self::Treeland => "treeland",
             Self::External => "external",
         }
@@ -84,7 +82,6 @@ impl ProtocolOrigin {
             Self::Cosmic => "COSMIC",
             Self::River => "River",
             Self::Hyprland => "Hyprland",
-            Self::Weston => "Weston",
             Self::Treeland => "Treeland",
             Self::External => "External",
         }
@@ -950,18 +947,6 @@ pub const PROTOCOL_CATALOG: &[ProtocolCatalogEntry] = &[
     cat!("hyprland_lock_notifier_v1", "hyprland-lock-notify-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
     cat!("hyprland_toplevel_mapping_manager_v1", "hyprland-toplevel-mapping-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
 
-    // Weston / IVI
-    cat!("ivi_application", "ivi-application", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("ivi_hmi_controller", "ivi-hmi-controller", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("text_cursor_position", "text-cursor-position", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_content_protection", "weston-content-protection", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_debug_v1", "weston-debug", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_desktop_shell", "weston-desktop-shell", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_direct_display_v1", "weston-direct-display", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_capture_v1", "weston-output-capture", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-    cat!("weston_test", "weston-test", Weston, "src/core/wayland/weston/mod.rs", Functional, InternalOnly),
-    cat!("weston_touch_calibration", "weston-touch-calibration", Weston, "src/core/wayland/weston/mod.rs", Functional, DesktopOnly),
-
     // Treeland
     cat!("treeland_capture_manager_v1", "treeland-capture", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
     cat!("treeland_dde_shell_manager_v1", "treeland-dde-shell", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
@@ -1074,7 +1059,6 @@ mod tests {
             "hyprland_toplevel_export_manager_v1",
             "org_kde_plasma_shell",
             "treeland_foreign_toplevel_manager_v1",
-            "ivi_application",
         ] {
             let entry = catalog_by_interface(iface)
                 .unwrap_or_else(|| panic!("catalog must track {iface}"));

@@ -149,16 +149,6 @@ ProtocolProofObligation {
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
 ProtocolProofObligation {
-        interface: "ivi_application",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "ivi_hmi_controller",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
         interface: "kde_external_brightness_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
@@ -314,11 +304,6 @@ ProtocolProofObligation {
         rust_module: "src/core/wayland/river/mod.rs",
     },
 ProtocolProofObligation {
-        interface: "text_cursor_position",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
         interface: "treeland_capture_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
@@ -372,41 +357,6 @@ ProtocolProofObligation {
         interface: "treeland_window_management_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_capture_v1",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_content_protection",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_debug_v1",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_desktop_shell",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_direct_display_v1",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_test",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
-    },
-ProtocolProofObligation {
-        interface: "weston_touch_calibration",
-        checks: ErroneousChecks::None,
-        rust_module: "src/core/wayland/weston/mod.rs",
     },
 ProtocolProofObligation {
         interface: "wl_compositor",

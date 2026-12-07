@@ -78,7 +78,17 @@ pub fn main(c: Cmd) -> Result<()> {
 
 /// One library test that writes a generated file when `flag` is set.
 fn lib_test(flag: &str, test: &str) -> Result<()> {
-    run(cmd("cargo").args(["test", "--lib", test, "--", "--nocapture", "--exact"]).env(flag, "1"))
+    let trailing = ["--nocapture", "--exact"];
+    let mut c = if cfg!(target_os = "macos") {
+        let mut c = crate::backend::macosx_host_cargo(&root(), &["test", "--lib", test], &trailing)?;
+        c.env("DYLD_LIBRARY_PATH", crate::backend::macosx_dyld_library_path(&root())?);
+        c
+    } else {
+        let mut c = cmd("cargo");
+        c.args(["test", "--lib", test, "--"]).args(trailing);
+        c
+    };
+    run(c.env(flag, "1"))
 }
 
 const MILESTONES: [(&str, &str); 8] = [

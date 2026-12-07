@@ -575,7 +575,6 @@ impl Compositor {
         crate::core::wayland::hyprland::register(state, &dh);
         crate::core::wayland::river::register(state, &dh);
         crate::core::wayland::cosmic::register(state, &dh);
-        crate::core::wayland::weston::register(state, &dh);
         crate::core::wayland::treeland::register(state, &dh);
         crate::core::wayland::external::register(state, &dh);
         crate::core::wayland::experimental::register(state, &dh);

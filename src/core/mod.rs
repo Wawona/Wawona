@@ -15,7 +15,6 @@ pub mod socket_manager;
 pub mod surface;
 pub mod time;
 pub mod wayland;
-pub mod weston_ini;
 pub mod window;
 
 // Re-export key types

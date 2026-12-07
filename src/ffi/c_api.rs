@@ -2333,56 +2333,6 @@ pub extern "C" fn WWNHostKeymapXkbV1Free(p: *mut c_char) {
     }
 }
 
-/// Write nested-weston.ini with the honeycomb `background.png`.
-/// `weston_data_dir` is `WESTON_DATA_DIR`. Returns 1 when the PNG exists.
-#[no_mangle]
-pub extern "C" fn WWNWriteWestonHoneycombIni(
-    path: *const c_char,
-    weston_data_dir: *const c_char,
-    use_pixman: i32,
-    shell_client: *const c_char,
-    input_method: *const c_char,
-) -> i32 {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if path.is_null() || weston_data_dir.is_null() {
-            return 0;
-        }
-        let path = unsafe { CStr::from_ptr(path) }.to_string_lossy();
-        let data = unsafe { CStr::from_ptr(weston_data_dir) }.to_string_lossy();
-        let client = if shell_client.is_null() {
-            None
-        } else {
-            Some(
-                unsafe { CStr::from_ptr(shell_client) }
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-        };
-        let im = if input_method.is_null() {
-            None
-        } else {
-            Some(
-                unsafe { CStr::from_ptr(input_method) }
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-        };
-        match crate::core::weston_ini::write_honeycomb_ini(
-            std::path::Path::new(path.as_ref()),
-            std::path::Path::new(data.as_ref()),
-            use_pixman != 0,
-            client.as_deref(),
-            im.as_deref(),
-        ) {
-            Ok(_) => 1,
-            Err(_) => 0,
-        }
-    })) {
-        Ok(v) => v,
-        Err(_) => 0,
-    }
-}
-
 /// Free gamma apply (call after platform has applied)
 #[no_mangle]
 pub extern "C" fn WWNGammaApplyFree(apply: *mut CGammaApply) {

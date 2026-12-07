@@ -18,7 +18,7 @@ Each section table is sorted **Functional → Partial → Stub → Missing**, th
 
 Profiles: `store-safe`, `store-safe-remote`, `desktop-host`, `full-dev`. Plasma and other desktop-only globals follow `ProtocolProfile`.
 
-This generation advertised **166** globals. Catalog tracks **168** interfaces (**0** Missing).
+This generation advertised **156** globals. Catalog tracks **158** interfaces (**0** Missing).
 
 ## Core
 
@@ -83,7 +83,7 @@ This generation advertised **166** globals. Catalog tracks **168** interfaces (*
 | `ext_workspace_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/workspace.rs` | Functional | [wayland.app](https://wayland.app/protocols/ext-workspace-v1#ext_workspace_manager_v1) |
 | `gtk_primary_selection_device_manager` | 1 | ext / wayland-protocols | `src/core/wayland/ext/gtk_primary_selection.rs` | Functional | [wayland.app](https://wayland.app/protocols/gtk-primary-selection#gtk_primary_selection_device_manager) |
 | `wp_alpha_modifier_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/alpha_modifier.rs` | Functional | [wayland.app](https://wayland.app/protocols/alpha-modifier-v1#wp_alpha_modifier_v1) |
-| `wp_color_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/color_management.rs` | Functional (v1 until waypipe learns ready2) | [wayland.app](https://wayland.app/protocols/color-management-v1#wp_color_manager_v1) |
+| `wp_color_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/color_management.rs` | Functional | [wayland.app](https://wayland.app/protocols/color-management-v1#wp_color_manager_v1) |
 | `wp_color_representation_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/color_representation.rs` | Functional | [wayland.app](https://wayland.app/protocols/color-representation-v1#wp_color_representation_manager_v1) |
 | `wp_commit_timing_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/commit_timing.rs` | Functional | [wayland.app](https://wayland.app/protocols/commit-timing-v1#wp_commit_timing_manager_v1) |
 | `wp_content_type_manager_v1` | 1 | ext / wayland-protocols | `src/core/wayland/ext/content_type.rs` | Functional | [wayland.app](https://wayland.app/protocols/content-type-v1#wp_content_type_manager_v1) |
@@ -195,21 +195,6 @@ This generation advertised **166** globals. Catalog tracks **168** interfaces (*
 | `hyprland_surface_manager_v1` | 1 | hyprland | `src/core/wayland/hyprland/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/hyprland-surface-v1#hyprland_surface_manager_v1) |
 | `hyprland_toplevel_export_manager_v1` | 1 | hyprland | `src/core/wayland/hyprland/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/hyprland-toplevel-export-v1#hyprland_toplevel_export_manager_v1) |
 | `hyprland_toplevel_mapping_manager_v1` | 1 | hyprland | `src/core/wayland/hyprland/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/hyprland-toplevel-mapping-v1#hyprland_toplevel_mapping_manager_v1) |
-
-## Weston
-
-| Interface | Version | Origin | Implementation | Status | Spec |
-|-----------|---------|--------|----------------|--------|------|
-| `ivi_application` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/ivi-application#ivi_application) |
-| `ivi_hmi_controller` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/ivi-hmi-controller#ivi_hmi_controller) |
-| `text_cursor_position` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/text-cursor-position#text_cursor_position) |
-| `weston_capture_v1` | 2 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-output-capture#weston_capture_v1) |
-| `weston_content_protection` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-content-protection#weston_content_protection) |
-| `weston_debug_v1` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-debug#weston_debug_v1) |
-| `weston_desktop_shell` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-desktop-shell#weston_desktop_shell) |
-| `weston_direct_display_v1` | 2 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-direct-display#weston_direct_display_v1) |
-| `weston_test` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-test#weston_test) |
-| `weston_touch_calibration` | 1 | weston | `src/core/wayland/weston/mod.rs` | Functional | [wayland.app](https://wayland.app/protocols/weston-touch-calibration#weston_touch_calibration) |
 
 ## Treeland
 

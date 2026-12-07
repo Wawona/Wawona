@@ -57,6 +57,26 @@ handler:
 8. **Removals.** If removing an older named interface, note which clients break
    and why the drop is acceptable.
 
+## Removed interfaces
+
+### Weston and IVI private protocols (2026-12-07)
+
+Dropped: `ivi_application`, `ivi_hmi_controller`, `text_cursor_position`,
+`weston_capture_v1`, `weston_content_protection`, `weston_debug_v1`,
+`weston_desktop_shell`, `weston_direct_display_v1`, `weston_test`,
+`weston_touch_calibration`.
+
+Who breaks: only Weston's own helpers that bind these on the compositor they
+run under (`weston-desktop-shell`, `weston-ivi-shell-user-interface`,
+`weston-debug`, `weston-screenshooter`, `weston-touch-calibrator`, the Weston
+test suite). Those programs are Weston internals; upstream Weston serves the
+protocols itself. A nested or remote Weston still runs on Wawona because it
+speaks only standard client protocols to its parent (`xdg_wm_base`,
+`wl_seat`, `wl_shm`, `zwp_linux_dmabuf_v1`).
+
+Why acceptable: Wawona bundles no Wayland clients or compositors. The only
+consumers were the in-app Weston helpers, which are gone.
+
 ## Related
 
 * Agent / Cursor rule: `wawona-wayland-protocol-compat`

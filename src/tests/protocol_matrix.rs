@@ -255,7 +255,6 @@ fn test_generate_protocol_status_manifest() {
         ProtocolOrigin::Cosmic,
         ProtocolOrigin::River,
         ProtocolOrigin::Hyprland,
-        ProtocolOrigin::Weston,
         ProtocolOrigin::Treeland,
         ProtocolOrigin::External,
     ] {

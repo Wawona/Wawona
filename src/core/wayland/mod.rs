@@ -20,7 +20,6 @@ pub mod river;
 pub mod selection_proxy;
 pub mod treeland;
 pub mod wayland;
-pub mod weston;
 pub mod wl_shell;
 pub mod wlr;
 pub mod xdg;

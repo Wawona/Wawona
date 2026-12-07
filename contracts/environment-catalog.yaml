@@ -43,50 +43,13 @@ entries:
     mutability: computed
     default: "1"
     resettable: true
-    help: Nested weston sizes from xdg_toplevel instead of parent wl_output.mode.
+    help: Nested compositor sizes from xdg_toplevel instead of parent wl_output.mode.
   - name: WAWONA_OUTPUT_SCALE
     category: session
     mutability: computed
     default: outputScale
     resettable: true
     help: Output scale factor for nested clients.
-  - name: NIRI_BACKEND
-    category: session
-    mutability: managed
-    ownedBy: compositorBackend
-    default: niriBackend
-    resettable: true
-    help: Mapped from Display Backend (auto|wayland|drm).
-  - name: NIRI_CONFIG
-    category: session
-    mutability: computed
-    default: niriConfig
-    resettable: true
-    help: Path to generated niri KDL config.
-  - name: WESTON_CONFIG_FILE
-    category: session
-    mutability: computed
-    default: westonConfigFile
-    resettable: true
-    help: Path to generated weston.ini.
-  - name: WESTON_DATA_DIR
-    category: session
-    mutability: computed
-    default: westonDataDir
-    resettable: true
-    help: Bundled Weston data directory.
-  - name: WESTON_MODULE_DIR
-    category: session
-    mutability: computed
-    default: westonModuleDir
-    resettable: true
-    help: Bundled Weston module directory.
-  - name: WESTON_BACKEND_DIR
-    category: session
-    mutability: computed
-    default: westonBackendDir
-    resettable: true
-    help: Bundled Weston backend directory.
 
   # Graphics
   - name: VK_DRIVER_FILES
@@ -202,7 +165,7 @@ entries:
     mutability: defaulted
     default: "xterm-256color"
     resettable: true
-    help: Terminal type for PTY / weston-terminal.
+    help: Terminal type for the PTY.
   - name: PATH
     category: shell
     mutability: computed
@@ -343,7 +306,7 @@ entries:
     mutability: computed
     default: ""
     resettable: true
-    help: Auto-run command for weston-terminal (e.g. phoon).
+    help: Auto-run command for the terminal session.
 
   # Secrets. Owned by SSH Settings; never show values
   - name: SSHPASS

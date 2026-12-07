@@ -157,6 +157,21 @@ pub fn main(a: Args) -> Result<()> {
 
 /// `wawona-macos-compositor-host` for host-Wayland proofs (same slice env as backend).
 pub fn build_macos_compositor_host(root: &Path) -> Result<PathBuf> {
+    let triple = slices::get("macosx")?.triple.to_string();
+    let mut c = macosx_host_cargo(root, &["build", "--bin", "wawona-macos-compositor-host", "--profile", "dev"], &[])?;
+    run(&mut c).context("build wawona-macos-compositor-host")?;
+    Ok(root
+        .join("target")
+        .join(triple)
+        .join("debug")
+        .join("wawona-macos-compositor-host"))
+}
+
+/// Host `cargo <sub> --target <macosx> ... [-- <trailing>]` with the
+/// `.deps/macosx` slice env (pkg-config, include and lib dirs, patched
+/// crates, unmodified Cargo.lock). Host-built tests need the slice's
+/// libwayland; there is no system pkg-config.
+pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result<std::process::Command> {
     let s = slices::get("macosx")?;
     let deps = root.join(".deps").join(s.name);
     let src = root.join(".deps/src");
@@ -164,7 +179,6 @@ pub fn build_macos_compositor_host(root: &Path) -> Result<PathBuf> {
         bail!("macosx deps missing; run: cargo xtask deps get macosx");
     }
     let j = SliceJson::load(&deps)?;
-    let profile = "dev";
     let min = s.min_os;
     crate::deps::link_path_crates(false)?;
     let triple = s.triple.to_string();
@@ -209,28 +223,18 @@ pub fn build_macos_compositor_host(root: &Path) -> Result<PathBuf> {
         std::fs::create_dir_all(lock.parent().unwrap())?;
         std::fs::copy(&committed, &lock)?;
     }
-    c.args([
-        "build",
-        "--bin",
-        "wawona-macos-compositor-host",
-        "--target",
-        &triple,
-        "--profile",
-        profile,
-        "--no-default-features",
-    ])
-    .args(["--features", &s.features.join(" ")])
-    .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
+    c.args(sub)
+        .args(["--target", &triple, "--no-default-features"])
+        .args(["--features", &s.features.join(" ")])
+        .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
     for (key, package, dir) in patched_crates(&src)? {
         c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
             .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
     }
-    run(&mut c).context("build wawona-macos-compositor-host")?;
-    Ok(root
-        .join("target")
-        .join(triple)
-        .join("debug")
-        .join("wawona-macos-compositor-host"))
+    if !trailing.is_empty() {
+        c.arg("--").args(trailing);
+    }
+    Ok(c)
 }
 
 /// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running

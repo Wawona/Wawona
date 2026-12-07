@@ -1,7 +1,7 @@
 //! Product keep-set client catalog. Shared by Apple, Android, Linux.
 //! Swift `ClientLauncher` and Darwin `--list-clients` read this list.
-//! Optional Wayland clients (weston/niri/foot/cubes) install later via
-//! `wpm` / apt and appear under InstalledOptionalSoftware, not here.
+//! Wawona bundles no Wayland clients or compositors. Remote guests attach
+//! through the bridge.
 
 use serde::Serialize;
 
@@ -14,7 +14,7 @@ pub struct ClientPreset {
     pub requires_wasm: bool,
 }
 
-/// Product keep-set only. Never include modeb-tty / igetty / weston / niri.
+/// Product keep-set only. Never include modeb-tty, igetty, or any Wayland client.
 pub const ALL_PRESETS: &[ClientPreset] = &[
     ClientPreset {
         id: "wawona-shell",
@@ -30,15 +30,6 @@ pub const ALL_PRESETS: &[ClientPreset] = &[
         requires_gpu: false,
         requires_wasm: true,
     },
-];
-
-/// GLES demo ids (optional-software). Empty keep-set; gate still named for
-/// PlatformCapabilities mirrors that classify installed clients.
-pub const GLES_CLIENT_IDS: &[&str] = &[
-    "kmscube",
-    "gbm-es2-demo",
-    "opengl-cube",
-    "weston-simple-egl",
 ];
 
 /// JSON array of `{id,display_name,executable,requires_gpu,requires_wasm}`.

@@ -5,28 +5,9 @@
 
 use serde::Serialize;
 
-/// Client ids accepted by `--client` / `--list-clients`.
-/// Keep-set plus known optional-software names (resolve from PATH / apt / wpm;
-/// not shipped inside the product bundle).
-pub const BUNDLED_CLIENT_IDS: &[&str] = &[
-    "wawona-shell",
-    "wawona-wasm",
-    "hello-wasi-gui",
-    "fastfetch",
-    "weston",
-    "niri",
-    "weston-simple-egl",
-    "weston-simple-shm",
-    "weston-terminal",
-    "foot",
-    "opengl-cube",
-    "vkcube",
-    "kmscube",
-    "neovim",
-    "phoon",
-    "fuzzel",
-    "gbm-es2-demo",
-];
+/// Client ids accepted by `--client` / `--list-clients`. Product keep-set only.
+/// Wawona bundles no Wayland clients or compositors.
+pub const BUNDLED_CLIENT_IDS: &[&str] = &["wawona-shell", "wawona-wasm", "fastfetch"];
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
