@@ -1,0 +1,100 @@
+# G7 conflict ledger. Pivot (wawona-host-wayland, wawona-remote-only) wins
+# rule conflicts. Product decisions are marked blocked with the proving command.
+graph = "G7-conflicts"
+observed_at = "2026-12-07T20:58:00Z"
+
+[[conflicts]]
+id = "gfx-macos-dual-icd-artifact"
+status = "blocked"
+blocked_on = "product decision: split macOS artifact per OS range, or raise macOS floor to 26"
+rule = ".cursor/rules/wawona-host-wayland.mdc: KosmicKrisp only on 26+, MoltenVK only below. Never both."
+evidence = [
+  "xtask/src/artifact/graphics.rs:157-168 requires both libMoltenVK.dylib and libvulkan_kosmickrisp.dylib in the macOS bundle",
+  "dependencies/wawona/deps.nix:181-186 copies both ICDs into the macOS bundle",
+  "../exact/apps/wawona/app.json macOS minimumOS 14.0 (one artifact spans both ranges)",
+]
+mitigation = "Runtime sets exactly one ICD per process (WWNSettingsCBridge.swift:246-252)."
+proving_command = "cargo xtask artifact graphics macos"
+source = "file reads listed in evidence"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "gfx-user-picker"
+status = "open"
+rule = ".cursor/rules/wawona-host-wayland.mdc: No user backend pickers. Rust owns policy."
+evidence = [
+  "Sources/WawonaApple/Settings/WWNSettingsCBridge.swift:226-244 maps a user vulkan driver choice to an ICD; kosmickrisp falls back to MoltenVK",
+  "src/domain/validation.rs validate_profile_for_host and settings_catalog::allowed_vulkan_drivers accept a vulkan_driver override",
+]
+fix = "Resolve ICD in Rust from wawona_bridge::forced_host_icd_name(os_major); drop the setting and the Swift mapping; migrate stored prefs."
+proving_command = "cargo test -j4 && cargo xtask build macos && cargo xtask proof mac-rootless"
+source = "file reads listed in evidence"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "gfx-fuzzel-lab-order"
+status = "fixed"
+evidence = ["xtask/src/lab/fuzzel.rs picked MoltenVK first, then any JSON in icd.d"]
+fix = "Use wawona_bridge::forced_host_icd_name; no any-JSON fallback."
+source = "xtask/src/lab/fuzzel.rs"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "gfx-doc-html-escape"
+status = "fixed"
+evidence = ["xtask/src/gfx.rs doc comments rendered `&lt;` in clap help"]
+source = "xtask/src/gfx.rs"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "ios-floor"
+status = "blocked"
+blocked_on = "rule owner picks one floor; Exact app.json already ships 17.0"
+evidence = [
+  "../exact/apps/wawona/app.json host.ios.minimumOS 17.0",
+  ".cursor/rules/wawona-ios-min-os.mdc says 17.0",
+  "AGENTS.md (both copies) and wawona-apple-swift-skills say 15.0",
+  "Wawona/.cursor/rules/wawona-relay-wasm.mdc and wawona-apple-mobile-mode-a-backends say 13.0",
+]
+proving_command = "rg -n 'minimumOS|15\\.0 floor|13\\.0' AGENTS.md .cursor/rules ../exact/apps/wawona/app.json"
+source = "file reads listed in evidence"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "remote-only-vs-relay-wasm-rules"
+status = "open"
+rule = "wawona-remote-only / wawona-host-wayland vs wawona-relay-wasm, wawona-linux-vms-relay-runtime, wawona-platform-targets row 'Relay Wasm on every target'"
+evidence = [
+  "G1 ledger: 40 tracked files with verdict pivot-conflict (docs/ios-local-shell 12, docs/relay-build 6, Sources/WawonaApple/Runners 5, VM/container/wasm docs 14, src/linux 2, dependencies 3)",
+  "Always-applied rules still mandate libwawona_wasm on every target",
+]
+fix = "Retire or rewrite the Relay/wasm/VM rules in one change with the 40 files; keep gates retargeted, not deleted."
+proving_command = "cargo xtask graph ledger --check"
+source = ".build/graph/g1-ledger.json (git_head 431b1221)"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "deps-lock-local-slices"
+status = "blocked"
+blocked_on = "GHCR publish needs credentials (forbidden for agents)"
+evidence = ["deps.lock: 8/8 slices sha256-local-*; deps get falls back to Nix without WAWONA_DEPS_MIRROR"]
+proving_command = "env -u WAWONA_DEPS_MIRROR cargo xtask deps get macosx"
+source = "deps.lock, xtask/src/deps.rs:192-207"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"
+
+[[conflicts]]
+id = "dependabot-pillow-master"
+status = "blocked"
+blocked_on = "promotion development -> master after green gates"
+evidence = ["3 alerts on Tests/appium/requirements.txt, present on master only; development has no Python"]
+proving_command = "gh api repos/Wawona/Wawona/dependabot/alerts --jq '.[]|select(.state==\"open\")|.number'"
+source = "gh api dependabot alerts"
+observed_at = "2026-12-07T20:58:00Z"
+confidence = "high"

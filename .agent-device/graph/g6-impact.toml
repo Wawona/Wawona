@@ -1,0 +1,66 @@
+# G6 change impact: path class -> smallest local proof before push.
+graph = "G6-impact"
+observed_at = "2026-12-07T20:55:00Z"
+
+[[edges]]
+from = "src/**"
+to = ["cargo test -j4", "cargo xtask verify --list", "cargo xtask build macos"]
+source = ".cursor/rules/wawona-local-before-ci.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "crates/wawona-bridge/**"
+to = ["cargo test -p wawona-bridge", "cargo xtask gate bridge", "cargo xtask proof mac-rootless"]
+source = "AGENTS.md host-Wayland pivot"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "Sources/WawonaApple/**"
+to = ["cargo xtask build macos", "cargo xtask build ios", "cargo xtask verify no-objc-glue"]
+source = ".cursor/rules/wawona-apple-swift-glue.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "dependencies/**/*.nix"
+to = ["cargo xtask deps get <sdk> --nix", "cargo xtask build <affected>"]
+source = ".cursor/rules/wawona-local-before-ci.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "xtask/**"
+to = ["cd xtask && cargo check", "cargo clippy (xtask)", "cargo xtask verify no-python"]
+source = ".cursor/rules/wawona-local-before-ci.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = ".github/workflows/**"
+to = ["actionlint", "cargo xtask verify no-python"]
+source = ".cursor/rules/wawona-local-before-ci.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "VERSION|Cargo.toml"
+to = ["cargo metadata --locked", "cargo xtask verify calver"]
+source = ".cursor/rules/wawona-calver-today.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "Tests/appium/**"
+to = ["ui-appium.yml lane for that platform"]
+source = ".cursor/rules/wawona-appium-ui-gh.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "docs/**|.cursor/**"
+to = ["none (docs-only push allowed)"]
+source = ".cursor/rules/wawona-local-before-ci.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"

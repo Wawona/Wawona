@@ -22,7 +22,7 @@ pub enum Cmd {
         #[arg(long)]
         mesa_src: Option<std::path::PathBuf>,
     },
-    /// Fetch+build / stage MoltenVK (Apple OS &lt; 26 only).
+    /// Fetch+build / stage MoltenVK (Apple OS < 26 only).
     BuildMvk,
 }
 
@@ -34,7 +34,7 @@ pub fn run(args: Args) -> Result<()> {
     }
 }
 
-fn os_major() -> u32 {
+pub fn os_major() -> u32 {
     let out = Command::new("sw_vers")
         .arg("-productVersion")
         .output()
@@ -125,7 +125,7 @@ fn build_mvk() -> Result<()> {
     fs::create_dir_all(&out)?;
     fs::write(
         out.join("README.md"),
-        "# MoltenVK\n\nFor Apple OS &lt; 26 only. Install via LunarG Vulkan SDK or brew, then copy ICD JSON into `.build/gfx/moltenvk/`.\n\nNever link MoltenVK into an OS 26+ artifact.\n",
+        "# MoltenVK\n\nFor Apple OS < 26 only. Install via LunarG Vulkan SDK or brew, then copy ICD JSON into `.build/gfx/moltenvk/`.\n\nNever link MoltenVK into an OS 26+ artifact.\n",
     )?;
     fs::write(out.join("SELECTED"), "moltenvk\n")?;
     println!("MoltenVK staging OK → {}", out.display());

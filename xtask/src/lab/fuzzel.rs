@@ -494,16 +494,14 @@ fn start_niri(app: &Path, tag: &str, extra: &[(&str, String)]) -> Result<Session
     let display = sock.file_name().unwrap().to_string_lossy().into_owned();
     eprintln!("Wawona socket up: {display} (runtime dir: {})", runtime.display());
 
-    // ANGLE's Vulkan-over-Wayland winsys needs the bundled ICD; MoltenVK first.
+    // ANGLE's Vulkan-over-Wayland winsys needs the bundled ICD: KosmicKrisp on
+    // Apple OS 26+, MoltenVK below (one forced ICD, never both).
     let icd_dir = res.join("vulkan/icd.d");
-    let icd =
-        first_existing(&[icd_dir.join("MoltenVK_icd.json"), icd_dir.join("kosmickrisp_icd.json")]).or_else(|| {
-            std::fs::read_dir(&icd_dir)
-                .ok()?
-                .flatten()
-                .map(|e| e.path())
-                .find(|p| p.extension().is_some_and(|x| x == "json"))
-        });
+    let forced = match wawona_bridge::forced_host_icd_name(crate::gfx::os_major()) {
+        "kosmickrisp" => "kosmickrisp_icd.json",
+        _ => "MoltenVK_icd.json",
+    };
+    let icd = first_existing(&[icd_dir.join(forced)]);
     let cfg = first_existing(&[res.join("share/niri/default-config.kdl"), app.join("share/niri/default-config.kdl")]);
     if cfg.is_none() {
         eprintln!("NOTE: no bundled niri default-config.kdl; using niri defaults");

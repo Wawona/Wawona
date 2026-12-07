@@ -1,0 +1,1528 @@
+{
+  "graph": "G5-protocol",
+  "source": "docs/protocol-status.md",
+  "observed_at": "2026-12-07T20:57:59Z",
+  "confidence": "high",
+  "summary": {
+    "interfaces": 168,
+    "advertised": 166,
+    "functional": 168,
+    "partial": 0,
+    "stub": 0,
+    "missing": 0
+  },
+  "nodes": [
+    {
+      "id": "wl_compositor",
+      "version": "6",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_data_device_manager",
+      "version": "3",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_fixes",
+      "version": "1",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_output",
+      "version": "4",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_seat",
+      "version": "9",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_shell",
+      "version": "1",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_shm",
+      "version": "2",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_subcompositor",
+      "version": "1",
+      "origin": "wayland core",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_activation_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_session_manager_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_system_bell_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_toplevel_drag_manager_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_toplevel_icon_manager_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_toplevel_tag_manager_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_wm_base",
+      "version": "6",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xdg_wm_dialog_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xwayland_shell_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zxdg_decoration_manager_v1",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zxdg_exporter_v2",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zxdg_importer_v2",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zxdg_output_manager_v1",
+      "version": "3",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zxdg_shell_v6",
+      "version": "1",
+      "origin": "xdg / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_data_control_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_export_dmabuf_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_foreign_toplevel_manager_v1",
+      "version": "3",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_gamma_control_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_input_inhibit_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_layer_shell_v1",
+      "version": "4",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_output_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_output_power_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_screencopy_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwlr_virtual_pointer_manager_v1",
+      "version": "2",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_virtual_keyboard_manager_v1",
+      "version": "1",
+      "origin": "wlr (wlroots)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_background_effect_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_data_control_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_foreign_toplevel_list_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_idle_notifier_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_image_copy_capture_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_output_image_capture_source_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_session_lock_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_transient_seat_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ext_workspace_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "gtk_primary_selection_device_manager",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_alpha_modifier_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_color_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional(v1untilwaypipelearnsready2)",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_color_representation_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_commit_timing_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_content_type_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_cursor_shape_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_drm_lease_device_v1",
+      "version": "-",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_fifo_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_fractional_scale_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_linux_drm_syncobj_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_pointer_warp_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_presentation",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_security_context_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_single_pixel_buffer_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_tearing_control_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wp_viewporter",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xx_cutouts_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xx_input_method_manager_v2",
+      "version": "4",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xx_keyboard_filter_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xx_session_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xx_zone_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_fullscreen_shell_v1",
+      "version": "-",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_idle_inhibit_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_input_method_manager_v2",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_input_method_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_input_timestamps_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_keyboard_shortcuts_inhibit_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_linux_dmabuf_v1",
+      "version": "4",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_linux_explicit_synchronization_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_pointer_constraints_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_pointer_gestures_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_primary_selection_device_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_relative_pointer_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_tablet_manager_v2",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_text_input_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_text_input_manager_v3",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_xwayland_keyboard_grab_manager_v1",
+      "version": "1",
+      "origin": "ext / wayland-protocols",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_external_brightness_v1",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_lockscreen_overlay_v1",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_output_device_v2",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_output_management_v2",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_output_order_v1",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_primary_output_v1",
+      "version": "2",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "kde_screen_edge_manager_v1",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_appmenu_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_blur_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_contrast_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_dpms_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_fake_input",
+      "version": "5",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_idle",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_keystate",
+      "version": "5",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_outputdevice",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_outputmanagement",
+      "version": "4",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_server_decoration_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_server_decoration_palette_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_shadow_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_kwin_slide_manager",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_plasma_shell",
+      "version": "8",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_plasma_virtual_desktop_management",
+      "version": "2",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "org_kde_plasma_window_management",
+      "version": "18",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zkde_screencast_unstable_v1",
+      "version": "4",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zwp_text_input_manager_v2",
+      "version": "1",
+      "origin": "plasma (KDE)",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "cosmic_a11y_manager_v1",
+      "version": "3",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "cosmic_atspi_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_ext_workspace_image_source_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_output_image_source_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_output_manager_v1",
+      "version": "3",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_overlap_notify_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_screencopy_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_screencopy_manager_v2",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_toplevel_image_source_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_toplevel_info_v1",
+      "version": "3",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_toplevel_manager_v1",
+      "version": "4",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_workspace_image_capture_source_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_workspace_image_source_manager_v1",
+      "version": "1",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_workspace_manager_v1",
+      "version": "2",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zcosmic_workspace_manager_v2",
+      "version": "2",
+      "origin": "cosmic",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_input_manager_v1",
+      "version": "2",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_layer_shell_v1",
+      "version": "1",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_layout_manager_v3",
+      "version": "2",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_libinput_config_v1",
+      "version": "2",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_window_manager_v1",
+      "version": "6",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_xkb_bindings_v1",
+      "version": "3",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "river_xkb_config_v1",
+      "version": "3",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zriver_control_v1",
+      "version": "1",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zriver_status_manager_v1",
+      "version": "4",
+      "origin": "river",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_ctm_control_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_focus_grab_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_global_shortcuts_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_lock_notifier_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_surface_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_toplevel_export_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "hyprland_toplevel_mapping_manager_v1",
+      "version": "1",
+      "origin": "hyprland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ivi_application",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ivi_hmi_controller",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "text_cursor_position",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_capture_v1",
+      "version": "2",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_content_protection",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_debug_v1",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_desktop_shell",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_direct_display_v1",
+      "version": "2",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_test",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "weston_touch_calibration",
+      "version": "1",
+      "origin": "weston",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_capture_manager_v1",
+      "version": "1",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_dde_shell_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_foreign_toplevel_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_output_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_personalization_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_shortcut_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_virtual_output_manager_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_wallpaper_color_manager_v1",
+      "version": "1",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_wallpaper_manager_v1",
+      "version": "1",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_wallpaper_shell_v1",
+      "version": "2",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "treeland_window_management_v1",
+      "version": "1",
+      "origin": "treeland",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "agl_screenshooter",
+      "version": "1",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "agl_shell",
+      "version": "11",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "agl_shell_desktop",
+      "version": "2",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "gtk_shell1",
+      "version": "5",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "mir_shell_v1",
+      "version": "1",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_drm",
+      "version": "2",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_eglstream_controller",
+      "version": "2",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wl_eglstream_display",
+      "version": "1",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "xapp_shell_v1",
+      "version": "1",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zaura_output_manager_v2",
+      "version": "1",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "zaura_shell",
+      "version": "65",
+      "origin": "external",
+      "status": "Functional",
+      "source": "docs/protocol-status.md",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    }
+  ]
+}

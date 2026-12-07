@@ -1,0 +1,111 @@
+# G2 build graph per target. Edges flagged needs_nix / needs_xcode_toolchain.
+# Regenerate observations by reading the cited sources; do not hand-guess.
+graph = "G2-build"
+observed_at = "2026-12-07T20:55:00Z"
+
+[[nodes]]
+id = "deps.lock"
+kind = "lockfile"
+source = "deps.lock"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "8 of 8 slices carry sha256-local-* nar ids: none published on ghcr.io/wawona/deps"
+
+[[nodes]]
+id = "deps-get"
+kind = "step"
+command = "cargo xtask deps get <sdk>"
+source = "xtask/src/deps.rs:153-200"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[nodes]]
+id = "backend"
+kind = "step"
+command = "cargo xtask backend <slice>"
+source = "AGENTS.md (Rust backend is one Cargo build per slice)"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[nodes]]
+id = "exact-apple"
+kind = "step"
+command = "bun host/apple/build.mjs (via cargo xtask build|tip)"
+source = "../exact/host/apple/build.mjs, xtask/src/exact_host.rs"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "invokes swiftc (24), actool (13), codesign (20), xcodebuild (3) across build/bundle/assets.mjs"
+
+[[nodes]]
+id = "exact-android"
+kind = "step"
+command = "cargo xtask build android"
+source = "xtask/src/exact_host.rs"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+
+[[nodes]]
+id = "linux-nix"
+kind = "step"
+command = "nix build .#wawona-linux"
+source = "docs/compilation.md, .cursor/rules/wawona-fresh-build.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+
+[[edges]]
+from = "deps.lock"
+to = "deps-get"
+kind = "input"
+needs_nix = true
+needs_xcode_toolchain = false
+source = "xtask/src/deps.rs:192-197,204-207"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "A sha256-local slice is fetchable only from WAWONA_DEPS_MIRROR; a clean checkout without the mirror falls back to `nix build`. Fix: publish slices to GHCR (credential-gated, blocked for agents)."
+
+[[edges]]
+from = "deps-get"
+to = "backend"
+kind = "links_against"
+needs_nix = false
+needs_xcode_toolchain = true
+targets = ["macos", "ios", "ipados", "tvos", "watchos", "visionos"]
+source = "AGENTS.md backend paragraph"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+note = "Apple slices need the SDK sysroot from the Xcode toolchain for cargo link."
+
+[[edges]]
+from = "backend"
+to = "exact-apple"
+kind = "libwawona"
+needs_nix = false
+needs_xcode_toolchain = true
+targets = ["macos", "ios", "ipados", "tvos", "watchos", "visionos", "carplay", "external_display"]
+source = "../exact/host/apple/build.mjs"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "No .xcodeproj. swiftc/actool/codesign come from Xcode 27 command line tools. Cannot be removed: Apple SDK has no non-Xcode distribution."
+
+[[edges]]
+from = "backend"
+to = "exact-android"
+kind = "libwawona"
+needs_nix = false
+needs_xcode_toolchain = false
+targets = ["android", "wearos", "android_auto"]
+source = "xtask/src/exact_host.rs"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+
+[[edges]]
+from = "deps.lock"
+to = "linux-nix"
+kind = "product"
+needs_nix = true
+needs_xcode_toolchain = false
+targets = ["linux"]
+source = "docs/compilation.md"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+note = "platforms.json says `cargo xtask build linux` for Exact chrome; product Linux bundle still Nix."

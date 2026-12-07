@@ -1,0 +1,61 @@
+# G4 runtime resource graph: what a running Wawona owns and who reads it.
+graph = "G4-runtime"
+observed_at = "2026-12-07T20:55:00Z"
+
+[[nodes]]
+id = "wayland-socket"
+kind = "unix_socket"
+path_pattern = "$XDG_RUNTIME_DIR/wayland-N"
+source = ".cursor/rules/wawona-ios-app-entry.mdc (XDG_RUNTIME_DIR before WWNCoreStart)"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "iOS Simulator: /tmp/wawona_sim_<uid>; watchOS device: NSTemporaryDirectory()/wwn-rt"
+
+[[nodes]]
+id = "instance-lock"
+kind = "file_lock"
+path_pattern = "/tmp/wawona-<uid>/instance.lock"
+source = ".cursor/rules/wawona-test-control.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+
+[[nodes]]
+id = "vk-icd-env"
+kind = "env"
+names = ["VK_DRIVER_FILES", "VK_ICD_FILENAMES"]
+source = "Sources/WawonaApple/Settings/WWNSettingsCBridge.swift:226-252"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+note = "Exactly one ICD JSON set per process. Choice comes from a user driver selection, not OS major (see G7 gfx-user-picker)."
+
+[[nodes]]
+id = "iland-present"
+kind = "callback"
+symbol = "iland_drm_set_present_callback"
+source = "AGENTS.md iland Mode A"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[nodes]]
+id = "bridge-transport"
+kind = "socket"
+crate = "crates/wawona-bridge"
+source = ".cursor/rules/wawona-host-wayland.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "high"
+
+[[edges]]
+from = "wayland-socket"
+to = "bridge-transport"
+kind = "guest_clients_connect_via"
+source = ".cursor/rules/wawona-remote-only.mdc"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"
+
+[[edges]]
+from = "vk-icd-env"
+to = "iland-present"
+kind = "gpu_path"
+source = ".cursor/rules/wawona-host-wayland.mdc (GL to Zink to Vulkan)"
+observed_at = "2026-12-07T20:55:00Z"
+confidence = "medium"

@@ -61,6 +61,36 @@ Before `development` â `master`, you need three greens on the **same tip**:
 2. Workflow **Gate: packages**
 3. Workflow **Gate: products** (job **RESULT: PASS or FAIL?**)
 
+## Automation decision table
+
+Which tool owns each lane. Graph source: `.agent-device/graph/g2-build.toml`
+(build edges), `g6-impact.toml` (local proof per path), `g7-conflicts.toml`
+(open and blocked items).
+
+| Lane | Owner | Needs Nix | Needs Xcode toolchain | Agent may run |
+|---|---|---|---|---|
+| Dependency slices | `cargo xtask deps get <sdk>` | Only when the slice is not fetchable (today every `deps.lock` slice is `sha256-local-*`, so a clean checkout needs `WAWONA_DEPS_MIRROR` or Nix) | No | Yes |
+| Rust backend | `cargo xtask backend <slice>` | No | Apple slices (SDK sysroot) | Yes |
+| Apple app (macOS, iOS family, CarPlay) | Exact `host/apple/build.mjs` via `cargo xtask build\|tip` | No | Yes (`swiftc`, `actool`, `codesign`; no `.xcodeproj`) | Yes |
+| Android, Wear OS, Android Auto | `cargo xtask build android\|wearos` | No | No | Yes |
+| Linux product bundle | `nix build .#wawona-linux` | Yes | No | Yes, on Linux |
+| Exact Contract chrome grade | `cargo xtask agent grade <platform>` | No | Apple hosts | Yes |
+| Mode A product UI on GH runners | Appium (`ui-appium.yml`) | No | Apple lanes | Read only (no cancel) |
+| Local product UI and vphone Mode B | agent-device | No | Apple lanes | Yes |
+| Host-Wayland proof | `cargo xtask proof mac-rootless`, `bench mac-present` | No | Yes | Yes |
+| Store upload | Fastlane via **Ship: beta** on `master` | No | Yes | **No** (signing, credentials) |
+| GitHub Release assets | **Ship: GitHub assets** on tag `v*` | No | Yes | **No** (tags) |
+| Promote `development` to `master` | Fast-forward after three greens on one tip | No | No | **No** without explicit approval |
+
+Promotion chain: `development` push, then Verification report, Gate: packages
+and Gate: products green on the same SHA, then fast-forward `master`, then
+Ship: beta (stores) through `workflow_run`, then optional tag `v*` for
+Ship: GitHub assets.
+
+Blocked items stay in G7 with a proving command. Example: publishing the
+`deps.lock` slices to GHCR removes the Nix fallback for a clean checkout, but
+it needs registry credentials.
+
 ## When to beta vs release
 
 | You doâ¦ | Runsâ¦ | Shipsâ¦ |

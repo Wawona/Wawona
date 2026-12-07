@@ -1,0 +1,356 @@
+{
+  "graph": "G3-platform-capability",
+  "source": "platforms.json",
+  "observed_at": "2026-12-07T20:57:59Z",
+  "confidence": "high",
+  "nodes": [
+    {
+      "id": "ios",
+      "label": "iOS",
+      "exact_host": "apple/ios",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "ipados",
+      "label": "iPadOS",
+      "exact_host": "apple/ios",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "macos",
+      "label": "macOS",
+      "exact_host": "apple/macos",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "android",
+      "label": "Android",
+      "exact_host": "android",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "web",
+      "label": "Web",
+      "exact_host": "web",
+      "product": "planned",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "windows",
+      "label": "Windows",
+      "exact_host": "windows",
+      "product": "planned",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "visionos",
+      "label": "visionOS",
+      "exact_host": "apple/ios",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "tvos",
+      "label": "tvOS",
+      "exact_host": "apple/tvos",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "watchos",
+      "label": "watchOS",
+      "exact_host": "apple/watchos",
+      "product": "available",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "wearos",
+      "label": "Wear OS",
+      "exact_host": "android",
+      "product": "planned",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "asteroidos",
+      "label": "AsteroidOS",
+      "exact_host": "asteroid",
+      "product": "planned",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "linux",
+      "label": "Linux",
+      "exact_host": "linux",
+      "product": "planned",
+      "exact_ui": "available",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "carplay",
+      "label": "CarPlay",
+      "exact_host": "apple/carplay",
+      "product": "planned",
+      "exact_ui": "planned",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "android_auto",
+      "label": "Android Auto",
+      "exact_host": "android/auto",
+      "product": "planned",
+      "exact_ui": "planned",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "id": "external_display",
+      "label": "External display",
+      "exact_host": "apple/ios",
+      "product": "planned",
+      "exact_ui": "planned",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ios",
+      "to": "host:apple/ios",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "ipados",
+      "to": "host:apple/ios",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "macos",
+      "to": "host:apple/macos",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "android",
+      "to": "host:android",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "web",
+      "to": "host:web",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "windows",
+      "to": "host:windows",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "visionos",
+      "to": "host:apple/ios",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "tvos",
+      "to": "host:apple/tvos",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "watchos",
+      "to": "host:apple/watchos",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "wearos",
+      "to": "host:android",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "asteroidos",
+      "to": "host:asteroid",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "linux",
+      "to": "host:linux",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "carplay",
+      "to": "host:apple/carplay",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "android_auto",
+      "to": "host:android/auto",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    },
+    {
+      "from": "external_display",
+      "to": "host:apple/ios",
+      "kind": "painted_by",
+      "source": "platforms.json",
+      "observed_at": "2026-12-07T20:57:59Z",
+      "confidence": "high"
+    }
+  ],
+  "aliases": {
+    "ALL_TARGETS": [
+      "ios",
+      "ipados",
+      "macos",
+      "android",
+      "web",
+      "windows",
+      "visionos",
+      "tvos",
+      "watchos",
+      "wearos",
+      "asteroidos",
+      "linux",
+      "carplay",
+      "android_auto",
+      "external_display"
+    ],
+    "APPLE_TARGETS": [
+      "ios",
+      "ipados",
+      "macos",
+      "visionos",
+      "tvos",
+      "watchos"
+    ],
+    "MOBILE_TARGETS": [
+      "ios",
+      "ipados",
+      "android"
+    ],
+    "DESKTOP_TARGETS": [
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "WEARABLE_TARGETS": [
+      "watchos",
+      "wearos",
+      "asteroidos"
+    ],
+    "VEHICLE_TARGETS": [
+      "carplay",
+      "android_auto"
+    ],
+    "DISPLAY_TARGETS": [
+      "external_display"
+    ],
+    "TV_TARGETS": [
+      "tvos"
+    ],
+    "WEB_TARGETS": [
+      "web"
+    ],
+    "EXACT_HOSTS": [
+      "ios",
+      "ipados",
+      "macos",
+      "android",
+      "web",
+      "windows",
+      "asteroidos",
+      "tvos",
+      "watchos",
+      "visionos",
+      "linux",
+      "wearos",
+      "carplay",
+      "android_auto",
+      "external_display"
+    ],
+    "SHARED_CORE": [
+      "exact-contract",
+      "rust-domain"
+    ]
+  }
+}
