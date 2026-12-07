@@ -158,7 +158,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 - **Apple Swift/SwiftUI skills (mandatory).** Before editing Apple host UI,
   load `swiftui-pro` and `swiftui-expert-skill` (plus concurrency/testing
   skills when relevant). Skill `wawona-apple-swift`; rule
-  `wawona-apple-swift-skills`. iOS 15 + `WawonaBackport` wins over upstream
+  `wawona-apple-swift-skills`. iOS 13 + `WawonaBackport` wins over upstream
   modernization advice.
 - **Android Compose skills (mandatory).** Before editing Kotlin/Compose host
   UI, load `compose-agent` and `modern-jetpack-compose` (plus Android topic
@@ -194,8 +194,8 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   where an ABI needs it). Gate `cargo xtask verify no-python`; rule
   `wawona-no-python`.
 - **Apple = OS 27 SDK / Liquid Glass**; **Material 3 Expressive = Android 16+ only**.
-- **iOS min OS vs SDK.** Mach-O min is iOS **15.0** on every channel, built with the iOS 27 SDK (Xcode 27 refuses lower). Never raise that floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. Bundled clients (fastfetch, weston, and every other in-process archive) compile at 13.0 or higher and link into the 15.0 app. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
-- **Apple-mobile process entry.** `Darwin/Sources/Main.swift` on iOS/iPadOS/tvOS/visionOS (and macOS). Mobile uses `UIApplicationMain` (iOS 15 floor). Never leave LC_MAIN to a bundled client's C `_main` (`gbm_es2_demo`). Set `XDG_RUNTIME_DIR` to `preferredSharedRuntimeDir` before host compositor start. See `docs/agent-rules/wawona-ios-app-entry.md` and skill `wawona-ios-sim-runtime`.
+- **iOS min OS vs SDK.** The iOS / iPadOS floor is **13.0** on every channel, built with the iOS 27 SDK. The Rust slices are at 13.0; the Exact iOS host still pins 17.0 (open gap, see the min-os doc). Never raise a floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. In-app archives (zsh, uutils, fastfetch) compile at 13.0. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
+- **Apple-mobile process entry.** `Darwin/Sources/Main.swift` on iOS/iPadOS/tvOS/visionOS (and macOS). Mobile uses `UIApplicationMain` (SwiftUI `App` needs iOS 14). Never leave LC_MAIN to a bundled client's C `_main` (`gbm_es2_demo`). Set `XDG_RUNTIME_DIR` to `preferredSharedRuntimeDir` before host compositor start. See `docs/agent-rules/wawona-ios-app-entry.md` and skill `wawona-ios-sim-runtime`.
 - **Patched software lives in `wwn-*` repos or the catalog** (Wawona org): the
   cross-compile framework + common libraries + `wawona-pty` are in
   `wwn-toolchain`; zsh is `wwn-zsh`; graphics is `iLand`; waypipe is
@@ -406,7 +406,7 @@ is on (`wawona-nested-compositor-cursor`). Full rule:
   bundle UTM-SE (#33). Do not size-gate watchOS wasm (#156). Store P1 is
   `catalog/wasm` with `abi = wasi-p1`. WASIX is the same tree with `abi = wasix`. VM engine is Relay. A live
   `Wawona/nixpkgs2wasi` GitHub repo is not a flake input.
-- **iOS min OS**. Phone and iPad min OS is **15.0** on every channel against
+- **iOS min OS**. Phone and iPad min OS is **13.0** on every channel against
   the iPhoneOS 27 SDK. Never downgrade the SDK. One
   ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo.
   Bundled archives use that floor too. Objective-C needs its own deployment
