@@ -17,7 +17,7 @@ ar = "ar"
 rustflags = [
   "-C", "link-arg=-arch",
   "-C", "link-arg=arm64",
-  "-C", "link-arg=-miphoneos-version-min=16.0",
+  "-C", "link-arg=-miphoneos-version-min=13.0",
   "-C", "link-arg=-framework",
   "-C", "link-arg=UIKit",
   "-C", "link-arg=-framework",

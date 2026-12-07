@@ -297,7 +297,14 @@ fn write_info_plist(app: &Path, version: &str, build: &str) -> Result<()> {
     let mut body = read(&src)?;
     body = body.replace("@PROJECT_VERSION@", version);
     body = body.replace("@PROJECT_VERSION_PATCH@", build);
-    std::fs::write(app.join("Info.plist"), body)?;
+    // The plist must advertise the floor the binary links at, or older
+    // jailbroken devices refuse the IPA.
+    let mut plist = plist::Value::from_reader_xml(body.as_bytes())?;
+    plist
+        .as_dictionary_mut()
+        .context("ios/Info.plist is not a dictionary")?
+        .insert("MinimumOSVersion".into(), slices::get(SLICE)?.min_os.into());
+    plist.to_file_xml(app.join("Info.plist"))?;
     Ok(())
 }
 

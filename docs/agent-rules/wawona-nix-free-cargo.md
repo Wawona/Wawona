@@ -15,6 +15,33 @@ They are not Nix.
 | C / ObjC / JNI | Glue and upstream ports only |
 | Prebuilt C ports | GHCR `deps.lock` slices via `cargo xtask deps get` (not `/nix/store`) |
 
+## Owner directive (2026-12-07)
+
+Wawona is built with Rust tools only: Cargo and `cargo xtask`. Agents do not
+do Nix development here. Do not edit `flake.nix`, `flake.lock`, or any
+`*.nix` file. Do not run `nix develop`, `nix build`, `nix run`, or `nix-shell`
+to build, test, or verify. When a change seems to need a Nix recipe edit,
+put it in xtask (`slices.rs`, `xcode.rs`, `backend.rs`, `deps.rs`) instead, or
+report it as a gap.
+
+Local lib tests without Nix (macOS):
+
+```bash
+SLICE=.deps/macosx/slice.json
+PATH="$PWD/target/wawona-tools:$PATH" \
+PKG_CONFIG="$PWD/target/wawona-tools/pkg-config" \
+PKG_CONFIG_PATH="$(jq -r '.pkgconfig_dirs|join(":")' $SLICE)" \
+RUSTFLAGS="$(jq -r '.lib_dirs|map("-L"+.)|join(" ")' $SLICE)" \
+cargo test -j4 --lib --no-default-features \
+  --features "smithay-protocols desktop-protocols profile-desktop-host iland-baremetal nix-ghostty-vt" \
+  --no-run
+# then run the printed test binary with
+# DYLD_LIBRARY_PATH="$(jq -r '.lib_dirs|join(":")' $SLICE)"
+```
+
+`DYLD_LIBRARY_PATH` is needed while slice dylibs keep install names from the
+store path they were built in. Fix that in the slice producer, not with Nix.
+
 ## Hard rules
 
 1. Never require `nix develop`, `nix build`, or `nix-shell` to build or dogfood the product.

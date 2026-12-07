@@ -1,26 +1,35 @@
 ---
-description: Exact product iOS floor 17.0 on Xcode 27 / SDK 27; no Wawona.xcodeproj
+description: iOS 13 / macOS 26 floors, latest SDK, forced Vulkan ICD (no picker)
 alwaysApply: true
 ---
+
 # iOS minimum OS and latest SDK
 
-Exact product ship (2026-11-14): shipping IPA floors at Exact
-`host.ios.minimumOS` **17.0**. No committed `Wawona.xcodeproj`. Use iPhoneOS
-SDK from Xcode 27. Never downgrade the SDK.
+Owner decision (2026-12-07): iOS / iPadOS floor **13.0** on every channel.
+macOS floor **26.0** (KosmicKrisp only, no MoltenVK in the macOS bundle).
+Latest SDK (Xcode 27). Never downgrade the SDK.
 
-Legacy SwiftUI dual-run 15.0 floor is retired with the Xcode project. See
-`docs/agent-rules/wawona-ios-min-os.md`.
+## State
 
-## Build contract
+- Rust slices `iphoneos`, `iphoneos-modeb`, `iphonesimulator`: 13.0. Done.
+- macOS slice: 26.0. Done.
+- Exact iOS host `host.ios.minimumOS`: still 17.0. **Gap**: Exact pins 17
+  (`intents.mjs` floor, `build.mjs` / `assets.mjs` / `car.mjs` defaults,
+  about 107 iOS 14-17 availability guards). Do not claim an iOS 13 IPA
+  until Exact is ported and iOS 13 runs Machines Start to Present.
 
-- Exact `apps/wawona/app.json` `host.ios.minimumOS` = `17.0`.
-- `cargo xtask deps get` / `backend` + Exact `bun host/apple/build.mjs`.
-- Rust slices may keep a lower archive min; Exact host floor wins for the IPA.
-- Mode B tipa/deb: Exact device build + ldid; `Depends: firmware (>= 17.0)`.
-- Store bundle id: `com.aspauldingcode.Wawona` (Exact `app.json`).
+## Vulkan
+
+Rust `settings_catalog::forced_vulkan_icd` picks the ICD (KosmicKrisp on OS
+26+, MoltenVK below). macOS / iOS / visionOS show Vulkan on/off only. Legacy
+stored picks still validate. Swift reads `wawona_settings_forced_vulkan_icd`.
 
 ## Hard rejects
 
-- Reviving a 15.0 product `Wawona.xcodeproj` to "support iOS 15"
-- Downgrading the iPhoneOS SDK
-- Mixing Mode B ents into ASC Exact IPA
+- A user Vulkan driver picker on macOS / iOS / visionOS
+- MoltenVK in the macOS bundle
+- Raising a slice above 13.0 for a dependency
+- Downgrading the SDK
+- Mode B ents in an ASC IPA
+
+Canonical: `docs/agent-rules/wawona-ios-min-os.md`.
