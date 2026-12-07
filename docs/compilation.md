@@ -9,8 +9,10 @@ What Exact cannot build alone (cross-compiled C libraries, vendored crates)
 arrives as prebuilt dependency slices in `.deps/`. `cargo xtask` stages
 `libwawona` and sets `WAWONA_LINK_ARGS` for Exact's module link.
 
-Nix builds the slices in CI (`deps.yml`) and builds Linux. Layers:
-[2026-nix-build-system.md](2026-nix-build-system.md).
+`cargo xtask deps get <sdk> --build` builds the slices from the sha256
+pins in `deps.sources.toml` (CI: `deps.yml`). The Linux AppImage is
+`cargo xtask package appimage`. There is no Nix
+([agent-rules/wawona-nix-free-cargo.md](agent-rules/wawona-nix-free-cargo.md)).
 
 ## Daily loop
 
@@ -78,7 +80,7 @@ embeds `--watchos`.
 
 Android Play: `cargo xtask archive android` → Exact AAB → Fastlane upload.
 
-## Every host (`cargo xtask`, not Nix)
+## Every host (`cargo xtask`)
 
 ```bash
 cargo xtask build web
@@ -99,7 +101,7 @@ cargo xtask test all           # every ALL_TARGETS host, then a summary
 - Product Exact iOS floor **17.0** (Exact host). See
   [agent-rules/wawona-ios-min-os.md](agent-rules/wawona-ios-min-os.md)
 - `TEAM_ID` / match profiles for device archive
-- Nix for `--nix` slices and Linux
+- `deps get --build` needs only the slice's clang (Xcode SDK or Android NDK)
 
 ## Exact Present
 

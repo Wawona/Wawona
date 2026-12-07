@@ -5,8 +5,7 @@
 
 Branch policy lives in [`.cursor/rules/wawona-branch-workflow.mdc`](../.cursor/rules/wawona-branch-workflow.mdc).
 Green-light gate *layers* (L0-L4) live in [`2026-greenlight-gates.md`](./2026-greenlight-gates.md).
-Binary cache: [`flakehub-cache.md`](./flakehub-cache.md).
-Flake registry (rolling public releases): [`flakehub-registry.md`](./flakehub-registry.md).
+No Nix anywhere: [`agent-rules/wawona-nix-free-cargo.md`](./agent-rules/wawona-nix-free-cargo.md).
 Build dedupe: [`2026-build-ci-optimization.md`](./2026-build-ci-optimization.md).
 Release secrets (tier 0): [`maintainers/secrets.md`](./maintainers/secrets.md).
 
@@ -38,8 +37,8 @@ then rerun the product gate. Do not bypass this check for a fresh release tip.
 - **ASC/Play.** Fastlane `app-store-connect` export + SwiftSupport asserts;
   CalVer today. Mode B never via Ship: beta.
 - **Compile path.** `cargo xtask deps get` + `cargo xtask build|tip` + Exact
-  `build.mjs`. Nix stays L0/L1 slices + Linux CI (#68 track), not a second
-  Apple/Android app generator.
+  `build.mjs`. Slices come from `cargo xtask deps get <sdk> --build`
+  (`deps.sources.toml`). No Nix, flake, or FlakeHub in any lane.
 
 ## How to read CI (10 seconds)
 
@@ -67,20 +66,21 @@ Which tool owns each lane. Graph source: `.agent-device/graph/g2-build.toml`
 (build edges), `g6-impact.toml` (local proof per path), `g7-conflicts.toml`
 (open and blocked items).
 
-| Lane | Owner | Needs Nix | Needs Xcode toolchain | Agent may run |
-|---|---|---|---|---|
-| Dependency slices | `cargo xtask deps get <sdk>` | Only when the slice is not fetchable (today every `deps.lock` slice is `sha256-local-*`, so a clean checkout needs `WAWONA_DEPS_MIRROR` or Nix) | No | Yes |
-| Rust backend | `cargo xtask backend <slice>` | No | Apple slices (SDK sysroot) | Yes |
-| Apple app (macOS, iOS family, CarPlay) | Exact `host/apple/build.mjs` via `cargo xtask build\|tip` | No | Yes (`swiftc`, `actool`, `codesign`; no `.xcodeproj`) | Yes |
-| Android, Wear OS, Android Auto | `cargo xtask build android\|wearos` | No | No | Yes |
-| Linux product bundle | `nix build .#wawona-linux` | Yes | No | Yes, on Linux |
-| Exact Contract chrome grade | `cargo xtask agent grade <platform>` | No | Apple hosts | Yes |
-| Mode A product UI on GH runners | Appium (`ui-appium.yml`) | No | Apple lanes | Read only (no cancel) |
-| Local product UI and vphone Mode B | agent-device | No | Apple lanes | Yes |
-| Host-Wayland proof | `cargo xtask proof mac-rootless`, `bench mac-present` | No | Yes | Yes |
-| Store upload | Fastlane via **Ship: beta** on `master` | No | Yes | **No** (signing, credentials) |
-| GitHub Release assets | **Ship: GitHub assets** on tag `v*` | No | Yes | **No** (tags) |
-| Promote `development` to `master` | Fast-forward after three greens on one tip | No | No | **No** without explicit approval |
+| Lane | Owner | Needs Xcode toolchain | Agent may run |
+|---|---|---|---|
+| Dependency slices | `cargo xtask deps get <sdk>` (fetch `deps.lock`, or `--build` from `deps.sources.toml` pins) | Apple slices (SDK clang) | Yes |
+| Rust backend | `cargo xtask backend <slice>` | Apple slices (SDK sysroot) | Yes |
+| Apple app (macOS, iOS family, CarPlay) | Exact `host/apple/build.mjs` via `cargo xtask build\|tip` | Yes (`swiftc`, `actool`, `codesign`) | Yes |
+| Android, Wear OS, Android Auto | `cargo xtask build android\|wearos` | No | Yes |
+| Linux AppImage | `cargo xtask package appimage` | No | Yes, on Linux |
+| Wayland conformance | `cargo xtask ci wlcs-run` (wlcs pin in `toolchain.toml`) | No | Yes, on Linux |
+| Exact Contract chrome grade | `cargo xtask agent grade <platform>` | Apple hosts | Yes |
+| Mode A product UI on GH runners | Appium (`ui-appium.yml`) | Apple lanes | Read only (no cancel) |
+| Local product UI and vphone Mode B | agent-device | Apple lanes | Yes |
+| Host-Wayland proof | `cargo xtask proof mac-rootless`, `bench mac-present` | Yes | Yes |
+| Store upload | Fastlane via **Ship: beta** on `master` | Yes | **No** (signing, credentials) |
+| GitHub Release assets | **Ship: GitHub assets** on tag `v*` | Yes | **No** (tags) |
+| Promote `development` to `master` | Fast-forward after three greens on one tip | No | **No** without explicit approval |
 
 Promotion chain: `development` push, then Verification report, Gate: packages
 and Gate: products green on the same SHA, then fast-forward `master`, then
@@ -88,8 +88,8 @@ Ship: beta (stores) through `workflow_run`, then optional tag `v*` for
 Ship: GitHub assets.
 
 Blocked items stay in G7 with a proving command. Example: publishing the
-`deps.lock` slices to GHCR removes the Nix fallback for a clean checkout, but
-it needs registry credentials.
+`deps.lock` slices to GHCR lets a clean checkout fetch instead of
+`--build`, but it needs registry credentials.
 
 ## When to beta vs release
 
@@ -114,7 +114,7 @@ bootstrap and sync the `release-beta` secrets after a profile change.
 
 **Promote rule (repo law):** `development` â `master` only when the tip is green on **Verification report**, **Gate: packages**, and **Gate: products**. Gate: products is green only when **every** product cell succeeds: iOS, iPadOS, tvOS, watchOS, visionOS, macOS, Android, Linux AppImages (plus wired GUI smoke). Do not promote on a partial matrix.
 
-The Watch product cell builds both the simulator app and the Watch device app. The device build runs the `Build Rust Backend via Nix` phase for the same Watch target embedded by the iOS archive. Simulator-only builds omit that device target, so they cannot qualify the ASC upload gate.
+The Watch product cell builds both the simulator app and the Watch device app. The device build runs the `cargo xtask backend` phase for the same Watch target embedded by the iOS archive. Simulator-only builds omit that device target, so they cannot qualify the ASC upload gate.
 
 The shared uutils workspace expansion changes the generated `uucore` manifest. Keep its dependency edges in the canonical `Cargo.lock` synchronized with the injected manifest because Linux UI and AppImage builds vendor from that lockfile. A mismatch fails `cargoSetupPostPatchHook` before compilation.
 
@@ -124,7 +124,7 @@ OSV exceptions belong in the root `osv-scanner.toml`, with a specific affected p
 
 **Soft supersede:** WIP workflows use `cancel-in-progress: false` and `cargo xtask ci tip`. Obsolete SHAs exit success as `superseded` (not Cancelled). The live tip runs the full gates. Agents must never `gh run cancel` to clear the queue.
 
-Workflow display names use a role prefix (`Gate` / `Build` / `Watch` / `Ship`). Filenames stay as before (`nix.yml`, `device-gate.yml`, â¦).
+Workflow display names use a role prefix (`Gate` / `Build` / `Watch` / `Ship`). Filenames are stable (`packages.yml`, `device-gate.yml`, â¦).
 
 ## Long-lived branches
 
@@ -134,18 +134,17 @@ Only **`development`** (WIP) and **`master`** (green / prod). Delete feature bra
 
 | Workflow | `development` | `master` | Why |
 |----------|:-------------:|:--------:|-----|
-| **Gate: packages** (`nix.yml`) | push + PR | push + PR | L0-L2: verify, cargo/swift tests, curated backends; **native path filter** skips Darwin matrix on docs-only tips; Android Gradle/meson path-filtered |
-| **Gate: Wayland conformance** (`wayland-conformance.yml`) | relevant push + PR, nightly | relevant push + PR | Full nixpkgs WLCS battery on x86_64/aarch64 Linux; strict verdict plus XML/JSON/Markdown reports ([details](./testing/wlcs-conformance.md)) |
+| **Gate: packages** (`packages.yml`) | push + PR | push + PR | xtask build/test/clippy, Nix-free and no-python gates, cargo tests on Linux and macOS, `deps get iphoneos --build` slice proof |
+| **Gate: Wayland conformance** (`wayland-conformance.yml`) | relevant push + PR, nightly | relevant push + PR | Full WLCS battery via `cargo xtask ci wlcs-run` on x86_64/aarch64 Linux; strict verdict plus XML/JSON/Markdown reports ([details](./testing/wlcs-conformance.md)) |
 | **Gate: wasm-wayland** (`wasm-wayland.yml`) | path filter push/PR | path filter push/PR | Wawona Runtime wiring + Weston headless SHM smoke against locked `wwn-wasm` (not a promote blocker) |
 | **Verification** (`verify-all.yml`) | push + PR | push + PR | Helpers / formal / vectors. Required ruleset check **Verification report**. Soft supersede on non-tip |
 | **Gate: products** (`device-gate.yml`) | path filter push | path filter push | Full matrix: iOS + **apple-family** (iPadOS/tvOS/watchOS/visionOS) + macOS + Android + AppImages + GUI smoke. Soft supersede on non-tip |
-| **Build: products** (`product-build.yml`) | via Gate: products / Ship | via gate / Ship: GitHub assets | One matrix over [`.github/ci-product-matrix.json`](../.github/ci-product-matrix.json). Apple/Android: `cargo xtask`; AppImage: `nix build .#wawona-appimage`. Ship workflows rename and upload. |
+| **Build: products** (`product-build.yml`) | via Gate: products / Ship | via gate / Ship: GitHub assets | One matrix over [`.github/ci-product-matrix.json`](../.github/ci-product-matrix.json). Apple/Android: `cargo xtask build`; AppImage: `cargo xtask package appimage`. Ship workflows rename and upload. |
 | **Build: GUI smoke** (`device-e2e-*.yml`) | via Gate: products (`products_ready`) | via gate | Runtime smokes use **platform tools** on runners: iOS `simctl`, Android `adb`/`uiautomator`, macOS compositor-host script. **No agent-device CLI in Gate.** Agent-device stays for local/lab/vphone. |
 | **Watch: graphics nightly** (`nightly-full-matrix.yml`) | schedule / dispatch | - | Graphics + protocol drift + Weston/XWayland capability (does **not** re-run Gate: products) |
 | **Watch: TestFlight feedback** (`testflight-feedback.yml`) | schedule / dispatch | schedule / dispatch | Poll ASC TestFlight screenshot/crash feedback â GitHub issues (PII stripped). `release-beta` secrets. Not a promote gate |
 | **Watch: idle memory** (`leak-idle-gate.yml`) | schedule + dispatch | schedule + dispatch | Launchâ60s footprint/PSS plateau on product iOS/Android/macOS via **platform tools** (`simctl` / `adb`+`uiautomator` / direct macOS exec). **No agent-device CLI on runners.** Fails with `LEAK_GATE_FAIL targets=â¦` ([docs/testing/leak-idle-gate.md](./testing/leak-idle-gate.md)). Independent advisory diagnostic, not part of the blocking product gate |
 | **Watch: Appium UI matrix** (`ui-appium.yml`) | nightly + path filter `development` + dispatch | - | Appium matrix (`cargo xtask appium`, gates in `Tests/appium/`): native UI + Wayland keep-set + catalog clients as real Wayland guests (Colima on Darwin, nested on Linux via `cargo xtask appium launch`). `macos-27` Apple jobs; `ubuntu-latest` KVM Android + Xvfb Linux. **No agent-device.** Not a promote blocker until native lane replaces Build: GUI smoke ([details](./testing/appium-ui-matrix.md)) |
-| **FlakeHub publish** (`flakehub-publish.yml`) | tags `vYY.M.D` + dispatch | - | Registry only ([`flakehub-registry.md`](./flakehub-registry.md)). **Not** every development push. Binary cache is separate ([`flakehub-cache.md`](./flakehub-cache.md)) |
 | **Ship: beta (stores)** (`release-beta.yml`) | - | after green master **Gate: products** (`workflow_run`) + dispatch | Fastlane TestFlight / Play. **Never** uploads without a green full Gate: products for that SHA (dispatch is the operator escape) |
 | **Ship: beta AppImages** (`ship-beta-appimage.yml`) | - | after a green master **Gate: products** (`workflow_run`) | Re-publishes that run's same-SHA `product-appimage-*` as 30-day `wawona-beta-appimage-*` via cross-run `download-artifact`. **no rebuild, no fallback** |
 | **Ship: GitHub assets** (`release.yml`) | - | tags `v*` (+ `workflow_dispatch`) | GitHub Release: DMG/APK/AppImage from product-build (`macos-app` / `android-apk` / `appimage` only; tip_key `ship-assets-<tag>`); IPA via Fastlane `ios github_ipa` (match+gym, same as Ship: beta). macOS DMG is **Developer ID signed + notarized** |
@@ -171,7 +170,7 @@ Public developer doc: [wawona.io/docs/prebuilt-naming/](https://wawona.io/docs/p
 
 **watchOS store shipping:** bare `Wawona-watchOS` archives cannot export `app-store-connect` (seen on Xcode 26). The companion is **embedded into `Wawona-iOS`** under classic `Watch/` (the project's Embed Watch Content phase; App Store Connect expects this layout). Never add standalone watch to `APPLE_BETA_TARGETS`. Gate: products builds the device Watch app and its Rust backend before the simulator product to catch the archive build phase before ASC upload. See [the WatchOS device build preflight](testing/watchos-device-preflight.md) and [#136](https://github.com/Wawona/Wawona/issues/136).
 
-**Apple beta archive and ASC processing gate:** simulator product builds do not prove that the signed device archive compiles its embedded Watch app. The `ios beta` lane must archive, export, and validate every selected Apple beta IPA before it uploads the first one. Keep the exact prepared IPAs and upload those same files. This makes a Watch Swift compile error, signing/export failure, or local IPA invariant fail the store workflow before any TestFlight submission. A Watch ABI declaration must have one Swift declaration per native symbol in the target module; calling a second `@_silgen_name` declaration that collides with a static ABI wrapper can fail the device archive. The arm64_32 Watch compatibility slice intentionally omits Nix Rust, PTY, and terminal libraries, so its Swift-referenced C symbols need weak fail-closed Watch stubs. The arm64 slice must continue linking the real libraries. Reproduce with `CI=true WAWONA_DEBUG_SCHEME=Wawona-iOS fastlane ios debug_export`, which archives and exports without uploading. After transport, Fastlane polls Apple's `buildUploads` API using the exact version, build number, and platform and requires a new record to reach `COMPLETE`; `FAILED`, missing records, and timeout fail the lane. Unit tests for baseline matching, pending processing, rejection, and missing records run in both the release workflow and the native fast-path gate. Transport success and `altool --validate-app` are not ASC acceptance.
+**Apple beta archive and ASC processing gate:** simulator product builds do not prove that the signed device archive compiles its embedded Watch app. The `ios beta` lane must archive, export, and validate every selected Apple beta IPA before it uploads the first one. Keep the exact prepared IPAs and upload those same files. This makes a Watch Swift compile error, signing/export failure, or local IPA invariant fail the store workflow before any TestFlight submission. A Watch ABI declaration must have one Swift declaration per native symbol in the target module; calling a second `@_silgen_name` declaration that collides with a static ABI wrapper can fail the device archive. The arm64_32 Watch compatibility slice intentionally omits the Rust backend, PTY, and terminal libraries, so its Swift-referenced C symbols need weak fail-closed Watch stubs. The arm64 slice must continue linking the real libraries. Reproduce with `CI=true WAWONA_DEBUG_SCHEME=Wawona-iOS fastlane ios debug_export`, which archives and exports without uploading. After transport, Fastlane polls Apple's `buildUploads` API using the exact version, build number, and platform and requires a new record to reach `COMPLETE`; `FAILED`, missing records, and timeout fail the lane. Unit tests for baseline matching, pending processing, rejection, and missing records run in both the release workflow and the native fast-path gate. Transport success and `altool --validate-app` are not ASC acceptance.
 
 Changes under `fastlane/**` or to `.github/workflows/release-beta.yml` also trigger Gate: products on `development` and `master`. This keeps release-pipeline-only changes connected to the green-master workflow that starts the store upload and checks Apple's final verdict.
 
@@ -201,18 +200,17 @@ Promote only cares about a **success** tip Gate: products (full matrix), Gate: p
 
 ### Professional runner contract
 
-1. Least privilege (`contents: read`; `id-token: write` only for FlakeHub Cache / publish).
+1. Least privilege (`contents: read`).
 2. `timeout-minutes` on every job.
-3. Nix builds use [`.github/actions/setup-nix-flakehub`](../.github/actions/setup-nix-flakehub/action.yml) (Determinate + FlakeHub Cache).
+3. Every build step is `cargo xtask`. No Nix installer, flake, or FlakeHub action.
 4. One producer: `product-build.yml` matrix over [`.github/ci-product-matrix.json`](../.github/ci-product-matrix.json). Ship workflows only rename and upload.
 5. Path filters skip Darwin on docs-only tips; product-path tips rebuild the **full** product matrix.
-6. FlakeHub **Cache** on build jobs; FlakeHub **registry publish** is tags/dispatch only.
 
 ### Skipped jobs (what is still OK)
 
 Gate: products calls **one product matrix** (`product-build.yml`). Apple and
-Android rows run `cargo xtask`; AppImage rows run `nix build .#wawona-appimage`
-(`mkProduct` in `dependencies/wawona/products.nix`). You should **not** see
+Android rows run `cargo xtask build`; AppImage rows run
+`cargo xtask package appimage`. You should **not** see
 dozens of per-platform skip spam from deleted thin `product-*.yml` files.
 
 Expected skips that remain:
@@ -230,7 +228,7 @@ while `Gate: products` is still **success**. The GitHub job conclusion (green af
 
 **Cancelled** (distinct from Skipped) only comes from tip concurrency: a newer
 push cancels the older `device-gate-<tip>` / `product-build-<tip>-*` /
-`nix-ci-<ref>` run. Expected. The one **wrong** kind of cancel is sharing a
+`packages-<ref>` run. Expected. The one **wrong** kind of cancel is sharing a
 tip_key across unrelated workflows. Fixed by keeping `bundled-clients-*`,
 `leak-idle-*`, `ship-beta-*`, and `ship-assets-*` off Gate's `product-build-<tip>`
 group (anti-pattern #7).
@@ -250,8 +248,7 @@ Pure ship/test binaries are built **once per SHA** by
 products**) from one matrix:
 [`.github/ci-product-matrix.json`](../.github/ci-product-matrix.json).
 Apple / Android rows run `cargo xtask build`. Linux AppImage rows run
-`nix build .#wawona-appimage` via `mkProduct` in
-[`dependencies/wawona/products.nix`](../dependencies/wawona/products.nix).
+`cargo xtask package appimage` (appimagetool pinned in `toolchain.toml`).
 Ship workflows only rename and upload. Thin per-platform `product-*.yml`
 producers are gone.
 
@@ -263,42 +260,30 @@ producers are gone.
 | `product-android-apk` | `cargo xtask build android` | Build: GUI smoke, Watch: idle memory, Ship: GitHub assets |
 | `product-macos-app` | `cargo xtask build macos` | Build: GUI smoke, Watch: idle memory, Ship: GitHub assets (DMG wrap). Mode A present + Mode B dylib on macOS |
 | `product-macos-desktop-host` | same macOS app (Mode B assert) | Developer ID / Desktop Replacement Mode B. Assert dylib present via `cargo xtask artifact mode-b` |
-| `product-appimage-<system>` | `nix build .#wawona-appimage` (`mkProduct`) | Ship: beta AppImages (reused cross-run via `workflow_run`, not rebuilt), Ship: GitHub assets |
+| `product-appimage-<system>` | `cargo xtask package appimage` | Ship: beta AppImages (reused cross-run via `workflow_run`, not rebuilt), Ship: GitHub assets |
 
 Helpers: `cargo xtask ci fetch-product`. Filter with
 `workflow_dispatch` / `workflow_call` input `only`
 (`all` \| `ios-sim` \| `ios-modeb` \| `apple-family` \| `android-apk` \|
 `macos-app` \| `appimage`).
 
-Signed IPA/AAB remain **impure** Fastlane/Release steps (secrets; match + gym for Apple IPAs); they reuse FlakeHub-warmed pure intermediates (Rust via `cargo xtask xcode prebuild`).
+Signed IPA/AAB remain **impure** Fastlane/Release steps (secrets; match + gym for Apple IPAs); they reuse the same-SHA pure intermediates (Rust via `cargo xtask backend`).
 
-## FlakeHub Cache (required)
+## Why Gate: packages stays small
 
-Every Nix-installing job must:
-
-1. `permissions.id-token: write`
-2. `DeterminateSystems/nix-installer-action` with `determinate: true`
-3. `DeterminateSystems/flakehub-cache-action@v3`
-
-Registry publishes are a **separate** workflow (`flakehub-publish.yml`); see
-[`flakehub-registry.md`](./flakehub-registry.md).
-
-## Why the package matrix is curated
-
-Push/PR **Gate: packages** builds only [`.github/ci-package-matrix.json`](../.github/ci-package-matrix.json): backends, weston/niri/shell, graphics validate, `wawona-linux-ui-bin`. **Not** `wawona-macos` / `wawona-appimage` / full iOS/Android apps. Those are **Build: products**.
+Push/PR **Gate: packages** proves the tooling and one slice build. It does
+**not** build full app products. Those are **Build: products**.
 
 ## Job map (Gate: packages)
 
 | Job | Layer | Why |
 |-----|-------|-----|
-| `ci-scope` | L0 | Path filter: `native` vs docs-only |
-| `prepare-matrix` | L0 | Verify scripts + flake check; emit curated matrix (always) |
-| `cargo-test-*` / `swift-test-*` | L1 | Language tests (Darwin jobs skip when `native=false`) |
-| `build` (matrix) | L2 | Curated attrs + FlakeHub (Darwin cells skip when `native=false`) |
-| `android-gradle-gate` | L2 (path filter) | Gradle `assembleDebug` + meson/shell |
-| `verification` / workflow **Verification** | L1 | `verify-all.yml` on push/PR. Required check name **Verification report**. Surfaces: formal, heavy fuzz, cproof, Swift/Kotlin differentials, nix parse. Navigate: `docs/verification-matrix.md`. Pinned tools fail closed; unpinned research provers warn. |
-
-`workflow_dispatch` always runs the full Darwin surface.
+| `tip` | L0 | Soft supersede (`cargo xtask ci tip`) |
+| `xtask` | L0 | xtask clippy and tests, `verify no-nix-files no-nix-store no-nix-shell-entry no-python` |
+| `cargo-test-linux` | L1 | `deps get src`, cargo tests, protocol manifests, Linux GTK UI build |
+| `cargo-test-macos` | L1 | `deps get src`, cargo tests, Swift tests |
+| `slice-iphoneos` | L2 | `cargo xtask deps get iphoneos --build` from `deps.sources.toml` pins |
+| `verification` / workflow **Verification** | L1 | `verify-all.yml` on push/PR. Required check name **Verification report**. Surfaces: formal, heavy fuzz, cproof, Swift/Kotlin differentials. Navigate: `docs/verification-matrix.md`. Pinned tools fail closed; unpinned research provers warn. |
 
 ## Host Xcode pin (impure Apple builds)
 
@@ -314,7 +299,7 @@ Runners use `cargo xtask ci select-xcode`. **pinned**, not ânewestâ.
 
 **Runner OS:** all macOS jobs (Apple products, Android APK/AAB, Android Gradle gate, macOS e2e) run on **`macos-27`**, org-wide. Wawona requires the SDK 27 toolchain, and Android, which needs a macOS host (Linux fails `zsh-android` configure) but no particular version, shares the image.
 
-FlakeHub caches **Nix store paths** only. It does **not** ship Apple platform SDKs (`iphoneos` / `iphonesimulator` / `appletvsimulator` / `watchsimulator` / `xrsimulator`). Keep `cargo xtask ci warm-sdk` + host Xcode.
+Apple platform SDKs (`iphoneos` / `iphonesimulator` / `appletvsimulator` / `watchsimulator` / `xrsimulator`) come from the pinned host Xcode. Keep `cargo xtask ci warm-sdk`.
 
 `cargo xtask ci warm-sdk` runs on every Apple `xcodebuild` lane that can hit `-downloadPlatform`:
 
@@ -323,22 +308,21 @@ FlakeHub caches **Nix store paths** only. It does **not** ship Apple platform SD
 | `product-build` ios-sim / `device-e2e` (in-job build) | `cargo xtask ci warm-sdk ios` |
 | `product-build` apple-family | `cargo xtask ci warm-sdk <target>` (`ipados` / `tvos` / `watchos` / `visionos`) |
 
-When the requested simulator SDK is already on the runner, the script sets `WAWONA_SKIP_IOS_SIMULATOR_PLATFORM_DOWNLOAD=1`. That skip is also required for **non-iOS** sim products: `wwn-toolchain` `build-app.nix` currently runs `-downloadPlatform iOS` for any SDK whose name ends in `simulator` (the watchOS flake noted in `release.yml`). Wiring is guarded by `cargo xtask verify apple-sdk-warm`.
+When the requested simulator SDK is already on the runner, the script sets `WAWONA_SKIP_IOS_SIMULATOR_PLATFORM_DOWNLOAD=1`. That skip is also required for **non-iOS** sim products, which otherwise trigger `-downloadPlatform iOS` for any SDK whose name ends in `simulator`. Wiring is guarded by `cargo xtask verify apple-sdk-warm`.
 
 ## CI anti-patterns (do not reintroduce)
 
-1. Confusing FlakeHub store cache with Apple SDKs / `apple-sdks.nix`.
+1. Any Nix installer, flake, FlakeHub, Cachix, Attic, or `/nix/store` path in a workflow.
 2. Unpinned ânewest Xcodeâ (`sort -V \| tail -1`) in workflows.
 3. Warming device backend when product needs sim (or the reverse).
-4. Expecting FlakeHub to fix IFD / eval time. Hoist IFDs instead.
+4. Unpinned slice sources (every `deps.sources.toml` entry carries a sha256).
 5. Serializing iOS GUI smoke behind AppImages/macOS/Android product jobs.
 6. Rebuilding products outside `product-build.yml`.
 7. Calling `product-build` from Watch: idle memory (or Watch: bundled clients) on the same tip_key as Gate: products. Tip concurrency cancels one caller before binaries exist. Push-path idle memory must use `products_ready` from Gate: products; schedule/dispatch use tip_key `leak-idle-*`, and Watch: bundled clients uses `bundled-clients-*` (both isolated from Gate's `product-build-<tip>` group).
 8. Killing agent-device prepare daemon between `prepare` and `open`.
 9. Re-planning completed curated-matrix / gate fan-out work.
-10. Reintroducing Magic Nix Cache / Attic / Cachix / `cache.wawona.io`.
-11. nixpkgs lineage drift across `wwn-*` without `follows` / `cargo xtask verify nixpkgs-lineage`.
-12. Linking a stale `.build/backend/<sdk>` after `Cargo.lock` changes (re-run `cargo xtask backend <slice>` or delete it).
+10. Reintroducing `cache.wawona.io` or any binary store cache.
+11. Linking a stale `.build/backend/<sdk>` after `Cargo.lock` changes (re-run `cargo xtask backend <slice>` or delete it).
 
 ## Watch: idle memory
 

@@ -85,11 +85,12 @@ gates, incidents, or recipes from model priors.
 
 Rule: `wawona-agent-learn`. Knowledge: `wwn-mcp/knowledge/wawona/agent-learn.md`.
 
-For **Nix/nixpkgs** facts (package/attribute names, options, `nix-darwin`,
-`home-manager`, flakes, `noogle`, versions, binary-cache status), query the
-companion **`nixos`** MCP server (utensils/mcp-nixos via `uvx mcp-nixos`) via
-its `nix` / `nix_versions` tools instead of guessing. Use WWN-MCP's `get_patch`
-for Wawona's own recipes/patches; use `nixos` for upstream nixpkgs.
+**No Nix.** The tree has no `flake.nix`, `flake.lock`, or `*.nix` file and
+no Nix command anywhere. Slices, packaging, CI and tests are `cargo xtask`
+(`deps get <sdk> [--build]`, `package appimage`, `ci wlcs-run`). Gates:
+`cargo xtask verify no-nix-files no-nix-store no-nix-shell-entry`. Canonical:
+`docs/agent-rules/wawona-nix-free-cargo.md`. Older rules that still say
+`nix build` / `.#attr` are obsolete; use the xtask equivalent.
 
 For **building Apple/Android product apps**: Exact bun hosts via
 `cargo xtask build|tip|archive` (sibling `../exact/apps/wawona`). No committed
@@ -187,7 +188,8 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 - **Rust backend is one Cargo build per slice.** `cargo xtask backend <slice>`
   builds the working tree into `.build/backend/<slice>` against the slice's
   prebuilt C libraries (`.deps/<slice>/slice.json`); Xcode's prebuild phase
-  and Gradle's `preBuild` call it. Nix builds only the slices (CI) and Linux.
+  and Gradle's `preBuild` call it. `cargo xtask deps get <sdk> --build`
+  produces the slices from `deps.sources.toml`.
 - **No Python.** Build, CI, tests and tools are `cargo xtask` (shell only
   where an ABI needs it). Gate `cargo xtask verify no-python`; rule
   `wawona-no-python`.
@@ -254,9 +256,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   "iOS containers" = app sandbox, not Containerization.framework. Query
   `project=ios-shell`.
 - **Android Gradle JVM is JBR 21**: Android Studio and local `./gradlew` use
-  the embedded JetBrains Runtime (JDK table `21`), not nixpkgs OpenJDK.
-  Linux Nix uses `jetbrains.jdk-no-jcef-21`. Darwin Nix sandbox cannot
-  (nixpkgs JBR is Linux-only). See `wawona-android-jbr`.
+  the embedded JetBrains Runtime (JDK table `21`). See `wawona-android-jbr`.
 - **Store-rule asymmetry**: Apple non-macOS platforms = strict (App Store 2.5.2:
   no post-bundle executable code, no JIT, no fork/exec). Android (Play) is more
   permissive. Default to the Apple-strict answer when platform is ambiguous.
@@ -305,7 +305,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 ## Fresh builds (hard)
 
 Apps build in Xcode 27 and Android Studio over `cargo xtask deps get` slices,
-or with `cargo xtask build <target>`; Terminal standalone is `nix run .#terminal`;
+or with `cargo xtask build <target>`; Terminal standalone is the sibling Terminal checkout;
 the UI-proof tip is `WAWONA_TEST_REBUILD=1` + `cargo xtask tip <platform>`. Never
 `/Applications/Wawona.app`. Never host-cargo `/tmp` overlays as the ship path.
 Never boot Vision Pro when the task is Wawona Terminal on macOS. Rule/skill:
@@ -320,21 +320,20 @@ missing patch anchors, meson version floors, or `Cargo.lock` skew.
 
 - Link / `*Ldflags` / stubs / second Rust staticlib beside niri → build the
   **affected app target** (e.g. `cargo xtask build watchos`). Parse
-  or attr eval is not enough. A C dependency change: `cargo xtask deps get
-  <sdk> --nix`, then the app build.
+  is not enough. A C dependency change: `cargo xtask deps get <sdk> --build`,
+  then the app build.
 - Prefer lazy `-lfoo` + `-Wl,-u,_foo_main` after niri's `-force_load` when
   another Rust `staticlib` embeds std (waypipe precedent). Never
   double-force-load std archives.
-- nixpkgs / `pkgs.*.src` / anchor patches → build the drifted package on the
-  tip (`.#zsh-ios`, `.#fontconfig-android`, …).
+- `deps.sources.toml` pins / anchor patches → rebuild that slice with
+  `cargo xtask deps get <sdk> --build`.
 - CalVer bumps → sync `Cargo.lock` (and any linux-ui `cargoLock` consumers)
   before push. Product builds fail closed unless `VERSION` is **today's**
   `YY.M.D` (`wawona-calver-today`, `cargo xtask verify calver`).
   Escape: `WAWONA_ALLOW_STALE_CALVER=1`.
-- Nix source assembly can expand injected workspaces (for example, uutils
-  coreutils) and add a dependency edge that checkout-only `cargo metadata`
-  does not see. Compare the assembled source `Cargo.lock` with the vendor lock
-  and build the exact Linux product derivation before pushing.
+- Injected workspaces (for example, uutils coreutils) can add a dependency
+  edge that checkout-only `cargo metadata` does not see. Build the Linux
+  product (`cargo xtask package appimage`) before pushing.
 
 Full rule: workspace `.cursor/rules/wawona-local-before-ci.mdc`.
 
@@ -387,8 +386,8 @@ is on (`wawona-nested-compositor-cursor`). Full rule:
   keys in its `baseRegistry`, never make `iLand` depend on weston/kmscube/waypipe,
   and never make Wawona an input of any `wwn-*` or of the catalog. Canonical:
   `docs/wwn-repo-dag.md`; workspace rule `wawona-repo-dag`.
-- Builds are Xcode, Gradle and `cargo xtask` over Nix-built dependency slices;
-  see `docs/compilation.md` and `docs/2026-nix-build-system.md`.
+- Builds are Xcode, Gradle and `cargo xtask` over xtask-built dependency
+  slices; see `docs/compilation.md`. No Nix (`wawona-nix-free-cargo`).
 - Don't commit secrets.
 - **GitHub Sponsors.** Every `github.com/Wawona/*` repo must ship the same
   `.github/FUNDING.yml` as `Wawona/Wawona` (`github` / `ko_fi`:

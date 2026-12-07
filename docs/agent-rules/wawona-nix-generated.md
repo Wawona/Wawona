@@ -1,6 +1,7 @@
-# Nix-generated artifacts (flake spirit)
+# Generated artifacts
 
-What Nix can emit from inputs is a Nix output, never a git source. Product
+What a build tool can emit from inputs is a build output, never a git
+source. There is no Nix (`wawona-nix-free-cargo`). Product
 Apple/Android apps are Exact bun hosts driven by `cargo xtask`. There is no
 committed `Wawona.xcodeproj` or root Gradle product project.
 
