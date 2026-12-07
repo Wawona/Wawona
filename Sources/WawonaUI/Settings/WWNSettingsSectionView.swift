@@ -814,21 +814,33 @@ private struct WawonaAboutIconView: View {
     }
 
     private func aboutImage() -> Image? {
-        let names = ["Wawona-iOS-Dark-1024x1024@1x", "Wawona"]
+        // Liquid Glass bridge first. Legacy yellow-W names stay only as last-chance fallbacks.
+        let names = [
+            "WawonaAbout",
+            "Wawona-iOS-Default-1024x1024@1x",
+            "Wawona-iOS-Dark-1024x1024@1x",
+            "bridge",
+            "Wawona",
+        ]
+        let subdirs: [String?] = ["Wawona.icon/Assets", nil]
         #if os(macOS)
         for name in names {
             if let img = NSImage(named: name) { return Image(nsImage: img) }
-            if let path = Bundle.main.path(forResource: name, ofType: "png"),
-               let img = NSImage(contentsOfFile: path) {
-                return Image(nsImage: img)
+            for sub in subdirs {
+                if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: sub),
+                   let img = NSImage(contentsOf: url) {
+                    return Image(nsImage: img)
+                }
             }
         }
         #else
         for name in names {
             if let img = UIImage(named: name) { return Image(uiImage: img) }
-            if let path = Bundle.main.path(forResource: name, ofType: "png"),
-               let img = UIImage(contentsOfFile: path) {
-                return Image(uiImage: img)
+            for sub in subdirs {
+                if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: sub),
+                   let img = UIImage(contentsOfFile: url.path) {
+                    return Image(uiImage: img)
+                }
             }
         }
         #endif

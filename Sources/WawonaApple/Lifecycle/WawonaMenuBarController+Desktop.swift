@@ -94,7 +94,10 @@ extension WawonaMenuBarController {
     static func templateIcon() -> NSImage? {
         let names = [
             "Wawona-menubar-silhouette",
+            "WawonaAbout",
+            "Wawona-iOS-Default-1024x1024@1x",
             "Wawona-iOS-Dark-1024x1024@1x",
+            "bridge",
             "Wawona",
         ]
         let bundle = Bundle.main

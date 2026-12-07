@@ -8,6 +8,7 @@ inpaint or crop this asset.
 `glass`, `refractivity`, `blur-material`, `specular-highlight-placement`,
 and translucency. `squares` shared; `circles` includes watchOS.
 
-Product: `src/resources/Wawona.icon` (About favicon assets kept).
+Product: `src/resources/Wawona.icon` (About / website / menubar assets
+generated from Liquid Glass iOS Default and Dark renders. No yellow-W mark).
 Exact: `apps/wawona/art/Wawona.icon` + `assets/icon*.png`.
 Android: `android-res/`.
