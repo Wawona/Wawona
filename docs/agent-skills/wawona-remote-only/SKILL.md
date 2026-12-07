@@ -1,21 +1,22 @@
 ---
 name: wawona-remote-only
-description: Wawona remote-only product law. Pairing helper + SSH/waypipe. No on-device VM/wasm/container/shell/ports.
+description: Wawona host-Wayland / remote product law. External guests + own bridge. No on-device VM/wasm/container/shell/ports as product.
 ---
 
-# Remote only
+# Remote / host Wayland
 
 Rule: `wawona-remote-only` (alwaysApply). Machines: `wawona-machine-types`.
-Canonical: `docs/agent-rules/wawona-remote-only.md`.
+Canonical: `docs/agent-rules/wawona-remote-only.md`,
+`docs/agent-rules/wawona-host-wayland.md`.
 
 ## Pitch
 
-1. Pair a Linux computer (optional **helper** syncs desktop Linux → Wawona).
-2. Present Wayland universally on the compositor host.
-3. Advanced: SSH + waypipe without the helper.
+1. ExactUI launches Wayland app profiles.
+2. Guests: Apple Container / UTM / Colima / bridge socket.
+3. Transport: `wawona-bridge` (+ guest agent). Not waypipe-rs required.
 
 ## Hard rejects
 
-- On-device VM / container / Wasm Machines
+- On-device Relay VM / container / Wasm Machines
 - Shell / terminal / ports as the product path
-- Assuming the face device can run guests
+- Assuming the face device can run guests without an external runtime
