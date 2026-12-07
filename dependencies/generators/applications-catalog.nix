@@ -32,7 +32,7 @@ let
 
   waylandPng =
     if wawonaSrc != null then
-      wawonaSrc + "/src/resources/Wawona.icon/Assets/wayland.png"
+      wawonaSrc + "/src/resources/Wawona.icon/Assets/bridge.png"
     else
       iconWindowPng;
 

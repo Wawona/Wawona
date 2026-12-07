@@ -1,0 +1,766 @@
+# G1 file ledger rules. `cargo xtask graph ledger --check` classifies every
+# tracked file by the first rule whose glob matches (`**` crosses `/`, `*`
+# does not). Output: .build/graph/g1-ledger.json (generated, untracked).
+#
+# verdict: keep | auto (keep when another tracked file mentions it, else
+# candidate-delete) | pivot-conflict (teaches Relay, wasm, VMs or waypipe as
+# product; see g7-conflicts.toml) | quarantine (hand Apple/Android chrome kept
+# until Exact dual-run M8 delete) | lfs (large design source).
+
+# ---- pivot conflicts (host-Wayland wins; retarget before delete) ----------
+[[rule]]
+glob = "src/linux/{relay,wasm_launch}.rs"
+kind = "rust"
+owner = "linux-host"
+provenance = "wawona"
+targets = ["linux"]
+required = { build = true }
+verdict = "pivot-conflict"
+evidence = "Relay VM / wasm launch on Linux; wawona-host-wayland rejects Relay and wasm as product"
+
+[[rule]]
+glob = "src/linux/relay.rs"
+kind = "rust"
+owner = "linux-host"
+provenance = "wawona"
+targets = ["linux"]
+required = { build = true }
+verdict = "pivot-conflict"
+evidence = "Relay VM launch on Linux; wawona-host-wayland rejects Relay as product"
+
+[[rule]]
+glob = "src/linux/wasm_launch.rs"
+kind = "rust"
+owner = "linux-host"
+provenance = "wawona"
+targets = ["linux"]
+required = { build = true }
+verdict = "pivot-conflict"
+evidence = "wasm launch on Linux; wawona-host-wayland rejects the wasm Runtime as product"
+
+[[rule]]
+glob = "dependencies/libs/wawona-relay-ios.nix"
+kind = "nix"
+owner = "deps"
+provenance = "wawona"
+targets = ["ios"]
+verdict = "pivot-conflict"
+evidence = "Relay iOS slice; host-Wayland pivot drops on-device Relay"
+
+[[rule]]
+glob = "dependencies/wawona/{linux-vm,nixos-guest}.nix"
+kind = "nix"
+owner = "deps"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "on-device VM guest recipes; wawona-remote-only rejects VM Machines kinds"
+
+[[rule]]
+glob = "dependencies/wawona/linux-vm.nix"
+kind = "nix"
+owner = "deps"
+provenance = "wawona"
+targets = ["linux"]
+verdict = "pivot-conflict"
+evidence = "on-device VM recipe; wawona-remote-only rejects VM Machines kinds"
+
+[[rule]]
+glob = "dependencies/wawona/nixos-guest.nix"
+kind = "nix"
+owner = "deps"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "NixOS guest build for on-device VMs; wawona-remote-only rejects it"
+
+[[rule]]
+glob = "docs/{vms,wasm,relay,containers}*"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "teaches Relay/wasm/VM product"
+
+[[rule]]
+glob = "docs/vms-*.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "teaches on-device VMs; superseded by wawona-remote-only"
+
+[[rule]]
+glob = "docs/wasm-*.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "teaches the wasm Runtime; superseded by wawona-host-wayland"
+
+[[rule]]
+glob = "docs/relay-*.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "Relay engine docs; belong in the Relay repository after the pivot"
+
+[[rule]]
+glob = "docs/relay-build/**"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "Relay guest build sources; belong in the Relay repository"
+
+[[rule]]
+glob = "docs/containers-mode-a-b.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "on-device containers; wawona-remote-only uses external runtimes"
+
+[[rule]]
+glob = "docs/2026-{waypipe,nixos-vm-bridge,container-cli,container-settings}.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "waypipe or on-device container product"
+
+[[rule]]
+glob = "docs/2026-waypipe.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "waypipe as required transport; pivot uses wawona-bridge"
+
+[[rule]]
+glob = "docs/2026-nixos-vm-bridge.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "vfkit microvm dogfood; remote-only uses external runtimes"
+
+[[rule]]
+glob = "docs/2026-container-*.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "on-device container settings; remote-only uses external runtimes"
+
+[[rule]]
+glob = "docs/ios-local-shell/**"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "pivot-conflict"
+evidence = "bundled shell as Machines product; wawona-remote-only rejects it"
+
+[[rule]]
+glob = "ios/**"
+kind = "apple-project"
+owner = "apple-host"
+provenance = "wawona"
+targets = ["ios"]
+required = { release = true }
+verdict = "keep"
+evidence = "ios_dev.rs uses Info.plist and entitlements; project.yml is the XcodeGen App Store lane (G7: XcodeGen remnant)"
+
+# ---- generated or design source -------------------------------------------
+[[rule]]
+glob = "docs/ui-quality/platform-concepts/**"
+kind = "design-png"
+owner = "ui-quality"
+provenance = "wawona-design"
+verdict = "lfs"
+evidence = "112 MB concept art; figcraft refs and grade rubric consume it"
+
+[[rule]]
+glob = "design/**"
+kind = "design"
+owner = "design"
+provenance = "wawona-design"
+verdict = "lfs"
+evidence = "icon drafts and previews; Icon Composer source"
+
+[[rule]]
+glob = "docs/protocol-status.md"
+kind = "generated-doc"
+owner = "protocols"
+provenance = "generated"
+generator = "cargo xtask gen protocol-status"
+required = { test = true }
+verdict = "keep"
+evidence = "committed CI contract (wawona-nix-generated exception)"
+
+[[rule]]
+glob = "**/Cargo.lock"
+kind = "lockfile"
+owner = "build"
+provenance = "generated"
+generator = "cargo"
+required = { checkout = true, build = true }
+verdict = "keep"
+evidence = "reproducible cargo resolution"
+
+[[rule]]
+glob = "{flake.lock,Gemfile.lock,deps.lock}"
+kind = "lockfile"
+owner = "build"
+provenance = "generated"
+required = { build = true }
+verdict = "keep"
+evidence = "pins for Nix slices, fastlane gems and GHCR deps"
+
+[[rule]]
+glob = "flake.lock"
+kind = "lockfile"
+owner = "build"
+provenance = "generated"
+generator = "nix flake lock"
+required = { build = true }
+verdict = "keep"
+evidence = "pins Nix slices built in CI"
+
+[[rule]]
+glob = "Gemfile.lock"
+kind = "lockfile"
+owner = "release"
+provenance = "generated"
+generator = "bundle lock"
+required = { release = true }
+verdict = "keep"
+evidence = "fastlane gem pins"
+
+[[rule]]
+glob = "deps.lock"
+kind = "lockfile"
+owner = "build"
+provenance = "generated"
+generator = "cargo xtask deps"
+required = { build = true }
+verdict = "keep"
+evidence = "GHCR slice digests read by cargo xtask deps get"
+
+# ---- product code ---------------------------------------------------------
+[[rule]]
+glob = "Sources/WawonaUI/**"
+kind = "swift"
+owner = "apple-chrome"
+provenance = "wawona"
+targets = ["macos", "ios", "ipados", "tvos", "visionos"]
+required = { build = true }
+verdict = "quarantine"
+evidence = "hand SwiftUI Machines chrome; wawona-exact-forced keeps it until M8 delete"
+
+[[rule]]
+glob = "Sources/WawonaWatch/**"
+kind = "swift"
+owner = "apple-chrome"
+provenance = "wawona"
+targets = ["watchos"]
+required = { build = true }
+verdict = "quarantine"
+evidence = "hand SwiftUI watch chrome; Exact owns chrome after M8"
+
+[[rule]]
+glob = "src/linux/ui/**"
+kind = "rust"
+owner = "linux-chrome"
+provenance = "wawona"
+targets = ["linux"]
+required = { build = true }
+verdict = "quarantine"
+evidence = "hand GTK Machines chrome; Exact owns chrome after M8"
+
+[[rule]]
+glob = "Sources/**"
+kind = "swift"
+owner = "apple-host"
+provenance = "wawona"
+targets = ["macos", "ios", "ipados", "tvos", "watchos", "visionos"]
+required = { build = true }
+verdict = "auto"
+evidence = "Apple present glue, model and contracts"
+
+[[rule]]
+glob = "Darwin/**"
+kind = "swift"
+owner = "apple-host"
+provenance = "wawona"
+targets = ["macos", "ios", "ipados", "tvos", "visionos"]
+required = { build = true }
+verdict = "keep"
+evidence = "process @main (wawona-ios-app-entry)"
+
+[[rule]]
+glob = "src/resources/**"
+kind = "resource"
+owner = "resources"
+provenance = "wawona"
+required = { build = true, release = true }
+verdict = "auto"
+evidence = "app icons, assets and bundled data"
+
+[[rule]]
+glob = "src/platform/android/**"
+kind = "android-glue"
+owner = "android-host"
+provenance = "wawona"
+targets = ["android"]
+required = { build = true }
+verdict = "auto"
+evidence = "JNI trampoline and Kotlin host"
+
+[[rule]]
+glob = "src/**"
+kind = "rust"
+owner = "compositor"
+provenance = "wawona"
+required = { build = true, test = true }
+verdict = "auto"
+evidence = "libwawona crate"
+
+[[rule]]
+glob = "build.rs"
+kind = "rust"
+owner = "build"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "cargo build script for libwawona"
+
+[[rule]]
+glob = "crates/**"
+kind = "rust"
+owner = "bridge"
+provenance = "wawona"
+required = { build = true, test = true }
+verdict = "keep"
+evidence = "workspace members (wawona-bridge, guest agent, laws)"
+
+[[rule]]
+glob = "protocols/**"
+kind = "protocol-xml"
+owner = "protocols"
+provenance = "upstream"
+required = { build = true }
+verdict = "auto"
+evidence = "vendored Wayland protocol XML compiled by wayland-scanner macros"
+
+[[rule]]
+glob = "contracts/**"
+kind = "contract"
+owner = "domain"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "environment-catalog consumed by EnvironmentVariables.swift"
+
+[[rule]]
+glob = "fuzz/**"
+kind = "rust"
+owner = "verification"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "cargo-fuzz targets"
+
+[[rule]]
+glob = "verification/**"
+kind = "proof"
+owner = "verification"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "Verification report lanes (Bend, Verus, Kani helpers)"
+
+# ---- build, test, release tooling -----------------------------------------
+[[rule]]
+glob = "xtask/**"
+kind = "rust"
+owner = "xtask"
+provenance = "wawona"
+required = { build = true, test = true, release = true }
+verdict = "keep"
+evidence = "cargo xtask is the build, verify and ship entry"
+
+[[rule]]
+glob = "dependencies/**"
+kind = "nix"
+owner = "deps"
+provenance = "wawona"
+required = { build = true }
+verdict = "auto"
+evidence = "Nix recipes for CI slices and Linux"
+
+[[rule]]
+glob = "{flake.nix,Package.swift,Makefile,Gemfile,rust-toolchain.toml,Cargo.toml}"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "root build manifests"
+
+[[rule]]
+glob = "flake.nix"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "Nix slices for CI and Linux"
+
+[[rule]]
+glob = "Cargo.toml"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+required = { checkout = true, build = true }
+verdict = "keep"
+evidence = "workspace manifest"
+
+[[rule]]
+glob = "rust-toolchain.toml"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "pins rustc"
+
+[[rule]]
+glob = "Package.swift"
+kind = "build-manifest"
+owner = "apple-host"
+provenance = "wawona"
+required = { test = true }
+verdict = "auto"
+evidence = "SwiftPM tests for WawonaModel and contracts"
+
+[[rule]]
+glob = "Makefile"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+verdict = "auto"
+evidence = "convenience wrapper over cargo xtask"
+
+[[rule]]
+glob = "Gemfile"
+kind = "build-manifest"
+owner = "release"
+provenance = "wawona"
+required = { release = true }
+verdict = "keep"
+evidence = "fastlane"
+
+[[rule]]
+glob = "fastlane/**"
+kind = "release"
+owner = "release"
+provenance = "wawona"
+required = { release = true }
+verdict = "keep"
+evidence = "Ship: beta lanes"
+
+[[rule]]
+glob = ".github/**"
+kind = "ci"
+owner = "ci"
+provenance = "wawona"
+required = { test = true, release = true }
+verdict = "keep"
+evidence = "GitHub Actions gates and ship workflows"
+
+[[rule]]
+glob = "scripts/wawona-bridge/**"
+kind = "shell"
+owner = "bridge"
+provenance = "wawona"
+required = { test = true }
+verdict = "auto"
+evidence = "host and guest bridge smoke scripts"
+
+[[rule]]
+glob = "scripts/**"
+kind = "script"
+owner = "tools"
+provenance = "wawona"
+verdict = "auto"
+evidence = "lab and CI helpers"
+
+[[rule]]
+glob = "Tests/**"
+kind = "test"
+owner = "test"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "SwiftPM tests and Appium matrix"
+
+[[rule]]
+glob = "gallery/**"
+kind = "image"
+owner = "docs"
+provenance = "wawona"
+verdict = "auto"
+evidence = "README gallery and Appium host logos"
+
+# ---- agent knowledge and docs ---------------------------------------------
+[[rule]]
+glob = ".agent-device/**"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "agent-device replays, config and repository graphs"
+
+[[rule]]
+glob = ".cursor/**"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "Cursor rules and skills (mirrors of docs/agent-*)"
+
+[[rule]]
+glob = "wwn-mcp/**"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "RAG knowledge indexed by wwn-mcp"
+
+[[rule]]
+glob = "{AGENTS.md,agent-device.json,platforms.json}"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "agent entry, device config and ALL_TARGETS authority"
+
+[[rule]]
+glob = "AGENTS.md"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "agent entry point"
+
+[[rule]]
+glob = "agent-device.json"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "agent-device project config"
+
+[[rule]]
+glob = "platforms.json"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "ALL_TARGETS authority"
+
+[[rule]]
+glob = ".gemini/**"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "auto"
+evidence = "Gemini agent config"
+
+[[rule]]
+glob = ".xcodebuildmcp/**"
+kind = "agent-knowledge"
+owner = "agents"
+provenance = "wawona"
+verdict = "auto"
+evidence = "XcodeBuildMCP config"
+
+[[rule]]
+glob = "docs/agent-rules/**"
+kind = "doc"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "canonical rule prose mirrored by .cursor/rules"
+
+[[rule]]
+glob = "docs/agent-skills/**"
+kind = "doc"
+owner = "agents"
+provenance = "wawona"
+verdict = "keep"
+evidence = "tracked skill mirrors"
+
+[[rule]]
+glob = "docs/**"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "auto"
+evidence = "product and engineering docs"
+
+[[rule]]
+glob = "{README.md,CHANGELOG.md,CONTRIBUTING.md,LICENSE,NOTICE.example,VERSION}"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "keep"
+evidence = "repository front matter"
+
+[[rule]]
+glob = "*.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "keep"
+evidence = "README, CHANGELOG, CONTRIBUTING"
+
+[[rule]]
+glob = "LICENSE"
+kind = "legal"
+owner = "docs"
+provenance = "wawona"
+required = { checkout = true, release = true }
+verdict = "keep"
+evidence = "license"
+
+[[rule]]
+glob = "NOTICE.example"
+kind = "legal"
+owner = "release"
+provenance = "wawona"
+verdict = "auto"
+evidence = "notice template"
+
+[[rule]]
+glob = "VERSION"
+kind = "build-manifest"
+owner = "build"
+provenance = "wawona"
+required = { build = true, release = true }
+verdict = "keep"
+evidence = "CalVer source (cargo xtask verify calver)"
+
+# ---- dotfiles and policy --------------------------------------------------
+[[rule]]
+glob = "{deny.toml,osv-scanner.toml,secretspec.toml}"
+kind = "policy"
+owner = "security"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "cargo-deny, OSV and secretspec gates"
+
+[[rule]]
+glob = "deny.toml"
+kind = "policy"
+owner = "security"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "cargo-deny"
+
+[[rule]]
+glob = "osv-scanner.toml"
+kind = "policy"
+owner = "security"
+provenance = "wawona"
+required = { test = true }
+verdict = "keep"
+evidence = "OSV scanner config"
+
+[[rule]]
+glob = "secretspec.toml"
+kind = "policy"
+owner = "security"
+provenance = "wawona"
+required = { release = true }
+verdict = "keep"
+evidence = "secret names only (no values) for cargo xtask secrets"
+
+[[rule]]
+glob = ".{clang-format,clang-tidy}"
+kind = "dotfile"
+owner = "tools"
+provenance = "wawona"
+verdict = "auto"
+evidence = "C glue formatting and lint"
+
+[[rule]]
+glob = ".clang-format"
+kind = "dotfile"
+owner = "tools"
+provenance = "wawona"
+verdict = "auto"
+evidence = "C glue formatting"
+
+[[rule]]
+glob = ".clang-tidy"
+kind = "dotfile"
+owner = "tools"
+provenance = "wawona"
+verdict = "auto"
+evidence = "C glue lint"
+
+[[rule]]
+glob = ".*-version"
+kind = "dotfile"
+owner = "tools"
+provenance = "wawona"
+verdict = "auto"
+evidence = "ruby and swift version pins"
+
+[[rule]]
+glob = ".cargo/**"
+kind = "dotfile"
+owner = "build"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "cargo aliases (cargo xtask, cargo ui)"
+
+[[rule]]
+glob = ".{gitignore,gitattributes,envrc.local.example}"
+kind = "dotfile"
+owner = "repo"
+provenance = "wawona"
+required = { checkout = true }
+verdict = "keep"
+evidence = "git hygiene and local env template"
+
+[[rule]]
+glob = ".gitignore"
+kind = "dotfile"
+owner = "repo"
+provenance = "wawona"
+required = { checkout = true }
+verdict = "keep"
+evidence = "ignore rules"
+
+[[rule]]
+glob = ".gitattributes"
+kind = "dotfile"
+owner = "repo"
+provenance = "wawona"
+required = { checkout = true }
+verdict = "keep"
+evidence = "attributes"
+
+[[rule]]
+glob = ".envrc.local.example"
+kind = "dotfile"
+owner = "repo"
+provenance = "wawona"
+verdict = "keep"
+evidence = "local signing template (wawona-direnv-nix)"

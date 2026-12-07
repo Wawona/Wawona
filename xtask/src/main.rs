@@ -12,6 +12,7 @@ mod exact_host;
 mod gen;
 mod gate;
 mod gfx;
+mod graph;
 mod install;
 mod ios_dev;
 mod lab;
@@ -125,6 +126,9 @@ enum Cmd {
     /// Mac present benches (JSON artifacts).
     #[command(subcommand)]
     Bench(bench_mac::Cmd),
+    /// Repository graphs (G1 file ledger).
+    #[command(subcommand)]
+    Graph(graph::Cmd),
     /// Forced Vulkan ICD builds (KosmicKrisp / MoltenVK).
     #[command(subcommand)]
     Gfx(gfx::Cmd),
@@ -173,6 +177,7 @@ fn main() -> Result<()> {
         Cmd::Xcode(c) => xcode::main(c),
         Cmd::Proof(c) => proof_mac::run_cmd(proof_mac::Args { cmd: c }),
         Cmd::Bench(c) => bench_mac::run_cmd(bench_mac::Args { cmd: c }),
+        Cmd::Graph(c) => graph::main(c),
         Cmd::Gfx(c) => gfx::run(gfx::Args { cmd: c }),
         Cmd::Gate(c) => gate::main(c),
         Cmd::Ship(c) => ship::main(c),

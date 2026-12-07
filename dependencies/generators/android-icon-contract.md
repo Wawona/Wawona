@@ -1,8 +1,9 @@
 # Android Icon Generator Contract
 
 ## Input
-- **Source image**: `src/resources/Wawona.icon/Assets/wayland.png`
-- Single PNG, shared with macOS/iOS icon composer
+- **Source image**: `src/resources/Wawona.icon/Assets/bridge.png`
+  (`wayland.png` is an alias of the same asset for older call sites)
+- Single PNG, shared with macOS/iOS Icon Composer (`Wawona.icon`)
 
 ## Output Structure
 All paths relative to Android `res/` directory.
@@ -33,7 +34,7 @@ Per density: `drawable-{density}/ic_launcher_{background|foreground|monochrome}.
 - Full-bleed composite of foreground+background for older devices
 
 ## Layer semantics
-- **Background**: Solid color or simple gradient; Wawona brand yellow (#E6B800 or derived from source).
+- **Background**: Solid color or simple gradient; bridge brand blue (#1162A0).
 - **Foreground**: Source image scaled to fit 108dp viewport, centered in safe zone (66dp).
 - **Monochrome**: Silhouette of logo (alpha extracted, filled white) for system theming; system tints per user theme.
 

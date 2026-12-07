@@ -6,7 +6,8 @@
 
 let
   src = if wawonaSrc != null then wawonaSrc else (throw "android-icon-assets requires wawonaSrc");
-  waylandPng = src + "/src/resources/Wawona.icon/Assets/wayland.png";
+  # Bridge Liquid Glass asset (wayland.png kept as alias of bridge.png).
+  iconPng = src + "/src/resources/Wawona.icon/Assets/bridge.png";
 in
 pkgs.stdenv.mkDerivation rec {
   pname = "wawona-android-icon-assets";
@@ -15,7 +16,7 @@ pkgs.stdenv.mkDerivation rec {
   nativeBuildInputs = [ pkgs.imagemagick ];
 
   # Ensure source exists at eval time
-  srcPath = waylandPng;
+  srcPath = iconPng;
 
   dontUnpack = true;
 
@@ -35,7 +36,7 @@ pkgs.stdenv.mkDerivation rec {
       mkdir -p $out/res/mipmap-$d
     done
 
-    # Background: solid Wawona yellow (#E6B800)
+    # Background: brand blue matching the bridge icon (#1162A0)
     for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
       case $density in
         mdpi)   size=108 ;;
@@ -44,7 +45,7 @@ pkgs.stdenv.mkDerivation rec {
         xxhdpi) size=324 ;;
         xxxhdpi) size=432 ;;
       esac
-      ${pkgs.imagemagick}/bin/convert -size ''${size}x''${size} xc:'#E6B800' "$out/res/drawable-$density/ic_launcher_background.png"
+      ${pkgs.imagemagick}/bin/convert -size ''${size}x''${size} xc:'#1162A0' "$out/res/drawable-$density/ic_launcher_background.png"
     done
 
     # Foreground: source image scaled to fit 108dp viewport
