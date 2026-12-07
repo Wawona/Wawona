@@ -41,16 +41,21 @@ Smithay still hard-depends on libwayland / libxkbcommon / pixman /
 epoll-shim, so there is no honest "host-shell-only" IPA until those are
 optional or a slim device substrate exists.
 
-`deps.lock` today has **no** real `[slices.iphoneos]` GHCR nar (only
-`sha256-local-*` sim proofs). That is correct for the pivot: do **not**
-unblock by publishing the retired fat Nix iphoneos world.
+`deps.lock` carries a **slim** `[slices.iphoneos]` as `sha256-local-*` (mirror
+blob), not the retired fat GHCR/Nix world. Keep-set: libwayland, xkbcommon,
+pixman, epoll-shim, libffi, expat, zlib, iland-userland. No ssh / waypipe /
+ffmpeg / wasm.
 
-**Unblock:** produce a slim device slice (wayland / xkbcommon / pixman /
-epoll-shim) without Nix, record it in `deps.lock`, then
-`cargo xtask deps get iphoneos`. Until then `cargo xtask ios-dev` fails closed
-with that message.
+```bash
+export WAWONA_DEPS_MIRROR=${WAWONA_DEPS_MIRROR:-$HOME/.cache/wawona-deps-mirror}
+cargo xtask deps slim-iphoneos   # verify / unpack slim only
+unset WAWONA_IOS_DEPS_SLICE SDKROOT
+cargo xtask ios-dev              # device IPA (Mach-O platform 2)
+```
 
-Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA.
+`deps get --nix iphoneos` is **forbidden** (fat substrate). Sim `.a` files
+are platform 7 and refuse device link. Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator`
+for a shippable device IPA.
 
 ## objc2 exception
 

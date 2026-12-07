@@ -147,13 +147,12 @@ fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
     }
     if !deps.join("slice.json").exists() {
         bail!(
-            ".deps/{SLICE}/slice.json missing. Remote-only device IPA is blocked on a \
+            ".deps/{SLICE}/slice.json missing. Remote-only device IPA needs the \
              **slim** arm64-ios Smithay substrate (libwayland, libxkbcommon, pixman, \
-             epoll-shim), not the old fat GHCR/Nix iphoneos world.\n\
-             deps.lock has no real `[slices.iphoneos]` GHCR nar today. Next unblock: \
-             produce those four device archives without Nix (or a new slim slice), \
-             then `cargo xtask deps get {SLICE}`. Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator` \
-             for a shippable device IPA."
+             epoll-shim, ffi, iland), not the old fat GHCR/Nix iphoneos world.\n\
+             Run: `cargo xtask deps slim-iphoneos` (uses deps.lock sha256-local-* + \
+             WAWONA_DEPS_MIRROR). Never `deps get --nix {SLICE}`. Never \
+             `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA."
         );
     }
     let j = SliceJson::load(&deps)?;
@@ -325,9 +324,47 @@ fn ldid_sign(app: &Path) -> Result<()> {
     let ents = root().join("ios/entitlements.dev.plist");
     let mut s = std::ffi::OsString::from("-S");
     s.push(&ents);
-    run(cmd(ldid()?).arg(s).arg(app.join(APP_NAME)))?;
+    let ldid = ldid()?;
+    let mut c = cmd(&ldid);
+    // vphone-bundled ldid often links a Nix libplist that GC'd away. Point
+    // DYLD at any live libplist-2*.dylib so signing still works without Nix.
+    if let Some(dir) = libplist_dir() {
+        let cur = std::env::var("DYLD_LIBRARY_PATH").unwrap_or_default();
+        let path = if cur.is_empty() {
+            dir.display().to_string()
+        } else {
+            format!("{}:{cur}", dir.display())
+        };
+        c.env("DYLD_LIBRARY_PATH", path);
+    }
+    run(c.arg(s).arg(app.join(APP_NAME)))?;
     let _ = std::fs::remove_dir_all(app.join("_CodeSignature"));
     Ok(())
+}
+
+fn libplist_dir() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("LIBPLIST_LIBDIR") {
+        let p = PathBuf::from(p);
+        if p.is_dir() {
+            return Some(p);
+        }
+    }
+    // Shallow shell glob only (never readdir the whole store).
+    let out = Command::new("sh")
+        .args([
+            "-c",
+            "ls -d /nix/store/*-libplist-*/lib/libplist-2.0.4.dylib 2>/dev/null | head -1",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if p.is_empty() {
+        return None;
+    }
+    PathBuf::from(p).parent().map(|d| d.to_path_buf())
 }
 
 fn zip_ipa(app: &Path, out: &Path) -> Result<()> {

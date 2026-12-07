@@ -35,3 +35,8 @@ size = 61712512
 nar = "sha256-local-android"
 sha256 = "80bdcc98b607f1182c2bba04d6e7235c79aa8b79ef6db376f097d9abacef62fc"
 size = 84998121
+
+[slices.iphoneos]
+nar = "sha256-local-7eaba2a7a688963d"
+sha256 = "7eaba2a7a688963d0f309e74e944b850017c14a7c8f681af883290871a26223c"
+size = 884421

@@ -71,6 +71,12 @@ pub enum Cmd {
     /// Fold the entries of other deps.lock files into this one (CI: one
     /// matrix job publishes each slice).
     Merge { locks: Vec<PathBuf> },
+    /// Verify / refresh the remote-only slim `iphoneos` Smithay substrate.
+    ///
+    /// Keep-set only: libwayland, xkbcommon, pixman, epoll-shim, libffi,
+    /// expat, zlib, iland-userland. Never ssh / waypipe / ffmpeg / wasm.
+    /// Prefers `deps.lock` + `WAWONA_DEPS_MIRROR`. Never `nix build`.
+    SlimIphoneos,
 }
 
 #[derive(clap::Args)]
@@ -107,18 +113,26 @@ pub fn main(c: Cmd) -> Result<()> {
             }
             lock.save()
         }
+        Cmd::SlimIphoneos => slim_iphoneos(),
     }
 }
 
 /// Slices one SDK needs: the watch app embeds in the iPhone app, and every
 /// build reads the shared source slice.
+///
+/// Remote-only slim `iphoneos` does **not** auto-pull `watchos` (that used
+/// to force a fat Nix companion). Opt in with `WAWONA_DEPS_WITH_WATCH=1`.
 fn expand(sdks: &[String]) -> Vec<String> {
+    let with_watch = matches!(
+        std::env::var("WAWONA_DEPS_WITH_WATCH").as_deref(),
+        Ok("1") | Ok("true") | Ok("yes")
+    );
     let mut v = vec!["src".to_string()];
     for s in sdks {
         let s = crate::slices::deps_name(s).to_string();
         let watch = match s.as_str() {
-            "iphoneos" => Some("watchos"),
-            "iphonesimulator" => Some("watchsimulator"),
+            "iphoneos" if with_watch => Some("watchos"),
+            "iphonesimulator" if with_watch => Some("watchsimulator"),
             _ => None,
         };
         for x in std::iter::once(s).chain(watch.map(str::to_string)) {
@@ -156,12 +170,25 @@ pub fn get(a: GetArgs) -> Result<()> {
                 .arg(&dst))
         };
         if a.nix || !a.nix_args.is_empty() {
+            if sdk == "iphoneos" {
+                bail!(
+                    "deps get --nix iphoneos is forbidden under remote-only. \
+                     That path builds the retired fat substrate (ssh/waypipe/ffmpeg/wasm). \
+                     Use slim `deps.lock` + WAWONA_DEPS_MIRROR, or `cargo xtask deps slim-iphoneos`."
+                );
+            }
             nix_build()?;
             continue;
         }
         let Some(e) = lock.slices.get(&sdk) else {
             if dst.exists() {
                 eprintln!("{sdk}: not in deps.lock; using the local {}", dst.display());
+            } else if sdk == "iphoneos" {
+                bail!(
+                    "deps.lock has no slim iphoneos slice and .deps/iphoneos is missing. \
+                     Do not Nix-build the fat world. Run `cargo xtask deps slim-iphoneos` \
+                     or place a slim mirror blob (wayland/xkb/pixman/epoll/iland only)."
+                );
             } else if have("nix") {
                 eprintln!("{sdk}: not in deps.lock; building it with Nix");
                 nix_build()?;
@@ -179,6 +206,17 @@ pub fn get(a: GetArgs) -> Result<()> {
         if !on_ghcr(&e.nar) {
             if oci::mirrored(&e.sha256) {
                 fetch(&sdk, e, &dst)?;
+            } else if sdk == "iphoneos" {
+                if dst.exists() {
+                    eprintln!("{sdk}: local deps.lock; using {}", dst.display());
+                } else {
+                    bail!(
+                        "iphoneos: deps.lock nar {} is a local slim proof. \
+                         Set WAWONA_DEPS_MIRROR to the slim blob, or keep .deps/iphoneos. \
+                         Never `deps get --nix iphoneos` (fat slice).",
+                        e.nar
+                    );
+                }
             } else if have("nix") {
                 eprintln!("{sdk}: local deps.lock; building .#deps-{sdk}");
                 nix_build()?;
@@ -303,6 +341,104 @@ pub fn sha256_file(p: &Path) -> Result<String> {
     let mut h = Sha256::new();
     std::io::copy(&mut f, &mut h)?;
     Ok(hex(&h.finalize()))
+}
+
+/// Remote-only slim device substrate gate.
+///
+/// Ensures `.deps/iphoneos` is present (from `deps.lock` mirror or an
+/// existing tree), refuses fat package names, and checks Mach-O platform
+/// is iOS device (2), never iOS simulator (7).
+fn slim_iphoneos() -> Result<()> {
+    let root = root();
+    let dst = root.join(".deps/iphoneos");
+    let lock = Lock::load()?;
+    if let Some(e) = lock.slices.get("iphoneos") {
+        if read(dst.join(".sha256")).ok().as_deref() != Some(e.sha256.as_str()) {
+            if oci::mirrored(&e.sha256) {
+                fetch("iphoneos", e, &dst)?;
+            } else if !dst.join("slice.json").is_file() {
+                bail!(
+                    "slim iphoneos missing. deps.lock wants {} but WAWONA_DEPS_MIRROR \
+                     has no blob and .deps/iphoneos is empty. Never nix-build fat iphoneos.",
+                    e.nar
+                );
+            } else {
+                eprintln!("iphoneos: using existing {}", dst.display());
+            }
+        } else {
+            eprintln!("iphoneos: up to date ({})", e.nar);
+        }
+    } else if !dst.join("slice.json").is_file() {
+        bail!(
+            "no [slices.iphoneos] in deps.lock and no .deps/iphoneos/slice.json. \
+             Assemble slim device libs (wayland/xkb/pixman/epoll/ffi/iland), pack to \
+             WAWONA_DEPS_MIRROR, record sha256-local-* in deps.lock. Never fat GHCR."
+        );
+    }
+
+    assert_slim_iphoneos(&dst)?;
+    eprintln!("iphoneos slim OK: {}", dst.display());
+    Ok(())
+}
+
+fn assert_slim_iphoneos(dst: &Path) -> Result<()> {
+    let raw = read(dst.join("slice.json"))?;
+    let fat = [
+        "ssh2",
+        "libssh",
+        "ffmpeg",
+        "waypipe",
+        "openssl",
+        "fastfetch",
+        "wawona-wasm",
+        "wawona_relay",
+        "wwn-ssh",
+        "mbedtls",
+    ];
+    for needle in fat {
+        if raw.contains(needle) {
+            bail!(
+                "{} still names fat package `{needle}`. Remote-only slim keep-set is \
+                 wayland/xkbcommon/pixman/epoll-shim/ffi/expat/zlib/iland only.",
+                dst.join("slice.json").display()
+            );
+        }
+    }
+    // Spot-check one .a is device platform 2 (LC_BUILD_VERSION).
+    let store = dst.join("store");
+    if !store.is_dir() {
+        bail!("{} has no store/", dst.display());
+    }
+    let mut saw = false;
+    for e in walkdir::WalkDir::new(&store).into_iter().filter_map(|e| e.ok()) {
+        if e.path().extension().and_then(|s| s.to_str()) != Some("a") {
+            continue;
+        }
+        let out = std::process::Command::new("otool")
+            .args(["-l"])
+            .arg(e.path())
+            .output()
+            .with_context(|| format!("otool {}", e.path().display()))?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        // platform 7 = iOS simulator; 2 = iOS device.
+        if let Some(line) = text.lines().skip_while(|l| !l.contains("LC_BUILD_VERSION")).nth(2) {
+            let p = line.split_whitespace().nth(1).unwrap_or("");
+            if p == "7" {
+                bail!(
+                    "{} is iOS-simulator (platform 7). Device IPA needs platform 2.",
+                    e.path().display()
+                );
+            }
+            if p == "2" {
+                saw = true;
+                break;
+            }
+        }
+    }
+    if !saw {
+        bail!("no device (platform 2) .a found under {}", store.display());
+    }
+    Ok(())
 }
 
 #[cfg(test)]
