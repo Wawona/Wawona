@@ -181,10 +181,7 @@ public func WWNSettings_ResolveGraphicsDriverSelection() -> WWNGraphicsDriverSel
     openGL = "none"
     #endif
     #elseif os(macOS)
-    if !wwnDriverIs(vulkan, "none"), !wwnDriverIs(vulkan, "moltenvk"),
-       !wwnDriverIs(vulkan, "kosmickrisp"), !wwnDriverIs(vulkan, "swiftshader") {
-        vulkan = "moltenvk"
-    }
+    if !wwnDriverIs(vulkan, "none") { vulkan = "auto" }
     if !wwnDriverIs(openGL, "none"), !wwnDriverIs(openGL, "angle") { openGL = "angle" }
     #elseif targetEnvironment(simulator)
     if wwnDriverIs(vulkan, "moltenvk")
@@ -223,10 +220,44 @@ private func wwnVulkanDylibPath(driver: String, bundle: Bundle) -> String? {
     return FileManager.default.fileExists(atPath: candidate) ? candidate : nil
 }
 
+/// Rust `settings_catalog::forced_vulkan_icd` for this host and OS major.
+private func wwnForcedVulkanICD() -> String {
+    #if targetEnvironment(simulator)
+    return "swiftshader"
+    #else
+    #if os(macOS)
+    let host = "macos"
+    #elseif os(visionOS)
+    let host = "visionos"
+    #elseif os(tvOS)
+    let host = "tvos"
+    #else
+    let host = "ios"
+    #endif
+    typealias ForcedFn = @convention(c) (UnsafePointer<CChar>?, UInt32) -> UnsafeMutablePointer<CChar>?
+    typealias FreeFn = @convention(c) (UnsafeMutablePointer<CChar>?) -> Void
+    guard
+        let forcedSym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "wawona_settings_forced_vulkan_icd"),
+        let freeSym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "wawona_domain_string_free")
+    else {
+        return "none"
+    }
+    let forced = unsafeBitCast(forcedSym, to: ForcedFn.self)
+    let free = unsafeBitCast(freeSym, to: FreeFn.self)
+    let major = UInt32(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+    return host.withCString { cHost in
+        guard let raw = forced(cHost, major) else { return "none" }
+        defer { free(raw) }
+        let name = String(cString: raw)
+        return name.isEmpty ? "none" : name
+    }
+    #endif
+}
+
 @_cdecl("WWNSettings_ApplyGraphicsDriverSelection")
 public func WWNSettings_ApplyGraphicsDriverSelection() {
     let selection = WWNSettings_ResolveGraphicsDriverSelection()
-    let vkDriver = selection.vulkanDriver.map { String(cString: $0) } ?? "none"
+    let vkDriver = selection.vulkanEnabled ? wwnForcedVulkanICD() : "none"
     let bundle = Bundle.main
 
     let icdName: String? = switch vkDriver {
@@ -236,11 +267,8 @@ public func WWNSettings_ApplyGraphicsDriverSelection() {
     default: nil
     }
 
-    var icd = icdName.flatMap {
+    let icd = icdName.flatMap {
         bundle.path(forResource: $0, ofType: "json", inDirectory: "vulkan/icd.d")
-    }
-    if icd == nil, vkDriver == "kosmickrisp" {
-        icd = bundle.path(forResource: "MoltenVK_icd", ofType: "json", inDirectory: "vulkan/icd.d")
     }
 
     if let icd {
@@ -257,20 +285,7 @@ public func WWNSettings_ApplyGraphicsDriverSelection() {
     } else {
         unsetenv("WWN_VULKAN_LIBRARY")
     }
-
-    let fallbackOrder = ["moltenvk", "swiftshader"]
-    var fallbacks: [String] = []
-    for name in fallbackOrder where name != vkDriver {
-        if let path = wwnVulkanDylibPath(driver: name, bundle: bundle),
-           path != icdPath {
-            fallbacks.append(path)
-        }
-    }
-    if fallbacks.isEmpty {
-        unsetenv("WWN_VULKAN_LIBRARY_FALLBACKS")
-    } else {
-        setenv("WWN_VULKAN_LIBRARY_FALLBACKS", fallbacks.joined(separator: ":"), 1)
-    }
+    unsetenv("WWN_VULKAN_LIBRARY_FALLBACKS")
 
     let glDriver = selection.openGLDriver.map { String(cString: $0) } ?? "none"
     setenv("WWN_OPENGL_DRIVER", glDriver, 1)

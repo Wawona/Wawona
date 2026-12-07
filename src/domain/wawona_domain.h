@@ -28,6 +28,8 @@ char *wawona_editor_validate(
  * Caller frees with wawona_domain_string_free. */
 char *wawona_settings_visible_sections(const char *host);
 char *wawona_settings_allowed_vulkan_drivers(const char *host);
+/* Vulkan ICD the host loads on that OS major. Empty when none. Caller frees. */
+char *wawona_settings_forced_vulkan_icd(const char *host, unsigned int os_major);
 char *wawona_settings_allowed_opengl_drivers(const char *host);
 
 /* Four-state gate: available, planned, blocked, or forbidden.

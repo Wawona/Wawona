@@ -213,7 +213,7 @@ fn demo() -> Result<()> {
         c
     };
     run(xcrun("clang")
-        .args(["-arch", "arm64", "-isysroot", &sdk, "-miphoneos-version-min=15.0", "-O2"])
+        .args(["-arch", "arm64", "-isysroot", &sdk, "-miphoneos-version-min=13.0", "-O2"])
         .arg(format!("-I{}", src.display()))
         .arg("-c")
         .arg(src.join("modeb_demo_support.c"))

@@ -63,6 +63,7 @@ large_types_passed_by_value = "allow"
 [dev-dependencies]
 proptest = "1.6"
 loom = "0.7"
+png = "0.17.16"
 
 [lib]
 crate-type = ["rlib", "staticlib", "cdylib"]
@@ -94,6 +95,7 @@ glib = { version = "0.20", optional = true }
 gtk4 = { version = "0.9", optional = true, features = ["v4_10"] }
 cairo-rs = { version = "0.20", optional = true }
 libadwaita = { version = "0.7", optional = true, features = ["v1_5"] }
+png = { version = "0.17.16", optional = true }
 
 # No "cli" feature: it pulls uniffi_bindgen (+clap/camino/askama/goblin/…) into
 # the graph. crate2nix then builds uniffi_bindgen with feature sets that diverge
@@ -224,7 +226,7 @@ iland-baremetal = []
 # Per-frame trace logging (SurfaceCommit, buffer, damage, frame callbacks).
 # Enable for debugging: `--features verbose-logs`
 verbose-logs = []
-linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita"]
+linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita", "dep:png"]
 
 # RETIRED host-Wayland pivot: waypipe features removed.
 # waypipe = ["dep:waypipe"]

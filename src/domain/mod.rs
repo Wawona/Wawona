@@ -287,13 +287,11 @@ pub mod settings_catalog {
 
     /// Allowed Vulkan ICD drivers for each host.
     /// Android and Linux strictly use Mesa/system or SwiftShader CPU fallback.
-    /// KosmicKrisp and MoltenVK are Metal-based Apple-only drivers and forbidden elsewhere.
+    /// macOS, iOS and visionOS have no user pick: `auto` loads `forced_vulkan_icd`
+    /// for the running OS, `none` turns Vulkan off.
     pub fn allowed_vulkan_drivers(host: SettingsHost) -> &'static [&'static str] {
         match host {
-            SettingsHost::MacOs => &["kosmickrisp", "moltenvk", "swiftshader", "none"],
-            SettingsHost::Ios | SettingsHost::VisionOs => {
-                &["moltenvk", "kosmickrisp", "swiftshader", "none"]
-            }
+            SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs => &["auto", "none"],
             SettingsHost::TvOs => &["moltenvk", "none"],
             SettingsHost::WatchOs | SettingsHost::Web => &["none"],
             SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => {
@@ -305,10 +303,33 @@ pub mod settings_catalog {
     /// Default Vulkan driver for a host.
     pub fn default_vulkan_driver(host: SettingsHost) -> &'static str {
         match host {
-            SettingsHost::MacOs => "kosmickrisp",
-            SettingsHost::Ios | SettingsHost::VisionOs | SettingsHost::TvOs => "moltenvk",
+            SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs => "auto",
+            SettingsHost::TvOs => "moltenvk",
             SettingsHost::WatchOs | SettingsHost::Web => "none",
             SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => "system",
+        }
+    }
+
+    /// Driver names stored by builds that still had an Apple Vulkan picker.
+    /// Accepted on load and read as `auto`.
+    pub const LEGACY_APPLE_VULKAN_DRIVERS: &[&str] = &["kosmickrisp", "moltenvk", "swiftshader", "system"];
+
+    /// True when `host` chooses its ICD by OS and ignores stored picks.
+    pub fn vulkan_icd_is_forced(host: SettingsHost) -> bool {
+        matches!(host, SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs)
+    }
+
+    /// The Vulkan ICD a host loads when Vulkan is on. Apple OS 26+ is
+    /// KosmicKrisp, earlier Apple OS is MoltenVK, never both
+    /// (`wawona_bridge::forced_host_icd_name`). macOS's floor is 26.
+    pub fn forced_vulkan_icd(host: SettingsHost, os_major: u32) -> Option<&'static str> {
+        match host {
+            SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs => {
+                Some(wawona_bridge::forced_host_icd_name(os_major))
+            }
+            SettingsHost::TvOs => Some("moltenvk"),
+            SettingsHost::WatchOs | SettingsHost::Web => None,
+            SettingsHost::Android | SettingsHost::Linux | SettingsHost::Windows => Some("system"),
         }
     }
 
@@ -575,11 +596,16 @@ pub mod settings_catalog {
             assert!(is_valid_vulkan_driver(SettingsHost::Linux, "system"));
             assert!(is_valid_vulkan_driver(SettingsHost::Linux, "swiftshader"));
 
-            // macOS allows KosmicKrisp and MoltenVK
-            let mac_vk = allowed_vulkan_drivers(SettingsHost::MacOs);
-            assert!(mac_vk.contains(&"kosmickrisp"));
-            assert!(mac_vk.contains(&"moltenvk"));
-            assert!(is_valid_vulkan_driver(SettingsHost::MacOs, "kosmickrisp"));
+            // macOS, iOS and visionOS have no user pick: auto or off
+            for host in [SettingsHost::MacOs, SettingsHost::Ios, SettingsHost::VisionOs] {
+                assert_eq!(allowed_vulkan_drivers(host), &["auto", "none"]);
+                assert!(vulkan_icd_is_forced(host));
+            }
+            assert_eq!(forced_vulkan_icd(SettingsHost::MacOs, 26), Some("kosmickrisp"));
+            assert_eq!(forced_vulkan_icd(SettingsHost::Ios, 26), Some("kosmickrisp"));
+            assert_eq!(forced_vulkan_icd(SettingsHost::Ios, 13), Some("moltenvk"));
+            assert_eq!(forced_vulkan_icd(SettingsHost::WatchOs, 26), None);
+            assert_eq!(forced_vulkan_icd(SettingsHost::Linux, 0), Some("system"));
 
             // watchOS has GL and VK blocked
             assert_eq!(allowed_vulkan_drivers(SettingsHost::WatchOs), &["none"]);
@@ -596,8 +622,9 @@ pub mod settings_catalog {
             );
             assert_eq!(
                 sanitize_vulkan_driver(SettingsHost::MacOs, "kosmickrisp"),
-                "kosmickrisp"
+                "auto"
             );
+            assert_eq!(sanitize_vulkan_driver(SettingsHost::Ios, "none"), "none");
         }
 
         #[test]

@@ -156,12 +156,13 @@ pub fn check(platform: &str, root: &Path) -> Result<()> {
         }
         "android" => android(&b)?,
         "macos" => {
-            // The two hardware Vulkan ICDs behind vkcube's fallback chain.
+            // macOS floor is 26: KosmicKrisp is the only hardware Vulkan ICD.
             // SwiftShader is the optional CPU last resort for GPU-less VMs.
-            for n in ["libMoltenVK.dylib", "libvulkan_kosmickrisp.dylib"] {
-                if !b.has(n) {
-                    bail!("macOS graphics bundle missing {n}");
-                }
+            if !b.has("libvulkan_kosmickrisp.dylib") {
+                bail!("macOS graphics bundle missing libvulkan_kosmickrisp.dylib");
+            }
+            if b.has("libMoltenVK.dylib") {
+                bail!("macOS graphics bundle ships libMoltenVK.dylib; macOS 26+ loads KosmicKrisp only");
             }
             let sw = if b.has("libvk_swiftshader.dylib") { "present" } else { "not bundled" };
             println!("INFO: macOS SwiftShader CPU fallback ICD {sw}");

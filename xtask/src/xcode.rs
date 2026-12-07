@@ -154,7 +154,7 @@ fn embed() -> Result<()> {
     let contents = build.join(var("CONTENTS_FOLDER_PATH")?);
     let app = build.join(var("WRAPPER_NAME")?);
 
-    copy_bundle(&deps, &deps.join("bundle"), &contents)?;
+    copy_bundle(&deps, &deps.join("bundle"), &contents, platform == "macosx")?;
 
     // App Store Connect treats an executable file as an unsigned code object.
     let rootfs = contents.join("wawona-rootfs");
@@ -203,10 +203,16 @@ fn embed() -> Result<()> {
 /// Copies the slice's bundle tree. Links into the store become copies (a
 /// packed slice keeps store paths as `<slice>/store/<hash-name>`); relative
 /// links (the macOS modeb-* aliases) stay links.
-fn copy_bundle(deps: &Path, src: &Path, contents: &Path) -> Result<()> {
+/// `macos_only_kk` drops MoltenVK: the macOS floor is 26, so KosmicKrisp is its
+/// only hardware Vulkan ICD.
+fn copy_bundle(deps: &Path, src: &Path, contents: &Path, macos_only_kk: bool) -> Result<()> {
     for e in walkdir::WalkDir::new(src).min_depth(1) {
         let e = e?;
         let rel = e.path().strip_prefix(src)?;
+        let name = rel.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if macos_only_kk && (name == "libMoltenVK.dylib" || name.starts_with("MoltenVK_icd")) {
+            continue;
+        }
         let dst = contents.join(rel);
         let ft = e.file_type();
         if ft.is_dir() {

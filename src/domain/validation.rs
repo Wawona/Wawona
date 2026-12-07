@@ -130,8 +130,12 @@ pub fn validate_profile_for_host(
 
     if let Some(ref vk) = profile.runtime_overrides.vulkan_driver {
         let trimmed = vk.trim();
+        let legacy_forced = super::settings_catalog::vulkan_icd_is_forced(host)
+            && super::settings_catalog::LEGACY_APPLE_VULKAN_DRIVERS
+                .contains(&trimmed.to_ascii_lowercase().as_str());
         if !trimmed.is_empty()
             && trimmed != "auto"
+            && !legacy_forced
             && !super::settings_catalog::is_valid_vulkan_driver(host, trimmed)
         {
             return Err(format!(
@@ -180,8 +184,10 @@ mod tests {
         assert!(validate_profile_for_host(SettingsHost::Linux, &profile).is_err());
         assert!(validate_profile_for_host(SettingsHost::Android, &profile).is_err());
 
-        // KosmicKrisp is allowed on macOS
+        // A pick stored before the ICD was forced still loads on macOS (read as auto)
         assert!(validate_profile_for_host(SettingsHost::MacOs, &profile).is_ok());
+        profile.runtime_overrides.vulkan_driver = Some("turnip".into());
+        assert!(validate_profile_for_host(SettingsHost::MacOs, &profile).is_err());
 
         // System driver is allowed on Linux and Android
         profile.runtime_overrides.vulkan_driver = Some("system".into());
