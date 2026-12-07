@@ -125,15 +125,6 @@ fn deps_slice_name() -> String {
     std::env::var("WAWONA_IOS_DEPS_SLICE").unwrap_or_else(|_| SLICE.to_string())
 }
 
-/// Host-shell dogfood: UIKit/Metal IPA without Smithay C substrate.
-/// Set `WAWONA_IOS_HOST_SHELL=1`. Not a compositor claim.
-fn host_shell_only() -> bool {
-    matches!(
-        std::env::var("WAWONA_IOS_HOST_SHELL").as_deref(),
-        Ok("1") | Ok("true") | Ok("yes")
-    )
-}
-
 fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
     let root = root();
     let slice = deps_slice_name();
@@ -145,32 +136,24 @@ fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
             sdk.display()
         );
     }
-    if host_shell_only() {
-        eprintln!(
-            "ios-dev: WAWONA_IOS_HOST_SHELL=1 (UIKit/Metal packaging only; no Smithay link)"
-        );
-        return Ok((sdk, SliceJson::default(), root));
-    }
     if slice != SLICE {
         bail!(
             "WAWONA_IOS_DEPS_SLICE={slice} cannot produce a device IPA. \
              Sim archives are built for iOS-simulator and refuse aarch64-apple-ios link. \
              Remote-only device builds need slim `{SLICE}` (libwayland, libxkbcommon, \
              pixman, epoll-shim). Do not publish the retired fat GHCR iphoneos slice \
-             (ssh/waypipe/ffmpeg/fastfetch) and do not fall back to Nix. \
-             Packaging-only dogfood: WAWONA_IOS_HOST_SHELL=1."
+             (ssh/waypipe/ffmpeg/fastfetch) and do not fall back to Nix."
         );
     }
     if !deps.join("slice.json").exists() {
         bail!(
-            ".deps/{SLICE}/slice.json missing. Remote-only compositor IPA needs a \
+            ".deps/{SLICE}/slice.json missing. Remote-only device IPA is blocked on a \
              **slim** arm64-ios Smithay substrate (libwayland, libxkbcommon, pixman, \
              epoll-shim), not the old fat GHCR/Nix iphoneos world.\n\
              deps.lock has no real `[slices.iphoneos]` GHCR nar today. Next unblock: \
-             produce those four device archives without Nix, then place them under \
-             `.deps/{SLICE}/` with a slice.json. Never publish retired fat slices. \
-             Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA.\n\
-             Packaging-only (no compositor): WAWONA_IOS_HOST_SHELL=1 cargo xtask ios-dev"
+             produce those four device archives without Nix (or a new slim slice), \
+             then `cargo xtask deps get {SLICE}`. Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator` \
+             for a shippable device IPA."
         );
     }
     let j = SliceJson::load(&deps)?;
@@ -256,13 +239,9 @@ fn which_clang(_sdk: &Path) -> Result<PathBuf> {
 }
 
 fn features_ios_host(_s: &slices::Slice) -> String {
-    // Remote-only: no coreutils / waypipe / wasm. Host-shell dogfood skips
-    // Smithay until slim device C libs exist.
-    if host_shell_only() {
-        "ios-rust-host".into()
-    } else {
-        "smithay-protocols,ios-rust-host".into()
-    }
+    // Remote-only: UIKit/Metal host + Smithay protocols. No coreutils /
+    // waypipe / wasm features. Patched optional software stays out.
+    "smithay-protocols,ios-rust-host".into()
 }
 
 fn build_bin(sdk: &Path, j: &SliceJson, root: &Path) -> Result<PathBuf> {
