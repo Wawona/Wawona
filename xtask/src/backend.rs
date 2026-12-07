@@ -271,7 +271,7 @@ pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
 /// The crates `.deps/src/crates/<name>-<version>` patches, as
 /// (`[patch.crates-io]` key, package, path). One key per directory lets two
 /// versions of one crate both be patched.
-fn patched_crates(src: &Path) -> Result<Vec<(String, String, PathBuf)>> {
+pub fn patched_crates(src: &Path) -> Result<Vec<(String, String, PathBuf)>> {
     let dir = src.join("crates");
     if !dir.exists() {
         return Ok(Vec::new());

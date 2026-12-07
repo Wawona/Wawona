@@ -1258,6 +1258,59 @@ platform :ios do
     UI.success("Staged #{out}")
   end
 
+  desc "Pure-Rust iOS host App Store upload (XcodeGen ios/ + libwawona.a). CI only."
+  lane :rust_ios_release do
+    validate_env
+    setup_ci if ENV["CI"]
+    prefer_xcode_toolchain!
+    api_key = asc_api_key
+    match(
+      type: "appstore",
+      readonly: true,
+      app_identifier: ["com.aspauldingcode.Wawona"],
+      api_key: api_key
+    )
+    project = File.expand_path("../ios/WawonaRustIOS.xcodeproj", __dir__)
+    UI.user_error!("Missing #{project}; run xcodegen in ios/ first") unless File.directory?(project)
+    # Explicit ExportOptions so gym cannot rewrite deprecated `app-store`
+    # (ITMS-90426 / missing SwiftSupport class of failures).
+    export_opts = File.expand_path("../ios/ExportOptions-appstore.plist", __dir__)
+    unless File.file?(export_opts)
+      File.write(export_opts, <<~PLIST)
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>uploadSymbols</key><true/>
+        </dict></plist>
+      PLIST
+    end
+    gym(
+      project: project,
+      scheme: "Wawona",
+      configuration: "Release",
+      export_method: "app-store-connect",
+      export_options: export_opts,
+      output_directory: File.expand_path("../dist", __dir__),
+      output_name: "Wawona-rust-ios",
+      clean: true,
+      xcargs: "CODE_SIGN_STYLE=Manual"
+    )
+    ipa = File.expand_path("../dist/Wawona-rust-ios.ipa", __dir__)
+    UI.user_error!("gym did not produce #{ipa}") unless File.file?(ipa)
+    upload_to_app_store(
+      api_key: api_key,
+      ipa: ipa,
+      skip_metadata: true,
+      skip_screenshots: true,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: false,
+      force: true
+    )
+    UI.success("Uploaded Rust iOS host IPA to App Store Connect")
+  end
+
   desc "Upload an existing iOS IPA (with watch companion) to TestFlight"
   lane :upload_ios_ipa do
     validate_env

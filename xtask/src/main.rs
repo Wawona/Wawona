@@ -13,6 +13,7 @@ mod gen;
 mod gate;
 mod gfx;
 mod install;
+mod ios_dev;
 mod lab;
 mod macho;
 mod package;
@@ -133,6 +134,12 @@ enum Cmd {
     /// Ship channels: matrix, downloads manifest, preflight.
     #[command(subcommand)]
     Ship(ship::Cmd),
+    /// Seed `$HOME/.ios-sdks/iPhoneOS.sdk` for Nix-free / zero-local-Xcode iOS builds.
+    SetupSdk,
+    /// Build ldid-signed device IPA from the pure-Rust iOS host (no xcodebuild).
+    IosDev,
+    /// Build `libwawona.a` (`ios-rust-host`) for XcodeGen / Fastlane App Store CI.
+    IosStaticlib,
 }
 
 fn main() -> Result<()> {
@@ -169,5 +176,8 @@ fn main() -> Result<()> {
         Cmd::Gfx(c) => gfx::run(gfx::Args { cmd: c }),
         Cmd::Gate(c) => gate::main(c),
         Cmd::Ship(c) => ship::main(c),
+        Cmd::SetupSdk => ios_dev::setup_sdk(),
+        Cmd::IosDev => ios_dev::ios_dev(),
+        Cmd::IosStaticlib => ios_dev::ios_staticlib(),
     }
 }

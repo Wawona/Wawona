@@ -7,3 +7,25 @@ app = "run --quiet --manifest-path xtask/Cargo.toml -- run macos"
 # Contract / modules only (no libwawona). Iterate Exact UI fast.
 ui = "run --quiet --manifest-path xtask/Cargo.toml -- ui"
 xtask = "run --quiet --manifest-path xtask/Cargo.toml --"
+
+# Nix-free iOS device target. SDKROOT must point at a standalone iPhoneOS.sdk
+# (`cargo xtask setup-sdk` seeds `$HOME/.ios-sdks/iPhoneOS.sdk`). Do not rely
+# on Xcode.app for day-to-day `ios-dev` builds after the SDK is seeded.
+[target.aarch64-apple-ios]
+linker = "clang"
+ar = "ar"
+rustflags = [
+  "-C", "link-arg=-arch",
+  "-C", "link-arg=arm64",
+  "-C", "link-arg=-miphoneos-version-min=16.0",
+  "-C", "link-arg=-framework",
+  "-C", "link-arg=UIKit",
+  "-C", "link-arg=-framework",
+  "-C", "link-arg=Foundation",
+  "-C", "link-arg=-framework",
+  "-C", "link-arg=Metal",
+  "-C", "link-arg=-framework",
+  "-C", "link-arg=QuartzCore",
+  "-C", "link-arg=-framework",
+  "-C", "link-arg=IOSurface",
+]

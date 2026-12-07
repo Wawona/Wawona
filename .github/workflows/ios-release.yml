@@ -1,0 +1,72 @@
+# App Store IPA from the pure-Rust iOS host (staticlib + XcodeGen + Fastlane).
+# Local day-to-day builds use `cargo xtask ios-dev` (ldid). Do not run gym locally.
+name: Ship: iOS Rust host (App Store)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-rust-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Seed standalone iPhoneOS.sdk
+        run: |
+          set -euo pipefail
+          cargo xtask setup-sdk
+          echo "SDKROOT=${HOME}/.ios-sdks/iPhoneOS.sdk" >> "$GITHUB_ENV"
+
+      - name: Fetch dependency slice (GHCR / mirror only; no Nix)
+        env:
+          WAWONA_DEPS_MIRROR: ${{ secrets.WAWONA_DEPS_MIRROR }}
+        run: |
+          set -euo pipefail
+          if ! grep -q '^\[slices\.iphoneos\]' deps.lock; then
+            echo "deps.lock has no [slices.iphoneos] GHCR entry. Publish via deps push first." >&2
+            exit 1
+          fi
+          if grep -q 'nar = "sha256-local' deps.lock; then
+            echo "deps.lock still has sha256-local-* proofs. ios-release needs real GHCR nars." >&2
+            exit 1
+          fi
+          cargo xtask deps get iphoneos
+
+      - name: Build libwawona.a (ios-rust-host)
+        run: cargo xtask ios-staticlib
+
+      - name: XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Ruby / bundler
+        run: |
+          set -euo pipefail
+          gem install bundler -N
+          bundle install --jobs 4 --retry 3
+
+      - name: Fastlane release
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: bundle exec fastlane ios rust_ios_release

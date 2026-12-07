@@ -1,0 +1,52 @@
+# XcodeGen project for App Store CI only. Local day-to-day builds use
+# `cargo xtask ios-dev` (no Xcode.app). Do not open this project for local tip.
+name: WawonaRustIOS
+options:
+  bundleIdPrefix: com.aspauldingcode
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: com.aspauldingcode.Wawona
+    MARKETING_VERSION: "26.11.14"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    SWIFT_VERSION: "5.0"
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Manual
+targets:
+  Wawona:
+    type: application
+    platform: iOS
+    sources:
+      - path: shim.c
+      - path: Assets.xcassets
+        optional: true
+    settings:
+      base:
+        PRODUCT_NAME: Wawona
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: entitlements.appstore.plist
+        OTHER_LDFLAGS:
+          - -force_load
+          - $(SRCROOT)/../target/aarch64-apple-ios/release/libwawona.a
+          - -framework
+          - UIKit
+          - -framework
+          - Foundation
+          - -framework
+          - Metal
+          - -framework
+          - QuartzCore
+          - -framework
+          - IOSurface
+          - -lc++
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/../target/aarch64-apple-ios/release
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)
+    scheme:
+      gatherCoverageData: false
