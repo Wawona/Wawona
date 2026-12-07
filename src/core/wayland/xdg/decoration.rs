@@ -69,8 +69,7 @@ pub fn is_weston_family_app_id(app_id: &str) -> bool {
     // "org.freedesktop.weston.wayland-terminal" (see clients/terminal.c
     // window_set_appid). Matching only the exact/prefix forms above missed
     // every real weston-family client, silently disabling CSD-crop fallback
-    // policy selection. `.contains("weston")` matches both forms; mirrors
-    // the equivalent check in ffi/api.rs.
+    // policy selection. `.contains("weston")` matches both forms.
     //
     // Do NOT use this helper for host-lock/kiosk fill: auto-locking all
     // weston-family app_ids stretched fixed-size demos (flower/smoke

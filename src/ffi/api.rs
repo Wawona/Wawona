@@ -250,10 +250,6 @@ const PRESTABLE_MISMATCH_TOLERANCE_PX: i32 = 1;
 const WESTON_FAMILY_PRESTABLE_TOLERANCE_PX: i32 = 80;
 const STABLE_MISMATCH_WARN_PX: i32 = 64;
 
-fn is_weston_family_app_id(app_id: &str) -> bool {
-    app_id == "weston" || app_id.starts_with("weston-") || app_id.contains("weston")
-}
-
 /// Nested compositor process, not weston-terminal / flower / toys.
 fn is_nested_compositor_app_id(app_id: &str) -> bool {
     let id = app_id.trim();
@@ -2198,7 +2194,7 @@ impl WawonaCore {
                         let prestable_tolerance_px = if pre_stable_gate_active
                             && window_app_id
                                 .as_deref()
-                                .map(is_weston_family_app_id)
+                                .map(crate::core::wayland::xdg::decoration::is_weston_family_app_id)
                                 .unwrap_or(false)
                         {
                             WESTON_FAMILY_PRESTABLE_TOLERANCE_PX
@@ -3190,12 +3186,6 @@ impl WawonaCore {
             })
             .unwrap_or_default();
         !crate::core::wayland::xdg::decoration::is_nested_weston_compositor(&app_id, &title)
-    }
-
-    /// Deprecated name kept for UniFFI exports; prefer
-    /// [`Self::apple_metal_present_y_flip`].
-    pub fn nested_weston_cpu_y_flip(&self, window_id: u64) -> bool {
-        self.apple_metal_present_y_flip(window_id)
     }
 
     /// Pop pending gamma restore (platform restores original tables)
