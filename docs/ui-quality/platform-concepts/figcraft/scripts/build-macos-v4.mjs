@@ -126,13 +126,17 @@ const R = {
   smooth: 0.6, // continuous corner where supported
 };
 
-function text(parent, characters, props, name) {
+function text(parent, characters, props = {}, name) {
+  // FigCraft enum: textAlignVertical top|middle|bottom (not "center")
+  // Skip leadingTrim — it optically shifts labels high in fixed chrome.
+  const merged = { textAlignVertical: "middle", ...props };
+  if (merged.textAlignVertical === "center") merged.textAlignVertical = "middle";
   return cmd("node.create", {
     type: "text",
     parent: { $step: parent },
     text: characters,
     name: name || String(characters).slice(0, 28),
-    props,
+    props: merged,
   });
 }
 
@@ -449,7 +453,15 @@ add(
   }),
 );
 const brand = steps.length - 1;
-add(frame(brand, "Traffic", { layout: "horizontal", gap: 7, crossAlign: "center" }));
+add(
+  frame(brand, "Traffic", {
+    layout: "horizontal",
+    gap: 7,
+    crossAlign: "center",
+    sizingH: "hug",
+    sizingV: "hug",
+  }),
+);
 const traffic = steps.length - 1;
 for (const c of [T.trafficR, T.trafficY, T.trafficG]) {
   add(
@@ -475,12 +487,29 @@ add(
 add(
   frame(brand, "Titles", {
     layout: "vertical",
-    gap: 0,
+    gap: 2,
+    sizingH: "hug",
+    sizingV: "hug",
+    mainAlign: "min",
+    crossAlign: "min",
   }),
 );
 const titlesBrand = steps.length - 1;
-add(text(titlesBrand, "Wawona Compositor", { fontSize: 13, fontStyle: "SemiBold", fill: T.fg }));
-add(text(titlesBrand, "Universal Wayland Compositor", { fontSize: 10, fill: T.muted }));
+add(
+  text(titlesBrand, "Wawona Compositor", {
+    fontSize: 13,
+    fontStyle: "SemiBold",
+    fill: T.fg,
+    lineHeight: 16,
+  }),
+);
+add(
+  text(titlesBrand, "Universal Wayland Compositor", {
+    fontSize: 10,
+    fill: T.muted,
+    lineHeight: 12,
+  }),
+);
 
 // Centered segmented pill (Machines / Sessions / Images / Runtimes)
 add(
@@ -522,6 +551,8 @@ for (const [label, on] of [
       fill: on ? T.glassPillOn : "#00000000",
       crossAlign: "center",
       mainAlign: "center",
+      sizingH: "hug",
+      sizingV: "fixed",
     }),
   );
   const t = steps.length - 1;
@@ -530,6 +561,8 @@ for (const [label, on] of [
       fontSize: 12,
       fontStyle: on ? "SemiBold" : "Regular",
       fill: on ? T.fg : T.muted,
+      textAlignVertical: "center",
+      lineHeight: 16,
     }),
   );
 }
@@ -558,10 +591,10 @@ add(
   }),
 );
 const search = steps.length - 1;
-add(text(search, "⌕", { fontSize: 12, fill: T.muted }));
-add(text(search, "Search", { fontSize: 12, fill: T.muted }));
-add(frame(search, "grow", { sizingH: "fill", height: 1, fill: "#00000000" }));
-add(text(search, "⌘F", { fontSize: 11, fill: T.muted }));
+add(text(search, "⌕", { fontSize: 12, fill: T.muted, lineHeight: 16 }));
+add(text(search, "Search", { fontSize: 12, fill: T.muted, lineHeight: 16 }));
+add(frame(search, "grow", { sizingH: "fill", height: 1, fill: "none" }));
+add(text(search, "⌘F", { fontSize: 11, fill: T.muted, lineHeight: 14 }));
 
 // Gear — rounded square matching search height
 add(
@@ -586,7 +619,7 @@ add(
   }),
 );
 const gear = steps.length - 1;
-add(text(gear, "⚙︎", { fontSize: 14, fill: T.fg }));
+add(text(gear, "⚙︎", { fontSize: 15, fill: T.fg, lineHeight: 18, textAlign: "center" }));
 
 // —— Sidebar ——
 add(
@@ -631,7 +664,17 @@ add(
 const sideBody = steps.length - 1;
 
 function sideLabel(parent, s) {
-  add(text(parent, s, { fontSize: 10, fill: T.muted }));
+  add(
+    frame(parent, `${s} label`, {
+      layout: "horizontal",
+      padding: [8, 10, 2, 10],
+      sizingH: "fill",
+      sizingV: "hug",
+      fill: "none",
+    }),
+  );
+  const wrap = steps.length - 1;
+  add(text(wrap, s, { fontSize: 10, fontStyle: "SemiBold", fill: T.muted }));
 }
 function sideRow(parent, label, badge, on, dot) {
   add(
@@ -639,17 +682,21 @@ function sideRow(parent, label, badge, on, dot) {
       layout: "horizontal",
       gap: 8,
       crossAlign: "center",
+      mainAlign: "min",
       padding: [0, 10, 0, 10],
       height: 28,
       cornerRadius: R.side,
       fill: on ? T.glassRowSel : T.glassRow,
-      stroke: on ? T.selectStroke : "#00000000",
+      stroke: on ? T.selectStroke : "none",
       strokeWeight: on ? 1.5 : 0,
+      // Keep selection stroke out of layout so label x matches unselected rows
+      strokesIncluded: false,
       sizingH: "fill",
       sizingV: "fixed",
     }),
   );
   const item = steps.length - 1;
+  // Always reserve 7px leading so labels share one left edge (with/without dots)
   if (dot) {
     add(
       cmd("node.create", {
@@ -660,17 +707,49 @@ function sideRow(parent, label, badge, on, dot) {
         props: { fill: typeof dot === "string" ? dot : T.muted },
       }),
     );
+  } else {
+    add(
+      frame(item, "dot spacer", {
+        width: 7,
+        height: 7,
+        fill: "none",
+        sizingH: "fixed",
+        sizingV: "fixed",
+      }),
+    );
   }
   add(
     text(item, label, {
       fontSize: 12,
       fontStyle: on ? "SemiBold" : "Regular",
       fill: T.fg,
+      lineHeight: 16,
     }),
   );
-  add(frame(item, "grow", { sizingH: "fill", height: 1, fill: "#00000000" }));
+  add(frame(item, "grow", { sizingH: "fill", height: 1, fill: "none" }));
+  // Fixed badge slot so counts share a right edge
+  add(
+    frame(item, "badge slot", {
+      layout: "horizontal",
+      mainAlign: "max",
+      crossAlign: "center",
+      width: 18,
+      height: 16,
+      sizingH: "fixed",
+      sizingV: "fixed",
+      fill: "none",
+    }),
+  );
+  const badgeSlot = steps.length - 1;
   if (badge !== "" && badge != null) {
-    add(text(item, String(badge), { fontSize: 11, fill: T.muted }));
+    add(
+      text(badgeSlot, String(badge), {
+        fontSize: 11,
+        fill: T.muted,
+        lineHeight: 14,
+        textAlign: "right",
+      }),
+    );
   }
 }
 
@@ -782,14 +861,23 @@ const chead = steps.length - 1;
 add(
   frame(chead, "Titles", {
     layout: "vertical",
-    gap: 3,
+    gap: 4,
     sizingH: "fill",
     sizingV: "hug",
+    mainAlign: "min",
   }),
 );
 const titles = steps.length - 1;
-add(text(titles, "Machines", { fontSize: 24, fontStyle: "Bold", fill: T.fg }));
-add(text(titles, "5 machines · 2 pinned · 1 running", { fontSize: 12, fill: T.muted }));
+add(text(titles, "Machines", { fontSize: 24, fontStyle: "Bold", fill: T.fg, lineHeight: 28 }));
+add(
+  text(titles, "5 machines · 2 pinned · 1 running", {
+    fontSize: 12,
+    fill: T.muted,
+    lineHeight: 16,
+    sizingH: "fill",
+    textAutoResize: "height",
+  }),
+);
 add(
   frame(chead, "Header actions", {
     layout: "horizontal",
@@ -948,6 +1036,7 @@ for (const m of machines) {
       fill: m.selected ? T.glassRowSel : T.glassRow,
       stroke: m.selected ? T.selectStroke : T.border,
       strokeWeight: m.selected ? 2 : 1,
+      strokesIncluded: false,
       cornerRadius: R.row,
       cornerSmoothing: R.smooth,
     }),
@@ -983,11 +1072,19 @@ for (const m of machines) {
       gap: 2,
       sizingH: "fill",
       sizingV: "hug",
+      mainAlign: "center",
     }),
   );
   const meta = steps.length - 1;
-  add(text(meta, m.name, { fontSize: 13, fontStyle: "SemiBold", fill: T.fg }));
-  add(text(meta, m.kind, { fontSize: 11, fill: T.muted }));
+  add(
+    text(meta, m.name, {
+      fontSize: 13,
+      fontStyle: "SemiBold",
+      fill: T.fg,
+      lineHeight: 16,
+    }),
+  );
+  add(text(meta, m.kind, { fontSize: 11, fill: T.muted, lineHeight: 14 }));
 
   // Status capsule + separate time (concept splits Running pill from 12m)
   add(
@@ -1023,9 +1120,9 @@ for (const m of machines) {
       props: { fill: m.color },
     }),
   );
-  add(text(st, m.status, { fontSize: 11, fill: T.fg }));
+  add(text(st, m.status, { fontSize: 11, fill: T.fg, lineHeight: 14 }));
   if (m.time) {
-    add(text(sc, m.time, { fontSize: 11, fill: T.muted }));
+    add(text(sc, m.time, { fontSize: 11, fill: T.muted, lineHeight: 14 }));
   }
 
   add(
@@ -1057,7 +1154,7 @@ for (const m of machines) {
       }),
     );
     const b = steps.length - 1;
-    add(text(b, glyph, { fontSize: 11, fill: T.fg }));
+    add(text(b, glyph, { fontSize: 11, fill: T.fg, lineHeight: 14 }));
   }
 }
 
@@ -1124,14 +1221,15 @@ add(
 add(
   frame(ih, "insp titles", {
     layout: "vertical",
-    gap: 6,
+    gap: 4,
     sizingH: "fill",
     sizingV: "hug",
+    mainAlign: "center",
   }),
 );
 const it = steps.length - 1;
-add(text(it, "Sample Linux VM", { fontSize: 15, fontStyle: "Bold", fill: T.fg }));
-add(text(it, "Virtual Machine · NixOS", { fontSize: 11, fill: T.muted }));
+add(text(it, "Sample Linux VM", { fontSize: 15, fontStyle: "Bold", fill: T.fg, lineHeight: 18 }));
+add(text(it, "Virtual Machine · NixOS", { fontSize: 11, fill: T.muted, lineHeight: 14 }));
 add(
   frame(it, "Running pill", {
     layout: "horizontal",
@@ -1142,6 +1240,7 @@ add(
     fill: "#38E07833",
     crossAlign: "center",
     sizingV: "fixed",
+    sizingH: "hug",
   }),
 );
 const rp = steps.length - 1;
@@ -1154,8 +1253,8 @@ add(
     props: { fill: T.running },
   }),
 );
-add(text(rp, "Running", { fontSize: 11, fill: T.running }));
-add(text(it, "Since 11:42 AM (12m)", { fontSize: 10, fill: T.muted }));
+add(text(rp, "Running", { fontSize: 11, fill: T.running, lineHeight: 14 }));
+add(text(it, "Since 11:42 AM (12m)", { fontSize: 10, fill: T.muted, lineHeight: 13 }));
 
 // Concept: one horizontal action strip
 add(
@@ -1183,8 +1282,15 @@ add(
   }),
 );
 const open = steps.length - 1;
-add(text(open, "▣", { fontSize: 12, fill: T.onPrimary }));
-add(text(open, "Open Session", { fontSize: 12, fontStyle: "SemiBold", fill: T.onPrimary }));
+add(text(open, "▣", { fontSize: 12, fill: T.onPrimary, lineHeight: 16 }));
+add(
+  text(open, "Open Session", {
+    fontSize: 12,
+    fontStyle: "SemiBold",
+    fill: T.onPrimary,
+    lineHeight: 16,
+  }),
+);
 for (const label of ["Pause", "Stop"]) {
   add(
     frame(pact, label, {
@@ -1202,7 +1308,7 @@ for (const label of ["Pause", "Stop"]) {
     }),
   );
   const b = steps.length - 1;
-  add(text(b, label, { fontSize: 12, fill: T.fg }));
+  add(text(b, label, { fontSize: 12, fill: T.fg, lineHeight: 16 }));
 }
 add(
   frame(pact, "···", {
@@ -1220,7 +1326,7 @@ add(
   }),
 );
 const moreInsp = steps.length - 1;
-add(text(moreInsp, "···", { fontSize: 12, fill: T.fg }));
+add(text(moreInsp, "···", { fontSize: 12, fill: T.fg, lineHeight: 16 }));
 
 // Tabs as stadium track (concept segmented)
 add(
@@ -1302,8 +1408,8 @@ specRows.forEach(([k, v, div], i) => {
     }),
   );
   const row = steps.length - 1;
-  add(text(row, k, { fontSize: 11, fill: T.muted }));
-  add(text(row, v, { fontSize: 11, fill: T.fg }));
+  add(text(row, k, { fontSize: 11, fill: T.muted, lineHeight: 14 }));
+  add(text(row, v, { fontSize: 11, fill: T.fg, lineHeight: 14 }));
   if (div) {
     add(
       frame(specs, `spec-div-${i}`, {
@@ -1581,7 +1687,14 @@ add(
   }),
 );
 const sch = steps.length - 1;
-add(text(sch, "Settings", { fontSize: 16, fontStyle: "SemiBold", fill: T.fg }));
+add(
+  text(sch, "Settings", {
+    fontSize: 16,
+    fontStyle: "SemiBold",
+    fill: T.fg,
+    lineHeight: 20,
+  }),
+);
 add(
   frame(sch, "Done", {
     layout: "horizontal",
@@ -1591,10 +1704,12 @@ add(
     height: 28,
     cornerRadius: R.pill,
     fill: T.primary,
+    sizingH: "hug",
+    sizingV: "fixed",
   }),
 );
 const done = steps.length - 1;
-add(text(done, "Done", { fontSize: 13, fontStyle: "SemiBold", fill: T.onPrimary }));
+add(text(done, "Done", { fontSize: 13, fontStyle: "SemiBold", fill: T.onPrimary, lineHeight: 16 }));
 add(
   cmd("node.create", {
     type: "rectangle",

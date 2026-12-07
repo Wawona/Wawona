@@ -90,9 +90,9 @@ fn prebuild() -> Result<()> {
     privatize(&platform, &deps.join("fastfetch/lib/libfastfetch.a"), &derived.join("libfastfetch.a"), "_fastfetch_main")
 }
 
-/// TerminalMetalPresent paints unless WAWONA_LINK_LIBGHOSTTY=1 and
-/// `cargo xtask deps get libghostty-macos` staged Zig GhosttyLib. Bridge.c reads
-/// the define from a header; the link flags go under .build/, which
+/// Optional Zig GhosttyLib stage (`WAWONA_LINK_LIBGHOSTTY=1`). Product Terminal
+/// paint is CoreText (plan S12); this path only stages the archive/header.
+/// Bridge.c reads the define from a header; link flags go under .build/, which
 /// wwn-version.xcconfig includes.
 fn libghostty(root: &Path, derived: &Path) -> Result<()> {
     let lg = root.join(".deps/libghostty-macos");

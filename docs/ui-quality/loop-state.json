@@ -1,24 +1,31 @@
 {
-  "version": 2,
-  "target": "macos",
-  "round": 72,
-  "max_rounds": 40,
-  "release_gate_score": 90,
-  "audit_baseline": 38,
-  "last_score": 90,
-  "last_grade": "docs/ui-quality/history/artifacts/2026-11-18T000431-catalog.png",
-  "progress_log": "docs/ui-quality/UI_AUDIT_PROGRESS.md",
+  "version": 6,
+  "target": "web",
+  "round": 4,
+  "max_rounds": 8,
+  "rubric_version": 2,
+  "standard": "hard-professionalism",
+  "release_gate_score": 95,
+  "last_score": 77,
+  "prior_score": 71,
+  "note_on_prior": "Hard r3 71. r4 Overview-first + Sessions caption → 77. Post-grade: Toolbar focus chunks Main/Drawer.",
+  "last_grade": "exact/apps/wawona/docs/ui-grade/GRADE-2026-11-19-hard-r4.json",
+  "evidence_dir": "exact/apps/wawona/docs/ui-grade/artifacts/hard-r4/",
+  "concept_compare": "Wawona/docs/ui-quality/platform-concepts/CONCEPT-COMPARE-2026-11-19.md",
   "open_issues": [
-    "P1 VoiceOver rotor UNVERIFIED (macOS)",
-    "P1 dedicated Settings window deferred by product rule",
-    "ALL_TARGETS: ios/ipados/android/web/windows/visionos/tvos/watchos/wearos/asteroidos/linux ungraded"
+    "Host valley-glass paint (host track)",
+    "Sessions live SHM preview",
+    "ALL_TARGETS native hosts ungraded under hard bar",
+    "Hard regrade after Toolbar chunk (expect ~+2–4 toolbar axis)"
   ],
-  "stop_reason": null,
-  "plan": "ALL_TARGETS concepts imported; continue Exact grade per host vs concept+contract. VO still open on macOS.",
-  "updated_at": "2026-11-18T08:10:00Z",
-  "last_stamp": "2026-11-18T000431",
-  "last_aggregate": 90,
+  "resolved_this_round": [
+    "Inspector/detail Overview-first + Open Session strip (phone+desktop)",
+    "Sessions Waiting for display frame caption",
+    "Toolbar Edit: focus hides peer section + Drawer Options/Custom/Hidden"
+  ],
+  "stop_reason": "gate 95 not met (77); material+SHM caps dominate",
+  "plan": "Host paint + SHM Exposé (big deltas); optional hard regrade for Toolbar chunk; native hosts later.",
+  "updated_at": "2026-11-19T20:28:00Z",
   "gate_met": false,
-  "last_notes": "concepts imported; macOS grade still green with NSToolbar",
-  "concepts_dir": "docs/ui-quality/platform-concepts"
+  "task_graph": "Overview/Sessions fix → web agent proof → hard 77 → Toolbar chunk → host/SHM"
 }

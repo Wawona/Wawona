@@ -7,6 +7,10 @@ description: Dogfood Wawona on iOS Simulator. Build tip app, inject profiles, St
 
 Pointer: rule `wawona-ios-app-entry`. Link contract: `wawona-ios-link-contract`.
 UI control preference stays `wawona-agent-device` when AX works.
+**Linux agent host (no macOS):** drive the same simulator UX with
+[agent-sim](https://github.com/Developing-Gamer/agent-sim)
+(`wawona-agent-sim-linux`). Build tip artifacts on Darwin / CI, then
+`agent-sim install` + `launch` + `snapshot` on Linux.
 Flake rename cascade: skill `wawona-flake-consumer-rename`.
 
 ## Build ladder (use smallest cell first)

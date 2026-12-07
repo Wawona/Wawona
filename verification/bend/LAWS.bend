@@ -313,3 +313,13 @@ law frac_aligned:
 
 law frac_misaligned:
   {Job.frac_reject(False{}, False{}) == True{} : Bool}
+
+# One native sidebar only. Outer Library and painted columns promote to catalog.
+law sole_sidebar_promotes:
+  {Job.sole_sidebar(Job.LibrarySidebar{}) == Job.CatalogSidebar{} : Job.Chrome}
+
+law sole_sidebar_stays:
+  {Job.sole_sidebar(Job.CatalogSidebar{}) == Job.CatalogSidebar{} : Job.Chrome}
+
+law painted_becomes_catalog:
+  {Job.sole_sidebar(Job.PaintedSidebar{}) == Job.CatalogSidebar{} : Job.Chrome}

@@ -6,7 +6,50 @@ use crate::util::{cmd, env_or, root, run};
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::fs;
+use std::fs::OpenOptions;
+use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
+
+/// Serialize `stage_exact_app_with_link` + Exact bun so parallel `cargo xtask tip` runs do
+/// not rename away `target/` while rustc is still writing.
+struct ExactStageLock(std::fs::File);
+
+impl ExactStageLock {
+    fn acquire() -> Result<Self> {
+        let lock_path = root().join(".build/exact-wawona-app.stage.lock");
+        if let Some(p) = lock_path.parent() {
+            fs::create_dir_all(p)?;
+        }
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&lock_path)
+            .with_context(|| format!("open {}", lock_path.display()))?;
+        let fd = file.as_raw_fd();
+        loop {
+            let rc = unsafe { libc::flock(fd, libc::LOCK_EX) };
+            if rc == 0 {
+                break;
+            }
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() == Some(libc::EINTR) {
+                continue;
+            }
+            bail!("flock LOCK_EX failed for {}: {err}", lock_path.display());
+        }
+        Ok(Self(file))
+    }
+}
+
+impl Drop for ExactStageLock {
+    fn drop(&mut self) {
+        let fd = self.0.as_raw_fd();
+        unsafe {
+            libc::flock(fd, libc::LOCK_UN);
+        }
+    }
+}
 
 /// Sibling Exact checkout (…/Wawona/exact) or EXACT_ROOT.
 pub fn exact_root() -> Result<PathBuf> {
@@ -127,9 +170,74 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
     Ok(args.join(" "))
 }
 
+/// Exact holds `target/.exact-app-use.lock` for the whole `build.mjs` run. Do not rename the
+/// staged tree away while that lock exists or swiftc/rustc lose their Intermediates paths.
+fn wait_for_exact_app_use_unlock(staged: &Path) -> Result<()> {
+    let lock = staged.join("target/.exact-app-use.lock");
+    if !lock.exists() {
+        return Ok(());
+    }
+    if try_clear_stale_exact_app_use_lock(&lock)? {
+        return Ok(());
+    }
+    for attempt in 0..600 {
+        if !lock.exists() || try_clear_stale_exact_app_use_lock(&lock)? {
+            return Ok(());
+        }
+        if attempt == 0 {
+            eprintln!(
+                "exact-host: waiting for prior Exact build to release {}",
+                lock.display()
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    bail!(
+        "Exact build still holds {}; stop the prior tip/build before restaging",
+        lock.display()
+    );
+}
+
+/// Returns true when the lock file is gone (removed as stale or absent).
+fn try_clear_stale_exact_app_use_lock(lock: &Path) -> Result<bool> {
+    if !lock.exists() {
+        return Ok(true);
+    }
+    use std::fs::OpenOptions;
+    use std::os::unix::io::AsRawFd;
+    let file = match OpenOptions::new().read(true).write(true).open(lock) {
+        Ok(f) => f,
+        Err(_) => return Ok(false),
+    };
+    let fd = file.as_raw_fd();
+    let held = unsafe { libc::flock(fd, libc::LOCK_EX | libc::LOCK_NB) };
+    if held == 0 {
+        unsafe {
+            libc::flock(fd, libc::LOCK_UN);
+        }
+        fs::remove_file(lock).ok();
+        eprintln!("exact-host: removed stale {}", lock.display());
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 /// Xcode may still write under `target/.../Intermediates.noindex` while we restage; `rm -rf`
-/// can then fail with "Directory not empty". Rename aside, then delete best-effort.
+/// can then fail with "Directory not empty". Rename aside; delete prior `.trash.*` trees on
+/// the next call so we never `remove_dir_all` a tree rustc may still be writing.
 fn clear_staged_exact_app_tree(staged: &Path) -> Result<()> {
+    wait_for_exact_app_use_unlock(staged)?;
+    if let Some(parent) = staged.parent() {
+        if let Ok(entries) = fs::read_dir(parent) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if name.starts_with("exact-wawona-app.trash.") {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+    }
     if !staged.exists() {
         return Ok(());
     }
@@ -141,9 +249,7 @@ fn clear_staged_exact_app_tree(staged: &Path) -> Result<()> {
             .unwrap_or("exact-wawona-app"),
         std::process::id()
     ));
-    let _ = fs::remove_dir_all(&trash);
     if fs::rename(staged, &trash).is_ok() {
-        let _ = fs::remove_dir_all(&trash);
         return Ok(());
     }
     for attempt in 0..8 {
@@ -332,6 +438,11 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
         ExactLink::Full => prepare_link(t.sdk)?,
         ExactLink::Quick => prepare_link_quick(t.sdk)?,
         ExactLink::UiOnly => String::new(),
+    };
+    let _stage_lock = if matches!(link, ExactLink::UiOnly) {
+        None
+    } else {
+        Some(ExactStageLock::acquire()?)
     };
     let build_app_dir = if matches!(link, ExactLink::UiOnly) {
         app_dir(&exact)

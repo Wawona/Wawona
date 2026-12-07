@@ -1,18 +1,155 @@
 {
-  "version": 1,
-  "name": "Wawona UI Quality Rubric",
-  "release_gate_score": 90,
+  "version": 2,
+  "name": "Wawona UI Quality Rubric (Hard / Professionalism)",
+  "mode": "Operate",
+  "standard": "production-grade software design",
+  "release_gate_score": 95,
+  "scoring": {
+    "baseline_assumption": 72,
+    "cheerleading_forbidden": true,
+    "evidence_required": [
+      "live screenshot per surface",
+      "a11y snapshot or keyboard path note",
+      "named viewport when claiming adaptive"
+    ],
+    "bands": {
+      "95-100": "Ship today. Peers System Settings / Finder / Linear Operate quality on that host.",
+      "90-94": "Near ship. Only documented nits; no P0/P1 open.",
+      "80-89": "Usable prototype. Not professional product UI.",
+      "70-79": "Lab / dogfood. Structural debt visible.",
+      "0-69": "Fails craft or function. Do not call production-ready."
+    },
+    "axis_floors_for_gate": {
+      "production_ready": 92,
+      "professionalism": 92,
+      "accessibility": 90,
+      "functional": 95,
+      "copy_brevity": 90
+    },
+    "caps": [
+      {
+        "when": "any P0 open",
+        "aggregate_max": 79
+      },
+      {
+        "when": "any hard_gate tripped",
+        "aggregate_max": 74,
+        "gate_met": false
+      },
+      {
+        "when": "placeholder or demo content in primary path",
+        "production_ready_max": 70,
+        "professionalism_max": 75
+      },
+      {
+        "when": "progressive disclosure wall (>4 simultaneous controls per decision)",
+        "layout_max": 70,
+        "accessibility_max": 72
+      },
+      {
+        "when": "missing live content where product promises frames (Sessions SHM)",
+        "polish_max": 78,
+        "production_ready_max": 85
+      },
+      {
+        "when": "stale persisted chrome (wrong icon, Preview form drift)",
+        "state_max": 75,
+        "consistency_max": 78
+      }
+    ]
+  },
   "criteria": [
-    { "id": "native_fidelity", "label": "Platform-native fidelity", "weight": 15 },
-    { "id": "visual_hierarchy", "label": "Visual hierarchy and clarity", "weight": 15 },
-    { "id": "navigation", "label": "Navigation and discoverability", "weight": 10 },
-    { "id": "layout", "label": "Layout, spacing, and alignment", "weight": 10 },
-    { "id": "functional", "label": "Functional correctness", "weight": 15 },
-    { "id": "accessibility", "label": "Accessibility", "weight": 10 },
-    { "id": "adaptive", "label": "Responsive and adaptive behavior", "weight": 10 },
-    { "id": "state", "label": "State handling and feedback", "weight": 5 },
-    { "id": "consistency", "label": "Consistency and design-system compliance", "weight": 5 },
-    { "id": "polish", "label": "Visual polish and restraint", "weight": 5 }
+    {
+      "id": "professionalism",
+      "label": "Professionalism (would a senior product designer ship this?)",
+      "weight": 12,
+      "skills": ["impeccable", "frontend-design", "better-ui"]
+    },
+    {
+      "id": "production_ready",
+      "label": "Production readiness (errors, empty, loading, i18n room, edge cases)",
+      "weight": 12,
+      "skills": ["impeccable/harden", "better-writing"]
+    },
+    {
+      "id": "native_fidelity",
+      "label": "Platform-native fidelity (host idiom, not cross-painted desktop)",
+      "weight": 10,
+      "skills": ["wawona-platform-native-interaction", "impeccable/operate"]
+    },
+    {
+      "id": "visual_hierarchy",
+      "label": "Visual hierarchy and scan path",
+      "weight": 8,
+      "skills": ["frontend-design", "better-typography", "better-layout"]
+    },
+    {
+      "id": "navigation",
+      "label": "Navigation and discoverability",
+      "weight": 7,
+      "skills": ["impeccable/critique-rubric", "better-accessibility"]
+    },
+    {
+      "id": "layout",
+      "label": "Layout, spacing, optical alignment, density",
+      "weight": 8,
+      "skills": ["better-layout", "better-ui"]
+    },
+    {
+      "id": "functional",
+      "label": "Functional correctness on the primary path",
+      "weight": 12,
+      "skills": ["impeccable/harden"]
+    },
+    {
+      "id": "accessibility",
+      "label": "Accessibility (WCAG 2.2 AA mindset, names, focus, keyboard)",
+      "weight": 10,
+      "skills": ["better-accessibility", "web-design-guidelines"]
+    },
+    {
+      "id": "adaptive",
+      "label": "Responsive and adaptive (phone / tablet / desktop evidence)",
+      "weight": 7,
+      "skills": ["better-layout", "impeccable/audit"]
+    },
+    {
+      "id": "state",
+      "label": "State handling and feedback",
+      "weight": 5,
+      "skills": ["impeccable/harden", "better-ui"]
+    },
+    {
+      "id": "consistency",
+      "label": "Consistency (patterns, icons, chrome vs platform)",
+      "weight": 4,
+      "skills": ["better-ui", "wawona-exact-contract"]
+    },
+    {
+      "id": "polish",
+      "label": "Visual polish and restraint (Operate mode)",
+      "weight": 5,
+      "skills": ["impeccable/polish", "impeccable/quieter", "better-ui"]
+    }
+  ],
+  "derived_axes": [
+    {
+      "id": "copy_brevity",
+      "label": "Copy brevity (labels, footers, jargon)",
+      "floor_for_gate": 90,
+      "skills": ["better-writing", "impeccable/distill"]
+    },
+    {
+      "id": "cognitive_load",
+      "label": "Cognitive load (≤4 options at a decision; progressive disclosure)",
+      "fail_if": "checklist_failures >= 4 OR decision_options > 7",
+      "skills": ["impeccable/critique-rubric"]
+    },
+    {
+      "id": "platform_idiom",
+      "label": "Platform idiom fit for graded host",
+      "skills": ["wawona-platform-native-interaction"]
+    }
   ],
   "hard_gates": [
     "broken_critical_interaction",
@@ -21,7 +158,12 @@
     "critical_clip_or_overlap",
     "unrecoverable_navigation",
     "misleading_state",
-    "regression_of_critical_workflow"
+    "regression_of_critical_workflow",
+    "demo_or_placeholder_as_primary_content",
+    "progressive_disclosure_wall",
+    "end_user_framework_chrome_copy",
+    "store_forbidden_mode_b_copy",
+    "ungraded_claimed_as_pass"
   ],
   "invariants": [
     "UI-001-native-first",
@@ -35,11 +177,43 @@
     "UI-009-semantic-parity",
     "UI-010-accessibility-default",
     "UI-011-regression-prevention",
-    "UI-012-evidence-based-completion"
+    "UI-012-evidence-based-completion",
+    "UI-013-professionalism-bar",
+    "UI-014-operate-restraint",
+    "UI-015-host-scoped-copy",
+    "UI-016-no-stale-chrome"
+  ],
+  "assessor_skills_required": [
+    "wawona-exact-ui-design",
+    "impeccable",
+    "frontend-design",
+    "better-ui",
+    "better-layout",
+    "better-typography",
+    "better-accessibility",
+    "better-writing",
+    "web-design-guidelines"
+  ],
+  "surfaces_minimum": [
+    "machines_catalog",
+    "machine_inspector_or_detail",
+    "sessions_expose",
+    "settings_general",
+    "settings_input",
+    "settings_toolbar_keys_customize"
+  ],
+  "viewports_minimum_web": [
+    { "name": "phone", "w": 390, "h": 844 },
+    { "name": "tablet", "w": 820, "h": 1180 },
+    { "name": "desktop", "w": 1440, "h": 900 }
   ],
   "notes": [
+    "Operate mode: precision and restraint beat expression. Brand lives in details.",
+    "Exact no-tells: never grade hex/font-size/Tailwind into Contract; judge structure + host paint.",
     "Grade each platform against its own native guidelines.",
     "An unrun target is a coverage gap, never a pass.",
-    "A screenshot alone is not a pass."
+    "A screenshot alone is not a pass.",
+    "Default score starts skeptical (72). Earn every point above with evidence.",
+    "95 gate means production software, not dogfood green."
   ]
 }

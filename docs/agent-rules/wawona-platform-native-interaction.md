@@ -52,6 +52,10 @@ concept + HIG / Material / focus rules.
 - Machines\|Settings root tablist (Settings stays a gear cover)
 - Pixel-parity as a cross-platform pass criterion
 - Claiming 1:1 with a concept without a running-host grade
+- Web-lookalike or painted controls where the host provides a native control
+  (fake switches, NSButton strips as Safari tabs, CSS product chrome). Rule:
+  `wawona-exact-native-controls`
+- WKWebView or embedded browser UI for product Machines / Settings shell
 
 ## Related
 

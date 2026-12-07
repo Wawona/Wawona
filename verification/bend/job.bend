@@ -389,3 +389,15 @@ def frac_reject(has_dest: Bool, aligned: Bool) -> Bool:
       False{}
     case False{}:
       Bool.not(aligned)
+
+# UI chrome: one native catalog sidebar. Outer Library and painted columns are forbidden.
+type Chrome is Data:
+  LibrarySidebar{}
+  CatalogSidebar{}
+  PaintedSidebar{}
+
+def sole_sidebar(c: Chrome) -> Chrome:
+  match c:
+    case LibrarySidebar{}: CatalogSidebar{}
+    case CatalogSidebar{}: CatalogSidebar{}
+    case PaintedSidebar{}: CatalogSidebar{}

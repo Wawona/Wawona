@@ -14,7 +14,10 @@
       "watchos",
       "wearos",
       "asteroidos",
-      "linux"
+      "linux",
+      "carplay",
+      "android_auto",
+      "external_display"
     ],
     "APPLE_TARGETS": ["ios", "ipados", "macos", "visionos", "tvos", "watchos"],
     "MOBILE_TARGETS": ["ios", "ipados", "android"],
@@ -129,7 +132,7 @@
       "label": "CarPlay",
       "exact_host": "apple/carplay",
       "product": "planned",
-      "exact_ui": "partial",
+      "exact_ui": "planned",
       "notes": "Exact PresenterCarPlay + CPListTemplate from car.contract; EXACT_CARPLAY=1 fail-closed. Wawona CarPlayScene mirrors Machines glance. Never freeform Exact paint."
     },
     {
@@ -137,7 +140,7 @@
       "label": "Android Auto",
       "exact_host": "android/auto",
       "product": "planned",
-      "exact_ui": "partial",
+      "exact_ui": "planned",
       "notes": "Exact AndroidAutoTemplateBridge + VehicleListModel; EXACT_ANDROID_AUTO=1. Templates only."
     },
     {
@@ -145,7 +148,7 @@
       "label": "External display",
       "exact_host": "apple/ios",
       "product": "planned",
-      "exact_ui": "partial",
+      "exact_ui": "planned",
       "notes": "Exact ExternalDisplaySceneDelegate paint-only; Wawona ExternalSceneDelegate + pointer_remote / limited_touch seat. Primary owns input."
     }
   ],

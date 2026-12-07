@@ -8,9 +8,14 @@ import QuartzCore
 /// Exact tip `WawonaCompositorHost`: accessory Wayland socket + Metal rootless drain.
 /// Runs in-process when the bundle executable is `WawonaCompositorHost` (tip copies the
 /// main binary beside `Wawona`). Replaces the Rust-only helper over time.
+private var wawonaCompositorHostLockFd: Int32 = -1
+
+private func wawonaCompositorHostAtExit() {
+    WawonaProcessLock.release(&wawonaCompositorHostLockFd)
+}
+
 enum CompositorHostInProcess {
     private static var core: UnsafeMutableRawPointer?
-    private static var lockFd: Int32 = -1
     private static var eventTimer: Timer?
 
     static func run() {
@@ -27,9 +32,7 @@ enum CompositorHostInProcess {
             fputs("Wawona: compositor host already running; exiting.\n", stderr)
             return
         }
-        atexit {
-            releaseHostLock()
-        }
+        atexit(wawonaCompositorHostAtExit)
 
         ProcessInfo.processInfo.processName = "WawonaCompositor"
         let app = NSApplication.shared
@@ -63,12 +66,12 @@ enum CompositorHostInProcess {
 
     private static func acquireHostLock() -> Bool {
         guard let fd = WawonaProcessLock.acquire("compositor-host.lock") else { return false }
-        lockFd = fd
+        wawonaCompositorHostLockFd = fd
         return true
     }
 
     private static func releaseHostLock() {
-        WawonaProcessLock.release(&lockFd)
+        WawonaProcessLock.release(&wawonaCompositorHostLockFd)
     }
 
     private static func startCompositor(socket: String) -> Bool {
@@ -94,18 +97,22 @@ enum CompositorHostInProcess {
     private static func startEventPump() {
         guard eventTimer == nil else { return }
         let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { _ in
-            pumpEvents()
+            MainActor.assumeIsolated {
+                pumpEvents()
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         eventTimer = timer
     }
 
+    @MainActor
     private static func pumpEvents() {
         guard let core else { return }
         _ = WWNCoreProcessEvents(core)
         drainBridgePending(core: core)
     }
 
+    @MainActor
     private static func armHeadlessMetalPresenterIfNeeded() {
         guard RootlessPresentRouter.shared.isEnabled else { return }
         // IlandPresenter drains via bridge pop; headless layer keeps Metal alive for tests.
@@ -117,6 +124,7 @@ enum CompositorHostInProcess {
         _ = layer
     }
 
+    @MainActor
     private static func drainBridgePending(core: UnsafeMutableRawPointer) {
         guard RootlessPresentRouter.shared.isEnabled else { return }
         while let raw = WWNBridgePopPendingBuffer() {
@@ -125,6 +133,7 @@ enum CompositorHostInProcess {
         }
     }
 
+    @MainActor
     private static func presentRawBuffer(
         _ raw: UnsafeMutableRawPointer,
         core: UnsafeMutableRawPointer

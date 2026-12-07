@@ -9,8 +9,12 @@ alwaysApply: false
 **Product crate:** `github.com/Wawona/Terminal` (flake `terminal`).
 
 **Product grid** = Rust **libghostty-rs** (`libghostty-vt`) behind UniFFI
-(`GhosttySurface` / `TerminalSession`). Native UI paints only. Shell
-backends: `wawona-terminal-shell-backend` / `domain::terminal_shell`.
+(`GhosttySurface` / `TerminalSession`). Native UI paints the Rust render
+frame only (plan S12). Shell backends: `wawona-terminal-shell-backend` /
+`domain::terminal_shell`.
+
+Exact Console = `wawona-terminal`. Never `wayland-present` for Native Shell
+Terminal. Metal atlas / Zig `ghostty_surface_*` are retired from product.
 
 ## Hard rejects
 
@@ -20,6 +24,7 @@ backends: `wawona-terminal-shell-backend` / `domain::terminal_shell`.
 - Hardcoded `/bin/zsh` instead of the shell resolver
 - Vision Pro dogfood for Terminal when the task is macOS
 - New Zig `ghostty_surface_*` product work (`Wawona/Ghostty` archived)
+- Growing `TerminalMetalPresent` / `GhosttyGpuView` as product Present
 
 Credits: Ghostty MIT; libghostty-rs; Rootshell MIT UX ideas only.
 

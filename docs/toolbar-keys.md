@@ -5,14 +5,25 @@ UIKit drawing, and `android/com/wawona/toolbarkeys` Compose chrome. Wawona
 owns the Wayland / PTY bridge only. Do not keep a second Toolbar Keys UI tree
 in the app.
 
+## Platforms (`ALL_TARGETS`)
+
+Same catalog on every Wawona host in `platforms.json` `ALL_TARGETS`, including
+`web`. Form factor via Rust `form_for_host` / UniFFI `toolbar_form_for_host`:
+
+- **phone:** `ios`, `android`, `watchos`, `wearos`, `asteroidos`, `web`
+- **pad:** `ipados`, `macos`, `windows`, `linux`, `tvos`, `visionos`
+
+Settings preview chips: `toolbar_preview_json`. Exact Input section uses
+`ToolbarKeysPreview` (labels match `preview_label`).
+
 ## Hosts (required)
 
-| Surface | iOS / iPadOS | Android |
-|---------|--------------|---------|
-| Compositor soft-keyboard focus | `WWNCompositorView_ios.inputAccessoryView` → `WWNKeyboardAccessoryView` | `ToolbarKeysBar` + `ToolbarKeyChrome` (from ToolbarKeys overlay) |
-| Wawona Terminal (Start) | `WWNTerminalToolbarHost` first responder + same accessory; shell → PTY | Same bar drawn **above** `GuestConsoleOverlay`; printable echoes into Terminal until Focus |
-| Settings / rearrange | `KeyboardToolbarSettingsView` as `.pageSheet` (Done + Edit) | `ToolbarKeysSettingsSheet` ModalBottomSheet (Done + Edit) |
-| Global Settings → Input | Same sheet via Customize + docking/appearance toggles | Same sheet + Input section prefs (`wawona_prefs`) |
+| Surface | iOS / iPadOS | Android | Web / Exact |
+|---------|--------------|---------|-------------|
+| Compositor soft-keyboard focus | `WWNCompositorView_ios.inputAccessoryView` → `WWNKeyboardAccessoryView` | `ToolbarKeysBar` + `ToolbarKeyChrome` (from ToolbarKeys overlay) | Session paint when soft keys needed |
+| Wawona Terminal (Start) | `WWNTerminalToolbarHost` first responder + same accessory; shell → PTY | Same bar drawn **above** `GuestConsoleOverlay`; printable echoes into Terminal until Focus | Wasm / Relay shell |
+| Settings / rearrange | `KeyboardToolbarSettingsView` as `.pageSheet` (Done + Edit) | `ToolbarKeysSettingsSheet` ModalBottomSheet (Done + Edit) | Exact Customize (when wired) |
+| Global Settings → Input | Same sheet via Customize + docking/appearance toggles | Same sheet + Input section prefs (`wawona_prefs`) | Exact `ToolbarKeysPreview` + prefs |
 
 tvOS / visionOS may omit some UIKit materials. Watch unchanged.
 

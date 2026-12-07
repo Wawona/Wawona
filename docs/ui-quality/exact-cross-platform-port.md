@@ -43,25 +43,23 @@ Divergent **chrome** (AppKit source list, UITabBar, Material nav, Fluent, web).
 Concept wants three columns on macOS. Exact's native shape for that:
 
 ```text
-Root tablist (Library)     → Mac sourceList / iOS tab bar
-  tab Machines             → list of machines (middle) | machine detail (inspector)
-  tab Sessions             → sessions list [| detail]
-  tab Images               → images catalog
-  tab Runtimes             → runtime status
-Settings                   → gear cover (modal). NEVER a root tab peer.
+Sole native sidebar (wide) → Machines list | Present detail
+                          or Settings catalog | section detail
+Library tablist            → display=none on wide (select only); UITabBar on compact phone
+Sessions                   → toolbar / compact tab (navigationSplit=none)
+Settings                   → gear cover. NEVER a root tab peer. NEVER painted sidebar column.
 ```
 
 | Pane | Exact mechanism | Not |
 |---|---|---|
-| Left Library | Root `tab` destinations + hidden `tablist` promote | Rows stuffed into `navigationSplit` list column |
-| Middle browser | Machines tab **list** (`link` + chevron / card face) | Placeholder-only cards that vanish when detail opens |
-| Right inspector | Pushed `machine` route beside list (unsaid split) | Always-on third pane invented outside the router |
-| Settings | `openSettings` modal | Machines\|Settings tab pair |
+| Sole sidebar | Wide `appearance="none"` Machines / Settings catalog list (promote) | Library sourceList; painted `wawona-settings-sidebar` |
+| Detail | Unsaid list-detail (Present / section) | Second Contract-painted sidebar column |
+| Settings | Catalog stack root + section detail; gear cover | Machines\|Settings tab pair; border catalog column |
+| Compact | Cards / inset list + UITabBar | Treating UITabBar as a "sidebar" for this law |
 
-Prefer one inset-grouped list for all widths (`wwn.machines.row.*`). After
-unsaid split, `exactViewport` can shrink to the detail pane and flip an
-`isWide` fork, swapping testIds mid-grade. Card faces stay optional polish;
-rows must still **navigate** (`link` + chevron) so Exact splits.
+Wide Machines rows use `wwn.machines.row.*` with chevron presses so Exact
+splits. Compact may keep cards. After unsaid split, `exactViewport` can shrink
+to the detail pane and flip an `isWide` fork.
 
 ## Hard rejects (Exact + Wawona)
 
@@ -74,8 +72,14 @@ rows must still **navigate** (`link` + chevron) so Exact splits.
 - Root tablist plus explicit `navigationSplit="320"` / `placeholder` on the
   same Machines stack. SidebarMac install re-enters `SplitHost.present` then
   `layoutSubtreeIfNeeded` then `apply`, and `--chrome platform` never reaches
-  `ready`. Use unsaid list-detail (`link` + `forward-chevron`) so Library tabs
-  and the machine list share one sidebar (navigator strip + sourceList).
+  `ready`. Wide: hide Library (`display="none"`) and promote the Machines /
+  Settings list alone. Never navigator strip + catalog (double sidebar).
+- Painted Settings catalog column (`wawona-settings-sidebar`).
+- Sessions / Images / Runtimes with unsaid `navigationSplit` plus a press that
+  writes the router (or a header `input type="search"` after a non-search tab).
+  That storms Mac epochs and freezes. Those Library tabs use
+  `navigationSplit="none"`. Sessions search lives in the page body, not the
+  header. Never fork Sessions on `isWide` / `exactViewport`.
 
 ## Related
 

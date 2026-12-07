@@ -74,8 +74,8 @@ struct WwnTermImage {
 }
 
 /// AppKit host. Rust VT is `wwn_term_*`. Paint is `GhosttySurfaceHost` →
-/// product `TerminalMetalPresent` (Metal atlas). Zig surface path retired.
-/// Do not grow the atlas. See `Ghostty/docs/METAL-SURFACE.md`.
+/// product `TerminalCoreTextPresent` (plan S12). Metal atlas / Zig surface
+/// retired. See `docs/ghostty-host.md`.
 @objc(WWNTermSurface)
 public final class WWNTermSurface: NSView {
     @objc public var onReply: WWNTermReply?

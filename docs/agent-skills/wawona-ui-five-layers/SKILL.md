@@ -30,7 +30,7 @@ actions keep the same meaning and each screen meets that platform's UX rules.
 
 1. Native convention supremacy.
 2. Semantic equivalence, visual independence.
-3. Prefer native components.
+3. Prefer native components (Exact adapters; `wawona-exact-native-controls`).
 4. Platform-specific navigation (sidebar, stack, rail, NavigationView).
 5. Native input modalities.
 6. Native accessibility.

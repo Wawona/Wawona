@@ -67,6 +67,7 @@
       "text": "macos  ·  macOS  ·  concept plate",
       "name": "macos  ·  macOS  ·  concept ",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -120,6 +121,7 @@
       "text": "ios  ·  iOS  ·  concept plate",
       "name": "ios  ·  iOS  ·  concept plat",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -173,6 +175,7 @@
       "text": "ipados  ·  iPadOS  ·  concept plate",
       "name": "ipados  ·  iPadOS  ·  concep",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -226,6 +229,7 @@
       "text": "android  ·  Android  ·  concept plate",
       "name": "android  ·  Android  ·  conc",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -279,6 +283,7 @@
       "text": "linux  ·  Linux  ·  concept plate",
       "name": "linux  ·  Linux  ·  concept ",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -332,6 +337,7 @@
       "text": "web  ·  Web  ·  concept plate",
       "name": "web  ·  Web  ·  concept plat",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -385,6 +391,7 @@
       "text": "windows  ·  Windows  ·  concept plate",
       "name": "windows  ·  Windows  ·  conc",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -438,6 +445,7 @@
       "text": "visionos  ·  visionOS  ·  concept plate",
       "name": "visionos  ·  visionOS  ·  co",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -491,6 +499,7 @@
       "text": "tvos  ·  tvOS  ·  concept plate",
       "name": "tvos  ·  tvOS  ·  concept pl",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -544,6 +553,7 @@
       "text": "watchos  ·  watchOS  ·  concept plate",
       "name": "watchos  ·  watchOS  ·  conc",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -597,6 +607,7 @@
       "text": "wearos  ·  Wear OS  ·  concept plate",
       "name": "wearos  ·  Wear OS  ·  conce",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -650,6 +661,7 @@
       "text": "asteroidos  ·  AsteroidOS  ·  concept plate",
       "name": "asteroidos  ·  AsteroidOS  ·",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -703,6 +715,7 @@
       "text": "android-xr  ·  Android XR (extra)  ·  concept plate",
       "name": "android-xr  ·  Android XR (e",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#9AA0B8",
         "stroke": "none"
@@ -876,6 +889,7 @@
       "text": "Valley-glass tokens (v4)",
       "name": "Valley-glass tokens (v4)",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 22,
         "fontStyle": "Bold",
         "fill": "#F5F7FF",
@@ -893,6 +907,7 @@
       "text": "Match macOS.png: translucent charcoal-violet over landscape. Neon status.",
       "name": "Match macOS.png: translucent",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
         "sizingH": "fill",
@@ -967,6 +982,7 @@
       "text": "glass",
       "name": "glass",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -1023,6 +1039,7 @@
       "text": "primary",
       "name": "primary",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -1079,6 +1096,7 @@
       "text": "running",
       "name": "running",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -1135,6 +1153,7 @@
       "text": "fg",
       "name": "fg",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -1191,6 +1210,7 @@
       "text": "muted",
       "name": "muted",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -1382,6 +1402,8 @@
         "layout": "horizontal",
         "gap": 7,
         "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug",
         "stroke": "none"
       }
     }
@@ -1458,7 +1480,11 @@
       "props": {
         "fill": "none",
         "layout": "vertical",
-        "gap": 0,
+        "gap": 2,
+        "sizingH": "hug",
+        "sizingV": "hug",
+        "mainAlign": "min",
+        "crossAlign": "min",
         "stroke": "none"
       }
     }
@@ -1473,9 +1499,11 @@
       "text": "Wawona Compositor",
       "name": "Wawona Compositor",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1490,8 +1518,10 @@
       "text": "Universal Wayland Compositor",
       "name": "Universal Wayland Compositor",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fill": "#A8B0C8",
+        "lineHeight": 12,
         "stroke": "none"
       }
     }
@@ -1553,6 +1583,8 @@
         "cornerRadius": 999,
         "crossAlign": "center",
         "mainAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "fixed",
         "fills": [
           {
             "type": "solid",
@@ -1574,9 +1606,11 @@
       "text": "Machines",
       "name": "Machines",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1602,6 +1636,8 @@
         "cornerRadius": 999,
         "crossAlign": "center",
         "mainAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -1616,9 +1652,11 @@
       "text": "Sessions",
       "name": "Sessions",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1644,6 +1682,8 @@
         "cornerRadius": 999,
         "crossAlign": "center",
         "mainAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -1658,9 +1698,11 @@
       "text": "Images",
       "name": "Images",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1686,6 +1728,8 @@
         "cornerRadius": 999,
         "crossAlign": "center",
         "mainAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -1700,9 +1744,11 @@
       "text": "Runtimes",
       "name": "Runtimes",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1753,8 +1799,10 @@
       "text": "⌕",
       "name": "⌕",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1769,8 +1817,10 @@
       "text": "Search",
       "name": "Search",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1801,8 +1851,10 @@
       "text": "⌘F",
       "name": "⌘F",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -1847,8 +1899,11 @@
       "text": "⚙︎",
       "name": "⚙︎",
       "props": {
-        "fontSize": 14,
+        "textAlignVertical": "middle",
+        "fontSize": 15,
         "fill": "#F5F7FF",
+        "lineHeight": 18,
+        "textAlign": "center",
         "stroke": "none"
       }
     }
@@ -1906,14 +1961,39 @@
   {
     "command": "node.create",
     "params": {
-      "type": "text",
+      "type": "frame",
       "parent": {
         "$step": 109
+      },
+      "name": "Library label",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          8,
+          10,
+          2,
+          10
+        ],
+        "sizingH": "fill",
+        "sizingV": "hug",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$step": 110
       },
       "text": "Library",
       "name": "Library",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
+        "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
         "stroke": "none"
       }
@@ -1931,6 +2011,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -1941,6 +2022,7 @@
         "cornerRadius": 10,
         "stroke": "#3A90DF",
         "strokeWeight": 1.5,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -1958,7 +2040,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 111
+        "$step": 112
       },
       "width": 7,
       "height": 7,
@@ -1973,14 +2055,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 111
+        "$step": 112
       },
       "text": "Machines",
       "name": "Machines",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -1990,7 +2074,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 111
+        "$step": 112
       },
       "name": "grow",
       "props": {
@@ -2004,15 +2088,39 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 112
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 111
+        "$step": 116
       },
       "text": "5",
       "name": "5",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
         "stroke": "none"
       }
     }
@@ -2029,6 +2137,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2039,6 +2148,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2056,7 +2166,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 116
+        "$step": 118
       },
       "width": 7,
       "height": 7,
@@ -2071,14 +2181,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 116
+        "$step": 118
       },
       "text": "Sessions",
       "name": "Sessions",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2088,7 +2200,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 116
+        "$step": 118
       },
       "name": "grow",
       "props": {
@@ -2102,15 +2214,39 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 118
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 116
+        "$step": 122
       },
       "text": "1",
       "name": "1",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
         "stroke": "none"
       }
     }
@@ -2127,6 +2263,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2137,6 +2274,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2154,7 +2292,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 121
+        "$step": 124
       },
       "width": 7,
       "height": 7,
@@ -2169,14 +2307,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 121
+        "$step": 124
       },
       "text": "Images",
       "name": "Images",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2186,13 +2326,34 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 121
+        "$step": 124
       },
       "name": "grow",
       "props": {
         "fill": "none",
         "sizingH": "fill",
         "height": 1,
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 124
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -2209,6 +2370,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2219,6 +2381,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2236,7 +2399,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 125
+        "$step": 129
       },
       "width": 7,
       "height": 7,
@@ -2251,14 +2414,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 125
+        "$step": 129
       },
       "text": "Runtimes",
       "name": "Runtimes",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2268,7 +2433,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 125
+        "$step": 129
       },
       "name": "grow",
       "props": {
@@ -2282,14 +2447,60 @@
   {
     "command": "node.create",
     "params": {
-      "type": "text",
+      "type": "frame",
+      "parent": {
+        "$step": 129
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
       "parent": {
         "$step": 109
+      },
+      "name": "Favorites label",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          8,
+          10,
+          2,
+          10
+        ],
+        "sizingH": "fill",
+        "sizingV": "hug",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$step": 134
       },
       "text": "Favorites",
       "name": "Favorites",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
+        "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
         "stroke": "none"
       }
@@ -2307,6 +2518,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2317,6 +2529,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2332,16 +2545,36 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 136
+      },
+      "name": "dot spacer",
+      "props": {
+        "fill": "none",
+        "width": 7,
+        "height": 7,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 130
+        "$step": 136
       },
       "text": "Pinned",
       "name": "Pinned",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2351,7 +2584,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 130
+        "$step": 136
       },
       "name": "grow",
       "props": {
@@ -2365,15 +2598,39 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 136
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 130
+        "$step": 140
       },
       "text": "2",
       "name": "2",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
         "stroke": "none"
       }
     }
@@ -2390,6 +2647,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2400,6 +2658,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2415,16 +2674,36 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 142
+      },
+      "name": "dot spacer",
+      "props": {
+        "fill": "none",
+        "width": 7,
+        "height": 7,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 134
+        "$step": 142
       },
       "text": "Recent",
       "name": "Recent",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2434,7 +2713,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 134
+        "$step": 142
       },
       "name": "grow",
       "props": {
@@ -2448,14 +2727,60 @@
   {
     "command": "node.create",
     "params": {
-      "type": "text",
+      "type": "frame",
+      "parent": {
+        "$step": 142
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
       "parent": {
         "$step": 109
+      },
+      "name": "Tags label",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          8,
+          10,
+          2,
+          10
+        ],
+        "sizingH": "fill",
+        "sizingV": "hug",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$step": 147
       },
       "text": "Tags",
       "name": "Tags",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
+        "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
         "stroke": "none"
       }
@@ -2473,6 +2798,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2483,6 +2809,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2500,7 +2827,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 138
+        "$step": 149
       },
       "width": 7,
       "height": 7,
@@ -2515,14 +2842,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 138
+        "$step": 149
       },
       "text": "Work",
       "name": "Work",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2532,7 +2861,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 138
+        "$step": 149
       },
       "name": "grow",
       "props": {
@@ -2546,15 +2875,39 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 149
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 138
+        "$step": 153
       },
       "text": "2",
       "name": "2",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
         "stroke": "none"
       }
     }
@@ -2571,6 +2924,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2581,6 +2935,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2598,7 +2953,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 143
+        "$step": 155
       },
       "width": 7,
       "height": 7,
@@ -2613,14 +2968,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 143
+        "$step": 155
       },
       "text": "Dev",
       "name": "Dev",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2630,7 +2987,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 143
+        "$step": 155
       },
       "name": "grow",
       "props": {
@@ -2644,15 +3001,39 @@
   {
     "command": "node.create",
     "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 155
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
       "type": "text",
       "parent": {
-        "$step": 143
+        "$step": 159
       },
       "text": "3",
       "name": "3",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
         "stroke": "none"
       }
     }
@@ -2669,6 +3050,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2679,6 +3061,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2696,7 +3079,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 148
+        "$step": 161
       },
       "width": 7,
       "height": 7,
@@ -2711,14 +3094,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 148
+        "$step": 161
       },
       "text": "Test",
       "name": "Test",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2728,7 +3113,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 148
+        "$step": 161
       },
       "name": "grow",
       "props": {
@@ -2742,15 +3127,20 @@
   {
     "command": "node.create",
     "params": {
-      "type": "text",
+      "type": "frame",
       "parent": {
-        "$step": 148
+        "$step": 161
       },
-      "text": "1",
-      "name": "1",
+      "name": "badge slot",
       "props": {
-        "fontSize": 11,
-        "fill": "#A8B0C8",
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -2760,12 +3150,56 @@
     "params": {
       "type": "text",
       "parent": {
+        "$step": 165
+      },
+      "text": "1",
+      "name": "1",
+      "props": {
+        "textAlignVertical": "middle",
+        "fontSize": 11,
+        "fill": "#A8B0C8",
+        "lineHeight": 14,
+        "textAlign": "right",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
         "$step": 109
+      },
+      "name": "Platform Targets label",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          8,
+          10,
+          2,
+          10
+        ],
+        "sizingH": "fill",
+        "sizingV": "hug",
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$step": 167
       },
       "text": "Platform Targets",
       "name": "Platform Targets",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
+        "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
         "stroke": "none"
       }
@@ -2783,6 +3217,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2793,6 +3228,7 @@
         "cornerRadius": 10,
         "stroke": "#3A90DF",
         "strokeWeight": 1.5,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2810,7 +3246,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 154
+        "$step": 169
       },
       "width": 7,
       "height": 7,
@@ -2825,14 +3261,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 154
+        "$step": 169
       },
       "text": "macOS",
       "name": "macOS",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2842,13 +3280,34 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 154
+        "$step": 169
       },
       "name": "grow",
       "props": {
         "fill": "none",
         "sizingH": "fill",
         "height": 1,
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 169
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -2865,6 +3324,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2875,6 +3335,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2892,7 +3353,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 158
+        "$step": 174
       },
       "width": 7,
       "height": 7,
@@ -2907,14 +3368,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 158
+        "$step": 174
       },
       "text": "iOS / iPadOS",
       "name": "iOS / iPadOS",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -2924,13 +3387,34 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 158
+        "$step": 174
       },
       "name": "grow",
       "props": {
         "fill": "none",
         "sizingH": "fill",
         "height": 1,
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 174
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -2947,6 +3431,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -2957,6 +3442,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -2974,7 +3460,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 162
+        "$step": 179
       },
       "width": 7,
       "height": 7,
@@ -2989,14 +3475,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 162
+        "$step": 179
       },
       "text": "Android",
       "name": "Android",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -3006,13 +3494,34 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 162
+        "$step": 179
       },
       "name": "grow",
       "props": {
         "fill": "none",
         "sizingH": "fill",
         "height": 1,
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 179
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -3029,6 +3538,7 @@
         "layout": "horizontal",
         "gap": 8,
         "crossAlign": "center",
+        "mainAlign": "min",
         "padding": [
           0,
           10,
@@ -3039,6 +3549,7 @@
         "cornerRadius": 10,
         "stroke": "none",
         "strokeWeight": 0,
+        "strokesIncluded": false,
         "sizingH": "fill",
         "sizingV": "fixed",
         "fills": [
@@ -3056,7 +3567,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 166
+        "$step": 184
       },
       "width": 7,
       "height": 7,
@@ -3071,14 +3582,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 166
+        "$step": 184
       },
       "text": "WASM / Web",
       "name": "WASM / Web",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "Regular",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -3088,13 +3601,34 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 166
+        "$step": 184
       },
       "name": "grow",
       "props": {
         "fill": "none",
         "sizingH": "fill",
         "height": 1,
+        "stroke": "none"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "parent": {
+        "$step": 184
+      },
+      "name": "badge slot",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "width": 18,
+        "height": 16,
+        "sizingH": "fixed",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -3134,7 +3668,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 170
+        "$step": 189
       },
       "name": "xfer head",
       "props": {
@@ -3151,11 +3685,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 171
+        "$step": 190
       },
       "text": "Transfers",
       "name": "Transfers",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -3167,11 +3702,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 171
+        "$step": 190
       },
       "text": "✕",
       "name": "✕",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -3183,11 +3719,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 170
+        "$step": 189
       },
       "text": "NixOS vm.qcow2",
       "name": "NixOS vm.qcow2",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
@@ -3200,7 +3737,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 170
+        "$step": 189
       },
       "name": "track",
       "width": 230,
@@ -3224,7 +3761,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 170
+        "$step": 189
       },
       "name": "fill",
       "width": 131,
@@ -3241,11 +3778,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 170
+        "$step": 189
       },
       "text": "3.2 / 5.6 GB · 12.4 MB/s",
       "name": "3.2 / 5.6 GB · 12.4 MB/s",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -3290,7 +3828,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Catalog header",
       "props": {
@@ -3315,15 +3853,16 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 179
+        "$step": 198
       },
       "name": "Titles",
       "props": {
         "fill": "none",
         "layout": "vertical",
-        "gap": 3,
+        "gap": 4,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "min",
         "stroke": "none"
       }
     }
@@ -3333,14 +3872,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 180
+        "$step": 199
       },
       "text": "Machines",
       "name": "Machines",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 24,
         "fontStyle": "Bold",
         "fill": "#F5F7FF",
+        "lineHeight": 28,
         "stroke": "none"
       }
     }
@@ -3350,13 +3891,17 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 180
+        "$step": 199
       },
       "text": "5 machines · 2 pinned · 1 running",
       "name": "5 machines · 2 pinned · 1 ru",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
+        "lineHeight": 16,
+        "sizingH": "fill",
+        "textAutoResize": "height",
         "stroke": "none"
       }
     }
@@ -3366,7 +3911,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 179
+        "$step": 198
       },
       "name": "Header actions",
       "props": {
@@ -3385,7 +3930,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 183
+        "$step": 202
       },
       "name": "View toggle",
       "props": {
@@ -3417,7 +3962,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 184
+        "$step": 203
       },
       "name": "≡",
       "props": {
@@ -3443,11 +3988,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 185
+        "$step": 204
       },
       "text": "≡",
       "name": "≡",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -3459,7 +4005,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 184
+        "$step": 203
       },
       "name": "▦",
       "props": {
@@ -3479,11 +4025,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 187
+        "$step": 206
       },
       "text": "▦",
       "name": "▦",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -3495,7 +4042,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 183
+        "$step": 202
       },
       "name": "New split",
       "props": {
@@ -3517,7 +4064,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 189
+        "$step": 208
       },
       "name": "New",
       "props": {
@@ -3541,11 +4088,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 190
+        "$step": 209
       },
       "text": "+",
       "name": "+",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 16,
         "fontStyle": "SemiBold",
         "fill": "#FFFFFF",
@@ -3558,7 +4106,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 189
+        "$step": 208
       },
       "name": "split",
       "width": 1,
@@ -3580,7 +4128,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 189
+        "$step": 208
       },
       "name": "chevron",
       "props": {
@@ -3599,11 +4147,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 193
+        "$step": 212
       },
       "text": "▾",
       "name": "▾",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#FFFFFF",
         "stroke": "none"
@@ -3615,7 +4164,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Sample Linux VM",
       "props": {
@@ -3632,6 +4181,7 @@
         "sizingV": "hug",
         "stroke": "#3A90DF",
         "strokeWeight": 2,
+        "strokesIncluded": false,
         "cornerRadius": 14,
         "cornerSmoothing": 0.6,
         "fills": [
@@ -3649,7 +4199,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 195
+        "$step": 214
       },
       "name": "Sample Linux VM thumb wrap",
       "props": {
@@ -3676,7 +4226,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/vm.png",
       "parent": {
-        "$step": 196
+        "$step": 215
       },
       "width": 40,
       "height": 40,
@@ -3689,7 +4239,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 195
+        "$step": 214
       },
       "name": "meta",
       "props": {
@@ -3698,6 +4248,7 @@
         "gap": 2,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -3707,14 +4258,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 198
+        "$step": 217
       },
       "text": "Sample Linux VM",
       "name": "Sample Linux VM",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -3724,13 +4277,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 198
+        "$step": 217
       },
       "text": "Virtual Machine · NixOS",
       "name": "Virtual Machine · NixOS",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -3740,7 +4295,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 195
+        "$step": 214
       },
       "name": "status cluster",
       "props": {
@@ -3758,7 +4313,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 201
+        "$step": 220
       },
       "name": "status",
       "props": {
@@ -3791,7 +4346,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 202
+        "$step": 221
       },
       "width": 7,
       "height": 7,
@@ -3806,13 +4361,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 202
+        "$step": 221
       },
       "text": "Running",
       "name": "Running",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -3822,13 +4379,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 201
+        "$step": 220
       },
       "text": "12m",
       "name": "12m",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -3838,7 +4397,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 195
+        "$step": 214
       },
       "name": "row actions",
       "props": {
@@ -3856,7 +4415,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 206
+        "$step": 225
       },
       "name": "play",
       "props": {
@@ -3885,13 +4444,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 207
+        "$step": 226
       },
       "text": "⏹",
       "name": "⏹",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -3901,7 +4462,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 206
+        "$step": 225
       },
       "name": "more",
       "props": {
@@ -3930,13 +4491,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 209
+        "$step": 228
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -3946,7 +4509,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Dev Container",
       "props": {
@@ -3963,6 +4526,7 @@
         "sizingV": "hug",
         "stroke": "#6E6890",
         "strokeWeight": 1,
+        "strokesIncluded": false,
         "cornerRadius": 14,
         "cornerSmoothing": 0.6,
         "fills": [
@@ -3980,7 +4544,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 211
+        "$step": 230
       },
       "name": "Dev Container thumb wrap",
       "props": {
@@ -4007,7 +4571,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/container.png",
       "parent": {
-        "$step": 212
+        "$step": 231
       },
       "width": 40,
       "height": 40,
@@ -4020,7 +4584,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 211
+        "$step": 230
       },
       "name": "meta",
       "props": {
@@ -4029,6 +4593,7 @@
         "gap": 2,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -4038,14 +4603,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 214
+        "$step": 233
       },
       "text": "Dev Container",
       "name": "Dev Container",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -4055,13 +4622,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 214
+        "$step": 233
       },
       "text": "Container · OCI",
       "name": "Container · OCI",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4071,7 +4640,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 211
+        "$step": 230
       },
       "name": "status cluster",
       "props": {
@@ -4089,7 +4658,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 217
+        "$step": 236
       },
       "name": "status",
       "props": {
@@ -4122,7 +4691,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 218
+        "$step": 237
       },
       "width": 7,
       "height": 7,
@@ -4137,13 +4706,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 218
+        "$step": 237
       },
       "text": "Stopped",
       "name": "Stopped",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4153,7 +4724,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 211
+        "$step": 230
       },
       "name": "row actions",
       "props": {
@@ -4171,7 +4742,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 221
+        "$step": 240
       },
       "name": "play",
       "props": {
@@ -4200,13 +4771,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 222
+        "$step": 241
       },
       "text": "▶",
       "name": "▶",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4216,7 +4789,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 221
+        "$step": 240
       },
       "name": "more",
       "props": {
@@ -4245,13 +4818,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 224
+        "$step": 243
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4261,7 +4836,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Native Shell",
       "props": {
@@ -4278,6 +4853,7 @@
         "sizingV": "hug",
         "stroke": "#6E6890",
         "strokeWeight": 1,
+        "strokesIncluded": false,
         "cornerRadius": 14,
         "cornerSmoothing": 0.6,
         "fills": [
@@ -4295,7 +4871,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 226
+        "$step": 245
       },
       "name": "Native Shell thumb wrap",
       "props": {
@@ -4322,7 +4898,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/shell.png",
       "parent": {
-        "$step": 227
+        "$step": 246
       },
       "width": 40,
       "height": 40,
@@ -4335,7 +4911,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 226
+        "$step": 245
       },
       "name": "meta",
       "props": {
@@ -4344,6 +4920,7 @@
         "gap": 2,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -4353,14 +4930,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 229
+        "$step": 248
       },
       "text": "Native Shell",
       "name": "Native Shell",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -4370,13 +4949,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 229
+        "$step": 248
       },
       "text": "Native Shell · Local",
       "name": "Native Shell · Local",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4386,7 +4967,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 226
+        "$step": 245
       },
       "name": "status cluster",
       "props": {
@@ -4404,7 +4985,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 232
+        "$step": 251
       },
       "name": "status",
       "props": {
@@ -4437,7 +5018,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 233
+        "$step": 252
       },
       "width": 7,
       "height": 7,
@@ -4452,13 +5033,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 233
+        "$step": 252
       },
       "text": "Running",
       "name": "Running",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4468,13 +5051,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 232
+        "$step": 251
       },
       "text": "3m",
       "name": "3m",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4484,7 +5069,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 226
+        "$step": 245
       },
       "name": "row actions",
       "props": {
@@ -4502,7 +5087,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 237
+        "$step": 256
       },
       "name": "play",
       "props": {
@@ -4531,13 +5116,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 238
+        "$step": 257
       },
       "text": "⏹",
       "name": "⏹",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4547,7 +5134,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 237
+        "$step": 256
       },
       "name": "more",
       "props": {
@@ -4576,13 +5163,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 240
+        "$step": 259
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4592,7 +5181,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Relay Wasm",
       "props": {
@@ -4609,6 +5198,7 @@
         "sizingV": "hug",
         "stroke": "#6E6890",
         "strokeWeight": 1,
+        "strokesIncluded": false,
         "cornerRadius": 14,
         "cornerSmoothing": 0.6,
         "fills": [
@@ -4626,7 +5216,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 242
+        "$step": 261
       },
       "name": "Relay Wasm thumb wrap",
       "props": {
@@ -4653,7 +5243,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/wasm.png",
       "parent": {
-        "$step": 243
+        "$step": 262
       },
       "width": 40,
       "height": 40,
@@ -4666,7 +5256,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 242
+        "$step": 261
       },
       "name": "meta",
       "props": {
@@ -4675,6 +5265,7 @@
         "gap": 2,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -4684,14 +5275,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 245
+        "$step": 264
       },
       "text": "Relay Wasm",
       "name": "Relay Wasm",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -4701,13 +5294,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 245
+        "$step": 264
       },
       "text": "Native Shell · WASI",
       "name": "Native Shell · WASI",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4717,7 +5312,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 242
+        "$step": 261
       },
       "name": "status cluster",
       "props": {
@@ -4735,7 +5330,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 248
+        "$step": 267
       },
       "name": "status",
       "props": {
@@ -4768,7 +5363,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 249
+        "$step": 268
       },
       "width": 7,
       "height": 7,
@@ -4783,13 +5378,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 249
+        "$step": 268
       },
       "text": "Ready",
       "name": "Ready",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4799,7 +5396,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 242
+        "$step": 261
       },
       "name": "row actions",
       "props": {
@@ -4817,7 +5414,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 252
+        "$step": 271
       },
       "name": "play",
       "props": {
@@ -4846,13 +5443,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 253
+        "$step": 272
       },
       "text": "▶",
       "name": "▶",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4862,7 +5461,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 252
+        "$step": 271
       },
       "name": "more",
       "props": {
@@ -4891,13 +5490,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 255
+        "$step": 274
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -4907,7 +5508,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 178
+        "$step": 197
       },
       "name": "Term",
       "props": {
@@ -4924,6 +5525,7 @@
         "sizingV": "hug",
         "stroke": "#6E6890",
         "strokeWeight": 1,
+        "strokesIncluded": false,
         "cornerRadius": 14,
         "cornerSmoothing": 0.6,
         "fills": [
@@ -4941,7 +5543,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 257
+        "$step": 276
       },
       "name": "Term thumb wrap",
       "props": {
@@ -4968,7 +5570,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/term.png",
       "parent": {
-        "$step": 258
+        "$step": 277
       },
       "width": 40,
       "height": 40,
@@ -4981,7 +5583,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 257
+        "$step": 276
       },
       "name": "meta",
       "props": {
@@ -4990,6 +5592,7 @@
         "gap": 2,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -4999,14 +5602,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 260
+        "$step": 279
       },
       "text": "Term",
       "name": "Term",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5016,13 +5621,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 260
+        "$step": 279
       },
       "text": "Native Shell · Local",
       "name": "Native Shell · Local",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5032,7 +5639,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 257
+        "$step": 276
       },
       "name": "status cluster",
       "props": {
@@ -5050,7 +5657,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 263
+        "$step": 282
       },
       "name": "status",
       "props": {
@@ -5083,7 +5690,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 264
+        "$step": 283
       },
       "width": 7,
       "height": 7,
@@ -5098,13 +5705,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 264
+        "$step": 283
       },
       "text": "Stopped",
       "name": "Stopped",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5114,7 +5723,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 257
+        "$step": 276
       },
       "name": "row actions",
       "props": {
@@ -5132,7 +5741,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 267
+        "$step": 286
       },
       "name": "play",
       "props": {
@@ -5161,13 +5770,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 268
+        "$step": 287
       },
       "text": "▶",
       "name": "▶",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5177,7 +5788,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 267
+        "$step": 286
       },
       "name": "more",
       "props": {
@@ -5206,13 +5817,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 270
+        "$step": 289
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5256,7 +5869,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "insp head",
       "props": {
@@ -5275,7 +5888,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 273
+        "$step": 292
       },
       "name": "hero wrap",
       "props": {
@@ -5302,7 +5915,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/thumbs/inspector-hero.png",
       "parent": {
-        "$step": 274
+        "$step": 293
       },
       "width": 88,
       "height": 88,
@@ -5315,15 +5928,16 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 273
+        "$step": 292
       },
       "name": "insp titles",
       "props": {
         "fill": "none",
         "layout": "vertical",
-        "gap": 6,
+        "gap": 4,
         "sizingH": "fill",
         "sizingV": "hug",
+        "mainAlign": "center",
         "stroke": "none"
       }
     }
@@ -5333,14 +5947,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 276
+        "$step": 295
       },
       "text": "Sample Linux VM",
       "name": "Sample Linux VM",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fontStyle": "Bold",
         "fill": "#F5F7FF",
+        "lineHeight": 18,
         "stroke": "none"
       }
     }
@@ -5350,13 +5966,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 276
+        "$step": 295
       },
       "text": "Virtual Machine · NixOS",
       "name": "Virtual Machine · NixOS",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5366,7 +5984,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 276
+        "$step": 295
       },
       "name": "Running pill",
       "props": {
@@ -5382,6 +6000,7 @@
         "cornerRadius": 999,
         "crossAlign": "center",
         "sizingV": "fixed",
+        "sizingH": "hug",
         "fills": [
           {
             "type": "solid",
@@ -5398,7 +6017,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 279
+        "$step": 298
       },
       "width": 7,
       "height": 7,
@@ -5413,13 +6032,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 279
+        "$step": 298
       },
       "text": "Running",
       "name": "Running",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#38E078",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5429,13 +6050,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 276
+        "$step": 295
       },
       "text": "Since 11:42 AM (12m)",
       "name": "Since 11:42 AM (12m)",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fill": "#A8B0C8",
+        "lineHeight": 13,
         "stroke": "none"
       }
     }
@@ -5445,7 +6068,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Primary actions",
       "props": {
@@ -5464,7 +6087,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 283
+        "$step": 302
       },
       "name": "Open Session",
       "props": {
@@ -5492,13 +6115,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 284
+        "$step": 303
       },
       "text": "▣",
       "name": "▣",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#FFFFFF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5508,14 +6133,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 284
+        "$step": 303
       },
       "text": "Open Session",
       "name": "Open Session",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#FFFFFF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5525,7 +6152,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 283
+        "$step": 302
       },
       "name": "Pause",
       "props": {
@@ -5559,13 +6186,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 287
+        "$step": 306
       },
       "text": "Pause",
       "name": "Pause",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5575,7 +6204,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 283
+        "$step": 302
       },
       "name": "Stop",
       "props": {
@@ -5609,13 +6238,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 289
+        "$step": 308
       },
       "text": "Stop",
       "name": "Stop",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5625,7 +6256,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 283
+        "$step": 302
       },
       "name": "···",
       "props": {
@@ -5654,13 +6285,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 291
+        "$step": 310
       },
       "text": "···",
       "name": "···",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#F5F7FF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -5670,7 +6303,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Tabs",
       "props": {
@@ -5703,7 +6336,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 293
+        "$step": 312
       },
       "name": "Overview",
       "props": {
@@ -5736,11 +6369,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 294
+        "$step": 313
       },
       "text": "Overview",
       "name": "Overview",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
@@ -5753,7 +6387,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 293
+        "$step": 312
       },
       "name": "Config",
       "props": {
@@ -5780,11 +6414,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 296
+        "$step": 315
       },
       "text": "Config",
       "name": "Config",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -5797,7 +6432,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 293
+        "$step": 312
       },
       "name": "Resources",
       "props": {
@@ -5824,11 +6459,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 298
+        "$step": 317
       },
       "text": "Resources",
       "name": "Resources",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -5841,7 +6477,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 293
+        "$step": 312
       },
       "name": "Logs",
       "props": {
@@ -5868,11 +6504,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 300
+        "$step": 319
       },
       "text": "Logs",
       "name": "Logs",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 10,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -5885,7 +6522,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Specs group",
       "props": {
@@ -5912,7 +6549,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "Runtime",
       "props": {
@@ -5938,13 +6575,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 303
+        "$step": 322
       },
       "text": "Runtime",
       "name": "Runtime",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5954,13 +6593,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 303
+        "$step": 322
       },
       "text": "NixOS (planned)",
       "name": "NixOS (planned)",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -5970,7 +6611,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "spec-div-0",
       "props": {
@@ -5995,7 +6636,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 306
+        "$step": 325
       },
       "name": "spec-line-0",
       "height": 1,
@@ -6017,7 +6658,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "Connection",
       "props": {
@@ -6043,13 +6684,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 308
+        "$step": 327
       },
       "text": "Connection",
       "name": "Connection",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6059,13 +6702,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 308
+        "$step": 327
       },
       "text": "Local",
       "name": "Local",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6075,7 +6720,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "spec-div-1",
       "props": {
@@ -6100,7 +6745,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 311
+        "$step": 330
       },
       "name": "spec-line-1",
       "height": 1,
@@ -6122,7 +6767,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "Display",
       "props": {
@@ -6148,13 +6793,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 313
+        "$step": 332
       },
       "text": "Display",
       "name": "Display",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6164,13 +6811,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 313
+        "$step": 332
       },
       "text": "Wayland (Wawona) ✓",
       "name": "Wayland (Wawona) ✓",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6180,7 +6829,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "spec-div-2",
       "props": {
@@ -6205,7 +6854,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 316
+        "$step": 335
       },
       "name": "spec-line-2",
       "height": 1,
@@ -6227,7 +6876,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 302
+        "$step": 321
       },
       "name": "Graphics",
       "props": {
@@ -6253,13 +6902,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 318
+        "$step": 337
       },
       "text": "Graphics",
       "name": "Graphics",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6269,13 +6920,15 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 318
+        "$step": 337
       },
       "text": "Metal (MoltenVK) ✓",
       "name": "Metal (MoltenVK) ✓",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
+        "lineHeight": 14,
         "stroke": "none"
       }
     }
@@ -6285,7 +6938,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Storage",
       "props": {
@@ -6317,7 +6970,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 321
+        "$step": 340
       },
       "name": "stor head",
       "props": {
@@ -6335,11 +6988,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 322
+        "$step": 341
       },
       "text": "Storage",
       "name": "Storage",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -6351,11 +7005,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 322
+        "$step": 341
       },
       "text": "6.4 / 20 GB",
       "name": "6.4 / 20 GB",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -6367,7 +7022,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 321
+        "$step": 340
       },
       "name": "stor track",
       "width": 324,
@@ -6391,7 +7046,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 321
+        "$step": 340
       },
       "name": "stor fill",
       "width": 104,
@@ -6408,7 +7063,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Tags",
       "props": {
@@ -6427,7 +7082,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 327
+        "$step": 346
       },
       "name": "Work",
       "props": {
@@ -6459,11 +7114,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 328
+        "$step": 347
       },
       "text": "Work",
       "name": "Work",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -6475,7 +7131,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 327
+        "$step": 346
       },
       "name": "Dev",
       "props": {
@@ -6507,11 +7163,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 330
+        "$step": 349
       },
       "text": "Dev",
       "name": "Dev",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -6523,7 +7180,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 327
+        "$step": 346
       },
       "name": "+",
       "props": {
@@ -6552,11 +7209,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 332
+        "$step": 351
       },
       "text": "+",
       "name": "+",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -6568,7 +7226,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Pinned",
       "props": {
@@ -6601,11 +7259,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 334
+        "$step": 353
       },
       "text": "Pinned",
       "name": "Pinned",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -6617,7 +7276,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 334
+        "$step": 353
       },
       "name": "toggle",
       "props": {
@@ -6645,7 +7304,7 @@
     "params": {
       "type": "ellipse",
       "parent": {
-        "$step": 336
+        "$step": 355
       },
       "width": 18,
       "height": 18,
@@ -6660,7 +7319,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 272
+        "$step": 291
       },
       "name": "Relay info",
       "props": {
@@ -6687,11 +7346,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 338
+        "$step": 357
       },
       "text": "Relay",
       "name": "Relay",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
@@ -6704,11 +7364,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 338
+        "$step": 357
       },
       "text": "NixOS prebuilt runtime for this Virtual Machine.",
       "name": "NixOS prebuilt runtime for t",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "sizingH": "fill",
@@ -6721,11 +7382,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 338
+        "$step": 357
       },
       "text": "Learn more →",
       "name": "Learn more →",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#0078F8",
         "stroke": "none"
@@ -6753,7 +7415,7 @@
     "params": {
       "path": "/Users/8amps/Wawona/Wawona/docs/ui-quality/platform-concepts/figcraft/assets/wawona-valley-wallpaper.png",
       "parent": {
-        "$step": 342
+        "$step": 361
       },
       "x": 0,
       "y": 0,
@@ -6768,7 +7430,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 342
+        "$step": 361
       },
       "name": "dim",
       "x": 0,
@@ -6793,7 +7455,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 342
+        "$step": 361
       },
       "name": "Settings sheet",
       "x": 296,
@@ -6822,7 +7484,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 345
+        "$step": 364
       },
       "name": "Settings chrome",
       "x": 0,
@@ -6856,14 +7518,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 346
+        "$step": 365
       },
       "text": "Settings",
       "name": "Settings",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 16,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
+        "lineHeight": 20,
         "stroke": "none"
       }
     }
@@ -6873,7 +7537,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 346
+        "$step": 365
       },
       "name": "Done",
       "props": {
@@ -6889,6 +7553,8 @@
         ],
         "height": 28,
         "cornerRadius": 999,
+        "sizingH": "hug",
+        "sizingV": "fixed",
         "stroke": "none"
       }
     }
@@ -6898,14 +7564,16 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 348
+        "$step": 367
       },
       "text": "Done",
       "name": "Done",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#FFFFFF",
+        "lineHeight": 16,
         "stroke": "none"
       }
     }
@@ -6915,7 +7583,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 345
+        "$step": 364
       },
       "name": "chrome hairline",
       "x": 0,
@@ -6940,7 +7608,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 345
+        "$step": 364
       },
       "name": "Settings nav",
       "x": 0,
@@ -6973,7 +7641,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "nav label wrap",
       "props": {
@@ -6995,11 +7663,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 352
+        "$step": 371
       },
       "text": "Wawona",
       "name": "Wawona",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
@@ -7012,7 +7681,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "General",
       "props": {
@@ -7045,11 +7714,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 354
+        "$step": 373
       },
       "text": "General",
       "name": "General",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "SemiBold",
         "fill": "#F5F7FF",
@@ -7062,7 +7732,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "Display",
       "props": {
@@ -7089,11 +7759,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 356
+        "$step": 375
       },
       "text": "Display",
       "name": "Display",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -7106,7 +7777,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "Input",
       "props": {
@@ -7133,11 +7804,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 358
+        "$step": 377
       },
       "text": "Input",
       "name": "Input",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -7150,7 +7822,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "Graphics",
       "props": {
@@ -7177,11 +7849,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 360
+        "$step": 379
       },
       "text": "Graphics",
       "name": "Graphics",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -7194,7 +7867,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "Network",
       "props": {
@@ -7221,11 +7894,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 362
+        "$step": 381
       },
       "text": "Network",
       "name": "Network",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -7238,7 +7912,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 351
+        "$step": 370
       },
       "name": "Permissions",
       "props": {
@@ -7265,11 +7939,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 364
+        "$step": 383
       },
       "text": "Permissions",
       "name": "Permissions",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fontStyle": "Regular",
         "fill": "#A8B0C8",
@@ -7282,7 +7957,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 345
+        "$step": 364
       },
       "name": "nav hairline",
       "x": 219,
@@ -7307,7 +7982,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 345
+        "$step": 364
       },
       "name": "Settings detail",
       "x": 220,
@@ -7340,7 +8015,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 367
+        "$step": 386
       },
       "name": "title block",
       "props": {
@@ -7358,11 +8033,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 368
+        "$step": 387
       },
       "text": "General",
       "name": "General",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 22,
         "fontStyle": "Bold",
         "fill": "#F5F7FF",
@@ -7375,11 +8051,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 368
+        "$step": 387
       },
       "text": "Appearance, startup, and default machine behaviour.",
       "name": "Appearance, startup, and def",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "sizingH": "fill",
@@ -7392,7 +8069,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 367
+        "$step": 386
       },
       "name": "Prefs group",
       "props": {
@@ -7419,7 +8096,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "Appearance",
       "props": {
@@ -7445,11 +8122,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 372
+        "$step": 391
       },
       "text": "Appearance",
       "name": "Appearance",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -7461,7 +8139,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 372
+        "$step": 391
       },
       "name": "Appearance value",
       "props": {
@@ -7479,11 +8157,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 374
+        "$step": 393
       },
       "text": "Match System",
       "name": "Match System",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -7495,11 +8174,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 374
+        "$step": 393
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -7511,7 +8191,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "div-Prefs group-0",
       "props": {
@@ -7536,7 +8216,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 377
+        "$step": 396
       },
       "name": "div-line-Prefs group-0",
       "height": 1,
@@ -7558,7 +8238,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "Launch at login",
       "props": {
@@ -7584,11 +8264,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 379
+        "$step": 398
       },
       "text": "Launch at login",
       "name": "Launch at login",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -7600,7 +8281,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 379
+        "$step": 398
       },
       "name": "Launch at login value",
       "props": {
@@ -7618,11 +8299,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 381
+        "$step": 400
       },
       "text": "Off",
       "name": "Off",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -7634,11 +8316,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 381
+        "$step": 400
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -7650,7 +8333,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "div-Prefs group-1",
       "props": {
@@ -7675,7 +8358,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 384
+        "$step": 403
       },
       "name": "div-line-Prefs group-1",
       "height": 1,
@@ -7697,7 +8380,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "Default machine kind",
       "props": {
@@ -7723,11 +8406,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 386
+        "$step": 405
       },
       "text": "Default machine kind",
       "name": "Default machine kind",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -7739,7 +8423,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 386
+        "$step": 405
       },
       "name": "Default machine kind value",
       "props": {
@@ -7757,11 +8441,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 388
+        "$step": 407
       },
       "text": "Native Shell",
       "name": "Native Shell",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -7773,11 +8458,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 388
+        "$step": 407
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -7789,7 +8475,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "div-Prefs group-2",
       "props": {
@@ -7814,7 +8500,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 391
+        "$step": 410
       },
       "name": "div-line-Prefs group-2",
       "height": 1,
@@ -7836,7 +8522,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 371
+        "$step": 390
       },
       "name": "Confirm before Stop",
       "props": {
@@ -7862,11 +8548,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 393
+        "$step": 412
       },
       "text": "Confirm before Stop",
       "name": "Confirm before Stop",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -7878,7 +8565,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 393
+        "$step": 412
       },
       "name": "Confirm before Stop value",
       "props": {
@@ -7896,11 +8583,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 395
+        "$step": 414
       },
       "text": "On",
       "name": "On",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -7912,11 +8600,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 395
+        "$step": 414
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -7928,7 +8617,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 367
+        "$step": 386
       },
       "name": "Sessions label wrap",
       "props": {
@@ -7951,11 +8640,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 398
+        "$step": 417
       },
       "text": "Sessions",
       "name": "Sessions",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 12,
         "fontStyle": "SemiBold",
         "fill": "#A8B0C8",
@@ -7968,7 +8658,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 367
+        "$step": 386
       },
       "name": "Sessions group",
       "props": {
@@ -7995,7 +8685,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 400
+        "$step": 419
       },
       "name": "Restore last session",
       "props": {
@@ -8021,11 +8711,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 401
+        "$step": 420
       },
       "text": "Restore last session",
       "name": "Restore last session",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -8037,7 +8728,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 401
+        "$step": 420
       },
       "name": "Restore last session value",
       "props": {
@@ -8055,11 +8746,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 403
+        "$step": 422
       },
       "text": "On",
       "name": "On",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -8071,11 +8763,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 403
+        "$step": 422
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -8087,7 +8780,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 400
+        "$step": 419
       },
       "name": "div-Sessions group-0",
       "props": {
@@ -8112,7 +8805,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 406
+        "$step": 425
       },
       "name": "div-line-Sessions group-0",
       "height": 1,
@@ -8134,7 +8827,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 400
+        "$step": 419
       },
       "name": "Clipboard share",
       "props": {
@@ -8160,11 +8853,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 408
+        "$step": 427
       },
       "text": "Clipboard share",
       "name": "Clipboard share",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -8176,7 +8870,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 408
+        "$step": 427
       },
       "name": "Clipboard share value",
       "props": {
@@ -8194,11 +8888,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 410
+        "$step": 429
       },
       "text": "Ask",
       "name": "Ask",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -8210,11 +8905,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 410
+        "$step": 429
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -8226,7 +8922,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 400
+        "$step": 419
       },
       "name": "div-Sessions group-1",
       "props": {
@@ -8251,7 +8947,7 @@
     "params": {
       "type": "rectangle",
       "parent": {
-        "$step": 413
+        "$step": 432
       },
       "name": "div-line-Sessions group-1",
       "height": 1,
@@ -8273,7 +8969,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 400
+        "$step": 419
       },
       "name": "Idle timeout",
       "props": {
@@ -8299,11 +8995,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 415
+        "$step": 434
       },
       "text": "Idle timeout",
       "name": "Idle timeout",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#F5F7FF",
         "stroke": "none"
@@ -8315,7 +9012,7 @@
     "params": {
       "type": "frame",
       "parent": {
-        "$step": 415
+        "$step": 434
       },
       "name": "Idle timeout value",
       "props": {
@@ -8333,11 +9030,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 417
+        "$step": 436
       },
       "text": "30 min",
       "name": "30 min",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 13,
         "fill": "#A8B0C8",
         "stroke": "none"
@@ -8349,11 +9047,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 417
+        "$step": 436
       },
       "text": "›",
       "name": "›",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 15,
         "fill": "#8E96B0",
         "stroke": "none"
@@ -8365,11 +9064,12 @@
     "params": {
       "type": "text",
       "parent": {
-        "$step": 367
+        "$step": 386
       },
       "text": "Changes apply to new sessions. Running machines keep their current settings.",
       "name": "Changes apply to new session",
       "props": {
+        "textAlignVertical": "middle",
         "fontSize": 11,
         "fill": "#A8B0C8",
         "sizingH": "fill",

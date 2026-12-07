@@ -119,7 +119,7 @@ final class IosShellSession {
 
     var onScreen: ((String) -> Void)?
     var onPictures: ((String) -> Void)?
-    /// Viewport cells for Metal Present (`TerminalMetalPresent`).
+    /// Viewport cells for CoreText Present (`TerminalCoreTextPresent`, plan S12).
     var onCells: (([WwnTermCell], UInt32, UInt32) -> Void)?
     /// Hard start failures only (rootfs, allocate, zsh start). Not PTY hangup.
     var onFailure: ((String) -> Void)?

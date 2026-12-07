@@ -15,6 +15,8 @@ Expo Exact UI for Machines / Global Settings chrome.
 
 ## Hard rejects
 
+- Web look-alike or one-skin-fits-all Exact chrome; WKWebView product shell.
+  Rule: `wawona-exact-native-controls`
 - Product Machines/Settings chrome in iced, egui, gpui, or a second hand
   SwiftUI / Compose tree that is not an Exact host
 - "Pure Rust UI" that bypasses Exact for ALL_TARGETS chrome
@@ -22,6 +24,9 @@ Expo Exact UI for Machines / Global Settings chrome.
   surface
 - Treating Exact dual-run quarantine SwiftUI/Compose as a permanent parallel
   product UI
+- Duplicate primary actions on Machines: Add is header-only
+  (`testId=machine-add`). Never re-add `machine-add-card`,
+  `machine-add-row`, or any dashed / in-content second Add control
 
 ## Allowed
 

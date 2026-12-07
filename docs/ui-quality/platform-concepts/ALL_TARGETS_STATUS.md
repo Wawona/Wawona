@@ -6,6 +6,9 @@ plus whether a running Exact / product grade exists (`target-matrix.json`).
 FigCraft editable recreation (2026-11-18): `figcraft/Wawona-ALL_TARGETS.figcraft`
 (Machines frames for every ALL_TARGETS id + Android XR extra). Not Exact grade.
 
+**Hard concept compare (2026-11-19):** `CONCEPT-COMPARE-2026-11-19.md`
+(art PNGs + FigCraft v3/v4 vs live Exact; professionalism bar).
+
 | id | Concept PNG | Product | Exact UI | Graded | Notes vs concept |
 |---|---|---|---|---|---|
 | macos | macOS.png | available | available | yes (~90 tip) | NSToolbar New/Settings/Sessions; Settings cover; no root Images/Runtimes. VO rotor open |

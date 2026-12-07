@@ -2,6 +2,18 @@
 
 Guidance for AI agents working in this repository.
 
+**Host-Wayland pivot (current north star):** one job is foreign-host Wayland
+compositing. ExactUI launches Wayland apps. Own bridge (`crates/wawona-bridge`),
+not waypipe-rs. No Relay/wasm product. Mac tip is nix-less. Forced Vulkan ICD
+(KosmicKrisp on OS 26+, MoltenVK below); GL via Zink. Proof:
+`cargo xtask proof mac-rootless` / `bench mac-present`. Gates:
+`cargo xtask gate bridge|macos|ios|…`. Ship matrix:
+`cargo xtask ship matrix` / `downloads-manifest` → `wawona.io/download/`
+(+ `/downloads/` alias), ASC/Play via Ship: beta, jailbreak tipa/deb on
+`repo.wawona.io` for iOS 13-27. Canonical:
+`docs/agent-rules/wawona-host-wayland.md`,
+`docs/agent-rules/wawona-ship-channels.md`.
+
 **No em dashes** (U+2014) or word-joining en dashes in docs, UI, comments, or rules. Use a period, comma, colon, or parentheses. See `docs/agent-rules/wawona-no-em-dash.md` and `.cursor/rules/wawona-no-em-dash.mdc`.
 
 ## Use WWN-MCP for knowledge
@@ -85,6 +97,10 @@ For **building Apple/Android product apps**: Exact bun hosts via
 `cargo xtask deps get <sdk>` stages `.deps/<sdk>`; Exact links `libwawona`
 through `WAWONA_LINK_ARGS`. Product iOS floor is Exact **17.0**. For simulator
 UI automation prefer Exact tip + Appium / agent-device over Xcode schemes.
+On a **Linux** agent host, iOS Simulator control is
+[agent-sim](https://github.com/Developing-Gamer/agent-sim)
+(`wawona-agent-sim-linux`); tip build still needs Darwin / CI unless a
+Linux Exact builder is green.
 
 For **CI / prebuilt distribution** (Wawona v2.5+ Fastlane beta lanes), read
 `wwn-mcp/knowledge/wawona/fastlane.md` and use `cargo xtask secrets sync`
@@ -110,7 +126,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   paint (SwiftUI/AppKit/UIKit, SpriteKit, Compose, GTK). Shell backend:
   system login shell on macOS/Linux/Mode B; Wawona PTY on Mode A
   (`wawona-terminal-shell-backend`). No GhosttyKit, no product `.dylib` on
-  Apple-mobile, iOS 15 static. Zig `GhosttySurfaceHost` / `GhosttyGpu`
+  Apple-mobile static. Zig surface / Metal atlas retired (plan S12 CoreText).
   atlas are retire targets. Credits: Ghostty MIT; libghostty-rs; Rootshell
   MIT iOS UX ideas. Toolbar keys: `github.com/Wawona/ToolbarKeys`. Rule:
   `wawona-ghostty-host`. Do not copy toolbar Swift back into
@@ -340,6 +356,8 @@ PNG after Terminal close/Focus (not Machines/Settings). Docs:
 ## agent-device: Multi-Touch for Wayland clients
 
 Drive local / Mode B app UI with agent-device (`../.cursor/rules/wawona-agent-device.mdc`).
+Linux host without macOS: iOS Simulator via agent-sim
+(`wawona-agent-sim-linux`, https://github.com/Developing-Gamer/agent-sim).
 GH Mode A UI is Appium (`wawona-appium-ui-gh`).
 Mode B tipa/APT on the jailbroken research VM:
 `nix run github:Wawona/wwn-vphone#vphone-jb-lab` then
@@ -382,16 +400,13 @@ is on (`wawona-nested-compositor-cursor`). Full rule:
   `docs/iland-mode-a-b-desktop.md`.
 - **Wawona Swinging Bridge**. MacOS/Android Mode A+B planned; iOS/iPadOS Mode B
   only (forbidden in store IPA). See `wawona-swinging-bridge`, `docs/swinging-bridge.md`.
-- **Machines UI kinds**. Native Shell / Virtual Machine / Container only.
-  Terminal, Wayland, Wasm, and Waypipe (optional SSH) are Native Shell
-  sessions. Rule/skill `wawona-machine-types`. See `docs/machine-profiles.md`.
-- **VM / containers**. Planned on macOS / iOS / iPadOS / Android / Linux;
-  forbidden on tvOS / watchOS / visionOS. See `docs/vms-containers.md`.
-- **Relay Wasm**. Mandatory on every product target including watchOS / tvOS /
-  visionOS / Linux. Pulley on Apple mobile through iOS 26. iOS and iPadOS 27
-  Mode A uses Wasmer WASIX in a hidden WKWebView (WebKit JIT and JSPI) when
-  WasmerSDK is linked. No Cranelift or MAP_JIT in the store IPA. See
-  `docs/agent-rules/wawona-relay-wasm.md`.
+- **Machines are remote only.** Primary: human-friendly **pairing** (optional
+  Linux helper syncs desktop Linux → Wawona Present). Advanced: SSH + waypipe.
+  No on-device VM, container, Wasm, ports, or shell/terminal-as-product.
+  Rule `wawona-remote-only` / `wawona-machine-types`.
+- **VM / containers / on-device Wasm / ports**. Out of the Machines pitch
+  (`wawona-remote-only`). Do not reopen as Machines kinds. Historical docs may
+  remain; they are not the product north star.
 - **Closed wontfix.** Do not revive `nixpkgs2wasi` / `n2w` (#172-#177). Do not
   bundle UTM-SE (#33). Do not size-gate watchOS wasm (#156). Store P1 is
   `catalog/wasm` with `abi = wasi-p1`. WASIX is the same tree with `abi = wasix`. VM engine is Relay. A live
