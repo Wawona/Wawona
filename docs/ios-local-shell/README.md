@@ -1,8 +1,14 @@
 # App Store-Compliant Local Shell on Apple Mobile
 
+> **Pivot note (2026-12):** Host-Wayland + remote pairing is the product north
+> star (`wawona-host-wayland`, `wawona-remote-only`). Bundled on-device shell is
+> **not** the Machines pitch. Keep this tree as historical / Mode A backend
+> reference while recipes live in `wwn-zsh` / `wwn-toolchain`. Do not expand
+> App Store shell surface from Wawona L4 without an explicit product decision.
+
 **Wawona is building the world's first App Store-compliant, bundled, native ARM64 Z shell on iOS and iPadOS**. Not a remote SSH passthrough, not an x86 Linux guest, not a dylib-only command table. A real `zsh` binary, cross-compiled with Nix, executed inside the app sandbox through a dedicated PTY layer, driving upstream Weston `clients/terminal.c`.
 
-This directory is the **authoritative documentation** for that program. If you change spawn policy, rootfs layout, Nix packages, or App Review posture, update these docs in the same PR.
+This directory documents that program. If you change spawn policy, rootfs layout, Nix packages, or App Review posture, update these docs in the same PR.
 
 > **Note (repo split):** the zsh Nix recipes, `patch-zsh-exec.py`, the Wawona
 > RootFS recipe, and the `verify-zsh-ios-patches.py` patch-anchor check now live
