@@ -1,6 +1,12 @@
 # Machine Profile Schema (v1)
 
 > **Public subset** for wawona.io.
+>
+> **Pivot note (2026-12):** Host-Wayland + remote pairing is the product north
+> star (`wawona-host-wayland`, `wawona-remote-only`). Fields below still
+> document the stored schema (including historical Waypipe/SSH keys) so
+> existing profiles load. Do not treat Waypipe UI or on-device VM/Wasm as the
+> Machines pitch. Prefer bridge/guest external runtimes for new work.
 
 Wawona stores machine profiles in a JSON array under `wawona.machineProfiles.v1`
 with the active profile tracked in `wawona.activeMachineId.v1`.
