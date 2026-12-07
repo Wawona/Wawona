@@ -193,7 +193,7 @@ typedef struct {
   uint8_t edges;       /* xdg_toplevel resize_edge. Must match c_api.rs layout */
   uint8_t size_kind;   /* 0=Frame, 1=Content, 2=Buffer */
   uint8_t size_cause;  /* 0=Unknown, 1=HostConfigure, 2=ClientCommit, 3=OutputModeChange */
-  uint8_t fills_host;  /* nested weston/niri / terminals */
+  uint8_t fills_host;
   uint32_t configure_serial;
   uint64_t transaction_id;
 } CWindowEvent;
@@ -281,9 +281,6 @@ extern void WWNCoreReloadHostKeymap(void *core);
 extern int WWNCoreOskShouldShow(void *core, int hardware_keyboard, int force);
 extern int32_t WWNCoreUsableOutputHeight(int32_t output_height,
                                          int32_t keyboard_overlap);
-extern int WWNWriteWestonHoneycombIni(const char *path, const char *weston_data_dir,
-                                      int use_pixman, const char *shell_client,
-                                      const char *input_method);
 extern void WWNCoreTextInputGetContentType(void *core, uint32_t *out_hint,
                                            uint32_t *out_purpose);
 extern void WWNCoreTextInputGetCursorRect(void *core, int32_t *out_x,
@@ -291,38 +288,6 @@ extern void WWNCoreTextInputGetCursorRect(void *core, int32_t *out_x,
                                           int32_t *out_height);
 
 extern int waypipe_main(int argc, const char **argv) __attribute__((weak));
-extern int weston_simple_shm_main(int argc, const char **argv)
-    __attribute__((weak));
-extern int weston_main(int argc, const char **argv) __attribute__((weak));
-#ifdef WAWONA_WESTON_COMPOSITOR
-extern int weston_compositor_main(int argc, char **argv);
-#else
-extern int weston_compositor_main(int argc, char **argv) __attribute__((weak));
-#endif
-extern volatile sig_atomic_t wwn_weston_compositor_shutdown_requested;
-extern int weston_terminal_main(int argc, const char **argv)
-    __attribute__((weak));
-extern int flower_main(int argc, const char **argv) __attribute__((weak));
-extern int clickdot_main(int argc, const char **argv) __attribute__((weak));
-extern int smoke_main(int argc, const char **argv) __attribute__((weak));
-extern int eventdemo_main(int argc, const char **argv) __attribute__((weak));
-extern int resizor_main(int argc, const char **argv) __attribute__((weak));
-extern int cliptest_main(int argc, const char **argv) __attribute__((weak));
-extern int transformed_main(int argc, const char **argv) __attribute__((weak));
-extern int stacking_main(int argc, const char **argv) __attribute__((weak));
-extern int dnd_main(int argc, const char **argv) __attribute__((weak));
-extern int image_main(int argc, const char **argv) __attribute__((weak));
-extern int scaler_main(int argc, const char **argv) __attribute__((weak));
-extern int editor_main(int argc, const char **argv) __attribute__((weak));
-extern int constraints_main(int argc, const char **argv) __attribute__((weak));
-extern int simple_egl_main(int argc, const char **argv) __attribute__((weak));
-extern int kmscube_main(int argc, char **argv) __attribute__((weak));
-extern int opengl_cube_main(int argc, char **argv) __attribute__((weak));
-extern int vkcube_main(int argc, char **argv) __attribute__((weak));
-extern int wwn_weston_is_compat_shim(void) __attribute__((weak));
-extern int wwn_weston_terminal_is_compat_shim(void) __attribute__((weak));
-extern int wwn_foot_is_compat_shim(void) __attribute__((weak));
-extern int g_simple_shm_running __attribute__((weak));
 
 // JNI Function Prototypes
 JNIEXPORT void JNICALL Java_com_aspauldingcode_wawona_WawonaNative_nativeInit(
@@ -417,55 +382,6 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWaypipe(JNIEnv *env,
                                                               jobject thiz);
 JNIEXPORT jboolean JNICALL
 Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWaypipeRunning(
-    JNIEnv *env, jobject thiz);
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWestonSimpleSHM(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWestonSimpleSHM(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonSimpleSHMRunning(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWeston(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWeston(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonRunning(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWestonTerminal(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWestonTerminal(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonTerminalRunning(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunFoot(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopFoot(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsFootRunning(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunBundledClient(
-    JNIEnv *env, jobject thiz, jstring clientId);
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopBundledClient(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsBundledClientRunning(
-    JNIEnv *env, jobject thiz);
-JNIEXPORT jstring JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeGetRunningBundledClientId(
     JNIEnv *env, jobject thiz);
 JNIEXPORT jboolean JNICALL
 Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWasm(
@@ -582,7 +498,7 @@ uint32_t g_output_height = 0;
 
 /* Interactive resize settle: keep xdg_toplevel.state.resizing set across
  * mid-drag host size ticks; clear on the first idle frame after the last
- * inject (xdg-shell / niri pattern). */
+ * inject (xdg-shell pattern). */
 static uint64_t g_interactive_resize_window = 0;
 static uint32_t g_interactive_resize_w = 0;
 static uint32_t g_interactive_resize_h = 0;
@@ -824,12 +740,7 @@ static void push_safe_area_to_core(void) {
        top, right, bottom, left);
 }
 
-/* OWL host↔client size: track which windows may receive host fill configures.
- * Fixed demos (weston-flower/smoke 200x200, simple-shm/simple-egl preferred
- * square) must not be streamed to logical output size on every density/output
- * tick. */
-static char g_bundled_client_id[64] = "";
-static pthread_mutex_t g_bundled_client_mu = PTHREAD_MUTEX_INITIALIZER;
+/* OWL host↔client size: track which windows may receive host fill configures. */
 #define ANDROID_OWL_MAX_WINDOWS 64
 typedef struct {
   uint64_t window_id;
@@ -870,9 +781,6 @@ static int android_window_should_follow_host(uint64_t window_id) {
   return w->host_locked || w->follow_host;
 }
 
-static int android_bundled_prefers_fixed_square(void);
-static int android_bundled_fills_host(void);
-
 static void android_owl_on_created(const CWindowEvent *evt) {
   if (!evt || evt->window_id == 0)
     return;
@@ -880,45 +788,14 @@ static void android_owl_on_created(const CWindowEvent *evt) {
   if (!w)
     return;
   w->host_locked = evt->host_locked || evt->fullscreen_shell;
-  /* Nested weston/niri / terminals fill the host immediately. Demos wait
-   * for ClientCommit (OWL). */
-  w->follow_host = (w->host_locked || evt->fills_host ||
-                    android_bundled_fills_host())
-                       ? 1
-                       : 0;
+  /* Fill-host clients follow immediately; others wait for ClientCommit. */
+  w->follow_host = (w->host_locked || evt->fills_host) ? 1 : 0;
   LOGI("OWL create window=%llu host_locked=%u fills_host=%u follow_host=%u",
        (unsigned long long)evt->window_id, w->host_locked, evt->fills_host,
        w->follow_host);
 }
 
-static int android_bundled_prefers_fixed_square(void) {
-  if (!g_bundled_client_id || !g_bundled_client_id[0])
-    return 0;
-  return strcmp(g_bundled_client_id, "weston-simple-shm") == 0 ||
-         strcmp(g_bundled_client_id, "weston-simple-egl") == 0 ||
-         strcmp(g_bundled_client_id, "weston-flower") == 0 ||
-         strcmp(g_bundled_client_id, "weston-smoke") == 0 ||
-         strcmp(g_bundled_client_id, "weston-clickdot") == 0 ||
-         strcmp(g_bundled_client_id, "weston-eventdemo") == 0;
-}
-
-static int android_bundled_fills_host(void) {
-  if (!g_bundled_client_id || !g_bundled_client_id[0])
-    return 0;
-  return strcmp(g_bundled_client_id, "weston-terminal") == 0 ||
-         strcmp(g_bundled_client_id, "wayland-terminal") == 0 ||
-         strcmp(g_bundled_client_id, "foot") == 0 ||
-         strcmp(g_bundled_client_id, "niri") == 0 ||
-         strcmp(g_bundled_client_id, "weston") == 0;
-}
-
-static void android_stage_client_launch(const char *id, int fills_host) {
-  pthread_mutex_lock(&g_bundled_client_mu);
-  if (id && id[0])
-    snprintf(g_bundled_client_id, sizeof(g_bundled_client_id), "%s", id);
-  else
-    g_bundled_client_id[0] = '\0';
-  pthread_mutex_unlock(&g_bundled_client_mu);
+static void android_stage_client_launch(int fills_host) {
   if (g_core)
     WWNCoreSetFillsHostForClientLaunch(g_core, fills_host ? true : false);
 }
@@ -932,14 +809,7 @@ static void android_owl_on_size_changed(const CWindowEvent *evt) {
   AndroidOwlWindow *w = android_owl_find(evt->window_id, 1);
   if (!w)
     return;
-  if (android_bundled_prefers_fixed_square()) {
-    w->follow_host = 0;
-    LOGI("OWL ClientCommit window=%llu %ux%u follow_host=0 (fixed-square demo)",
-         (unsigned long long)evt->window_id, evt->width, evt->height);
-    return;
-  }
-  if (w->host_locked || w->follow_host || evt->fills_host ||
-      android_bundled_fills_host()) {
+  if (w->host_locked || w->follow_host || evt->fills_host) {
     w->follow_host = 1;
     LOGI("OWL ClientCommit window=%llu %ux%u follow_host=1 (fill-host)",
          (unsigned long long)evt->window_id, evt->width, evt->height);
@@ -1012,7 +882,7 @@ static void apply_output_scale(void) {
    * safe area insets so they stay in sync with the new logical output. */
   push_safe_area_to_core();
   /* Stream host size only for windows that follow host (host_locked / fillers).
-   * Fixed weston demos stay on Client authority after refuse/preferred commit. */
+   * Fixed-size clients stay on Client authority after refuse/preferred commit. */
   if (g_pointer_window_id != 0 &&
       android_window_should_follow_host(g_pointer_window_id)) {
     android_begin_stream_resize(g_pointer_window_id, lw, lh);
@@ -2028,7 +1898,7 @@ static void choreographer_frame_cb(long frameTimeNanos, void *data) {
    * notifications so buffer releases happen after the frame is submitted. */
   CRenderScene *scene = NULL;
 
-  /* iland GL overlay (kmscube / nested Weston DRM) composites above empty
+  /* iland GL overlay composites above empty
    * compositor when active. Tests userland KMS + GLES via ANGLE. */
 #ifdef WAWONA_ILAND_GL
   uint32_t iland_presented_fb_id = 0;
@@ -2798,15 +2668,6 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeDestroySurface(JNIEnv *env,
   pthread_mutex_unlock(&g_lock);
 }
 
-/*
- * Called from libweston-13.a while in-process Wayland clients block in
- * wl_display_roundtrip / display_run (same symbol name as iOS).
- */
-void wwn_ios_pump_host_compositor(void) {
-  if (g_core)
-    (void)WWNCoreProcessEvents(g_core);
-}
-
 /**
  * Resize surface. Recreate swapchain only, keep Vulkan instance/device/surface.
  * Much faster than destroy+set; avoids blank screen during keyboard show/hide.
@@ -3056,7 +2917,7 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeApplySettings(
   WWNSettings_UpdateConfig(&config);
 
   /* Push OpenGL/Vulkan driver env *before* any bundled GL client starts.
-   * create_instance() also calls this, but kmscube/opengl-cube launch from
+   * create_instance() also calls this, but GL clients launch from
    * MainActivity before SessionActivity brings up the host Vulkan surface. */
   (void)apply_graphics_driver_selection();
 
@@ -3269,7 +3130,7 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeCommitText(JNIEnv *env,
 }
 
 /* Push text copied on the native side (Android ClipboardManager) into the
- * compositor so Wayland clients (e.g. weston-terminal) can paste it. */
+ * compositor so Wayland clients can paste it. */
 JNIEXPORT void JNICALL
 Java_com_aspauldingcode_wawona_WawonaNative_nativeSetClipboardText(
     JNIEnv *env, jobject thiz, jstring text) {
@@ -3922,7 +3783,7 @@ static int wwn_android_native_lib_dir(char *out, size_t out_len) {
  * Q+ (API 29+) denies execve() of files living in app-private storage
  * (files/cache. SELinux execute_no_trans / W^X), which is exactly where
  * wawona-rootfs/usr/bin lives, so a byte-for-byte copy there (the old
- * behavior, still used for e.g. weston asset trees) silently produces a
+ * behavior) silently produces a
  * dead, "Permission denied" binary for fastfetch/waypipe/ssh/zsh.
  * The native lib dir (native_lib_dir, extracted from the APK's jniLibs with
  * extractNativeLibs=true) is always exec()-able by design, and exec()
@@ -4049,7 +3910,6 @@ static void wwn_android_write_zsh_defaults(const char *home,
       "  export WAWONA_ZSH_BANNER_SHOWN=1\n"
       "  print -P \"%F{green}Wawona%f zsh ${ZSH_VERSION} - bundled Android userland.\"\n"
       "  print -P \"%F{blue}Bundled:%f uutils coreutils, fastfetch, waypipe, ssh/ssh-keygen, wasm.\"\n"
-      "  print -P \"%F{yellow}Note:%f weston/niri/foot install via apt / Termux / wpm (not bundled).\"\n"
       "  print -P \"%F{yellow}Note:%f ssh is OpenSSH portable (wwn-ssh). Try ssh -V / ssh-keygen -t ed25519.\"\n"
       "fi\n");
 
@@ -4061,7 +3921,6 @@ static void wwn_android_write_zsh_defaults(const char *home,
       "  export WAWONA_ZSH_BANNER_SHOWN=1\n"
       "  print -P \"%F{green}Wawona%f zsh ${ZSH_VERSION} - bundled Android userland.\"\n"
       "  print -P \"%F{blue}Bundled:%f uutils coreutils, fastfetch, waypipe, ssh/ssh-keygen, wasm.\"\n"
-      "  print -P \"%F{yellow}Note:%f weston/niri/foot install via apt / Termux / wpm (not bundled).\"\n"
       "  print -P \"%F{yellow}Note:%f ssh is OpenSSH portable (wwn-ssh). Try ssh -V / ssh-keygen -t ed25519.\"\n"
       "fi\n");
 
@@ -4136,20 +3995,9 @@ static void wwn_android_prepare_shell_environment(const char *files_dir) {
     LOGI("Shell env: XKB_CONFIG_ROOT=%s", xkb_root);
   }
 
-  char weston_data[512];
-  snprintf(weston_data, sizeof(weston_data), "%s/usr/share/weston", rootfs);
-  struct stat weston_st;
-  if (stat(weston_data, &weston_st) == 0 && S_ISDIR(weston_st.st_mode)) {
-    setenv("WESTON_DATA_DIR", weston_data, 1);
-    LOGI("Shell env: WESTON_DATA_DIR=%s", weston_data);
-  } else {
-    LOGE("Shell env: missing Weston data at %s (toytoolkit CSD clients may fail)",
-         weston_data);
-  }
-
   /* Fontconfig: no system-wide /etc/fonts on Android, so without an explicit
    * config cairo/fontconfig finds zero fonts and toytoolkit clients
-   * (weston-terminal, …) render blank text. Mirror the Apple-platform fix
+   * render blank text. Mirror the Apple-platform fix
    * (WWNConfigureBundledFontsIfNeeded): generate a fonts.conf pointing at the
    * bundled DejaVu + DejaVuSansM tree plus Android system fonts. */
   if (getenv("FONTCONFIG_FILE") == NULL) {
@@ -4265,7 +4113,7 @@ static void wwn_android_prepare_shell_environment(const char *files_dir) {
                                      "libsshpass_bin.so", "sshpass");
       wwn_android_install_shell_tool(native_lib_dir, usr_bin, "libwasm_bin.so",
                                      "wasm");
-      /* weston/niri/foot/phoon/cubes: optional-software. Not in jniLibs keep-set. */
+      /* Wayland clients are not bundled; only the keep-set lives in jniLibs. */
     }
   }
 
@@ -4287,7 +4135,7 @@ static void wwn_android_prepare_shell_environment(const char *files_dir) {
     setenv("XDG_DATA_HOME", data_home, 1);
     char cache_home[768];
     snprintf(cache_home, sizeof(cache_home), "%s/home/.cache", rootfs);
-    /* fuzzel, GTK, foot, etc. read XDG_CONFIG_HOME / XDG_CACHE_HOME; without
+    /* GTK and similar clients read XDG_CONFIG_HOME / XDG_CACHE_HOME; without
      * them set+created, config/cache writes fall back to $HOME/.config etc.
      * which may not exist yet. Materialize both so bundled clients have a
      * writable sandbox FS (issue #78 sandbox/rootfs). */
@@ -4308,7 +4156,7 @@ static void wwn_android_prepare_shell_environment(const char *files_dir) {
     mkdir(cache_home, 0755);
     mkdir(config_home, 0755);
     mkdir(state_home, 0755);
-    LOGI("Shell env: XDG_DATA_DIRS=%s XDG_CONFIG_HOME=%s (fuzzel catalog)",
+    LOGI("Shell env: XDG_DATA_DIRS=%s XDG_CONFIG_HOME=%s ",
          share_buf, config_home);
   }
 
@@ -4520,10 +4368,13 @@ static void *waypipe_thread_func(void *arg) {
       return NULL;
     }
 
+    if (!g_waypipe_config.remote_command[0]) {
+      LOGE("Waypipe SSH needs a remote command in the machine profile");
+      return NULL;
+    }
+
     static char quoted_rcmd[520];
-    const char *raw_rcmd = g_waypipe_config.remote_command[0]
-                               ? g_waypipe_config.remote_command
-                               : "weston-simple-shm";
+    const char *raw_rcmd = g_waypipe_config.remote_command;
     snprintf(quoted_rcmd, sizeof(quoted_rcmd), "\"%s\"", raw_rcmd);
     const char *rcmd = quoted_rcmd;
 
@@ -4857,1012 +4708,6 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWaypipeRunning(
   return g_waypipe_running ? JNI_TRUE : JNI_FALSE;
 }
 
-// ============================================================================
-// Weston Simple SHM execution
-// ============================================================================
-
-static _Atomic int g_weston_shm_count = 0;
-
-static void *weston_simple_shm_thread_func(void *arg) {
-  (void)arg;
-  LOGI("Starting weston-simple-shm background thread");
-  if (!weston_simple_shm_main) {
-    LOGE("weston-simple-shm symbol is unavailable in this build");
-    atomic_fetch_sub(&g_weston_shm_count, 1);
-    return NULL;
-  }
-
-  // No --width/--height: size is negotiated via xdg_toplevel with Wawona.
-  char *argv[] = {"weston-simple-shm", NULL};
-  int argc = 1;
-
-  char saved_cwd[512] = "";
-  const char *xdg_dir = getenv("XDG_RUNTIME_DIR");
-  if (xdg_dir) {
-    getcwd(saved_cwd, sizeof(saved_cwd));
-    chdir(xdg_dir);
-  }
-
-  int result = weston_simple_shm_main(argc, argv);
-  LOGI("weston-simple-shm returned %d", result);
-
-  if (saved_cwd[0])
-    chdir(saved_cwd);
-
-  atomic_fetch_sub(&g_weston_shm_count, 1);
-  return NULL;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWestonSimpleSHM(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-
-  android_stage_client_launch("weston-simple-shm", 0);
-  atomic_fetch_add(&g_weston_shm_count, 1);
-  pthread_t thread = 0;
-  int result = pthread_create(&thread, NULL, weston_simple_shm_thread_func, NULL);
-  if (result != 0) {
-    LOGE("Failed to create weston-simple-shm thread: %d", result);
-    atomic_fetch_sub(&g_weston_shm_count, 1);
-    return JNI_FALSE;
-  }
-  pthread_detach(thread);
-
-  LOGI("weston-simple-shm launched successfully (instances=%d)",
-       atomic_load(&g_weston_shm_count));
-  return JNI_TRUE;
-}
-
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWestonSimpleSHM(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-
-  if (atomic_load(&g_weston_shm_count) <= 0) {
-    LOGI("weston-simple-shm is not running");
-    return;
-  }
-
-  LOGI("Stopping weston-simple-shm (all instances)...");
-  if (&g_simple_shm_running) {
-    g_simple_shm_running = 0;
-  }
-  atomic_store(&g_weston_shm_count, 0);
-  LOGI("weston-simple-shm stop requested");
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonSimpleSHMRunning(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  return atomic_load(&g_weston_shm_count) > 0 ? JNI_TRUE : JNI_FALSE;
-}
-
-// ============================================================================
-// Weston client
-// ============================================================================
-
-static int g_weston_running = 0;
-static pthread_t g_weston_thread = 0;
-
-static void *weston_thread_func(void *arg) {
-  (void)arg;
-  LOGI("Starting nested weston_compositor_main background thread");
-  if (!weston_compositor_main) {
-    LOGE("weston_compositor_main symbol is unavailable in this build");
-    g_weston_running = 0;
-    return NULL;
-  }
-  char saved_cwd[512] = "";
-  const char *xdg_dir = getenv("XDG_RUNTIME_DIR");
-  if (xdg_dir) {
-    getcwd(saved_cwd, sizeof(saved_cwd));
-    chdir(xdg_dir);
-  }
-  wwn_weston_compositor_shutdown_requested = 0;
-  /* Deterministic nested socket name so the Swinging Bridge app bridge can attach
-   * reliably (WAYLAND_DISPLAY=wayland-0 is Wawona's root Smithay socket; the
-   * nested compositor exposes "wawona-nested"). Keep in sync with
-   * AnowawSession.NESTED_SOCKET (legacy Kotlin name) (Kotlin) and kWWNSwingingBridgeNestedSocket (macOS). */
-  const char *backend = WWNSettings_ResolveCompositorBackend();
-  const int use_drm = (backend && strcmp(backend, "drm") == 0);
-#ifdef WAWONA_ILAND_GL
-  if (use_drm)
-    wwn_iland_presenter_android_init();
-#endif
-  /* DRM/KMS → iLand userspace display stack; Wayland → nested client of
-   * the Wawona compositor. Matches macOS Display Backend / --backend. */
-  char config_path[512] = "";
-  char config_arg[600] = "";
-  const char *weston_data = getenv("WESTON_DATA_DIR");
-  if (xdg_dir && xdg_dir[0] && weston_data && weston_data[0]) {
-    snprintf(config_path, sizeof(config_path), "%s/weston.ini", xdg_dir);
-    if (WWNWriteWestonHoneycombIni(config_path, weston_data, 0,
-                                   "weston-desktop-shell",
-                                   "weston-keyboard") != 0) {
-      snprintf(config_arg, sizeof(config_arg), "--config=%s", config_path);
-      setenv("WESTON_CONFIG_FILE", config_path, 1);
-      LOGI("weston.ini honeycomb --config=%s data=%s", config_path,
-           weston_data);
-    }
-  } else {
-    LOGE("weston.ini skipped: XDG_RUNTIME_DIR or WESTON_DATA_DIR unset");
-  }
-  char *argv_drm[] = {"weston", "--backend=drm", "--renderer=gl",
-                      "--socket=wawona-nested", "--shell=desktop-shell.so",
-                      config_arg[0] ? config_arg : NULL, NULL};
-  char *argv_wl[] = {"weston", "--backend=wayland", "--renderer=gl",
-                     "--socket=wawona-nested", "--shell=desktop-shell.so",
-                     config_arg[0] ? config_arg : NULL, NULL};
-  LOGI("weston backend=%s", use_drm ? "drm (iLand)" : "wayland (nested)");
-  /* Panel launchers (weston-terminal icon) connect via this named socket. */
-  setenv("WAWONA_NESTED_WAYLAND_DISPLAY", "wawona-nested", 1);
-  setenv("WAWONA_NESTED_WAYLAND", "1", 1);
-  int argc = config_arg[0] ? 6 : 5;
-  weston_compositor_main(argc, use_drm ? argv_drm : argv_wl);
-  if (saved_cwd[0])
-    chdir(saved_cwd);
-  g_weston_running = 0;
-  return NULL;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWeston(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  if (!weston_compositor_main) {
-    LOGE("Refusing to launch weston: compositor symbol unavailable in this build");
-    return JNI_FALSE;
-  }
-  if (wwn_weston_is_compat_shim && wwn_weston_is_compat_shim() != 0) {
-    LOGE("Refusing to launch weston: compatibility shim build detected");
-    return JNI_FALSE;
-  }
-  if (g_weston_running)
-    return JNI_FALSE;
-  wwn_android_prepare_shell_environment(getenv("WAWONA_FILES_DIR"));
-  android_stage_client_launch("weston", 1);
-  g_weston_running = 1;
-  if (pthread_create(&g_weston_thread, NULL, weston_thread_func, NULL) != 0) {
-    g_weston_running = 0;
-    return JNI_FALSE;
-  }
-  return JNI_TRUE;
-}
-
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWeston(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  if (!g_weston_running)
-    return;
-  wwn_weston_compositor_shutdown_requested = 1;
-  if (g_weston_thread) {
-    pthread_join(g_weston_thread, NULL);
-    g_weston_thread = 0;
-  }
-  g_weston_running = 0;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonRunning(
-    JNIEnv *env, jobject thiz) {
-  (void)env; (void)thiz;
-  return g_weston_running ? JNI_TRUE : JNI_FALSE;
-}
-
-// ============================================================================
-// Weston-terminal client
-// ============================================================================
-
-static _Atomic int g_weston_terminal_count = 0;
-
-static void *weston_terminal_thread_func(void *arg) {
-  (void)arg;
-  LOGI("Starting weston-terminal background thread");
-  if (!weston_terminal_main) {
-    LOGE("weston-terminal symbol is unavailable in this build");
-    atomic_fetch_sub(&g_weston_terminal_count, 1);
-    return NULL;
-  }
-  char saved_cwd[512] = "";
-  const char *home_dir = getenv("HOME");
-  if (home_dir && home_dir[0]) {
-    getcwd(saved_cwd, sizeof(saved_cwd));
-    if (chdir(home_dir) == 0)
-      LOGI("weston-terminal cwd=%s", home_dir);
-    else
-      LOGE("weston-terminal chdir to HOME %s failed: %s", home_dir,
-           strerror(errno));
-  }
-  // No --maximized / size argv: window size is negotiated via xdg_toplevel
-  // with Wawona (initial 0×0 configure → client preferred → host adopts /
-  // host resize configures). Do not force client-side size workarounds.
-  char *argv[] = {"weston-terminal", NULL};
-  weston_terminal_main(1, argv);
-  if (saved_cwd[0]) chdir(saved_cwd);
-  atomic_fetch_sub(&g_weston_terminal_count, 1);
-  return NULL;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWestonTerminal(
-    JNIEnv *env, jobject thiz) {
-  (void)env; (void)thiz;
-  if (!weston_terminal_main) {
-    LOGE("Refusing to launch weston-terminal: symbol unavailable in this build");
-    return JNI_FALSE;
-  }
-  if (wwn_weston_terminal_is_compat_shim &&
-      wwn_weston_terminal_is_compat_shim() != 0) {
-    LOGE("Refusing to launch weston-terminal: compatibility shim build detected");
-    return JNI_FALSE;
-  }
-  wwn_android_prepare_shell_environment(getenv("WAWONA_FILES_DIR"));
-  android_stage_client_launch("weston-terminal", 1);
-  atomic_fetch_add(&g_weston_terminal_count, 1);
-  pthread_t thread = 0;
-  if (pthread_create(&thread, NULL, weston_terminal_thread_func, NULL) != 0) {
-    atomic_fetch_sub(&g_weston_terminal_count, 1);
-    return JNI_FALSE;
-  }
-  pthread_detach(thread);
-  LOGI("weston-terminal launched (instances=%d)",
-       atomic_load(&g_weston_terminal_count));
-  return JNI_TRUE;
-}
-
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopWestonTerminal(
-    JNIEnv *env, jobject thiz) {
-  (void)env; (void)thiz;
-  atomic_store(&g_weston_terminal_count, 0);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWestonTerminalRunning(
-    JNIEnv *env, jobject thiz) {
-  (void)env; (void)thiz;
-  return atomic_load(&g_weston_terminal_count) > 0 ? JNI_TRUE : JNI_FALSE;
-}
-
-// ============================================================================
-// Generic bundled toytoolkit client launcher (weston-flower, weston-smoke, …)
-// ============================================================================
-
-typedef int (*wwn_client_main_fn)(int argc, const char **argv);
-
-typedef struct {
-  const char *id;
-  wwn_client_main_fn fn;
-} WwnClientEntry;
-
-static int kmscube_stub_main(int argc, const char **argv) {
-  (void)argc;
-  (void)argv;
-#ifdef WAWONA_ILAND_GL
-  /* Prefer the live host surface size before the client modesets once. */
-  if (g_output_width > 0 && g_output_height > 0)
-    wwn_iland_presenter_android_set_surface_size(g_output_width,
-                                                 g_output_height);
-  if (!wwn_iland_presenter_android_launch_kmscube()) {
-    LOGE("kmscube unavailable on Android (iland + ANGLE GL client not linked "
-         "in this build)");
-    return 1;
-  }
-  while (wwn_iland_presenter_android_is_active()) {
-    usleep(100000);
-  }
-  return 0;
-#else
-  LOGE("kmscube unavailable on Android (rebuild with iland + ANGLE)");
-  return 1;
-#endif
-}
-
-static int gbm_es2_demo_stub_main(int argc, const char **argv) {
-  (void)argc;
-  (void)argv;
-#ifdef WAWONA_ILAND_GL
-  if (g_output_width > 0 && g_output_height > 0)
-    wwn_iland_presenter_android_set_surface_size(g_output_width,
-                                                 g_output_height);
-  if (!wwn_iland_presenter_android_launch_gbm_es2_demo()) {
-    LOGE("gbm-es2-demo unavailable on Android (iland + ANGLE GL client not "
-         "linked in this build)");
-    return 1;
-  }
-  while (wwn_iland_presenter_android_is_active()) {
-    usleep(100000);
-  }
-  return 0;
-#else
-  LOGE("gbm-es2-demo unavailable on Android (rebuild with iland + ANGLE)");
-  return 1;
-#endif
-}
-
-static int opengl_cube_stub_main(int argc, const char **argv) {
-#ifdef WAWONA_ILAND_GL
-  /* Wayland-EGL client. Posts AHB dmabuf buffers to the compositor. Do not
-   * start the KMS presenter (that path is kmscube-only). */
-  if (!opengl_cube_main) {
-    LOGE("opengl-cube unavailable (libopengl_cube.a not linked)");
-    return 1;
-  }
-  (void)argc;
-  (void)argv;
-  char *mutable_argv[] = {(char *)"opengl-cube", NULL};
-  return opengl_cube_main(1, mutable_argv);
-#else
-  (void)argc;
-  (void)argv;
-  LOGE("opengl-cube unavailable on Android (rebuild with iland + ANGLE)");
-  return 1;
-#endif
-}
-
-static int vkcube_stub_main(int argc, const char **argv) {
-  if (!vkcube_main) {
-    LOGE("vkcube unavailable (libvkcube.a not linked)");
-    return 1;
-  }
-  char *mutable_argv[] = {(char *)"vkcube", NULL};
-  return vkcube_main(1, mutable_argv);
-}
-
-static int simple_egl_stub_main(int argc, const char **argv) {
-  if (!simple_egl_main) {
-    LOGE("weston-simple-egl unavailable in this build (simple_egl_main not "
-         "linked)");
-    return 1;
-  }
-  return simple_egl_main(argc, argv);
-}
-
-static const WwnClientEntry kBundledClients[] = {
-    {"weston-simple-shm", weston_simple_shm_main},
-    {"weston-terminal", weston_terminal_main},
-    /* foot is fork/exec'd as libfoot_bin.so (see wwn_launch_foot), not
-     * launched via the in-process foot_main dlopen stub. */
-    {"weston-flower", flower_main},
-    {"weston-clickdot", clickdot_main},
-    {"weston-smoke", smoke_main},
-    {"weston-eventdemo", eventdemo_main},
-    {"weston-resizor", resizor_main},
-    {"weston-cliptest", cliptest_main},
-    {"weston-transformed", transformed_main},
-    {"weston-stacking", stacking_main},
-    {"weston-dnd", dnd_main},
-    {"weston-image", image_main},
-    {"weston-scaler", scaler_main},
-    {"weston-editor", editor_main},
-    {"weston-constraints", constraints_main},
-    {"weston-simple-egl", simple_egl_stub_main},
-    {"kmscube", kmscube_stub_main},
-    {"gbm-es2-demo", gbm_es2_demo_stub_main},
-    {"opengl-cube", opengl_cube_stub_main},
-    {"vkcube", vkcube_stub_main},
-};
-
-static wwn_client_main_fn wwn_client_main_for_id(const char *client_id) {
-  if (!client_id)
-    return NULL;
-  for (size_t i = 0; i < sizeof(kBundledClients) / sizeof(kBundledClients[0]);
-       i++) {
-    if (strcmp(client_id, kBundledClients[i].id) == 0)
-      return kBundledClients[i].fn;
-  }
-  return NULL;
-}
-
-static jboolean wwn_foot_binary_available(void) {
-  char native_lib_dir[512];
-  char foot_path[560];
-  if (wwn_android_native_lib_dir(native_lib_dir, sizeof(native_lib_dir)) != 0)
-    return JNI_FALSE;
-  snprintf(foot_path, sizeof(foot_path), "%s/libfoot_bin.so", native_lib_dir);
-  return access(foot_path, X_OK) == 0 ? JNI_TRUE : JNI_FALSE;
-}
-
-/* Refuse only when the companion libfoot.so explicitly reports shim=1.
- * Missing symbol / dlopen failure does not block a real libfoot_bin.so. */
-static int wwn_foot_compat_shim_value(void) {
-  if (wwn_foot_is_compat_shim)
-    return wwn_foot_is_compat_shim();
-  void *handle = dlopen("libfoot.so", RTLD_NOW | RTLD_LOCAL);
-  if (!handle)
-    return 0;
-  dlerror();
-  int (*fn)(void) = (int (*)(void))dlsym(handle, "wwn_foot_is_compat_shim");
-  int value = (fn != NULL) ? fn() : 0;
-  dlclose(handle);
-  return value;
-}
-
-static jboolean wwn_bundled_client_available(const char *client_id) {
-  if (!client_id || client_id[0] == '\0')
-    return JNI_FALSE;
-  if (strcmp(client_id, "foot") == 0) {
-    if (wwn_foot_binary_available() && wwn_foot_compat_shim_value() == 0)
-      return JNI_TRUE;
-    /* Shim-only builds fall back to weston-terminal on launch. */
-    if (weston_terminal_main)
-      return JNI_TRUE;
-    LOGE("foot unavailable (no libfoot_bin.so and no weston-terminal fallback)");
-    return JNI_FALSE;
-  }
-  if (strcmp(client_id, "kmscube") == 0) {
-    if (!kmscube_main) {
-      LOGE("kmscube unavailable on Android (iland + ANGLE GL client not linked "
-           "in this build)");
-      return JNI_FALSE;
-    }
-    return JNI_TRUE;
-  }
-  if (strcmp(client_id, "gbm-es2-demo") == 0) {
-    extern int gbm_es2_demo_main(int argc, char **argv) __attribute__((weak));
-    if (!gbm_es2_demo_main) {
-      LOGE("gbm-es2-demo unavailable on Android (not linked in this build)");
-      return JNI_FALSE;
-    }
-    return JNI_TRUE;
-  }
-  if (strcmp(client_id, "weston-simple-egl") == 0) {
-    if (!simple_egl_main) {
-      LOGE("weston-simple-egl unavailable in this build (simple_egl_main not "
-           "linked)");
-      return JNI_FALSE;
-    }
-    return JNI_TRUE;
-  }
-  if (strcmp(client_id, "weston-smoke") == 0) {
-    if (!smoke_main) {
-      LOGE("weston-smoke unavailable in this build (smoke_main not linked)");
-      return JNI_FALSE;
-    }
-    return JNI_TRUE;
-  }
-  if (strcmp(client_id, "weston") == 0) {
-    // Nested weston runs through its dedicated launcher, but the UI lists it
-    // in the same bundled-client picker. Report real availability here.
-    if (!weston_compositor_main) {
-      LOGE("weston unavailable in this build (weston_compositor_main not "
-           "linked)");
-      return JNI_FALSE;
-    }
-    if (wwn_weston_is_compat_shim && wwn_weston_is_compat_shim() != 0) {
-      LOGE("weston unavailable: compatibility shim build detected");
-      return JNI_FALSE;
-    }
-    return JNI_TRUE;
-  }
-  return wwn_client_main_for_id(client_id) ? JNI_TRUE : JNI_FALSE;
-}
-
-static _Atomic int g_bundled_client_count = 0;
-
-typedef struct {
-  char id[64];
-} bundled_client_thread_arg_t;
-
-static void *bundled_client_thread_func(void *arg) {
-  bundled_client_thread_arg_t *params = (bundled_client_thread_arg_t *)arg;
-  char client_id[64] = "";
-  if (params) {
-    snprintf(client_id, sizeof(client_id), "%s", params->id);
-    free(params);
-  }
-
-  wwn_client_main_fn fn = wwn_client_main_for_id(client_id);
-  if (!fn) {
-    LOGE("No bundled client entry for '%s'", client_id);
-    atomic_fetch_sub(&g_bundled_client_count, 1);
-    return NULL;
-  }
-
-  if (strcmp(client_id, "weston") == 0) {
-    LOGE("Use nativeRunWeston() for nested compositor (not bundled client table)");
-    atomic_fetch_sub(&g_bundled_client_count, 1);
-    return NULL;
-  }
-  if (strcmp(client_id, "weston-terminal") == 0 &&
-      wwn_weston_terminal_is_compat_shim &&
-      wwn_weston_terminal_is_compat_shim() != 0) {
-    LOGE("Refusing to launch weston-terminal: compatibility shim build detected");
-    atomic_fetch_sub(&g_bundled_client_count, 1);
-    return NULL;
-  }
-
-  LOGI("Starting bundled client '%s'", client_id);
-  char saved_cwd[512] = "";
-  const char *xdg_dir = getenv("XDG_RUNTIME_DIR");
-  if (xdg_dir) {
-    getcwd(saved_cwd, sizeof(saved_cwd));
-    chdir(xdg_dir);
-  }
-
-  const char *argv[] = {client_id, NULL};
-  int result = fn(1, argv);
-  LOGI("Bundled client '%s' returned %d", client_id, result);
-
-  if (saved_cwd[0])
-    chdir(saved_cwd);
-  if (atomic_fetch_sub(&g_bundled_client_count, 1) <= 1) {
-    pthread_mutex_lock(&g_bundled_client_mu);
-    g_bundled_client_id[0] = '\0';
-    pthread_mutex_unlock(&g_bundled_client_mu);
-  }
-  return NULL;
-}
-
-/* niri (wwn-niri): nested scrollable-tiling compositor. Unlike the in-process
- * client table, niri ships as a PIE executable (libniri_bin.so, waypipe
- * pattern) and is fork/exec'd from the exec-allowed nativeLibraryDir as a
- * Wayland client of the Wawona compositor (NIRI_BACKEND=nested). It then
- * serves its own scrollable-tiling clients on a child socket inside
- * XDG_RUNTIME_DIR. */
-static pid_t g_niri_pids[WWN_MAX_NATIVE_CLIENT_PIDS];
-static int g_niri_pid_count = 0;
-static pthread_mutex_t g_niri_mu = PTHREAD_MUTEX_INITIALIZER;
-
-static void wwn_niri_reap(void) {
-  pthread_mutex_lock(&g_niri_mu);
-  int dst = 0;
-  for (int i = 0; i < g_niri_pid_count; i++) {
-    pid_t pid = g_niri_pids[i];
-    if (pid <= 0)
-      continue;
-    if (waitpid(pid, NULL, WNOHANG) == 0)
-      g_niri_pids[dst++] = pid;
-  }
-  g_niri_pid_count = dst;
-  pthread_mutex_unlock(&g_niri_mu);
-}
-
-static int wwn_niri_running(void) {
-  wwn_niri_reap();
-  pthread_mutex_lock(&g_niri_mu);
-  int n = g_niri_pid_count;
-  pthread_mutex_unlock(&g_niri_mu);
-  return n > 0;
-}
-
-static jboolean wwn_launch_niri_nested(void) {
-  wwn_niri_reap();
-
-  char native_lib_dir[512];
-  char niri_path[560];
-  if (wwn_android_native_lib_dir(native_lib_dir, sizeof(native_lib_dir)) != 0) {
-    LOGE("niri: could not resolve native lib dir");
-    return JNI_FALSE;
-  }
-  snprintf(niri_path, sizeof(niri_path), "%s/libniri_bin.so", native_lib_dir);
-  if (access(niri_path, X_OK) != 0) {
-    LOGE("niri binary not found or not executable at %s: %s", niri_path,
-         strerror(errno));
-    return JNI_FALSE;
-  }
-
-  android_stage_client_launch("niri", 1);
-
-  const char *backend = WWNSettings_ResolveCompositorBackend();
-  const int use_drm = (backend && strcmp(backend, "drm") == 0);
-#ifdef WAWONA_ILAND_GL
-  /* Presenter lives in the Wawona process (parent); niri DRM page-flips into
-   * iland and the host composites the AHB overlay. Init before fork. */
-  if (use_drm)
-    wwn_iland_presenter_android_init();
-#endif
-
-  pid_t pid = fork();
-  if (pid == 0) {
-    /* WAYLAND_DISPLAY and XDG_RUNTIME_DIR are inherited from the app
-     * process. Honour Display Backend: drm → niri tty/DRM path over
-     * iLand; otherwise nested Wayland client of Wawona. */
-    setenv("NIRI_BACKEND", use_drm ? "tty" : "nested", 1);
-    /* The exec'd binary leaves the app's linker namespace, so its NEEDED
-     * libs (libwayland-*, libxkbcommon bundled in jniLibs) must be found
-     * via LD_LIBRARY_PATH. */
-    setenv("LD_LIBRARY_PATH", native_lib_dir, 1);
-    const char *xdg_dir = getenv("XDG_RUNTIME_DIR");
-    if (xdg_dir)
-      chdir(xdg_dir);
-    /* argv[0] must be a realpath()-able path: Berberis (arm64-on-x86 emu)
-     * rejects bare "niri" with "Unable to get realpath of niri". */
-    const char *argv_niri[] = {niri_path, NULL};
-    execv(niri_path, (char *const *)argv_niri);
-    _exit(127);
-  }
-  if (pid < 0) {
-    LOGE("niri: fork failed: %s", strerror(errno));
-    return JNI_FALSE;
-  }
-  pthread_mutex_lock(&g_niri_mu);
-  if (g_niri_pid_count < WWN_MAX_NATIVE_CLIENT_PIDS) {
-    g_niri_pids[g_niri_pid_count++] = pid;
-  } else {
-    LOGE("niri: pid table full. Orphaning PID %d", (int)pid);
-  }
-  int instances = g_niri_pid_count;
-  pthread_mutex_unlock(&g_niri_mu);
-  LOGI("Launched niri (nested compositor) PID %d from %s (instances=%d)",
-       (int)pid, niri_path, instances);
-  return JNI_TRUE;
-}
-
-static void wwn_stop_niri(void) {
-  pthread_mutex_lock(&g_niri_mu);
-  for (int i = 0; i < g_niri_pid_count; i++) {
-    pid_t pid = g_niri_pids[i];
-    if (pid > 0) {
-      kill(pid, SIGTERM);
-      waitpid(pid, NULL, WNOHANG);
-    }
-  }
-  g_niri_pid_count = 0;
-  pthread_mutex_unlock(&g_niri_mu);
-}
-
-/* Launch a nested-niri catalog client (libwawona_wl_bin.so multicall) against
- * niri's child Wayland socket. Must be fork/exec'd from the app process so
- * Berberis (arm64-on-x86) can translate it. Adb shell exec fails to link. */
-static jboolean wwn_launch_nested_wl_client(const char *exec_name) {
-  char native_lib_dir[512];
-  char wl_bin[560];
-  char nested[128];
-  const char *xdg;
-  DIR *dir;
-  struct dirent *ent;
-
-  if (!exec_name || !exec_name[0])
-    return JNI_FALSE;
-  if (wwn_android_native_lib_dir(native_lib_dir, sizeof(native_lib_dir)) != 0) {
-    LOGE("nested wl client: no native lib dir");
-    return JNI_FALSE;
-  }
-  snprintf(wl_bin, sizeof(wl_bin), "%s/libwawona_wl_bin.so", native_lib_dir);
-  if (access(wl_bin, X_OK) != 0) {
-    LOGE("nested wl client: missing %s", wl_bin);
-    return JNI_FALSE;
-  }
-  xdg = getenv("XDG_RUNTIME_DIR");
-  if (!xdg || !xdg[0]) {
-    LOGE("nested wl client: XDG_RUNTIME_DIR unset");
-    return JNI_FALSE;
-  }
-  nested[0] = '\0';
-  dir = opendir(xdg);
-  if (!dir) {
-    LOGE("nested wl client: opendir(%s) failed: %s", xdg, strerror(errno));
-    return JNI_FALSE;
-  }
-  while ((ent = readdir(dir)) != NULL) {
-    const char *n = ent->d_name;
-    if (strncmp(n, "wayland-", 8) != 0)
-      continue;
-    if (strstr(n, ".lock"))
-      continue;
-    if (strcmp(n, "wayland-0") == 0)
-      continue;
-    snprintf(nested, sizeof(nested), "%s", n);
-    break;
-  }
-  closedir(dir);
-  if (!nested[0]) {
-    LOGE("nested wl client: no nested wayland-* socket in %s", xdg);
-    return JNI_FALSE;
-  }
-
-  pid_t pid = fork();
-  if (pid == 0) {
-    setenv("LD_LIBRARY_PATH", native_lib_dir, 1);
-    setenv("WAYLAND_DISPLAY", nested, 1);
-    setenv("WAWONA_WL_EXEC", exec_name, 1);
-    chdir(xdg);
-    const char *argv_wl[] = {wl_bin, exec_name, NULL};
-    execv(wl_bin, (char *const *)argv_wl);
-    _exit(127);
-  }
-  if (pid < 0) {
-    LOGE("nested wl client: fork failed: %s", strerror(errno));
-    return JNI_FALSE;
-  }
-  LOGI("Launched nested wl client '%s' PID %d on %s via %s", exec_name,
-       (int)pid, nested, wl_bin);
-  return JNI_TRUE;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunNestedWlClient(
-    JNIEnv *env, jobject thiz, jstring execName) {
-  (void)thiz;
-  if (!execName)
-    return JNI_FALSE;
-  const char *utf = (*env)->GetStringUTFChars(env, execName, NULL);
-  if (!utf)
-    return JNI_FALSE;
-  jboolean ok = wwn_launch_nested_wl_client(utf);
-  (*env)->ReleaseStringUTFChars(env, execName, utf);
-  return ok;
-}
-
-/* foot (wwn-foot): Wayland terminal as PIE libfoot_bin.so. Fork/exec like niri
- * so the terminal runs out-of-process with its own main(). */
-static pid_t g_foot_pids[WWN_MAX_NATIVE_CLIENT_PIDS];
-static int g_foot_pid_count = 0;
-static pthread_mutex_t g_foot_mu = PTHREAD_MUTEX_INITIALIZER;
-
-static void wwn_foot_reap(void) {
-  pthread_mutex_lock(&g_foot_mu);
-  int dst = 0;
-  for (int i = 0; i < g_foot_pid_count; i++) {
-    pid_t pid = g_foot_pids[i];
-    if (pid <= 0)
-      continue;
-    if (waitpid(pid, NULL, WNOHANG) == 0)
-      g_foot_pids[dst++] = pid;
-  }
-  g_foot_pid_count = dst;
-  pthread_mutex_unlock(&g_foot_mu);
-}
-
-static int wwn_foot_running(void) {
-  wwn_foot_reap();
-  pthread_mutex_lock(&g_foot_mu);
-  int n = g_foot_pid_count;
-  pthread_mutex_unlock(&g_foot_mu);
-  return n > 0;
-}
-
-static jboolean wwn_launch_foot(void) {
-  wwn_foot_reap();
-  if (wwn_foot_compat_shim_value() != 0) {
-    /* Old APKs shipped a weston-simple-shm stub as "foot". That paints a
-     * black/empty surface. Prefer the real in-process terminal instead. */
-    LOGI("foot compat shim detected. Falling back to weston-terminal");
-    return Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWestonTerminal(
-        NULL, NULL);
-  }
-
-  char native_lib_dir[512];
-  char foot_path[560];
-  if (wwn_android_native_lib_dir(native_lib_dir, sizeof(native_lib_dir)) != 0) {
-    LOGE("foot: could not resolve native lib dir");
-    return JNI_FALSE;
-  }
-  snprintf(foot_path, sizeof(foot_path), "%s/libfoot_bin.so", native_lib_dir);
-  if (access(foot_path, X_OK) != 0) {
-    LOGE("foot binary not found or not executable at %s: %s", foot_path,
-         strerror(errno));
-    return JNI_FALSE;
-  }
-
-  android_stage_client_launch("foot", 1);
-
-  const char *files_dir = getenv("WAWONA_FILES_DIR");
-  if (files_dir && files_dir[0])
-    wwn_android_prepare_shell_environment(files_dir);
-  setenv("TERM", "xterm-256color", 1);
-
-  /* Explicit foot.ini with DejaVu path. Same pattern as macOS launchFoot.
-   * Relying on fontconfig "monospace" alone still yields a blank window when
-   * fcft fails to resolve a face. */
-  char ini_path[560];
-  const char *xdg_runtime = getenv("XDG_RUNTIME_DIR");
-  if (xdg_runtime && xdg_runtime[0])
-    snprintf(ini_path, sizeof(ini_path), "%s/wawona-foot.ini", xdg_runtime);
-  else if (files_dir && files_dir[0])
-    snprintf(ini_path, sizeof(ini_path), "%s/wawona-foot.ini", files_dir);
-  else
-    snprintf(ini_path, sizeof(ini_path), "/data/local/tmp/wawona-foot.ini");
-
-  const char *mono = getenv("WAWONA_MONO_FONT");
-  const char *font_size = getenv("WAWONA_TERMINAL_FONT_SIZE");
-  int size_px = 14;
-  if (font_size && font_size[0]) {
-    int parsed = atoi(font_size);
-    if (parsed >= 10 && parsed <= 48)
-      size_px = parsed;
-  }
-  {
-    FILE *fp = fopen(ini_path, "w");
-    if (fp) {
-      if (mono && mono[0] && access(mono, R_OK) == 0)
-        fprintf(fp, "[main]\nterm=xterm-256color\nfont=DejaVuSansM Nerd Font Mono:size=%d\ndpi-aware=yes\nletter-spacing=0\n\n",
-                size_px);
-      else
-        fprintf(fp, "[main]\nterm=xterm-256color\nfont=monospace:size=%d\ndpi-aware=yes\nletter-spacing=0\n\n",
-                size_px);
-      fputs("[tweak]\nfont-monospace-warn=no\n\n[key-bindings]\nclipboard-copy=Super+c\nclipboard-paste=Super+v\n", fp);
-      fclose(fp);
-    } else {
-      LOGE("foot: failed to write %s: %s", ini_path, strerror(errno));
-      ini_path[0] = '\0';
-    }
-  }
-
-  pid_t pid = fork();
-  if (pid == 0) {
-    setenv("LD_LIBRARY_PATH", native_lib_dir, 1);
-    setenv("TERM", "xterm-256color", 1);
-    setenv("COLORTERM", "truecolor", 1);
-    /* Start the shell in $HOME (not XDG_RUNTIME_DIR / "/"). */
-    {
-      const char *home = getenv("HOME");
-      if (home && home[0] && chdir(home) != 0)
-        LOGE("foot: chdir(HOME=%s) failed: %s", home, strerror(errno));
-    }
-    const char *shell = getenv("SHELL");
-    /* argv[0] must be realpath()-able for Berberis (arm64-on-x86 emu). */
-    if (ini_path[0] && shell && shell[0]) {
-      const char *argv_foot[] = {foot_path, "-t", "xterm-256color", "-o",
-                                 "tweak.font-monospace-warn=no", "-c",
-                                 ini_path, shell, NULL};
-      execv(foot_path, (char *const *)argv_foot);
-    } else if (ini_path[0]) {
-      const char *argv_foot[] = {foot_path, "-t", "xterm-256color", "-o",
-                                 "tweak.font-monospace-warn=no", "-c",
-                                 ini_path, NULL};
-      execv(foot_path, (char *const *)argv_foot);
-    } else if (shell && shell[0]) {
-      const char *argv_foot[] = {foot_path, "-t", "xterm-256color", shell,
-                                 NULL};
-      execv(foot_path, (char *const *)argv_foot);
-    } else {
-      const char *argv_foot[] = {foot_path, NULL};
-      execv(foot_path, (char *const *)argv_foot);
-    }
-    _exit(127);
-  }
-  if (pid < 0) {
-    LOGE("foot: fork failed: %s", strerror(errno));
-    return JNI_FALSE;
-  }
-  pthread_mutex_lock(&g_foot_mu);
-  if (g_foot_pid_count < WWN_MAX_NATIVE_CLIENT_PIDS) {
-    g_foot_pids[g_foot_pid_count++] = pid;
-  } else {
-    LOGE("foot: pid table full. Orphaning PID %d", (int)pid);
-  }
-  int instances = g_foot_pid_count;
-  pthread_mutex_unlock(&g_foot_mu);
-  LOGI("Launched foot PID %d from %s (ini=%s instances=%d)", (int)pid, foot_path,
-       ini_path[0] ? ini_path : "(none)", instances);
-  return JNI_TRUE;
-}
-
-static void wwn_stop_foot(void) {
-  pthread_mutex_lock(&g_foot_mu);
-  for (int i = 0; i < g_foot_pid_count; i++) {
-    pid_t pid = g_foot_pids[i];
-    if (pid > 0) {
-      kill(pid, SIGTERM);
-      waitpid(pid, NULL, WNOHANG);
-    }
-  }
-  g_foot_pid_count = 0;
-  pthread_mutex_unlock(&g_foot_mu);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunBundledClient(
-    JNIEnv *env, jobject thiz, jstring clientId) {
-  (void)thiz;
-  if (!clientId)
-    return JNI_FALSE;
-
-  const char *id_utf = (*env)->GetStringUTFChars(env, clientId, NULL);
-  if (!id_utf)
-    return JNI_FALSE;
-
-  // Nested weston is not in the client-main table (it has its own thread and
-  // shutdown flag). Route it to its dedicated launcher instead of failing.
-  if (strcmp(id_utf, "weston") == 0) {
-    (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-    return Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWeston(env,
-                                                                       thiz);
-  }
-
-  /* niri (wwn-niri) is exec'd out-of-process (waypipe pattern), not routed
-   * through the in-process client-main table. */
-  if (strcmp(id_utf, "niri") == 0) {
-    (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-    return wwn_launch_niri_nested();
-  }
-
-  /* foot (wwn-foot): same out-of-process PIE pattern as niri. */
-  if (strcmp(id_utf, "foot") == 0) {
-    (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-    return wwn_launch_foot();
-  }
-
-  if (!wwn_bundled_client_available(id_utf)) {
-    LOGE("Bundled client unavailable: %s", id_utf);
-    (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-    return JNI_FALSE;
-  }
-
-  bundled_client_thread_arg_t *params = calloc(1, sizeof(*params));
-  if (!params) {
-    (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-    return JNI_FALSE;
-  }
-  snprintf(params->id, sizeof(params->id), "%s", id_utf);
-  (*env)->ReleaseStringUTFChars(env, clientId, id_utf);
-
-  int fills = strcmp(params->id, "weston-terminal") == 0 ||
-              strcmp(params->id, "wayland-terminal") == 0 ||
-              strcmp(params->id, "foot") == 0 ||
-              strcmp(params->id, "niri") == 0 ||
-              strcmp(params->id, "weston") == 0;
-  android_stage_client_launch(params->id, fills);
-  atomic_fetch_add(&g_bundled_client_count, 1);
-
-  pthread_t thread = 0;
-  if (pthread_create(&thread, NULL, bundled_client_thread_func, params) != 0) {
-    free(params);
-    atomic_fetch_sub(&g_bundled_client_count, 1);
-    return JNI_FALSE;
-  }
-  pthread_detach(thread);
-  return JNI_TRUE;
-}
-
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopBundledClient(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  atomic_store(&g_bundled_client_count, 0);
-  pthread_mutex_lock(&g_bundled_client_mu);
-  if (strcmp(g_bundled_client_id, "weston-simple-shm") == 0 &&
-      &g_simple_shm_running) {
-    g_simple_shm_running = 0;
-  }
-  g_bundled_client_id[0] = '\0';
-  pthread_mutex_unlock(&g_bundled_client_mu);
-  wwn_stop_niri();
-  wwn_stop_foot();
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsBundledClientRunning(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  if (wwn_foot_running())
-    return JNI_TRUE;
-  if (wwn_niri_running())
-    return JNI_TRUE;
-  return atomic_load(&g_bundled_client_count) > 0 ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jstring JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeGetRunningBundledClientId(
-    JNIEnv *env, jobject thiz) {
-  (void)thiz;
-  if (wwn_foot_running())
-    return (*env)->NewStringUTF(env, "foot");
-  if (wwn_niri_running())
-    return (*env)->NewStringUTF(env, "niri");
-  pthread_mutex_lock(&g_bundled_client_mu);
-  int running = atomic_load(&g_bundled_client_count) > 0 &&
-                g_bundled_client_id[0] != '\0';
-  char id_copy[64] = "";
-  if (running)
-    snprintf(id_copy, sizeof(id_copy), "%s", g_bundled_client_id);
-  pthread_mutex_unlock(&g_bundled_client_mu);
-  if (!running)
-    return NULL;
-  return (*env)->NewStringUTF(env, id_copy);
-}
 
 extern int wawona_wasm_run(int argc, char **argv) __attribute__((weak));
 
@@ -5907,7 +4752,7 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeRunWasm(
   }
   snprintf(params->arg, sizeof(params->arg), "%s", utf);
   (*env)->ReleaseStringUTFChars(env, modulePath, utf);
-  android_stage_client_launch("wawona-wasm", 0);
+  android_stage_client_launch(0);
   atomic_store(&g_wasm_running, 1);
   pthread_t thread = 0;
   if (pthread_create(&thread, NULL, wwn_wasm_thread_func, params) != 0) {
@@ -5935,33 +4780,6 @@ Java_com_aspauldingcode_wawona_WawonaNative_nativeIsWasmRunning(JNIEnv *env,
   return atomic_load(&g_wasm_running) ? JNI_TRUE : JNI_FALSE;
 }
 
-// ============================================================================
-// Foot client
-// ============================================================================
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeRunFoot(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  return wwn_launch_foot();
-}
-
-JNIEXPORT void JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeStopFoot(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  wwn_stop_foot();
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_aspauldingcode_wawona_WawonaNative_nativeIsFootRunning(
-    JNIEnv *env, jobject thiz) {
-  (void)env;
-  (void)thiz;
-  return wwn_foot_running() ? JNI_TRUE : JNI_FALSE;
-}
 
 // ---------------------------------------------------------------------------
 // Test Ping: TCP connect to host:port, measure latency

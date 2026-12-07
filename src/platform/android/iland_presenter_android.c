@@ -19,13 +19,6 @@
 /* iland_drm_set_preferred_mode takes millihertz, not Hz. */
 #define WWN_ILAND_REFRESH_MILLIHZ 60000u
 
-#ifdef WAWONA_ILAND_GL
-extern int kmscube_main(int argc, char **argv);
-extern int gbm_es2_demo_main(int argc, char **argv);
-#else
-extern int kmscube_main(int argc, char **argv) __attribute__((weak));
-extern int gbm_es2_demo_main(int argc, char **argv) __attribute__((weak));
-#endif
 extern void iland_drm_complete_page_flip(uint32_t crtc_id, uint32_t fb_id)
     __attribute__((weak));
 
@@ -39,18 +32,6 @@ static int g_frame_dirty = 0;
 static int g_presenter_active = 0;
 static uint32_t g_surface_width = 1280;
 static uint32_t g_surface_height = 720;
-
-static pthread_t g_kms_client_thread = 0;
-static int g_kms_client_running = 0;
-static const char *g_kms_client_id = "kmscube";
-
-typedef int (*wwn_kms_client_main_fn)(int argc, char **argv);
-
-static wwn_kms_client_main_fn wwn_kms_client_entry(const char *client_id) {
-  if (client_id && strcmp(client_id, "gbm-es2-demo") == 0)
-    return gbm_es2_demo_main;
-  return kmscube_main;
-}
 
 typedef void (*WWNAHardwareBufferRefFn)(AHardwareBuffer *);
 static WWNAHardwareBufferRefFn g_ahb_acquire = NULL;
@@ -118,11 +99,6 @@ void wwn_iland_presenter_android_init(void) {
 }
 
 void wwn_iland_presenter_android_shutdown(void) {
-  g_kms_client_running = 0;
-  if (g_kms_client_thread) {
-    pthread_join(g_kms_client_thread, NULL);
-    g_kms_client_thread = 0;
-  }
   iland_drm_set_present_callback(NULL, NULL);
   pthread_mutex_lock(&g_frame_lock);
   AHardwareBuffer *old_buffer = g_frame_buffer;
@@ -147,51 +123,6 @@ void wwn_iland_presenter_android_set_surface_size(uint32_t width,
     iland_drm_set_preferred_mode(width, height, WWN_ILAND_REFRESH_MILLIHZ);
 }
 
-static void *wwn_kms_client_thread(void *arg) {
-  (void)arg;
-  const char *client_id = g_kms_client_id ? g_kms_client_id : "kmscube";
-  char *argv[] = {(char *)client_id, NULL};
-  wwn_kms_client_main_fn entry = wwn_kms_client_entry(client_id);
-  if (!entry) {
-    LOGE("%s_main unavailable", client_id);
-    g_kms_client_running = 0;
-    return NULL;
-  }
-  LOGI("%s starting (iland userland KMS)", client_id);
-  entry(1, argv);
-  g_kms_client_running = 0;
-  return NULL;
-}
-
-static int wwn_iland_presenter_android_launch_kms_client(const char *client_id) {
-  wwn_kms_client_main_fn entry = wwn_kms_client_entry(client_id);
-  if (!entry) {
-    LOGE("Refusing %s: symbol unavailable (rebuild with iland + ANGLE)",
-         client_id ? client_id : "(null)");
-    return 0;
-  }
-  if (g_kms_client_running)
-    return 1;
-  if (!g_presenter_active)
-    wwn_iland_presenter_android_init();
-  g_kms_client_id = client_id ? client_id : "kmscube";
-  g_kms_client_running = 1;
-  if (pthread_create(&g_kms_client_thread, NULL, wwn_kms_client_thread, NULL) !=
-      0) {
-    g_kms_client_running = 0;
-    return 0;
-  }
-  return 1;
-}
-
-int wwn_iland_presenter_android_launch_kmscube(void) {
-  return wwn_iland_presenter_android_launch_kms_client("kmscube");
-}
-
-int wwn_iland_presenter_android_launch_gbm_es2_demo(void) {
-  return wwn_iland_presenter_android_launch_kms_client("gbm-es2-demo");
-}
-
 int wwn_iland_presenter_android_is_active(void) { return g_presenter_active; }
 
 int wwn_iland_presenter_android_take_hardware_buffer(
@@ -210,7 +141,7 @@ int wwn_iland_presenter_android_take_hardware_buffer(
   }
   /*
    * Sticky last frame: always report the latest buffer so the host keeps
-   * painting between kmscube page flips (dirty-only used to flash clear color).
+   * painting between page flips (dirty-only used to flash clear color).
    * Only a dirty frame needs a fresh AHB acquire + GPU upload + flip ACK;
    * otherwise the caller redraws the cached Vulkan texture (do not re-lock -
    * the client may already be rendering into this BO after the prior ACK).

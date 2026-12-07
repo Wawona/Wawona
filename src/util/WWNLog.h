@@ -4,7 +4,7 @@
  * Format: YYYY-MM-DD HH:MM:SS [MODULE] message
  *
  * Writes to a preserved stderr fd so in-process zsh (dup2 onto fds 0-2) does
- * not route compositor logs into weston-terminal.
+ * not route compositor logs into the terminal.
  *
  * Usage (ObjC):  WWNLog("BRIDGE", @"Output: %ux%u", w, h);
  * Usage (C):     WWNLog("SEAT",   "Created fd=%d", fd);

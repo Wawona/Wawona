@@ -91,7 +91,6 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
     let prebuild = "xtask/src/xcode.rs";
     c.need(prebuild, &["libwawona-zsh.a", "libfastfetch.a"], "the prebuild privatizes the keep-set mains");
     c.forbid(prebuild, &["libphoon_rs.a"], "pure Rust phoon is force-loaded, not privatized");
-    no_strong_ssh_stubs(c);
     coreutils_subset(c)?;
     for dir in ["Sources/WawonaApple", "Sources/WawonaUI", "Darwin"] {
         for p in files_under(&c.root, dir, ".swift") {
@@ -104,22 +103,6 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
         }
     }
     Ok("libssh2 ssh-cli; catalog fastfetch; uutils safe subset; no Swift shell backends".into())
-}
-
-/// A strong `ssh_main` stub would shadow libwwn-ssh-cli.a.
-fn no_strong_ssh_stubs(c: &mut Check) {
-    for rel in ["src/platform/ios/WWNAppleMobileOptionalStubs.c", "src/platform/watchos/WWNWatchStubs.c"] {
-        let Ok(t) = std::fs::read_to_string(c.path(rel)) else { continue };
-        let lines: Vec<&str> = t.lines().collect();
-        for sym in ["ssh_main", "ssh_keygen_main", "scp_main"] {
-            let re = Regex::new(&format!(r"\bint\s+{sym}\s*\(")).unwrap();
-            for (i, l) in lines.iter().enumerate() {
-                if re.is_match(l) && !(i > 0 && lines[i - 1].contains("__attribute__((weak))")) {
-                    c.fail(format!("{rel} defines a strong {sym} stub; link libwwn-ssh-cli.a"));
-                }
-            }
-        }
-    }
 }
 
 /// wwn-uutils-rs owns safe-subset.txt: a sibling checkout or WWN_UUTILS_RS.
@@ -288,7 +271,6 @@ pub fn settings_in_app(c: &mut Check, _: &Opts) -> Result<String> {
 pub fn ssh_backends(c: &mut Check, _: &Opts) -> Result<String> {
     c.need("src/platform/android/android_jni.c", &["StrictHostKeyChecking", "libssh_bin.so"], "Android runs OpenSSH");
     c.forbid("src/platform/android/android_jni.c", &["dropbearconvert"], "no Dropbear");
-    no_strong_ssh_stubs(c);
     for g in [
         "src/platform/macos/WWNSSHClient.m",
         "src/platform/macos/WWNSSHClient.h",

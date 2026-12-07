@@ -484,7 +484,7 @@ impl MachineProfile {
                 } else {
                     let custom = self.remote_command.trim();
                     if custom.is_empty() {
-                        "weston-terminal".to_string()
+                        "wawona-shell".to_string()
                     } else {
                         custom.to_string()
                     }

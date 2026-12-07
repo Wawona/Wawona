@@ -348,7 +348,7 @@ pub fn load_or_default() -> Result<LinuxAppConfig> {
         for m in &mut migrated.machines {
             if m.selected_launcher.is_empty() && m.machine_type == LinuxMachineType::Native {
                 m.selected_launcher = if m.remote_command.is_empty() {
-                    "weston-terminal".to_string()
+                    "wawona-shell".to_string()
                 } else {
                     m.remote_command.clone()
                 };

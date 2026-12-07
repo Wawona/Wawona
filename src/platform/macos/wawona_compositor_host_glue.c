@@ -73,12 +73,6 @@ int WWNCorePollEvents(WWNCore *core) {
 
 void (*wwn_startup_log_sink)(const char *module, const char *msg) = NULL;
 
-int weston_simple_shm_main(int argc, char **argv) {
-  (void)argc;
-  (void)argv;
-  return -1;
-}
-
 int wwn_waypipe_client_fd(int fd) {
   (void)fd;
   return -1;

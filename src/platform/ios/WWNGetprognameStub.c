@@ -1,5 +1,5 @@
 // Fallback getprogname/setprogname for Apple mobile (force-loaded archive).
-// Prefer fixing callers (weston string macro, fontconfig polyfill) so the
+// Prefer fixing callers (fontconfig polyfill) so the
 // binary never imports libSystem getprogname → private ___progname.
 
 __attribute__((used)) const char *getprogname(void) {

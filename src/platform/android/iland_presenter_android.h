@@ -12,8 +12,6 @@ void wwn_iland_presenter_android_init(void);
 void wwn_iland_presenter_android_shutdown(void);
 void wwn_iland_presenter_android_set_surface_size(uint32_t width, uint32_t height);
 
-int wwn_iland_presenter_android_launch_kmscube(void);
-int wwn_iland_presenter_android_launch_gbm_es2_demo(void);
 int wwn_iland_presenter_android_is_active(void);
 int wwn_iland_presenter_android_take_hardware_buffer(
     AHardwareBuffer **out_buffer, uint32_t *out_w, uint32_t *out_h,

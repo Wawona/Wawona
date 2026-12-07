@@ -478,8 +478,3 @@ public final class WWNCompositorBridge: NSObject {
             core: core, windowId: windowId, width: UInt32(width), height: UInt32(height))
     }
 }
-
-@_cdecl("WWNCompositorBridgePumpFromC")
-public func WWNCompositorBridgePumpFromC() {
-    WWNCompositorBridge.sharedBridge.pollAndHandleWindowEvents()
-}

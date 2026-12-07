@@ -2,7 +2,7 @@
  * anowaw.h. C ABI for the anowaW bridge (github.com/Wawona/wwn-anowaW).
  *
  * anowaW renders a native macOS (Cocoa/AppKit) or Android app as a Wayland
- * client inside Wawona's nested-Weston desktop. This header is consumed by the
+ * client of Wawona or a remote compositor. This header is consumed by the
  * Wawona app's ObjC runner (WWNAnowaWRunner) and Android JNI bridge.
  *
  * Threading: every call for a given AnowawBridge* MUST occur on the same thread
@@ -57,7 +57,7 @@ typedef struct {
 /* ABI version implemented by the linked bridge. */
 uint32_t anowaw_abi_version(void);
 
-/* Connect to the nested Weston compositor on `socket_name`
+/* Connect to the Wayland compositor on `socket_name`
  * (e.g. "wayland-1"; "" = ambient WAYLAND_DISPLAY). NULL on failure. */
 AnowawBridge *anowaw_start(const char *socket_name);
 
