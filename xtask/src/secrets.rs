@@ -116,17 +116,12 @@ fn fastlane_names(get: &dyn Fn(&str) -> Option<String>) -> Vec<(String, String)>
     v
 }
 
-/// The release shell's secretspec: an older global one lacks the project providers.
+/// secretspec from PATH (`cargo install secretspec`).
 fn secretspec() -> Result<Command> {
-    if std::env::var_os("IN_NIX_SHELL").is_some() && have("secretspec") {
-        return Ok(cmd("secretspec"));
+    if !have("secretspec") {
+        bail!("secretspec is not on PATH: cargo install secretspec");
     }
-    if !have("nix") {
-        bail!("secretspec needs the release shell: nix develop .#release");
-    }
-    let mut n = cmd("nix");
-    n.args(["develop", &format!("{}#release", root().display()), "--command", "secretspec"]);
-    Ok(n)
+    Ok(cmd("secretspec"))
 }
 
 fn check() -> Result<()> {
@@ -255,15 +250,8 @@ fn bootstrap() -> Result<()> {
     }
 
     let fastlane = |args: &[&str]| -> Command {
-        let mut c = cmd("nix");
-        c.args([
-            "develop",
-            ".#release",
-            "--command",
-            "env",
-            "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer",
-            "fastlane",
-        ])
+        let mut c = cmd("fastlane");
+        c.env("DEVELOPER_DIR", "/Applications/Xcode.app/Contents/Developer")
         .args(args)
         .envs([
             ("LANG", "en_US.UTF-8"),

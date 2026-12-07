@@ -15,8 +15,8 @@ use std::time::Duration;
 const ENV_TEMPLATE: &str = include_str!("../assets/cli-env.sh");
 const WRAPPER_TEMPLATE: &str = include_str!("../assets/cli-wrapper.sh");
 const MARKER: &str = "# Wawona CLI wrapper. Do not edit.";
-// Existing installs carry these lines in their shell files; strip matches them.
-const PATH_BEGIN: &str = "# BEGIN Wawona CLI bins (nix run .#install)";
+// Older installs append a suffix to the BEGIN line; strip matches the prefix.
+const PATH_BEGIN: &str = "# BEGIN Wawona CLI bins";
 const PATH_END: &str = "# END Wawona CLI bins";
 const SYSTEM_RC: &str = "/etc/zshenv.local";
 const APP_DST: &str = "/Applications/Wawona.app";
@@ -143,7 +143,7 @@ fn ours(p: &Path) -> bool {
 
 fn path_block() -> String {
     format!(
-        "\n{PATH_BEGIN}\n# nix-darwin /etc/zshenv sources this for every zsh, login or not.\n\
+        "\n{PATH_BEGIN}\n# /etc/zshenv sources this for every zsh, login or not.\n\
          if [ -d \"$HOME/.local/bin\" ]; then\n  PATH=\"$HOME/.local/bin:$PATH\"\n  export PATH\nfi\n{PATH_END}\n"
     )
 }
@@ -157,7 +157,7 @@ fn strip_block(file: &Path) -> Result<()> {
     let mut skipping = false;
     for line in body.lines() {
         match line {
-            PATH_BEGIN => skipping = true,
+            l if l.starts_with(PATH_BEGIN) => skipping = true,
             PATH_END => skipping = false,
             _ if !skipping => {
                 out += line;
@@ -435,17 +435,10 @@ fn lsregister(app_dst: &Path) {
         return;
     }
     // Launch Services must not resolve `open -a Wawona` to a stale copy whose
-    // libraries are gone (a vanished volume or a collected store path).
+    // libraries are gone (a vanished volume or a deleted build).
     let found = try_output(cmd("/usr/bin/mdfind").arg(format!("kMDItemCFBundleIdentifier == \"{BUNDLE_ID}\"")))
         .unwrap_or_default();
-    let store: Vec<PathBuf> = std::fs::read_dir("/nix/store")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().ends_with("-wawona-macos"))
-        .map(|e| e.path().join("Applications/Wawona.app"))
-        .collect();
-    for p in found.lines().map(PathBuf::from).chain(store) {
+    for p in found.lines().map(PathBuf::from) {
         if p != app_dst && executable(&p.join("Contents/MacOS/Wawona")) {
             println!("Unregistering stale Launch Services copy: {}", p.display());
             let _ = try_output(cmd(ls).arg("-u").arg(&p));

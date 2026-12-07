@@ -125,7 +125,7 @@
       "exact_host": "linux",
       "product": "planned",
       "exact_ui": "available",
-      "notes": "Exact Linux host. cargo xtask build linux. Headless on macOS. Not nix build .#wawona-linux."
+      "notes": "Exact Linux host. cargo xtask build linux. Headless on macOS."
     },
     {
       "id": "carplay",

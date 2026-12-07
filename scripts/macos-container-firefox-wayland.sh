@@ -21,8 +21,8 @@
 # Prerequisites (see companion .md):
 #   - Wawona tip compositor with wayland-0 under XDG_RUNTIME_DIR
 #   - Apple container apiserver (`container system start`) + kernel
-#   - wwn-containerd (tip / nix / local SwiftPM build)
-#   - waypipe-guest-root (nix build .#waypipe-guest-root from wwn-containers)
+#   - wwn-containerd (tip or local SwiftPM build)
+#   - waypipe-guest-root (WAWONA_WAYPIPE_GUEST_ROOT)
 #   - host waypipe with SplitFD (WWNP_WAYPIPE_BIN / tip Resources/bin/waypipe)
 #
 # Env overrides:
@@ -39,7 +39,7 @@
 #   WAWONA_CONTAINER_ID      (default: wawona-firefox-<uid>)
 #   WAWONA_FIREFOX_APT_BUDGET_SEC (default: 1200; provision / fallback apt)
 #   WAWONA_WAYPIPE_NO_GPU    (default: 1; SHM-safe until guest-root Vulkan ready)
-#   WAWONA_CONTAINERS_FLAKE  (default: <repo>/../wwn-containers)
+#   WAWONA_CONTAINERS_DIR  (default: <repo>/../wwn-containers)
 #
 # Companion notes: scripts/macos-container-firefox-wayland.md
 set -euo pipefail
@@ -108,7 +108,7 @@ FS_MIB="${WAWONA_CONTAINER_FS_SIZE:-12288}"
 VSOCK="${WAWONA_CONTAINER_VSOCK:-1042}"
 CID="${WAWONA_CONTAINER_ID:-wawona-firefox-${UID_N}}"
 APT_BUDGET_SEC="${WAWONA_FIREFOX_APT_BUDGET_SEC:-1200}"
-CONTAINERS_FLAKE="${WAWONA_CONTAINERS_FLAKE:-${ROOT}/../wwn-containers}"
+CONTAINERS_DIR="${WAWONA_CONTAINERS_DIR:-${ROOT}/../wwn-containers}"
 export WAWONA_WAYPIPE_NO_GPU="${WAWONA_WAYPIPE_NO_GPU:-1}"
 
 resolve_containerd() {
@@ -150,8 +150,8 @@ resolve_guest_root() {
     "${ROOT}/.deps/macosx/bundle/Resources/bin/waypipe-guest-root" \
     /tmp/wawona-macos-tip/Wawona.app/Contents/Resources/bin/waypipe-guest-root \
     /Applications/Wawona.app/Contents/Resources/bin/waypipe-guest-root \
-    "${CONTAINERS_FLAKE}/result-waypipe-guest-root" \
-    "${HOME}/Wawona/wwn-containers/result-waypipe-guest-root"
+    "${CONTAINERS_DIR}/waypipe-guest-root" \
+    "${HOME}/Wawona/wwn-containers/waypipe-guest-root"
   do
     if [[ -x "${d}/bin/waypipe" ]]; then
       echo "${d}"
@@ -244,15 +244,9 @@ print_guest_root_hint() {
 
 waypipe-over-vsock is the product GUI path. vsock alone cannot present Wayland.
 
-Build / stage guest waypipe once (from this Wawona checkout):
+Stage a Linux guest waypipe tree once (bin/waypipe for the guest arch):
 
-  nix build .#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-  export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
-
-Or from sibling wwn-containers:
-
-  nix build path:${CONTAINERS_FLAKE}#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-  export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
+  export WAWONA_WAYPIPE_GUEST_ROOT=/path/to/waypipe-guest-root
 EOF
   print_alt_colima
 }
@@ -422,7 +416,7 @@ check_prereqs() {
   if [[ "${need_wayland}" == "1" ]]; then
     if ! WCD="$(resolve_containerd)"; then
       warn "wwn-containerd not found."
-      warn "  Set WAWONA_CONTAINERD or nix build path:${CONTAINERS_FLAKE}#wwn-containerd"
+      warn "  Set WAWONA_CONTAINERD (swift build in wwn-containers)"
       warn "  Stock Apple 'container' CLI lacks --wayland-vsock-port / waypipe flags."
       failed=1
     else

@@ -1,107 +1,90 @@
-//! Nix-free product gates (Cargo/xtask authority).
+//! Wawona builds with Rust tooling only (`cargo xtask`): no Nix files, no
+//! flake, no Nix commands, no `/nix/store` paths.
 //!
-//! Distinguishes:
-//! - The Rust `nix` crate (Unix APIs): allowed product dependency.
-//! - NixPKGS / flake / `/nix/store` as a build authority: forbidden in product
-//!   paths. Migration still keeps `flake.nix` and `dependencies/**/*.nix` until
-//!   slices are fully GHCR + cargo; those trees are inventoried, not deleted here.
+//! The Rust `nix` crate (Unix APIs) is a normal product dependency and is
+//! not what these checks look for.
 
 use super::{Check, Opts};
 use crate::util::{cmd, output, read};
 use anyhow::Result;
 use regex::Regex;
 
-/// Paths that may still mention Nix while the org migrates (CI floors, recipes).
+/// Files that may name Nix: the verify gates that forbid it, and prose
+/// (history and migration notes).
 fn allow_nix_mention(rel: &str) -> bool {
-    rel == "flake.nix"
-        || rel == "flake.lock"
-        || rel.starts_with("dependencies/")
-        || rel.starts_with("docs/")
-        || rel.ends_with(".md")
-        || rel.contains("nix-repo-floor")
-        || rel.contains("nix.yml")
-        || rel.ends_with(".nix")
-        || rel.starts_with("xtask/src/verify/nixfree.rs")
-        || rel.starts_with(".afk/")
-        // Legacy optional container lab (peel to cargo xtask or deleted paths).
-        || rel.contains("macos-container")
-        || rel.starts_with("scripts/carplay/")
+    rel.starts_with("xtask/src/verify/") || rel.ends_with(".md") || rel.starts_with(".afk/")
 }
 
-/// Product / host / CI entry surfaces that must not bake `/nix/store` or shell out to Nix.
-fn product_surface(rel: &str) -> bool {
-    rel.starts_with("Sources/")
-        || rel.starts_with("Darwin/")
-        || rel.starts_with("src/")
-        || rel.starts_with("android/")
-        || rel.starts_with("xtask/")
-        || rel.starts_with("fastlane/")
-        || rel.starts_with(".github/workflows/")
-        || rel.starts_with("scripts/")
-        || rel.ends_with(".xcconfig")
-        || rel.ends_with(".pbxproj")
-        || rel.ends_with(".kts")
-        || rel.ends_with(".gradle")
-}
-
-/// Forbid absolute `/nix/store` paths in product surfaces (stale Xcode/Gradle glue).
-pub fn no_nix_store(c: &mut Check, _: &Opts) -> Result<String> {
-    let tracked =
+fn tracked(c: &Check) -> Result<Vec<String>> {
+    let out =
         output(cmd("git").current_dir(&c.root).args(["ls-files", "--cached", "--others", "--exclude-standard"]))?;
+    Ok(out.lines().filter(|rel| c.root.join(rel).is_file()).map(Into::into).collect())
+}
+
+fn is_comment(rel: &str, code: &str) -> bool {
+    code.starts_with("//") || (code.starts_with('#') && !rel.ends_with(".sh") && !rel.ends_with(".yml"))
+}
+
+/// No `.nix` recipe, `flake.nix`, `flake.lock`, `.envrc` `use flake`, or
+/// Nix CI action.
+pub fn no_nix_files(c: &mut Check, _: &Opts) -> Result<String> {
+    let files = tracked(c)?;
+    for rel in &files {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        if rel.ends_with(".nix") || name == "flake.lock" || name == "flake.nix" {
+            c.fail(format!("{rel}: Nix file; Wawona builds with cargo xtask"));
+        }
+        if rel.starts_with(".github/actions/setup-nix") {
+            c.fail(format!("{rel}: Nix CI action; use .github/actions/setup-xtask"));
+        }
+    }
+    if let Ok(envrc) = read(c.root.join(".envrc")) {
+        if envrc.lines().any(|l| l.trim_start().starts_with("use flake")) {
+            c.fail(".envrc: `use flake`; the dev shell is rustup + cargo xtask");
+        }
+    }
+    Ok(format!("{} files, none Nix", files.len()))
+}
+
+/// Forbid absolute `/nix/store` paths anywhere but prose.
+pub fn no_nix_store(c: &mut Check, _: &Opts) -> Result<String> {
     let store = Regex::new(r"/nix/store/[a-z0-9]{32}-")?;
     let mut scanned = 0usize;
-    for rel in tracked.lines() {
-        if !product_surface(rel) || allow_nix_mention(rel) || !c.root.join(rel).is_file() {
+    for rel in tracked(c)? {
+        if allow_nix_mention(&rel) {
             continue;
         }
-        let Ok(text) = read(c.root.join(rel)) else { continue };
+        let Ok(text) = read(c.root.join(&rel)) else { continue };
         scanned += 1;
         for (i, line) in text.lines().enumerate() {
-            let code = line.trim_start();
-            if code.starts_with('#') || code.starts_with("//") || code.starts_with("///") {
-                continue;
-            }
-            if store.is_match(line) {
-                c.fail(format!(
-                    "{rel}:{}: /nix/store path in product surface (use .deps/ GHCR slices or platform SDK)",
-                    i + 1
-                ));
+            if !is_comment(&rel, line.trim_start()) && store.is_match(line) {
+                c.fail(format!("{rel}:{}: /nix/store path (use .deps/ slices or the platform SDK)", i + 1));
             }
         }
     }
-    Ok(format!("{scanned} product files scanned for /nix/store"))
+    Ok(format!("{scanned} files scanned for /nix/store"))
 }
 
-/// Forbid `nix develop` / `nix build` / `nix-shell` as the required entry for product tools.
+/// Forbid Nix commands (`nix build|develop|run|shell|eval|flake|profile`,
+/// `nix-shell`, `nix-build`, `nix-instantiate`, `nix-env`) in code,
+/// scripts, and CI.
 pub fn no_nix_shell_entry(c: &mut Check, _: &Opts) -> Result<String> {
-    let tracked =
-        output(cmd("git").current_dir(&c.root).args(["ls-files", "--cached", "--others", "--exclude-standard"]))?;
-    let call = Regex::new(r"(^|[^\w.-])(nix\s+(develop|build|shell|run)|nix-shell|nix-build)([^\w-]|$)")?;
+    let call = Regex::new(
+        r#"(^|[^\w.-])(nix\s+(develop|build|shell|run|eval|flake|profile|store|copy|path-info)|nix-shell|nix-build|nix-instantiate|nix-env|"nix"\s*\))([^\w-]|$)"#,
+    )?;
     let mut scanned = 0usize;
-    for rel in tracked.lines() {
-        if allow_nix_mention(rel) || !c.root.join(rel).is_file() {
+    for rel in tracked(c)? {
+        if allow_nix_mention(&rel) {
             continue;
         }
-        // Product shell entry only. Prose (AGENTS.md, docs) updated in the same
-        // migration as deleting flake; do not fail the gate on documentation yet.
-        if !(rel.starts_with("scripts/") || rel.starts_with("fastlane/")) {
-            continue;
-        }
-        let Ok(text) = read(c.root.join(rel)) else { continue };
+        let Ok(text) = read(c.root.join(&rel)) else { continue };
         scanned += 1;
         for (i, line) in text.lines().enumerate() {
             let code = line.trim_start();
-            if code.starts_with('#') && !rel.ends_with(".sh") {
-                continue;
-            }
-            if call.is_match(line) {
-                c.fail(format!(
-                    "{rel}:{}: Nix entrypoint in product script; use cargo xtask / rustup instead: {}",
-                    i + 1,
-                    code
-                ));
+            if !is_comment(&rel, code) && call.is_match(line) {
+                c.fail(format!("{rel}:{}: Nix command; use cargo xtask / rustup instead: {code}", i + 1));
             }
         }
     }
-    Ok(format!("{scanned} scripts/fastlane files scanned for nix develop|build|shell"))
+    Ok(format!("{scanned} files scanned for Nix commands"))
 }

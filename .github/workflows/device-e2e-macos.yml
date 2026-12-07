@@ -1,6 +1,6 @@
 name: "Test: macOS opens"
 
-# Gate: products macOS runtime. Catalog smoke + compositor-host client smoke.
+# Gate: products macOS runtime. Compositor-host client smoke.
 # No agent-device CLI on runners.
 
 on:
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   catalog-and-macos-fuzzel:
-    name: "macOS: catalog + compositor-host smoke"
+    name: "macOS: compositor-host smoke"
     # Must match product-build macos-app runner: macos-27 builds are
     # min-version 27 and abort on an older macOS ("newer than running OS").
     runs-on: macos-27
@@ -50,21 +50,9 @@ jobs:
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
 
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
-        with:
-          determinate: true
-          extra-conf: |
-            sandbox = relaxed
-            allow-import-from-derivation = true
-      - uses: DeterminateSystems/flakehub-cache-action@f00fba8dc0949d63cbbb7d33da7912417d588d75 # v3
-
       - uses: ./.github/actions/setup-xtask
         with:
           key: macos
-
-      - name: Applications catalog smoke (headless)
-        run: cargo xtask lab apps-catalog
 
       - name: Build Wawona.app (macOS)
         if: ${{ !inputs.products_ready }}

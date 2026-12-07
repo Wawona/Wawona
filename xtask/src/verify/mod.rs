@@ -28,9 +28,6 @@ pub struct Args {
     /// wayland-runtime-ownership: fail when a Smithay-equivalent interface is still custom.
     #[arg(long)]
     strict: bool,
-    /// wayland-profile-smoke: nix build the flake outputs instead of evaluating them.
-    #[arg(long)]
-    build: bool,
     /// Directory for the JSON inventories the Wayland checks write.
     #[arg(long)]
     json_out: Option<PathBuf>,
@@ -38,7 +35,6 @@ pub struct Args {
 
 pub struct Opts {
     pub strict: bool,
-    pub build: bool,
     pub json_out: Option<PathBuf>,
 }
 
@@ -122,10 +118,7 @@ type CheckFn = fn(&mut Check, &Opts) -> Result<String>;
 
 const CHECKS: &[(&str, &str, CheckFn)] = &[
     ("calver", "VERSION and Cargo.toml carry today's CalVer", |_, _| calver().map(|_| "today".into())),
-    ("android-config", "Gradle SDK and NDK pins match wwn-toolchain's sdk-config.nix", android::config),
-    ("android-nochroot", "no Android derivation sets __noChroot", android::nochroot),
-    ("android-maintainability", "Android recipes stay small and never swallow failures", android::maintainability),
-    ("android-meson-sandbox", "Android meson recipes use androidMesonSandbox.apply", android::meson_sandbox),
+    ("android-config", "Exact Android Gradle SDK and NDK pins match toolchain.toml", android::config),
     // Host-Wayland pivot: shell/waypipe/wasm keep-set checks below are
     // legacy until unlink finishes. Product north star is compositor +
     // wawona-bridge + ExactUI (`wawona-host-wayland`). Do not expand them.
@@ -141,25 +134,23 @@ const CHECKS: &[(&str, &str, CheckFn)] = &[
     ("wawona-wasm", "legacy keep-set: Relay wasm on mobile slices (pivot debt)", apple::wasm),
     ("linux-bundled-clients", "the Linux client catalog matches Android's", linux::bundled_clients),
     ("linux-machines-parity", "the Linux machine profile model matches the shared schema", linux::machines_parity),
-    ("linux-package-wiring", "Linux wrappers take the UI binary and stay LF", linux::package_wiring),
-    ("linux-shell-tools", "legacy keep-set: Linux shell/client runtimes (pivot debt)", linux::shell_tools),
-    ("nixpkgs-lineage", "build-critical inputs follow the root nixpkgs (issue #47)", linux::nixpkgs_lineage),
-    ("no-tar-wildcards", "no Nix recipe uses tar --wildcards (a bsdtar no-op)", linux::no_tar_wildcards),
+    ("linux-package-wiring", "Linux user units exec installed binaries, never a Nix command", linux::package_wiring),
     ("no-python", "no Python file, shebang or command where the build, CI or tools run", policy::no_python),
+    ("no-nix-files", "no .nix, flake.nix, flake.lock, or Nix CI action", nixfree::no_nix_files),
     (
         "no-nix-store",
-        "product Sources/src/android/xtask/CI must not embed /nix/store paths",
+        "no /nix/store path outside prose",
         nixfree::no_nix_store,
     ),
     (
         "no-nix-shell-entry",
-        "scripts/ and fastlane/ must not require nix develop|build|shell as entry",
+        "no Nix command in code, scripts, or CI",
         nixfree::no_nix_shell_entry,
     ),
     ("profile-schema-lift", "MachineProfile store goes through rust (#67); mirrors are adapters", policy::profile_schema_lift),
     ("smithay-coverage", "the protocol manifest agrees with the Smithay runtime", wayland::smithay_coverage),
     ("wayland-no-equivalent-closure", "every no-equivalent protocol has a disposition", wayland::no_equivalent_closure),
-    ("wayland-profile-smoke", "protocol profiles stay consistent; the flake outputs evaluate", wayland::profile_smoke),
+    ("wayland-profile-smoke", "protocol profiles stay consistent", wayland::profile_smoke),
     ("wayland-protocol-manifest", "the protocol manifest is complete and well formed", wayland::protocol_manifest),
     ("wayland-runtime-ownership", "who owns each protocol at runtime", wayland::runtime_ownership),
 ];
@@ -176,7 +167,7 @@ pub fn main(a: Args) -> Result<()> {
     if names.is_empty() {
         bail!("name a check or pass --all (--list names them)");
     }
-    let opts = Opts { strict: a.strict, build: a.build, json_out: a.json_out };
+    let opts = Opts { strict: a.strict, json_out: a.json_out };
     let mut failed = Vec::new();
     for name in names {
         let Some((_, _, f)) = CHECKS.iter().find(|c| c.0 == name) else {

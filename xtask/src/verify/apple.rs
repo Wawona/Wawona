@@ -1,4 +1,3 @@
-use super::android::flake_outputs;
 use super::{files_under, line_count, Check, Opts};
 use crate::util::*;
 use anyhow::Result;
@@ -33,7 +32,6 @@ pub fn sdk_warm(c: &mut Check, _: &Opts) -> Result<String> {
     let pinned = [
         "product-build.yml",
         "device-e2e-ios.yml",
-        "nix.yml",
         "release-beta.yml",
     ];
     for p in files_under(&c.root, WORKFLOWS, ".yml") {
@@ -90,84 +88,11 @@ pub fn darwin_cli_mode_a(c: &mut Check, _: &Opts) -> Result<String> {
 /// Apple mobile SSH is libssh2 ssh-cli, never OpenSSH; the uutils features
 /// match wwn-uutils-rs's safe-subset.txt; no shell backend moves into Swift.
 pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
-    flake_outputs(
-        c,
-        &[
-            "zsh-ios",
-            "zsh-ios-sim",
-            "zsh-android",
-            "fastfetch-ios",
-            "fastfetch-ios-device",
-            "fastfetch-android",
-            "phoon-ios",
-            "phoon-ios-sim",
-            "phoon-ios-device",
-            "phoon-tvos",
-            "phoon-watchos",
-            "phoon-visionos",
-            "phoon-android",
-            "phoon-macos",
-            "phoon",
-            "wawona-pty-ios",
-            "wawona-pty-ios-sim",
-            "wawona-rootfs-ios",
-            "wawona-rootfs-ios-sim",
-        ],
-    );
-    let flake = c.text("flake.nix").unwrap_or_default();
-    for key in ["openssh-ios", "openssh-ios-sim"] {
-        if Regex::new(&format!(r#"(?m)^\s*"?{}"?\s*="#, regex::escape(key)))?.is_match(&flake) {
-            c.fail(format!("flake.nix must not expose product output: {key}"));
-        }
-    }
-    let deps = "dependencies/wawona/deps.nix";
-    c.need(deps, &["libwawona-zsh.a", "libfastfetch.a", "libwwn-ssh-cli.a"], "shell-tool wiring");
-    c.forbid(deps, &["libssh-inprocess.a"], "Apple mobile never links OpenSSH");
-    c.forbid(
-        deps,
-        &["d.weston", "share/weston", "share/niri", "weston-simple-egl", "/bin/niri", "/bin/foot"],
-        "macOS product bundle must not ship weston/niri/foot",
-    );
-    if let Some(flake) = c.text("flake.nix") {
-        if flake.contains("macosExtras =")
-            && (flake.contains("\"niri\"") || flake.contains("\"foot\"") || flake.contains("\"weston-simple-egl\""))
-            && flake.contains("genAttrs [\"fastfetch\"")
-        {
-            // Narrow: the macosExtras genAttrs list must stay keep-set only.
-            let re = Regex::new(r#"genAttrs\s*\[\s*"fastfetch"[^\]]*\]"#)?;
-            if let Some(m) = re.find(&flake) {
-                let list = m.as_str();
-                for bad in ["niri", "foot", "fuzzel", "phoon", "weston-simple-egl", "weston"] {
-                    if list.contains(&format!("\"{bad}\"")) {
-                        c.fail(format!("flake.nix macosExtras still bundles {bad}"));
-                    }
-                }
-            }
-        }
-        if let Some(start) = flake.find("macosDeps =") {
-            let slice = &flake[start..start.saturating_add(2500).min(flake.len())];
-            if slice.contains("weston = toolchains.buildForMacOS \"weston\"")
-                || slice.contains("\"weston-compositor\"")
-            {
-                c.fail("flake.nix macosDeps must not build weston / weston-compositor for the product slice");
-            }
-        }
-    }
-    let mobile = "dependencies/wawona/mobile-platform-deps.nix";
-    if let Some(t) = c.text(mobile) {
-        if !t.contains("buildFn \"ssh-cli\"") && !t.contains("\"ssh-cli\" = buildFn") {
-            c.fail(format!("{mobile} must build ssh-cli (\"ssh-cli\" = buildFn \"ssh-cli\" {{ ... }})"));
-        }
-        if t.contains("openssh = buildFn \"openssh\"") {
-            c.fail(format!("{mobile} must not build openssh on Apple mobile (ssh-cli and libssh2 only)"));
-        }
-    }
     let prebuild = "xtask/src/xcode.rs";
     c.need(prebuild, &["libwawona-zsh.a", "libfastfetch.a"], "the prebuild privatizes the keep-set mains");
     c.forbid(prebuild, &["libphoon_rs.a"], "pure Rust phoon is force-loaded, not privatized");
-    fastfetch_lock(c, &flake)?;
     no_strong_ssh_stubs(c);
-    coreutils_subset(c, &flake)?;
+    coreutils_subset(c)?;
     for dir in ["Sources/WawonaApple", "Sources/WawonaUI", "Darwin"] {
         for p in files_under(&c.root, dir, ".swift") {
             let t = read(&p)?;
@@ -179,29 +104,6 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
         }
     }
     Ok("libssh2 ssh-cli; catalog fastfetch; uutils safe subset; no Swift shell backends".into())
-}
-
-/// The keep-set fastfetch comes from the repo.wawona.io in-app catalog.
-fn fastfetch_lock(c: &mut Check, flake: &str) -> Result<()> {
-    const MARKER: &str = "catalog/deb/cli/fastfetch/in-app";
-    let Some(lock) = c.text("flake.lock") else { return Ok(()) };
-    let lock: serde_json::Value = serde_json::from_str(&lock)?;
-    let nodes = &lock["nodes"];
-    if !nodes["wwn-fastfetch"].is_null() {
-        c.fail(format!("flake.lock must not pin the deleted wwn-fastfetch; use repo-wawona-io {MARKER}"));
-    }
-    match nodes["repo-wawona-io"]["locked"]["lastModified"].as_i64() {
-        None => c.fail("flake.lock missing the repo-wawona-io input (hosts the in-app fastfetch)"),
-        Some(m) if m < 1_782_867_491 => c.fail(format!("repo-wawona-io lock too old (lastModified {m})")),
-        _ => {}
-    }
-    if !flake.contains(MARKER) {
-        c.fail(format!("flake.nix missing the in-app fastfetch path ({MARKER})"));
-    }
-    if flake.contains("wwn-fastfetch.url") || flake.contains("inputs.wwn-fastfetch") {
-        c.fail("flake.nix must not re-add the wwn-fastfetch input");
-    }
-    Ok(())
 }
 
 /// A strong `ssh_main` stub would shadow libwwn-ssh-cli.a.
@@ -220,22 +122,15 @@ fn no_strong_ssh_stubs(c: &mut Check) {
     }
 }
 
-/// wwn-uutils-rs owns safe-subset.txt: a sibling checkout, WWN_UUTILS_RS, or
-/// the flake input.
-fn coreutils_subset(c: &mut Check, flake: &str) -> Result<()> {
+/// wwn-uutils-rs owns safe-subset.txt: a sibling checkout or WWN_UUTILS_RS.
+fn coreutils_subset(c: &mut Check) -> Result<()> {
     const REL: &str = "dependencies/libs/coreutils/safe-subset.txt";
     let mut dirs: Vec<std::path::PathBuf> = ["WWN_COREUTILS", "WWN_UUTILS_RS"]
         .iter()
         .filter_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()).map(Into::into))
         .collect();
     dirs.extend(["wwn-uutils-rs", "wwn-coreutils"].map(|r| c.root.parent().unwrap().join(r)));
-    let mut subset = dirs.iter().map(|d| d.join(REL)).find(|p| p.is_file());
-    if subset.is_none() {
-        let flake_ref = format!("(builtins.getFlake \"{}\").inputs.wwn-uutils-rs.outPath", c.root.display());
-        subset = try_output(cmd("nix").args(["eval", "--raw", "--impure", "--expr", &flake_ref]))
-            .map(|o| std::path::Path::new(&o).join(REL))
-            .filter(|p| p.is_file());
-    }
+    let subset = dirs.iter().map(|d| d.join(REL)).find(|p| p.is_file());
     let Some(subset) = subset else {
         c.fail("cannot find wwn-uutils-rs safe-subset.txt (set WWN_UUTILS_RS or check it out beside this one)");
         return Ok(());
@@ -257,12 +152,6 @@ fn coreutils_subset(c: &mut Check, flake: &str) -> Result<()> {
             subset.display()
         )),
         _ => {}
-    }
-    if Regex::new(r"coreutils-src\s*=\s*[^\n]*fetchFromGitHub")?.is_match(flake) {
-        c.fail("flake.nix must take coreutils-src from wwn-uutils-rs.lib.coreutilsSrc, not fetchFromGitHub");
-    }
-    if !flake.contains("wwn-uutils-rs.lib.coreutilsSrc") && !flake.contains("wwn-coreutils.lib.coreutilsSrc") {
-        c.fail("flake.nix missing wwn-uutils-rs.lib.coreutilsSrc for coreutils-src");
     }
     Ok(())
 }
@@ -397,14 +286,6 @@ pub fn settings_in_app(c: &mut Check, _: &Opts) -> Result<String> {
 }
 
 pub fn ssh_backends(c: &mut Check, _: &Opts) -> Result<String> {
-    let deps = "dependencies/wawona/deps.nix";
-    c.need(deps, &["libwwn-ssh-cli.a", "ssh-cli"], "Apple mobile SSH is libssh2 ssh-cli");
-    c.forbid(deps, &["libssh-inprocess.a"], "never OpenSSH on Apple mobile");
-    c.need(
-        "dependencies/wawona/mobile-platform-deps.nix",
-        &["\"ssh-cli\"", "libssh2", "Never OpenSSH"],
-        "Apple mobile SSH is libssh2 ssh-cli",
-    );
     c.need("src/platform/android/android_jni.c", &["StrictHostKeyChecking", "libssh_bin.so"], "Android runs OpenSSH");
     c.forbid("src/platform/android/android_jni.c", &["dropbearconvert"], "no Dropbear");
     no_strong_ssh_stubs(c);
@@ -437,42 +318,6 @@ pub fn waypipe_sway_env(c: &mut Check, _: &Opts) -> Result<String> {
 /// Relay (wwn-relay) owns Mode A WASI; wawona-wasm links on every product
 /// target, watchOS included. The runtime smoke is Gate: wasm-wayland.
 pub fn wasm(c: &mut Check, _: &Opts) -> Result<String> {
-    c.need(
-        "flake.nix",
-        &[
-            "wwn-relay.url",
-            "wawona-wasm-ios",
-            "wawona-wasm-macos",
-            "wawona-wasm-android",
-            "wawona-wasm-watchos",
-            "wawona-wasm-watchos-sim",
-        ],
-        "Relay wasm on every target",
-    );
-    if let Some(lock) = c.text("flake.lock") {
-        let lock: serde_json::Value = serde_json::from_str(&lock)?;
-        match lock["nodes"]["wwn-relay"]["locked"]["type"].as_str() {
-            None => c.fail("flake.lock missing the wwn-relay input (owns Mode A WASI)"),
-            Some(t) if !["github", "tarball", "indirect"].contains(&t) => {
-                c.fail(format!("wwn-relay lock type unexpected: {t}"))
-            }
-            _ => {}
-        }
-    }
-    let deps = "dependencies/wawona/deps.nix";
-    c.need(deps, &["-lwawona_wasm", "\"wawona_wasm_run\""], "Relay wasm links into the app");
-    c.need(
-        deps,
-        &["++ wasm d ++ lib.optionals (!watch) (relay d)"],
-        "wawona-wasm on every mobile slice, watchOS included",
-    );
-    let mobile = c.text("dependencies/wawona/mobile-platform-deps.nix").unwrap_or_default();
-    if !mobile.contains("buildFn \"wawona-wasm\"") && !mobile.contains("\"wawona-wasm\" = buildFn") {
-        c.fail("mobile-platform-deps.nix must build \"wawona-wasm\" on mobile, tv, watch and vision");
-    }
-    if !mobile.contains("variant == \"watch\"") {
-        c.fail("mobile-platform-deps.nix must include watch in the wawona-wasm optionalAttrs");
-    }
     c.need("docs/wwn-repo-dag.md", &["wwn-relay"], "the DAG names Relay");
     c.text("docs/wasm-wasi.md");
     let launch = c.text("Sources/WawonaModel/ClientLauncher.swift").unwrap_or_default();

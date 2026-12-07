@@ -333,8 +333,8 @@ fn ldid_sign(app: &Path) -> Result<()> {
     s.push(&ents);
     let ldid = ldid()?;
     let mut c = cmd(&ldid);
-    // vphone-bundled ldid often links a Nix libplist that GC'd away. Point
-    // DYLD at any live libplist-2*.dylib so signing still works without Nix.
+    // An ldid built against a libplist outside the default dyld search path
+    // finds it through LIBPLIST_LIBDIR.
     if let Some(dir) = libplist_dir() {
         let cur = std::env::var("DYLD_LIBRARY_PATH").unwrap_or_default();
         let path = if cur.is_empty() {
@@ -356,22 +356,7 @@ fn libplist_dir() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    // Shallow shell glob only (never readdir the whole store).
-    let out = Command::new("sh")
-        .args([
-            "-c",
-            "ls -d /nix/store/*-libplist-*/lib/libplist-2.0.4.dylib 2>/dev/null | head -1",
-        ])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if p.is_empty() {
-        return None;
-    }
-    PathBuf::from(p).parent().map(|d| d.to_path_buf())
+    None
 }
 
 fn zip_ipa(app: &Path, out: &Path) -> Result<()> {

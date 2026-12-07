@@ -20,11 +20,11 @@ on:
       - "android/**"
       - "Sources/**"
       - "dependencies/**"
-      - "dependencies/wawona/workspace-src.nix"
+      - "deps.lock"
+      - "deps.sources.toml"
+      - "toolchain.toml"
+      - "Cargo.lock"
       - "xtask/src/workspace.rs"
-      - "dependencies/wawona/xtask.nix"
-      - "flake.nix"
-      - "flake.lock"
       - "fastlane/**"
       - ".github/workflows/release-beta.yml"
       - ".agent-device/**"
@@ -46,8 +46,6 @@ on:
       - ".github/workflows/product-build.yml"
       - ".github/ci-product-matrix.json"
       - "xtask/src/ci/**"
-      - ".github/ci-package-matrix.json"
-      - "dependencies/wawona/products.nix"
 
 concurrency:
   group: device-gate-${{ inputs.checkout_ref || github.sha }}

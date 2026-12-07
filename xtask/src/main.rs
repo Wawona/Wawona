@@ -27,10 +27,12 @@ mod ship;
 mod slices;
 mod testflight;
 mod tip;
+mod toolchain;
 mod tools;
 mod util;
 mod verify;
 mod wlcs;
+mod wlcs_run;
 mod workspace;
 mod xcode;
 
@@ -138,7 +140,7 @@ enum Cmd {
     /// Ship channels: matrix, downloads manifest, preflight.
     #[command(subcommand)]
     Ship(ship::Cmd),
-    /// Seed `$HOME/.ios-sdks/iPhoneOS.sdk` for Nix-free / zero-local-Xcode iOS builds.
+    /// Seed `$HOME/.ios-sdks/iPhoneOS.sdk` for zero-local-Xcode iOS builds.
     SetupSdk,
     /// Build ldid-signed device IPA from the pure-Rust iOS host (no xcodebuild).
     IosDev,

@@ -2498,7 +2498,7 @@ JNIEXPORT void JNICALL Java_com_aspauldingcode_wawona_WawonaNative_nativeInit(
       pthread_mutex_unlock(&g_lock);
       jni_throw_illegal_state(
           env,
-          "Compositor core unavailable (rebuild with nix build .#wawona-android)");
+          "Compositor core unavailable (rebuild with cargo xtask build android)");
       return;
     }
     LOGI("WWNCoreNew() succeeded: %p", g_core);

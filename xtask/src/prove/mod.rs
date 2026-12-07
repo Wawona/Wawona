@@ -43,8 +43,6 @@ enum LaneName {
     Verus,
     /// cargo-fuzz under ASan, plus the research provers.
     Heavy(Out),
-    /// Parse every .nix file, format-check and lint flake.nix.
-    Nix(Out),
     /// Sanitizers, analyzers and model checkers on Wawona's C helpers.
     C(Out),
     /// The Swift SSH host differential, strict concurrency and sanitizers.
@@ -83,7 +81,6 @@ pub fn main(a: Args) -> Result<()> {
         LaneName::ProtocolProofs(o) => protocol_proofs(Lane::new("protocol-proofs", out("protocol-proofs", o))?),
         LaneName::Verus => verus(),
         LaneName::Heavy(o) => heavy(Lane::new("heavy", out("heavy", o))?),
-        LaneName::Nix(o) => nix(Lane::new("nix", out("nix", o))?),
         LaneName::C(o) => native::c(Lane::new("c", out("c", o))?),
         LaneName::Swift(o) => native::swift(Lane::new("swift", out("swift", o))?),
         LaneName::Kotlin(o) => native::kotlin(Lane::new("kotlin", out("kotlin", o))?),
@@ -403,33 +400,6 @@ fn heavy(lane: Lane) -> Result<()> {
             "Prusti is not installed (no cargo install path)",
             "install a Prusti release for clamp_rect",
         );
-    }
-    lane.finish()
-}
-
-fn nix(lane: Lane) -> Result<()> {
-    let skip = |p: &Path| {
-        let r = p.strip_prefix(root()).unwrap_or(p).to_string_lossy().to_string();
-        [".git", ".direnv", "target", "android/.gradle"].iter().any(|d| r == *d) || r.starts_with("result")
-    };
-    let files: Vec<PathBuf> = walkdir::WalkDir::new(root())
-        .into_iter()
-        .filter_entry(|e| !skip(e.path()))
-        .flatten()
-        .filter(|e| e.file_type().is_file() && e.path().extension().is_some_and(|x| x == "nix"))
-        .map(|e| e.into_path())
-        .collect();
-    for f in &files {
-        let rel = f.strip_prefix(root()).unwrap_or(f).display().to_string();
-        if let Some(err) =
-            tail_on_failure(cmd("nix-instantiate").arg("--parse").arg(f).stdout(std::process::Stdio::null()), 20)
-        {
-            lane.error("nix-parse", &rel, "parse", &err, &format!("nix-instantiate --parse {rel}"));
-        }
-    }
-    // No formatter or lint floor here (alejandra/nixfmt/statix/deadnix). Gate: packages owns flake check.
-    if let Some(t) = tail_on_failure(cmd("nix").args(["flake", "metadata", "--json"]), 5) {
-        lane.error("flake-metadata", "flake.nix", "metadata", &t, "nix flake metadata --json");
     }
     lane.finish()
 }

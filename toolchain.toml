@@ -1,0 +1,25 @@
+# Toolchain pins read by `cargo xtask` (xtask/src/toolchain.rs).
+# Exact's Android Gradle must match the [android] table
+# (`cargo xtask verify android-config`).
+
+[android]
+compile_sdk = 36
+target_sdk = 36
+min_sdk = 21
+ndk_api = 35
+build_tools = "36.1.0"
+ndk = "29.0.14206865"
+cmake = "3.22.1"
+
+# `cargo xtask package appimage` downloads this release and checks the hash.
+[appimagetool]
+version = "1.9.1"
+
+[appimagetool.sha256]
+x86_64 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+aarch64 = "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"
+
+# `cargo xtask ci wlcs-run` builds this WLCS release tarball (Linux only).
+[wlcs]
+version = "1.8.1"
+sha256 = "6faaa0ac942d388bbabfac8840949a0548d351400005adca008df6291ee99819"

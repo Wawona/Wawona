@@ -36,8 +36,6 @@ pub enum Cmd {
         #[arg(long)]
         app: Option<PathBuf>,
     },
-    /// Build the Freedesktop applications catalog and check it headless.
-    AppsCatalog,
     /// Every bundled client on every target with a build (WAWONA_MATRIX_CLIENTS narrows).
     Matrix {
         /// ios, ipados, visionos, tvos, watchos, android, macos (default: all).
@@ -79,7 +77,6 @@ pub fn main(c: Cmd) -> Result<()> {
         Cmd::Smoke { lane } => smoke::main(lane),
         Cmd::Fuzzel { lane } => fuzzel::main(lane),
         Cmd::NiriMacos { app } => fuzzel::niri_macos(app),
-        Cmd::AppsCatalog => fuzzel::apps_catalog(),
         Cmd::Matrix { platforms } => matrix::main(platforms),
         Cmd::Leak { target } => leak::main(target),
         Cmd::IosSystemUi { device } => {

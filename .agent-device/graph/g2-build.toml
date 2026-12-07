@@ -45,9 +45,9 @@ observed_at = "2026-12-07T20:55:00Z"
 confidence = "medium"
 
 [[nodes]]
-id = "linux-nix"
+id = "linux-build"
 kind = "step"
-command = "nix build .#wawona-linux"
+command = "cargo xtask package appimage"
 source = "docs/compilation.md, .cursor/rules/wawona-fresh-build.mdc"
 observed_at = "2026-12-07T20:55:00Z"
 confidence = "medium"
@@ -56,12 +56,12 @@ confidence = "medium"
 from = "deps.lock"
 to = "deps-get"
 kind = "input"
-needs_nix = true
+needs_nix = false
 needs_xcode_toolchain = false
 source = "xtask/src/deps.rs:192-197,204-207"
 observed_at = "2026-12-07T20:55:00Z"
 confidence = "high"
-note = "A sha256-local slice is fetchable only from WAWONA_DEPS_MIRROR; a clean checkout without the mirror falls back to `nix build`. Fix: publish slices to GHCR (credential-gated, blocked for agents)."
+note = "A sha256-local slice is fetchable only from WAWONA_DEPS_MIRROR; a clean checkout without the mirror builds it with `cargo xtask deps get <sdk> --build`. Fix: publish slices to GHCR (credential-gated, blocked for agents)."
 
 [[edges]]
 from = "deps-get"
@@ -100,12 +100,12 @@ confidence = "medium"
 
 [[edges]]
 from = "deps.lock"
-to = "linux-nix"
+to = "linux-build"
 kind = "product"
-needs_nix = true
+needs_nix = false
 needs_xcode_toolchain = false
 targets = ["linux"]
 source = "docs/compilation.md"
 observed_at = "2026-12-07T20:55:00Z"
 confidence = "medium"
-note = "platforms.json says `cargo xtask build linux` for Exact chrome; product Linux bundle still Nix."
+note = "Exact chrome is `cargo xtask build linux`; the product AppImage is `cargo xtask package appimage`."

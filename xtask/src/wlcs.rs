@@ -8,19 +8,19 @@ use serde_json::json;
 #[derive(clap::Args)]
 pub struct Args {
     #[arg(long)]
-    xml: PathBuf,
+    pub xml: PathBuf,
     #[arg(long)]
-    json: PathBuf,
+    pub json: PathBuf,
     #[arg(long)]
-    markdown: PathBuf,
+    pub markdown: PathBuf,
     #[arg(long)]
-    log: Option<PathBuf>,
+    pub log: Option<PathBuf>,
     #[arg(long)]
-    wlcs_exit_code: i32,
+    pub wlcs_exit_code: i32,
     #[arg(long, default_value_t = 100.0)]
-    minimum_pass_rate: f64,
+    pub minimum_pass_rate: f64,
     #[arg(long, default_value_t = 0)]
-    maximum_failures: usize,
+    pub maximum_failures: usize,
 }
 
 /// `timeout` exits 124, or 137 after `--kill-after`.

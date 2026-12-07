@@ -1,11 +1,11 @@
 //! In-process Terminal VT (libghostty-vt via Terminal `engine.rs`).
 //!
-//! Materialized from flake input `terminal`: `cell.rs`, `engine.rs`,
+//! Materialized from the Wawona/Terminal repository: `cell.rs`, `engine.rs`,
 //! `ffi_surface.rs`. Homemade `screen.rs` / `kitty.rs` are gone.
 //!
-//! Feature `libghostty-term` (Nix: `nix-ghostty-vt`) compiles the real
-//! engine. macOS/Linux product backends pass flake `ghostty` `libghostty-vt`
-//! and enable that feature. Without it (Apple-mobile / Android until VT
+//! Feature `libghostty-term` (via `pkgconfig-ghostty-vt`) compiles the real
+//! engine. macOS/Linux product backends find `libghostty-vt` through
+//! pkg-config and enable that feature. Without it (Apple-mobile / Android until VT
 //! cross exists), [`engine_stub`] keeps UniFFI + C ABI linkable. Tip overlay
 //! of `libwawona_terminal.a` is fallback only when the stub is still linked.
 

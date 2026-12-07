@@ -12,15 +12,10 @@ pub mod runner;
 pub enum Cmd {
     /// Classify the failed jobs of recent runs by known signatures.
     Baseline(BaselineArgs),
-    /// Write Gate: packages' matrix from .github/ci-package-matrix.json to
-    /// GITHUB_OUTPUT, failing closed when a target is not a flake package.
-    /// WAWONA_CI_NATIVE=false drops the macOS rows.
-    Matrix,
-    /// Gate: wasm-wayland. Run the locked Relay SHM guest under the Nix-built
-    /// host runtime against headless Weston.
-    WasmSmoke,
     /// Grade a WLCS run: GoogleTest XML into summary.json and summary.md.
     WlcsGrade(crate::wlcs::Args),
+    /// Build WLCS (Linux) and run it against the Wawona core, then grade it.
+    WlcsRun(crate::wlcs_run::Args),
     /// Import TestFlight screenshot and crash feedback into GitHub issues.
     Testflight(crate::testflight::Args),
     /// Gate iOS against Android snapshots of the same screens.
@@ -71,10 +66,6 @@ pub enum Cmd {
         #[arg(last = true, required = true)]
         cmd: Vec<String>,
     },
-    /// Clone wwn-toolchain and repo.wawona.io at their flake.lock revisions.
-    FlakeInputs,
-    /// A Nix producer gate: shell-tools or android-meson.
-    NixGate { group: String },
     /// Run a command, echoing its output, until a line contains MARKER; exit
     /// 124 after --timeout seconds without it.
     Until {
@@ -91,7 +82,7 @@ pub enum Cmd {
 pub struct BaselineArgs {
     #[arg(long, default_value = "Wawona/Wawona")]
     repo: String,
-    #[arg(long, default_value = "nix.yml")]
+    #[arg(long, default_value = "packages.yml")]
     workflow: String,
     /// Runs to inspect.
     #[arg(long, default_value_t = 11)]
@@ -128,9 +119,8 @@ pub const SIGNATURES: &[(&str, &str)] = &[
 pub fn main(c: Cmd) -> Result<()> {
     match c {
         Cmd::Baseline(a) => baseline(a),
-        Cmd::Matrix => matrix(),
-        Cmd::WasmSmoke => wasm_smoke(),
         Cmd::WlcsGrade(a) => crate::wlcs::grade(a),
+        Cmd::WlcsRun(a) => crate::wlcs_run::run_wlcs(a),
         Cmd::Testflight(a) => crate::testflight::main(a),
         Cmd::UiParity(a) => crate::parity::main(a),
         Cmd::Tip { force } => runner::tip(force),
@@ -138,8 +128,6 @@ pub fn main(c: Cmd) -> Result<()> {
         Cmd::WarmSdk { platforms } => runner::warm_sdk(&platforms),
         Cmd::FetchProduct { sha, artifact, dest, wait } => runner::fetch_product(&sha, &artifact, &dest, wait),
         Cmd::Retry { cmd } => runner::retry(&cmd),
-        Cmd::FlakeInputs => runner::flake_inputs(),
-        Cmd::NixGate { group } => runner::nix_gate(&group),
         Cmd::Until { marker, timeout, cmd } => until(&marker, timeout, &cmd),
         Cmd::Detach { log, pid_file, env, unset, cmd } => detach(&log, pid_file, env, unset, &cmd),
         Cmd::WaitSocket { path, timeout } => {
@@ -177,55 +165,6 @@ fn detach(
         write(p, pid.to_string())?;
     }
     println!("{pid}");
-    Ok(())
-}
-
-fn wasm_smoke() -> Result<()> {
-    const MARKER: &str = "XRGB8888 committed (xdg interactive)";
-    let root = root();
-    let lock: Value = serde_json::from_str(&read(root.join("flake.lock"))?)?;
-    let relay = &lock["nodes"]["wwn-relay"]["locked"];
-    let Some(rev) = relay["rev"].as_str() else { bail!("flake.lock has no wwn-relay rev") };
-    let (owner, repo) = (relay["owner"].as_str().unwrap_or("Wawona"), relay["repo"].as_str().unwrap_or("Relay"));
-    run(cmd("nix").current_dir(&root).args(["build", ".#wawona-wasm", "-o", "result-wawona-wasm", "-L"]))?;
-    let runtime = root.join("result-wawona-wasm/bin/wasm");
-    if !runtime.is_file() {
-        bail!("missing {} (the linux and macos recipes install bin/wasm)", runtime.display());
-    }
-    let work = std::env::temp_dir().join(format!("wawona-relay-wasm-src-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&work);
-    run(cmd("git")
-        .args(["clone", "--filter=blob:none", &format!("https://github.com/{owner}/{repo}.git")])
-        .arg(&work))?;
-    run(cmd("git").arg("-C").arg(&work).args(["checkout", "--quiet", rev]))?;
-    let dir = work.join("import/wasm");
-    let smoke = dir.join(".github/scripts/smoke-wayland-shm.sh");
-    // The locked smoke still asserts the old 256x256 guest; the guest now
-    // takes the compositor's size, so accept any committed size.
-    let old = "if ! grep -q 'wayland-shm: 256x256 XRGB8888 committed' \"$OUT\"; then";
-    let new = "if ! grep -Eq 'wayland-shm: [0-9]+x[0-9]+ XRGB8888 committed' \"$OUT\"; then";
-    let src = read(&smoke)
-        .with_context(|| format!("locked Relay @{rev} has no import/wasm smoke-wayland-shm.sh; bump wwn-relay"))?;
-    if !src.contains(old) {
-        bail!("the locked Relay smoke assertion changed; review before adapting it");
-    }
-    write(&smoke, src.replacen(old, new, 1))?;
-    // The guest is interactive and stays open after its first commit.
-    let wrapper = work.join("wasm-until-commit");
-    let me = std::env::current_exe()?;
-    write(
-        &wrapper,
-        format!("#!/bin/sh\nexec '{}' ci until --marker '{MARKER}' -- '{}' \"$@\"\n", me.display(), runtime.display()),
-    )?;
-    run(cmd("chmod").arg("+x").arg(&wrapper).arg(&smoke))?;
-    run(cmd("rustup").args(["target", "add", "wasm32-wasip1"]))?;
-    let r = run(cmd("nix")
-        .args(["shell", "nixpkgs#weston", "--command", "./.github/scripts/smoke-wayland-shm.sh"])
-        .current_dir(&dir)
-        .env("WASM_BIN", &wrapper));
-    let _ = std::fs::remove_dir_all(&work);
-    r?;
-    println!("OK Gate: wasm-wayland");
     Ok(())
 }
 
@@ -267,53 +206,6 @@ fn until(marker: &str, timeout: u64, argv: &[String]) -> Result<()> {
             }
         }
     }
-}
-
-fn matrix() -> Result<()> {
-    let data: Value = serde_json::from_str(&read(root().join(".github/ci-package-matrix.json"))?)?;
-    let mut rows: Vec<&Value> = data["include"].as_array().into_iter().flatten().collect();
-    if rows.is_empty() {
-        bail!("ci-package-matrix.json include[] is empty");
-    }
-    let mut by_system: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for r in &rows {
-        by_system.entry(r["system"].as_str().unwrap_or("")).or_default().push(r["target"].as_str().unwrap_or(""));
-    }
-    // One attrNames probe per system: per-target evals would build N Darwin IFD graphs on Linux.
-    for (system, targets) in by_system {
-        let names: Vec<String> = serde_json::from_str(&output(cmd("nix").current_dir(root()).args([
-            "eval",
-            "--json",
-            &format!(".#packages.{system}"),
-            "--apply",
-            "builtins.attrNames",
-        ]))?)?;
-        let missing: Vec<&&str> = targets.iter().filter(|t| !names.iter().any(|n| n == **t)).collect();
-        if !missing.is_empty() {
-            bail!("matrix targets missing under packages.{system}: {missing:?}");
-        }
-    }
-    if std::env::var("WAWONA_CI_NATIVE").map_or(true, |v| v.to_lowercase() == "true") {
-        println!("ci matrix: {} rows", rows.len());
-    } else {
-        let before = rows.len();
-        rows.retain(|r| !r["os"].as_str().unwrap_or("").starts_with("macos"));
-        println!("ci matrix: native=false dropped {} Darwin rows", before - rows.len());
-        if rows.is_empty() {
-            bail!("the path filter removed every matrix row; keep at least one Linux cell");
-        }
-    }
-    let slim: Vec<Value> =
-        rows.iter().map(|r| serde_json::json!({"system": r["system"], "os": r["os"], "target": r["target"]})).collect();
-    let line = format!("matrix={}\n", serde_json::json!({ "include": slim }));
-    match std::env::var("GITHUB_OUTPUT") {
-        Ok(p) => std::io::Write::write_all(
-            &mut std::fs::OpenOptions::new().append(true).create(true).open(p)?,
-            line.as_bytes(),
-        )?,
-        Err(_) => print!("{line}"),
-    }
-    Ok(())
 }
 
 fn gh_json(args: &[&str]) -> Result<Value> {

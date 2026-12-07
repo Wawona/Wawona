@@ -134,29 +134,26 @@ pub fn capability() -> Result<()> {
     // The Linux host names its socket wawona-0 (src/linux/service.rs).
     let socket = env_or("WAYLAND_DISPLAY", "wawona-0");
     let out = out_dir("linux-capability")?;
-    // The prebuilt binary: the cargo-run app would compile inside the socket wait.
-    let ui = output(cmd("nix").args([
+    // Build first: a cargo-run host would compile inside the socket wait.
+    run(cmd("cargo").current_dir(root()).args([
         "build",
-        &format!("{}#wawona-linux-ui-bin", root().display()),
-        "--print-out-paths",
-        "--no-link",
+        "--release",
+        "--locked",
+        "--bin",
+        "wawona-linux-compositor-host",
+        "--features",
+        "linux-ui",
     ]))?;
-    let bin = PathBuf::from(ui.trim()).join("bin/wawona-linux-compositor-host");
+    let bin = root().join("target/release/wawona-linux-compositor-host");
     let wait: u64 = env_or("WAWONA_CAP_SOCKET_WAIT", "90").parse()?;
     let nested_wait: u64 = env_or("WAWONA_CAP_NESTED_WAIT", "30").parse()?;
     let mut h = host(Command::new(&bin), &runtime, &socket, wait, &out.join("host.log"))?;
 
-    let weston = which("weston").map(Ok).unwrap_or_else(|| -> Result<PathBuf> {
-        let p = try_output(cmd("nix").args([
-            "build",
-            &format!("{}#weston", root().display()),
-            "--print-out-paths",
-            "--no-link",
-        ]))
-        .map(Ok)
-        .unwrap_or_else(|| output(cmd("nix").args(["build", "nixpkgs#weston", "--print-out-paths", "--no-link"])))?;
-        Ok(PathBuf::from(p.trim()).join("bin/weston"))
-    })?;
+    let weston = std::env::var("WAWONA_CAP_WESTON_BIN")
+        .ok()
+        .map(PathBuf::from)
+        .or_else(|| which("weston"))
+        .context("no weston on PATH (install the distribution weston and xwayland packages)")?;
     let child = "wayland-cap-child";
     let wlog = out.join("nested-weston.log");
     let mut w = Owned::spawn(

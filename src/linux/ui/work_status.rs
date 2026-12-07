@@ -30,11 +30,11 @@ const ROWS: &[ProjectStatusItem] = &[
         detail: "WAWONA_RELAY_AUTH_OK=1 on vsock plus WAWONA_RELAY_READY=1.",
     },
     ProjectStatusItem {
-        id: "nixpkgs-over-nat",
-        title: "nixpkgs over NAT",
+        id: "guest-packages-over-nat",
+        title: "Guest packages over NAT",
         state: "Ready",
         is_ready: true,
-        detail: "nix run nixpkgs#fastfetch substitutes then wawona-fastfetch: end.",
+        detail: "The guest fetches fastfetch over NAT, then wawona-fastfetch: end.",
     },
     ProjectStatusItem {
         id: "wayland-shm-import",

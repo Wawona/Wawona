@@ -116,8 +116,8 @@ fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
     if !(quick && wawona_a.is_file()) {
         deps::get(deps::GetArgs {
             sdks: vec![sdk.into()],
-            nix: false,
-            nix_args: vec![],
+            build: false,
+            out: None,
         })?;
         backend::main(backend::Args {
             slice: sdk.into(),
@@ -416,7 +416,7 @@ pub fn build_apple(t: &ExactTarget) -> Result<PathBuf> {
     build_apple_inner(t, ExactLink::Full, None)
 }
 
-/// Exact Contract rebuild without refreshing Nix deps / backend archives.
+/// Exact Contract rebuild without refreshing deps / backend archives.
 pub fn build_apple_quick(t: &ExactTarget) -> Result<PathBuf> {
     build_apple_inner(t, ExactLink::Quick, None)
 }
@@ -717,8 +717,8 @@ pub fn build_host(name: &str) -> Result<PathBuf> {
 pub fn build_android(aab: bool, wear: bool) -> Result<PathBuf> {
     deps::get(deps::GetArgs {
         sdks: vec!["android".into()],
-        nix: false,
-        nix_args: vec![],
+        build: false,
+        out: None,
     })?;
     backend::main(backend::Args {
         slice: "android".into(),

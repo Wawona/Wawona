@@ -24,7 +24,7 @@ pub fn sleep_ms(ms: u64) {
 
 pub fn require_agent_device() -> Result<()> {
     let Some(v) = try_output(cmd("agent-device").arg("--version")) else {
-        bail!("agent-device not found on PATH (nix profile, or npm install -g agent-device)");
+        bail!("agent-device not found on PATH (npm install -g agent-device)");
     };
     eprintln!("== agent-device {} ==", v.trim());
     Ok(())

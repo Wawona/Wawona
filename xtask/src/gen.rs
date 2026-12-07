@@ -15,8 +15,6 @@ pub enum Cmd {
     /// Create or update the protocol roadmap milestones on GitHub (titles
     /// match docs/protocol-milestones.md). Never closes one.
     ProtocolMilestones,
-    /// The SettingsDependencies.json snapshots from settings-deps.nix.
-    SettingsDeps,
     /// Rust crate licenses for NOTICE (needs cargo-license).
     Licenses {
         /// Also write docs/cargo-licenses.json.
@@ -25,7 +23,7 @@ pub enum Cmd {
     },
     /// shader_spv.h for renderer_android.c: the quad shaders under `src`
     /// compiled to SPIR-V (glslc or glslangValidator on PATH) as byte arrays.
-    /// Runs in the Android deps derivation, so it reads no checkout.
+    /// Reads no checkout, so the Android slice build can run it.
     AndroidShaders { src: PathBuf, out: PathBuf },
 }
 
@@ -63,7 +61,6 @@ pub fn main(c: Cmd) -> Result<()> {
             Ok(())
         }
         Cmd::ProtocolMilestones => milestones(),
-        Cmd::SettingsDeps => settings_deps(),
         Cmd::AndroidShaders { .. } => unreachable!(),
         Cmd::Licenses { json } => {
             if try_output(cmd("cargo").args(["license", "--version"])).is_none() {
@@ -119,50 +116,6 @@ fn milestones() -> Result<()> {
     Ok(())
 }
 
-fn settings_deps() -> Result<()> {
-    let nix = root().join("dependencies/wawona/settings-deps.nix");
-    let iland = root().join("../iLand/VERSION");
-    match std::fs::read_to_string(&iland) {
-        Ok(v) => eprintln!("iland VERSION (sibling): {}", v.trim()),
-        Err(_) => eprintln!("warning: sibling iLand/VERSION not found; using the settings-deps fallback"),
-    }
-    let targets = [
-        ("ios", "src/resources/settings-deps/ios/SettingsDependencies.json"),
-        ("ipados", "src/resources/settings-deps/ipados/SettingsDependencies.json"),
-        ("macos", "src/resources/settings-deps/macos/SettingsDependencies.json"),
-        ("tvos", "src/resources/settings-deps/tvos/SettingsDependencies.json"),
-        ("watchos", "src/resources/settings-deps/watchos/SettingsDependencies.json"),
-        ("visionos", "src/resources/settings-deps/visionos/SettingsDependencies.json"),
-        ("android", "android/app/src/main/assets/SettingsDependencies.json"),
-        ("linux", "src/linux/ui/settings_dependencies.json"),
-    ];
-    for (target, out) in targets {
-        let expr = format!("let d = import {}; in d.inventories.{target} d.versions", nix.display());
-        let packages: serde_json::Value =
-            serde_json::from_str(&output(cmd("nix-instantiate").args(["--eval", "--strict", "--json", "-E", &expr]))?)?;
-        write(Path::new(out), format!("{}\n\n", ascii_json(&serde_json::json!({ "packages": packages }))?))?;
-        eprintln!("wrote {out}");
-    }
-    Ok(())
-}
-
-/// Two-space JSON with non-ASCII escaped, the snapshots' committed form.
-fn ascii_json(v: &serde_json::Value) -> Result<String> {
-    let s = serde_json::to_string_pretty(v)?;
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        if ch.is_ascii() {
-            out.push(ch);
-        } else {
-            let mut buf = [0u16; 2];
-            for u in ch.encode_utf16(&mut buf) {
-                out.push_str(&format!("\\u{u:04x}"));
-            }
-        }
-    }
-    Ok(out)
-}
-
 fn android_shaders(src: &Path, out: &Path) -> Result<()> {
     let shaders = src.join("src/platform/android/rendering/shaders");
     let (compiler, flag) = if have("glslc") {
@@ -170,7 +123,7 @@ fn android_shaders(src: &Path, out: &Path) -> Result<()> {
     } else if have("glslangValidator") {
         ("glslangValidator", Some("-V"))
     } else {
-        bail!("glslc or glslangValidator is not on PATH (nix: pkgs.glslang)");
+        bail!("glslc or glslangValidator is not on PATH (brew install glslang)");
     };
     std::fs::create_dir_all(out)?;
     let mut header = String::from(

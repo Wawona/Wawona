@@ -103,7 +103,7 @@ fn ssh(config: &Path, host: &str) -> std::process::Command {
 /// `WAWONA_COLIMA_RECOVER=1` an unreachable one is force-restarted.
 pub fn ensure_colima() -> Result<(PathBuf, String)> {
     if try_output(cmd("colima").arg("version")).is_none() {
-        bail!("colima is not on PATH (brew install colima lima, or a nix profile)");
+        bail!("colima is not on PATH (brew install colima lima)");
     }
     let start = || {
         let mut c = cmd("colima");
@@ -187,9 +187,7 @@ pub fn launch(client: &str) -> Result<()> {
     let (config, host) = ensure_colima()?;
     let (pkg, line) = guest_recipe(target);
     let bin = line.split_whitespace().find(|w| *w != "env" && !w.contains('=')).unwrap_or(target).to_string();
-    let path = "export PATH=\"$HOME/.nix-profile/bin:/home/lima.guest/.nix-profile/bin:/usr/local/bin:/usr/bin:/bin:$PATH\"; \
-                for p in \"$HOME/.nix-profile/etc/profile.d/nix.sh\" /home/lima.guest/.nix-profile/etc/profile.d/nix.sh; \
-                do [ -f \"$p\" ] && . \"$p\"; done; ";
+    let path = "export PATH=\"/usr/local/bin:/usr/bin:/bin:$PATH\"; ";
     let have = format!("{path}command -v {bin} >/dev/null || test -x {bin}");
     let apt = format!("{have} || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y {pkg}");
     let log = std::env::temp_dir().join(format!("wawona-colima-apt-{client}.log"));

@@ -70,9 +70,11 @@ pub fn canonical_install_channel(raw: &str) -> &'static str {
         }
         "Sideload APK" => "Sideload APK",
         "Simulator" => "Simulator",
-        "macOS" | "nix" | "nix / local build (not a prebuilt installation)" => {
-            "nix / local build (not a prebuilt installation)"
-        }
+        "macOS"
+        | "local build"
+        | "local build (not a prebuilt installation)"
+        | "nix"
+        | "nix / local build (not a prebuilt installation)" => "local build (not a prebuilt installation)",
         "AppImage" => "Other",
         _ => "Other",
     }
@@ -173,7 +175,7 @@ mod tests {
     #[test]
     fn truncates_long_logs() {
         let logs = "x".repeat(50_000);
-        let url = github_bug_form_url("macOS", "nix", "26.8.22", "macOS 26", &logs);
+        let url = github_bug_form_url("macOS", "local build", "26.8.22", "macOS 26", &logs);
         assert!(url.len() <= MAX_URL_BYTES);
         assert!(url.contains("truncated"));
         assert!(url.contains("platform=macOS"));

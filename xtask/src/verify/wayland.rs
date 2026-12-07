@@ -249,9 +249,8 @@ pub fn no_equivalent_closure(c: &mut Check, o: &Opts) -> Result<String> {
     ))
 }
 
-/// Profiles stay consistent, and the flake outputs the profiles build
-/// evaluate (or build, with --build) on this host.
-pub fn profile_smoke(c: &mut Check, o: &Opts) -> Result<String> {
+/// Every profile row is consistent and every profile has protocols.
+pub fn profile_smoke(c: &mut Check, _: &Opts) -> Result<String> {
     let (_, protos) = manifest(c)?;
     let mut counts: BTreeMap<&str, usize> = PROFILES.iter().map(|p| (*p, 0)).collect();
     for p in &protos {
@@ -277,39 +276,8 @@ pub fn profile_smoke(c: &mut Check, o: &Opts) -> Result<String> {
             c.fail(format!("the manifest has no protocol rows for profile {p}"));
         }
     }
-    let system = output(cmd("nix").args(["eval", "--raw", "--impure", "--expr", "builtins.currentSystem"]))?;
-    let outputs: &[&str] = if system.ends_with("-darwin") {
-        &[
-            "weston-ios",
-            "weston-compositor-ios",
-            "weston-compositor-ios-drm",
-            "weston-compositor-ios-drm-sim",
-            "weston-ios-gl",
-            "weston-ios-gl-sim",
-            "angle-ios",
-            "angle-ios-sim",
-            "iland-ios",
-            "iland-ios-sim",
-            "iland-gl-clients-ios",
-            "iland-gl-clients-ios-device",
-            "iland-gl-clients",
-        ]
-    } else {
-        &["weston-android", "weston-compositor-android", "angle-android"]
-    };
-    for name in outputs {
-        let attr = format!("{}#packages.{system}.{name}", c.root.display());
-        let ok = if o.build {
-            cmd("nix").args(["build", &attr, "--no-link"]).status()?.success()
-        } else {
-            try_output(cmd("nix").args(["eval", &attr, "--apply", "x: x.name or true"])).is_some()
-        };
-        if !ok {
-            c.fail(format!("flake output {name} does not {} on {system}", if o.build { "build" } else { "evaluate" }));
-        }
-    }
     let counts: Vec<String> = counts.iter().map(|(p, n)| format!("{p}={n}")).collect();
-    Ok(format!("{}; {} flake outputs on {system}", counts.join(", "), outputs.len()))
+    Ok(counts.join(", "))
 }
 
 /// Classifies each manifest interface by who registers and dispatches it.

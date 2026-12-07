@@ -225,10 +225,10 @@ fn appimage(result: &Path, system: &str) -> Result<()> {
     let sq = work.join("squashfs-root");
     if !ok {
         println!("::warning::--appimage-extract unavailable on this runner; relying on the magic and size checks");
-    } else if sq.join("AppRun").is_file() && sq.join("entrypoint").exists() {
-        println!("AppImage extract OK: AppRun + entrypoint present");
+    } else if sq.join("AppRun").is_file() && sq.join("usr/bin/wawona-linux-ui").is_file() {
+        println!("AppImage extract OK: AppRun + usr/bin/wawona-linux-ui present");
     } else {
-        println!("::warning::AppImage extracted but AppRun/entrypoint missing");
+        bail!("AppImage extracted but AppRun or usr/bin/wawona-linux-ui is missing");
     }
     let _ = std::fs::remove_dir_all(&work);
     println!("AppImage smoke passed for {system}");

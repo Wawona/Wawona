@@ -1,0 +1,148 @@
+name: "Gate: packages"
+
+# Branch policy: development = WIP gate; master = release/green.
+# What/why: docs/ci.md. Rust tooling only: cargo, cargo xtask, rustup, apt and Xcode.
+on:
+  push:
+    branches: [ development, master ]
+  pull_request:
+    branches: [ development, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Per-commit: do not queue the live tip behind an obsolete SHA.
+concurrency:
+  group: packages-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  tip:
+    name: "Check: is this the latest commit?"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      is_tip: ${{ steps.tip.outputs.is_tip }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: tip
+      - id: tip
+        env:
+          WAWONA_CI_FORCE_TIP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: cargo xtask ci tip
+
+  xtask:
+    name: "xtask: clippy and tests"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: xtask
+      - name: clippy
+        working-directory: xtask
+        run: cargo clippy --locked -- -D clippy::correctness
+      - name: tests
+        working-directory: xtask
+        run: cargo test --locked
+      - name: Nix-free and Python-free tree
+        run: |
+          cargo xtask verify no-nix-files
+          cargo xtask verify no-nix-store
+          cargo xtask verify no-nix-shell-entry
+          cargo xtask verify no-python
+
+  cargo-test-linux:
+    name: "Linux (x86_64): cargo test"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: linux-test
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libwayland-dev libxkbcommon-dev libpixman-1-dev \
+            libgtk-4-dev libadwaita-1-dev libudev-dev libinput-dev libseat-dev
+      - name: Cargo path dependencies
+        run: cargo xtask deps get src
+      - name: Rust tests
+        run: cargo test --lib --tests --locked
+      - name: Protocol status manifest is up to date
+        run: |
+          WWN_WRITE_PROTOCOL_STATUS=1 cargo test --lib \
+            tests::protocol_matrix::test_generate_protocol_status_manifest \
+            -- --exact --nocapture
+          git diff --exit-code -- docs/protocol-status.md \
+            || { echo "::error::docs/protocol-status.md is stale; run cargo xtask gen protocol-status"; exit 1; }
+      - name: Protocol expect manifests are up to date
+        run: |
+          WWN_WRITE_PROTOCOL_EXPECT=1 cargo test --lib \
+            core::wayland::catalog::tests::test_generate_protocol_expect_manifests \
+            -- --exact --nocapture
+          git diff --exit-code -- docs/protocol-expect \
+            || { echo "::error::docs/protocol-expect stale; run cargo xtask gen protocol-expect"; exit 1; }
+      - name: Linux GTK UI
+        run: cargo build --bin wawona-linux-ui --features linux-ui --locked
+
+  cargo-test-macos:
+    name: "macOS (arm64): cargo test"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: macos-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: macos-test
+      - name: Cargo path dependencies
+        run: cargo xtask deps get src
+      - name: Rust tests
+        run: cargo test --lib --tests --locked
+      - name: Swift tests
+        run: |
+          swift build --product WawonaPackageTests
+          swift test --skip-build --filter WawonaUIContractsTests
+          swift test --skip-build --filter WawonaModelSettingsTests
+
+  # Builds the slim iOS device slice from deps.sources.toml with Xcode clang.
+  # Fails closed while any keep-set package lacks a recipe.
+  slice-iphoneos:
+    name: "Slice from source: iphoneos"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: macos-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: slice-iphoneos
+      - name: Build slice
+        run: cargo xtask deps get iphoneos --build --out target/deps-ci

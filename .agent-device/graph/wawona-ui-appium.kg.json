@@ -439,7 +439,7 @@
         "cause": "flake copies git-tracked only; file was ??"
       },
       "time": "2026-10-14T19:40:30Z",
-      "source": "nix build .#wawona-macos",
+      "source": "retired flake build of wawona-macos",
       "confidence": 1.0
     },
     {

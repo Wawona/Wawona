@@ -7,13 +7,10 @@ on:
       - "src/core/**"
       - "src/ffi/**"
       - "src/tests/wlcs/**"
-      - "dependencies/tests/wlcs.nix"
-      - "dependencies/wawona/rust-backend-c2n.nix"
-      - "dependencies/wawona/workspace-src.nix"
-      - "dependencies/wawona/xtask.nix"
       - "xtask/src/wlcs.rs"
-      - "flake.nix"
-      - "flake.lock"
+      - "xtask/src/wlcs_run.rs"
+      - "toolchain.toml"
+      - "Cargo.lock"
       - ".github/workflows/wayland-conformance.yml"
   push:
     branches: [development, master]
@@ -21,13 +18,10 @@ on:
       - "src/core/**"
       - "src/ffi/**"
       - "src/tests/wlcs/**"
-      - "dependencies/tests/wlcs.nix"
-      - "dependencies/wawona/rust-backend-c2n.nix"
-      - "dependencies/wawona/workspace-src.nix"
-      - "dependencies/wawona/xtask.nix"
       - "xtask/src/wlcs.rs"
-      - "flake.nix"
-      - "flake.lock"
+      - "xtask/src/wlcs_run.rs"
+      - "toolchain.toml"
+      - "Cargo.lock"
       - ".github/workflows/wayland-conformance.yml"
   schedule:
     - cron: "30 8 * * *"
@@ -35,7 +29,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: wayland-conformance-${{ github.ref }}
@@ -58,20 +51,18 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
-      - uses: DeterminateSystems/nix-installer-action@v22
+      - uses: ./.github/actions/setup-xtask
         with:
-          determinate: true
-          extra-conf: |
-            sandbox = relaxed
-            allow-import-from-derivation = true
-            max-jobs = auto
-            cores = 0
-      - uses: DeterminateSystems/flakehub-cache-action@v3
+          key: wlcs-${{ matrix.system }}
 
       - name: Run full WLCS battery
         run: |
-          nix run ".#packages.${{ matrix.system }}.wawona-wlcs-run" -- \
-            --output-dir wlcs-results
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake pkg-config \
+            libgtest-dev libgmock-dev libboost-dev libwayland-dev \
+            libxkbcommon-dev libpixman-1-dev libudev-dev libinput-dev libseat-dev
+          cargo xtask deps get src
+          cargo xtask ci wlcs-run --output-dir wlcs-results
 
       - name: Publish conformance summary
         if: ${{ always() && hashFiles('wlcs-results/summary.md') != '' }}

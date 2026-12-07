@@ -96,7 +96,7 @@ pub fn no_python(c: &mut Check, _: &Opts) -> Result<String> {
         r"(\.py[iwc]?|\.ipynb|(^|/)(requirements[\w-]*\.txt|pyproject\.toml|setup\.cfg|Pipfile(\.lock)?|tox\.ini))$",
     )?;
     let executes = Regex::new(
-        r"(^\.github/|^fastlane/|\.nix$|\.sh$|\.rs$|\.kts$|\.gradle$|\.pbxproj$|\.xcconfig$|(^|/)Makefile$|(^|/)Fastfile$|\.ad$)",
+        r"(^\.github/|^fastlane/|\.sh$|\.rs$|\.kts$|\.gradle$|\.pbxproj$|\.xcconfig$|(^|/)Makefile$|(^|/)Fastfile$|\.ad$)",
     )?;
     let mut n = 0;
     for rel in tracked.lines() {

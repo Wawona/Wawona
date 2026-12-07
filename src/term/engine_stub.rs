@@ -1,5 +1,5 @@
-//! Temporary VT stub when `libghostty-term` is off (mobile crate2nix).
-//! Not a second product parser. Replace by enabling `nix-ghostty-vt` once
+//! Temporary VT stub when `libghostty-term` is off (Apple-mobile and Android).
+//! Not a second product parser. Replace by enabling `pkgconfig-ghostty-vt` once
 //! Ghostty VT cross archives exist for the target.
 
 use super::cell::{ATTR_CURSOR, WwnTermCell, pack_rgb};

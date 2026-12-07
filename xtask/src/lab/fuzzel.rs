@@ -85,30 +85,6 @@ fn assert_names(applications: &Path) -> Result<()> {
     Ok(())
 }
 
-/// `cargo xtask lab apps-catalog`: builds applications-catalog.nix on the
-/// flake's locked nixpkgs and checks it without a compositor.
-pub fn apps_catalog() -> Result<()> {
-    let lock: serde_json::Value = serde_json::from_str(&read(root().join("flake.lock"))?)?;
-    let locked = &lock["nodes"]["nixpkgs"]["locked"];
-    let (rev, hash) = (locked["rev"].as_str().context("nixpkgs rev")?, locked["narHash"].as_str().context("narHash")?);
-    let r = root().display().to_string();
-    let out = "/tmp/wawona-applications-catalog-smoke";
-    eprintln!("== building applications catalog ==");
-    let expr = format!(
-        r#"let pkgs = import (fetchTarball {{ url = "https://github.com/NixOS/nixpkgs/archive/{rev}.tar.gz"; sha256 = "{hash}"; }}) {{ system = builtins.currentSystem; }};
-        in pkgs.callPackage {r}/dependencies/generators/applications-catalog.nix {{ inherit pkgs; lib = pkgs.lib; wawonaSrc = {r}; }}"#
-    );
-    run(cmd("nix").args(["build", "--impure", "--expr", &expr, "--out-link", out]))?;
-    let share = Path::new(out).join("share");
-    let (desks, icons) = (desktop_count(&share), file_count(&share.join("icons/hicolor")));
-    if desks < 3 || icons < 1 {
-        bail!("FAIL: catalog has {desks} desktops and {icons} icons");
-    }
-    assert_names(&share.join("applications"))?;
-    eprintln!("PASS: applications-catalog ({desks} desktops, {icons} icons)");
-    Ok(())
-}
-
 // --- Android -----------------------------------------------------------------
 
 /// Berberis (arm64 on x86) often hides guest argv from `ps`: pidof, wide ps, then logcat.

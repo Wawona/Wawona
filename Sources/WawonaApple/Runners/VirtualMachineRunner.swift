@@ -6,7 +6,7 @@ import Darwin
 
 /// macOS MicroVM dogfood supervision (vfkit + waypipe via `wawona-microvm-session`).
 /// Product Relay backends (VZ / StaticCpu) remain the long-term Machines engine;
-/// this runner owns the supervised flake session so Start/Stop are recoverable
+/// this runner owns the supervised session so Start/Stop are recoverable
 /// without two manual terminals. Never QEMU/UTM.
 @objc(WWNVirtualMachineRunner)
 public final class WWNVirtualMachineRunner: NSObject {
@@ -41,8 +41,8 @@ public final class WWNVirtualMachineRunner: NSObject {
                 domain: "WWNVirtualMachineRunner",
                 code: 202,
                 userInfo: [NSLocalizedDescriptionKey:
-                    "wawona-microvm-session not found. Set WAWONA_MICROVM_SESSION, "
-                        + "install it on PATH, or set WAWONA_FLAKE and ensure nix is available."]
+                    "wawona-microvm-session not found. Set WAWONA_MICROVM_SESSION "
+                        + "or install it on PATH."]
             )
             return false
         }
@@ -69,28 +69,8 @@ public final class WWNVirtualMachineRunner: NSObject {
         }
         task.environment = env
 
-        if exe.useNixRun {
-            task.executableURL = URL(fileURLWithPath: exe.nixPath)
-            var nixArgs = [
-                "--extra-experimental-features", "nix-command flakes",
-                "run",
-            ]
-            // Prefer local Relay guest module when developing beside the checkout.
-            let relaySibling = (exe.flakeRef as NSString)
-                .appendingPathComponent("../Relay")
-            if FileManager.default.fileExists(
-                atPath: (relaySibling as NSString).appendingPathComponent(
-                    "import/vms/dependencies/vms/microvm-guest.nix"
-                )
-            ) {
-                nixArgs += ["--override-input", "wwn-relay", relaySibling]
-            }
-            nixArgs += ["\(exe.flakeRef)#wawona-microvm-session"]
-            task.arguments = nixArgs
-        } else {
-            task.executableURL = URL(fileURLWithPath: exe.path)
-            task.arguments = []
-        }
+        task.executableURL = URL(fileURLWithPath: exe.path)
+        task.arguments = []
 
         let logDir = (FileManager.default.homeDirectoryForCurrentUser.path as NSString)
             .appendingPathComponent(".local/state/wawona-microvm")
@@ -213,23 +193,6 @@ public final class WWNVirtualMachineRunner: NSObject {
     #if os(macOS)
     private struct SessionExe {
         let path: String
-        let useNixRun: Bool
-        let nixPath: String
-        let flakeRef: String
-
-        init(path: String) {
-            self.path = path
-            self.useNixRun = false
-            self.nixPath = ""
-            self.flakeRef = ""
-        }
-
-        init(nixPath: String, flakeRef: String) {
-            self.path = ""
-            self.useNixRun = true
-            self.nixPath = nixPath
-            self.flakeRef = flakeRef
-        }
     }
 
     private static func resolveSessionExecutable() -> SessionExe? {
@@ -240,27 +203,6 @@ public final class WWNVirtualMachineRunner: NSObject {
         }
         if let pathExe = which("wawona-microvm-session") {
             return SessionExe(path: pathExe)
-        }
-        let flake = env["WAWONA_FLAKE"]
-            ?? defaultFlakePath()
-        let nix = which("nix") ?? "/nix/var/nix/profiles/default/bin/nix"
-        if FileManager.default.isExecutableFile(atPath: nix),
-           let flake, !flake.isEmpty {
-            return SessionExe(nixPath: nix, flakeRef: flake)
-        }
-        return nil
-    }
-
-    private static func defaultFlakePath() -> String? {
-        let candidates = [
-            NSString(string: "~/Wawona/Wawona").expandingTildeInPath,
-            NSString(string: "~/src/Wawona/Wawona").expandingTildeInPath,
-        ]
-        let fm = FileManager.default
-        for root in candidates {
-            if fm.fileExists(atPath: (root as NSString).appendingPathComponent("flake.nix")) {
-                return root
-            }
         }
         return nil
     }

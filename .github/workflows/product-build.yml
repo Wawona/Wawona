@@ -2,7 +2,7 @@ name: "Build: products"
 
 # One product matrix over .github/ci-product-matrix.json.
 # Apple / Android: cargo xtask over committed Xcode 27 + Gradle projects.
-# Linux AppImages: nix build .#wawona-appimage (ship workflows rename/upload).
+# Linux AppImages: cargo xtask package appimage (ship workflows rename/upload).
 # `only` filters matrix rows (all | ios-sim | ios-modeb | apple-family |
 # android-apk | macos-app | appimage).
 
@@ -45,9 +45,6 @@ permissions:
   contents: read
   id-token: write
 
-env:
-  NIXPKGS_ALLOW_UNFREE: "1"
-
 jobs:
   matrix:
     name: "Product matrix"
@@ -55,7 +52,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       include: ${{ steps.filter.outputs.include }}
-      needs_waypipe: ${{ steps.filter.outputs.needs_waypipe }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -74,31 +70,12 @@ jobs:
             echo "no product rows for only=$ONLY" >&2
             exit 1
           fi
-          NEED_WP="$(jq -r 'any(.[]; .needs_waypipe_guest == true)' <<<"$ROWS")"
-          echo "Filtered $COUNT product row(s) for only=$ONLY (waypipe=$NEED_WP)"
-          {
-            echo "include=$ROWS"
-            echo "needs_waypipe=$NEED_WP"
-          } >>"$GITHUB_OUTPUT"
-
-  waypipe-guest-cache:
-    name: "Warm aarch64-linux container Waypipe"
-    needs: matrix
-    if: needs.matrix.outputs.needs_waypipe == 'true'
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ inputs.checkout_ref || github.sha }}
-      - uses: ./.github/actions/setup-nix-flakehub
-      - name: Build container Waypipe guest tree
-        run: nix build ".#packages.aarch64-linux.waypipe-guest-root" --print-build-logs --no-link
+          echo "Filtered $COUNT product row(s) for only=$ONLY"
+          echo "include=$ROWS" >>"$GITHUB_OUTPUT"
 
   product:
     name: "${{ matrix.id }}"
-    needs: [matrix, waypipe-guest-cache]
-    if: always() && needs.matrix.result == 'success' && (needs.waypipe-guest-cache.result == 'success' || needs.waypipe-guest-cache.result == 'skipped')
+    needs: matrix
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     strategy:
@@ -264,33 +241,20 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-      # --- Linux AppImage (nix) ---
-      - name: Free disk space
-        if: matrix.kind == 'appimage'
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
-            /usr/local/share/boost "${AGENT_TOOLSDIRECTORY:-}" || true
-          docker image prune -af || true
-
-      - uses: ./.github/actions/setup-nix-flakehub
-        if: matrix.kind == 'appimage'
-        with:
-          extra-conf: |
-            build-dir = /nix/build
-            sandbox = relaxed
-            allow-import-from-derivation = true
-            max-jobs = auto
-            cores = 0
-            trusted-users = runner root
-
-      - name: Build AppImage
-        if: matrix.kind == 'appimage'
-        run: nix build ".#${{ matrix.attr }}" --print-build-logs --out-link result
-
+      # --- Linux AppImage ---
       - uses: ./.github/actions/setup-xtask
         if: matrix.kind == 'appimage'
         with:
           key: ${{ matrix.id }}
+
+      - name: Build AppImage
+        if: matrix.kind == 'appimage'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config \
+            libwayland-dev libxkbcommon-dev libpixman-1-dev libgtk-4-dev libadwaita-1-dev
+          cargo xtask deps get src
+          cargo xtask package appimage --out result
 
       - name: Smoke-test and stage AppImage
         if: matrix.kind == 'appimage'
@@ -301,13 +265,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          OUT="$(readlink -f result)"
           {
             echo "{"
-            echo "  \"attr\": \"wawona-appimage\","
             echo "  \"system\": \"${{ matrix.system }}\","
             echo "  \"sha\": \"${{ github.sha }}\","
-            echo "  \"outPath\": \"$OUT\","
             echo "  \"artifact\": \"${{ matrix.artifact }}\""
             echo "}"
           } > dist/product-manifest.json

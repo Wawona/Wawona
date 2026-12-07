@@ -17,11 +17,8 @@
 # tip/local wwn-containerd with --waypipe-guest-root, waypipe-guest-root,
 # host waypipe (WWNP_WAYPIPE_BIN).
 #
-# Unblock guest-root (from this Wawona checkout):
-#   nix build .#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-#   export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
-# Or from sibling wwn-containers:
-#   nix build path:../wwn-containers#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
+# Unblock guest-root: stage a Linux guest waypipe tree (bin/waypipe) and
+#   export WAWONA_WAYPIPE_GUEST_ROOT=/path/to/waypipe-guest-root
 #
 # Same contract as scripts/macos-container-firefox-wayland.sh.
 set -euo pipefail
@@ -32,7 +29,7 @@ RUNTIME="${WAWONA_RUNTIME:-${XDG_RUNTIME_DIR:-/tmp/wawona-${UID_N}}}"
 DISPLAY_NAME="${WAYLAND_DISPLAY:-wayland-0}"
 SOCKET="${RUNTIME}/${DISPLAY_NAME}"
 KERNEL="${WAWONA_VM_KERNEL:-${HOME}/Library/Application Support/com.apple.container/kernels/default.kernel-arm64}"
-CONTAINERS_FLAKE="${WAWONA_CONTAINERS_FLAKE:-${ROOT}/../wwn-containers}"
+CONTAINERS_DIR="${WAWONA_CONTAINERS_DIR:-${ROOT}/../wwn-containers}"
 
 die() { echo "macos-container-gui-smoke: $*" >&2; exit 1; }
 warn() { echo "macos-container-gui-smoke: $*" >&2; }
@@ -81,9 +78,9 @@ resolve_guest_root() {
     "${ROOT}/.deps/macosx/bundle/Resources/bin/waypipe-guest-root" \
     /tmp/wawona-macos-tip/Wawona.app/Contents/Resources/bin/waypipe-guest-root \
     /Applications/Wawona.app/Contents/Resources/bin/waypipe-guest-root \
-    "${ROOT}/result-waypipe-guest-root" \
-    "${CONTAINERS_FLAKE}/result-waypipe-guest-root" \
-    "${HOME}/Wawona/wwn-containers/result-waypipe-guest-root"
+    "${ROOT}/waypipe-guest-root" \
+    "${CONTAINERS_DIR}/waypipe-guest-root" \
+    "${HOME}/Wawona/wwn-containers/waypipe-guest-root"
   do
     if [[ -x "${d}/bin/waypipe" ]]; then
       echo "${d}"
@@ -129,15 +126,9 @@ print_guest_root_hint() {
 
 waypipe-over-vsock is the product GUI path. vsock alone cannot present Wayland.
 
-Build / stage guest waypipe once (from this Wawona checkout):
+Stage a Linux guest waypipe tree once (bin/waypipe for the guest arch):
 
-  nix build .#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-  export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
-
-Or from sibling wwn-containers:
-
-  nix build path:${CONTAINERS_FLAKE}#waypipe-guest-root -o /tmp/wawona-waypipe-guest-root
-  export WAWONA_WAYPIPE_GUEST_ROOT=/tmp/wawona-waypipe-guest-root
+  export WAWONA_WAYPIPE_GUEST_ROOT=/path/to/waypipe-guest-root
 
 Then re-run: ./scripts/macos-container-gui-smoke.sh
 EOF

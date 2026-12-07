@@ -46,35 +46,27 @@ fn remove_file_if_exists(path: &Path) -> Result<()> {
     }
 }
 
-/// Resolve the flake ref used by systemd units / tray Open.
+/// Directory holding the installed Wawona Linux binaries used by systemd
+/// units and tray Open.
 ///
-/// Order: `WAWONA_FLAKE` env, cwd with `flake.nix`, common clones under `$HOME`,
-/// then `github:Wawona/Wawona`. Never hardcode a developer home path.
-pub fn resolve_flake_ref() -> String {
-    if let Ok(v) = std::env::var("WAWONA_FLAKE") {
+/// Order: `WAWONA_BIN_DIR` env, then the directory of the running executable
+/// (the compositor host, tray, and UI install side by side).
+pub fn resolve_bin_dir() -> PathBuf {
+    if let Ok(v) = std::env::var("WAWONA_BIN_DIR") {
         let trimmed = v.trim();
         if !trimmed.is_empty() {
-            return trimmed.to_string();
+            return PathBuf::from(trimmed);
         }
     }
-    if let Ok(cwd) = std::env::current_dir() {
-        if cwd.join("flake.nix").is_file() {
-            return cwd.display().to_string();
-        }
-    }
-    if let Ok(home) = std::env::var("HOME") {
-        for rel in ["Wawona", "Wawona/Wawona", "src/Wawona", "code/Wawona"] {
-            let candidate = Path::new(&home).join(rel);
-            if candidate.join("flake.nix").is_file() {
-                return candidate.display().to_string();
-            }
-        }
-    }
-    "github:Wawona/Wawona".to_string()
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from("/usr/bin"))
 }
 
 /// Pure unit body for the compositor host (testable without systemd).
-pub fn render_compositor_unit(flake_ref: &str) -> String {
+pub fn render_compositor_unit(bin_dir: &Path) -> String {
+    let exe = bin_dir.join("wawona-linux-compositor-host");
     format!(
         r#"[Unit]
 Description=Wawona Nested Compositor Host
@@ -83,18 +75,20 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=%h/.nix-profile/bin/nix run {flake_ref}#wawona-linux-compositor-host
+ExecStart={exe}
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=graphical-session.target
-"#
+"#,
+        exe = exe.display()
     )
 }
 
 /// Pure unit body for the tray applet (testable without systemd).
-pub fn render_tray_unit(flake_ref: &str) -> String {
+pub fn render_tray_unit(bin_dir: &Path) -> String {
+    let exe = bin_dir.join("wawona-linux-tray");
     format!(
         r#"[Unit]
 Description=Wawona Linux Tray Applet
@@ -103,37 +97,40 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=%h/.nix-profile/bin/nix run {flake_ref}#wawona-linux-tray
+ExecStart={exe}
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=graphical-session.target
-"#
+"#,
+        exe = exe.display()
     )
 }
 
 /// XDG autostart: compositor host only. Do not relaunch the GTK Machines UI
 /// (Linux analog of macOS #223: KeepAlive for the socket, not the GUI).
-pub fn render_autostart_desktop(flake_ref: &str) -> String {
+pub fn render_autostart_desktop(bin_dir: &Path) -> String {
+    let exe = bin_dir.join("wawona-linux-compositor-host");
     format!(
         r#"[Desktop Entry]
 Type=Application
 Name=Wawona Linux Compositor Host
 Comment=Keep the Wayland socket alive without opening the Machines window
-Exec=nix run {flake_ref}#wawona-linux-compositor-host
+Exec={exe}
 Terminal=false
 X-GNOME-Autostart-enabled=true
-"#
+"#,
+        exe = exe.display()
     )
 }
 
 pub fn install_user_units() -> Result<()> {
-    let flake_ref = resolve_flake_ref();
+    let bin_dir = resolve_bin_dir();
     crate::wlog!(
         COMPOSITOR,
-        "Installing user units and autostart files for flake={}",
-        flake_ref
+        "Installing user units and autostart files for {}",
+        bin_dir.display()
     );
     let unit_dir = systemd_user_dir()?;
     fs::create_dir_all(&unit_dir)
@@ -141,11 +138,11 @@ pub fn install_user_units() -> Result<()> {
 
     write_file(
         &unit_dir.join("wawona-compositor.service"),
-        &render_compositor_unit(&flake_ref),
+        &render_compositor_unit(&bin_dir),
     )?;
     write_file(
         &unit_dir.join("wawona-tray.service"),
-        &render_tray_unit(&flake_ref),
+        &render_tray_unit(&bin_dir),
     )?;
 
     let auto_dir = autostart_dir()?;
@@ -153,7 +150,7 @@ pub fn install_user_units() -> Result<()> {
         .with_context(|| format!("failed to create {}", auto_dir.display()))?;
     write_file(
         &auto_dir.join("wawona.desktop"),
-        &render_autostart_desktop(&flake_ref),
+        &render_autostart_desktop(&bin_dir),
     )?;
 
     run_systemctl_user(["daemon-reload"])?;
@@ -387,63 +384,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolve_flake_ref_prefers_wawona_flake_env() {
-        let prev = std::env::var("WAWONA_FLAKE").ok();
-        std::env::set_var("WAWONA_FLAKE", "github:Wawona/Wawona/development");
-        assert_eq!(
-            resolve_flake_ref(),
-            "github:Wawona/Wawona/development".to_string()
-        );
+    fn resolve_bin_dir_prefers_env() {
+        let prev = std::env::var("WAWONA_BIN_DIR").ok();
+        std::env::set_var("WAWONA_BIN_DIR", "/opt/wawona/bin");
+        assert_eq!(resolve_bin_dir(), PathBuf::from("/opt/wawona/bin"));
         match prev {
-            Some(v) => std::env::set_var("WAWONA_FLAKE", v),
-            None => std::env::remove_var("WAWONA_FLAKE"),
+            Some(v) => std::env::set_var("WAWONA_BIN_DIR", v),
+            None => std::env::remove_var("WAWONA_BIN_DIR"),
         }
     }
 
     #[test]
-    fn resolve_flake_ref_never_hardcodes_alex_home() {
-        let prev = std::env::var("WAWONA_FLAKE").ok();
-        std::env::remove_var("WAWONA_FLAKE");
-        let resolved = resolve_flake_ref();
-        assert!(
-            !resolved.contains("/home/alex"),
-            "resolved flake must not hardcode /home/alex, got {resolved}"
-        );
-        match prev {
-            Some(v) => std::env::set_var("WAWONA_FLAKE", v),
-            None => std::env::remove_var("WAWONA_FLAKE"),
+    fn units_exec_installed_binaries_not_nix() {
+        let dir = Path::new("/opt/wawona/bin");
+        for body in [
+            render_compositor_unit(dir),
+            render_tray_unit(dir),
+            render_autostart_desktop(dir),
+        ] {
+            assert!(!body.contains("/nix/") && !body.contains("nix "), "unit must not run nix: {body}");
         }
     }
 
     #[test]
     fn compositor_unit_targets_graphical_session_not_default() {
-        let unit = render_compositor_unit("github:Wawona/Wawona");
+        let unit = render_compositor_unit(Path::new("/opt/wawona/bin"));
         assert!(unit.contains("WantedBy=graphical-session.target"));
         assert!(!unit.contains("WantedBy=default.target"));
-        assert!(unit.contains("#wawona-linux-compositor-host"));
+        assert!(unit.contains("ExecStart=/opt/wawona/bin/wawona-linux-compositor-host"));
     }
 
     #[test]
     fn tray_unit_targets_graphical_session() {
-        let unit = render_tray_unit("/tmp/Wawona");
+        let unit = render_tray_unit(Path::new("/opt/wawona/bin"));
         assert!(unit.contains("WantedBy=graphical-session.target"));
-        assert!(unit.contains("#wawona-linux-tray"));
+        assert!(unit.contains("ExecStart=/opt/wawona/bin/wawona-linux-tray"));
     }
 
     #[test]
     fn autostart_starts_compositor_host_not_gui() {
-        let desktop = render_autostart_desktop("github:Wawona/Wawona");
+        let desktop = render_autostart_desktop(Path::new("/opt/wawona/bin"));
         let exec = desktop
             .lines()
             .find(|l| l.starts_with("Exec="))
             .expect("desktop must have Exec=");
         assert!(
-            exec.ends_with("#wawona-linux-compositor-host"),
+            exec.ends_with("/wawona-linux-compositor-host"),
             "autostart must keep the Wayland socket, got {exec}"
-        );
-        assert!(
-            !exec.ends_with("#wawona-linux"),
-            "autostart must not reopen the GTK Machines UI, got {exec}"
         );
     }
 }

@@ -2,6 +2,7 @@
 //! .deb) and the macOS DMG. Mode B artifacts never go to App Store Connect
 //! (docs/agent-rules/wawona-release-assets.md).
 
+mod appimage;
 mod dmg;
 
 use crate::util::{cmd, output, read, root, run, write};
@@ -17,6 +18,8 @@ pub enum Cmd {
     Demo,
     /// The drag-install macOS DMG, Developer ID signed; notarized with --notarize.
     Dmg(dmg::Args),
+    /// The Linux AppImage (cargo build plus the pinned appimagetool).
+    Appimage(appimage::Args),
 }
 
 pub fn main(c: Cmd) -> Result<()> {
@@ -24,6 +27,7 @@ pub fn main(c: Cmd) -> Result<()> {
         Cmd::IosModeB => ios_mode_b(),
         Cmd::Demo => demo(),
         Cmd::Dmg(a) => dmg::main(a),
+        Cmd::Appimage(a) => appimage::main(a),
     }
 }
 

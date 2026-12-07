@@ -34,7 +34,7 @@ public final class WWNCLIMachineRecipes: NSObject {
               gnome             GNOME Shell (container; needs guest dbus)
               hyprland          Hyprland (container)
 
-            Container recipes use image \(image) (no nix shell at Start).
+            Container recipes use image \(image) (no shell setup at Start).
             Also: Wawona machines list | show <id|name>
             """
         )

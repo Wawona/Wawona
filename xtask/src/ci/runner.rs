@@ -1,6 +1,5 @@
 //! Runner-side steps: the branch-tip supersede, the Xcode pin, Apple SDK
-//! warm-up, product artifact handoff, transient-failure retry and the Nix
-//! producer gates.
+//! warm-up, product artifact handoff and transient-failure retry.
 
 use crate::util::*;
 use anyhow::{bail, Context, Result};
@@ -246,7 +245,7 @@ pub fn fetch_product(sha: &str, artifact: &str, dest: &str, wait: u64) -> Result
     run(cmd("gh").args(["run", "download", &run_id, "--repo", &repo, "--name", artifact, "--dir", dest]))
 }
 
-/// Network flakes, and the read-only MetalToolchain cleanup Xcode can fail
+/// Network failures, and the read-only MetalToolchain cleanup Xcode can fail
 /// on after a successful build.
 const TRANSIENT: &str = r"Could not resolve host|HTTP error 418|timed out|Connection reset by peer|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|cannot unlink .*Read-only file system|MetalToolchain/.*/RestoreVersion\.plist";
 
@@ -272,80 +271,3 @@ pub fn retry(argv: &[String]) -> Result<()> {
     bail!("{} failed (non-retryable, or retries exhausted)", argv.join(" "))
 }
 
-/// Clones wwn-toolchain and repo.wawona.io at their flake.lock revisions,
-/// for the cross-repository checks on a Wawona-only checkout.
-pub fn flake_inputs() -> Result<()> {
-    let lock: serde_json::Value = serde_json::from_str(&read(root().join("flake.lock"))?)?;
-    for (input, dir) in [("wwn-toolchain", "wwn-toolchain"), ("repo-wawona-io", "repo.wawona.io")] {
-        let dest = root().join(dir);
-        if dest.join(".git").exists() {
-            println!("using existing {}", dest.display());
-            continue;
-        }
-        let l = &lock["nodes"][input]["locked"];
-        let rev = l["rev"].as_str().with_context(|| format!("flake.lock has no locked rev for {input}"))?;
-        // FlakeHub tarball locks omit owner and repo; DAG nodes are Wawona/<input>.
-        let owner = l["owner"].as_str().unwrap_or("Wawona");
-        let repo = l["repo"].as_str().unwrap_or(input);
-        run(cmd("git")
-            .args(["clone", "--filter=blob:none", &format!("https://github.com/{owner}/{repo}.git")])
-            .arg(&dest))?;
-        run(cmd("git").arg("-C").arg(&dest).args(["checkout", rev]))?;
-    }
-    Ok(())
-}
-
-/// Nix producer gates: the bundled shell tools, and the Android meson stack
-/// under a sandbox that denies /usr/bin/env (NIX_SANDBOX, default relaxed).
-pub fn nix_gate(group: &str) -> Result<()> {
-    let (attrs, extra): (&[&str], Vec<String>) = match group {
-        "shell-tools" => (
-            &[
-                "zsh-ios-sim",
-                "fastfetch-ios",
-                "phoon-ios",
-                "phoon-tvos",
-                "phoon-watchos",
-                "phoon-visionos",
-                "wawona-pty-ios-sim",
-                "wawona-rootfs-ios-sim",
-                "zsh-android",
-                "fastfetch-android",
-                "phoon-android",
-            ],
-            vec!["--print-build-logs".into()],
-        ),
-        "android-meson" => {
-            let mut e = vec!["--no-link".into(), "--option".into(), "sandbox".into(), env_or("NIX_SANDBOX", "relaxed")];
-            for (k, input) in [("WWN_TOOLCHAIN_ROOT", "wwn-toolchain"), ("REPO_WAWONA_IO_ROOT", "repo-wawona-io")] {
-                if std::path::Path::new(&env(k)).is_dir() && !env(k).is_empty() {
-                    e.extend(["--override-input".into(), input.into(), format!("path:{}", env(k))]);
-                }
-            }
-            if env("VERIFY_REBUILD") == "1" {
-                e.push("--rebuild".into());
-            }
-            (
-                &[
-                    "freetype-android",
-                    "fontconfig-android",
-                    "pixman-android",
-                    "cairo-android",
-                    "glib-android",
-                    "harfbuzz-android",
-                    "fribidi-android",
-                    "pango-android",
-                    "weston-android",
-                    "weston-compositor-android",
-                ],
-                e,
-            )
-        }
-        _ => bail!("unknown Nix gate {group} (shell-tools, android-meson)"),
-    };
-    let mut c = cmd("nix");
-    c.arg("build").args(attrs.iter().map(|a| format!(".#{a}"))).args(extra).current_dir(root());
-    run(&mut c)?;
-    println!("nix gate {group}: OK");
-    Ok(())
-}

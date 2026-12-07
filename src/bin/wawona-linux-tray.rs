@@ -87,10 +87,7 @@ mod applet {
         });
 
         open.connect_clicked(move |_| {
-            let flake_ref = service::resolve_flake_ref();
-            let _ = std::process::Command::new("sh")
-                .args(["-lc", &format!("nix run {flake_ref}#wawona-linux")])
-                .spawn();
+            let _ = std::process::Command::new(service::resolve_bin_dir().join("wawona-linux-ui")).spawn();
         });
 
         let app_weak = app.downgrade();

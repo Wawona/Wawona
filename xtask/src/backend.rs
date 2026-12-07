@@ -234,7 +234,7 @@ pub fn build_macos_compositor_host(root: &Path) -> Result<PathBuf> {
 }
 
 /// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running
-/// cargo-built binaries that link Nix-pathed dylibs on a non-Nix Mac.
+/// cargo-built binaries that link the slice dylibs.
 pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
     let deps = root.join(".deps/macosx");
     let j = SliceJson::load(&deps)?;
@@ -342,7 +342,7 @@ fn xcode_libclang() -> Result<PathBuf> {
     Ok(Path::new(&dev).join("Toolchains/XcodeDefault.xctoolchain/usr/lib"))
 }
 
-/// NDK from Exact Android host, ANDROID_NDK_VERSION, or sdk-config.
+/// NDK from ANDROID_NDK_VERSION, Exact's Android host, or toolchain.toml.
 pub fn android_ndk(root: &Path) -> Result<PathBuf> {
     let ver = ndk_version_pin(root)?;
     let sdk = android_sdk()?;
@@ -371,19 +371,7 @@ fn ndk_version_pin(root: &Path) -> Result<String> {
             }
         }
     }
-    // Last resort: wwnSdkConfig from the flake.
-    if let Ok(path) = crate::util::output(
-        crate::util::cmd("nix")
-            .current_dir(root)
-            .args(["eval", ".#wwnSdkConfigPath", "--raw"]),
-    ) {
-        let sdk = read(path.trim())?;
-        let re2 = regex::Regex::new(r#"ndkVersion\s*=\s*"([^"]+)""#)?;
-        if let Some(c) = re2.captures(&sdk) {
-            return Ok(c[1].to_string());
-        }
-    }
-    bail!("ndkVersion not found (Exact host/android, ANDROID_NDK_VERSION, or .#wwnSdkConfigPath)")
+    Ok(crate::toolchain::load()?.android.ndk)
 }
 
 pub fn android_sdk() -> Result<PathBuf> {

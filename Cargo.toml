@@ -105,7 +105,7 @@ png = { version = "0.17.16", optional = true }
 # is not built here, so cli is unnecessary.
 uniffi = { version = "0.30.0" }
 # Terminal VT (libghostty-rs). Optional until every product target has a
-# Ghostty VT archive (macOS/Linux Nix enable `nix-ghostty-vt`).
+# Ghostty VT archive (macOS/Linux enable `pkgconfig-ghostty-vt`).
 libghostty-vt = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
 libghostty-vt-sys = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt-sys", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
 
@@ -215,7 +215,7 @@ terminal-pinned-ffi = []
 # Compile Terminal `engine.rs` + link libghostty-vt (not the mobile stub).
 libghostty-term = ["dep:libghostty-vt", "dep:libghostty-vt-sys"]
 # Nix builds: pkg-config Ghostty VT (no host zig in cargo).
-nix-ghostty-vt = ["libghostty-term", "libghostty-vt-sys/pkg-config"]
+pkgconfig-ghostty-vt = ["libghostty-term", "libghostty-vt-sys/pkg-config"]
 # iland bare-metal WindowServer-replacement mode (Mode B): Dobby code injection,
 # AMFI bypass, framebufferd/SkyLight, inputd, symrez. macOS-ONLY, opt-in, and
 # NOT App-Store-safe (requires SIP off + root + private entitlements). Must be

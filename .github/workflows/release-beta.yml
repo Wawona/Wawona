@@ -28,9 +28,6 @@ permissions:
   id-token: write
   actions: read
 
-env:
-  NIXPKGS_ALLOW_UNFREE: "1"
-
 jobs:
   gate-ok:
     name: "Check: products already green?"

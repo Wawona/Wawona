@@ -236,16 +236,6 @@ verdict = "keep"
 evidence = "reproducible cargo resolution"
 
 [[rule]]
-glob = "flake.lock"
-kind = "lockfile"
-owner = "build"
-provenance = "generated"
-generator = "nix flake lock"
-required = { build = true }
-verdict = "keep"
-evidence = "pins Nix slices built in CI"
-
-[[rule]]
 glob = "Gemfile.lock"
 kind = "lockfile"
 owner = "release"
@@ -410,21 +400,12 @@ evidence = "cargo xtask is the build, verify and ship entry"
 
 [[rule]]
 glob = "dependencies/**"
-kind = "nix"
+kind = "deps"
 owner = "deps"
 provenance = "wawona"
 required = { build = true }
 verdict = "auto"
-evidence = "Nix recipes for CI slices and Linux"
-
-[[rule]]
-glob = "flake.nix"
-kind = "build-manifest"
-owner = "build"
-provenance = "wawona"
-required = { build = true }
-verdict = "keep"
-evidence = "Nix slices for CI and Linux"
+evidence = "path crates, patches, Gradle deps and test lists"
 
 [[rule]]
 glob = "Cargo.toml"

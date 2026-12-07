@@ -33,7 +33,7 @@ PKG_CONFIG="$PWD/target/wawona-tools/pkg-config" \
 PKG_CONFIG_PATH="$(jq -r '.pkgconfig_dirs|join(":")' $SLICE)" \
 RUSTFLAGS="$(jq -r '.lib_dirs|map("-L"+.)|join(" ")' $SLICE)" \
 cargo test -j4 --lib --no-default-features \
-  --features "smithay-protocols desktop-protocols profile-desktop-host iland-baremetal nix-ghostty-vt" \
+  --features "smithay-protocols desktop-protocols profile-desktop-host iland-baremetal pkgconfig-ghostty-vt" \
   --no-run
 # then run the printed test binary with
 # DYLD_LIBRARY_PATH="$(jq -r '.lib_dirs|join(":")' $SLICE)"

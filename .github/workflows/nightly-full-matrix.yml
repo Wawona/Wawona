@@ -1,8 +1,8 @@
 name: "Watch: graphics nightly"
 
-# Deep / slow gates (graphics, protocol drift, Weston/XWayland capability).
+# Deep / slow gates (protocol drift, Weston/XWayland capability).
 # Push path already runs Gate: products (products + GUI e2e). Do not re-call it here.
-# docs/ci.md · FlakeHub Cache on every Nix job.
+# docs/ci.md
 
 on:
   schedule:
@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: nightly-full-matrix-${{ github.ref }}
@@ -19,26 +18,11 @@ concurrency:
 
 env:
   WAWONA_NIGHTLY_REF: development
+  LINUX_DEPS: >-
+    pkg-config libwayland-dev libxkbcommon-dev libpixman-1-dev libgtk-4-dev
+    libadwaita-1-dev libudev-dev libinput-dev libseat-dev
 
 jobs:
-  graphics-smoke:
-    name: "macOS (arm64): graphics driver-sanity"
-    runs-on: macos-27
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.WAWONA_NIGHTLY_REF }}
-      - uses: DeterminateSystems/nix-installer-action@v22
-        with:
-          determinate: true
-          extra-conf: |
-            sandbox = relaxed
-            allow-import-from-derivation = true
-      - uses: DeterminateSystems/flakehub-cache-action@v3
-
-      - name: Graphics validate smoke (check)
-        run: nix build ".#checks.aarch64-darwin.graphics-validate-smoke" --print-build-logs
-
   protocol-status-drift:
     name: "Linux: protocol manifest drift"
     runs-on: ubuntu-latest
@@ -46,26 +30,25 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.WAWONA_NIGHTLY_REF }}
-      - uses: DeterminateSystems/nix-installer-action@v22
+      - uses: ./.github/actions/setup-xtask
         with:
-          determinate: true
-          extra-conf: |
-            sandbox = relaxed
-            allow-import-from-derivation = true
-      - uses: DeterminateSystems/flakehub-cache-action@v3
-
+          key: protocol-drift
+      - name: Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS
       - name: Ensure Cargo path dependencies
         run: cargo xtask deps get src
       - name: Regenerate + assert protocol-status.md is current
         run: |
-          WWN_WRITE_PROTOCOL_STATUS=1 nix develop -c cargo test --lib \
+          WWN_WRITE_PROTOCOL_STATUS=1 cargo test --locked --lib \
             tests::protocol_matrix::test_generate_protocol_status_manifest -- --exact --nocapture
           git diff --exit-code -- docs/protocol-status.md \
             || { echo "::error::docs/protocol-status.md stale; run cargo xtask gen protocol-status"; exit 1; }
 
       - name: Regenerate + assert protocol-expect is current
         run: |
-          WWN_WRITE_PROTOCOL_EXPECT=1 nix develop -c cargo test --lib \
+          WWN_WRITE_PROTOCOL_EXPECT=1 cargo test --locked --lib \
             core::wayland::catalog::tests::test_generate_protocol_expect_manifests -- --exact --nocapture
           git diff --exit-code -- docs/protocol-expect \
             || { echo "::error::docs/protocol-expect stale; run cargo xtask gen protocol-expect"; exit 1; }
@@ -80,13 +63,11 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: capability-lane
-      - uses: DeterminateSystems/nix-installer-action@v22
-        with:
-          determinate: true
-          extra-conf: |
-            sandbox = relaxed
-            allow-import-from-derivation = true
-      - uses: DeterminateSystems/flakehub-cache-action@v3
-
+      - name: Linux build dependencies, weston and Xwayland
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS weston xwayland
+      - name: Ensure Cargo path dependencies
+        run: cargo xtask deps get src
       - name: Nested Weston + XWayland capability smoke
         run: cargo xtask lab capability

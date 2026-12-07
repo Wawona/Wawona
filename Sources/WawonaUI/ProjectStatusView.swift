@@ -17,10 +17,10 @@ struct WawonaProjectStatusView: View {
             detail: "WAWONA_RELAY_AUTH_OK=1 on vsock plus WAWONA_RELAY_READY=1."
         ),
         .init(
-            title: "nixpkgs over NAT",
+            title: "Guest packages over NAT",
             state: "Ready",
             color: .green,
-            detail: "nix run nixpkgs#fastfetch substitutes then wawona-fastfetch: end."
+            detail: "The guest fetches fastfetch over NAT, then wawona-fastfetch: end."
         ),
         .init(
             title: "Wayland SHM import",

@@ -9,17 +9,15 @@ use sha2::{Digest, Sha256};
 use crate::exact_host;
 use crate::util::*;
 
-const PRODUCT_PATHS: [&str; 11] = [
+const PRODUCT_PATHS: [&str; 9] = [
     "Sources",
     "src",
     "Darwin",
     "Cargo.toml",
     "Cargo.lock",
-    "dependencies",
+    "toolchain.toml",
     "xtask",
     "deps.lock",
-    "flake.nix",
-    "flake.lock",
     "VERSION",
 ];
 
