@@ -224,3 +224,6 @@ XCBuildData/
 /verification-out/
 /android/verification-out/
 ToolbarKeys
+
+# Editor / pivot leftovers
+*.bak

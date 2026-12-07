@@ -1,6 +1,8 @@
 # iOS Rust host (Nix-free, zero-local-Xcode)
 
 Canonical lane for a **pure Rust** UIKit + Metal process entry on iOS.
+Remote-only product: compositor + own bridge. Not patched ssh / waypipe /
+fastfetch / wasm / VMs.
 
 ## Dual mode
 
@@ -18,8 +20,38 @@ Local day-to-day builds **must not** require `Xcode.app` after `cargo xtask setu
   `src/platform/ios/` so C stubs in that directory stay non-Rust.
 - Local bin: `src/bin/wawona-ios.rs`.
 - CI trampoline only: `ios/shim.c` (three lines). No product `.swift` / `.m` in this lane.
-- Cross libs: GHCR `.deps/iphoneos` via `cargo xtask deps get iphoneos` (not Nix).
-  Standalone SDK: `cargo xtask setup-sdk` → `$HOME/.ios-sdks/iPhoneOS.sdk`.
+- Standalone SDK: `cargo xtask setup-sdk` → `$HOME/.ios-sdks/iPhoneOS.sdk`.
+
+## Device C libs (slim only)
+
+A **compositor** device IPA needs arm64-ios archives for Smithay:
+
+- libwayland
+- libxkbcommon
+- pixman
+- epoll-shim
+
+Place them under `.deps/iphoneos/` with a `slice.json`. Do **not** unblock by
+publishing the retired fat GHCR/Nix `iphoneos` slice (ssh, waypipe, ffmpeg,
+fastfetch, wasm). Do **not** link sim `.a` files into a device IPA
+(`built for iOS-simulator`). Do **not** use `deps get --nix` in this lane.
+
+`deps.lock` today has no real `[slices.iphoneos]` GHCR nar (only
+`sha256-local-*` simulator proofs). That is expected under the host-Wayland
+pivot until a slim device substrate exists.
+
+## Packaging-only dogfood
+
+Without slim device libs, prove IPA assembly / ldid only:
+
+```bash
+cargo xtask setup-sdk
+unset SDKROOT
+WAWONA_IOS_HOST_SHELL=1 cargo xtask ios-dev
+```
+
+This builds `ios-rust-host` alone (UIKit/Metal). It is **not** a compositor
+claim and must not be labeled verified Wayland.
 
 ## objc2 exception
 
@@ -27,33 +59,20 @@ AGENTS.md still forbids `objc2` for compositor **frame callbacks** (those stay `
 
 ## Exact
 
-Exact Contract Swift hosts remain the Machines/Settings paint path until a Rust Exact host exists. This lane ships the compositor host shell + Metal layer handles via `metal_present_handles()`.
+Exact Contract Swift hosts remain the Machines/Settings paint path until a Rust Exact host exists. This lane ships the compositor host shell + Metal layer handles via `metal_present_handles()`. ExactUI chrome is a separate migration.
 
 ## Commands
 
 ```bash
-# One-time SDK seed (may use xcrun once; afterward SDKROOT is standalone)
 cargo xtask setup-sdk
-
-# Path crates + C libs from GHCR or WAWONA_DEPS_MIRROR (never --nix in this lane)
-export WAWONA_DEPS_MIRROR=${WAWONA_DEPS_MIRROR:-$HOME/.cache/wawona-deps-mirror}
-cargo xtask deps get iphoneos   # requires [slices.iphoneos] with a real GHCR nar
-
-# Local ldid IPA (TrollStore / research)
-unset SDKROOT   # do not export iOS SDKROOT into host cargo/xtask
+unset SDKROOT
+# Full compositor IPA (needs slim .deps/iphoneos):
 cargo xtask ios-dev
-# -> target/ios/Wawona-<VERSION>-ios-dev.ipa
-
-# App Store (CI): tag v* runs Ship: iOS Rust host
+# Packaging-only:
+WAWONA_IOS_HOST_SHELL=1 cargo xtask ios-dev
+# App Store (CI):
 cargo xtask ios-staticlib
-# then xcodegen in ios/ + bundle exec fastlane ios rust_ios_release
 ```
-
-Dogfood without a device slice: `WAWONA_IOS_DEPS_SLICE=iphonesimulator`
-compiles the Rust host against device triple headers, but the final
-`aarch64-apple-ios` link needs device archives from `[slices.iphoneos]`
-(sim `.a` files fail with `built for iOS-simulator`). Publish that slice
-to GHCR (`deps push`) before claiming a green device IPA.
 
 Never export `SDKROOT` into the host shell: host proc-macros would link
 macOS objects against `iPhoneOS.sdk` and fail.
@@ -61,7 +80,9 @@ macOS objects against `iPhoneOS.sdk` and fail.
 ## Hard rejects
 
 - Nix / flakes / `deps get --nix` in this lane
+- Publishing or linking the retired fat GHCR iphoneos slice
+- `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA
 - Local `xcodebuild` / `.xcodeproj` for `ios-dev`
 - Private entitlements / `no-sandbox` in `ios/entitlements.appstore.plist`
 - `fork` / `execve` in store-safe feature sets
-- Exporting `SDKROOT` to the host shell (breaks macOS `cargo` / xtask link)
+- Claiming compositor green from `WAWONA_IOS_HOST_SHELL=1`

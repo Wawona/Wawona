@@ -1,9 +1,16 @@
 //! Nix-free, zero-local-Xcode iOS device IPA (`cargo xtask ios-dev` /
 //! `cargo xtask setup-sdk`).
 //!
-//! Local path: GHCR `.deps/iphoneos` (via `cargo xtask deps get`, not Nix) +
-//! standalone `iPhoneOS.sdk` + `ldid` + zip IPA.
-//! App Store CI: `ios-staticlib` + XcodeGen + Fastlane.
+//! Remote-only product: compositor + own bridge. Not the retired fat
+//! substrate (patched ssh / waypipe / fastfetch / wasm / VMs).
+//!
+//! Device link needs a **slim** arm64-ios C set for Smithay (libwayland,
+//! libxkbcommon, pixman, epoll-shim). Sim `.a` files refuse device link.
+//! Do **not** publish the old fat GHCR `iphoneos` slice to unblock this.
+//!
+//! Local path: slim `.deps/iphoneos` (when present) + standalone
+//! `iPhoneOS.sdk` + `ldid` + zip IPA. App Store CI: `ios-staticlib` +
+//! XcodeGen + Fastlane.
 
 use crate::backend::SliceJson;
 use crate::slices;
@@ -118,27 +125,52 @@ fn deps_slice_name() -> String {
     std::env::var("WAWONA_IOS_DEPS_SLICE").unwrap_or_else(|_| SLICE.to_string())
 }
 
+/// Host-shell dogfood: UIKit/Metal IPA without Smithay C substrate.
+/// Set `WAWONA_IOS_HOST_SHELL=1`. Not a compositor claim.
+fn host_shell_only() -> bool {
+    matches!(
+        std::env::var("WAWONA_IOS_HOST_SHELL").as_deref(),
+        Ok("1") | Ok("true") | Ok("yes")
+    )
+}
+
 fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
     let root = root();
     let slice = deps_slice_name();
     let deps = root.join(".deps").join(&slice);
-    let src = root.join(".deps/src");
-    if !deps.join("slice.json").exists() {
-        bail!(
-            ".deps/{slice}/slice.json missing. Fetch GHCR only (no Nix):\n  \
-             cargo xtask deps get {slice}\n\
-             If deps.lock has no `{slice}` entry yet, publish it from CI (`deps push`) \
-             or set WAWONA_IOS_DEPS_SLICE=iphonesimulator for a header-compatible dogfood."
-        );
-    }
-    if !src.join("waypipe").exists() && !src.join("coreutils").exists() {
-        bail!(".deps/src missing path crates. Run: cargo xtask deps get {slice}");
-    }
     let sdk = default_sdk_root();
     if !(sdk.join("SDKSettings.plist").is_file() || sdk.join("usr/include").is_dir()) {
         bail!(
             "standalone SDK missing at {}. Run: cargo xtask setup-sdk",
             sdk.display()
+        );
+    }
+    if host_shell_only() {
+        eprintln!(
+            "ios-dev: WAWONA_IOS_HOST_SHELL=1 (UIKit/Metal packaging only; no Smithay link)"
+        );
+        return Ok((sdk, SliceJson::default(), root));
+    }
+    if slice != SLICE {
+        bail!(
+            "WAWONA_IOS_DEPS_SLICE={slice} cannot produce a device IPA. \
+             Sim archives are built for iOS-simulator and refuse aarch64-apple-ios link. \
+             Remote-only device builds need slim `{SLICE}` (libwayland, libxkbcommon, \
+             pixman, epoll-shim). Do not publish the retired fat GHCR iphoneos slice \
+             (ssh/waypipe/ffmpeg/fastfetch) and do not fall back to Nix. \
+             Packaging-only dogfood: WAWONA_IOS_HOST_SHELL=1."
+        );
+    }
+    if !deps.join("slice.json").exists() {
+        bail!(
+            ".deps/{SLICE}/slice.json missing. Remote-only compositor IPA needs a \
+             **slim** arm64-ios Smithay substrate (libwayland, libxkbcommon, pixman, \
+             epoll-shim), not the old fat GHCR/Nix iphoneos world.\n\
+             deps.lock has no real `[slices.iphoneos]` GHCR nar today. Next unblock: \
+             produce those four device archives without Nix, then place them under \
+             `.deps/{SLICE}/` with a slice.json. Never publish retired fat slices. \
+             Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA.\n\
+             Packaging-only (no compositor): WAWONA_IOS_HOST_SHELL=1 cargo xtask ios-dev"
         );
     }
     let j = SliceJson::load(&deps)?;
@@ -147,7 +179,10 @@ fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
 
 fn cargo_ios(root: &Path, sdk: &Path, j: &SliceJson) -> Result<std::process::Command> {
     ensure_rustup_target()?;
-    crate::deps::link_path_crates(false)?;
+    // Remote-only: path crates are optional. Only link when present.
+    if root.join(".deps/src").is_dir() {
+        let _ = crate::deps::link_path_crates(false);
+    }
     let s = slices::get(SLICE)?;
     let tools = crate::tools::install(root)?;
     let mut c = cmd("cargo");
@@ -221,9 +256,13 @@ fn which_clang(_sdk: &Path) -> Result<PathBuf> {
 }
 
 fn features_ios_host(_s: &slices::Slice) -> String {
-    // Slice `MOBILE` still lists retired `waypipe-ssh`. This lane uses the
-    // host-Wayland keep-set plus the pure-Rust UIKit host.
-    "smithay-protocols,coreutils,ios-rust-host".into()
+    // Remote-only: no coreutils / waypipe / wasm. Host-shell dogfood skips
+    // Smithay until slim device C libs exist.
+    if host_shell_only() {
+        "ios-rust-host".into()
+    } else {
+        "smithay-protocols,ios-rust-host".into()
+    }
 }
 
 fn build_bin(sdk: &Path, j: &SliceJson, root: &Path) -> Result<PathBuf> {
@@ -252,15 +291,20 @@ fn build_bin(sdk: &Path, j: &SliceJson, root: &Path) -> Result<PathBuf> {
         "--config",
         &format!("resolver.lockfile-path={:?}", lock.to_string_lossy()),
     ]);
-    for (key, package, dir) in crate::backend::patched_crates(&root.join(".deps/src"))? {
-        c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
-            .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
-    }
-    if deps_slice_name() != SLICE {
-        eprintln!(
-            "ios-dev: WAWONA_IOS_DEPS_SLICE={} (device IPA needs `{SLICE}` GHCR slice)",
-            deps_slice_name()
-        );
+    // Path-crate patches (coreutils/waypipe) are optional. Remote-only
+    // builds do not require them; skip when `.deps/src` is absent.
+    let src = root.join(".deps/src");
+    if src.is_dir() {
+        for (key, package, dir) in crate::backend::patched_crates(&src)? {
+            c.args([
+                "--config",
+                &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy()),
+            ])
+            .args([
+                "--config",
+                &format!("patch.crates-io.{key}.package={package:?}"),
+            ]);
+        }
     }
     run(&mut c).context("ios-dev cargo build")?;
     let bin = root.join("target").join(TARGET).join("release").join(BIN_NAME);
@@ -377,9 +421,18 @@ pub fn ios_staticlib() -> Result<()> {
         "--config",
         &format!("resolver.lockfile-path={:?}", lock.to_string_lossy()),
     ]);
-    for (key, package, dir) in crate::backend::patched_crates(&root.join(".deps/src"))? {
-        c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
-            .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
+    let src = root.join(".deps/src");
+    if src.is_dir() {
+        for (key, package, dir) in crate::backend::patched_crates(&src)? {
+            c.args([
+                "--config",
+                &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy()),
+            ])
+            .args([
+                "--config",
+                &format!("patch.crates-io.{key}.package={package:?}"),
+            ]);
+        }
     }
     run(&mut c).context("ios-staticlib cargo rustc")?;
     let a = root.join("target").join(TARGET).join("release").join("libwawona.a");
