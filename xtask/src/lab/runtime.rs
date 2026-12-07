@@ -81,7 +81,6 @@ pub fn macos() -> Result<()> {
     if !is_executable(&bin) {
         bail!("{} is missing: cargo xtask build macos, or set WAWONA_APP_BIN", bin.display());
     }
-    let res = bin.parent().and_then(Path::parent).map(|c| c.join("Resources")).unwrap_or_default();
     let runtime = wawona_runtime();
     let socket = env_or("WAYLAND_DISPLAY", "wayland-0");
     let out = out_dir("macos")?;
@@ -90,15 +89,11 @@ pub fn macos() -> Result<()> {
     let mut h = host(c, &runtime, &socket, env_or("WAWONA_SMOKE_SOCKET_WAIT", "60").parse()?, &out.join("host.log"))?;
     let hold: u64 = env_or("WAWONA_SMOKE_CLIENT_SECS", "6").parse()?;
     let mut failures = 0;
-    // weston-clickdot is left out: compositor-host sends a 0x0 first configure
-    // (the size authority holds it) and clickdot then crashes.
+    // External clients from the host PATH; Wawona bundles none. weston-clickdot
+    // is left out: compositor-host sends a 0x0 first configure and it crashes.
     for name in ["weston-simple-shm", "weston-flower", "weston-smoke"] {
-        let found = [res.join("bin").join(name), res.join("libexec").join(name), bin.with_file_name(name)]
-            .into_iter()
-            .find(|p| is_executable(p))
-            .or_else(|| which(name));
-        let Some(client) = found else {
-            eprintln!("SKIP  {name} (not bundled)");
+        let Some(client) = which(name) else {
+            eprintln!("SKIP  {name} (not on PATH)");
             continue;
         };
         let log = out.join(format!("{name}.log"));

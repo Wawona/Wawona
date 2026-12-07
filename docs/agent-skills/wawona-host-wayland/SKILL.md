@@ -32,7 +32,7 @@ cargo xtask gfx build-mvk  # OS < 26
 ## Forced ICD owner (2026-12-07)
 
 - One Rust owner: `wawona_bridge::forced_host_icd_name(os_major)`. xtask
-  `gfx status` and `lab fuzzel` call it. Do not write a second
+  `gfx status` calls it. Do not write a second
   "MoltenVK first" order or an any-JSON ICD fallback.
 - Open conflicts (see `.agent-device/graph/g7-conflicts.toml`): the macOS
   bundle still ships both ICDs while the floor is 14.0 (product decision),

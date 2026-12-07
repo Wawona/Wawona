@@ -14,7 +14,7 @@ enum WatchMachineSessionBridge {
         if !bridge.isRunning {
             guard bridge.start(withSocketName: "wayland-0") else {
                 logger.appendLine("error: compositor start failed")
-                NSLog("WATCH: compositor start failed (mini server and Rust backend both unavailable)")
+                NSLog("WATCH: compositor start failed (Rust backend unavailable)")
                 logger.endCapture()
                 return false
             }
@@ -81,7 +81,7 @@ enum WatchMachineSessionBridge {
         WWNWatchCompositorBridge.shared.stop()
     }
 
-    /// Mini server advertises this as wl_output.mode and xdg_toplevel configure.
+    /// The compositor advertises this as wl_output.mode and xdg_toplevel configure.
     /// Default 184×224 is a leftover point-size guess; use the real pixel size.
     private static func applyScreenOutputSize(_ bridge: WWNWatchCompositorBridge) {
         let device = WKInterfaceDevice.current()

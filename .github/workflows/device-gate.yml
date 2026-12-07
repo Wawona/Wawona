@@ -32,8 +32,6 @@ on:
       - "src/platform/android/android_jni.c"
       - "src/platform/macos/ui/Settings/WWNPreferencesSectionsBuilder.m"
       - "Sources/WawonaApple/Settings/**"
-      - "src/platform/watchos/WWNWatchStubs.c"
-      - "src/platform/ios/WWNAppleMobileOptionalStubs.c"
       - "xtask/src/verify/**"
       - ".github/workflows/leak-idle-gate.yml"
       - ".github/workflows/bundled-clients-matrix.yml"

@@ -345,28 +345,27 @@ cargo xtask lab leak summary   # prints LEAK_GATE_FAIL targets=â¦
 CI: Actions â standalone **Watch: idle memory** (schedule/dispatch) â `Leak idle summary`
 lists failing targets.
 
-## Watch: bundled clients
+## Watch: keep-set clients
 
-Every Machines `kBundledClients` option Ã runnable platforms (nested `weston`/`niri` + demos).
+The in-app keep-set (Wawona Terminal, Relay wasm) on every runnable platform. Wawona bundles no Wayland clients or compositors.
 
 ```bash
 cargo xtask lab matrix                 # all platforms
 cargo xtask lab matrix ios android     # subset
-WAWONA_MATRIX_CLIENTS="niri,weston" cargo xtask lab matrix ios
+WAWONA_MATRIX_CLIENTS="wawona-shell" cargo xtask lab matrix ios
 ```
 
 See [testing/bundled-clients-matrix-gate.md](./testing/bundled-clients-matrix-gate.md).
-Summary prints `MATRIX_FAIL cells=ios/niri,android/vkcube,â¦`.
+Summary prints `MATRIX_FAIL cells=ios/wawona-shell,â¦`.
 
 ## Build: GUI smoke speed notes
 
-- Fail-fast: one smoke/fuzzel attempt (no suite retries).
+- Fail-fast: one smoke attempt (no suite retries).
 - Tip-only concurrency (see above): obsolete SHA gates cancel together; do not
   treat cancelled non-tip Gate: products runs as red for promote.
 - Gate: products fans out product-build by product (`only: ios-sim|â¦`) so **iOS smoke
   starts when `product-ios-sim` is ready**. It does not wait for AppImages/macOS/Android.
-- iOS CI lane: `cargo xtask lab smoke ios-ci` (one prepare for smoke; fuzzel reuses
-  warm XCTest derived data; skipped on `pull_request` via `WAWONA_SKIP_FUZZEL`).
+- iOS CI lane: `cargo xtask lab smoke ios-ci` (one prepare for smoke).
 - iOS Mode B: Gate: packages runs
   `cargo xtask artifact ios-contract` (scanner + vphone `.ad` contract).
   Gate: products' `ios-modeb` job builds both channel artifacts on macOS:
@@ -377,10 +376,7 @@ Summary prints `MATRIX_FAIL cells=ios/niri,android/vkcube,â¦`.
   replay is `cargo xtask lab smoke vphone` against
   `vphone wawona-jb`. Xcode Simulator is not IOMFB or JIT proof. Mode B
   `.tipa` stays out of Ship: beta / TestFlight.
-- **Nested niri/fuzzel** on GHA: iOS/Android lanes are advisory; **macOS nested
-  niri is skipped** in Gate: products (runners SIGTERM mid-GUI and fail the job
-  even with `continue-on-error`). Run `cargo xtask lab fuzzel macos` locally
-  or via Watch: graphics nightly. Catalog smoke remains hard on the macOS lane.
+- Nested compositors run on guests only. Catalog smoke remains hard on the macOS lane.
 - Same-session `prepare ios-runner` + `open` (do not kill prepare daemon before open).
 - XCTest runner cache key includes Xcode version (via `cargo xtask ci select-xcode` outputs); hit/miss is logged.
 - Product iOS sim builds only the simulator slices, so it does not force

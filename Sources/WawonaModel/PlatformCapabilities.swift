@@ -279,7 +279,7 @@ public enum PlatformCapabilities: Sendable {
         #endif
     }
 
-    /// ANGLE / GLES clients (kmscube, opengl-cube, weston-simple-egl).
+    /// ANGLE / GLES Wayland clients.
     /// tvOS ships ANGLE when `WWN_TVOS_GPU_BUNDLED`. watchOS uses CPU
     /// SwiftShader+ANGLE when `watchSoftwareGlesVkGate` is available (never
     /// public Metal / MoltenVK).
@@ -292,12 +292,7 @@ public enum PlatformCapabilities: Sendable {
     }
 
     /// Machines / launcher ids that need a live OpenGL ES driver (ANGLE).
-    public static let glesClientIds: Set<String> = [
-        "kmscube",
-        "gbm-es2-demo",
-        "opengl-cube",
-        "weston-simple-egl",
-    ]
+    public static let glesClientIds: Set<String> = []
 
     /// Settings → Graphics OpenGL driver is a real GLES implementation, not None.
     public static var openGLDriverEnabled: Bool {
@@ -468,7 +463,7 @@ public enum PlatformCapabilities: Sendable {
     ///   Focus reverses minimize. Used on iOS phone, tvOS, Android.
     /// - `multiSceneFillPrimary`: same fill-primary semantics, one host
     ///   window/scene per Wayland client (iPadOS / visionOS).
-    /// - `stub`: watchOS mini server ignores WM requests.
+    /// - `stub`: watchOS host ignores WM requests.
     public enum HostWindowManagerPolicy: String, Sendable {
         case nativeAppKit
         case fillPrimary

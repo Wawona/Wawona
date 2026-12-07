@@ -12,10 +12,8 @@ use std::path::Path;
 pub enum Lane {
     /// Machines, Settings, Add Machine and Start on the simulator.
     Ios,
-    /// The iOS lane, then iOS fuzzel on the same runner lease.
+    /// The iOS lane on a CI runner lease.
     IosCi,
-    /// Foot as the Default Machine; asserts a lit session frame.
-    IosFoot,
     /// libssh2 CLI in the PTY (wawona-ios-shell-cli.ad).
     IosShellCli,
     /// Darwin CLI replay (wawona-ios-darwin-cli.ad).
@@ -39,7 +37,7 @@ pub enum Lane {
     XkbMacos,
     /// TrollStore Mode B on the vphone lab. Lab evidence only, never a Gate: products proof.
     Vphone,
-    /// iOS, Android, then fuzzel.
+    /// iOS, then Android.
     All,
 }
 
@@ -53,14 +51,8 @@ pub fn main(lane: Lane) -> Result<()> {
         Lane::Ios => ios(false)?,
         Lane::IosCi => {
             ios(true)?;
-            if env_flag("WAWONA_SKIP_FUZZEL") {
-                eprintln!("== ios-ci: fuzzel skipped (WAWONA_SKIP_FUZZEL=1) ==");
-            } else {
-                super::fuzzel::ios()?;
-            }
             stop_daemon();
         }
-        Lane::IosFoot => ios_foot()?,
         Lane::IosShellCli => ios_replay("wawona-ios-shell-cli", false)?,
         Lane::IosDarwinCli => {
             std::fs::create_dir_all(artifacts()?.join("darwin-cli/mode-a"))?;
@@ -90,11 +82,6 @@ pub fn main(lane: Lane) -> Result<()> {
         Lane::All => {
             ios(false)?;
             android()?;
-            if env_flag("WAWONA_SKIP_FUZZEL") {
-                eprintln!("== fuzzel: skipped (WAWONA_SKIP_FUZZEL=1) ==");
-            } else {
-                super::fuzzel::main(super::fuzzel::Lane::All)?;
-            }
         }
     }
     eprintln!("== done; artifacts in {} ==", artifacts()?.display());
@@ -229,7 +216,7 @@ fn ios(keep_runner: bool) -> Result<()> {
     ad.ok(&["back"]);
     ad.wait(800);
 
-    // Start: id, label, then the card's Start point (the fuzzel .ad uses 69,374).
+    // Start: id, label, then the card's Start point.
     if !(ad.any_press(&["id=\"wwn.machines.start\"", "label=\"Start\""])
         || ad.find("Start", "press")
         || ad.ok(&["click", "69", "374"]))
@@ -240,72 +227,11 @@ fn ios(keep_runner: bool) -> Result<()> {
     ad.dismiss_continue();
     ad.wait(5000);
     ad.dismiss_continue();
-    ad.shot(&art.join("ios-weston-session.png"));
+    ad.shot(&art.join("ios-session.png"));
     ad.soft(&["close"]);
     if !keep_runner {
         stop_daemon();
     }
-    Ok(())
-}
-
-fn ios_foot() -> Result<()> {
-    eprintln!("== iOS Foot: Start Default Machine (bundledAppID=foot) ==");
-    let device = ios_device();
-    let art = artifacts()?;
-    prepare_system_ui(&device);
-    install_ios_from_env(&device)?;
-    let target = std::env::var("WAWONA_IOS_UDID").unwrap_or_else(|_| device.clone());
-    clients::set_ios("foot", &target, IOS_ID)?;
-    let ad = Ad::ios(&target, "wawona-ios-foot");
-    stop_daemon();
-    prepare_runner(&ad)?;
-
-    let console = art.join("ios-foot-e2e-console.log");
-    let mut log = sim_udid(&target).and_then(|udid| {
-        let mut c = cmd("xcrun");
-        c.args(["simctl", "spawn", &udid, "log", "stream", "--level", "debug", "--predicate"]).arg(
-            r#"processImagePath CONTAINS "Wawona" OR eventMessage CONTAINS "foot" OR eventMessage CONTAINS "FOOT" OR eventMessage CONTAINS "Launching""#,
-        );
-        let f = std::fs::File::create(&console).ok()?;
-        c.stdout(f.try_clone().ok()?).stderr(f).spawn().ok()
-    });
-
-    // Welcome is skipped through prefs; a strict .ad replay would fail on the missing Continue.
-    ad.run(&["open", IOS_ID, "--relaunch"])?;
-    ad.wait(2500);
-    ad.dismiss_continue();
-    ad.shot(&art.join("ios-foot-e2e-01-home.png"));
-    if !(ad.any_press(&["id=\"wwn.machines.start\"", "label=\"Start\""]) || ad.find("Start", "press")) {
-        return Err(ad.fail(&art.join("ios-foot-e2e-start-fail.png"), "Start control not found for the Foot machine"));
-    }
-    ad.wait(2500);
-    ad.dismiss_continue();
-    ad.wait(8000);
-    ad.dismiss_continue();
-    let shot = art.join("ios-foot-e2e-02-session.png");
-    ad.shot(&shot);
-    ad.soft(&["close"]);
-    if let Some(child) = log.as_mut() {
-        let _ = child.kill();
-        let _ = child.wait();
-    }
-    assert_png(&shot)?;
-
-    let text = std::fs::read_to_string(&console).unwrap_or_default().to_lowercase();
-    if text.contains("refusing foot launch") {
-        bail!("FAIL: the foot compatibility shim is still linked");
-    }
-    if text.contains("failed to set initial tiocswinsz") && !text.contains("ignored on apple mobile") {
-        bail!("FAIL: foot died on TIOCSWINSZ (Apple-mobile PTY)");
-    }
-    if text.contains("launching in-process foot") || text.contains("foot_main") {
-        eprintln!("PASS: foot_main launch in the simulator console");
-    } else {
-        eprintln!("note: foot_main not in the console log (os_log may not match); the screenshot is the gate");
-    }
-    assert_lit(&shot, "ios-foot")?;
-    eprintln!("== iOS Foot e2e PASSED ==");
-    stop_daemon();
     Ok(())
 }
 
@@ -426,7 +352,7 @@ fn android() -> Result<()> {
     adb.dismiss_blockers(&ad);
     let _ = adb.press_text(&ad, "Got it") || adb.tap_ref(900, 720);
     ad.wait(500);
-    let shot = art.join("android-weston-session.png");
+    let shot = art.join("android-session.png");
     ad.shot(&shot);
     if assert_png(&shot).is_err() {
         adb.screencap(&shot)?;
@@ -505,9 +431,9 @@ fn xkb(platform: &str) -> Result<()> {
                 eprintln!("SKIP xkb-{platform}: no '{listed}' simulator installed");
                 return Ok(());
             }
-            eprintln!("== xkb {platform}: Multi-Touch + weston-terminal ==");
+            eprintln!("== xkb {platform}: Multi-Touch + Wawona Terminal ==");
             boot(&device);
-            let _ = clients::set_ios("weston-terminal", &device, IOS_ID);
+            let _ = clients::set_ios("wawona-shell", &device, IOS_ID);
             let ad = Ad::ios(&device, &session);
             if platform != "tvos" {
                 prepare_system_ui(&device);
@@ -549,11 +475,11 @@ fn xkb(platform: &str) -> Result<()> {
                 return Ok(());
             }
             eprintln!("== xkb Android: Touchpad Off + OSK type ==");
-            let _ = clients::set_android("weston-terminal", &adb);
+            let _ = clients::set_android("wawona-shell", &adb);
             adb.ad(&session)
         }
         "macos" => {
-            eprintln!("== xkb macOS Mode A: type into weston-terminal (no Take Over) ==");
+            eprintln!("== xkb macOS Mode A: type into Wawona Terminal (no Take Over) ==");
             let ad = Ad::macos(&session).with(&["--device", "mba"]);
             // agent-device reads mixed-case bundle ids as names: open by display name.
             ad.run(&["open", "Wawona"])?;

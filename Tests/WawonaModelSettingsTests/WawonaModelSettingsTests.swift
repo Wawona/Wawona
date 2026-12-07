@@ -188,9 +188,7 @@ func environmentBannedLocalShellKeysStripped() {
 }
 
 @Test
-func environmentNiriBackendAndRustLogMapping() {
-    #expect(EnvironmentResolver.niriBackend(for: "drm") == "tty")
-    #expect(EnvironmentResolver.niriBackend(for: "wayland") == "nested")
+func environmentRustLogMapping() {
     #expect(EnvironmentResolver.rustLog(for: "debug") == "debug")
     #expect(EnvironmentResolver.rustLog(for: "info") == "info")
 }
@@ -246,16 +244,10 @@ func compositorBackendMachineOverride() {
 }
 
 @Test
-func bundledWaylandSoftwareKindGroupsCompositorsAndClientTypes() {
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "weston") == .compositor)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "niri") == .compositor)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "weston-terminal") == .terminal)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "foot") == .terminal)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "kmscube") == .graphics)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "weston-flower") == .demo)
-    #expect(BundledWaylandSoftwareKind.kind(forClientId: "weston-simple-shm") == .other)
+func waylandPickerHasNoBundledClients() {
+    #expect(BundledWaylandSoftwareKind.kind(forClientId: "anything") == .other)
     let grouped = ClientLauncher.presets.waylandPickerGrouped()
-    #expect(grouped.first?.kind == .compositor)
+    #expect(!(grouped.flatMap(\.clients).contains { $0.name == "wawona-shell" }))
     #expect(!(grouped.flatMap(\.clients).contains { $0.name == "wawona-wasm" }))
 }
 

@@ -1,9 +1,8 @@
 //! The bundled and optional Wayland clients the lanes start, and the prefs
 //! that make one the Default Machine without driving the Edit sheet.
 //!
-//! The keep-set ships in the app (Native Shell, Relay wasm). The move-set
-//! (weston, niri, foot, demos, cubes) installs as deb or wasm, so its matrix
-//! cells skip unless WAWONA_TEST_OPTIONAL_CLIENTS=1 (wawona-optional-software).
+//! Only the keep-set ships in the app (Native Shell, Relay wasm). Wawona
+//! bundles no Wayland clients or compositors; guests run those remotely.
 
 use super::ad::*;
 use crate::util::*;
@@ -16,32 +15,7 @@ pub const KEEP: &[&str] = &["wawona-shell", "wawona-wasm"];
 const KEYS: &[(&str, &str)] = &[
     ("wawona-shell", "WawonaShellEnabled"),
     ("wawona-wasm", "WawonaWasmEnabled"),
-    ("weston-terminal", "WestonTerminalEnabled"),
-    ("weston-simple-shm", "WestonSimpleSHMEnabled"),
-    ("weston", "WestonEnabled"),
-    ("niri", "NiriEnabled"),
-    ("foot", "FootEnabled"),
-    ("weston-flower", "WestonFlowerEnabled"),
-    ("kmscube", "KmscubeEnabled"),
-    ("gbm-es2-demo", "GbmEs2DemoEnabled"),
-    ("opengl-cube", "OpenglCubeEnabled"),
-    ("vkcube", "VkcubeEnabled"),
-    ("weston-simple-egl", "WestonSimpleEglEnabled"),
-    ("weston-smoke", "WestonSmokeEnabled"),
-    ("weston-clickdot", "WestonClickdotEnabled"),
-    ("weston-eventdemo", "WestonEventdemoEnabled"),
-    ("weston-resizor", "WestonResizorEnabled"),
-    ("weston-cliptest", "WestonCliptestEnabled"),
-    ("weston-transformed", "WestonTransformedEnabled"),
-    ("weston-stacking", "WestonStackingEnabled"),
-    ("weston-dnd", "WestonDndEnabled"),
-    ("weston-image", "WestonImageEnabled"),
-    ("weston-scaler", "WestonScalerEnabled"),
-    ("weston-editor", "WestonEditorEnabled"),
-    ("weston-constraints", "WestonConstraintsEnabled"),
 ];
-
-const GPU: &[&str] = &["kmscube", "gbm-es2-demo", "opengl-cube", "vkcube", "weston-simple-egl"];
 
 pub fn prefs_key(client: &str) -> Result<&'static str> {
     match KEYS.iter().find(|(c, _)| *c == client) {
@@ -51,34 +25,17 @@ pub fn prefs_key(client: &str) -> Result<&'static str> {
 }
 
 /// Why a matrix cell does not run, or None when it does.
-pub fn skip_reason(platform: &str, client: &str) -> Option<String> {
-    // weston-simple-egl is a Wayland-EGL client (wl_egl_window + ANGLE), not KMS.
-    if matches!(platform, "tvos" | "watchos") && GPU.contains(&client) {
-        return Some(format!("platform-targets: no Vulkan/OpenGL/ANGLE on {platform}"));
-    }
-    if !KEEP.contains(&client) && !env_flag("WAWONA_TEST_OPTIONAL_CLIENTS") {
-        return Some(
-            "optional-software: install via deb/wasm (WAWONA_TEST_OPTIONAL_CLIENTS=1 for legacy in-process)".into(),
-        );
-    }
-    None
+pub fn skip_reason(_platform: &str, client: &str) -> Option<String> {
+    (!KEEP.contains(&client)).then(|| format!("{client} is not bundled; run it on a guest"))
 }
 
 /// Seconds a cell holds the client: nested compositors settle longer.
-pub fn hold_secs(client: &str) -> u64 {
-    let (var, default) = match client {
-        "weston" | "niri" => ("WAWONA_MATRIX_NESTED_HOLD_SEC", "20"),
-        _ => ("WAWONA_MATRIX_CLIENT_HOLD_SEC", "12"),
-    };
-    env_or(var, default).parse().unwrap_or(12)
+pub fn hold_secs(_client: &str) -> u64 {
+    env_or("WAWONA_MATRIX_CLIENT_HOLD_SEC", "12").parse().unwrap_or(12)
 }
 
 /// Any of these in the log fails a cell even while the process is alive.
 pub const FAIL_PATTERNS: &[&str] = &[
-    "niri_main: panicked",
-    "niri_main: fatal error",
-    "niri_main not linked",
-    "weston_compositor_main not linked",
     "Unknown bundled client id",
     "WWNNativeClientLaunchFailed",
     "LaunchFailedNotification",
@@ -273,17 +230,17 @@ mod tests {
     #[test]
     fn android_prefs_rewrites_the_native_machine() {
         let xml = "<?xml version='1.0' ?>\n<map>\n<string name=\"wawona.machineProfiles.v1\">[{&quot;id&quot;:&quot;a&quot;,&quot;type&quot;:&quot;native&quot;}]</string>\n<boolean name=\"touchpadMode\" value=\"true\" />\n</map>\n";
-        let out = super::android_prefs(xml, "niri", "NiriEnabled", 7);
+        let out = super::android_prefs(xml, "wawona-shell", "WawonaShellEnabled", 7);
         assert!(out.contains(r#"<string name="wawona.activeMachineId.v1">a</string>"#));
         assert!(out.contains(r#"<boolean name="touchpadMode" value="false" />"#));
-        assert!(out.contains("&quot;nativeLauncher&quot;:&quot;niri&quot;"));
-        assert!(out.contains("&quot;NiriEnabled&quot;:true"));
+        assert!(out.contains("&quot;nativeLauncher&quot;:&quot;wawona-shell&quot;"));
+        assert!(out.contains("&quot;WawonaShellEnabled&quot;:true"));
         assert!(out.trim_end().ends_with("</map>"));
     }
 
     #[test]
-    fn optional_clients_skip_by_default() {
+    fn non_keep_clients_skip() {
         assert!(super::skip_reason("ios", "wawona-shell").is_none());
-        assert!(super::skip_reason("tvos", "vkcube").unwrap().contains("platform-targets"));
+        assert!(super::skip_reason("tvos", "vkcube").unwrap().contains("not bundled"));
     }
 }

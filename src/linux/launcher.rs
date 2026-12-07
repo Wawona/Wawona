@@ -64,7 +64,7 @@ pub fn launch(
                 if !settings.waypipe_remote_command.trim().is_empty() {
                     settings.waypipe_remote_command.clone()
                 } else {
-                    "weston-terminal".to_string()
+                    "foot".to_string()
                 }
             } else {
                 profile.remote_command.clone()
@@ -174,13 +174,6 @@ fn apply_settings_environment(cmd: &mut Command, settings: &LinuxSettings) {
     for name in &settings.environment_unsets {
         cmd.env_remove(name);
     }
-    if !settings.compositor_backend.is_empty() && settings.compositor_backend != "auto" {
-        let niri_val = match settings.compositor_backend.trim().to_lowercase().as_str() {
-            "drm" | "tty" => "tty",
-            _ => "nested",
-        };
-        cmd.env("NIRI_BACKEND", niri_val);
-    }
     if !settings.vulkan_driver.is_empty() && settings.vulkan_driver != "auto" {
         cmd.env("VK_ICD_FILENAMES", &settings.vulkan_driver);
         cmd.env("VK_DRIVER_FILES", &settings.vulkan_driver);
@@ -200,16 +193,6 @@ fn apply_settings_environment(cmd: &mut Command, settings: &LinuxSettings) {
 
 fn apply_profile_runtime_overrides(cmd: &mut Command, profile: &MachineProfile) {
     let ro = &profile.runtime_overrides;
-    if let Some(ref backend) = ro.compositor_backend {
-        let trimmed = backend.trim();
-        if !trimmed.is_empty() && trimmed != "auto" {
-            let niri_val = match trimmed.to_lowercase().as_str() {
-                "drm" | "tty" => "tty",
-                _ => "nested",
-            };
-            cmd.env("NIRI_BACKEND", niri_val);
-        }
-    }
     if let Some(ref vk) = ro.vulkan_driver {
         let trimmed = vk.trim();
         if !trimmed.is_empty() && trimmed != "auto" {
@@ -330,7 +313,7 @@ pub fn launch_profile(
                 if !settings.waypipe_remote_command.trim().is_empty() {
                     settings.waypipe_remote_command.clone()
                 } else {
-                    "weston-terminal".to_string()
+                    "foot".to_string()
                 }
             } else {
                 profile.remote_command.clone()

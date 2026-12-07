@@ -443,7 +443,7 @@ struct MachineEditorView: View {
                     if nativeShellKind == .waypipe {
                         Section {
                             WawonaTextField(
-                                "e.g. foot (installed)",
+                                "e.g. foot (on the guest)",
                                 text: $remoteCommand
                             )
                             .wawonaTextFieldNoAutocaps()

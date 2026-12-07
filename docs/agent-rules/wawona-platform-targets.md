@@ -63,7 +63,7 @@ forbidden while iPhone is planned for those features.
   ❌ and must never mention jailbreak. Not Linux. Not tvOS/watchOS/visionOS.
 - **Wawona Swinging Bridge**. MacOS/Android (and iOS Mode B) apps → Wayland
   (+ waypipe to Linux). See `wawona-swinging-bridge`. Not Desktop/LockScreen.
-- **On-device shell**. Bundled **zsh** + Weston terminal (native port path).
+- **On-device shell**. Bundled **zsh** + Wawona Terminal.
   Not a VM and not a container. Separate from `virtual_machine` / `container`
   machine kinds.
 - **VM / containers**. Machines GUI kinds `virtual_machine` / `container`,
@@ -166,14 +166,13 @@ forbidden while iPhone is planned for those features.
     state (no floating restore geometry). Minimize parks the session to
     Machines without terminating the client; **Focus** reveals the
     compositor again. watchOS stubs ignore WM requests. See
-    `PlatformCapabilities.hostWindowManagerPolicy` and
-    `docs/wslg-weston-desktop-map.md`.
-11. **Weston + Niri bundles**. Both real compositors must compile natively and
-    ship inside every macOS/iOS/iPadOS/tvOS/watchOS/visionOS and Android Wawona
-    app. Fake entry points and compatibility stubs do not count. tvOS/watchOS
-    must use their allowed non-GL fallback and must not gain forbidden GPU
-    bundles. Fix each target's recipe/link/package/runtime path; never exclude
-    either compositor to make the matrix green.
+    `PlatformCapabilities.hostWindowManagerPolicy`.
+11. **No bundled Wayland clients or compositors**. Wawona ships no weston,
+    niri, foot, weston clients, or demo clients, and no C compositor code.
+    Wayland clients and nested compositors run on a guest (Apple Container,
+    UTM, Colima, remote host) and attach over the bridge. The in-app keep-set
+    is the compositor, Wawona Terminal (zsh, uutils, fastfetch), and Relay
+    wasm. tvOS/watchOS must not gain forbidden GPU bundles.
     **Relay Wasm** is the same class of mandatory bundle on every row including
     Linux (`wawona-relay-wasm`). Do not size-gate watchOS off. iOS and iPadOS
     through OS 26 execute with Pulley. OS 27 Mode A executes the same bytecode

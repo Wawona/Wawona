@@ -56,7 +56,7 @@ struct BundledClientPickerView: View {
         }
         .backport.navigationTitle("Wayland Software", inline: true)
         .onAppear {
-            if selection == "custom" || selection == "weston-terminal" {
+            if selection == "custom" || selection.hasPrefix("weston") {
                 selection = "wawona-shell"
             }
         }

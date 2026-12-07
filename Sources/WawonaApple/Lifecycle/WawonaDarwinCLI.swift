@@ -135,7 +135,7 @@ enum WawonaDarwinCLI {
             if sel != 0 { return sel }
             if action == "select" { return 0 }
         } else if action == "select" {
-            fputs("Wawona: --mode-b-machine requires an id/name (or weston)\n", stderr)
+            fputs("Wawona: --mode-b-machine requires an id or name\n", stderr)
             return 2
         }
         switch action {
@@ -173,13 +173,7 @@ enum WawonaDarwinCLI {
             }
             return
         }
-        print("Bundled client ids (pass to --client):")
-        for id in [
-            "weston", "niri", "weston-simple-egl", "weston-simple-shm",
-            "weston-terminal", "foot", "opengl-cube", "vkcube", "kmscube",
-        ] {
-            print("  \(id)")
-        }
+        print("No bundled clients. Run Wayland clients on a guest and attach over the bridge.")
     }
 
     private static func printListMachines() -> Int32 {

@@ -133,12 +133,6 @@ public final class WWNWatchCompositorBridge: NSObject {
         setClientSurfaceFront(false)
     }
 
-    @objc public func launchWestonSimpleSHM() { isClientRunning = true }
-    @objc public func launchWeston() { isClientRunning = true }
-    @objc public func launchWestonTerminal() { isClientRunning = true }
-    @objc public func launchFoot() { isClientRunning = true }
-    @objc public func launchNiri() { isClientRunning = true }
-
     @objc(launchClientWithId:)
     public func launchClient(withId clientId: String) {
         if clientId == "wawona-shell" || clientId.isEmpty {

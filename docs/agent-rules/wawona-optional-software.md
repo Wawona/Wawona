@@ -1,5 +1,20 @@
 # Optional software (wasm and deb)
 
+## No bundled clients or compositors (owner directive, 2026-12-07)
+
+Wawona bundles **no** Wayland clients and **no** compositors. No weston,
+weston clients, niri, foot, fuzzel, kmscube, cubes, or demos in any product
+artifact, and no C compositor code in the Wawona tree. This overrides any
+move-set, transition, in-app archive, or unlink text below.
+
+Wayland clients and nested compositors (weston, niri, sway, labwc, ...) run
+on a guest (Apple Container, UTM, Colima, remote host) and attach over the
+bridge. Remote support stays: nested-compositor cursor hide, profile label
+detection, recipe commands that run on the guest, Appium Colima guests.
+
+Keep-set in the app: compositor (Smithay), Wawona Terminal (zsh, uutils,
+fastfetch), Relay wasm.
+
 Authority for what stays inside the Wawona app versus what installs later from
 `repo.wawona.io`. Cursor rule: `wawona-optional-software`. Native compositor
 rule: `wawona-native-compositors`.

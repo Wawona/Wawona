@@ -45,7 +45,7 @@ verdict = "keep"
 evidence = "cited by workspace rules wawona-port-fidelity and wawona-vphone-control"
 
 [[rule]]
-glob = "docs/issues/{foot-flicker-macos-wayland,vulkan-wayland-wsi}.md"
+glob = "docs/issues/vulkan-wayland-wsi.md"
 kind = "doc"
 owner = "docs"
 provenance = "wawona"

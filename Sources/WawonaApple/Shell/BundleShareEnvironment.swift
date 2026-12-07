@@ -4,11 +4,8 @@ import CoreText
 import UIKit
 #endif
 
-/// Point optional installed clients at bundled `share/` assets when present.
-/// Restores the former `WWNConfigureBundledFontsIfNeeded` + WESTON_DATA_DIR
-/// path that Watch already had; iOS/iPadOS/tvOS/visionOS must call this
-/// before `weston_compositor_main` so clients inherit FONTCONFIG_* and
-/// do not look under `/usr/share/weston`.
+/// Point Wawona Terminal and the in-app shell at bundled `share/` assets
+/// (fonts, compose tables, cursors) when present.
 @objc(WWNBundleShareEnvironment)
 public final class WWNBundleShareEnvironment: NSObject {
     private override init() {}
@@ -37,11 +34,6 @@ public final class WWNBundleShareEnvironment: NSObject {
         if !compose.isEmpty, fm.fileExists(atPath: compose), getenv("XLOCALEDIR") == nil {
             let dir = (compose as NSString).deletingLastPathComponent
             _ = dir.withCString { setenv("XLOCALEDIR", $0, 1) }
-        }
-
-        let westonData = bundledSharePath("weston")
-        if !westonData.isEmpty, fm.fileExists(atPath: westonData) {
-            _ = westonData.withCString { setenv("WESTON_DATA_DIR", $0, 1) }
         }
 
         let cursors = bundledSharePath("icons/Adwaita/cursors")
@@ -81,7 +73,7 @@ public final class WWNBundleShareEnvironment: NSObject {
         try? fm.createDirectory(atPath: cacheDir, withIntermediateDirectories: true)
 
         // Always rewrite: stale FONTCONFIG_FILE after reinstall points at a dead
-        // container UUID and FcInit fails (blank weston-terminal text).
+        // container UUID and FcInit fails (blank terminal text).
         let confPath = (xdg as NSString).appendingPathComponent("fonts.conf")
         let conf = """
         <?xml version="1.0"?>

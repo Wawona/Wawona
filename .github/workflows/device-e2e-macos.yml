@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  catalog-and-macos-fuzzel:
+  macos-compositor-host:
     name: "macOS: compositor-host smoke"
     # Must match product-build macos-app runner: macos-27 builds are
     # min-version 27 and abort on an older macOS ("newer than running OS").
@@ -86,7 +86,7 @@ jobs:
           find "$APP" \( -name '*.dylib' -o -name '*.so' \) -type f -exec chmod +x {} + 2>/dev/null || true
           test -x "$APP/Contents/MacOS/Wawona" \
             || { echo "FAIL: MacOS/Wawona not executable"; ls -la "$APP/Contents/MacOS" || true; exit 1; }
-          # Keep-set only (optional-software: niri/fuzzel/weston install later).
+          # Keep-set only. Wawona bundles no Wayland clients or compositors.
           BIN="$APP/Contents/Resources/bin"
           ls -la "$BIN" 2>/dev/null || true
           keep_ok=0

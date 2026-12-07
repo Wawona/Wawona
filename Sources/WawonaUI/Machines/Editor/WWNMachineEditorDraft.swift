@@ -374,11 +374,9 @@ final class WWNMachineEditorDraft: ObservableObject {
     }
     overrides["NativeClientId"] = selectedClientId
     overrides["NativeCustomCommand"] = trimmedCustom
-    overrides["WestonEnabled"] = selectedClientId == "weston"
-    overrides["WestonTerminalEnabled"] = selectedClientId == "weston-terminal"
-    overrides["WestonSimpleSHMEnabled"] = selectedClientId == "weston-simple-shm"
-    overrides["FootEnabled"] = selectedClientId == "foot"
-    overrides["NiriEnabled"] = selectedClientId == "niri"
+    for retired in ["WestonEnabled", "WestonTerminalEnabled", "WestonSimpleSHMEnabled", "FootEnabled", "NiriEnabled"] {
+      overrides.removeValue(forKey: retired)
+    }
 
     if type == kWWNMachineTypeNative {
       let autoPointer = !WWNMachineProfileStore.profileIndicatesNested(

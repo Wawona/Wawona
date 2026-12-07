@@ -43,23 +43,9 @@ extension WWNWaypipeRunner {
     }
     #endif
 
-    /// Nested weston / niri / toy clients are optional-software. Fail closed
-    /// with an install hint when the binary is not already on disk (deb/apt).
+    /// Wawona bundles no Wayland clients or compositors. Fail closed.
     static func optionalSoftwareMissingMessage(for clientId: String) -> String {
-        "\(clientId) is not bundled. Install from repo.wawona.io (wpm or apt), then Start again."
-    }
-
-    func launchInProcessWeston(drm: Bool) {
-        _ = drm
-        westonRunning = false
-        let msg = Self.optionalSoftwareMissingMessage(for: "weston")
-        delegate?.runnerDidReceiveError?(msg)
-        Self.appendClientLaunchLog("error: \(msg)\n")
-        NotificationCenter.default.post(
-            name: Notification.Name("WWNNativeClientLaunchFailedNotification"),
-            object: self,
-            userInfo: ["clientId": "weston", "reason": msg]
-        )
+        "\(clientId) is not bundled. Run it on a guest and attach over the bridge."
     }
 
     @discardableResult
@@ -80,7 +66,6 @@ extension WWNWaypipeRunner {
         var env = ProcessInfo.processInfo.environment
         env.removeValue(forKey: "WWN_MODEB_TTY")
         env.removeValue(forKey: "WWN_MODEB_INSERT")
-        if env["NIRI_BACKEND"] == "tty" { env.removeValue(forKey: "NIRI_BACKEND") }
         task.environment = env
         Self.attachProcessOutputPipes(task, argvBanner: path)
         task.terminationHandler = { [weak self] (proc: Process) in
@@ -105,7 +90,7 @@ extension WWNWaypipeRunner {
             return false
         }
         #else
-        // Apple-mobile Mode A: no in-process weston/foot archives. Only an
+        // Apple-mobile Mode A: no bundled Wayland clients. Only an
         // already-installed optional binary path (rare) or fail closed.
         let msg = Self.optionalSoftwareMissingMessage(
             for: names.first ?? clientKey

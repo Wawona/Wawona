@@ -232,31 +232,6 @@ pub fn prepare_runner(ad: &Ad) -> Result<()> {
     ad.run(&["prepare", "ios-runner", "--timeout", &env_or("WAWONA_IOS_PREPARE_TIMEOUT_MS", "600000")])
 }
 
-/// Fraction of a 64x64 sample grid brighter than near-black.
-pub fn lit_fraction(png: &Path) -> Result<f64> {
-    let img = image::open(png)?.to_rgb8();
-    let (w, h) = img.dimensions();
-    let (mut lit, mut total) = (0u32, 0u32);
-    for y in (0..h).step_by((h / 64).max(1) as usize) {
-        for x in (0..w).step_by((w / 64).max(1) as usize) {
-            total += 1;
-            if img.get_pixel(x, y).0.iter().any(|c| *c > 24) {
-                lit += 1;
-            }
-        }
-    }
-    Ok(lit as f64 / total.max(1) as f64)
-}
-
-pub fn assert_lit(png: &Path, label: &str) -> Result<()> {
-    let frac = lit_fraction(png)?;
-    eprintln!("[{label}] lit-pixel fraction: {frac:.3}");
-    if frac <= 0.02 {
-        bail!("FAIL: {} is (near-)black", png.display());
-    }
-    Ok(())
-}
-
 pub fn assert_png(png: &Path) -> Result<()> {
     if !png.metadata().is_ok_and(|m| m.len() > 0) {
         bail!("FAIL: missing screenshot {}", png.display());
@@ -412,25 +387,6 @@ impl Adb {
         px.is_some_and(|[r, g, b]| b > 110 && b as i32 > r as i32 + 15 && b > g)
     }
 
-    /// Alt+D, niri's Mod+D in nested mode. `keycombination` exists on API 34+.
-    pub fn alt_d(&self) -> bool {
-        if self.quiet("input keycombination 57 32") {
-            return true;
-        }
-        eprintln!("WARN: input keycombination unavailable; trying the sendevent Alt+D fallback");
-        let dev = self
-            .shell("getevent -pl 2>/dev/null | awk '/add device/ {d=$NF} /name:.*Virtual/ {print d; exit}'")
-            .unwrap_or_default();
-        let dev = dev.trim();
-        if dev.is_empty() {
-            eprintln!("WARN: no virtual input device for sendevent; Alt+D skipped");
-            return false;
-        }
-        // Linux input codes: KEY_LEFTALT=56, KEY_D=32.
-        self.quiet(&format!(
-            "sendevent {dev} 1 56 1; sendevent {dev} 1 32 1; sendevent {dev} 0 0 0; sendevent {dev} 1 32 0; sendevent {dev} 1 56 0; sendevent {dev} 0 0 0"
-        ))
-    }
 
     /// System dialogs and ANR prompts that eat taps.
     pub fn dismiss_blockers(&self, ad: &Ad) {

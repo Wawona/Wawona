@@ -84,18 +84,8 @@ enum CLIMachineRecipeSpecs {
     }
 
     static func nativeRecipeSpec(_ recipe: String) -> [String: String]? {
-        let map: [String: [String: String]] = [
-            "weston": ["id": "weston", "name": "Weston"],
-            "niri": ["id": "niri", "name": "Niri"],
-            "weston-terminal": ["id": "weston-terminal", "name": "Weston Terminal"],
-            "foot": ["id": "foot", "name": "Foot"],
-            "weston-simple-egl": ["id": "weston-simple-egl", "name": "Weston Simple EGL"],
-            "weston-simple-shm": ["id": "weston-simple-shm", "name": "Weston Simple SHM"],
-            "opengl-cube": ["id": "opengl-cube", "name": "OpenGL Cube"],
-            "vkcube": ["id": "vkcube", "name": "Vulkan Cube"],
-            "kmscube": ["id": "kmscube", "name": "kmscube"],
-        ]
-        return map[recipe]
+        _ = recipe
+        return nil
     }
 
     static func containerRecipeSpec(_ recipe: String) -> [String: String]? {

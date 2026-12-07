@@ -63,40 +63,6 @@ extension WWNPreferencesManager {
         defs.set(enabled, forKey: kWWNPrefsNestedCompositorsSupport)
     }
 
-    @objc public func nestedWestonBackend() -> String {
-        var value = defs.string(forKey: kWWNPrefsNestedWestonBackend) ?? ""
-        if value.isEmpty {
-            #if os(macOS)
-            return "iland-drm-gl"
-            #else
-            return "wayland-pixman"
-            #endif
-        }
-        #if !os(macOS)
-        if value == "iland-drm-gl" || value == "drm" {
-            if compositorBackend() != "drm" {
-                return "wayland-pixman"
-            }
-        }
-        #endif
-        #if targetEnvironment(simulator)
-        if value == "iland-drm-gl" || value == "drm" {
-            return "wayland-pixman"
-        }
-        #endif
-        return value
-    }
-
-    @objc public func setNestedWestonBackend(_ backend: String) {
-        #if os(macOS)
-        let defaultBackend = "iland-drm-gl"
-        #else
-        let defaultBackend = "wayland-pixman"
-        #endif
-        let value = backend.isEmpty ? defaultBackend : backend
-        defs.set(value, forKey: kWWNPrefsNestedWestonBackend)
-    }
-
     @objc public func useMetal4ForNested() -> Bool {
         defs.bool(forKey: kWWNPrefsUseMetal4ForNested)
     }

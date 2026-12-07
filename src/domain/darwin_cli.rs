@@ -285,7 +285,7 @@ fn parse_mode_b(args: &[String]) -> DarwinCliPlan {
             "--mode-b-machine" => {
                 if i + 1 >= args.len() {
                     return DarwinCliPlan::Error {
-                        message: "--mode-b-machine requires an id/name (or weston)".into(),
+                        message: "--mode-b-machine requires an id or name".into(),
                         exit_code: 2,
                     };
                 }
@@ -331,7 +331,7 @@ fn parse_mode_b(args: &[String]) -> DarwinCliPlan {
     };
     if action == "select" && machine.as_ref().map(|s| s.is_empty()).unwrap_or(true) {
         return DarwinCliPlan::Error {
-            message: "--mode-b-machine requires an id/name (or weston)".into(),
+            message: "--mode-b-machine requires an id or name".into(),
             exit_code: 2,
         };
     }

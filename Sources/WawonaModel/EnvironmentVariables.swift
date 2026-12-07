@@ -119,14 +119,8 @@ public enum EnvironmentCatalog {
         .init(name: "WAYLAND_DISPLAY", category: .session, mutability: .managed, ownedBy: "waylandDisplay", defaultToken: "waylandDisplay", help: "Socket name clients connect to."),
         .init(name: "WAYLAND_SOCKET", category: .session, mutability: .computed, defaultToken: "", help: "Inherited fd socket; usually cleared for multi-client launches."),
         .init(name: "WAWONA_NESTED_WAYLAND_DISPLAY", category: .session, mutability: .computed, defaultToken: "nestedWaylandDisplay"),
-        .init(name: "WAWONA_NESTED_WAYLAND", category: .session, mutability: .computed, defaultToken: "1", help: "Nested weston sizes from xdg_toplevel instead of parent wl_output.mode."),
+        .init(name: "WAWONA_NESTED_WAYLAND", category: .session, mutability: .computed, defaultToken: "1", help: "Nested compositors size from xdg_toplevel instead of parent wl_output.mode."),
         .init(name: "WAWONA_OUTPUT_SCALE", category: .session, mutability: .computed, defaultToken: "outputScale"),
-        .init(name: "NIRI_BACKEND", category: .session, mutability: .managed, ownedBy: "compositorBackend", defaultToken: "niriBackend", help: "Mapped from Display Backend."),
-        .init(name: "NIRI_CONFIG", category: .session, mutability: .computed, defaultToken: "niriConfig"),
-        .init(name: "WESTON_CONFIG_FILE", category: .session, mutability: .computed, defaultToken: "westonConfigFile"),
-        .init(name: "WESTON_DATA_DIR", category: .session, mutability: .computed, defaultToken: "westonDataDir"),
-        .init(name: "WESTON_MODULE_DIR", category: .session, mutability: .computed, defaultToken: "westonModuleDir"),
-        .init(name: "WESTON_BACKEND_DIR", category: .session, mutability: .computed, defaultToken: "westonBackendDir"),
         // Graphics
         .init(name: "VK_DRIVER_FILES", category: .graphics, mutability: .managed, ownedBy: "vulkanDriver", defaultToken: "vulkanIcd"),
         .init(name: "VK_ICD_FILENAMES", category: .graphics, mutability: .managed, ownedBy: "vulkanDriver", defaultToken: "vulkanIcd"),
@@ -145,7 +139,7 @@ public enum EnvironmentCatalog {
         .init(name: "SHELL", category: .shell, mutability: .computed, defaultToken: "shell"),
         .init(name: "WAWONA_SHELL", category: .shell, mutability: .computed, defaultToken: "shell"),
         .init(name: "WAWONA_ZSH_IN_PROCESS", category: .shell, mutability: .defaulted, defaultToken: "1"),
-        .init(name: "TERM", category: .shell, mutability: .defaulted, defaultToken: "xterm-256color", help: "Terminal type for PTY / weston-terminal."),
+        .init(name: "TERM", category: .shell, mutability: .defaulted, defaultToken: "xterm-256color", help: "Terminal type for the PTY."),
         .init(name: "PATH", category: .shell, mutability: .computed, defaultToken: "path"),
         .init(name: "ZDOTDIR", category: .shell, mutability: .computed, defaultToken: "home"),
         .init(name: "WAWONA_ROOTFS", category: .shell, mutability: .computed, defaultToken: "rootfs"),
@@ -208,7 +202,7 @@ public enum EnvironmentCatalog {
         // MARK: Session / Compositor
         "XDG_RUNTIME_DIR": EnvironmentVariableDoc(
             summary: "Runtime directory for Wayland sockets and IPC.",
-            details: "Base directory path where user-specific runtime files, UNIX domain sockets, and IPC endpoints reside. Wayland compositors such as Wawona, Weston, and Niri bind their listening sockets in this directory. Client applications inspect this variable to discover and connect to the active Wayland compositor socket.",
+            details: "Base directory path where user-specific runtime files, UNIX domain sockets, and IPC endpoints reside. Wayland compositors such as Wawona bind their listening sockets in this directory. Client applications inspect this variable to discover and connect to the active Wayland compositor socket.",
             typicalDefault: "App sandboxed temporary directory (for example /tmp or container tmp)",
             examples: ["/tmp", "/var/run/user/501", "/tmp/wawona-runtime"]
         ),
@@ -226,13 +220,13 @@ public enum EnvironmentCatalog {
         ),
         "WAWONA_NESTED_WAYLAND_DISPLAY": EnvironmentVariableDoc(
             summary: "Socket name for nested compositor instances.",
-            details: "Designates the Wayland socket name created and managed by an inner nested compositor instance (such as nested Weston or Niri) running inside Wawona. Applications targeted to run within the nested workspace connect to this socket.",
+            details: "Designates the Wayland socket name created and managed by an inner nested compositor instance running inside Wawona. Applications targeted to run within the nested workspace connect to this socket.",
             typicalDefault: "wayland-1",
             examples: ["wayland-1", "wayland-nested", "wayland-2"]
         ),
         "WAWONA_NESTED_WAYLAND": EnvironmentVariableDoc(
             summary: "Enables nested Wayland geometry negotiation.",
-            details: "Boolean flag enabling nested Wayland mode. When set to 1, nested Weston computes its surface sizing from the parent xdg_toplevel geometry rather than the raw physical wl_output display mode, preventing incorrect display scaling in nested windows.",
+            details: "Boolean flag enabling nested Wayland mode. When set to 1, a nested compositor computes its surface sizing from the parent xdg_toplevel geometry rather than the raw physical wl_output display mode, preventing incorrect display scaling in nested windows.",
             typicalDefault: "1",
             examples: ["1", "0"]
         ),
@@ -241,42 +235,6 @@ public enum EnvironmentCatalog {
             details: "Integer or fractional scale factor advertised to Wayland client surfaces through wl_output events. A value of 1 corresponds to standard 72/96 DPI rendering, while 2 or 3 enables high-DPI Retina and Super Retina rendering for sharp text and UI assets.",
             typicalDefault: "1 (or matching host display scale, such as 2 or 3)",
             examples: ["1", "2", "3", "1.5"]
-        ),
-        "NIRI_BACKEND": EnvironmentVariableDoc(
-            summary: "Hardware and display backend for Niri.",
-            details: "Selects the rendering and input backend for the Niri scrollable-tiling Wayland compositor. Mapped from the Wawona Display Backend setting. Use 'nested' when Niri runs inside an existing window, or 'tty' when running under userspace DRM/KMS.",
-            typicalDefault: "nested (or tty for DRM mode)",
-            examples: ["nested", "tty", "drm"]
-        ),
-        "NIRI_CONFIG": EnvironmentVariableDoc(
-            summary: "Filesystem path to Niri configuration file.",
-            details: "Path to the configuration file (config.kdl) read by the Niri compositor on startup. Controls workspace keybindings, layout dimensions, border colors, window animations, and touch gestures.",
-            typicalDefault: "Generated path in Application Support or bundle",
-            examples: ["/path/to/custom-config.kdl", "$XDG_CONFIG_HOME/niri/config.kdl"]
-        ),
-        "WESTON_CONFIG_FILE": EnvironmentVariableDoc(
-            summary: "Filesystem path to Weston configuration file.",
-            details: "Path to the configuration file (weston.ini) loaded by the Weston compositor. Configures desktop panels, taskbar launchers, keyboard repeat rates, background color, shell plugins, and idle timeout periods.",
-            typicalDefault: "Generated weston.ini in Application Support or bundle",
-            examples: ["/path/to/weston.ini", "$HOME/.config/weston.ini"]
-        ),
-        "WESTON_DATA_DIR": EnvironmentVariableDoc(
-            summary: "Directory path for Weston static assets.",
-            details: "Path where Weston looks for shared assets, including icon images, sound themes, default wallpapers, and pattern files used by the desktop shell.",
-            typicalDefault: "App bundle share/weston directory",
-            examples: ["/usr/share/weston", "/var/containers/Bundle/.../share/weston"]
-        ),
-        "WESTON_MODULE_DIR": EnvironmentVariableDoc(
-            summary: "Directory path for Weston plugin modules.",
-            details: "Path where Weston looks for installable shell and extension modules, such as desktop-shell.so, fullscreen-shell.so, and color management dynamic libraries.",
-            typicalDefault: "App bundle lib/weston directory",
-            examples: ["/usr/lib/weston", "/var/containers/Bundle/.../lib/weston"]
-        ),
-        "WESTON_BACKEND_DIR": EnvironmentVariableDoc(
-            summary: "Directory path for Weston backend dynamic libraries.",
-            details: "Path where Weston loads output rendering backend plugins, such as wayland-backend.so, drm-backend.so, and headless-backend.so.",
-            typicalDefault: "App bundle lib/weston directory",
-            examples: ["/usr/lib/weston", "/var/containers/Bundle/.../lib/weston"]
         ),
 
         // MARK: Graphics / Drivers
@@ -524,7 +482,7 @@ public enum EnvironmentCatalog {
         // MARK: Debug and Diagnostics
         "RUST_LOG": EnvironmentVariableDoc(
             summary: "Logging filter for Rust components.",
-            details: "Directs log output filtering for compiled Rust modules in Wawona, Niri, Relay, and Smithay. Supports log levels (error, warn, info, debug, trace) as well as per-module target filters. Synchronized with the Wawona Log Level setting unless overridden.",
+            details: "Directs log output filtering for compiled Rust modules in Wawona and Smithay. Supports log levels (error, warn, info, debug, trace) as well as per-module target filters. Synchronized with the Wawona Log Level setting unless overridden.",
             typicalDefault: "info",
             examples: ["debug", "trace", "warn", "error", "wawona=debug,smithay=info"]
         ),
@@ -627,12 +585,6 @@ public struct EnvironmentSessionContext: Hashable, Sendable {
     public var xdgRuntimeDir: String
     public var nestedWaylandDisplay: String
     public var outputScale: String
-    public var niriBackend: String
-    public var niriConfig: String
-    public var westonConfigFile: String
-    public var westonDataDir: String
-    public var westonModuleDir: String
-    public var westonBackendDir: String
     public var vulkanIcd: String
     public var vulkanLibrary: String
     public var vulkanFallbacks: String
@@ -667,12 +619,6 @@ public struct EnvironmentSessionContext: Hashable, Sendable {
         xdgRuntimeDir: String = "",
         nestedWaylandDisplay: String = "",
         outputScale: String = "1",
-        niriBackend: String = "nested",
-        niriConfig: String = "",
-        westonConfigFile: String = "",
-        westonDataDir: String = "",
-        westonModuleDir: String = "",
-        westonBackendDir: String = "",
         vulkanIcd: String = "",
         vulkanLibrary: String = "",
         vulkanFallbacks: String = "",
@@ -706,12 +652,6 @@ public struct EnvironmentSessionContext: Hashable, Sendable {
         self.xdgRuntimeDir = xdgRuntimeDir
         self.nestedWaylandDisplay = nestedWaylandDisplay
         self.outputScale = outputScale
-        self.niriBackend = niriBackend
-        self.niriConfig = niriConfig
-        self.westonConfigFile = westonConfigFile
-        self.westonDataDir = westonDataDir
-        self.westonModuleDir = westonModuleDir
-        self.westonBackendDir = westonBackendDir
         self.vulkanIcd = vulkanIcd
         self.vulkanLibrary = vulkanLibrary
         self.vulkanFallbacks = vulkanFallbacks
@@ -749,12 +689,6 @@ public struct EnvironmentSessionContext: Hashable, Sendable {
         case "xdgRuntimeDir": return xdgRuntimeDir
         case "nestedWaylandDisplay": return nestedWaylandDisplay
         case "outputScale": return outputScale
-        case "niriBackend": return niriBackend
-        case "niriConfig": return niriConfig
-        case "westonConfigFile": return westonConfigFile
-        case "westonDataDir": return westonDataDir
-        case "westonModuleDir": return westonModuleDir
-        case "westonBackendDir": return westonBackendDir
         case "vulkanIcd": return vulkanIcd
         case "vulkanLibrary": return vulkanLibrary
         case "vulkanFallbacks": return vulkanFallbacks
@@ -1002,14 +936,6 @@ public enum EnvironmentResolver {
             return (v, .catalogDefault)
         case .user:
             return (nil, .userExtra)
-        }
-    }
-
-    /// Map CompositorBackend setting → NIRI_BACKEND value.
-    public static func niriBackend(for compositorBackend: String) -> String {
-        switch compositorBackend.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "drm", "tty": return "tty"
-        default: return "nested"
         }
     }
 

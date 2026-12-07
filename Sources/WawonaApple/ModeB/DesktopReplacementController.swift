@@ -79,7 +79,7 @@ public final class WWNDesktopReplacementController: NSObject {
         }
         error?.pointee = NSError(domain: "WWNModeB", code: 3, userInfo: [
             NSLocalizedDescriptionKey:
-                "Choose a Native Shell Weston or Niri machine under Settings → Desktop."
+                "Choose a Wayland compositor machine under Settings → Desktop."
         ])
         return false
     }

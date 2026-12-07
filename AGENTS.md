@@ -206,19 +206,15 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   merged over `baseRegistry`. Do not re-add the deleted port flakes.
   `wwn-toolchain` does not input the catalog. Edit a port recipe in the
   catalog, not in Wawona.
-- **Weston + Niri stay real ports; optional install:** not mandatory App Store
-  in-app archives. Ship as debs (jailbreak / Termux / Linux) or wasm. Keep in
-  the app: compositor, Relay wasm, zsh, uutils, fastfetch. Debs must not carry
-  App Store no-fork patches. See `wawona-optional-software`,
+- **No bundled Wayland clients or compositors.** Wawona ships no weston,
+  weston clients, niri, foot, fuzzel, kmscube, or demos, and no C compositor
+  code. Clients and nested compositors run on a guest and attach over the
+  bridge. Keep in the app: compositor, Wawona Terminal (zsh, uutils,
+  fastfetch), Relay wasm. See `wawona-optional-software`,
   `wawona-native-compositors`.
 - **Package check before compile.** Write `LIBC`, `TEXT`, and `GPU`. Android
   Termux is Bionic, not glibc. cairo, harfbuzz, and pango are separate
   libraries. Linking cairo does not provide GLES. Skill/rule `wawona-package`.
-- **In-process cairo (legacy while linked):** if Apple mobile / Android still
-  force-load `weston_compositor_main`, do not call
-  `cairo_debug_reset_static_data` / `cleanup_after_cairo` on nested weston
-  destroy (SIGABRT). Deb weston is a separate process and does not need that
-  skip. See `docs/agent-rules/wawona-inprocess-cairo.md`.
 - **Nested compositor cursor:** weston/niri draw `wl_pointer`. Hide the host
   overlay on every target, including iOS Touchpad. Ignore Show Virtual Cursor
   and `NestedCompositorCursor` for compositor machines. Classify with

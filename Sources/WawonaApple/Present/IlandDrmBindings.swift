@@ -31,12 +31,6 @@ enum IlandDrmBindings {
     @_silgen_name("g_drm_event_pipe_write")
     static var drmEventPipeWrite: Int32
 
-    @_silgen_name("kmscube_main")
-    static func kmscubeMain(_ argc: Int32, _ argv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
-
-    @_silgen_name("gbm_es2_demo_main")
-    static func gbmEs2DemoMain(_ argc: Int32, _ argv: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
-
     #if os(iOS) && !os(visionOS)
     static func refreshMillihz() -> UInt32 {
         let fps = UIScreen.main.maximumFramesPerSecond

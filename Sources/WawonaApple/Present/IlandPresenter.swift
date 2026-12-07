@@ -316,42 +316,9 @@ public final class IlandPresenterObjC: NSObject {
         CompositorShmPresent.drain(core: core, engine: engine)
     }
 
-    @objc(launchNestedIlandGpuClient:width:height:)
-    public func launchNestedIlandGpuClient(_ clientId: String, width: Int32, height: Int32) -> Bool {
-        guard let client = IlandNestedGpuClients.client(for: clientId) else { return false }
-        guard IlandNestedGpuClients.entry(for: clientId) != nil else { return false }
-        if clientThreadStarted {
-            return self.clientId == clientId
-        }
-        guard IlandNestedGpuClients.prepareVirtualDrmFd() else { return false }
-        self.clientId = clientId
-        engine?.presentLogModule = client.logModule
-        clientWidth = width > 0 ? Int(width) : 1280
-        clientHeight = height > 0 ? Int(height) : 720
-        var thread: pthread_t?
-        let rc = pthread_create(&thread, nil, { raw in
-            let presenter = Unmanaged<IlandPresenterObjC>.fromOpaque(raw).takeUnretainedValue()
-            if let id = presenter.clientId {
-                IlandNestedGpuClients.runClient(id: id, logModule: presenter.engine?.presentLogModule ?? "ILAND")
-            }
-            return nil
-        }, Unmanaged.passUnretained(self).toOpaque())
-        if rc != 0 {
-            return false
-        }
-        clientThread = thread
-        clientThreadStarted = true
-        return true
-    }
-
     @objc
     public func runningClientId() -> String? {
         clientThreadStarted ? clientId : nil
-    }
-
-    @objc(launchNestedKmscubeWithWidth:height:)
-    public func launchNestedKmscube(width: Int32, height: Int32) -> Bool {
-        launchNestedIlandGpuClient("kmscube", width: width, height: height)
     }
 }
 #endif

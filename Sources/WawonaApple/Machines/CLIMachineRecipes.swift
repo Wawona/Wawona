@@ -7,8 +7,7 @@ public final class WWNCLIMachineRecipes: NSObject {
 
     @objc public static func allRecipeIds() -> [String] {
         [
-            "flower", "weston-flower", "weston-terminal", "foot", "weston", "weston-container",
-            "niri", "sway", "labwc", "plasma", "kwin", "gnome", "hyprland",
+            "flower", "weston-flower", "weston-container", "sway", "labwc", "plasma", "kwin", "gnome", "hyprland",
         ]
     }
 
@@ -23,17 +22,14 @@ public final class WWNCLIMachineRecipes: NSObject {
 
             Recipes:
               flower            weston-flower in a container (200x200)
-              weston-terminal   Weston Terminal (native bundled)
-              foot              foot terminal (native bundled)
-              weston            nested Weston compositor (native)
               weston-container  Weston in a container (waypipe)
-              niri              nested niri (native)
               sway              nested sway + wallpaper + Alt+Enter terminal (container)
               labwc             labwc (container)
               plasma / kwin     KWin nested (container; needs guest dbus)
               gnome             GNOME Shell (container; needs guest dbus)
               hyprland          Hyprland (container)
 
+            Every recipe runs on a guest. Wawona bundles no Wayland clients.
             Container recipes use image \(image) (no shell setup at Start).
             Also: Wawona machines list | show <id|name>
             """

@@ -340,7 +340,7 @@ struct CompositorActiveView: View {
         let text = draftText
         guard !text.isEmpty else { return }
         draftText = ""
-        // Append Return so shell commands execute (weston-terminal → zsh).
+        // Append Return so shell commands execute (remote shells and terminals).
         WWNWatchCompositorBridge.shared.sendText(text.hasSuffix("\n") ? text : text + "\n")
     }
 

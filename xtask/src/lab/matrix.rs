@@ -1,4 +1,4 @@
-//! `cargo xtask lab matrix [platform...]`: every bundled client on every
+//! `cargo xtask lab matrix [platform...]`: the in-app keep-set on every
 //! target that has a runnable build, with a summary naming each FAIL cell.
 //!
 //! Apple simulators and macOS start the client through WAWONA_AUTO_CLIENT
@@ -92,7 +92,7 @@ fn sim_log(udid: &str, out: &Path) -> Option<Child> {
     let f = std::fs::File::create(out).ok()?;
     cmd("xcrun")
         .args(["simctl", "spawn", udid, "log", "stream", "--level", "debug", "--predicate"])
-        .arg(r#"processImagePath CONTAINS "Wawona" OR eventMessage CONTAINS "Wawona" OR eventMessage CONTAINS "WESTON" OR eventMessage CONTAINS "NIRI" OR eventMessage CONTAINS "niri" OR eventMessage CONTAINS "Launching""#)
+        .arg(r#"processImagePath CONTAINS "Wawona" OR eventMessage CONTAINS "Wawona" OR eventMessage CONTAINS "Launching""#)
         .stdout(f.try_clone().ok()?)
         .stderr(f)
         .spawn()

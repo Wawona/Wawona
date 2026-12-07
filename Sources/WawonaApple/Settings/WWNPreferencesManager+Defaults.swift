@@ -14,10 +14,8 @@ extension WWNPreferencesManager {
         #endif
 
         #if os(macOS)
-        let nestedWestonDefault = "iland-drm-gl"
         let containerRuntimeDefault = "containerization"
         #else
-        let nestedWestonDefault = "wayland-pixman"
         let containerRuntimeDefault = "container-in-vm"
         #endif
 
@@ -49,7 +47,6 @@ extension WWNPreferencesManager {
             kWWNPrefsWaylandDisplayNumber: 0,
             kWWNPrefsColorOperations: true,
             kWWNPrefsNestedCompositorsSupport: true,
-            kWWNPrefsNestedWestonBackend: nestedWestonDefault,
             kWWNPrefsMultipleClients: true,
             kWWNPrefsDefaultStartType: "prompt",
             kWWNPrefsMachineSessionThumbnailsEnabled: true,

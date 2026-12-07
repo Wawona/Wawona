@@ -455,7 +455,7 @@ public struct MachineSettingsView: View {
                     .textContentType(.password)
             }
             NativeSettingsRow("Remote Command") {
-                WawonaTextField("", text: remoteCommandBinding, prompt: Text("e.g. foot (installed)"))
+                WawonaTextField("", text: remoteCommandBinding, prompt: Text("e.g. foot (on the guest)"))
                     .labelsHidden()
                     .wawonaTextFieldNoAutocaps()
                     .autocorrectionDisabled()

@@ -89,13 +89,13 @@ public final class WWNPreferencesSectionsBuilder: NSObject {
                       "Allow HDR when a client negotiates color management or presents an HDR buffer. Does not force EDR for SDR clients.")
         case .nestedCompositors:
             return sw("Nested Compositors", kWWNPrefsNestedCompositorsSupport, true,
-                      "Allow nested weston/niri sessions inside Machines.")
+                      "Allow remote nested compositor sessions inside Machines.")
         case .compositorBackend:
             return popup(
                 "Display Backend", kWWNPrefsCompositorBackend, "auto",
                 ["Auto", "Wayland (nested)", "DRM/KMS (iLand)"],
                 ["auto", "wayland", "drm"],
-                "How nested weston/niri attach while the host compositor is up.")
+                "How remote nested compositors attach while the host compositor is up.")
         case .multipleClients:
             return sw("Multiple Clients", kWWNPrefsMultipleClients, true,
                       "Allow more than one Wayland client per machine session.")
@@ -139,7 +139,7 @@ public final class WWNPreferencesSectionsBuilder: NSObject {
                 "Nested Compositor Cursor", kWWNPrefsNestedCompositorCursor, "virtual",
                 ["Virtual Pointer", "Host Cursor"],
                 ["virtual", "host"],
-                "Nested weston/niri hide the host cursor regardless of this setting.")
+                "Nested compositors hide the host cursor regardless of this setting.")
         case .touchInputType:
             return popup(
                 "Touch Input Type", kWWNPrefsTouchInputType, "Multi-Touch",

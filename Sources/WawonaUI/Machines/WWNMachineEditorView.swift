@@ -231,7 +231,7 @@ struct WWNMachineEditorViewModern: View {
         } header: {
           Text("Display")
         } footer: {
-          Text("Nested weston/niri use Wayland. DRM is userspace iland, not a real /dev/dri node.")
+          Text("Remote nested compositors use Wayland. DRM is userspace iland, not a real /dev/dri node.")
         }
 
         Section {

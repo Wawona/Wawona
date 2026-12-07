@@ -444,7 +444,7 @@ public final class WawonaPreferences: ObservableObject {
         defaults.set(forceSSD, forKey: "ForceServerSideDecorations")
         defaults.set(forceSSD, forKey: keyPrefix + "forceSSD")
         // Bridge listens for this; without it, SwiftUI toggles only write
-        // defaults and the Rust decoration policy never updates (weston stays
+        // defaults and the Rust decoration policy never updates (clients stay
         // borderless even with Force SSD "on").
         if previousForceSSD != forceSSD {
             NotificationCenter.default.post(
@@ -707,8 +707,6 @@ public final class WawonaPreferences: ObservableObject {
         ctx.waylandDisplay = resolved?.waylandDisplay ?? waylandDisplay
         ctx.vulkanDriver = resolved?.vulkanDriver ?? vulkanDriver
         ctx.openGLDriver = resolved?.openGLDriver ?? openGLDriver
-        let backend = resolved?.compositorBackend ?? compositorBackend
-        ctx.niriBackend = EnvironmentResolver.niriBackend(for: backend)
         let level = resolved?.logLevel ?? logLevel
         ctx.rustLog = EnvironmentResolver.rustLog(for: level)
         ctx.disableVulkan = (ctx.vulkanDriver == "none")
@@ -897,7 +895,7 @@ public final class WawonaPreferences: ObservableObject {
     private static func runtimeDependencyTargets() -> [String] {
         switch runtimeSSHTransport() {
         case .externalBinary:
-            return ["waypipe", "ssh", "weston", "foot", "xkbcommon"]
+            return ["waypipe", "ssh", "xkbcommon"]
         case .inProcessLibssh2:
             return ["waypipe", "libssh2 (in-process)", "xkbcommon"]
         }

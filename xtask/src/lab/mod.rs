@@ -2,14 +2,12 @@
 
 mod ad;
 mod clients;
-mod fuzzel;
 mod leak;
 mod matrix;
 mod runtime;
 mod smoke;
 
 use anyhow::Result;
-use std::path::PathBuf;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
@@ -17,26 +15,16 @@ pub enum Cmd {
     AndroidRuntime,
     /// Install and launch the simulator build, assert it stays alive.
     IosRuntime,
-    /// Start the compositor host and hold each bundled client against it.
+    /// Start the compositor host and hold external PATH clients against it.
     MacosRuntime,
-    /// Linux nightly: nested Weston with XWayland, then nested niri, on the host.
+    /// Linux nightly: the distribution weston and niri as external nested compositors.
     Capability,
     /// agent-device GUI smokes (WAWONA_IOS_APP, WAWONA_ANDROID_APK install first).
     Smoke {
         #[arg(value_enum)]
         lane: smoke::Lane,
     },
-    /// Nested niri + fuzzel (issue #78).
-    Fuzzel {
-        #[arg(value_enum, default_value = "all")]
-        lane: fuzzel::Lane,
-    },
-    /// Nested niri on the macOS host compositor: child socket and a lit frame.
-    NiriMacos {
-        #[arg(long)]
-        app: Option<PathBuf>,
-    },
-    /// Every bundled client on every target with a build (WAWONA_MATRIX_CLIENTS narrows).
+    /// The in-app keep-set on every target with a build (WAWONA_MATRIX_CLIENTS narrows).
     Matrix {
         /// ios, ipados, visionos, tvos, watchos, android, macos (default: all).
         platforms: Vec<String>,
@@ -75,8 +63,6 @@ pub fn main(c: Cmd) -> Result<()> {
         Cmd::MacosRuntime => runtime::macos(),
         Cmd::Capability => runtime::capability(),
         Cmd::Smoke { lane } => smoke::main(lane),
-        Cmd::Fuzzel { lane } => fuzzel::main(lane),
-        Cmd::NiriMacos { app } => fuzzel::niri_macos(app),
         Cmd::Matrix { platforms } => matrix::main(platforms),
         Cmd::Leak { target } => leak::main(target),
         Cmd::IosSystemUi { device } => {

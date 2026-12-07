@@ -1,10 +1,10 @@
-# Watch: bundled clients gate
+# Watch: keep-set clients gate
 
-One automated pass that exercises both Machines bundled clients
+One automated pass that exercises the in-app keep-set clients
 (`kAllBundledClients` in `WWNMachinesViewModel.swift`) on every runnable
-platform target: `wawona-shell` and `wawona-wasm`. Nested compositors and demo
-clients are optional software, installed through `wpm` or apt, so this gate
-does not treat them as bundled clients.
+platform target: `wawona-shell` and `wawona-wasm`. Wawona bundles no Wayland
+clients and no compositors. Any other client id is reported `SKIP` with
+"not bundled; run it on a guest".
 
 ## Run
 
@@ -27,7 +27,7 @@ Artifacts: `.agent-device/test-artifacts/bundled-clients-matrix/<stamp>/`
 Failure line:
 
 ```text
-MATRIX_FAIL count=3 cells=ios/niri,android/vkcube,visionos/foot
+MATRIX_FAIL count=2 cells=ios/wawona-shell,android/wawona-wasm
 ```
 
 ## How each cell works (Apple)
@@ -36,17 +36,14 @@ MATRIX_FAIL count=3 cells=ios/niri,android/vkcube,visionos/foot
 2. `simctl install`, then `simctl launch` with `WAWONA_AUTO_CLIENT=<client>`; the scene delegate starts the client
    (`WAWONA_MATRIX_USE_AGENT_DEVICE=1` presses **Start** through agent-device instead)
 3. Hold N seconds; require the process still alive
-4. Scan the console for fail markers (`niri_main: panicked`, `Unknown bundled client id`, ...)
+4. Scan the console for fail markers (`Unknown bundled client id`, ...)
 
 Android writes the prefs, then presses **Start** over UI Automator. macOS writes host `defaults` and
 launches its own child with `WAWONA_AUTO_CLIENT`; it refuses to run beside another Wawona.
 
 ## Platform skips
 
-Per [platform-targets](../../.cursor/rules/wawona-platform-targets.mdc): tvOS/watchOS skip
-`kmscube` / `opengl-cube` / `vkcube` / `weston-simple-egl` (no Vulkan/OpenGL/ANGLE).
-
-Missing app or device → `SKIP` (CI: set `WAWONA_MATRIX_STRICT=1` to require PASSes).
+Non keep-set ids skip on every platform. Missing app or device → `SKIP` (CI: set `WAWONA_MATRIX_STRICT=1` to require PASSes).
 
 ## Related
 

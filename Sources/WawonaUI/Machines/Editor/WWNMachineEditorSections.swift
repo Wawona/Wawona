@@ -807,7 +807,7 @@ struct WWNMachineDisplayEditorSection: View {
         WWNEditorToggleRow(
           "Force Server-Side Decorations",
           icon: "macwindow",
-          footnote: "When off, weston-family clients draw their own window frames.",
+          footnote: "When off, clients draw their own window frames.",
           isOn: $draft.forceServerSideDecorations
         )
         #if os(macOS)

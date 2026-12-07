@@ -70,7 +70,7 @@ forbidden while iPhone is planned for those features.
 - **Wawona Swinging Bridge**. MacOS/Android (and iOS **Sileo** Mode B only) apps →
   Wayland (+ waypipe to Linux). See `wawona-swinging-bridge`. Not Desktop/LockScreen.
   Not available on TrollStore alone.
-- **On-device shell**. Bundled **zsh** + Weston terminal (native port path).
+- **On-device shell**. Bundled **zsh** + Wawona Terminal.
   Not a VM and not a container. Separate from `virtual_machine` / `container`
   machine kinds.
 - **VM / containers**. Machines GUI kinds `virtual_machine` / `container`,
@@ -172,14 +172,13 @@ forbidden while iPhone is planned for those features.
     state (no floating restore geometry). Minimize parks the session to
     Machines without terminating the client; **Focus** reveals the
     compositor again. watchOS stubs ignore WM requests. See
-    `PlatformCapabilities.hostWindowManagerPolicy` and
-    `docs/wslg-weston-desktop-map.md`.
-11. **Weston + Niri ports**. Both stay real compositor ports (no stubs). They
-  ship as **debs** (jailbreak iOS, Termux, Linux) and optionally wasm, not as
-  mandatory link-ins of every store app. Keep-set in the app is zsh, uutils,
-  fastfetch, compositor, Relay wasm (`wawona-optional-software`). tvOS/watchOS
-  must not gain forbidden GPU bundles. Fix packaging/unlink; never delete the
-  recipe to make the matrix green.
+    `PlatformCapabilities.hostWindowManagerPolicy`.
+11. **No bundled Wayland clients or compositors**. Wawona ships no weston,
+  niri, foot, weston clients, or demo clients, and no C compositor code.
+  Wayland clients and nested compositors run on a guest (Apple Container,
+  UTM, Colima, remote host) and attach over the bridge. The in-app keep-set
+  is the compositor, Wawona Terminal (zsh, uutils, fastfetch), and Relay
+  wasm. tvOS/watchOS must not gain forbidden GPU bundles.
   **Relay Wasm** is the same class of mandatory bundle on every row including
   Linux (`wawona-relay-wasm`). Do not size-gate watchOS off. iOS and iPadOS
   through OS 26 execute with Pulley. OS 27 Mode A executes the same bytecode

@@ -101,11 +101,11 @@ extension WWNPreferencesSectionsBuilder {
         let desktopMachineDesc: String
         if picker.values.count <= 1 {
             desktopMachineDesc =
-                "Pick a Native Shell Wayland compositor machine (Weston or Niri). "
+                "Pick a Native Shell Wayland compositor machine. "
                 + "Add one under Machine Configuration first."
         } else {
             desktopMachineDesc =
-                "Preferred Native Shell Wayland compositor (Weston or Niri) for "
+                "Preferred Native Shell Wayland compositor for "
                 + "Desktop Replacement. Terminal, Wasm, and Waypipe machines are omitted."
         }
         // Order: Desktop block first, then Lock Screen. Detail views split on

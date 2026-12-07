@@ -647,9 +647,8 @@ pub unsafe extern "C" fn wwn_modeb_desktop_present_bgra(
 
 #[no_mangle]
 /// Greeter card pick only (physical IOMFB pixels). Session compositor HID
-/// stays on the full-screen IOMFB overlay in `WWNSceneDelegate`: Weston DRM
-/// goes to `wwn_weston_inject_*` (logical output coords); nested niri and
-/// other host clients go to `WWNCompositorBridge`.
+/// stays on the full-screen IOMFB overlay in `WWNSceneDelegate` and goes to
+/// `WWNCompositorBridge`.
 pub extern "C" fn wwn_modeb_desktop_handle_touch(x: f32, y: f32, ended: u8) -> i32 {
     if ended == 0 {
         return 0;

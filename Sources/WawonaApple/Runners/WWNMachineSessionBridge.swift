@@ -140,7 +140,7 @@ public final class WWNMachineSessionBridge: NSObject {
         #if os(macOS)
         WWNBundleShareEnvironment.apply()
         #else
-        // HOME + FONTCONFIG + WESTON_DATA_DIR for in-process weston clients.
+        // HOME + FONTCONFIG for the in-app shell.
         WWNRootfsProvider.applyShellEnvironment()
         #endif
         guard bridge.ensureRunning(withSocketName: "wayland-0") else {
@@ -261,13 +261,6 @@ public final class WWNMachineSessionBridge: NSObject {
             throw NSError(domain: "WWNMachineSessionBridge", code: 2,
                           userInfo: [NSLocalizedDescriptionKey: "Native machine has no bundled client configured."])
         }
-        if !WWNPlatformAllowsGpuStack(),
-           ["kmscube", "gbm-es2-demo", "opengl-cube", "vkcube", "weston-simple-egl"].contains(clientId) {
-            throw NSError(
-                domain: "WWNMachineSessionBridge", code: 3,
-                userInfo: [NSLocalizedDescriptionKey: "\(clientId) requires a GPU stack unavailable on this platform."]
-            )
-        }
         if clientId == "wawona-wasm" {
             try validateWasmBundle(profile: profile)
             let path = resolveWasmModulePath(profile: profile)
@@ -277,11 +270,6 @@ public final class WWNMachineSessionBridge: NSObject {
         if clientId == "wawona-shell" { return }
 
         WWNWaypipeRunner.shared.launchBundledClient(withId: clientId, machineId: profile.machineId)
-        #if os(macOS)
-        if WWNPlatformAllowsSwingingBridge(), clientId == "weston" {
-            WWNSwingingBridgeController.sharedController.attach(forProfile: profile)
-        }
-        #endif
     }
 
     private static func validateWasmBundle(profile: WWNMachineProfile) throws {
@@ -377,13 +365,9 @@ public final class WWNMachineSessionBridge: NSObject {
 
     private static func disconnectNative(profile: WWNMachineProfile) {
         let runner = WWNWaypipeRunner.shared
-        let clientId = nativeClientId(forProfile: profile)
         #if os(macOS)
         if WWNDesktopReplacementController.sharedController.isDesktopMachine(profile) {
             WWNDesktopReplacementController.sharedController.disengage()
-        }
-        if WWNPlatformAllowsSwingingBridge(), clientId == "weston" {
-            WWNSwingingBridgeController.sharedController.detach()
         }
         #endif
         runner.stopBundledClient(forMachineId: profile.machineId)
