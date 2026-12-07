@@ -23,15 +23,15 @@ cargo xtask build android
 eval "$(WAWONA_TEST_REBUILD=1 cargo xtask tip macos)"   # exports WAWONA_APP_PATH
 
 # Wawona Terminal standalone
-nix run .#terminal
-nix run .#terminal --override-input terminal path:../Terminal
+# standalone Terminal: build the sibling Terminal checkout
+# build the sibling Terminal checkout (../Terminal)
 ```
 
 ## Terminal work
 
 - Target **macOS**, or the iPhone Simulator when the bug is on iOS.
 - **Never** start Vision Pro / visionOS for it.
-- `nix run .#terminal` for grid dogfood; in-app through the tip.
+- a standalone Terminal build for grid dogfood; in-app through the tip.
 
 ## Hard rejects
 

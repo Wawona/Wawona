@@ -23,9 +23,9 @@ Curated corpus: `wwn-mcp/knowledge/wawona/` (`wwn-knowledge-wawona`).
 
 ```bash
 # from ~/Wawona/wwn-mcp
-nix run .#wwn-mcp -- index --only wwn-knowledge-wawona
+wwn-mcp index --only wwn-knowledge-wawona
 # or, with sibling checkouts:
-nix run .#wwn-mcp -- index --local-siblings
+wwn-mcp index --local-siblings
 ```
 
 Push `WWN-MCP` `main` when the knowledge should ship. Local index is what Cursor

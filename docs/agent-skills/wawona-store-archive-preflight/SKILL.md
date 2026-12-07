@@ -38,7 +38,7 @@ The supported store path is `Wawona-iOS` with its Watch companion embedded under
 `Watch/`, not a standalone `Wawona-watchOS` upload. Simulator builds are not a
 substitute for the device archive. Reproduce without uploading with:
 
-Gate: products builds `.#wawona-watchos-app-device` in the Watch product cell
+Gate: products builds the watchOS device app (`cargo xtask build watchos`) in the Watch product cell
 and also builds the simulator app. The device build runs the embedded Watch
 target's `Build Rust Backend via Nix` phase before any iOS archive or ASC upload
 can start.

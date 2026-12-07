@@ -19,15 +19,15 @@ Open the rule: `wawona-vphone-control`. Lab script:
 | Sock file exists + `Connection refused` + no matching process | **Stale sock. VM is off.** |
 | `agent-device devices` `booted=true` | **Not proof.** Profile is stale. |
 | Lab log `no vphone process` | **Not proof.** `wait_ssh` pgrep misses real argv. |
-| `nix run .#vphone-jb-lab` from Wawona flake | Often **no attr**. Use `wwn-vphone` or github. |
+| `nix run .#vphone-jb-lab` (old Wawona flake) | Gone. Use `github:Wawona/wwn-vphone`. |
 
 Real live argv:
 
 ```text
-vphone-vm … /Users/8amps/.vphone/machines/wawona-jb/config.plist
+vphone-vm … $HOME/.vphone/machines/wawona-jb/config.plist
 ```
 
-Sock: `/Users/8amps/.vphone/machines/wawona-jb/vphone.sock`.
+Sock: `$HOME/.vphone/machines/wawona-jb/vphone.sock`.
 iPadOS lab is a second guest: `wawona-ipad`, sock
 `~/.vphone/machines/wawona-ipad/vphone.sock`, API `127.0.0.1:8766`.
 Relaunch that one with `vm launch wawona-ipad`. Do not stop `wawona-jb`.
@@ -45,8 +45,8 @@ vphone-cli 2.6.0 keeps 1.x disks under `~/.vphone/VMs` from booting
    `vm launch` to a cancellable foreground agent Shell.
 
 ```bash
-VPHONE=/Users/8amps/.vphone/bundles/2.6.0/VPhone.bundle/Contents/MacOS/vphone-cli
-LOG=/Users/8amps/.vphone/artifacts/vphone-jb/launch.recover.serial
+VPHONE=$HOME/.vphone/bundles/2.6.0/VPhone.bundle/Contents/MacOS/vphone-cli
+LOG=$HOME/.vphone/artifacts/vphone-jb/launch.recover.serial
 caffeinate -dims -t 7200 >/dev/null 2>&1 &
 nohup "$VPHONE" vm launch wawona-jb --api-listen 127.0.0.1:8765 -v \
   >"$LOG" 2>&1 &
@@ -69,7 +69,7 @@ Do not pass 1.x `-V jb` or `-p`. 2.6.0 rejects them. Guest AX is
 6. Then Mode B work as usual (`sbreload`, `uicache -p`, `uiopen --app Wawona`).
 
 Optional cold start when the bundle exists: from `wwn-vphone`,
-`nix run .#vphone-jb-lab`. Let that script `nohup` the VM. Do not wait
+`nix run github:Wawona/wwn-vphone#vphone-jb-lab`. Let that script `nohup` the VM. Do not wait
 on its `wait_ssh` from an agent Shell.
 
 Live guest after recover: skill `wawona-vphone-cli` (`vphone-sock ping`,

@@ -19,13 +19,13 @@ re-open a closed incident or invert a gate.
    first, then `compose-agent` and `modern-jetpack-compose`.
 3. **Improve.** Cite what this change supersedes (issue, incident, rule clause).
    If the prior already forbids it, stop.
-4. **Prove.** Link/eval/package failures: local `nix build` of the failing cell
+4. **Prove.** Link/eval/package failures: local `cargo xtask build` of the failing cell
    (`wawona-local-before-ci`). UI: agent-device (`wawona-test-control`).
    When wrapping C exports from a linked upstream source, check for duplicate
    `#[no_mangle]` definitions with a local Rust test build.
-   Flake input rename: skill `wawona-flake-consumer-rename`. iOS sim build
+   Flake input rename: skill `wawona-nix-free`. iOS sim build
    ladder / ffmpeg / Watch: skill `wawona-ios-sim-runtime`. Do not judge
-   long `nix build` via `tee | tail` alone (false exit / truncated log).
+   long builds via `tee | tail` alone (false exit / truncated log).
 5. **Capture.** If you learned a durable fact, skill `wawona-learn` + reindex RAG.
 
 ## Improve means

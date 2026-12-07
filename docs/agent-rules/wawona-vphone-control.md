@@ -40,7 +40,7 @@ is up it runs `apt-get update`. Do not HID-type that URL in Irisin Search.
 the Home Screen is not a verified frontmost process.
 
 Live guest: `python3 wwn-vphone/scripts/vphone-sock.py ping` or
-`nix run .#vphone-sock -- ping` once the pin exports it. Skill
+`nix run github:Wawona/wwn-vphone#vphone-sock -- ping` (external lab repo). Skill
 `wawona-vphone-cli`. `packages apt` needs SSH.
 
 See also: `wawona-trollstore-tipa-iteration`, `wawona-vphone-mode-b-packages`,

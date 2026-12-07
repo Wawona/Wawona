@@ -20,7 +20,7 @@ cargo xtask package demo
 # or: BUILD=12 cargo xtask package demo
 
 # Product Wawona Mode B (iteration, no guest rootfs):
-WAWONA_BUILD_NUMBER=10 nix build --impure .#wawona-ios-modeb-tipa-slim
+WAWONA_BUILD_NUMBER=10 cargo xtask package tipa
 scripts/install-ios-modeb-tipa.sh --slim result-modeb-slim/Wawona-*-iOS-arm64.tipa
 ```
 

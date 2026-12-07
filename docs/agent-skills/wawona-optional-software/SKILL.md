@@ -35,8 +35,8 @@ repo.wawona.io/catalog/deb/gui/<name>/default.nix
 
 | Target | Prove |
 |--------|--------|
-| Linux | `nix build .#packages.aarch64-linux.linux-wayland` |
-| Termux | `nix build .#weston-simple-shm-android` then `.#android-wayland` |
+| Linux | `cargo xtask package appimage` (aarch64) |
+| Termux | the `repo.wawona.io` Termux deb recipe |
 
 Prove: process connects to a live Wawona Wayland socket. Then unlink from
 `deps.nix` and delete that client's App Store patch set in the same change.

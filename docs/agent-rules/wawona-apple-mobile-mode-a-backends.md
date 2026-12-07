@@ -30,7 +30,7 @@ uutils or implement a second SSH/zsh stack.
 - OpenSSH / fork-exec of `ssh` on Apple-mobile store builds
 - Real POSIX `system()` / `execve` of unsigned Mach-O
 - Mega `libwawona-appstore` SDK that owns every tool
-- Re-pinning uutils with `fetchFromGitHub` inside Wawona `flake.nix`
+- Re-pinning uutils with `fetchFromGitHub` inside Wawona `deps.sources.toml`
 - Raising deployment target above 15.0 for Wasmer / GhosttyKit / convenience
 - Native Shell Terminal Start as a splash only. Wire `wwn_pty` +
   `wawona_zsh_main` + `wwn_term` + inject (`wawona-ios-native-shell`)

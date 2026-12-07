@@ -7,7 +7,7 @@ JIT, IOMFB, ElleKit, or Desktop engage into store IPA/AAB.
 
 | Artifact | Channel | Notes |
 |---|---|---|
-| macOS `libwayland-mac.dylib` + igetty / Classic DRM | `.#wawona-macos-desktop-host` | SIP fully disabled; watchdog safety |
+| macOS `libwayland-mac.dylib` + igetty / Classic DRM | the macOS desktop-host artifact | SIP fully disabled; watchdog safety |
 | iOS tipa | TrollStore | JIT + IOMFB Desktop/LockScreen; no ElleKit |
 | iOS Sileo `.deb` | `repo.wawona.io` | Full Mode B + Swinging Bridge + host APT |
 | Android root | outside Play | Mode B engines |

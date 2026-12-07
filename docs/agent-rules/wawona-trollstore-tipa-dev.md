@@ -103,7 +103,7 @@ Hard forbid: `com.apple.private.iowatchdog.user-access` and any watchdog disable
 ## Agent automation stack (LLM loop)
 
 ```text
-nix run github:Wawona/wwn-vphone#vphone-jb-lab   # or local .#vphone-jb-lab
+nix run github:Wawona/wwn-vphone#vphone-jb-lab
   → guest SSH + TrollStore Lite + Sileo + debugserver
 agent-device (Wawona fork, 0.18.3-wawona.N+)
   → packages tipa|apt|debug   (device "vphone wawona-jb" only)

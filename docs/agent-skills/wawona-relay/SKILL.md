@@ -34,7 +34,7 @@ Canonical prose: `Wawona/docs/agent-rules/wawona-linux-vms-relay-runtime.md`, `R
 Linux-first breadth path on the Mac: microvm.nix + vfkit + vsock waypipe into
 Wawona. Guest module:
 `Relay/import/vms/dependencies/vms/microvm-guest.nix`. One host command:
-`nix run .#wawona-microvm-session` (Wawona must already expose `wayland-0`).
+the microvm session (flake app retired; VMs are outside Machines per `wawona-remote-only`) (Wawona must already expose `wayland-0`).
 Machines `virtual_machine` Start on macOS launches that session via
 `WWNVirtualMachineRunner`. Smoke: `scripts/microvm-waypipe-session-smoke.sh`.
 Docs: `Wawona/docs/2026-nixos-vm-bridge.md`.

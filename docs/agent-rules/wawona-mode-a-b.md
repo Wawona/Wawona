@@ -10,7 +10,7 @@ only macOS iland Desktop.
   copy in these artifacts.
 - **Mode B**. Jailbreak (iOS/iPadOS), SIP-disabled/partial macOS, rooted /
   privileged Android. Distributed via `repo.wawona.io` (Sileo `.deb` + **Mode B
-  IPA**), `.#wawona-macos-desktop-host`, website-documented sideload. **not**
+  IPA**), the macOS desktop-host artifact, website-documented sideload. **not**
   ASC/Play.
 
 ## iOS / iPadOS (design both always)

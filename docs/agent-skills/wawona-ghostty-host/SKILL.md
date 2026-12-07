@@ -28,8 +28,8 @@ Rust render frame (plan S12). Shell backend is separate
 ## Dogfood (Nix only, macOS)
 
 ```bash
-cd /Users/8amps/Wawona/Wawona
-nix run .#terminal --override-input terminal path:/Users/8amps/Wawona/Terminal
+cd Wawona
+# build the sibling Terminal checkout (../Terminal)
 # In-app tip:
 WAWONA_TEST_REBUILD=1 eval "$(cargo xtask tip macos)"
 # Exact Console:
@@ -58,4 +58,4 @@ cargo xtask run macos
 
 `wawona-ghostty-host`, `wawona-terminal-shell-backend`,
 `wawona-platform-targets` §14, `wawona-ios-min-os`,
-`wawona-nix-fresh-build`, `wawona-rust-first`, `wawona-exact-forced`.
+`wawona-fresh-build`, `wawona-rust-first`, `wawona-exact-forced`.

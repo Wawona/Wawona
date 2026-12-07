@@ -100,13 +100,13 @@ Never invent CSR_* syscalls; stay on `csrutil status` string matching.
 
 ## Shipping rules (hard)
 
-- Ship `libwayland-mac.dylib` **only** in `.#wawona-macos-desktop-host`
+- Ship `libwayland-mac.dylib` **only** in the macOS desktop-host artifact
  (`Contents/Library/Wawona/iland/`). Built from
  `iLand` `registryFragment.iland-baremetal` /
  `dependencies/libs/iland/macos-baremetal.nix`.
 - Ship `wwn-iowatchdog` from flake input `wwn-iowatchdog` (L3′). Do not
  re-vendor Watchdog C sources under `Wawona/src/platform/macos/modeb/`.
-- Default `.#wawona-macos` (store-safe / product-build / TestFlight-shaped) and
+- Default the store-safe macOS artifact (store-safe / product-build / TestFlight-shaped) and
  **all** iOS/iPadOS/tvOS/watchOS/visionOS/Android artifacts: **dylib absent**.
 - Assert with `cargo xtask artifact mode-b`.
 - Cargo: `iland-baremetal` only with `profile-desktop-host` or

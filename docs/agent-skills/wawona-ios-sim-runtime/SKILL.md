@@ -11,7 +11,7 @@ UI control preference stays `wawona-agent-device` when AX works.
 [agent-sim](https://github.com/Developing-Gamer/agent-sim)
 (`wawona-agent-sim-linux`). Build tip artifacts on Darwin / CI, then
 `agent-sim install` + `launch` + `snapshot` on Linux.
-Flake rename cascade: skill `wawona-flake-consumer-rename`.
+Flake rename cascade: skill `wawona-nix-free`.
 
 ## Build ladder (use smallest cell first)
 
@@ -179,7 +179,7 @@ ls /tmp/wawona_sim_$UID/wayland-0
 ❌ Claiming Start green from Connected=0 alone after AUTO_START  
 ❌ Parking iOS runtime / half-sheet proof on red Watch companion Ld  
 ❌ Ignoring `libavutil` / empty `nativeDeps.ffmpeg` when waypipe video is on  
-❌ `nix build … | tee | tail` as the only status signal  
+❌ `cargo xtask build … | tee | tail` as the only status signal  
 ❌ Forgetting Main.swift / gbm `_main` / XDG gates (see rule)  
 ❌ Guest embed dir named `guest-4k` for lab-synth (must be `wawona-nixos-guest-4k`)  
 ❌ Shared `/tmp/wawona_sim_$UID/wayland-0` across two booted sims  

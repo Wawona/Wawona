@@ -21,7 +21,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-ios-min-os` | iOS 15.0 min OS on the iOS 27 SDK; bundled archives at 13.0 or higher. ObjC needs its own deployment flag. One ANGLE, one MoltenVK. Never downgrade SDK. |
 | `wawona-ios-sim-runtime` | iOS Simulator dogfood: backend ladder, ffmpeg nativeDeps, Watch vs phone, half-sheet, AUTO_START, lab-synth guest name. |
 | `wawona-staticcpu-shm-tip` | Mode A StaticCpu SHM tip: DIFF-before-buffer, release, synthesize attach, exclusive UDID, 800x600 gap. |
-| `wawona-flake-consumer-rename` | After renaming a flake input/repo (e.g. iLand), bump every consumer tip + follows before claiming eval green. |
+| `wawona-nix-free` | After renaming a flake input/repo (e.g. iLand), bump every consumer tip + follows before claiming eval green. |
 | `wawona-ios-link-contract` | Fail before compile when Sources membership or C symbol missing. |
 | `wawona-gh` | GitHub issues/milestones/PRs/`gh run`. Shell + local `gh`. No GitHub MCP. |
 | `wawona-relay-ios-hypervisor` | Mode B iOS Hypervisor.framework via Relay. Not QEMU HVF. |
@@ -38,7 +38,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-machine-card-actions` | Machines grid Focus/Stop/Edit/Delete must fit inside card. No ViewThatFits HStack clip. |
 | `wawona-ios-native-shell` | Every Start = Wawona Terminal (`$ argv` + CLI logs). Native Shell = live zsh. No StartupLog preview / first-frame auto-dismiss. |
 | `wawona-ghostty-host` | Terminal grid = Zig libghostty (`Wawona/Ghostty`, `wwn-ghostty`). Native chrome only. No GhosttyKit. |
-| `wawona-no-alejandra` | No prove-time Nix formatters; shrink Nix CI; product = cargo xtask. |
+| `wawona-nix-free` | No prove-time Nix formatters; shrink Nix CI; product = cargo xtask. |
 | `wawona-nix-less-mac` | Mac tip/proof/bench without Nix; inventory what CI still needs flakes for. |
 | `wawona-host-wayland` | Host-Wayland pivot; nix-less Mac tip; `cargo xtask proof` / `bench`. |
 | `wawona-apple-swift` | Apple compositor Swift/SwiftUI. Always load `swiftui-pro` + `swiftui-expert-skill` first. |
@@ -68,7 +68,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-asteroid-native-paint` | Asteroid Exact UI must match native qml-asteroid / stock apps 1:1 |
 | `wawona-uniffi-domain` | Product domain vs `WWNCore*`; no JFFI fork |
 | `wawona-nix-generated` | Generated files are Nix outputs; never git-track UniFFI |
-| `wawona-repo-dag` | Flake input / registry key; rename cascade → skill `wawona-flake-consumer-rename` |
+| `wawona-repo-dag` | Flake input / registry key; rename cascade → skill `wawona-nix-free` |
 | `wawona-product-map` | Which product you are touching |
 | `wawona-mode-a-b` / `wawona-ios-mode-b-channels` | Store vs TrollStore vs Sileo |
 | `wawona-macos-mode-a` / `wawona-macos-no-appstore` | macOS in-window vs SIP |
@@ -103,7 +103,7 @@ skill, add one row. Capture flow: `wawona-learn`.
 | `wawona-agent-device-multitouch` | Wayland client taps |
 | `wawona-android-jbr` | Android Gradle / Studio JBR 21 |
 | `wawona-local-before-ci` | Link/eval before push |
-| `wawona-no-alejandra` | No alejandra/nixfmt in prove nix; cargo xtask over Nix for product |
+| `wawona-nix-free` | No alejandra/nixfmt in prove nix; cargo xtask over Nix for product |
 | `wawona-nix-less-mac` | Mac product path without Nix |
 | `wawona-branch-workflow` | `development` vs `master` |
 | `wawona-asc-swift-support` | ITMS-90426 |
@@ -284,7 +284,7 @@ skill, add one row. Capture flow: `wawona-learn`.
   rows. UIKit settings sidebar is not compiled on Apple mobile. `WWNCore*`
   stays. Nix git flakes omit untracked new `.rs` **and** `.swift` until
   staged or in HEAD. `MachineProfileDomain.swift` / `MachineEditorDomain.swift`
-  being untracked made `.#wawona-ios-app-sim` fail with `cannot find` those
+  being untracked made the `wawona-ios-app-sim` product build fail with `cannot find` those
   types.
 - iPhone / tvOS client chrome is a Safari-style overview (#84), not
   iPad/visionOS scenes. `square.on.square` opens cards with Wayland
@@ -303,7 +303,7 @@ skill, add one row. Capture flow: `wawona-learn`.
   `cargo rustc --target`. Set `dontCargoInstall = true`, skip
   `runHook postBuild`, and `installPhase` the cross
   `libwawona_relay.a` only. Never a host `.dylib` (watchOS ld prefers it).
-- Android `.#wawona-android` must not `builtins.pathExists` the wasm
+- Android the `wawona-android` product build must not `builtins.pathExists` the wasm
   archive at eval time. That misses an archive this same build is about
   to produce, so JNI stayed weak (`wawona_wasm_run not linked`). Always
   `-L` / `-lwawona_wasm` now that the Relay recipe ships the `.a`.
@@ -318,7 +318,7 @@ skill, add one row. Capture flow: `wawona-learn`.
   in `wwn-mcp/src/wwn_mcp/contribute.py`) must both say forbidden. The
   Python table is what MCP returns even after a markdown reindex. User
   test of VMs on Vision is fail-closed, not a gate flip.
-- Android `.#wawona-wasm-android` is Relay `registryFragment`
+- Android the `wawona-wasm-android` product build is Relay `registryFragment`
   (`import/wasm/.../android.nix`). Editing sibling `wwn-wasm` alone does
   not change the Wawona flake until `wwn-relay` is overridden or bumped.
 - iOS/iPadOS OSK exclusive zone: per-machine
@@ -351,7 +351,7 @@ Canonical prose: `Wawona/docs/` and `wwn-mcp/knowledge/wawona/`.
 
 - Native over wasm (no uutils twin in `/wasm/v1`): rule `wawona-native-over-wasm`, list `catalog/wasm/src/p1/scripts/native-all-targets.txt`.
 - CLI→wasm: two lanes only, both inside `repo.wawona.io` `catalog/wasm`. `abi = wasi-p1` or `abi = wasix`. GTK4 is `catalog/wasm/lib/gtk4`. Never `nixpkgs2wasi` stubs. Do not recreate `Wawona/wasm-packages` or `Wawona/wasinix`. Skill/rule `wawona-wasm-cli-ports`. GitHub #172-#177 closed wontfix.
-- Before compiling a Wawona dependency or package, write `LIBC`, `TEXT`, and `GPU`. Android Termux is Bionic, not glibc. cairo, harfbuzz, and pango are separate libraries. Linking cairo does not provide GLES. New deb: `catalog/deb/<kind>/<name>/`. Do not use a `packages/` recipe directory (APT file `Packages` owns that name). Verdict is `package-doctor`, not `nix build` exit 0. Skill/rule `wawona-package`.
+- Before compiling a Wawona dependency or package, write `LIBC`, `TEXT`, and `GPU`. Android Termux is Bionic, not glibc. cairo, harfbuzz, and pango are separate libraries. Linking cairo does not provide GLES. New deb: `catalog/deb/<kind>/<name>/`. Do not use a `packages/` recipe directory (APT file `Packages` owns that name). Verdict is `package-doctor`, not build exit 0. Skill/rule `wawona-package`.
 - Port GitHub repos deleted 2026-10-12: `wwn-weston`, `wwn-niri`, `wwn-foot`, `wwn-kmscube`, `wwn-fastfetch`, `wwn-phoon-rs`, `wwn-neovim`, `wwn-xfce`, `wwn-sway`, `wwn-kde`, `wwn-gnome`, `wwn-hyprland`, `wasm-packages`, `wasinix`. Wawona inputs `repo.wawona.io` and merges one `registryFragment`. In-app trees are `catalog/deb/<kind>/<name>/in-app`. Debs do not import `apple-mobile.nix`. `wwn-toolchain` does not input the catalog. RAG: `catalog-grid.md`.
 - Do not bundle UTM-SE (GitHub #33 closed wontfix). VM engine is Relay.
 - Do not size-gate watchOS wasm (GitHub #156 closed wontfix). Relay wasm is required.

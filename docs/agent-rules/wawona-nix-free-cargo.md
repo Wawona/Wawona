@@ -22,7 +22,7 @@ When a change seems to need a Nix recipe, put it in xtask instead.
 | Path crates (`terminal`, `toolbar-keys`) | `cargo xtask deps get src` |
 | `.#wawona-appimage` | `cargo xtask package appimage` (appimagetool pinned in `toolchain.toml`) |
 | `.#wlcs` | `cargo xtask ci wlcs-run` (wlcs version and sha256 in `toolchain.toml`) |
-| `nix run .#xcodegen` | Committed `Wawona.xcodeproj/project.xcproj` |
+| `nix run .#xcodegen` | Exact bun hosts via `cargo xtask build` (no committed Xcode project) |
 | `nix run .#terminal` | Sibling Terminal checkout or in-app tip |
 | `cargo xtask prove nix` | Removed |
 | `use flake` in `.envrc` | `.envrc` only sources the ignored `.envrc.local` |

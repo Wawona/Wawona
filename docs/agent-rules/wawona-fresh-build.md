@@ -22,8 +22,8 @@ Authority: `docs/compilation.md`, `wawona-test-tip-app`, skill `wawona-fresh-bui
 | Device IPA | `cargo xtask archive ios` (`EXACT_IDENTITY` + `EXACT_PROFILE`) |
 | Tip | `eval "$(WAWONA_TEST_REBUILD=1 cargo xtask tip macos)"` |
 | Exact direct | `cd ../exact && bun host/apple/build.mjs --ios wawona-apple` |
-| Terminal standalone | `nix run .#terminal` |
-| Linux | `nix build .#wawona-linux` on Linux |
+| Terminal standalone | a standalone Terminal build |
+| Linux | `cargo xtask package appimage` on Linux |
 
 ## Hard rejects
 

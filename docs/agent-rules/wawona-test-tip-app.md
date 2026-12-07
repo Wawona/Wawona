@@ -10,7 +10,7 @@ app must use a **tip build** and a **clean launch**. Never a stale install.
    `cargo xtask tip macos`). Rebuild when `git HEAD` no
    longer matches the tip stamp, or when `WAWONA_TEST_REBUILD=1`.
    **macOS dogfood (hard):** the tip (or Xcode Run of `Wawona-macOS`).
-   Never claim macOS Terminal/Present green from `nix run .#terminal` alone:
+   Never claim macOS Terminal/Present green from a standalone Terminal build alone:
    standalone is grid smoke only.
 2. **Refuse stale paths**: `/Applications/Wawona.app`,
    `~/Applications/Wawona.app`, old `build/DerivedData-macos*`, random
@@ -39,7 +39,7 @@ Appium catalog: `cargo xtask appium catalog` always calls
 | Host | Tip build |
 |------|-----------|
 | macOS | `cargo xtask tip macos` / `Wawona-macOS` Debug under `/tmp/wawona-macos-tip` |
-| iOS Simulator | Tip `nix build` / Xcode sim product for current HEAD (same refuse-stale idea) |
+| iOS Simulator | Tip `cargo xtask tip ios` sim product for current HEAD (same refuse-stale idea) |
 | Android | Tip APK/AAB from current HEAD Gradle/nix, not a random old install |
 
 Cursor: `wawona-test-tip-app`. Skill: `wawona-appium`. Related:

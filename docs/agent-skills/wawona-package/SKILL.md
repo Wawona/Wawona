@@ -14,12 +14,12 @@ Lane law stays in `wawona-wasm-cli-ports`. Catalog law stays in
 `repo-wawona-io-catalogs`. This skill is the check those rules do not spell:
 do not guess Linux libraries on another platform.
 
-`nix build` exiting 0 is not green. A clean log is not green. Model confidence
+A build exiting 0 is not green. A clean log is not green. Model confidence
 is not green.
 
 ## Stop. Write three lines first
 
-Do this before meson, `nix build`, or a linker flag. If a line says `system`,
+Do this before a slice recipe, `cargo xtask build`, or a linker flag. If a line says `system`,
 `host`, `usual`, or `standard Linux`, stop.
 
 ```text
@@ -147,7 +147,7 @@ Deb process packages live in `repo.wawona.io`.
 6. A new toolkit library is one `pkgs/wayland/<name>-android/default.nix` (`{ nativePkgs, androidNdk }`) plus one name in `ndkLibs.nix` `libs`. Callers use `pcPath`. They do not import the recipe.
 7. Wawona core does not gain that toolkit. No new `deps.nix` link line and no store IPA archive. In-app stays compositor, Relay wasm, zsh, uutils, fastfetch. New programs are this deb card, or a wasm lane (`wawona-wasm-cli-ports`).
 
-`nix run .#package-doctor -- --target android|linux|macos|ios-rootless|ios-rootful|ios-roothide|wasi-p1|wasi-p2|wasix --out PATH`.
+the `repo.wawona.io` package doctor.
 
 ## Languages
 
@@ -193,10 +193,10 @@ change.
 
 ## Green
 
-Run the doctor. Do not treat `nix build` exit 0 as the verdict.
+Run the doctor. Do not treat build exit 0 as the verdict.
 
 ```text
-nix run .#package-doctor -- --target android --out result
+# run the repo.wawona.io package doctor for the target
 ```
 
 `--wayland` stays red until a socket trace exists. Instantiate is not that trace.

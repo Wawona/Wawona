@@ -7,7 +7,7 @@ description: Set up Playport for physical-iPhone CarPlay development with privat
 
 Canonical workflow: `docs/carplay-lab.md`.
 
-- `nix run .#carplay`: macOS developer lab, Rust helper. Runtime downloads/builds.
+- CarPlay lab (flake app retired; no xtask verb yet): macOS developer lab, Rust helper. Runtime downloads/builds.
 - `setup`, `doctor`, `scan`, `pair ADDRESS`, `run [FLAGS]` subcommands.
 - Playport source pinned in `scripts/carplay/main.rs`. Never auto-reset changes.
 - Credentials only `~/.playport/wawona-lab/`, never repository/Nix store/RAG.

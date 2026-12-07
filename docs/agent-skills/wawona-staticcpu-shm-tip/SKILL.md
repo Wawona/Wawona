@@ -98,7 +98,7 @@ Pass for Metal face proof: `AUTH_OK` **and** `imported SHM frame: 800x600`
 ❌ Import BUFFER_DIFF pixels before any `wl_buffer` exists (ghost frame, no release)  
 ❌ Claim shm-ui green from AUTH alone or from 64x625-only without calling out the gap  
 ❌ Guest rebuild to "fix" held while DIFF already arrives  
-❌ Foreground `nix build` cancel that kills a live tip mid-AUTH  
+❌ Foreground build cancel that kills a live tip mid-AUTH  
 
 ## Where to edit
 

@@ -12,12 +12,12 @@ default product. It is not optional, not a fallback, and not replaced by
 Desktop Replacement.
 
 Mode B (`libwayland-mac.dylib`, WindowServer replacement, igetty, Path B) is
-an **additional** SIP-off path on `.#wawona-macos-desktop-host` only. Building
+an **additional** SIP-off path on the macOS desktop-host artifact only. Building
 or testing Mode B must never break Mode A.
 
 ## Required (Mode A)
 
-- SIP on or off: `.#wawona-macos` (and store-shaped macOS) still launches,
+- SIP on or off: the store-safe macOS artifact (and store-shaped macOS) still launches,
   shows Machines, and runs nested compositors / clients **in-window**.
 - Present path: `iland_drm_set_present_callback` → host surface. WindowServer
   stays up. No `DYLD_INSERT_LIBRARIES`, no Classic Take Over.
@@ -27,7 +27,7 @@ or testing Mode B must never break Mode A.
 ## Hard rejects
 
 - Requiring `csrutil disable` to use Wawona on macOS.
-- Shipping or linking the Mode B dylib in `.#wawona-macos` / mobile.
+- Shipping or linking the Mode B dylib in the store-safe macOS artifact / mobile.
 - Making in-window DRM present depend on helper, sudoers, claim-ok, or igetty.
 - Treating "macOS Wawona" as Desktop Replacement only.
 - Breaking CAMetalLayer / Mode A present to finish Classic Take Over.
