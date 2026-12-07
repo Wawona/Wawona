@@ -197,11 +197,10 @@ swiftly.pkg
 inspirational_projects/
 .angle-test3/
 .antigravity/
-scripts/__pycache__/
-Tests/appium/.venv/
-Tests/appium/**/__pycache__/
-Tests/appium/**/*.pyc
 .agent-device/test-artifacts/
+# Exact agent grade screenshots: `cargo xtask agent grade` writes them under
+# .build/. The grade JSON records stay tracked; old PNGs live in git history.
+docs/ui-quality/history/artifacts/**/*.png
 
 # Local Xcode DerivedData / caches (never commit)
 .derivedData*/

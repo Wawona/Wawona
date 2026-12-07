@@ -51,7 +51,7 @@ pub struct GradeArgs {
     /// Also `open` the app via `cargo xtask run` (human watch). Agent drive still owns evidence.
     #[arg(long)]
     pub open: bool,
-    /// Directory for screenshots (default: docs/ui-quality/history/artifacts).
+    /// Directory for screenshots (default: .build/ui-quality/artifacts, untracked).
     #[arg(long)]
     pub out: Option<PathBuf>,
 }
@@ -174,7 +174,7 @@ fn grade(a: GradeArgs) -> Result<()> {
     }
 
     let out = a.out.unwrap_or_else(|| {
-        root().join("docs/ui-quality/history/artifacts")
+        root().join(".build/ui-quality/artifacts")
     });
     std::fs::create_dir_all(&out).with_context(|| format!("mkdir {}", out.display()))?;
     let stamp = chrono_stamp();

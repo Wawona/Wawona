@@ -32,10 +32,4 @@ Wawona’s driver setup should follow the integration steps in this guide so tha
 
 ## Fetching external docs
 
-To download HTML snapshots of the official documentation linked in this guide, run:
-
-```bash
-./scripts/fetch_driver_docs.sh
-```
-
-Files are saved under `docs/drivers-how-to/downloaded/`. See [Resources & links](06-resources.md) for details.
+Read the official documentation through the links in [Resources & links](06-resources.md).

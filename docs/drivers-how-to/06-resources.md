@@ -33,18 +33,3 @@ Curated links for driver setup, Vulkan, MoltenVK, KosmicKrisp, and Android. Use 
 - **MoltenVK**. Demos in the MoltenVK GitHub repo (Xcode projects for macOS/iOS).
 - **Cross-platform**. SDL2 (Vulkan surfaces), GLFW (Vulkan loader), bgfx / gfx-rs (multi-backend).
 
----
-
-## Fetching these docs locally
-
-The script **`scripts/fetch_driver_docs.sh`** downloads HTML snapshots of the URLs above so you can read them offline.
-
-**Usage:**
-
-```bash
-./scripts/fetch_driver_docs.sh
-```
-
-**Output:** Files are saved under `docs/drivers-how-to/downloaded/` with sanitized names. GitHub and some sites may return HTML landing pages rather than raw content; for full docs, use the links above in a browser.
-
-**Note:** The script is for convenience only; always refer to the official sites for the latest and most accurate documentation.
