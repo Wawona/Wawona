@@ -8,7 +8,7 @@ frosted blur = **host paint**, not Exact Contract tells.
 
 | Layer | Path |
 |---|---|
-| Art comps (refs) | `platform-concepts/{macOS,iOS,…}.png` + `figcraft/refs/` |
+| Art comps (refs) | `platform-concepts/{macOS,iOS,…}.png` (`figcraft/refs/` are symlinks) |
 | FigCraft editable | `figcraft/Wawona-ALL_TARGETS.figcraft` |
 | FigCraft DESIGN | `figcraft/DESIGN.md` (valley-glass world) |
 | Flagship export | `figcraft/exports/v4-main/{machines,concept}.png`, `v4-settings/settings.png` |
