@@ -7,16 +7,68 @@
 # product; see g7-conflicts.toml) | quarantine (hand Apple/Android chrome kept
 # until Exact dual-run M8 delete) | lfs (large design source).
 
-# ---- pivot conflicts (host-Wayland wins; retarget before delete) ----------
 [[rule]]
-glob = "src/linux/{relay,wasm_launch}.rs"
-kind = "rust"
-owner = "linux-host"
+glob = "Sources/WawonaApple/Runners/{ContainerBootCommand,ContainerRunner,VirtualMachineRunner,MobileVmEngine,RelayABI}.swift"
+kind = "swift"
+owner = "apple-host"
 provenance = "wawona"
-targets = ["linux"]
+targets = ["macos", "ios"]
 required = { build = true }
 verdict = "pivot-conflict"
-evidence = "Relay VM / wasm launch on Linux; wawona-host-wayland rejects Relay and wasm as product"
+evidence = "on-device container, VM or Relay runner; wawona-remote-only rejects on-device VM and container Machines"
+
+[[rule]]
+glob = "Sources/WawonaApple/{Helpers/SSHKeygen,Machines/CLIMachineRecipeSpecs,Machines/CLIMachineRecipes,ModeB/DesktopSession,Present/Watch/WatchCompositorNotifications,Runners/EnvironmentOverrides}.swift"
+kind = "swift"
+owner = "apple-host"
+provenance = "wawona"
+targets = ["macos", "ios", "watchos"]
+required = { build = true }
+verdict = "keep"
+evidence = "symbols used across the synchronized Sources folders (WWNSSHKeygen, WWNCLIMachineRecipes, DesktopSession, WWNWatch*Notification, WWNEnvironmentOverrides)"
+
+[[rule]]
+glob = "dependencies/clients/wawona-tools/src/bin/*.rs"
+kind = "rust"
+owner = "tools"
+provenance = "wawona"
+required = { build = true }
+verdict = "keep"
+evidence = "Cargo auto-discovers src/bin targets of wawona-tools"
+
+[[rule]]
+glob = "docs/{issues/opengl-vulkan-cube-port,testing/vphone-jailbreak-lab}.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "keep"
+evidence = "cited by workspace rules wawona-port-fidelity and wawona-vphone-control"
+
+[[rule]]
+glob = "docs/issues/{foot-flicker-macos-wayland,vulkan-wayland-wsi}.md"
+kind = "doc"
+owner = "docs"
+provenance = "wawona"
+verdict = "keep"
+evidence = "open issue write-ups; issue docs are standalone records"
+
+[[rule]]
+glob = "src/resources/Wawona.icon/Assets/X.png"
+kind = "image"
+owner = "linux-ui"
+provenance = "wawona"
+targets = ["linux"]
+verdict = "keep"
+evidence = "include_bytes! in src/linux/ui/settings.rs"
+
+[[rule]]
+glob = "src/resources/{app-bundle/Info.plist.ios.in,app-bundle/Wawona-CloudKit.entitlements,macos/com.aspauldingcode.wawona.compositor.plist}"
+kind = "config"
+owner = "apple-host"
+provenance = "wawona"
+targets = ["macos", "ios"]
+verdict = "quarantine"
+evidence = "no tracked consumer; Exact host and LaunchAgentManager generate their own. Delete needs a signed archive proof (blocked: credentials)"
 
 [[rule]]
 glob = "src/linux/relay.rs"
@@ -48,14 +100,6 @@ verdict = "pivot-conflict"
 evidence = "Relay iOS slice; host-Wayland pivot drops on-device Relay"
 
 [[rule]]
-glob = "dependencies/wawona/{linux-vm,nixos-guest}.nix"
-kind = "nix"
-owner = "deps"
-provenance = "wawona"
-verdict = "pivot-conflict"
-evidence = "on-device VM guest recipes; wawona-remote-only rejects VM Machines kinds"
-
-[[rule]]
 glob = "dependencies/wawona/linux-vm.nix"
 kind = "nix"
 owner = "deps"
@@ -71,14 +115,6 @@ owner = "deps"
 provenance = "wawona"
 verdict = "pivot-conflict"
 evidence = "NixOS guest build for on-device VMs; wawona-remote-only rejects it"
-
-[[rule]]
-glob = "docs/{vms,wasm,relay,containers}*"
-kind = "doc"
-owner = "docs"
-provenance = "wawona"
-verdict = "pivot-conflict"
-evidence = "teaches Relay/wasm/VM product"
 
 [[rule]]
 glob = "docs/vms-*.md"
@@ -119,14 +155,6 @@ owner = "docs"
 provenance = "wawona"
 verdict = "pivot-conflict"
 evidence = "on-device containers; wawona-remote-only uses external runtimes"
-
-[[rule]]
-glob = "docs/2026-{waypipe,nixos-vm-bridge,container-cli,container-settings}.md"
-kind = "doc"
-owner = "docs"
-provenance = "wawona"
-verdict = "pivot-conflict"
-evidence = "waypipe or on-device container product"
 
 [[rule]]
 glob = "docs/2026-waypipe.md"
@@ -206,15 +234,6 @@ generator = "cargo"
 required = { checkout = true, build = true }
 verdict = "keep"
 evidence = "reproducible cargo resolution"
-
-[[rule]]
-glob = "{flake.lock,Gemfile.lock,deps.lock}"
-kind = "lockfile"
-owner = "build"
-provenance = "generated"
-required = { build = true }
-verdict = "keep"
-evidence = "pins for Nix slices, fastlane gems and GHCR deps"
 
 [[rule]]
 glob = "flake.lock"
@@ -399,15 +418,6 @@ verdict = "auto"
 evidence = "Nix recipes for CI slices and Linux"
 
 [[rule]]
-glob = "{flake.nix,Package.swift,Makefile,Gemfile,rust-toolchain.toml,Cargo.toml}"
-kind = "build-manifest"
-owner = "build"
-provenance = "wawona"
-required = { build = true }
-verdict = "keep"
-evidence = "root build manifests"
-
-[[rule]]
 glob = "flake.nix"
 kind = "build-manifest"
 owner = "build"
@@ -538,14 +548,6 @@ verdict = "keep"
 evidence = "RAG knowledge indexed by wwn-mcp"
 
 [[rule]]
-glob = "{AGENTS.md,agent-device.json,platforms.json}"
-kind = "agent-knowledge"
-owner = "agents"
-provenance = "wawona"
-verdict = "keep"
-evidence = "agent entry, device config and ALL_TARGETS authority"
-
-[[rule]]
 glob = "AGENTS.md"
 kind = "agent-knowledge"
 owner = "agents"
@@ -611,14 +613,6 @@ verdict = "auto"
 evidence = "product and engineering docs"
 
 [[rule]]
-glob = "{README.md,CHANGELOG.md,CONTRIBUTING.md,LICENSE,NOTICE.example,VERSION}"
-kind = "doc"
-owner = "docs"
-provenance = "wawona"
-verdict = "keep"
-evidence = "repository front matter"
-
-[[rule]]
 glob = "*.md"
 kind = "doc"
 owner = "docs"
@@ -652,16 +646,6 @@ required = { build = true, release = true }
 verdict = "keep"
 evidence = "CalVer source (cargo xtask verify calver)"
 
-# ---- dotfiles and policy --------------------------------------------------
-[[rule]]
-glob = "{deny.toml,osv-scanner.toml,secretspec.toml}"
-kind = "policy"
-owner = "security"
-provenance = "wawona"
-required = { test = true }
-verdict = "keep"
-evidence = "cargo-deny, OSV and secretspec gates"
-
 [[rule]]
 glob = "deny.toml"
 kind = "policy"
@@ -690,36 +674,28 @@ verdict = "keep"
 evidence = "secret names only (no values) for cargo xtask secrets"
 
 [[rule]]
-glob = ".{clang-format,clang-tidy}"
-kind = "dotfile"
-owner = "tools"
-provenance = "wawona"
-verdict = "auto"
-evidence = "C glue formatting and lint"
-
-[[rule]]
 glob = ".clang-format"
 kind = "dotfile"
 owner = "tools"
 provenance = "wawona"
-verdict = "auto"
-evidence = "C glue formatting"
+verdict = "keep"
+evidence = "read implicitly by clang-format for the C glue (src/ffi, android_jni.c)"
 
 [[rule]]
 glob = ".clang-tidy"
 kind = "dotfile"
 owner = "tools"
 provenance = "wawona"
-verdict = "auto"
-evidence = "C glue lint"
+verdict = "keep"
+evidence = "read implicitly by clang-tidy (Verification report C analyzers)"
 
 [[rule]]
 glob = ".*-version"
 kind = "dotfile"
 owner = "tools"
 provenance = "wawona"
-verdict = "auto"
-evidence = "ruby and swift version pins"
+verdict = "keep"
+evidence = "read implicitly by rbenv or Bundler (fastlane) and by swiftformat"
 
 [[rule]]
 glob = ".cargo/**"
@@ -729,15 +705,6 @@ provenance = "wawona"
 required = { build = true }
 verdict = "keep"
 evidence = "cargo aliases (cargo xtask, cargo ui)"
-
-[[rule]]
-glob = ".{gitignore,gitattributes,envrc.local.example}"
-kind = "dotfile"
-owner = "repo"
-provenance = "wawona"
-required = { checkout = true }
-verdict = "keep"
-evidence = "git hygiene and local env template"
 
 [[rule]]
 glob = ".gitignore"

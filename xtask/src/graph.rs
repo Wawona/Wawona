@@ -146,7 +146,8 @@ fn mention_index(files: &[String]) -> HashMap<String, HashSet<usize>> {
     idx
 }
 
-fn consumers(path: &str, me: usize, idx: &HashMap<String, HashSet<usize>>) -> HashSet<usize> {
+fn consumers(path: &str, me: usize, idx: &HashMap<String, HashSet<usize>>, files: &[String]) -> HashSet<usize> {
+    let files_text = |i: usize| std::fs::read_to_string(root().join(&files[i])).ok();
     let mut keys = vec![path.to_owned()];
     if let Some((dir, base)) = path.rsplit_once('/') {
         if base.len() >= 6 && base.contains('.') {
@@ -161,6 +162,25 @@ fn consumers(path: &str, me: usize, idx: &HashMap<String, HashSet<usize>>) -> Ha
         }
     }
     let mut out = HashSet::new();
+    let text = || std::fs::read_to_string(root().join(path)).unwrap_or_default();
+    if let Some(stem) = path.strip_suffix(".rs").and_then(|p| p.rsplit('/').next()) {
+        // Rust reaches a file through `mod <stem>` in its parent module.
+        let stem = if stem == "mod" { path.rsplit('/').nth(1).unwrap_or(stem) } else { stem };
+        let decl = Regex::new(&format!(r"\bmod\s+{}\s*[;{{]", regex::escape(stem))).unwrap();
+        if let Some(s) = idx.get(stem) {
+            out.extend(s.iter().copied().filter(|i| *i != me));
+        }
+        out.retain(|i| files_text(*i).is_some_and(|t| decl.is_match(&t)));
+    } else if path.ends_with(".swift") {
+        // Synchronized folders compile every Swift file; it is live when a
+        // type or function it declares is named elsewhere.
+        let decl = Regex::new(r"(?m)^\s*(?:public |internal |final |@\w+ )*(?:class|struct|enum|protocol|actor|func|extension|typealias)\s+([A-Za-z_]\w{3,})").unwrap();
+        for c in decl.captures_iter(&text()) {
+            if let Some(s) = idx.get(&c[1]) {
+                out.extend(s.iter().copied().filter(|i| *i != me));
+            }
+        }
+    }
     for k in keys {
         if let Some(s) = idx.get(&k) {
             out.extend(s.iter().copied().filter(|i| *i != me));
@@ -188,7 +208,7 @@ fn ledger(check: bool, out: Option<PathBuf>) -> Result<()> {
         };
         hits[ri] += 1;
         let r = &rules.rule[ri];
-        let cons = consumers(f, i, &idx);
+        let cons = consumers(f, i, &idx, &files);
         let mut cv: Vec<&str> = cons.iter().map(|c| files[*c].as_str()).collect();
         cv.sort_unstable();
         let verdict = match r.verdict.as_str() {
