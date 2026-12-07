@@ -33,8 +33,9 @@ no-fork patch burden shrinks instead of growing.
 | gtk4-hello, wayland-bridge-smoke | `catalog/wasm/gui`, `abi = wasix` | Link gtk4 lib. Wasmer hosts only. |
 | GTK and similar | `catalog/wasm/lib` (gtk4) plus a deb when one exists | Do not add in-app |
 
-Deb audiences: jailbreak iOS rootless/rootful, Termux `aarch64`, Linux amd64/arm64.
-Store hosts use `wpm` / wasm only until a real wasm port exists.
+Deb audience on `repo.wawona.io`: jailbreak iOS rootless/rootful only (Sileo).
+No Termux. That host does not publish wasm. Linux amd64/arm64 debs may live
+elsewhere; they are not a Termux path on repo.wawona.io.
 
 ## Deb rules
 
