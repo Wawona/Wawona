@@ -18,6 +18,7 @@ Bend 2.0.40 checks these files. The compositor does not compile them.
 | SSH port 1..=65535 or fallback | `src/domain/sanitize_ssh_host.rs` `normalize_ssh_port` |
 | Generation step, gamma length, fractional scale floor, idle remove, commit hold, duplicate reject, oneshot, fifo, power/tearing bit, alpha mode, content hint, cursor, single pixel, viewport size | `src/core/generation_counter.rs`, `src/core/wayland/protocol_proofs.rs` |
 | Exact writes, pin/sort/tag flip, waypipe remote, blank save, hidden section | `crates/wawona-laws` `ui` |
+| One native sidebar (Library and painted columns promote to the catalog) | `job.bend` `sole_sidebar`; Contract action `showMachinesLibrary` in `crates/wawona-laws` `coverage` |
 | Alpha factor, empty DRM lease, export/shortcut absent, fractional source without dest | `job.bend` `factor_ok`, `lease_empty`, `absent`, `frac_reject` |
 
 `crates/wawona-laws` `coverage` fails if an `app.contract` action, a `PROTOCOL_CATALOG` interface, or an erroneous-check helper has no row. Interfaces with `ErroneousChecks::None` are no-client-error. Viewport out-of-buffer and xdg anchor negatives are `kani` (Bend `Nat` has no negative). The same laws cover every `ALL_TARGETS` host. visionOS, tvOS, and watchOS `exact_ui` stay `planned`.

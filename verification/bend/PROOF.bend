@@ -419,3 +419,12 @@ def Laws.frac_aligned():
 
 def Laws.frac_misaligned():
   {==}
+
+def Laws.sole_sidebar_promotes():
+  {==}
+
+def Laws.sole_sidebar_stays():
+  {==}
+
+def Laws.painted_becomes_catalog():
+  {==}
