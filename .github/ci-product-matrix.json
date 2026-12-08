@@ -3,7 +3,7 @@
   "include": [
     {
       "id": "ios",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "apple-sim",
       "target": "ios",
       "sdk": "iphonesimulator",
@@ -13,7 +13,7 @@
     },
     {
       "id": "ipados",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "apple-sim",
       "target": "ipados",
       "sdk": "iphonesimulator",
@@ -23,7 +23,7 @@
     },
     {
       "id": "tvos",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "apple-sim",
       "target": "tvos",
       "sdk": "appletvsimulator",
@@ -33,7 +33,7 @@
     },
     {
       "id": "watchos",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "apple-sim",
       "target": "watchos",
       "sdk": "watchsimulator",
@@ -44,7 +44,7 @@
     },
     {
       "id": "visionos",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "apple-sim",
       "target": "visionos",
       "sdk": "xrsimulator",
@@ -54,7 +54,7 @@
     },
     {
       "id": "macos",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "macos",
       "target": "macos",
       "artifact": "product-macos-app",
@@ -63,7 +63,7 @@
     },
     {
       "id": "android",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "android",
       "target": "android",
       "artifact": "product-android-apk",
@@ -71,7 +71,7 @@
     },
     {
       "id": "ios-modeb",
-      "os": "macos-27",
+      "os": "xcode-27",
       "kind": "ios-modeb",
       "artifact": "product-ios-modeb",
       "only": ["all", "ios-modeb"]

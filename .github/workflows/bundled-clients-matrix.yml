@@ -76,7 +76,7 @@ jobs:
     name: Matrix iOS
     needs: product-ios
     if: always() && !cancelled() && needs.product-ios.result == 'success'
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -160,7 +160,7 @@ jobs:
     name: Matrix macOS
     needs: product-macos
     if: always() && !cancelled() && needs.product-macos.result == 'success'
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

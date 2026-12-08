@@ -306,7 +306,7 @@ jobs:
   apple:
     name: "Apple Appium (${{ matrix.job_name || matrix.platform }})"
     needs: unit
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       fail-fast: false

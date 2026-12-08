@@ -34,7 +34,7 @@ lane under `ui-appium.yml`):
 1. Load skill `appium` + `appium-troubleshooting` (and the driver child for
    that platform).
 2. Reproduce with the same driver locally or on the matching runner class
-   (`macos-26` Apple, `ubuntu-latest` KVM Android / Xvfb Linux).
+   (`xcode-27` Apple (macOS 27 + Xcode 27 only), `ubuntu-latest` KVM Android / Xvfb Linux).
 3. Fix via Appium suite, selectors, capabilities, guest launcher, or product
    a11y. Re-run until green evidence exists.
 4. Do **not** greenwash with skip stubs, `|| true`, or "works on my Simulator

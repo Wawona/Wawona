@@ -64,7 +64,7 @@ pub fn tip(force: bool) -> Result<()> {
     Ok(())
 }
 
-/// The CI Xcode pin (the macos-27 image). Bumping it is a deliberate change:
+/// The CI Xcode pin (the xcode-27 image). Bumping it is a deliberate change:
 /// a silent newest-Xcode selection invalidates the impure Apple hashes.
 const XCODE_APP: &str = "/Applications/Xcode_27.2.app";
 

@@ -144,7 +144,7 @@ Only **`development`** (WIP) and **`master`** (green / prod). Delete feature bra
 | **Watch: graphics nightly** (`nightly-full-matrix.yml`) | schedule / dispatch | - | Graphics + protocol drift + Weston/XWayland capability (does **not** re-run Gate: products) |
 | **Watch: TestFlight feedback** (`testflight-feedback.yml`) | schedule / dispatch | schedule / dispatch | Poll ASC TestFlight screenshot/crash feedback â GitHub issues (PII stripped). `release-beta` secrets. Not a promote gate |
 | **Watch: idle memory** (`leak-idle-gate.yml`) | schedule + dispatch | schedule + dispatch | Launchâ60s footprint/PSS plateau on product iOS/Android/macOS via **platform tools** (`simctl` / `adb`+`uiautomator` / direct macOS exec). **No agent-device CLI on runners.** Fails with `LEAK_GATE_FAIL targets=â¦` ([docs/testing/leak-idle-gate.md](./testing/leak-idle-gate.md)). Independent advisory diagnostic, not part of the blocking product gate |
-| **Watch: Appium UI matrix** (`ui-appium.yml`) | nightly + path filter `development` + dispatch | - | Appium matrix (`cargo xtask appium`, gates in `Tests/appium/`): native UI + Wayland keep-set + catalog clients as real Wayland guests (Colima on Darwin, nested on Linux via `cargo xtask appium launch`). `macos-27` Apple jobs; `ubuntu-latest` KVM Android + Xvfb Linux. **No agent-device.** Not a promote blocker until native lane replaces Build: GUI smoke ([details](./testing/appium-ui-matrix.md)) |
+| **Watch: Appium UI matrix** (`ui-appium.yml`) | nightly + path filter `development` + dispatch | - | Appium matrix (`cargo xtask appium`, gates in `Tests/appium/`): native UI + Wayland keep-set + catalog clients as real Wayland guests (Colima on Darwin, nested on Linux via `cargo xtask appium launch`). `xcode-27` Apple jobs; `ubuntu-latest` KVM Android + Xvfb Linux. **No agent-device.** Not a promote blocker until native lane replaces Build: GUI smoke ([details](./testing/appium-ui-matrix.md)) |
 | **Ship: beta (stores)** (`release-beta.yml`) | - | after green master **Gate: products** (`workflow_run`) + dispatch | Fastlane TestFlight / Play. **Never** uploads without a green full Gate: products for that SHA (dispatch is the operator escape) |
 | **Ship: beta AppImages** (`ship-beta-appimage.yml`) | - | after a green master **Gate: products** (`workflow_run`) | Re-publishes that run's same-SHA `product-appimage-*` as 30-day `wawona-beta-appimage-*` via cross-run `download-artifact`. **no rebuild, no fallback** |
 | **Ship: GitHub assets** (`release.yml`) | - | tags `v*` (+ `workflow_dispatch`) | GitHub Release: DMG/APK/AppImage from product-build (`macos-app` / `android-apk` / `appimage` only; tip_key `ship-assets-<tag>`); IPA via Fastlane `ios github_ipa` (match+gym, same as Ship: beta). macOS DMG is **Developer ID signed + notarized** |
@@ -291,13 +291,13 @@ Runners use `cargo xtask ci select-xcode`. **pinned**, not ânewestâ.
 
 | | |
 |--|--|
-| Default pin | `/Applications/Xcode_27.2.app` (macos-27 image); any other major fails |
+| Default pin | `/Applications/Xcode_27.2.app` (xcode-27 image, macOS 27); any other major fails |
 | Override | `WAWONA_XCODE_APP` or `WAWONA_XCODE_VERSION` |
 | Missing pin | Fail closed (lists installed `Xcode*.app`) |
 
 **Bump procedure:** update `XCODE_APP` in `xtask/src/ci/runner.rs` in a reviewed PR after confirming the GHA image ships that app. Expect impure weston/backend/product hash churn + XCTest cache misses. That is intentional.
 
-**Runner OS:** all macOS jobs (Apple products, Android APK/AAB, Android Gradle gate, macOS e2e) run on **`macos-27`**, org-wide. Wawona requires the SDK 27 toolchain, and Android, which needs a macOS host (Linux fails `zsh-android` configure) but no particular version, shares the image.
+**Runner OS:** all macOS jobs (Apple products, Android APK/AAB, Android Gradle gate, macOS e2e) run on **`xcode-27`** (GitHub-hosted Xcode 27 image on macOS 27, arm64), org-wide. Strict: macOS 27 and Xcode 27 only in all CI/CD. No older macOS image or Xcode major, ever. Only Linux jobs (`ubuntu-*`) are exempt. Wawona requires the SDK 27 toolchain. Strict: macOS 27 and Xcode 27 only for all CI/CD; never `macos-26`, `macos-15`, `macos-latest`, or any older image, and Android, which needs a macOS host (Linux fails `zsh-android` configure) but no particular version, shares the image.
 
 Apple platform SDKs (`iphoneos` / `iphonesimulator` / `appletvsimulator` / `watchsimulator` / `xrsimulator`) come from the pinned host Xcode. Keep `cargo xtask ci warm-sdk`.
 

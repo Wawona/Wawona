@@ -75,7 +75,7 @@ jobs:
 
   release-macos:
     needs: product-macos
-    runs-on: macos-27
+    runs-on: xcode-27
     environment: release-beta
     timeout-minutes: 90
     steps:
@@ -117,7 +117,7 @@ jobs:
 
   release-ios:
     name: "iOS IPA (GitHub Release asset)"
-    runs-on: macos-27
+    runs-on: xcode-27
     environment: release-beta
     steps:
       - uses: actions/checkout@v5

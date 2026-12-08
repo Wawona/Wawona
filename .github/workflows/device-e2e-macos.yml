@@ -41,9 +41,9 @@ concurrency:
 jobs:
   macos-compositor-host:
     name: "macOS: compositor-host smoke"
-    # Must match product-build macos-app runner: macos-27 builds are
+    # Must match product-build macos-app runner: xcode-27 builds are
     # min-version 27 and abort on an older macOS ("newer than running OS").
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

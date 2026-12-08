@@ -1,6 +1,6 @@
 # App Store IPA from the pure-Rust iOS host (staticlib + XcodeGen + Fastlane).
 # Local day-to-day builds use `cargo xtask ios-dev` (ldid). Do not run gym locally.
-name: Ship: iOS Rust host (App Store)
+name: "Ship: iOS Rust host (App Store)"
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4

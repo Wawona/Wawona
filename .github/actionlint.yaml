@@ -1,4 +1,4 @@
 self-hosted-runner:
-  # GitHub-hosted macOS 27 (Xcode 27 SDK), required org-wide.
+  # GitHub-hosted Xcode 27 image (macOS 27, arm64), required org-wide.
   labels:
-    - macos-27
+    - xcode-27

@@ -65,7 +65,7 @@ jobs:
 
   bridge-macos:
     name: bridge + proof (macOS)
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

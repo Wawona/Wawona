@@ -110,7 +110,7 @@ jobs:
     name: "macOS (arm64): cargo test"
     needs: tip
     if: needs.tip.outputs.is_tip == 'true'
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -135,7 +135,7 @@ jobs:
     name: "Slice from source: iphoneos"
     needs: tip
     if: needs.tip.outputs.is_tip == 'true'
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
