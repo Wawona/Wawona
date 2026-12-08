@@ -28,11 +28,8 @@ impl LinuxMachineType {
     }
 }
 
-/// Keep-set client presets for native machine type (mirrors `ClientLauncher.presets`).
-pub const LAUNCHER_PRESETS: &[(&str, &str)] = &[
-    ("wawona-shell", "Native Shell"),
-    ("wawona-wasm", "Wawona Runtime (.wasm)"),
-];
+/// Host-Wayland: no in-app shell/wasm keep-set. Profiles use remote/guest cmds.
+pub const LAUNCHER_PRESETS: &[(&str, &str)] = &[];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LinuxMachineProfile {
@@ -53,7 +50,7 @@ impl LinuxMachineProfile {
             id: generate_id(),
             name: name.to_string(),
             machine_type: LinuxMachineType::Native,
-            selected_launcher: "wawona-shell".to_string(),
+            selected_launcher: String::new(),
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,
@@ -77,8 +74,6 @@ impl LinuxMachineProfile {
                 let custom_command = self.remote_command.trim();
                 if !custom_command.is_empty() {
                     custom_command.to_string()
-                } else if self.selected_launcher.trim().is_empty() {
-                    "wawona-shell".to_string()
                 } else {
                     self.selected_launcher.clone()
                 }
@@ -347,11 +342,7 @@ pub fn load_or_default() -> Result<LinuxAppConfig> {
         migrated.schema_version = 2;
         for m in &mut migrated.machines {
             if m.selected_launcher.is_empty() && m.machine_type == LinuxMachineType::Native {
-                m.selected_launcher = if m.remote_command.is_empty() {
-                    "wawona-shell".to_string()
-                } else {
-                    m.remote_command.clone()
-                };
+                m.selected_launcher = m.remote_command.clone();
             }
         }
     }

@@ -1,0 +1,36 @@
+---
+description: Optional Wayland software ships as wasm or deb. Product keep-set is compositor + ExactUI + bridge only.
+alwaysApply: true
+---
+
+# Optional software (wasm and deb, not the store app)
+
+## No bundled clients or compositors (owner directive, 2026-12-07)
+
+Wawona bundles **no** Wayland clients and **no** compositors. No weston,
+weston clients, niri, foot, fuzzel, kmscube, cubes, or demos in any product
+artifact, and no C compositor code in the Wawona tree.
+
+Wayland clients and nested compositors run on a guest and attach over the
+bridge.
+
+## Keep in every product artifact
+
+- Wawona compositor (Smithay) + iLand present
+- ExactUI machine profile GUI (Machines / Settings)
+- Own guest bridge (`wawona-bridge`)
+- Wawona CLI on supported platforms: **machine control only**
+
+## Retired from product
+
+Terminal / Ghostty, zsh, uutils/coreutils, fastfetch, Native Shell, Relay
+wasm Runtime, waypipe-rs as product. Guests bring userland.
+
+## Hard rejects
+
+- Growing App Store patch surface for shell CLIs
+- Shipping in-app Terminal or shell utility toolbox
+- APT / ElleKit / jailbreak strings in store IPA/AAB
+- Default launcher Native Shell / weston-terminal
+
+Canonical: `Wawona/docs/agent-rules/wawona-optional-software.md`.

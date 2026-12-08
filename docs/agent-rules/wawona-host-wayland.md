@@ -70,10 +70,18 @@ scope: `scripts/delete-retired-org-repos.sh`.
 `wwn-ssh`, `wwn-waypipe`, `wwn-uutils-rs`, `wwn-toolchain`, `wwn-fastfetch`,
 `Relay`, `Terminal`, `Ghostty`, `wwn-sileo-android`.
 
+## Product chrome
+
+ExactUI is the **machine profile GUI** (Machines / Settings). No in-app
+Terminal, no bundled shell CLIs (zsh / uutils / fastfetch). Guests bring
+userland. Supported platforms may still ship **Wawona CLI** for machine
+control (`cargo xtask install` wrappers), not as a shell toolbox.
+
 ## Hard rejects
 
 - Relay / wasm / waypipe-rs as product dependencies
-- Bundled `coreutils` / uutils / in-app shell ports in the product crate
+- Bundled `coreutils` / uutils / fastfetch / in-app terminal in the product
+- Shipping a product Terminal / Ghostty / Native Shell keep-set
 - User-selectable GL/VK/ANGLE backends
 - Single Present chrome as the only macOS window for app toplevels
 - Claiming Mac speed without proof/bench artifacts

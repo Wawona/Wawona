@@ -118,11 +118,10 @@ png = { version = "0.17.16", optional = true }
 # use come from uniffi_macros (default features); the uniffi-bindgen CLI binary
 # is not built here, so cli is unnecessary.
 uniffi = { version = "0.30.0" }
-# Terminal VT (libghostty-rs). Optional until every product target has a
-# Ghostty VT archive (macOS/Linux enable `pkgconfig-ghostty-vt`).
-# `libghostty-vt-sys` is opt-in only (feature `libghostty-term`); never default.
-libghostty-vt = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
-libghostty-vt-sys = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt-sys", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
+# RETIRED: in-app Terminal / libghostty-rs. Host-Wayland is machine-profile
+# GUI + compositor only. No product terminal. Do not re-add.
+# libghostty-vt = { ... }
+# libghostty-vt-sys = { ... }
 
 # Core Wayland (pure-Rust backend: never enable use_system_lib / *_system).
 wayland-server = "0.31"
@@ -184,13 +183,10 @@ smithay-protocols = []
 # desktop is always on the smithay dep (wayland_frontend + desktop). Keep the
 # feature name for older `--features smithay-desktop` callers.
 smithay-desktop = []
-# Legacy: homemade screen C export. Prefer Terminal `ffi_surface` /
-# `libghostty-term`. Kept for older tip overlays only.
-terminal-pinned-ffi = []
-# Compile Terminal `engine.rs` + link libghostty-vt (not the mobile stub).
-libghostty-term = ["dep:libghostty-vt", "dep:libghostty-vt-sys"]
-# Nix builds: pkg-config Ghostty VT (no host zig in cargo).
-pkgconfig-ghostty-vt = ["libghostty-term", "libghostty-vt-sys/pkg-config"]
+# RETIRED Terminal / Ghostty VT features (host-Wayland: no product terminal).
+# terminal-pinned-ffi = []
+# libghostty-term = ["dep:libghostty-vt", "dep:libghostty-vt-sys"]
+# pkgconfig-ghostty-vt = ["libghostty-term", "libghostty-vt-sys/pkg-config"]
 # iland bare-metal WindowServer-replacement mode (Mode B): Dobby code injection,
 # AMFI bypass, framebufferd/SkyLight, inputd, symrez. macOS-ONLY, opt-in, and
 # NOT App-Store-safe (requires SIP off + root + private entitlements). Must be

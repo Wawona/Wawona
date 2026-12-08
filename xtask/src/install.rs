@@ -310,8 +310,8 @@ fn register(app: &Path, system: bool) -> Result<()> {
     std::fs::write(manifest(), body)?;
     ensure_path(system)?;
     println!("Registered {} Wawona CLI tools in {}", names.len(), local_bin().display());
-    println!("  examples: wawona fastfetch ls");
-    println!("  skipped Apple-shadowing names (ssh, zsh, vi, ...): use the bundle bin/");
+    println!("  examples: wawona (machine control CLI on supported platforms)");
+    println!("  no bundled shell utilities (fastfetch/uutils/terminal); guests bring userland");
     println!("Already-open shells: export PATH=\"$HOME/.local/bin:$PATH\"");
     Ok(())
 }
@@ -601,7 +601,7 @@ mod tests {
 
     #[test]
     fn templates_have_no_placeholder_left() {
-        let w = super::wrapper(std::path::Path::new("/Applications/Wawona.app"), "fastfetch");
+        let w = super::wrapper(std::path::Path::new("/Applications/Wawona.app"), "Wawona");
         assert!(!w.contains("@MARKER@") && !w.contains("@APP@") && !w.contains("@NAME@") && !w.contains("@ENV_SH@"));
         assert!(w.contains(super::MARKER));
     }

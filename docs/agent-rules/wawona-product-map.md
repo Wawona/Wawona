@@ -6,7 +6,8 @@ Mixing product surfaces in code, docs, UI, or packaging is a bug.
 |---|---|---|
 | **Wawona compositor** | Foreign-host Wayland compositor (Smithay core). Rootless native windows on macOS (IOSurface). Metal / AHB / native present on other targets. | VM engine; wasm Runtime; Desktop DE |
 | **Wawona bridge** | Own guest↔host transport (`wawona-bridge` + `wawona-guest-agent`). Shared buffer pool + control socket. | waypipe-rs; Relay; Spice |
-| **ExactUI Machines** | Universal launcher chrome: profiles that start Wayland apps via external runtimes | Protocol/present layer; catalog of wasm/debs as Machines kinds |
+| **ExactUI Machines** | Machine profile GUI: profiles that start Wayland apps via external runtimes | Protocol/present; in-app Terminal; shell CLI toolbox |
+| **Wawona CLI** | Machine-control wrappers on supported platforms (`wawona` host PATH) | Bundled fastfetch/uutils/zsh as product CLIs |
 
 Canonical: `docs/agent-rules/wawona-host-wayland.md`.
 
@@ -39,6 +40,7 @@ Forced ICD by OS version. Zink for GL. See `wawona-host-wayland`.
 
 - Call ExactUI the compositor / protocol bridge
 - Ship Relay / wasm / waypipe-rs as required product paths
+- Ship in-app Terminal / Native Shell / fastfetch / uutils as product keep-set
 - User-selectable graphics backends
 - Re-add deleted org repos as live flake inputs
 - Treat Apple Container / UTM as Wawona-owned hypervisor product

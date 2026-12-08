@@ -1,8 +1,7 @@
 //! The bundled and optional Wayland clients the lanes start, and the prefs
 //! that make one the Default Machine without driving the Edit sheet.
 //!
-//! Only the keep-set ships in the app (Native Shell, Relay wasm). Wawona
-//! bundles no Wayland clients or compositors; guests run those remotely.
+//! Host-Wayland keep-set is empty. Guests run Wayland clients remotely.
 
 use super::ad::*;
 use crate::util::*;
@@ -10,7 +9,7 @@ use anyhow::{bail, Result};
 use serde_json::{json, Value};
 
 /// Matrix cells by default.
-pub const KEEP: &[&str] = &["wawona-shell", "wawona-wasm"];
+pub const KEEP: &[&str] = &[];
 
 const KEYS: &[(&str, &str)] = &[
     ("wawona-shell", "WawonaShellEnabled"),
@@ -240,7 +239,9 @@ mod tests {
 
     #[test]
     fn non_keep_clients_skip() {
-        assert!(super::skip_reason("ios", "wawona-shell").is_none());
+        assert!(super::skip_reason("ios", "wawona-shell")
+            .unwrap()
+            .contains("not bundled"));
         assert!(super::skip_reason("tvos", "vkcube").unwrap().contains("not bundled"));
     }
 }

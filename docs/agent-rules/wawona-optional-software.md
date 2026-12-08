@@ -12,8 +12,9 @@ on a guest (Apple Container, UTM, Colima, remote host) and attach over the
 bridge. Remote support stays: nested-compositor cursor hide, profile label
 detection, recipe commands that run on the guest, Appium Colima guests.
 
-Keep-set in the app (host-Wayland): compositor (Smithay) + ExactUI + bridge.
-No bundled uutils/coreutils. Guests bring shell/userland.
+Keep-set in the app (host-Wayland): compositor (Smithay) + ExactUI machine
+profile GUI + bridge. No Terminal, no bundled shell CLIs (zsh / uutils /
+fastfetch). Guests bring userland. Wawona CLI = machine control only.
 
 Authority for what stays inside the Wawona app versus what installs later from
 `repo.wawona.io`. Cursor rule: `wawona-optional-software`. Native compositor
@@ -21,8 +22,8 @@ rule: `wawona-native-compositors`.
 
 ## Goal
 
-Ship the compositor + ExactUI. Guests bring shells and Wayland clients.
-Host-Wayland: no in-app uutils/coreutils, no waypipe-rs product dep.
+Ship the compositor + ExactUI Machines GUI. Guests bring shells and Wayland
+clients. Host-Wayland: no in-app terminal / uutils / fastfetch / waypipe-rs.
 
 ## Keep-set (in every artifact)
 
@@ -32,8 +33,8 @@ Host-Wayland: no in-app uutils/coreutils, no waypipe-rs product dep.
 | ExactUI Machines / Settings | Exact `apps/wawona` | Contract |
 | Own guest bridge | `crates/wawona-bridge` | Product |
 
-Retired from product keep-set: Relay wasm, zsh, uutils, fastfetch, waypipe-rs
-(see `wawona-host-wayland`).
+Retired from product keep-set: Relay wasm, Terminal / Ghostty, zsh, uutils,
+fastfetch, Native Shell, waypipe-rs (see `wawona-host-wayland`).
 
 ## Move-set
 
@@ -96,5 +97,5 @@ cycles apart because each one only surfaced after the previous was fixed.
 
 ## Machines
 
-Default session: Native Shell (zsh). Wayland picker lists installed debs and
-`wpm` modules. Store UI never offers APT.
+Default: empty machine list / user or pairing profiles. No Native Shell /
+Terminal seed. Store UI never offers APT.

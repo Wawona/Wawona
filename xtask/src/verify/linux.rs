@@ -15,18 +15,22 @@ pub fn bundled_clients(c: &mut Check, _: &Opts) -> Result<String> {
         r#"BundledClient\(\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)""#,
         &a,
     );
-    let keep: Vec<_> = all.into_iter().filter(|(id, _)| id == "wawona-shell" || id == "wawona-wasm").collect();
-    if keep.len() != 2 {
+    // Host-Wayland: empty keep-set (no shell / wasm / fastfetch).
+    let keep: Vec<_> = all
+        .into_iter()
+        .filter(|(id, _)| id == "wawona-shell" || id == "wawona-wasm" || id == "fastfetch")
+        .collect();
+    if !keep.is_empty() {
         c.fail(format!(
-            "expected wawona-shell and wawona-wasm in kAllBundledClients, found {:?}",
+            "expected empty product keep-set in kAllBundledClients, found {:?}",
             keep.iter().map(|p| &p.0).collect::<Vec<_>>()
         ));
     }
     let a = keep;
     let l = pairs(r#"BundledClient\s*\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)""#, &l);
     for (name, v) in [("Apple", &a), ("Linux", &l)] {
-        if v.len() != 2 {
-            c.fail(format!("expected 2 {name} product clients, found {}", v.len()));
+        if !v.is_empty() {
+            c.fail(format!("expected 0 {name} product clients, found {}", v.len()));
         }
     }
     let ids = |v: &[(String, String)]| v.iter().map(|p| p.0.clone()).collect::<Vec<_>>();

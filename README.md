@@ -41,8 +41,8 @@ Schema fields may still load old profiles; see [machine-profiles.md](docs/machin
 ### How do I build this?
 
 Darwin needs **Xcode 27** (SDK). Rust via `rust-toolchain.toml`. Sibling Exact
-checkout + Bun for Exact hosts. Nix is optional for local C-slice rebuilds;
-day-to-day Apple/Android tips are `cargo xtask` + GHCR `.deps`.
+checkout + Bun for Exact hosts. **No Nix** in the product tip (`wawona-nix-free`).
+Day-to-day Apple/Android tips are `cargo xtask` over `deps.lock` slices.
 
 ```bash
 cargo xtask setup-sdk                         # Apple mobile SDK seed when needed
@@ -70,14 +70,7 @@ cargo xtask build macos --release
 cargo xtask install
 ```
 
-`cargo xtask uninstall` removes it. Flake wrappers may still forward to the
-same commands while Nix remains for CI slices.
-
-### Why Nix still exists
-
-Nix builds cross C libraries and Linux packaging in CI. Contributors normally
-consume prebuilt slices (`cargo xtask deps get`). The allowlisted flake tree is
-inventoried by nix-free gates; it is not deleted while slices still need it.
+`cargo xtask uninstall` removes it.
 See `docs/agent-rules/wawona-nix-free.md` when present, and `cargo xtask verify
 --list`.
 

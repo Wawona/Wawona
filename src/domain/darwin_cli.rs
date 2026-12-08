@@ -5,9 +5,9 @@
 
 use serde::Serialize;
 
-/// Client ids accepted by `--client` / `--list-clients`. Product keep-set only.
-/// Wawona bundles no Wayland clients or compositors.
-pub const BUNDLED_CLIENT_IDS: &[&str] = &["wawona-shell", "wawona-wasm", "fastfetch"];
+/// Client ids accepted by `--client` / `--list-clients`.
+/// Host-Wayland keep-set is empty (no shell / terminal / fastfetch / wasm).
+pub const BUNDLED_CLIENT_IDS: &[&str] = &[];
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]

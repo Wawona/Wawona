@@ -85,22 +85,9 @@ pub fn wayland_picker_groups() -> Vec<(SoftwareKind, Vec<&'static BundledClient>
         .collect()
 }
 
-/// Product keep-set only (same order as Apple/Android catalogs). Nested
-/// compositors and demos install later via `wpm` / apt.
-pub const BUNDLED_CLIENTS: &[BundledClient] = &[
-    BundledClient {
-        id: "wawona-shell",
-        name: "Native Shell",
-        description: "Host session chrome. Wayland apps launch via Exact / bridge guests",
-        icon_name: "utilities-terminal-symbolic",
-    },
-    BundledClient {
-        id: "wawona-wasm",
-        name: "Wawona Runtime (.wasm)",
-        description: "Relay WASI Runtime. Pick a .wasm module or wpm package path",
-        icon_name: "application-x-executable-symbolic",
-    },
-];
+/// Host-Wayland keep-set is empty. No shell, terminal, wasm Runtime, or CLI
+/// utilities. Profiles launch guest / remote Wayland apps.
+pub const BUNDLED_CLIENTS: &[BundledClient] = &[];
 
 /// Look up a bundled client by id.
 pub fn bundled_client(id: &str) -> Option<&'static BundledClient> {
@@ -141,22 +128,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_has_two_unique_product_clients() {
-        assert_eq!(BUNDLED_CLIENTS.len(), 2);
-        let mut ids: Vec<&str> = BUNDLED_CLIENTS.iter().map(|c| c.id).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), 2, "product client ids must be unique");
-        assert_eq!(BUNDLED_CLIENTS[0].id, "wawona-shell");
-        assert_eq!(BUNDLED_CLIENTS[1].id, "wawona-wasm");
+    fn catalog_keep_set_is_empty() {
+        assert!(BUNDLED_CLIENTS.is_empty());
+        assert!(bundled_client("wawona-shell").is_none());
+        assert!(bundled_client("fastfetch").is_none());
     }
 
     #[test]
     fn lookup_and_label_work() {
-        assert_eq!(bundled_client("wawona-shell").unwrap().name, "Native Shell");
-        assert_eq!(label_for("wawona-wasm"), "Wawona Runtime (.wasm)");
         assert_eq!(label_for("does-not-exist"), "does-not-exist");
-        // Installed optional debs still fill-host when launched by path/id.
+        // Nested compositors still fill-host when launched by path/id.
         assert!(fills_host("niri"));
         assert!(fills_host("/usr/bin/weston --backend=wayland"));
         assert!(!fills_host("weston-flower"));

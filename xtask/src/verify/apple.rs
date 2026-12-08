@@ -93,6 +93,15 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
     {
         c.fail("Cargo.toml must not depend on / feature-enable coreutils (host-Wayland compositor)");
     }
+    if cargo.lines().any(|l| {
+        let t = l.trim_start();
+        t.starts_with("libghostty-vt = {")
+            || t.starts_with("libghostty-vt-sys = {")
+            || t.starts_with("libghostty-term =")
+            || t.starts_with("pkgconfig-ghostty-vt =")
+    }) {
+        c.fail("Cargo.toml must not depend on / feature-enable libghostty (no product terminal)");
+    }
     for dir in ["Sources/WawonaApple", "Sources/WawonaUI", "Darwin"] {
         for p in files_under(&c.root, dir, ".swift") {
             let t = read(&p)?;
@@ -103,7 +112,7 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
             }
         }
     }
-    Ok("no product coreutils; no Swift NIOSSH/ios_system".into())
+    Ok("no product coreutils/libghostty; no Swift NIOSSH/ios_system".into())
 }
 
 /// Wawona's Apple code is Rust plus Swift: no ObjC classes anywhere in this

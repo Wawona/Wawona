@@ -7,8 +7,9 @@ alwaysApply: true
 
 Canonical: `Wawona/docs/agent-rules/wawona-host-wayland.md`.
 
-**One job:** Wayland on a foreign host. ExactUI launches Wayland apps.
-No Relay VM, no wasm Runtime, no waypipe-rs product, no Nix-required Mac tip.
+**One job:** Wayland on a foreign host. ExactUI = machine profile GUI.
+No Terminal / shell CLIs / fastfetch keep-set. Wawona CLI = machine control
+only. No Relay VM, no wasm Runtime, no waypipe-rs product, no Nix Mac tip.
 
 ## Forced graphics
 
@@ -29,5 +30,5 @@ No greenwash.
 
 - Re-adding deleted L0/L3′ product repos as flake inputs
 - waypipe wire as required path
-- Bundled `coreutils` / uutils in the product crate
+- Bundled `coreutils` / uutils / fastfetch / product Terminal
 - Shipping QEMU as Wawona engine

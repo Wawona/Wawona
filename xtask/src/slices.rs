@@ -27,7 +27,7 @@ const MODE_B: &[&str] = &["smithay-protocols", "profile-ios-mode-b"];
 /// desktop-protocols: DRM, session lock, capture and XWayland globals. Mode B
 /// gates compile in; the slice bundles its dylib separately.
 const MACOS: &[&str] =
-    &["smithay-protocols", "desktop-protocols", "profile-desktop-host", "iland-baremetal", "pkgconfig-ghostty-vt"];
+    &["smithay-protocols", "desktop-protocols", "profile-desktop-host", "iland-baremetal"];
 
 const fn apple(clang: &'static str, sdk: &'static str, deploy_var: &'static str, simulator: bool) -> Option<Apple> {
     Some(Apple { clang, sdk, deploy_var, simulator })
@@ -127,7 +127,7 @@ pub const SLICES: &[Slice] = &[
         triple: "",
         apple: None,
         min_os: "",
-        features: &["smithay-protocols", "desktop-protocols", "pkgconfig-ghostty-vt"],
+        features: &["smithay-protocols", "desktop-protocols"],
         cdylib: true,
     },
 ];

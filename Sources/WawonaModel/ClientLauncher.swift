@@ -77,12 +77,8 @@ public extension ClientLauncher {
         return fallbackPresets
     }
 
-    /// Product keep-set only. Nested compositors and demos install later via
-    /// `wpm` / apt (`InstalledOptionalSoftware`).
-    static let fallbackPresets: [ClientLauncher] = [
-        ClientLauncher(name: "wawona-shell", executablePath: "wawona-shell", displayName: "Native Shell"),
-        ClientLauncher(name: "wawona-wasm", executablePath: "wasm", displayName: "Hello WASI GUI / Runtime (.wasm)"),
-    ]
+    /// Host-Wayland: empty keep-set (machine-profile GUI; no in-app terminal).
+    static let fallbackPresets: [ClientLauncher] = []
 
     /// Clients runnable on this platform (GPU demos dropped when the stack is
     /// blocked/forbidden. E.g. watchOS has no Metal).

@@ -121,17 +121,11 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   constructors, `WWNCore*` trampolines). Do not write a new Wawona program in C.
   Upstream ports stay in their upstream language. See
   `.cursor/rules/wawona-rust-first.mdc` and `docs/agent-rules/wawona-rust-first.md`.
-- **Wawona Terminal = Rust libghostty-rs + UniFFI + native UI.** Repo
-  `github.com/Wawona/Terminal` (flake `terminal`). Rust owns VT, key/mouse
-  encode, selection, render frame, tabs, and shell attach. Native hosts
-  paint (SwiftUI/AppKit/UIKit, SpriteKit, Compose, GTK). Shell backend:
-  system login shell on macOS/Linux/Mode B; Wawona PTY on Mode A
-  (`wawona-terminal-shell-backend`). No GhosttyKit, no product `.dylib` on
-  Apple-mobile static. Zig surface / Metal atlas retired (plan S12 CoreText).
-  atlas are retire targets. Credits: Ghostty MIT; libghostty-rs; Rootshell
-  MIT iOS UX ideas. Toolbar keys: `github.com/Wawona/ToolbarKeys`. Rule:
-  `wawona-ghostty-host`. Do not copy toolbar Swift back into
-  `Sources/WawonaUI`.
+- **No product Terminal / shell CLIs.** Host-Wayland: ExactUI machine profile
+  GUI + compositor + bridge. No Ghostty / zsh / uutils / fastfetch keep-set.
+  Guests bring userland. Supported platforms may ship **Wawona CLI** for
+  machine control only (`cargo xtask install`). Quarantine `src/term/` may
+  remain unlinked until deleted.
 - **Mission-critical assurance.** AI-authored code has the same gates as human
   code. Risk decides the tier. VM memory, MMU, CPU, virtio, privilege, watchdog,
   and display ownership changes require named laws tied to production Rust,

@@ -188,7 +188,7 @@ pub fn canonical_from_legacy(legacy: &config::LinuxMachineProfile) -> MachinePro
         } else if !legacy.selected_launcher.trim().is_empty() {
             legacy.selected_launcher.clone()
         } else {
-            "wawona-shell".to_string()
+            String::new()
         }
     } else {
         legacy.remote_command.clone()

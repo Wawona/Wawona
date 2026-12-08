@@ -1,7 +1,9 @@
-//! Product keep-set client catalog. Shared by Apple, Android, Linux.
+//! Product client catalog. Shared by Apple, Android, Linux.
 //! Swift `ClientLauncher` and Darwin `--list-clients` read this list.
-//! Wawona bundles no Wayland clients or compositors. Remote guests attach
-//! through the bridge.
+//!
+//! Host-Wayland: no bundled shell, terminal, wasm Runtime, or CLI utilities
+//! (fastfetch, uutils, …). Machines profiles point at guest / remote apps.
+//! Wawona CLI on supported platforms is machine control only.
 
 use serde::Serialize;
 
@@ -14,23 +16,8 @@ pub struct ClientPreset {
     pub requires_wasm: bool,
 }
 
-/// Product keep-set only. Never include modeb-tty, igetty, or any Wayland client.
-pub const ALL_PRESETS: &[ClientPreset] = &[
-    ClientPreset {
-        id: "wawona-shell",
-        display_name: "Native Shell",
-        executable: "wawona-shell",
-        requires_gpu: false,
-        requires_wasm: false,
-    },
-    ClientPreset {
-        id: "wawona-wasm",
-        display_name: "Hello WASI GUI / Runtime (.wasm)",
-        executable: "wasm",
-        requires_gpu: false,
-        requires_wasm: true,
-    },
-];
+/// Empty keep-set. Profiles are user/pairing-authored, not seeded CLIs.
+pub const ALL_PRESETS: &[ClientPreset] = &[];
 
 /// JSON array of `{id,display_name,executable,requires_gpu,requires_wasm}`.
 pub fn catalog_json() -> String {

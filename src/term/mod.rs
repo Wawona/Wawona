@@ -1,13 +1,8 @@
-//! In-process Terminal VT (libghostty-vt via Terminal `engine.rs`).
+//! RETIRED product path: in-process Terminal VT (former libghostty-vt).
 //!
-//! Materialized from the Wawona/Terminal repository: `cell.rs`, `engine.rs`,
-//! `ffi_surface.rs`. Homemade `screen.rs` / `kitty.rs` are gone.
-//!
-//! Feature `libghostty-term` (via `pkgconfig-ghostty-vt`) compiles the real
-//! engine. macOS/Linux product backends find `libghostty-vt` through
-//! pkg-config and enable that feature. Without it (Apple-mobile / Android until VT
-//! cross exists), [`engine_stub`] keeps UniFFI + C ABI linkable. Tip overlay
-//! of `libwawona_terminal.a` is fallback only when the stub is still linked.
+//! Host-Wayland ships no product Terminal. This module stays as quarantine
+//! stub (`engine_stub`) so UniFFI symbols keep linking until dual-run delete.
+//! Do not re-enable `libghostty-term` / `pkgconfig-ghostty-vt`.
 
 #[cfg(target_os = "android")]
 mod android_shell;

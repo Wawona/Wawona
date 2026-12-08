@@ -78,24 +78,9 @@ var kBundledClients: [BundledClient] {
   }
 }
 
-/// Product keep-set only. Nested compositors and Wayland demos install later
-/// via `wpm` / apt (`repo.wawona.io`). Never add modeb-tty, igetty, or igettyd.
-let kAllBundledClients: [BundledClient] = [
-  BundledClient(
-    id: "wawona-shell",
-    name: "Native Shell",
-    prefsKey: "WawonaShellEnabled",
-    icon: "terminal",
-    description: "zsh + uutils + fastfetch. Optional Wayland clients via wpm or apt"
-  ),
-  BundledClient(
-    id: "wawona-wasm",
-    name: "Wawona Runtime (.wasm)",
-    prefsKey: "WawonaWasmEnabled",
-    icon: "doc.badge.gearshape",
-    description: "Relay WASI Runtime. Pick a .wasm module or wpm package path"
-  ),
-]
+/// Host-Wayland keep-set is empty. No shell, terminal, wasm Runtime, or CLI
+/// utilities. Profiles launch guest / remote Wayland apps.
+let kAllBundledClients: [BundledClient] = []
 
 let kNativeClientCustomId = "custom"
 /// Per-machine Wayland client: Wawona Runtime interprets a `.wasm` document.
