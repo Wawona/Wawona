@@ -14,6 +14,7 @@ fi
 
 MODE="${1:-serve}"
 shift || true
+# Apple Container: pass --listen and publish the sock (host dials).
 case "$MODE" in
   serve)
     echo "[guest] serve control=$SOCK pool=$POOL"
@@ -25,6 +26,7 @@ case "$MODE" in
     ;;
   *)
     echo "usage: $0 [serve|freshness] [agent args…]" >&2
+    echo "  Apple Container: add --listen; host uses wawona-bridge-host --dial" >&2
     exit 2
     ;;
 esac

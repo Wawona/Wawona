@@ -7,7 +7,7 @@
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::net::Shutdown;
-use std::os::unix::net::UnixStream;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
@@ -28,11 +28,15 @@ struct Cli {
 #[derive(Subcommand, Debug)]
 enum Cmd {
     /// Connect to host control socket and send Hello.
+    /// With `--listen`, bind the control path (Apple Container `--publish-socket`).
     Serve {
         #[arg(long, default_value = "/tmp/wawona-bridge.sock")]
         control: PathBuf,
         #[arg(long, default_value = "/tmp/wawona-bridge.pool")]
         pool: PathBuf,
+        /// Bind and accept (guest listens; host dials published socket).
+        #[arg(long, default_value_t = false)]
+        listen: bool,
     },
     /// Paint a freshness probe pattern into the shared pool and commit frames.
     Freshness {
@@ -48,6 +52,9 @@ enum Cmd {
         frames: u64,
         #[arg(long, default_value_t = 60)]
         fps: u32,
+        /// Bind and accept (Apple Container publish-socket path).
+        #[arg(long, default_value_t = false)]
+        listen: bool,
     },
 }
 
@@ -56,7 +63,11 @@ fn main() -> Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
     match Cli::parse().cmd {
-        Cmd::Serve { control, pool } => serve(control, pool),
+        Cmd::Serve {
+            control,
+            pool,
+            listen,
+        } => serve(control, pool, listen),
         Cmd::Freshness {
             control,
             pool,
@@ -64,12 +75,27 @@ fn main() -> Result<()> {
             height,
             frames,
             fps,
-        } => freshness(control, pool, width, height, frames, fps),
+            listen,
+        } => freshness(control, pool, width, height, frames, fps, listen),
     }
 }
 
 fn connect(control: &PathBuf) -> Result<UnixStream> {
     UnixStream::connect(control).with_context(|| format!("connect {}", control.display()))
+}
+
+fn open_control(control: &PathBuf, listen: bool) -> Result<UnixStream> {
+    if !listen {
+        return connect(control);
+    }
+    let _ = std::fs::remove_file(control);
+    let listener = UnixListener::bind(control)
+        .with_context(|| format!("listen {}", control.display()))?;
+    tracing::info!("guest listening {}", control.display());
+    let (stream, _) = listener
+        .accept()
+        .with_context(|| format!("accept {}", control.display()))?;
+    Ok(stream)
 }
 
 fn send(stream: &mut UnixStream, msg: &ControlMessage) -> Result<()> {
@@ -78,9 +104,9 @@ fn send(stream: &mut UnixStream, msg: &ControlMessage) -> Result<()> {
     Ok(())
 }
 
-fn serve(control: PathBuf, pool_path: PathBuf) -> Result<()> {
+fn serve(control: PathBuf, pool_path: PathBuf, listen: bool) -> Result<()> {
     let _pool = SharedPool::create_or_open(&pool_path, DEFAULT_POOL_BYTES)?;
-    let mut stream = connect(&control)?;
+    let mut stream = open_control(&control, listen)?;
     send(
         &mut stream,
         &ControlMessage::Hello {
@@ -102,9 +128,10 @@ fn freshness(
     height: u32,
     frames: u64,
     fps: u32,
+    listen: bool,
 ) -> Result<()> {
     let mut pool = SharedPool::create_or_open(&pool_path, DEFAULT_POOL_BYTES)?;
-    let mut stream = connect(&control)?;
+    let mut stream = open_control(&control, listen)?;
     send(
         &mut stream,
         &ControlMessage::Hello {

@@ -1,13 +1,20 @@
 //! Long-running host control endpoint (virland-host shape, SHM phase).
 //!
 //!   wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]
+//!   wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]
+//!
+//! Default: listen on `--control` (local / Colima shared sock).
+//! `--dial`: connect to guest-published sockets (Apple Container
+//! `--publish-socket`). Repeat `--dial` for several guests.
 
 use std::env;
 use std::io::{BufRead, BufReader};
-use std::os::unix::net::UnixListener;
+use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
 
 use wawona_bridge::{
     BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
@@ -20,10 +27,89 @@ fn main() {
     }
 }
 
+fn handle_stream(
+    stream: UnixStream,
+    pool_path: PathBuf,
+    size: u64,
+    frames: Arc<AtomicU64>,
+    label: &str,
+) {
+    let mut pool = match SharedPool::create_or_open(&pool_path, size) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("pool open ({label}): {e}");
+            return;
+        }
+    };
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("read ({label}): {e}");
+                break;
+            }
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        match ControlMessage::decode_line(trimmed.as_bytes()) {
+            Ok(ControlMessage::Hello { version }) => {
+                if version != PROTOCOL_VERSION {
+                    eprintln!("bad hello {version} ({label})");
+                    break;
+                }
+                eprintln!("[host] hello ok ({label})");
+            }
+            Ok(ControlMessage::SurfaceCommit(c)) => {
+                let n = frames.fetch_add(1, Ordering::Relaxed) + 1;
+                if matches!(c.kind, BufferKind::ShmArgb8888) {
+                    if let Ok(px) = pool.read_argb_pixel(c.pool_offset, c.stride) {
+                        let enc = u32::from_le_bytes(px) as u64;
+                        if n <= 5 || n % 60 == 0 {
+                            eprintln!(
+                                "[host] commit ({label}) surface={} seq={} pixel_seq={} n={n}",
+                                c.surface_id, c.frame_seq, enc
+                            );
+                        }
+                    }
+                }
+            }
+            Ok(ControlMessage::Ping) => {}
+            Ok(ControlMessage::Goodbye) => break,
+            Err(e) => {
+                eprintln!("decode ({label}): {e}");
+                break;
+            }
+        }
+    }
+}
+
+fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> {
+    let mut last = String::new();
+    for i in 0..attempts {
+        match UnixStream::connect(path) {
+            Ok(s) => return Ok(s),
+            Err(e) => {
+                last = e.to_string();
+                if i + 1 < attempts {
+                    thread::sleep(Duration::from_millis(200));
+                }
+            }
+        }
+    }
+    Err(format!("dial {}: {last}", path.display()))
+}
+
 fn run() -> Result<(), String> {
     let mut control = PathBuf::from("/tmp/wawona-bridge.sock");
     let mut pool_path = PathBuf::from("/tmp/wawona-bridge.pool");
     let mut shm_mb = DEFAULT_POOL_BYTES / (1024 * 1024);
+    let mut dials: Vec<PathBuf> = Vec::new();
     let mut args = env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -40,17 +126,57 @@ fn run() -> Result<(), String> {
                     .parse()
                     .map_err(|e| format!("shm-size-mb: {e}"))?;
             }
+            "--dial" => {
+                dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?));
+            }
             "-h" | "--help" => {
-                eprintln!("usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]");
+                eprintln!(
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]"
+                );
                 return Ok(());
             }
             other => return Err(format!("unknown arg {other}")),
         }
     }
 
-    let _ = std::fs::remove_file(&control);
     let size = shm_mb * 1024 * 1024;
     let _pool = SharedPool::create_or_open(&pool_path, size).map_err(|e| e.to_string())?;
+    let frames = Arc::new(AtomicU64::new(0));
+
+    if !dials.is_empty() {
+        eprintln!(
+            "[wawona-bridge-host] dialing {} guest(s) pool {} ({} MiB)",
+            dials.len(),
+            pool_path.display(),
+            shm_mb
+        );
+        let mut joins = Vec::new();
+        for dial in dials {
+            let frames = frames.clone();
+            let pool_path = pool_path.clone();
+            let label = dial.display().to_string();
+            joins.push(thread::spawn(move || {
+                let stream = match dial_with_retry(&dial, 100) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return;
+                    }
+                };
+                handle_stream(stream, pool_path, size, frames, &label);
+            }));
+        }
+        for j in joins {
+            let _ = j.join();
+        }
+        eprintln!(
+            "[wawona-bridge-host] dial session done; frames={}",
+            frames.load(Ordering::Relaxed)
+        );
+        return Ok(());
+    }
+
+    let _ = std::fs::remove_file(&control);
     let listener = UnixListener::bind(&control).map_err(|e| e.to_string())?;
     eprintln!(
         "[wawona-bridge-host] listening {} pool {} ({} MiB)",
@@ -59,66 +185,11 @@ fn run() -> Result<(), String> {
         shm_mb
     );
 
-    let frames = Arc::new(AtomicU64::new(0));
     for stream in listener.incoming() {
         let stream = stream.map_err(|e| e.to_string())?;
         let frames = frames.clone();
         let pool_path = pool_path.clone();
-        std::thread::spawn(move || {
-            let mut pool = match SharedPool::create_or_open(&pool_path, size) {
-                Ok(p) => p,
-                Err(e) => {
-                    eprintln!("pool open: {e}");
-                    return;
-                }
-            };
-            let mut reader = BufReader::new(stream);
-            let mut line = String::new();
-            loop {
-                line.clear();
-                match reader.read_line(&mut line) {
-                    Ok(0) => break,
-                    Ok(_) => {}
-                    Err(e) => {
-                        eprintln!("read: {e}");
-                        break;
-                    }
-                }
-                let trimmed = line.trim();
-                if trimmed.is_empty() {
-                    continue;
-                }
-                match ControlMessage::decode_line(trimmed.as_bytes()) {
-                    Ok(ControlMessage::Hello { version }) => {
-                        if version != PROTOCOL_VERSION {
-                            eprintln!("bad hello {version}");
-                            break;
-                        }
-                        eprintln!("[host] hello ok");
-                    }
-                    Ok(ControlMessage::SurfaceCommit(c)) => {
-                        let n = frames.fetch_add(1, Ordering::Relaxed) + 1;
-                        if matches!(c.kind, BufferKind::ShmArgb8888) {
-                            if let Ok(px) = pool.read_argb_pixel(c.pool_offset, c.stride) {
-                                let enc = u32::from_le_bytes(px) as u64;
-                                if n <= 5 || n % 60 == 0 {
-                                    eprintln!(
-                                        "[host] commit surface={} seq={} pixel_seq={} n={n}",
-                                        c.surface_id, c.frame_seq, enc
-                                    );
-                                }
-                            }
-                        }
-                    }
-                    Ok(ControlMessage::Ping) => {}
-                    Ok(ControlMessage::Goodbye) => break,
-                    Err(e) => {
-                        eprintln!("decode: {e}");
-                        break;
-                    }
-                }
-            }
-        });
+        thread::spawn(move || handle_stream(stream, pool_path, size, frames, "listen"));
     }
     Ok(())
 }
