@@ -370,7 +370,7 @@ fn ensure_macos_exact_tip_mirrored(rebuild_just_ran: bool) -> Result<()> {
     Ok(())
 }
 
-fn assert_exact_macos_tip_bundle(app: &PathBuf) -> Result<()> {
+fn assert_exact_macos_tip_bundle(app: &std::path::Path) -> Result<()> {
     let plist = app.join("Contents/Info.plist");
     if !plist.is_file() {
         bail!("missing {}", plist.display());

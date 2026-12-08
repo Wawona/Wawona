@@ -67,8 +67,8 @@ fn prebuild() -> Result<()> {
         return libghostty(&root, &derived);
     }
 
-    // App Store Connect rejects libSystem's private ___progname, which weston
-    // and fontconfig reach; device builds force-load this replacement first.
+    // App Store Connect rejects libSystem's private ___progname, which
+    // fontconfig reaches; device builds force-load this replacement first.
     if matches!(platform.as_str(), "iphoneos" | "appletvos" | "xros") {
         let o = derived.join("wawona-getprogname.o");
         // No -m*-version-min: visionOS clang rejects it, and the stub uses no SDK API.

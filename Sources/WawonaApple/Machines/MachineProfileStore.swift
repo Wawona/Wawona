@@ -389,10 +389,10 @@ public final class WWNMachineProfileStore: NSObject {
         return profileIndicatesNested(withNativeClientId: client, bundledAppID: custom)
     }
 
-    /// Desktop Replacement session machine: installed nested compositor
-    /// (weston / niri via wpm/apt), not Wawona Terminal / Wasm / Waypipe /
-    /// SSH / igetty. Bundled clients are gone; id must still look like a
-    /// compositor after optional-software install.
+    /// Desktop Replacement session machine: a nested compositor (weston,
+    /// niri) the user runs outside Wawona, not Wawona Terminal / Wasm /
+    /// Waypipe / SSH / igetty. Wawona bundles no clients; the id must look
+    /// like a compositor.
     @objc(profileEligibleForDesktopReplacement:)
     public static func profileEligibleForDesktopReplacement(_ profile: WWNMachineProfile) -> Bool {
         if profileIsIgettyConsoleNotAMachine(profile) { return false }

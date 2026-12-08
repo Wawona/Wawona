@@ -359,8 +359,8 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
         );
     }
 
-    let wayland_client = find_wayland_shm_client(&app, &bin);
-    let mut wayland_note = String::from("skipped (no weston-simple-shm on tip or PATH)");
+    let wayland_client = find_wayland_shm_client();
+    let mut wayland_note = String::from("skipped (no weston-simple-shm on PATH)");
     if let Some(client) = &wayland_client {
         let wlog = out.join("weston-simple-shm.log");
         let mut child = cmd(client)
@@ -447,7 +447,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
     }
     if !png_ok {
         eprintln!(
-            "warn: desktop PNG missing or low variance ({}) — frame_seq still required pass",
+            "warn: desktop PNG missing or low variance ({}); frame_seq still required pass",
             shot.display()
         );
     }
@@ -494,18 +494,10 @@ fn clear_product_runtime_stale(runtime: &Path) {
     }
 }
 
-fn find_wayland_shm_client(app: &Path, bin: &Path) -> Option<PathBuf> {
-    let res = app.join("Contents/Resources");
-    [res.join("bin/weston-simple-shm"), res.join("libexec/weston-simple-shm"), bin.with_file_name("weston-simple-shm")]
-        .into_iter()
+fn find_wayland_shm_client() -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|d| d.join("weston-simple-shm"))
         .find(|p| p.is_file())
-        .or_else(|| {
-            std::env::var_os("PATH").and_then(|paths| {
-                std::env::split_paths(&paths)
-                    .map(|d| d.join("weston-simple-shm"))
-                    .find(|p| p.is_file())
-            })
-        })
 }
 
 fn read_probe_seq(path: &Path) -> Option<u64> {

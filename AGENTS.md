@@ -246,8 +246,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   Store-safe `system()` = `wawona_dispatch_inprocess`. Swift is UI only for
   these backends. Rule: `wawona-apple-mobile-mode-a-backends`. Native Shell →
   Terminal Start must wire `wwn_pty` + `wwn_term` + inject (never a
-  "Native Shell starting" splash). Tip `weston_terminal_main` is fake SHM
-  chrome, not the product shell. Rule/skill: `wawona-ios-native-shell`.
+  "Native Shell starting" splash). Rule/skill: `wawona-ios-native-shell`.
   Filesystem = `wawona-rootfs` (sandbox + Application Support, no chroot);
   "iOS containers" = app sandbox, not Containerization.framework. Query
   `project=ios-shell`.

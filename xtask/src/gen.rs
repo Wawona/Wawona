@@ -97,7 +97,7 @@ const MILESTONES: [(&str, &str); 8] = [
     ("Wayland protocols: high-traffic Stubs", "session-lock, workspace, data-control, color, screencopy, wlr-output/gamma/power, security-context, tablet, xwayland."),
     ("Wayland protocols: KDE / Plasma remainder", "plasma shell, window management, virtual desktop, screencast, output management/device/order, appmenu, fake-input."),
     ("Wayland protocols: COSMIC + River", "Implement COSMIC and River protocol families to Functional."),
-    ("Wayland protocols: Hyprland + Treeland + Weston", "Implement Hyprland, Treeland, and Weston/IVI families to Functional."),
+    ("Wayland protocols: Hyprland + Treeland", "Implement Hyprland and Treeland families to Functional."),
     ("Wayland protocols: external vendor shells", "GTK shell, Aura, AGL, Mir, XApp, NVIDIA EGLStream as demand requires."),
     ("Wayland protocols: Kani erroneous-check proofs", "Every Functional protocol error path has a named helper + fail-closed Kani harness in Verification report."),
 ];

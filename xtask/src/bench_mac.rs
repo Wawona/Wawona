@@ -58,7 +58,7 @@ fn mac_present(frames: u32, width: u32, height: u32) -> Result<()> {
     let mut buf = vec![0u8; frame_len];
     let t0 = Instant::now();
     for i in 0..frames {
-        buf[0..4].copy_from_slice(&(i as u32).to_le_bytes());
+        buf[0..4].copy_from_slice(&i.to_le_bytes());
         pool.write_at(0, &buf)?;
         let _ = pool.read_argb_pixel(0, stride)?;
     }

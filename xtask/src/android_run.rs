@@ -260,7 +260,7 @@ fn pick_avd(wear: bool) -> Result<String> {
     }
     // Phone: Medium_Phone or WawonaEmulator*, skip wear names.
     for prefer in ["Medium_Phone_API_36.1", "WawonaEmulator_API36", "WawonaEmulator_android_36"] {
-        if avds.iter().any(|a| *a == prefer) {
+        if avds.contains(&prefer) {
             return Ok(prefer.into());
         }
     }

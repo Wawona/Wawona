@@ -22,6 +22,7 @@ impl ExactStageLock {
         }
         let file = OpenOptions::new()
             .create(true)
+            .truncate(false)
             .read(true)
             .write(true)
             .open(&lock_path)
@@ -471,7 +472,7 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
     }
     run(&mut c)?;
     let app = find_wawona_app(&exact, t.name)?;
-    Ok(mirror_exact_tip_at(t.name, &app)?)
+    mirror_exact_tip_at(t.name, &app)
 }
 
 /// Public bundle id for Exact `apps/wawona` (agent grade, `cargo ui`, …).
