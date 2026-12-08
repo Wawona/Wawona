@@ -16,8 +16,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=WAWONA_BUILD_NUMBER");
     println!("cargo:rerun-if-changed=src/core/wayland/catalog.rs");
     println!("cargo:rerun-if-changed=src/core/wayland/protocol_proofs.rs");
-    println!("cargo:rerun-if-changed=.deps/src/coreutils/Cargo.toml");
-    println!("cargo:rerun-if-changed=.deps/src/waypipe/Cargo.toml");
+    // Path crates waypipe/coreutils retired from product graph.
 
     // Fail closed at compile time when Functional catalog rows and
     // PROTOCOL_PROOF_OBLIGATIONS drift (mathematical-proof inventory).
@@ -36,49 +35,9 @@ fn main() {
     }
 }
 
-/// Link `./coreutils` and `./waypipe` at `.deps/src/…` when the slice is
-/// present but the workspace links are missing or stale.
-fn soft_link_path_crates() {
-    use std::path::{Path, PathBuf};
-
-    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| {
-        panic!("CARGO_MANIFEST_DIR unset")
-    }));
-    let src = manifest.join(".deps/src");
-    if !src.is_dir() {
-        return;
-    }
-    for name in ["coreutils", "waypipe"] {
-        let want = src.join(name);
-        if !want.join("Cargo.toml").is_file() {
-            continue;
-        }
-        let link = manifest.join(name);
-        let need = match std::fs::read_link(&link) {
-            Ok(cur) => cur != want && Path::new(&cur) != want.as_path(),
-            Err(_) => !link.join("Cargo.toml").is_file(),
-        };
-        if !need {
-            continue;
-        }
-        let _ = std::fs::remove_file(&link);
-        let _ = std::fs::remove_dir_all(&link);
-        #[cfg(unix)]
-        {
-            if let Err(e) = std::os::unix::fs::symlink(&want, &link) {
-                println!(
-                    "cargo:warning=could not link {} → {}: {e}; run `cargo xtask deps get src`",
-                    link.display(),
-                    want.display()
-                );
-            }
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = (want, link);
-        }
-    }
-}
+/// Former path-crate soft-links for `./coreutils` / `./waypipe`. Both retired
+/// from the product Cargo graph (host-Wayland compositor).
+fn soft_link_path_crates() {}
 
 /// Parse Functional interfaces from catalog.rs and obligation interfaces from
 /// protocol_proofs.rs. Panic (fail the build) if the sets differ.

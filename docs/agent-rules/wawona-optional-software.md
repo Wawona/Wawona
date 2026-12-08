@@ -12,8 +12,8 @@ on a guest (Apple Container, UTM, Colima, remote host) and attach over the
 bridge. Remote support stays: nested-compositor cursor hide, profile label
 detection, recipe commands that run on the guest, Appium Colima guests.
 
-Keep-set in the app: compositor (Smithay), Wawona Terminal (zsh, uutils,
-fastfetch), Relay wasm.
+Keep-set in the app (host-Wayland): compositor (Smithay) + ExactUI + bridge.
+No bundled uutils/coreutils. Guests bring shell/userland.
 
 Authority for what stays inside the Wawona app versus what installs later from
 `repo.wawona.io`. Cursor rule: `wawona-optional-software`. Native compositor
@@ -21,20 +21,19 @@ rule: `wawona-native-compositors`.
 
 ## Goal
 
-Ship the compositor. Keep a small App Store-safe shell (zsh, uutils, fastfetch).
-Move Wayland clients and nested compositors to installable packages so App Store
-no-fork patch burden shrinks instead of growing.
+Ship the compositor + ExactUI. Guests bring shells and Wayland clients.
+Host-Wayland: no in-app uutils/coreutils, no waypipe-rs product dep.
 
 ## Keep-set (in every artifact)
 
 | Component | Owner | Patches |
 |-----------|-------|---------|
 | Smithay compositor + iland present | Wawona / iLand | Product |
-| Relay wasm runtime (`wpm`, Pulley) | Relay | Runtime. No bundled demo `.wasm` |
-| zsh | wwn-zsh | App Store keep |
-| uutils safe subset | wwn-coreutils | App Store keep. No wasm twin |
-| fastfetch | `repo.wawona.io` `catalog/deb/cli/fastfetch/in-app` | App Store keep. Not the deb card. |
-| waypipe + ssh (libssh2 on Apple mobile) | wwn-waypipe / wwn-ssh | Product remote path |
+| ExactUI Machines / Settings | Exact `apps/wawona` | Contract |
+| Own guest bridge | `crates/wawona-bridge` | Product |
+
+Retired from product keep-set: Relay wasm, zsh, uutils, fastfetch, waypipe-rs
+(see `wawona-host-wayland`).
 
 ## Move-set
 

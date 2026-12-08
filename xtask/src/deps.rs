@@ -214,19 +214,10 @@ pub fn get(a: GetArgs) -> Result<()> {
     link_path_crates(false)
 }
 
-/// Points the root Cargo.toml's path crates (`waypipe/`, `coreutils/`) at
-/// .deps/src. Android's waypipe carries its own patch set.
-pub fn link_path_crates(android: bool) -> Result<()> {
-    let root = root();
-    let src = root.join(".deps/src");
-    for c in ["waypipe", "coreutils"] {
-        let patched = src.join("android").join(c);
-        let want = if android && patched.exists() { patched } else { src.join(c) };
-        let link = root.join(c);
-        if std::fs::read_link(&link).ok().as_deref() != Some(want.as_path()) {
-            symlink(&want, &link)?;
-        }
-    }
+/// Former path links for `waypipe/` / `coreutils/`. Both retired from the
+/// product Cargo graph. Kept as a no-op so callers (`deps get src`, backend)
+/// stay stable.
+pub fn link_path_crates(_android: bool) -> Result<()> {
     Ok(())
 }
 

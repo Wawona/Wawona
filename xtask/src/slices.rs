@@ -21,9 +21,9 @@ pub struct Apple {
     pub simulator: bool,
 }
 
-/// waypipe-ssh: in-process waypipe over libssh2, never OpenSSH.
-const MOBILE: &[&str] = &["waypipe-ssh", "smithay-protocols", "coreutils"];
-const MODE_B: &[&str] = &["waypipe-ssh", "smithay-protocols", "coreutils", "profile-ios-mode-b"];
+/// Host-Wayland: compositor protocols only. No waypipe / coreutils product link.
+const MOBILE: &[&str] = &["smithay-protocols"];
+const MODE_B: &[&str] = &["smithay-protocols", "profile-ios-mode-b"];
 /// desktop-protocols: DRM, session lock, capture and XWayland globals. Mode B
 /// gates compile in; the slice bundles its dylib separately.
 const MACOS: &[&str] =
@@ -119,7 +119,7 @@ pub const SLICES: &[Slice] = &[
         triple: "aarch64-linux-android",
         apple: None,
         min_os: "24",
-        features: &["waypipe", "smithay-protocols", "coreutils"],
+        features: &["smithay-protocols"],
         cdylib: true,
     },
     Slice {

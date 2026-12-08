@@ -91,7 +91,7 @@ pub const BUNDLED_CLIENTS: &[BundledClient] = &[
     BundledClient {
         id: "wawona-shell",
         name: "Native Shell",
-        description: "zsh + uutils + fastfetch. Optional Wayland clients via wpm or apt",
+        description: "Host session chrome. Wayland apps launch via Exact / bridge guests",
         icon_name: "utilities-terminal-symbolic",
     },
     BundledClient {

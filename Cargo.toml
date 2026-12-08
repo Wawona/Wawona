@@ -11,9 +11,7 @@ edition = "2021"
 [lints]
 workspace = true
 
-# uutils coreutils 0.12 uses `[lints] workspace = true`. Keep its upstream
-# workspace lint policy available after `cargo xtask workspace prepare` prunes the
-# upstream workspace into this single-crate workspace.
+# Workspace lints (product crate + crates/*). No path-vendored uutils.
 [workspace.lints.rust]
 renamed_and_removed_lints = { level = "allow", priority = -1 }
 unexpected_cfgs = { level = "warn", check-cfg = [
@@ -155,19 +153,8 @@ tempfile = "3.15"
 # Own bridge: crates/wawona-bridge. Do not re-enable without rewriting wawona-host-wayland.
 # waypipe = { path = "./waypipe", optional = true, default-features = false, features = ["lz4", "zstd", "video"] }
 
-# uutils coreutils umbrella: in-process ls/cat/cp/... dispatched from zsh on the
-# App-Store-compliant build (no fork/exec). Ownership: wwn-uutils-rs (pin, patch,
-# safe-subset.txt). `cargo xtask deps get src` links ./coreutils
-# (wwn-uutils-rs.lib.mkPatchedSrc). Feature list MUST match
-# wwn-uutils-rs/.../safe-subset.txt (cargo xtask verify ios-shell-tools).
-coreutils = { path = "./coreutils", optional = true, default-features = false, features = [
-  "ls", "cat", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "touch", "echo",
-  "pwd", "head", "tail", "wc", "sort", "cut", "tr", "seq", "basename",
-  "dirname", "stat", "du", "df", "date", "env", "printenv", "uname",
-  "whoami", "yes", "tee", "nl", "tac", "fold", "expand", "unexpand",
-  "truncate", "chmod",
-] }
-
+# RETIRED: in-process uutils / coreutils. Wawona is a Wayland compositor
+# (wawona-host-wayland). Guests bring their own userland. Do not re-add.
 
 [build-dependencies]
 # UniFFI scaffolding is generated in-crate via uniffi::setup_scaffolding! (see
@@ -216,12 +203,10 @@ iland-baremetal = []
 verbose-logs = []
 linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita", "dep:png"]
 
-# RETIRED host-Wayland pivot: waypipe features removed.
+# RETIRED host-Wayland pivot: waypipe and coreutils features removed.
 # waypipe = ["dep:waypipe"]
 # waypipe-ssh = ["waypipe", "dep:ssh2"]
-
-# Enable in-process uutils coreutils (ls/cat/cp/...) linked into the staticlib.
-coreutils = ["dep:coreutils"]
+# coreutils = ["dep:coreutils"]
 
 [[bin]]
 name = "wawona-linux-ui"

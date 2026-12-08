@@ -12,8 +12,7 @@ on a guest (Apple Container, UTM, Colima, remote host) and attach over the
 bridge. Remote support stays: nested-compositor cursor hide, profile label
 detection, recipe commands that run on the guest, Appium Colima guests.
 
-Keep-set in the app: compositor (Smithay), Wawona Terminal (zsh, uutils,
-fastfetch), Relay wasm.
+Keep-set in the app: compositor (Smithay) + ExactUI + bridge. No uutils.
 
 Cursor rule: `wawona-native-compositors`. Packaging split: `wawona-optional-software`.
 

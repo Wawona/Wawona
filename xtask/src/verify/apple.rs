@@ -85,13 +85,14 @@ pub fn darwin_cli_mode_a(c: &mut Check, _: &Opts) -> Result<String> {
     Ok(format!("{} sources, public APIs only", files.len()))
 }
 
-/// Apple mobile SSH is libssh2 ssh-cli, never OpenSSH; the uutils features
-/// match wwn-uutils-rs's safe-subset.txt; no shell backend moves into Swift.
+/// Host-Wayland: no bundled shell/uutils in the product crate. Forbid Swift
+/// NIOSSH / ios_system leftovers in quarantine Sources.
 pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
-    let prebuild = "xtask/src/xcode.rs";
-    c.need(prebuild, &["libwawona-zsh.a", "libfastfetch.a"], "the prebuild privatizes the keep-set mains");
-    c.forbid(prebuild, &["libphoon_rs.a"], "pure Rust phoon is force-loaded, not privatized");
-    coreutils_subset(c)?;
+    let cargo = c.text("Cargo.toml").unwrap_or_default();
+    if cargo.lines().any(|l| l.trim_start().starts_with("coreutils = {") || l.trim() == "coreutils = [\"dep:coreutils\"]")
+    {
+        c.fail("Cargo.toml must not depend on / feature-enable coreutils (host-Wayland compositor)");
+    }
     for dir in ["Sources/WawonaApple", "Sources/WawonaUI", "Darwin"] {
         for p in files_under(&c.root, dir, ".swift") {
             let t = read(&p)?;
@@ -102,41 +103,7 @@ pub fn ios_shell_tools(c: &mut Check, _: &Opts) -> Result<String> {
             }
         }
     }
-    Ok("libssh2 ssh-cli; catalog fastfetch; uutils safe subset; no Swift shell backends".into())
-}
-
-/// wwn-uutils-rs owns safe-subset.txt: a sibling checkout or WWN_UUTILS_RS.
-fn coreutils_subset(c: &mut Check) -> Result<()> {
-    const REL: &str = "dependencies/libs/coreutils/safe-subset.txt";
-    let mut dirs: Vec<std::path::PathBuf> = ["WWN_COREUTILS", "WWN_UUTILS_RS"]
-        .iter()
-        .filter_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()).map(Into::into))
-        .collect();
-    dirs.extend(["wwn-uutils-rs", "wwn-coreutils"].map(|r| c.root.parent().unwrap().join(r)));
-    let subset = dirs.iter().map(|d| d.join(REL)).find(|p| p.is_file());
-    let Some(subset) = subset else {
-        c.fail("cannot find wwn-uutils-rs safe-subset.txt (set WWN_UUTILS_RS or check it out beside this one)");
-        return Ok(());
-    };
-    let authority: Vec<String> = read(&subset)?
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .map(Into::into)
-        .collect();
-    let cargo = c.text("Cargo.toml").unwrap_or_default();
-    let feats = Regex::new(r#"(?ms)^coreutils\s*=\s*\{[^}]*features\s*=\s*\[([^\]]*)\]"#)?.captures(&cargo).map(|m| {
-        Regex::new(r#""([a-z][a-z0-9-]*)""#).unwrap().captures_iter(&m[1]).map(|f| f[1].to_string()).collect::<Vec<_>>()
-    });
-    match feats {
-        None => c.fail("Cargo.toml: missing the optional coreutils features = [...]"),
-        Some(f) if f != authority => c.fail(format!(
-            "Cargo.toml coreutils features must match {}: cargo={f:?} authority={authority:?}",
-            subset.display()
-        )),
-        _ => {}
-    }
-    Ok(())
+    Ok("no product coreutils; no Swift NIOSSH/ios_system".into())
 }
 
 /// Wawona's Apple code is Rust plus Swift: no ObjC classes anywhere in this

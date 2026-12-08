@@ -30,6 +30,6 @@ Residual C (document; do not greenwash):
 - `wayland-sys` stays in the graph with **empty** features (Rust `wl_interface` types only). Never enable `client` / `server` / `dlopen`.
 - `kbvm` build.rs uses `pkg-config` only to locate `xkeyboard-config` (falls back to `/usr/share/X11/xkb`).
 - Path patch: `third_party/wayland-backend` (Apple `target_vendor` for kqueue / NOSIGNAL).
-- Optional `coreutils` → `uu_sort` → `ctrlc` → `dispatch2` may pull `objc2` on Apple for Ctrl-C. Not an Apple UI host. Never add direct `objc2*` / `wgpu` deps for windows or Metal.
+- Never re-add product `coreutils` / uutils (host-Wayland compositor). That path also pulled `objc2` via `ctrlc`/`dispatch2`.
 
 Never enable `use_system_lib`, `client_system`, `server_system`, `renderer_gl`, or Linux `backend_*` smithay features in App Store / Apple-mobile builds. Never re-add `wayland-wf-shell`, direct product `nix`, or `objc2` / `wgpu` / `raw-window-handle` Apple-host deps.

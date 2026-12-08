@@ -83,12 +83,7 @@ pub use term::{TerminalLine, TerminalSession, TerminalSpan};
 #[cfg(feature = "waypipe")]
 extern crate waypipe;
 
-// Same rationale as waypipe: when the coreutils feature is enabled (mobile +
-// macOS), force the linker to keep the uutils umbrella objects so the C entry
-// point wawona_coreutils_main survives dead-strip and is reachable from the
-// in-process dispatch shim in libwwn-pty.a.
-#[cfg(feature = "coreutils")]
-extern crate coreutils;
+// RETIRED: coreutils / wawona_coreutils_main. Compositor does not bundle uutils.
 
 // Generate UniFFI scaffolding purely from the proc-macro metadata
 // (#[uniffi::export] / #[derive(uniffi::…)]). The UDL is empty (namespace

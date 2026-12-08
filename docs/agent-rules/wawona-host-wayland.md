@@ -73,6 +73,7 @@ scope: `scripts/delete-retired-org-repos.sh`.
 ## Hard rejects
 
 - Relay / wasm / waypipe-rs as product dependencies
+- Bundled `coreutils` / uutils / in-app shell ports in the product crate
 - User-selectable GL/VK/ANGLE backends
 - Single Present chrome as the only macOS window for app toplevels
 - Claiming Mac speed without proof/bench artifacts

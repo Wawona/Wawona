@@ -1,6 +1,7 @@
-# Mandatory Wawona Quality & Dependency Protocol
-
-Cursor rule mirror: `.cursor/rules/wawona-skill-enforcement.mdc`.
+---
+description: Mandatory enforcement of Wawona pure-Rust dependencies, App Store compliance, and coding skills
+alwaysApply: true
+---
 
 # Mandatory Wawona Quality & Dependency Protocol
 
@@ -17,7 +18,7 @@ Before planning, adding dependencies, or modifying any code:
 4. **Language boundary (`wawona-pure-rust-gate`):** No new Swift/ObjC/Kotlin/C product sources in Wawona.
 5. **Exact Contract (`wawona-exactui-contract` + `wawona-exactui`):** Contract + Rust domain; quarantine hand UI.
 6. **Hot paths (`rust-perf-compositor`):** Zero allocations in frame/input/commit paths; no locks across await/GPU/FFI.
-7. **FFI (`rust-ffi-safety`):** `// SAFETY:` on every `unsafe`; RAII drop guards; Apple autoreleasepool on workers.
+7. **FFI (`rust-ffi-safety`):** `// SAFETY:` on every `unsafe`; RAII drop guards. Never `objc2` / `wgpu` in the product crate (Exact owns Apple UI).
 8. **Build (`wawona-no-xcode-xtask` + `rust-xtask-build`):** `xtask/` only; no committed Xcode/Gradle product authoring.
 9. **E2E (`wawona-appium-e2e-gate`):** Headless Rust + Appium GH rules; tip app only.
 10. **Tests (`rust-testing-protocol`):** Headless state-machine tests; bridge serialization round-trips.
@@ -29,5 +30,6 @@ Residual C (document; do not greenwash):
 - `wayland-sys` stays in the graph with **empty** features (Rust `wl_interface` types only). Never enable `client` / `server` / `dlopen`.
 - `kbvm` build.rs uses `pkg-config` only to locate `xkeyboard-config` (falls back to `/usr/share/X11/xkb`).
 - Path patch: `third_party/wayland-backend` (Apple `target_vendor` for kqueue / NOSIGNAL).
+- Never re-add product `coreutils` / uutils (host-Wayland compositor). That path also pulled `objc2` via `ctrlc`/`dispatch2`.
 
-Never enable `use_system_lib`, `client_system`, `server_system`, `renderer_gl`, or Linux `backend_*` smithay features in App Store / Apple-mobile builds. Never re-add `wayland-wf-shell` or direct `nix` on product crates.
+Never enable `use_system_lib`, `client_system`, `server_system`, `renderer_gl`, or Linux `backend_*` smithay features in App Store / Apple-mobile builds. Never re-add `wayland-wf-shell`, direct product `nix`, or `objc2` / `wgpu` / `raw-window-handle` Apple-host deps.

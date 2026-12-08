@@ -89,7 +89,7 @@ enum Cmd {
     /// GitHub Actions bookkeeping.
     #[command(subcommand)]
     Ci(ci::Cmd),
-    /// Prepare the path crates of a Wawona workspace (coreutils, waypipe, libghostty).
+    /// Prepare optional path crates if present (retired coreutils/waypipe; libghostty).
     #[command(subcommand)]
     Workspace(workspace::Cmd),
     /// Regenerate committed files from their sources.

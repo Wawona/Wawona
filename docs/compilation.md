@@ -55,11 +55,9 @@ still need `cargo xtask run <host>`.
 Plain `cargo run` is Cargo's built-in (linux-ui bins need `--features linux-ui`).
 It does **not** open the Exact product app.
 
-Plain `cargo build` / `cargo check` on the Rust crate need path crates
-`./coreutils` and `./waypipe` (symlinks from `cargo xtask deps get src`).
-`build.rs` soft-links them when `.deps/src` already exists. If that slice is
-missing, Cargo fails with missing `coreutils/Cargo.toml`. Fix:
-`cargo xtask deps get src` (or any `deps get` that expands `src`).
+Plain `cargo build` / `cargo check` on the Rust crate needs no path-vendored
+`coreutils` / `waypipe` (both retired from the product graph). Slices stay
+`cargo xtask deps get <sdk>` for C substrate when linking Exact tips.
 
 Exact dogfood without xtask:
 

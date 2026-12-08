@@ -1,0 +1,33 @@
+---
+description: Wawona is a foreign-host Wayland compositor only (virland-speed Mac, own bridge, no Relay/wasm/waypipe product)
+alwaysApply: true
+---
+
+# Wawona host Wayland
+
+Canonical: `Wawona/docs/agent-rules/wawona-host-wayland.md`.
+
+**One job:** Wayland on a foreign host. ExactUI launches Wayland apps.
+No Relay VM, no wasm Runtime, no waypipe-rs product, no Nix-required Mac tip.
+
+## Forced graphics
+
+- Apple OS 26+: KosmicKrisp only. Older: MoltenVK only. Never both.
+- GL/EGL → Zink → Vulkan always. No user backend pickers.
+- macOS: rootless `NSWindow` + IOSurface + off-main present.
+
+## Guests
+
+Apple Container / UTM / Colima only. Own `wawona-bridge` transport.
+
+## Proof
+
+`cargo xtask proof mac-rootless` and `bench mac-present` with artifacts.
+No greenwash.
+
+## Hard rejects
+
+- Re-adding deleted L0/L3′ product repos as flake inputs
+- waypipe wire as required path
+- Bundled `coreutils` / uutils in the product crate
+- Shipping QEMU as Wawona engine
