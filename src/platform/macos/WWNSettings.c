@@ -124,20 +124,6 @@ const char *WWNSettings_GetCompositorBackend(void) {
   return g_config.compositorBackend[0] ? g_config.compositorBackend : "auto";
 }
 
-const char *WWNSettings_ResolveCompositorBackend(void) {
-  const char *choice = WWNSettings_GetCompositorBackend();
-  if (wwnDriverIs(choice, "drm")) {
-    /* DRM presents through iland; without a GL stack there is nothing behind
-     * it, so fall back rather than hang a nested compositor. */
-    if (wwnDriverIs(WWNSettings_GetOpenGLDriver(), "none"))
-      return "wayland";
-    return "drm";
-  }
-  if (wwnDriverIs(choice, "wayland"))
-    return "wayland";
-  return "wayland"; /* auto */
-}
-
 WWNGraphicsDriverSelection WWNSettings_ResolveGraphicsDriverSelection(void) {
   const char *vulkan = WWNSettings_GetVulkanDriver();
   const char *openGL = WWNSettings_GetOpenGLDriver();

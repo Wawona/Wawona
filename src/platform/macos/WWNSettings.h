@@ -52,9 +52,6 @@ const char *WWNSettings_GetOpenGLDriver(void);
 // Display Backend (Settings → Display): "auto" | "wayland" | "drm".
 // Same semantic as macOS CompositorBackend / --backend.
 const char *WWNSettings_GetCompositorBackend(void);
-// Resolve to "wayland" or "drm". "auto" → "wayland". "drm" falls back to
-// "wayland" when OpenGLDriver=none (nothing behind iland to present).
-const char *WWNSettings_ResolveCompositorBackend(void);
 typedef struct {
   const char *vulkanDriver;
   const char *openGLDriver;
