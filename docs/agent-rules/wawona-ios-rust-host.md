@@ -1,44 +1,48 @@
-# iOS Rust host (Nix-free, zero-local-Xcode)
+# iOS product host (Exact, no objc2)
 
-Canonical lane for a **pure Rust** UIKit + Metal process entry on iOS.
+Canonical Apple process entry is the **Exact** host tip. Wawona's Rust crate
+is compositor + domain (`libwawona.a` / `WWNCore*` poll). Never add `objc2`,
+`wgpu`, or a Rust UIKit `main` in this repo.
 
 ## Product frame (remote-only)
 
 Wawona on device is a **Wayland compositor host** that remotes desktop Linux
-(own bridge, waypipe-class). Not an in-app ports catalog.
+(own bridge). Not an in-app ports catalog.
 
 | Keep | Drop |
 |---|---|
-| Smithay compositor + ExactUI (later) + own bridge | Patched ssh / waypipe / fastfetch / zsh ports |
+| Smithay compositor + Exact host + own bridge | Patched ssh / waypipe / fastfetch / zsh ports as product surface |
 | App Store Mode A remoting | Wasm Runtime, VM, container Machines kinds |
-| Slim C for Smithay: libwayland, libxkbcommon, pixman, epoll-shim | Fat GHCR/Nix `iphoneos` slice (ffmpeg, libssh2, openssl-for-waypipe, …) |
+| Slim C for Smithay: libwayland, libxkbcommon, pixman, epoll-shim | Fat GHCR/Nix `iphoneos` slice; `objc2` UIKit host |
 
 ## Dual mode
 
 | Mode | Command / path | Signing |
 |---|---|---|
-| Local / TrollStore | `cargo xtask ios-dev` | `ldid` + `ios/entitlements.dev.plist` |
-| App Store CI | `cargo xtask ios-staticlib` + XcodeGen `ios/project.yml` + Fastlane | Apple Distribution |
+| Local tip / dogfood | `cargo xtask tip ios` / `cargo xtask build ios` | Exact / sim |
+| Compositor archive | `cargo xtask ios-staticlib` | Linked by Exact / Fastlane |
+| Retired | `cargo xtask ios-dev` | Refused (was objc2 UIKit IPA) |
 
-Local day-to-day builds **must not** require `Xcode.app` after `cargo xtask setup-sdk` seeds `$HOME/.ios-sdks/iPhoneOS.sdk`.
+Local day-to-day builds may still use `cargo xtask setup-sdk` for a standalone
+`$HOME/.ios-sdks/iPhoneOS.sdk` when building `ios-staticlib` without Xcode.app.
 
 ## Entry
 
-- Rust: `ios_app_main` in `src/platform/ios_host.rs` (exported as `platform::ios`;
-  `feature = "ios-rust-host"`, `target_os = "ios"`). Kept out of
-  `src/platform/ios/` so C stubs in that directory stay non-Rust.
-- Local bin: `src/bin/wawona-ios.rs`.
-- CI trampoline only: `ios/shim.c` (three lines). No product `.swift` / `.m` in this lane.
-- Features: `smithay-protocols,ios-rust-host` (no `coreutils`, no waypipe).
-- Standalone SDK: `cargo xtask setup-sdk` → `$HOME/.ios-sdks/iPhoneOS.sdk`.
+- **Process `@main` / windows / Metal:** Exact Apple host (sibling Exact
+  checkout). Never `src/platform/ios_host.rs`, never `src/bin/wawona-ios.rs`,
+  never `ios/shim.c`, never feature `ios-rust-host`.
+- **Compositor ABI:** hand-written `WWNCore*` (`src/ffi/c_api.rs`). Poll model.
+- **Domain:** UniFFI. Not frame callbacks.
+- Features for the staticlib: `smithay-protocols` (no `coreutils`, no waypipe
+  unless an Exact product lane opts in).
 
-## Device IPA gate (slim substrate)
+## Device archive gate (slim substrate)
 
 `aarch64-apple-ios` link needs **device** archives. Sim `.a` files fail with
 `built for iOS-simulator`.
 
 Smithay still hard-depends on libwayland / libxkbcommon / pixman /
-epoll-shim, so there is no honest "host-shell-only" IPA until those are
+epoll-shim, so there is no honest "host-shell-only" archive until those are
 optional or a slim device substrate exists.
 
 `deps.lock` carries a **slim** `[slices.iphoneos]` as `sha256-local-*` (mirror
@@ -50,39 +54,26 @@ ffmpeg / wasm.
 export WAWONA_DEPS_MIRROR=${WAWONA_DEPS_MIRROR:-$HOME/.cache/wawona-deps-mirror}
 cargo xtask deps slim-iphoneos   # verify / unpack slim only
 unset WAWONA_IOS_DEPS_SLICE SDKROOT
-cargo xtask ios-dev              # device IPA (Mach-O platform 2)
+cargo xtask ios-staticlib        # libwawona.a for Exact
+cargo xtask tip ios              # product tip
 ```
 
-`deps get --nix iphoneos` is **forbidden** (fat substrate). Sim `.a` files
-are platform 7 and refuse device link. Never `WAWONA_IOS_DEPS_SLICE=iphonesimulator`
-for a shippable device IPA.
+`deps get --nix iphoneos` is **forbidden** (fat substrate). Never
+`WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device archive.
 
-## objc2 exception
+## No objc2
 
-AGENTS.md still forbids `objc2` for compositor **frame callbacks** (those stay `WWNCore*` poll). This lane uses `objc2` / `objc2-ui-kit` / `objc2-metal` **only** for UIApplication lifecycle and `CAMetalLayer` attachment. Do not grow a second compositor ABI on objc2.
-
-## Exact
-
-Exact Contract hosts remain Machines/Settings paint until that port lands.
-This lane ships the compositor host shell + Metal layer handles via
-`metal_present_handles()`. ExactUI follow-ups are deferred separately.
+AGENTS.md forbids `objc2` / `cocoa` for the product crate. Exact owns Apple
+UI and `CAMetalLayer`. Present stays `WWNCore*` poll. Do not reintroduce
+`objc2*` / `wgpu` / `raw-window-handle` as a second host path.
 
 ## Commands
 
 ```bash
-# One-time SDK seed (may use xcrun once; afterward SDKROOT is standalone)
-cargo xtask setup-sdk
-
-unset SDKROOT   # do not export iOS SDKROOT into host cargo/xtask
-
-# When a slim [slices.iphoneos] exists:
-# cargo xtask deps get iphoneos
-cargo xtask ios-dev
-# -> target/ios/Wawona-<VERSION>-ios-dev.ipa
-
-# App Store (CI): tag v* runs Ship: iOS Rust host
-cargo xtask ios-staticlib
-# then xcodegen in ios/ + bundle exec fastlane ios rust_ios_release
+cargo xtask setup-sdk            # optional standalone SDK for ios-staticlib
+unset SDKROOT                    # do not export iOS SDKROOT into host cargo
+cargo xtask ios-staticlib        # -> target/aarch64-apple-ios/release/libwawona.a
+cargo xtask tip ios              # Exact product tip
 ```
 
 Never export `SDKROOT` into the host shell: host proc-macros would link
@@ -90,12 +81,11 @@ macOS objects against `iPhoneOS.sdk` and fail.
 
 ## Hard rejects
 
+- `objc2` / `objc2-ui-kit` / `objc2-metal` / `wgpu` in the Wawona product crate
+- Rust UIKit process entry (`ios_host`, `wawona-ios`, `ios/shim.c`)
 - Nix / flakes / `deps get --nix` in this lane
-- Publishing or depending on the retired fat GHCR/Nix `iphoneos` slice to
-  "green" device IPA
+- Publishing or depending on the retired fat GHCR/Nix `iphoneos` slice
 - `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for device ship
-- Local `xcodebuild` / `.xcodeproj` for `ios-dev`
-- Private entitlements / `no-sandbox` in `ios/entitlements.appstore.plist`
+- Private entitlements / `no-sandbox` in store entitlements
 - `fork` / `execve` in store-safe feature sets
 - Exporting `SDKROOT` to the host shell (breaks macOS `cargo` / xtask link)
-- Re-adding coreutils / waypipe / wasm features to this lane for App Store

@@ -142,9 +142,9 @@ enum Cmd {
     Ship(ship::Cmd),
     /// Seed `$HOME/.ios-sdks/iPhoneOS.sdk` for zero-local-Xcode iOS builds.
     SetupSdk,
-    /// Build ldid-signed device IPA from the pure-Rust iOS host (no xcodebuild).
+    /// Retired: refused. Use `cargo xtask tip ios` (Exact host). No objc2 IPA.
     IosDev,
-    /// Build `libwawona.a` (`ios-rust-host`) for XcodeGen / Fastlane App Store CI.
+    /// Build `libwawona.a` for Exact / Fastlane App Store CI (no UIKit host).
     IosStaticlib,
 }
 

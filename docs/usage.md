@@ -60,17 +60,18 @@ xtask (`wawona-nix-free` / `cargo xtask verify nixfree`).
 
 ---
 
-## iOS device IPA (Rust host)
+## iOS tip (Exact host)
 
 ```bash
+cargo xtask tip ios
+# Compositor staticlib only (no UIKit Rust host):
 cargo xtask setup-sdk
 unset SDKROOT
-# Needs slim .deps/iphoneos (wayland, xkbcommon, pixman, epoll-shim):
-cargo xtask ios-dev
+cargo xtask ios-staticlib
 ```
 
-Do not use sim archives for device link. Do not publish retired fat GHCR
-iphoneos slices. Rule: `docs/agent-rules/wawona-ios-rust-host.md`.
+`cargo xtask ios-dev` is retired (was objc2 UIKit IPA). Exact owns Apple UI.
+Rule: `docs/agent-rules/wawona-ios-rust-host.md`.
 
 ---
 

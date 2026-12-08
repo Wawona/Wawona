@@ -442,7 +442,7 @@ fn test_data_device_copy_a_paste_b() {
         b.selection_events
     );
     let offer = b.offer.clone().expect("B data offer");
-    let (reader, writer) = nix::unistd::pipe().expect("pipe");
+    let (reader, writer) = rustix::pipe::pipe().expect("pipe");
     offer.receive("text/plain;charset=utf-8".into(), writer.as_fd());
     env.wait_roundtrip_on(&conn_b, &mut queue_b, &mut b);
     env.wait_roundtrip(&mut queue_a, &mut a);
@@ -502,7 +502,7 @@ fn unfocused_set_selection_should_reach_focused_client_and_cancel_on_replace() {
         "focused client B must see unfocused A's selection"
     );
     let offer = b.offer.clone().expect("B data offer");
-    let (reader, writer) = nix::unistd::pipe().expect("pipe");
+    let (reader, writer) = rustix::pipe::pipe().expect("pipe");
     offer.receive("text/plain;charset=utf-8".into(), writer.as_fd());
     env.wait_roundtrip_on(&conn_b, &mut queue_b, &mut b);
     env.wait_roundtrip(&mut queue_a, &mut a);

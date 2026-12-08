@@ -53,9 +53,8 @@ cargo xtask proof mac-rootless                # fail-closed freshness proof
 cargo xtask gate bridge                       # bridge + Mac tip shaped gate
 ```
 
-iOS device IPA (Rust host, ldid): `cargo xtask deps slim-iphoneos` then
-`cargo xtask ios-dev` (slim wayland/xkb/pixman/epoll/iland only; never fat
-Nix `iphoneos`). See
+iOS tip (Exact host, no objc2): `cargo xtask tip ios`. Compositor archive:
+`cargo xtask deps slim-iphoneos` then `cargo xtask ios-staticlib`. See
 [`docs/agent-rules/wawona-ios-rust-host.md`](docs/agent-rules/wawona-ios-rust-host.md).
 
 More: [Compilation Guide](docs/compilation.md).

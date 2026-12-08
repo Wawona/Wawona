@@ -477,7 +477,7 @@ impl crate::core::state::CompositorState {
             return;
         };
 
-        let (reader, writer) = match nix::unistd::pipe() {
+        let (reader, writer) = match rustix::pipe::pipe() {
             Ok(fds) => fds,
             Err(err) => {
                 tracing::warn!("Clipboard bridge: failed to create pipe: {err}");

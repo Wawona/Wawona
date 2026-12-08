@@ -5,6 +5,9 @@ edition = "2021"
 description = "Wawona guest↔host Wayland transport (control + shared buffer pool)"
 license = "MIT"
 
+[lints]
+workspace = true
+
 [dependencies]
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }

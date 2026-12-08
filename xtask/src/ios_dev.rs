@@ -1,27 +1,24 @@
-//! Nix-free, zero-local-Xcode iOS device IPA (`cargo xtask ios-dev` /
-//! `cargo xtask setup-sdk`).
+//! iOS device substrate helpers (`cargo xtask setup-sdk` / `ios-staticlib`).
 //!
-//! Remote-only product: compositor + own bridge. Not the retired fat
-//! substrate (patched ssh / waypipe / fastfetch / wasm / VMs).
+//! Apple process entry, windows, and Metal layers live in the **Exact** host
+//! (`cargo xtask tip ios` / `cargo xtask build ios`). Never rebuild an
+//! objc2 / UIKit Rust host IPA here.
 //!
 //! Device link needs a **slim** arm64-ios C set for Smithay (libwayland,
 //! libxkbcommon, pixman, epoll-shim). Sim `.a` files refuse device link.
-//! Do **not** publish the old fat GHCR `iphoneos` slice to unblock this.
 //!
 //! Local path: slim `.deps/iphoneos` (when present) + standalone
-//! `iPhoneOS.sdk` + `ldid` + zip IPA. App Store CI: `ios-staticlib` +
-//! XcodeGen + Fastlane.
+//! `iPhoneOS.sdk`. Product IPA: Exact tip. App Store CI: `ios-staticlib`
+//! linked by Exact / Fastlane.
 
 use crate::backend::SliceJson;
 use crate::slices;
-use crate::util::{cmd, have, output, read, root, run};
+use crate::util::{cmd, have, output, root, run};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const TARGET: &str = "aarch64-apple-ios";
-const APP_NAME: &str = "Wawona";
-const BIN_NAME: &str = "wawona-ios";
 const SLICE: &str = "iphoneos";
 
 fn default_sdk_root() -> PathBuf {
@@ -38,30 +35,6 @@ fn default_sdk_root() -> PathBuf {
 
 fn dirs_sdk_home() -> PathBuf {
     PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".ios-sdks")
-}
-
-fn version() -> Result<String> {
-    Ok(read(root().join("VERSION"))?.trim().to_string())
-}
-
-fn ldid() -> Result<PathBuf> {
-    if let Ok(p) = std::env::var("LDID") {
-        let p = PathBuf::from(p);
-        if p.is_file() {
-            return Ok(p);
-        }
-    }
-    let home = PathBuf::from(std::env::var("HOME")?);
-    let candidates = [
-        home.join(".vphone/src/vphone-cli/.build/vphone-cli.app/Contents/MacOS/ldid"),
-        home.join(".vphone/src/vphone-cli/.tools/bin/ldid"),
-        home.join(".local/bin/ldid"),
-    ];
-    let found = std::env::var_os("PATH")
-        .and_then(|p| std::env::split_paths(&p).map(|d| d.join("ldid")).find(|p| p.is_file()));
-    found
-        .or_else(|| candidates.into_iter().find(|p| p.is_file()))
-        .context("ldid not found (install ldid-procursus or set LDID)")
 }
 
 fn ensure_rustup_target() -> Result<()> {
@@ -138,21 +111,21 @@ fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
     }
     if slice != SLICE {
         bail!(
-            "WAWONA_IOS_DEPS_SLICE={slice} cannot produce a device IPA. \
+            "WAWONA_IOS_DEPS_SLICE={slice} cannot produce a device archive. \
              Sim archives are built for iOS-simulator and refuse aarch64-apple-ios link. \
-             Remote-only device builds need slim `{SLICE}` (libwayland, libxkbcommon, \
+             Device builds need slim `{SLICE}` (libwayland, libxkbcommon, \
              pixman, epoll-shim). Do not publish the retired fat GHCR iphoneos slice \
              (ssh/waypipe/ffmpeg/fastfetch) and do not fall back to Nix."
         );
     }
     if !deps.join("slice.json").exists() {
         bail!(
-            ".deps/{SLICE}/slice.json missing. Remote-only device IPA needs the \
+            ".deps/{SLICE}/slice.json missing. Device staticlib needs the \
              **slim** arm64-ios Smithay substrate (libwayland, libxkbcommon, pixman, \
              epoll-shim, ffi, iland), not the old fat GHCR/Nix iphoneos world.\n\
              Run: `cargo xtask deps slim-iphoneos` (uses deps.lock sha256-local-* + \
              WAWONA_DEPS_MIRROR). Never `deps get --nix {SLICE}`. Never \
-             `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device IPA."
+             `WAWONA_IOS_DEPS_SLICE=iphonesimulator` for a shippable device archive."
         );
     }
     let j = SliceJson::load(&deps)?;
@@ -161,7 +134,6 @@ fn require_deps_and_sdk() -> Result<(PathBuf, SliceJson, PathBuf)> {
 
 fn cargo_ios(root: &Path, sdk: &Path, j: &SliceJson) -> Result<std::process::Command> {
     ensure_rustup_target()?;
-    // Remote-only: path crates are optional. Only link when present.
     if root.join(".deps/src").is_dir() {
         let _ = crate::deps::link_path_crates(false);
     }
@@ -171,8 +143,8 @@ fn cargo_ios(root: &Path, sdk: &Path, j: &SliceJson) -> Result<std::process::Com
     c.current_dir(root);
     for (k, v) in &j.env {
         // Never export iOS SDKROOT into the cargo process: host proc-macros
-        // (const-random-macro, etc.) would then link macOS objects against
-        // iPhoneOS.sdk libiconv and fail. Device sysroot goes in target flags only.
+        // would then link macOS objects against iPhoneOS.sdk. Device sysroot
+        // goes in target flags only.
         if k == "SDKROOT" || k == "DEVELOPER_DIR" {
             continue;
         }
@@ -196,14 +168,11 @@ fn cargo_ios(root: &Path, sdk: &Path, j: &SliceJson) -> Result<std::process::Com
     for l in &j.link_libs {
         rustflags += &format!(" -l {l}");
     }
+    // Staticlib only. Exact host supplies UIKit / Metal / Foundation.
+    // Do not pull objc2 frameworks into the Rust product crate link line.
     rustflags += &format!(
         " -C link-arg=-arch -C link-arg=arm64 -C link-arg=-miphoneos-version-min={} \
-         -C link-arg=-isysroot -C link-arg={} \
-         -C link-arg=-framework -C link-arg=UIKit \
-         -C link-arg=-framework -C link-arg=Foundation \
-         -C link-arg=-framework -C link-arg=Metal \
-         -C link-arg=-framework -C link-arg=QuartzCore \
-         -C link-arg=-framework -C link-arg=IOSurface",
+         -C link-arg=-isysroot -C link-arg={}",
         s.min_os,
         sdk.display()
     );
@@ -220,8 +189,6 @@ fn cargo_ios(root: &Path, sdk: &Path, j: &SliceJson) -> Result<std::process::Com
 }
 
 fn which_clang(_sdk: &Path) -> Result<PathBuf> {
-    // Prefer PATH / CC clang. Do not require Xcode.app for day-to-day ios-dev
-    // after the standalone SDK is seeded (`setup-sdk`).
     if let Ok(p) = std::env::var("CC") {
         return Ok(p.into());
     }
@@ -237,174 +204,27 @@ fn which_clang(_sdk: &Path) -> Result<PathBuf> {
     Ok("clang".into())
 }
 
-fn features_ios_host(_s: &slices::Slice) -> String {
-    // Remote-only: UIKit/Metal host + Smithay protocols. No coreutils /
-    // waypipe / wasm features. Patched optional software stays out.
-    "smithay-protocols,ios-rust-host".into()
-}
-
-fn build_bin(sdk: &Path, j: &SliceJson, root: &Path) -> Result<PathBuf> {
-    let s = slices::get(SLICE)?;
-    let mut c = cargo_ios(root, sdk, j)?;
-    let lock = root.join("target/wawona-lock/Cargo.lock");
-    let committed = root.join("Cargo.lock");
-    if !lock.exists() || file_mtime(&committed)? > file_mtime(&lock)? {
-        std::fs::create_dir_all(lock.parent().unwrap())?;
-        std::fs::copy(&committed, &lock)?;
-    }
-    c.args([
-        "build",
-        "--release",
-        "--bin",
-        BIN_NAME,
-        "--target",
-        TARGET,
-        "--no-default-features",
-        "--features",
-        &features_ios_host(s),
-        // Skip cdylib so the device bin is not forced through a second dylib
-        // link pass (and so a sim-slice dogfood can still typecheck/link the bin).
-        "--config",
-        "lib.crate-type=[\"rlib\"]",
-        "--config",
-        &format!("resolver.lockfile-path={:?}", lock.to_string_lossy()),
-    ]);
-    // Path-crate patches (coreutils/waypipe) are optional. Remote-only
-    // builds do not require them; skip when `.deps/src` is absent.
-    let src = root.join(".deps/src");
-    if src.is_dir() {
-        for (key, package, dir) in crate::backend::patched_crates(&src)? {
-            c.args([
-                "--config",
-                &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy()),
-            ])
-            .args([
-                "--config",
-                &format!("patch.crates-io.{key}.package={package:?}"),
-            ]);
-        }
-    }
-    run(&mut c).context("ios-dev cargo build")?;
-    let bin = root.join("target").join(TARGET).join("release").join(BIN_NAME);
-    if !bin.is_file() {
-        bail!("missing {}", bin.display());
-    }
-    Ok(bin)
-}
-
-fn write_info_plist(app: &Path, version: &str, build: &str) -> Result<()> {
-    let src = root().join("ios/Info.plist");
-    let mut body = read(&src)?;
-    body = body.replace("@PROJECT_VERSION@", version);
-    body = body.replace("@PROJECT_VERSION_PATCH@", build);
-    // The plist must advertise the floor the binary links at, or older
-    // jailbroken devices refuse the IPA.
-    let mut plist = plist::Value::from_reader_xml(body.as_bytes())?;
-    plist
-        .as_dictionary_mut()
-        .context("ios/Info.plist is not a dictionary")?
-        .insert("MinimumOSVersion".into(), slices::get(SLICE)?.min_os.into());
-    plist.to_file_xml(app.join("Info.plist"))?;
-    Ok(())
-}
-
-fn assemble_app(bin: &Path, version: &str) -> Result<PathBuf> {
-    let stage = root().join("target/ios/Payload").join(format!("{APP_NAME}.app"));
-    let _ = std::fs::remove_dir_all(stage.parent().unwrap());
-    std::fs::create_dir_all(&stage)?;
-    let exe = stage.join(APP_NAME);
-    std::fs::copy(bin, &exe)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mut perms = std::fs::metadata(&exe)?.permissions();
-        perms.set_mode(0o755);
-        std::fs::set_permissions(&exe, perms)?;
-    }
-    let build = std::env::var("IOS_BUILD_NUMBER").unwrap_or_else(|_| "1".into());
-    write_info_plist(&stage, version, &build)?;
-    std::fs::write(stage.join("PkgInfo"), b"APPL????")?;
-    Ok(stage)
-}
-
-fn ldid_sign(app: &Path) -> Result<()> {
-    let ents = root().join("ios/entitlements.dev.plist");
-    let mut s = std::ffi::OsString::from("-S");
-    s.push(&ents);
-    let ldid = ldid()?;
-    let mut c = cmd(&ldid);
-    // An ldid built against a libplist outside the default dyld search path
-    // finds it through LIBPLIST_LIBDIR.
-    if let Some(dir) = libplist_dir() {
-        let cur = std::env::var("DYLD_LIBRARY_PATH").unwrap_or_default();
-        let path = if cur.is_empty() {
-            dir.display().to_string()
-        } else {
-            format!("{}:{cur}", dir.display())
-        };
-        c.env("DYLD_LIBRARY_PATH", path);
-    }
-    run(c.arg(s).arg(app.join(APP_NAME)))?;
-    let _ = std::fs::remove_dir_all(app.join("_CodeSignature"));
-    Ok(())
-}
-
-fn libplist_dir() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("LIBPLIST_LIBDIR") {
-        let p = PathBuf::from(p);
-        if p.is_dir() {
-            return Some(p);
-        }
-    }
-    None
-}
-
-fn zip_ipa(app: &Path, out: &Path) -> Result<()> {
-    if let Some(parent) = out.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let name = app.file_name().unwrap().to_string_lossy().to_string();
-    let mut z = zip::ZipWriter::new(std::fs::File::create(out)?);
-    for e in walkdir::WalkDir::new(app).sort_by_file_name() {
-        let e = e?;
-        let rel = Path::new("Payload").join(&name).join(e.path().strip_prefix(app)?);
-        let rel = rel.to_string_lossy();
-        let meta = e.path().symlink_metadata()?;
-        use std::os::unix::fs::PermissionsExt;
-        let opts = zip::write::SimpleFileOptions::default().unix_permissions(meta.permissions().mode() & 0o777);
-        if meta.file_type().is_symlink() {
-            z.add_symlink(rel, std::fs::read_link(e.path())?.to_string_lossy(), opts)?;
-        } else if meta.is_dir() {
-            z.add_directory(rel, opts)?;
-        } else {
-            z.start_file(rel, opts)?;
-            std::io::copy(&mut std::fs::File::open(e.path())?, &mut z)?;
-        }
-    }
-    z.finish()?;
-    eprintln!("wrote {}", out.display());
-    Ok(())
-}
-
-/// `cargo xtask ios-dev`: release arm64 IPA, ldid-signed, no xcodebuild.
-pub fn ios_dev() -> Result<()> {
-    let (sdk, j, root) = require_deps_and_sdk()?;
-    let _ = ldid()?;
-    let version = version()?;
-    let bin = build_bin(&sdk, &j, &root)?;
-    let app = assemble_app(&bin, &version)?;
-    ldid_sign(&app)?;
-    let out = root.join("target/ios").join(format!("{APP_NAME}-{version}-ios-dev.ipa"));
-    zip_ipa(&app, &out)?;
-    eprintln!("ios-dev: install with TrollStore / ideviceinstaller: {}", out.display());
-    Ok(())
+fn features_ios_lib(_s: &slices::Slice) -> String {
+    // Compositor staticlib for Exact hosts. No objc2 / UIKit host binary.
+    "smithay-protocols".into()
 }
 
 fn file_mtime(p: &Path) -> Result<std::time::SystemTime> {
     Ok(std::fs::metadata(p)?.modified()?)
 }
 
-/// Build `libwawona.a` for App Store CI (XcodeGen links `ios/shim.c`).
+/// Retired: objc2 Rust UIKit host IPA. Product IPA is Exact tip.
+pub fn ios_dev() -> Result<()> {
+    bail!(
+        "cargo xtask ios-dev retired (no objc2 / Rust UIKit host).\n\
+         Build the Exact iOS tip instead:\n\
+           cargo xtask tip ios\n\
+           cargo xtask build ios\n\
+         Compositor archive only: cargo xtask ios-staticlib"
+    )
+}
+
+/// Build `libwawona.a` for Exact / App Store CI hosts.
 pub fn ios_staticlib() -> Result<()> {
     let (sdk, j, root) = require_deps_and_sdk()?;
     let s = slices::get(SLICE)?;
@@ -425,7 +245,7 @@ pub fn ios_staticlib() -> Result<()> {
         TARGET,
         "--no-default-features",
         "--features",
-        &features_ios_host(s),
+        &features_ios_lib(s),
         "--config",
         &format!("resolver.lockfile-path={:?}", lock.to_string_lossy()),
     ]);

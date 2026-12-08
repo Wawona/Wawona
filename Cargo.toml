@@ -8,8 +8,8 @@ name = "wawona"
 version = "26.12.7"
 edition = "2021"
 
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)", "cfg(loom)"] }
+[lints]
+workspace = true
 
 # uutils coreutils 0.12 uses `[lints] workspace = true`. Keep its upstream
 # workspace lint policy available after `cargo xtask workspace prepare` prunes the
@@ -21,6 +21,8 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(pgo_training)',
   'cfg(target_os, values("cygwin"))',
   'cfg(wasi_runner)',
+  'cfg(kani)',
+  'cfg(loom)',
 ] }
 unused_qualifications = "warn"
 
@@ -28,6 +30,9 @@ unused_qualifications = "warn"
 all = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+expect_used = "warn"
 use_self = "warn"
 cargo_common_metadata = "allow"
 multiple_crate_versions = "allow"
@@ -74,27 +79,38 @@ crate-type = ["rlib", "staticlib", "cdylib"]
 [dependencies]
 wawona-laws = { path = "crates/wawona-laws" }
 wawona-bridge = { path = "crates/wawona-bridge" }
-thiserror = "2.0.17"
-anyhow = "1.0.100"
-tracing = "0.1.44"
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = { version = "0.1", features = ["max_level_trace", "release_max_level_debug"] }
 tracing-subscriber = { version = "0.3.22", features = ["chrono", "local-time"] }
 bitflags = "2.4"
 chrono = "0.4"
+# Prefer rustix for sandbox-safe FS/net/event/mm/process. libc stays only where
+# FFI ABIs and legacy call sites still need it; do not grow new libc usage.
 libc = "0.2.180"
 ssh2 = { version = "0.9", default-features = false, optional = true }
 ash = "0.38"
 libloading = "0.8"
 getrandom = "0.2"
-nix = "0.30"
+rustix = { version = "1.0", features = ["fs", "net", "event", "mm", "process", "pipe"] }
+# Ban direct `nix` on product crates: nix 0.30 fails aarch64-apple-ios
+# (libc::SYSPROTO_CONTROL). Prefer rustix for pipes/FS/sockets.
 memoffset = "0.9"
 clap = { version = "4", features = ["color", "derive", "env"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+smallvec = "1.13"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+calloop = "0.14"
+# Apple UI / CAMetalLayer / process entry: Exact hosts only. Never objc2 / wgpu
+# in this crate (AGENTS.md + wawona-exact-forced). Present = WWNCore* poll.
 glib = { version = "0.20", optional = true }
 # v4_10: FileDialog (Wasm file picker in the Linux machine editor).
 gtk4 = { version = "0.9", optional = true, features = ["v4_10"] }
 cairo-rs = { version = "0.20", optional = true }
 libadwaita = { version = "0.7", optional = true, features = ["v1_5"] }
+# Pure-Rust PNG (no libpng-sys).
 png = { version = "0.17.16", optional = true }
 
 # No "cli" feature: it pulls uniffi_bindgen (+clap/camino/askama/goblin/…) into
@@ -106,30 +122,34 @@ png = { version = "0.17.16", optional = true }
 uniffi = { version = "0.30.0" }
 # Terminal VT (libghostty-rs). Optional until every product target has a
 # Ghostty VT archive (macOS/Linux enable `pkgconfig-ghostty-vt`).
+# `libghostty-vt-sys` is opt-in only (feature `libghostty-term`); never default.
 libghostty-vt = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
 libghostty-vt-sys = { git = "https://github.com/uzaaft/libghostty-rs", package = "libghostty-vt-sys", rev = "575ed6b8ceb79ffaf247ecf7e34333876b0d5be4", optional = true }
 
-# Core Wayland
-wayland-server = "0.31.13"
-wayland-client = "0.31.14"
-wayland-backend = "0.3.15"
-smithay = { version = "0.7", default-features = false, features = ["wayland_frontend"] }
+# Core Wayland (pure-Rust backend: never enable use_system_lib / *_system).
+wayland-server = "0.31"
+wayland-client = "0.31"
+# Pure-Rust impl only. Never enable client_system / server_system / dlopen.
+wayland-backend = { version = "0.3", default-features = false }
+# wayland_frontend + desktop only. No renderer_gl, no Linux backend_*.
+smithay = { version = "0.7", default-features = false, features = ["wayland_frontend", "desktop"] }
 
 # Protocol bindings (pre-generated, no custom generator needed)
-wayland-protocols = { version = "0.32.13", features = ["server", "client", "staging", "unstable"] }
-wayland-protocols-wlr = { version = "0.3.12", features = ["server", "client"] }
-wayland-protocols-misc = { version = "0.3.12", features = ["server", "client"] }
-wayland-protocols-plasma = { version = "0.3.12", features = ["server", "client"] }
+wayland-protocols = { version = "0.32", features = ["server", "client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["server", "client"] }
+wayland-protocols-misc = { version = "0.3", features = ["server", "client"] }
+wayland-protocols-plasma = { version = "0.3", features = ["server", "client"] }
 wayland-protocols-hyprland = { version = "1.2.0", features = ["server", "client"] }
-wayland-wf-shell = "0.1.0"
+# Ban wayland-wf-shell: its Cargo.toml hardcodes wayland-backend client_system
+# plus pkg-config (C libwayland). Unused in src; breaks aarch64-apple-ios.
 
-# XKB for keymap generation (FFI to libxkbcommon, already ported to macOS)
-xkbcommon = { version = "0.8", features = ["wayland"] }
-
+# Pure-Rust XKB (Wawona-owned keymap path). Smithay 0.7 still pulls
+# xkbcommon transitively for seat internals; do not add a direct xkbcommon dep.
+kbvm = "0.1"
 
 # Code generation for custom protocols only
 wayland-scanner = "0.31.8"
-tempfile = "3.25.0"
+tempfile = "3.15"
 
 # RETIRED (host-Wayland pivot): waypipe-rs is not a product transport.
 # Own bridge: crates/wawona-bridge. Do not re-enable without rewriting wawona-host-wayland.
@@ -148,40 +168,6 @@ coreutils = { path = "./coreutils", optional = true, default-features = false, f
   "truncate", "chmod",
 ] }
 
-# Pure-Rust iOS host (UIKit + Metal). Only linked when targeting iOS.
-[target.'cfg(target_os = "ios")'.dependencies]
-objc2 = { version = "0.6", optional = true }
-objc2-core-foundation = { version = "0.3", optional = true, default-features = false, features = [
-  "CFCGTypes",
-] }
-objc2-foundation = { version = "0.3", optional = true, default-features = false, features = [
-  "NSDictionary",
-  "NSString",
-  "NSObject",
-  "NSGeometry",
-  "objc2-core-foundation",
-] }
-objc2-ui-kit = { version = "0.3", optional = true, default-features = false, features = [
-  "UIApplication",
-  "UIWindow",
-  "UIView",
-  "UIViewController",
-  "UIScreen",
-  "UIColor",
-  "UIResponder",
-  "objc2-core-foundation",
-  "objc2-quartz-core",
-] }
-objc2-quartz-core = { version = "0.3", optional = true, default-features = false, features = [
-  "CALayer",
-  "CAMetalLayer",
-  "objc2-core-foundation",
-  "objc2-metal",
-] }
-objc2-metal = { version = "0.3", optional = true, default-features = false, features = [
-  "MTLDevice",
-  "MTLPixelFormat",
-] }
 
 [build-dependencies]
 # UniFFI scaffolding is generated in-crate via uniffi::setup_scaffolding! (see
@@ -208,6 +194,8 @@ profile-full-dev = []
 profile-ios-mode-b = []
 # Enables Smithay protocol migration scaffolding / compile probes.
 smithay-protocols = []
+# desktop is always on the smithay dep (wayland_frontend + desktop). Keep the
+# feature name for older `--features smithay-desktop` callers.
 smithay-desktop = []
 # Legacy: homemade screen C export. Prefer Terminal `ffi_surface` /
 # `libghostty-term`. Kept for older tip overlays only.
@@ -234,24 +222,6 @@ linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita", "dep:png"]
 
 # Enable in-process uutils coreutils (ls/cat/cp/...) linked into the staticlib.
 coreutils = ["dep:coreutils"]
-
-# Pure-Rust iOS UIKit + Metal host (objc2). Local `cargo xtask ios-dev` and
-# App Store CI staticlib. Does not replace Exact Swift hosts until that port
-# lands. See docs/agent-rules/wawona-ios-rust-host.md.
-# Enable only with `--target aarch64-apple-ios` (objc2-ui-kit is iOS-only).
-ios-rust-host = [
-  "objc2",
-  "objc2-core-foundation",
-  "objc2-foundation",
-  "objc2-ui-kit",
-  "objc2-quartz-core",
-  "objc2-metal",
-]
-
-[[bin]]
-name = "wawona-ios"
-path = "src/bin/wawona-ios.rs"
-required-features = ["ios-rust-host"]
 
 [[bin]]
 name = "wawona-linux-ui"
@@ -285,3 +255,9 @@ split-debuginfo = "unpacked"  # faster incremental links on macOS (dSYM churn)
 
 [profile.dev.package."*"]
 opt-level = 2          # optimize deps once; keeps our crate fast to iterate
+
+# Upstream wayland-backend 0.3.17 only special-cases macOS for kqueue /
+# MSG_NOSIGNAL / SO_NOSIGPIPE. Apple-mobile (iOS/tvOS/watchOS/visionOS) needs
+# the same Darwin path. Path crate expands those cfgs to target_vendor=apple.
+[patch.crates-io]
+wayland-backend = { path = "third_party/wayland-backend" }

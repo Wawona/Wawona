@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "symposium": {
+      "command": "${HOME}/.cargo/bin/symposium-cargo",
+      "args": [],
+      "env": {
+        "PATH": "${HOME}/.cargo/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

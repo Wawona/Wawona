@@ -41,7 +41,9 @@ fn main() {
 fn soft_link_path_crates() {
     use std::path::{Path, PathBuf};
 
-    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| {
+        panic!("CARGO_MANIFEST_DIR unset")
+    }));
     let src = manifest.join(".deps/src");
     if !src.is_dir() {
         return;
