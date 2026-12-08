@@ -178,7 +178,9 @@ public struct NativeShellSession: Hashable, Sendable {
     public func resolvedBundledAppID(selectedLauncher: String) -> String? {
         switch kind {
         case .terminal, .wayland:
-            return useSSH ? nil : "wawona-shell"
+            if useSSH { return nil }
+            let trimmed = selectedLauncher.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty || trimmed == "wawona-shell" ? nil : trimmed
         case .wasm:
             return "wawona-wasm"
         case .waypipe:
@@ -689,82 +691,9 @@ public final class MachineProfileStore: ObservableObject {
         defaults.set(activeMachineId, forKey: Self.activeMachineIdKey)
     }
 
-    /// First-launch catalog. tvOS, watchOS, and visionOS do not ship Relay
-    /// virtual machines or containers.
+    /// First-launch catalog. Host-Wayland: empty. Guests attach externally.
     static func shippedMachines() -> [MachineProfile] {
-        var machines = [
-            MachineProfile(
-                id: "machine-wawona-terminal",
-                name: "Wawona Terminal",
-                type: .native,
-                remoteCommand: "",
-                runtimeOverrides: MachineRuntimeOverrides(bundledAppID: "wawona-shell")
-            ),
-            MachineProfile(
-                id: "machine-hello-wasi-gui",
-                name: "Hello WASI GUI",
-                type: .wasm,
-                remoteCommand: "",
-                runtimeOverrides: MachineRuntimeOverrides(
-                    bundledAppID: "wawona-wasm",
-                    wasmPackage: "hello-wasi-gui",
-                    wasmCommand: "wasm hello-wasi-gui"
-                )
-            ),
-        ]
-        #if os(tvOS) || os(watchOS) || os(visionOS)
-        return machines
-        #else
-        // One shipped Relay VM card. Same Mode A NixOS guest for every Relay
-        // desktop session — out of the box when wawona-nixos-guest-4k is in
-        // the IPA (App Store–safe: bundled, not downloaded).
-        machines.append(
-            MachineProfile(
-                id: "machine-relay-nixos",
-                name: "NixOS (Relay)",
-                type: .virtualMachine,
-                remoteCommand: "",
-                vmSettings: VirtualMachineSettings(
-                    vmIdentifier: "relay-nixos",
-                    guestVariant: "4k",
-                    memoryMB: 2048,
-                    diskGiB: 8,
-                    notes: "Mode A NixOS guest over Relay. Guest ships Plasma Wayland in the app."
-                )
-            )
-        )
-        machines.append(
-            MachineProfile(
-                id: "machine-kde",
-                name: "KDE",
-                type: .virtualMachine,
-                remoteCommand: "",
-                vmSettings: VirtualMachineSettings(
-                    vmIdentifier: "kde",
-                    guestVariant: "4k",
-                    memoryMB: 4096,
-                    diskGiB: 12,
-                    notes: "KDE Plasma 6 Wayland on the NixOS guest (waypipe SHM → Present)."
-                )
-            )
-        )
-        machines.append(
-            MachineProfile(
-                id: "machine-firefox",
-                name: "Firefox",
-                type: .container,
-                remoteCommand: "",
-                containerSettings: ContainerMachineSettings(
-                    runtime: "relay",
-                    containerRef: "firefox",
-                    entryCommand: "firefox",
-                    notes: "Wayland Firefox in the Relay container guest.",
-                    desktopSession: true
-                )
-            )
-        )
-        return machines
-        #endif
+        []
     }
 
     public func upsert(_ profile: MachineProfile) {

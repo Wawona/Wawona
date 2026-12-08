@@ -60,9 +60,8 @@ struct MachineEditorView: View {
             initialValue: loadedKind == .wayland ? .terminal : loadedKind
         )
         _nativeShellUseSSH = State(initialValue: state.nativeShellUseSSH)
-        let migratedLauncher = state.selectedLauncherName == "wawona-wasm"
-            ? "wawona-wasm"
-            : "wawona-shell"
+        let rawLauncher = state.selectedLauncherName
+        let migratedLauncher = (rawLauncher == "wawona-shell") ? "" : rawLauncher
         _selectedLauncherName = State(initialValue: migratedLauncher)
         _sshHost = State(initialValue: state.sshHost)
         _sshUser = State(initialValue: state.sshUser)

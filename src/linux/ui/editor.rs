@@ -992,7 +992,16 @@ pub fn build_editor_view(
         };
 
         if tid == "native" && (kind == "terminal" || kind == "wayland") && !use_ssh {
-            updated.runtime_overrides.bundled_app_id = Some("wawona-shell".into());
+            // No in-app shell keep-set. Leave bundled id empty unless user set one.
+            if updated
+                .runtime_overrides
+                .bundled_app_id
+                .as_deref()
+                .map(str::trim)
+                == Some("wawona-shell")
+            {
+                updated.runtime_overrides.bundled_app_id = None;
+            }
         } else if tid == "native" && kind == "wasm" {
             let cmd = wasm_cmd_row.text().trim().to_string();
             updated.runtime_overrides.bundled_app_id = Some("wawona-wasm".into());

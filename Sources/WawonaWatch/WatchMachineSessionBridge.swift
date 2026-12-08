@@ -101,7 +101,7 @@ enum WatchMachineSessionBridge {
         if let launcher = profile.launchers.first?.name, !launcher.isEmpty {
             return launcher
         }
-        return "wawona-shell"
+        return ""
     }
 }
 #endif

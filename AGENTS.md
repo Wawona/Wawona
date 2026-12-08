@@ -188,7 +188,7 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   where an ABI needs it). Gate `cargo xtask verify no-python`; rule
   `wawona-no-python`.
 - **Apple = OS 27 SDK / Liquid Glass**; **Material 3 Expressive = Android 16+ only**.
-- **iOS min OS vs SDK.** The iOS / iPadOS floor is **13.0** on every channel, built with the iOS 27 SDK. The Rust slices are at 13.0; the Exact iOS host still pins 17.0 (open gap, see the min-os doc). Never raise a floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. In-app archives (zsh, uutils, fastfetch) compile at 13.0. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
+- **iOS min OS vs SDK.** The iOS / iPadOS floor is **13.0** on every channel, built with the iOS 27 SDK. The Rust slices are at 13.0; the Exact iOS host still pins 17.0 (open gap, see the min-os doc). Never raise a floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. No product shell CLI archives in the keep-set. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
 - **Apple-mobile process entry.** `Darwin/Sources/Main.swift` on iOS/iPadOS/tvOS/visionOS (and macOS). Mobile uses `UIApplicationMain` (SwiftUI `App` needs iOS 14). Never leave LC_MAIN to a bundled client's C `_main` (`gbm_es2_demo`). Set `XDG_RUNTIME_DIR` to `preferredSharedRuntimeDir` before host compositor start. See `docs/agent-rules/wawona-ios-app-entry.md` and skill `wawona-ios-sim-runtime`.
 - **Patched software lives in `wwn-*` repos or the catalog** (Wawona org): the
   cross-compile framework + common libraries + `wawona-pty` are in
@@ -203,9 +203,9 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 - **No bundled Wayland clients or compositors.** Wawona ships no weston,
   weston clients, niri, foot, fuzzel, kmscube, or demos, and no C compositor
   code. Clients and nested compositors run on a guest and attach over the
-  bridge. Keep in the app: compositor, Wawona Terminal (zsh, uutils,
-  fastfetch), Relay wasm. See `wawona-optional-software`,
-  `wawona-native-compositors`.
+  bridge. Keep in the app: compositor + ExactUI machine-profile GUI + bridge.
+  No Terminal / shell / fastfetch keep-set. See `wawona-optional-software`,
+  `wawona-native-compositors`, `wawona-host-wayland`.
 - **Package check before compile.** Write `LIBC`, `TEXT`, and `GPU`. Android
   Termux is Bionic, not glibc. cairo, harfbuzz, and pango are separate
   libraries. Linking cairo does not provide GLES. Skill/rule `wawona-package`.
@@ -294,11 +294,10 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 ## Fresh builds (hard)
 
 Apps build in Xcode 27 and Android Studio over `cargo xtask deps get` slices,
-or with `cargo xtask build <target>`; Terminal standalone is the sibling Terminal checkout;
-the UI-proof tip is `WAWONA_TEST_REBUILD=1` + `cargo xtask tip <platform>`. Never
+or with `cargo xtask build <target>`; the UI-proof tip is
+`WAWONA_TEST_REBUILD=1` + `cargo xtask tip <platform>`. Never
 `/Applications/Wawona.app`. Never host-cargo `/tmp` overlays as the ship path.
-Never boot Vision Pro when the task is Wawona Terminal on macOS. Rule/skill:
-`wawona-fresh-build`. Guide: `docs/compilation.md`. Query wwn-mcp first.
+Rule/skill: `wawona-fresh-build`. Guide: `docs/compilation.md`. Query wwn-mcp first.
 
 ## Local before CI (do not burn the queue)
 

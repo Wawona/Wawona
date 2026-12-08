@@ -370,8 +370,8 @@ public final class WawonaPreferences: ObservableObject {
             ?? defaults.string(forKey: "TouchInputType")
             ?? "Multi-Touch"
         defaultInputProfile = Self.normalizedTouchInputType(loadedInput)
-        // Native Shell (zsh). Optional Wayland clients install via wpm/debs.
-        defaultBundledAppID = defaults.string(forKey: keyPrefix + "defaultBundledAppID") ?? "wawona-shell"
+        // Host-Wayland: empty keep-set. Guests bring userland.
+        defaultBundledAppID = defaults.string(forKey: keyPrefix + "defaultBundledAppID") ?? ""
         defaultWaypipeEnabled = defaults.object(forKey: keyPrefix + "defaultWaypipeEnabled") as? Bool ?? true
         xwaylandSupport = defaults.object(forKey: keyPrefix + "xwaylandSupport") as? Bool
             ?? defaults.object(forKey: "WaypipeXwls") as? Bool ?? false

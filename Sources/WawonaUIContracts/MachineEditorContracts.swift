@@ -121,7 +121,7 @@ public struct MachineEditorState: Sendable, Hashable {
         typeRawValue: String = "native",
         nativeShellKindRawValue: String = "terminal",
         nativeShellUseSSH: Bool = false,
-        selectedLauncherName: String = "wawona-shell",
+        selectedLauncherName: String = "",
         sshHost: String = "",
         sshUser: String = "",
         sshPortText: String = "22",

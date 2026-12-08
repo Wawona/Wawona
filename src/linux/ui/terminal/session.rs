@@ -48,17 +48,10 @@ pub fn shell_command(profile: &MachineProfile) -> Option<String> {
                 || profile.runtime_overrides.wasm_module_path.is_some()
             {
                 Some(crate::linux::wasm_launch::effective_wasm_command(profile))
-            } else if id == "wawona-shell"
-                || id.is_empty()
-                || !profile.remote_command.trim().is_empty()
-            {
-                let custom = profile.remote_command.trim();
-                if custom.is_empty() {
-                    Some("wawona-shell".to_string())
-                } else {
-                    Some(custom.to_string())
-                }
+            } else if !profile.remote_command.trim().is_empty() {
+                Some(profile.remote_command.trim().to_string())
             } else {
+                // Empty keep-set: do not invent wawona-shell.
                 None
             }
         }

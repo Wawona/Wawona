@@ -427,24 +427,23 @@ mod tests {
 
     #[test]
     fn card_labels_match_macos_view_model() {
-        let mut native = machine("Local", false, MachineType::Native);
-        native.remote_command.clear();
-        native.runtime_overrides.bundled_app_id = Some("wawona-shell".into());
-        assert_eq!(machine_subtitle(&native), "Native Shell");
-        assert_eq!(machine_configuration_summary(&native), "Runs: Native Shell");
-        assert!(launch_supported(&native));
-        assert_eq!(machine_scope_label(native.machine_type), "Local");
+        let mut unconfigured = machine("Empty", false, MachineType::Native);
+        unconfigured.remote_command.clear();
+        unconfigured.runtime_overrides.bundled_app_id = None;
+        assert_eq!(machine_subtitle(&unconfigured), "No client configured");
+        assert_eq!(
+            machine_configuration_summary(&unconfigured),
+            "No client configured. Edit to select one"
+        );
+        assert!(!launch_supported(&unconfigured));
+        assert_eq!(machine_scope_label(unconfigured.machine_type), "Local");
 
         // Clients are not bundled, so an unknown id is shown as-is.
         let mut optional = machine("Foot", false, MachineType::Native);
         optional.remote_command.clear();
         optional.runtime_overrides.bundled_app_id = Some("foot".into());
         assert_eq!(machine_subtitle(&optional), "foot");
-
-        let mut unconfigured = machine("Empty", false, MachineType::Native);
-        unconfigured.remote_command.clear();
-        assert_eq!(machine_subtitle(&unconfigured), "No client configured");
-        assert!(!launch_supported(&unconfigured));
+        assert!(launch_supported(&optional));
 
         let mut ssh = machine("Remote", false, MachineType::SshWaypipe);
         ssh.ssh_host = "host".into();
