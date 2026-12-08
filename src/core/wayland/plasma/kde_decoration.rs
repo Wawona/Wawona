@@ -9,13 +9,12 @@ use crate::core::wayland::protocol::server::org_kde_kwin_server_decoration::{
 };
 use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource};
 
-use crate::core::state::{CompositorState, DecorationPolicy};
+use crate::core::state::CompositorState;
 use crate::core::wayland::xdg::decoration::ToplevelDecorationData;
 use crate::core::window::DecorationMode;
 
-use crate::core::wayland::xdg::decoration::{
-    is_weston_family_app, weston_family_prefers_client_decorations,
-};
+use crate::core::wayland::xdg::decoration::negotiate_decoration_mode;
+use wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as XdgMode;
 
 // ============================================================================
 // org_kde_kwin_server_decoration_manager
@@ -59,29 +58,7 @@ impl Dispatch<OrgKdeKwinServerDecorationManager, ()> for CompositorState {
                 // Determine the default mode based on this client's policy
                 // (Force SSD per-machine, #120).
                 let policy = state.effective_decoration_policy(Some(&_client.id()));
-                let weston_family = matches!(policy, DecorationPolicy::ForceServer)
-                    .then_some(false)
-                    .unwrap_or_else(|| {
-                        state
-                            .surface_to_window
-                            .get(&surface_id)
-                            .copied()
-                            .map(|wid| is_weston_family_app(state, wid))
-                            .unwrap_or(false)
-                    });
-                let default_mode = if weston_family {
-                    if weston_family_prefers_client_decorations(policy) {
-                        Mode::Client
-                    } else {
-                        Mode::Server
-                    }
-                } else {
-                    match policy {
-                        DecorationPolicy::PreferClient => Mode::Client,
-                        DecorationPolicy::PreferServer => Mode::Server,
-                        DecorationPolicy::ForceServer => Mode::Server,
-                    }
-                };
+                let default_mode = kde_mode(negotiate_decoration_mode(policy, None));
 
                 // Track the decoration in state
                 // We need to find the window ID first. Since this protocol uses surface, we look it up.
@@ -117,6 +94,13 @@ impl Dispatch<OrgKdeKwinServerDecorationManager, ()> for CompositorState {
     }
 }
 
+fn kde_mode(mode: XdgMode) -> Mode {
+    match mode {
+        XdgMode::ServerSide => Mode::Server,
+        _ => Mode::Client,
+    }
+}
+
 // ============================================================================
 // org_kde_kwin_server_decoration
 // ============================================================================
@@ -144,28 +128,11 @@ impl Dispatch<OrgKdeKwinServerDecoration, u32> for CompositorState {
 
                 // Apply this client's policy (Force SSD per-machine, #120).
                 let policy = state.effective_decoration_policy(Some(&_client.id()));
-                let weston_family = matches!(policy, DecorationPolicy::ForceServer)
-                    .then_some(false)
-                    .unwrap_or_else(|| {
-                        state
-                            .surface_to_window
-                            .get(&surface_id)
-                            .copied()
-                            .map(|wid| is_weston_family_app(state, wid))
-                            .unwrap_or(false)
-                    });
-                let actual_mode = if weston_family {
-                    if weston_family_prefers_client_decorations(policy) {
-                        Mode::Client
-                    } else {
-                        Mode::Server
-                    }
-                } else {
-                    match policy {
-                        DecorationPolicy::ForceServer => Mode::Server,
-                        _ => requested_mode,
-                    }
+                let requested = match requested_mode {
+                    Mode::Server => XdgMode::ServerSide,
+                    _ => XdgMode::ClientSide,
                 };
+                let actual_mode = kde_mode(negotiate_decoration_mode(policy, Some(requested)));
 
                 // Update window state if we can find the window for this surface
                 let mut window_id_to_configure = None;

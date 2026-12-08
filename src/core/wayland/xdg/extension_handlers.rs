@@ -48,28 +48,10 @@ impl XdgDecorationHandler for CompositorState {
         // Force SSD per-machine (#120): resolve against this window's client
         // policy so an explicit request is judged by that machine's setting,
         // not a concurrent machine's global Force SSD.
-        let policy = self.window_decoration_policy(window_id);
-        let weston_family = !matches!(policy, crate::core::state::DecorationPolicy::ForceServer)
-            && crate::core::wayland::xdg::decoration::is_weston_family_app(self, window_id);
-
-        let actual_mode = if weston_family {
-            if crate::core::wayland::xdg::decoration::weston_family_prefers_client_decorations(
-                policy,
-            ) {
-                Mode::ClientSide
-            } else {
-                Mode::ServerSide
-            }
-        } else {
-            match policy {
-                crate::core::state::DecorationPolicy::ForceServer => Mode::ServerSide,
-                // "Prefer" policies only pick the default for clients that
-                // don't care; an explicit request (e.g. nested niri asking
-                // for SSD) is honored.
-                crate::core::state::DecorationPolicy::PreferServer => mode,
-                crate::core::state::DecorationPolicy::PreferClient => mode,
-            }
-        };
+        let actual_mode = crate::core::wayland::xdg::decoration::negotiate_decoration_mode(
+            self.window_decoration_policy(window_id),
+            Some(mode),
+        );
 
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(actual_mode);

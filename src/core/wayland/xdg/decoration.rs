@@ -13,7 +13,7 @@
 //!    re-sends configure so client and host agree on dimensions.
 //! 4. Client `set_mode` / `unset_mode` requests go through [`request_mode`] /
 //!    [`unset_mode`], which may override the client preference according to
-//!    [`DecorationPolicy`] and weston-family rules below.
+//!    [`DecorationPolicy`] (see [`negotiate_decoration_mode`]).
 //!
 //! ## Platform mapping (per window, never global)
 //!
@@ -48,10 +48,14 @@
 //!
 //! ## Policy
 //!
-//! - `ForceServer` → always `Mode::ServerSide` (except weston-family uses dedicated rules).
-//! - `PreferServer` / `PreferClient` → honour client `set_mode` for normal apps.
-//! - Weston-family (`weston`, `weston-*`) → CSD when policy is not `ForceServer`
-//!   (terminals paint CSD; flower/smoke stay borderless host + no frame buffer).
+//! Decided by protocol negotiation and per-machine policy only, never by app_id:
+//!
+//! - `ForceServer` → always `Mode::ServerSide`.
+//! - `PreferServer` / `PreferClient` → an explicit client `set_mode` wins; the
+//!   policy only picks the default for a client that has no preference
+//!   (no request yet, or `unset_mode`).
+//! - A client that never binds a decoration manager draws its own frame, as on
+//!   any other compositor.
 
 use wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::{
     self, Mode, ZxdgToplevelDecorationV1,
@@ -62,21 +66,6 @@ use crate::core::state::{CompositorState, DecorationPolicy};
 use crate::core::window::DecorationMode;
 use smithay::wayland::shell::xdg::ToplevelSurface;
 use std::collections::HashMap;
-
-pub fn is_weston_family_app_id(app_id: &str) -> bool {
-    // The weston toy-toolkit (clients/window.c) doesn't app_id its clients
-    // as bare "weston"/"weston-*". E.g. weston-terminal registers as
-    // "org.freedesktop.weston.wayland-terminal" (see clients/terminal.c
-    // window_set_appid). Matching only the exact/prefix forms above missed
-    // every real weston-family client, silently disabling CSD-crop fallback
-    // policy selection. `.contains("weston")` matches both forms.
-    //
-    // Do NOT use this helper for host-lock/kiosk fill: auto-locking all
-    // weston-family app_ids stretched fixed-size demos (flower/smoke
-    // 200×200) into the output. Host-lock is fullscreen_shell / explicit
-    // only. See `state/host_lock.rs`.
-    app_id == "weston" || app_id.starts_with("weston-") || app_id.contains("weston")
-}
 
 /// Nested compositor process (weston/niri), not weston-terminal or toys.
 pub fn is_nested_compositor_app_id(app_id: &str) -> bool {
@@ -245,40 +234,21 @@ pub fn resolve_window_content_geometry(
     })
 }
 
-pub fn is_weston_family_app(state: &CompositorState, window_id: u32) -> bool {
-    state
-        .get_window(window_id)
-        .and_then(|w| w.read().ok().map(|w| w.app_id.clone()))
-        .map(|app_id| is_weston_family_app_id(&app_id))
-        .unwrap_or(false)
-}
-
-/// Weston-family clients (weston-terminal, nested Weston, etc.) draw CSD in their
-/// own buffer when the host is not forcing server-side decorations. Same policy
-/// for in-process mobile clients and Linux clients forwarded over waypipe.
-pub(crate) fn weston_family_prefers_client_decorations(policy: DecorationPolicy) -> bool {
-    !matches!(policy, DecorationPolicy::ForceServer)
+/// Decoration mode for one window from its policy and the client request
+/// (`None` = no preference, i.e. not yet requested or `unset_mode`). Shared by
+/// `zxdg_toplevel_decoration_v1` and `org_kde_kwin_server_decoration`.
+pub fn negotiate_decoration_mode(policy: DecorationPolicy, requested: Option<Mode>) -> Mode {
+    match (policy, requested) {
+        (DecorationPolicy::ForceServer, _) => Mode::ServerSide,
+        (_, Some(mode)) => mode,
+        (DecorationPolicy::PreferClient, None) => Mode::ClientSide,
+        (DecorationPolicy::PreferServer, None) => Mode::ServerSide,
+    }
 }
 
 pub fn preferred_xdg_decoration_mode(state: &CompositorState, window_id: u32) -> Mode {
     // Force SSD per-machine (#120): resolve against this window's client policy.
-    let policy = state.window_decoration_policy(window_id);
-    let weston_family = matches!(policy, DecorationPolicy::ForceServer)
-        .then_some(false)
-        .unwrap_or_else(|| is_weston_family_app(state, window_id));
-    if weston_family {
-        if weston_family_prefers_client_decorations(policy) {
-            Mode::ClientSide
-        } else {
-            Mode::ServerSide
-        }
-    } else {
-        match policy {
-            DecorationPolicy::PreferClient => Mode::ClientSide,
-            DecorationPolicy::PreferServer => Mode::ServerSide,
-            DecorationPolicy::ForceServer => Mode::ServerSide,
-        }
-    }
+    negotiate_decoration_mode(state.window_decoration_policy(window_id), None)
 }
 
 pub fn decoration_mode_from_xdg(mode: Mode) -> DecorationMode {
@@ -379,6 +349,26 @@ impl CompositorState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn negotiation_follows_policy_and_request_not_app_id() {
+        use DecorationPolicy::*;
+        assert_eq!(negotiate_decoration_mode(ForceServer, None), Mode::ServerSide);
+        assert_eq!(
+            negotiate_decoration_mode(ForceServer, Some(Mode::ClientSide)),
+            Mode::ServerSide
+        );
+        assert_eq!(negotiate_decoration_mode(PreferServer, None), Mode::ServerSide);
+        assert_eq!(
+            negotiate_decoration_mode(PreferServer, Some(Mode::ClientSide)),
+            Mode::ClientSide
+        );
+        assert_eq!(negotiate_decoration_mode(PreferClient, None), Mode::ClientSide);
+        assert_eq!(
+            negotiate_decoration_mode(PreferClient, Some(Mode::ServerSide)),
+            Mode::ServerSide
+        );
+    }
     use crate::core::compositor::CompositorConfig;
     use crate::core::window::DecorationMode;
 

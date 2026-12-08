@@ -247,7 +247,6 @@ enum FrameCallbackFlushPoint {
 }
 
 const PRESTABLE_MISMATCH_TOLERANCE_PX: i32 = 1;
-const WESTON_FAMILY_PRESTABLE_TOLERANCE_PX: i32 = 80;
 const STABLE_MISMATCH_WARN_PX: i32 = 64;
 
 /// Nested compositor process, not weston-terminal / flower / toys.
@@ -2189,21 +2188,15 @@ impl WawonaCore {
                         } else {
                             "none"
                         };
+                        // A 0x0 configure lets the client pick its size, so nothing
+                        // is dropped then. Only a commit that predates the ack of a
+                        // sized configure belongs to the old state.
                         let pre_stable_gate_active =
-                            xdg_pending_serial != 0 || toplevel_size_is_zero;
-                        let prestable_tolerance_px = if pre_stable_gate_active
-                            && window_app_id
-                                .as_deref()
-                                .map(crate::core::wayland::xdg::decoration::is_weston_family_app_id)
-                                .unwrap_or(false)
-                        {
-                            WESTON_FAMILY_PRESTABLE_TOLERANCE_PX
-                        } else {
-                            PRESTABLE_MISMATCH_TOLERANCE_PX
-                        };
+                            xdg_pending_serial != 0 && !toplevel_size_is_zero;
+                        let prestable_tolerance_px = PRESTABLE_MISMATCH_TOLERANCE_PX;
 
-                        // Drop only during the configure handshake (pending serial or
-                        // zero-sized toplevel). Post-stable mismatches are accepted
+                        // Drop only during the configure handshake (unacked sized
+                        // configure). Post-stable mismatches are accepted
                         // and scaled by the platform layer. Required for fixed-size
                         // demos like weston-smoke (always 200×200, ignores resize).
                         let should_drop_size_mismatch = current_expected_size

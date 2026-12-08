@@ -435,11 +435,11 @@ mod tests {
         assert!(launch_supported(&native));
         assert_eq!(machine_scope_label(native.machine_type), "Local");
 
-        // Optional-software id still resolves via client_catalog (not keep-set).
+        // Clients are not bundled, so an unknown id is shown as-is.
         let mut optional = machine("Foot", false, MachineType::Native);
         optional.remote_command.clear();
         optional.runtime_overrides.bundled_app_id = Some("foot".into());
-        assert_eq!(machine_subtitle(&optional), "Foot Terminal");
+        assert_eq!(machine_subtitle(&optional), "foot");
 
         let mut unconfigured = machine("Empty", false, MachineType::Native);
         unconfigured.remote_command.clear();

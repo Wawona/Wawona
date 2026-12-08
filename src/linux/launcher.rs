@@ -538,8 +538,8 @@ mod tests {
             })
             .collect();
 
-        // Machine profile compositor_backend ("nested") overrides global ("tty" from drm)
-        assert_eq!(envs.get("NIRI_BACKEND"), Some(&Some("nested".to_string())));
+        // Nested compositors run on the guest; the host launcher never sets their backend.
+        assert_eq!(envs.get("NIRI_BACKEND"), None);
 
         // Machine profile vulkan_driver overrides global
         assert_eq!(

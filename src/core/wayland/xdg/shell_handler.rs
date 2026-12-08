@@ -654,7 +654,6 @@ impl XdgShellHandler for CompositorState {
         })
         .unwrap_or_default();
 
-        let weston_family = crate::core::wayland::xdg::decoration::is_weston_family_app_id(&app_id);
 
         let Some((client_id, toplevel_id)) = self.xdg_toplevel_key_for_surface(&surface) else {
             return;
@@ -666,10 +665,10 @@ impl XdgShellHandler for CompositorState {
             self.effective_decoration_policy(Some(&client_id)),
             DecorationPolicy::ForceServer
         );
-        // Weston-family needs an explicit host mode (CSD vs SSD). Force SSD must
-        // also re-assert ServerSide once app_id arrives. WindowCreated may have
-        // raced before the preference was applied to Rust.
-        let should_reassert_decoration = weston_family || force_server;
+        // Force SSD must re-assert ServerSide once app_id arrives (the per-machine
+        // policy is keyed on it). WindowCreated may have raced before the
+        // preference was applied to Rust.
+        let should_reassert_decoration = force_server;
 
         let window_id = if let Some(tl) = self
             .xdg
