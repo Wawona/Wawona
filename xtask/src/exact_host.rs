@@ -553,7 +553,11 @@ fn find_wawona_app(exact: &Path, name: &str) -> Result<PathBuf> {
     let mut exact_tip: Option<(std::time::SystemTime, PathBuf)> = None;
     let mut other: Option<(std::time::SystemTime, PathBuf)> = None;
     let mut saw_product = false;
+    // The linked product is staged under Wawona/.build/exact-wawona-app.
+    // The Exact checkout's apps/wawona/target is the UI-only host and must
+    // not win the tip copy.
     for clients in [
+        root().join(".build/exact-wawona-app/target/clients"),
         exact.join("target/clients"),
         exact.join("apps/wawona/target/clients"),
     ] {

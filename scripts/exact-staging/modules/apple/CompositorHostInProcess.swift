@@ -210,6 +210,19 @@ enum CompositorHostInProcess {
     }
 }
 
+/// Runs when this module loads. Exact only compiles Swift files the contract
+/// reaches, so the separate argv file never linked. `--compositor-host` starts
+/// the Wayland socket inside this process.
+@_used
+private let wawonaCompositorHostLaunch: Void = {
+    let name = Bundle.main.executableURL?.lastPathComponent ?? ""
+    let flagged = CommandLine.arguments.contains("--compositor-host")
+    if name == "WawonaCompositorHost" || flagged {
+        CompositorHostInProcess.run()
+        exit(0)
+    }
+}()
+
 private enum CBufferDataLayout {
     static let windowId = 0
     static let surfaceId = 8
