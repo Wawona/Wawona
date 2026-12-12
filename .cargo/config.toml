@@ -8,6 +8,9 @@ app = "run --quiet --manifest-path xtask/Cargo.toml -- run macos"
 ui = "run --quiet --manifest-path xtask/Cargo.toml -- ui"
 xtask = "run --quiet --manifest-path xtask/Cargo.toml --"
 
+[target.aarch64-apple-darwin]
+runner = ".cargo/slice-run.sh"
+
 # Nix-free iOS device target. SDKROOT must point at a standalone iPhoneOS.sdk
 # (`cargo xtask setup-sdk` seeds `$HOME/.ios-sdks/iPhoneOS.sdk`). Do not rely
 # on Xcode.app for day-to-day `ios-dev` builds after the SDK is seeded.

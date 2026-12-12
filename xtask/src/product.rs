@@ -23,6 +23,9 @@ pub struct Args {
     /// Extra settings (ignored for Exact; kept for CLI compat).
     #[arg(long = "set")]
     pub settings: Vec<String>,
+    /// For `test macos`: cargo test arguments (`cargo xtask test macos -- capability_tests`).
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    pub cargo_args: Vec<String>,
 }
 
 #[derive(clap::Args)]
@@ -141,6 +144,7 @@ fn run_macos(do_build: bool) -> Result<()> {
             release: false,
             sign: false,
             settings: vec![],
+            cargo_args: vec![],
         })?;
     }
     if !app.is_dir() {
@@ -159,6 +163,7 @@ fn run_apple_sim(target: &str, do_build: bool) -> Result<()> {
             release: false,
             sign: false,
             settings: vec![],
+            cargo_args: vec![],
         })?;
     }
     if !app.is_dir() {
@@ -268,6 +273,7 @@ pub fn test(a: Args) -> Result<()> {
         return test_all();
     }
     match a.target.as_str() {
+        "macos" => crate::backend::host_cargo_test(&a.cargo_args),
         "rust" => {
             crate::prove::bend_gate()?;
             run(cmd("cargo").current_dir(root()).args(["test", "-p", "wawona-laws", "--offline"]))?;
@@ -283,6 +289,7 @@ pub fn test(a: Args) -> Result<()> {
                 release: false,
                 sign: false,
                 settings: vec![],
+                cargo_args: vec![],
             })?;
             Ok(())
         }
@@ -293,7 +300,7 @@ pub fn test(a: Args) -> Result<()> {
             Ok(())
         }
         other => bail!(
-            "cargo xtask test: rust, ios, android, wearos, web, windows, linux, asteroidos, or all (got {other})"
+            "cargo xtask test: macos, rust, ios, android, wearos, web, windows, linux, asteroidos, or all (got {other}). Host crate tests: cargo xtask test macos -- <filter>"
         ),
     }
 }
@@ -353,6 +360,7 @@ fn test_all() -> Result<()> {
             release: false,
             sign: false,
             settings: vec![],
+            cargo_args: vec![],
         }) {
             Ok(()) => eprintln!("PASS {target}"),
             Err(e) => {

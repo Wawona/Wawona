@@ -33,11 +33,50 @@ fn main() {
         }
         println!("cargo:rustc-link-lib=xkbcommon");
     }
+
+    if std::env::var("WAWONA_NATIVE_SLICE").ok().as_deref() != Some("off") {
+        emit_slice_link_search();
+    }
 }
 
 /// Former path-crate soft-links for `./coreutils` / `./waypipe`. Both retired
 /// from the product Cargo graph (host-Wayland compositor).
 fn soft_link_path_crates() {}
+
+include!("native_link.rs");
+
+fn emit_slice_link_search() {
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    let slice = match (os.as_str(), arch.as_str()) {
+        ("macos", _) => "macosx",
+        _ => return,
+    };
+    let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let json_path = std::env::var("WAWONA_SLICE_JSON")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| manifest.join(".deps").join(slice).join("slice.json"));
+    println!("cargo:rerun-if-changed={}", json_path.display());
+    let raw = match std::fs::read_to_string(&json_path) {
+        Ok(raw) => raw,
+        Err(_) => panic!(
+            "native slice {} is missing.\n\
+             Run: cargo xtask deps get {slice}\n\
+             Tests: cargo xtask test macos -- <filter>",
+            json_path.display()
+        ),
+    };
+    let dirs = lib_dirs(&raw).unwrap_or_else(|e| panic!("native slice: {e}"));
+    for dir in &dirs {
+        let path = Path::new(dir);
+        if let Some(bytes) = first_macho(path) {
+            let found = macho_arch(&bytes).unwrap_or_else(|e| panic!("native slice {dir}: {e}"));
+            require_arch(&arch, found).unwrap_or_else(|e| panic!("native slice {dir}: {e}"));
+        }
+        println!("cargo:rustc-link-search=native={dir}");
+        println!("cargo:rustc-link-arg=-Wl,-rpath,{dir}");
+    }
+}
 
 /// Parse Functional interfaces from catalog.rs and obligation interfaces from
 /// protocol_proofs.rs. Panic (fail the build) if the sets differ.

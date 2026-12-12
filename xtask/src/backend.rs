@@ -237,6 +237,48 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
     Ok(c)
 }
 
+/// `cargo xtask test macos -- <cargo test args>`.
+/// Uses `macosx_host_cargo` (slice pkg-config, `-L`, SDK, triple). Not a second resolver.
+pub fn host_cargo_test(cargo_args: &[String]) -> Result<()> {
+    let root = crate::util::root();
+    let s = slices::get("macosx")?;
+    let arch = s.triple.split('-').next().unwrap_or("");
+    let deps = root.join(".deps").join(s.name);
+    let raw = std::fs::read_to_string(deps.join("slice.json")).with_context(|| {
+        format!(
+            "{} is missing. Run: cargo xtask deps get macosx",
+            deps.join("slice.json").display()
+        )
+    })?;
+    let dirs = crate::native_link::lib_dirs(&raw).map_err(|e| anyhow::anyhow!(e))?;
+    for dir in &dirs {
+        if let Some(bytes) = crate::native_link::first_macho(Path::new(dir)) {
+            let found = crate::native_link::macho_arch(&bytes).map_err(|e| anyhow::anyhow!("{dir}: {e}"))?;
+            crate::native_link::require_arch(arch, found).map_err(|e| anyhow::anyhow!("{dir}: {e}"))?;
+        }
+    }
+    let split = cargo_args.iter().position(|a| a == "--");
+    let (front, back) = match split {
+        Some(i) => (&cargo_args[..i], &cargo_args[i + 1..]),
+        None => (cargo_args, &[][..]),
+    };
+    let mut sub = vec!["test".to_string()];
+    let scoped = front.iter().any(|a| a == "-p" || a == "--package" || a == "--workspace" || a == "--manifest-path");
+    if !scoped {
+        sub.push("-p".into());
+        sub.push("wawona".into());
+    }
+    sub.extend(front.iter().cloned());
+    let sub_ref: Vec<&str> = sub.iter().map(String::as_str).collect();
+    let back_ref: Vec<&str> = back.iter().map(String::as_str).collect();
+    let mut c = macosx_host_cargo(&root, &sub_ref, &back_ref)?;
+    if std::env::var_os("CARGO_BUILD_JOBS").is_none() {
+        c.env("CARGO_BUILD_JOBS", "4");
+    }
+    c.env("DYLD_LIBRARY_PATH", macosx_dyld_library_path(&root)?);
+    crate::util::run(&mut c)
+}
+
 /// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running
 /// cargo-built binaries that link the slice dylibs.
 pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
