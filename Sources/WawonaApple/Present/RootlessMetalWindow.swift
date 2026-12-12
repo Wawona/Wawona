@@ -58,6 +58,8 @@ public final class WWNRootlessMetalWindow: NSWindow {
         presentQueue.async { [weak self] in
             guard let self else { return }
             self.lastFrameSeq = frameSeq
+            self.metalLayer.contentsScale = 1
+            self.metalLayer.drawableSize = CGSize(width: width, height: height)
             guard let drawable = self.metalLayer.nextDrawable() else { return }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: .bgra8Unorm,

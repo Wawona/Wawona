@@ -36,7 +36,16 @@ enum CompositorHostInProcess {
 
         ProcessInfo.processInfo.processName = "WawonaCompositor"
         let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
+        // Regular policy so rootless client NSWindows are visible. The
+        // headless compositor is the separate Rust host binary.
+        app.setActivationPolicy(.regular)
+        if let dir = Self.argumentValue("--runtime-dir"), !dir.isEmpty {
+            setenv("XDG_RUNTIME_DIR", dir, 1)
+        }
+        if CommandLine.arguments.contains("--present-trace") {
+            setenv("WWN_PRESENT_TRACE", "1", 1)
+            setenv("WWN_ROOTLESS_PROBE", "/tmp/wawona-graphical-present.txt", 1)
+        }
 
         let runtimeDir = WawonaProcessLock.ensureRuntimeDirectory()
         setenv("XDG_RUNTIME_DIR", runtimeDir, 1)
@@ -125,8 +134,22 @@ enum CompositorHostInProcess {
     }
 
     @MainActor
+    private static func argumentValue(_ flag: String) -> String? {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    /// In-process frames live on `WWNCorePopPendingBuffer`. The bridge pop
+    /// is a different queue, fed by `/tmp/wawona-bridge.sock`. Draining only
+    /// that queue drops every local SHM commit.
+    @MainActor
     private static func drainBridgePending(core: UnsafeMutableRawPointer) {
         guard RootlessPresentRouter.shared.isEnabled else { return }
+        while let raw = WWNCorePopPendingBuffer(core) {
+            defer { WWNBufferDataFree(raw) }
+            _ = presentRawBuffer(raw, core: core)
+        }
         while let raw = WWNBridgePopPendingBuffer() {
             defer { WWNBufferDataFree(raw) }
             _ = presentRawBuffer(raw, core: core)
@@ -147,12 +170,18 @@ enum CompositorHostInProcess {
         let stride = Int(base.load(fromByteOffset: CBufferDataLayout.stride, as: UInt32.self))
         let iosurfaceId = base.load(fromByteOffset: CBufferDataLayout.iosurfaceId, as: UInt32.self)
         let yFlip = base.load(fromByteOffset: CBufferDataLayout.cpuYFlip, as: UInt8.self) != 0
+        let topOrigin = base.load(fromByteOffset: CBufferDataLayout.topOriginRowReverse, as: UInt8.self) != 0
         let pixels = base.load(
             fromByteOffset: CBufferDataLayout.pixels,
             as: UnsafeMutablePointer<UInt8>?.self
         )
 
-        guard RootlessPresentRouter.shared.isEnabled, windowId != 0 else { return false }
+        guard RootlessPresentRouter.shared.isEnabled, windowId != 0 else {
+            if ProcessInfo.processInfo.environment["WWN_PRESENT_TRACE"] == "1" {
+                fputs("present: drop window=\(windowId) \(width)x\(height)\n", stderr)
+            }
+            return false
+        }
 
         let ok: Bool
         if iosurfaceId != 0, let surface = IOSurfaceLookup(IOSurfaceID(iosurfaceId)) {
@@ -169,13 +198,19 @@ enum CompositorHostInProcess {
                 height: height,
                 stride: stride,
                 frameSeq: bufferId,
-                bottomUp: yFlip
+                bottomUp: topOrigin || yFlip
             )
         } else {
             ok = false
         }
         if ok {
             WWNCoreNotifyFramePresented(core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
+        }
+        if ProcessInfo.processInfo.environment["WWN_PRESENT_TRACE"] == "1" {
+            fputs(
+                "present: window=\(windowId) buffer=\(bufferId) \(width)x\(height) ok=\(ok)\n",
+                stderr
+            )
         }
         return ok
     }
@@ -233,6 +268,7 @@ private enum CBufferDataLayout {
     static let pixels = 40
     static let iosurfaceId = 64
     static let cpuYFlip = 68
+    static let topOriginRowReverse = 72
 }
 
 @_silgen_name("WWNCoreNew")
@@ -247,6 +283,8 @@ private func WWNCoreIsRunning(_ core: UnsafeMutableRawPointer?) -> Bool
 private func WWNCoreProcessEvents(_ core: UnsafeMutableRawPointer?) -> Bool
 @_silgen_name("WWNBridgePopPendingBuffer")
 private func WWNBridgePopPendingBuffer() -> UnsafeMutableRawPointer?
+@_silgen_name("WWNCorePopPendingBuffer")
+private func WWNCorePopPendingBuffer(_ core: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
 @_silgen_name("WWNBufferDataFree")
 private func WWNBufferDataFree(_ data: UnsafeMutableRawPointer?)
 @_silgen_name("WWNCoreNotifyFramePresented")
