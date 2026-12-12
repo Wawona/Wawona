@@ -9,7 +9,14 @@ import IOSurface
 public final class RootlessPresentRouter: NSObject {
     @objc public static let shared = RootlessPresentRouter()
 
-  private var windows: [UInt64: WWNRootlessMetalWindow] = [:]
+    private var windows: [UInt64: WWNRootlessMetalWindow] = [:]
+    private var pendingTitles: [UInt64: String] = [:]
+
+    public func noteTitle(id: UInt64, title: String) {
+        guard !title.isEmpty else { return }
+        pendingTitles[id] = title
+        windows[id]?.title = title
+    }
 
     @objc public var isEnabled: Bool {
         ProcessInfo.processInfo.environment["WWN_ROOTLESS_PRESENT"] != "0"
@@ -24,11 +31,12 @@ public final class RootlessPresentRouter: NSObject {
         guard isEnabled else { return }
         let w = max(width, 64)
         let h = max(height, 64)
+        let resolved = title.isEmpty ? (pendingTitles[id] ?? "") : title
         if let existing = windows[id] {
             let frame = NSRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
             existing.setContentSize(frame.size)
-            if !title.isEmpty {
-                existing.title = title
+            if !resolved.isEmpty {
+                existing.title = resolved
             }
             if !existing.isVisible {
                 existing.center()
@@ -41,7 +49,7 @@ public final class RootlessPresentRouter: NSObject {
             surfaceId: id,
             contentSize: NSSize(width: CGFloat(w), height: CGFloat(h))
         )
-        window.title = title.isEmpty ? "Wawona client" : title
+        window.title = resolved.isEmpty ? "Wawona client" : resolved
         window.isReleasedWhenClosed = false
         window.center()
         window.makeKeyAndOrderFront(nil)

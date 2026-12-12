@@ -118,6 +118,7 @@ enum CompositorHostInProcess {
     private static func pumpEvents() {
         guard let core else { return }
         _ = WWNCoreProcessEvents(core)
+        drainWindowTitles(core: core)
         drainBridgePending(core: core)
     }
 
@@ -134,6 +135,17 @@ enum CompositorHostInProcess {
     }
 
     @MainActor
+    private static func drainWindowTitles(core: UnsafeMutableRawPointer) {
+        while let raw = WWNCorePopWindowEvent(core) {
+            let windowId = raw.advanced(by: 8).load(as: UInt64.self)
+            let titlePtr = raw.advanced(by: 24).load(as: UnsafeMutablePointer<CChar>?.self)
+            if let titlePtr {
+                RootlessPresentRouter.shared.noteTitle(id: windowId, title: String(cString: titlePtr))
+            }
+            WWNWindowEventFree(raw)
+        }
+    }
+
     private static func argumentValue(_ flag: String) -> String? {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
@@ -198,7 +210,10 @@ enum CompositorHostInProcess {
                 height: height,
                 stride: stride,
                 frameSeq: bufferId,
-                bottomUp: topOrigin || yFlip
+                // CAMetalLayer shows texture row 0 at the top, which is wl_shm
+                // row 0. top_origin_row_reverse is for CGImage samplers. Applying
+                // it here inverts the window.
+                bottomUp: false
             )
         } else {
             ok = false
@@ -285,6 +300,10 @@ private func WWNCoreProcessEvents(_ core: UnsafeMutableRawPointer?) -> Bool
 private func WWNBridgePopPendingBuffer() -> UnsafeMutableRawPointer?
 @_silgen_name("WWNCorePopPendingBuffer")
 private func WWNCorePopPendingBuffer(_ core: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
+@_silgen_name("WWNCorePopWindowEvent")
+private func WWNCorePopWindowEvent(_ core: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
+@_silgen_name("WWNWindowEventFree")
+private func WWNWindowEventFree(_ event: UnsafeMutableRawPointer?)
 @_silgen_name("WWNBufferDataFree")
 private func WWNBufferDataFree(_ data: UnsafeMutableRawPointer?)
 @_silgen_name("WWNCoreNotifyFramePresented")
