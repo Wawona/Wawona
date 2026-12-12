@@ -228,20 +228,79 @@ impl XkbState {
 /// Idempotent and side-effect-light: respects an already-set `XKB_CONFIG_ROOT`,
 /// honors an explicit `WAWONA_XKB_CONFIG_ROOT` override, then probes bundled
 /// locations (including `WAWONA_SHARE_ROOT` from Apple bundle setup).
+pub fn xkb_rules_present(path: &std::path::Path) -> bool {
+    path.join("rules").is_dir()
+}
+
+/// True after [`ensure_xkb_data_root`] found a rules tree. A missing database
+/// must not be treated as a successful keyboard init.
+pub fn xkb_root_ready() -> bool {
+    XKB_ROOT_READY.load(std::sync::atomic::Ordering::Acquire)
+}
+
+static XKB_ROOT_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn push_checkout_xkb(candidates: &mut Vec<std::path::PathBuf>, root: &std::path::Path) {
+    let deps = root.join(".deps/macosx");
+    candidates.push(deps.join("bundle/Resources/share/X11/xkb"));
+    let store = deps.join("store");
+    if let Ok(entries) = std::fs::read_dir(store) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.contains("xkeyboard-config") {
+                continue;
+            }
+            for sub in ["share/xkeyboard-config-2", "share/X11/xkb", "etc/X11/xkb"] {
+                candidates.push(entry.path().join(sub));
+            }
+        }
+    }
+}
+
+fn walk_for_checkout_xkb(start: &std::path::Path, candidates: &mut Vec<std::path::PathBuf>) {
+    let mut dir = Some(start.to_path_buf());
+    for _ in 0..12 {
+        let Some(current) = dir else { break };
+        if current.join(".deps/macosx").is_dir() {
+            push_checkout_xkb(candidates, &current);
+        }
+        dir = current.parent().map(|parent| parent.to_path_buf());
+    }
+}
+
 pub fn ensure_xkb_data_root() {
     use std::path::PathBuf;
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        if std::env::var_os("XKB_CONFIG_ROOT").is_some() {
-            return;
+        if let Some(root) = std::env::var_os("XKB_CONFIG_ROOT") {
+            if xkb_rules_present(std::path::Path::new(&root)) {
+                XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
+                return;
+            }
+            tracing::warn!(
+                "xkb: ignoring XKB_CONFIG_ROOT {} (no rules/)",
+                PathBuf::from(&root).display()
+            );
+            std::env::remove_var("XKB_CONFIG_ROOT");
         }
         if let Some(root) = std::env::var_os("WAWONA_XKB_CONFIG_ROOT") {
-            std::env::set_var("XKB_CONFIG_ROOT", root);
-            return;
+            if xkb_rules_present(std::path::Path::new(&root)) {
+                std::env::set_var("XKB_CONFIG_ROOT", &root);
+                XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
+                return;
+            }
         }
 
         let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Ok(cwd) = std::env::current_dir() {
+            walk_for_checkout_xkb(&cwd, &mut candidates);
+        }
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                walk_for_checkout_xkb(dir, &mut candidates);
+            }
+        }
         if let Ok(share) = std::env::var("WAWONA_SHARE_ROOT") {
             if !share.is_empty() {
                 candidates.push(PathBuf::from(share).join("X11/xkb"));
@@ -253,22 +312,6 @@ pub fn ensure_xkb_data_root() {
                 candidates.push(root.join("Contents/Resources/xkb"));
                 candidates.push(root.join("xkb"));
                 candidates.push(root.join("share/X11/xkb"));
-            }
-        }
-        if let Ok(cwd) = std::env::current_dir() {
-            let store = cwd.join(".deps/macosx/store");
-            if store.is_dir() {
-                if let Ok(entries) = std::fs::read_dir(&store) {
-                    for entry in entries.flatten() {
-                        let name = entry.file_name().to_string_lossy().into_owned();
-                        if !name.contains("xkeyboard-config") {
-                            continue;
-                        }
-                        for sub in ["share/xkeyboard-config-2", "etc/xkeyboard-config-2"] {
-                            candidates.push(entry.path().join(sub));
-                        }
-                    }
-                }
             }
         }
         if let Ok(exe) = std::env::current_exe() {
@@ -297,6 +340,7 @@ pub fn ensure_xkb_data_root() {
             if c.join("rules").is_dir() {
                 if let Ok(canonical) = c.canonicalize() {
                     std::env::set_var("XKB_CONFIG_ROOT", &canonical);
+                    XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
                     tracing::info!("xkb: using bundled keymap root {}", canonical.display());
                     return;
                 }
@@ -539,3 +583,27 @@ pub const MINIMAL_KEYMAP: &str = concat!(
     "  };\n",
     "};\n"
 );
+
+#[cfg(test)]
+mod xkb_root_tests {
+    use super::{push_checkout_xkb, xkb_rules_present};
+
+    #[test]
+    fn missing_rules_are_not_a_keymap_root() {
+        let dir = std::env::temp_dir().join("wawona-xkb-no-rules");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(!xkb_rules_present(&dir));
+    }
+
+    #[test]
+    fn checkout_deps_contain_xkb_rules() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut candidates = Vec::new();
+        push_checkout_xkb(&mut candidates, root);
+        assert!(
+            candidates.iter().any(|path| xkb_rules_present(path)),
+            "no rules/ under .deps/macosx"
+        );
+    }
+}

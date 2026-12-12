@@ -363,7 +363,11 @@ fn stage_exact_staging_modules(staged: &Path, t: &ExactTarget) -> Result<()> {
                 .with_context(|| format!("stage {}", target.display()))?;
         }
     }
-    for name in ["RootlessPresentRouter.swift", "RootlessMetalWindow.swift"] {
+    for name in [
+        "RootlessPresentRouter.swift",
+        "RootlessMetalWindow.swift",
+        "WWNRootlessPresentScheduler.swift",
+    ] {
         let src = root().join("Sources/WawonaApple/Present").join(name);
         let target = dest.join(name);
         fs::copy(&src, &target).with_context(|| format!("stage {}", target.display()))?;

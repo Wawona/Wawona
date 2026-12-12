@@ -922,6 +922,8 @@ pub struct WindowBuffer {
     pub window_id: WindowId,
     pub surface_id: SurfaceId,
     pub buffer: Buffer,
+    /// `wl_surface.set_buffer_scale` at commit. 1 when the client never set it.
+    pub buffer_scale: u32,
 }
 
 /// Helper struct for buffer rendering info

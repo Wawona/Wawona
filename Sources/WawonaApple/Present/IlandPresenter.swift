@@ -38,6 +38,7 @@ private enum CBufferDataLayout {
     static let height = 28
     static let stride = 32
     static let pixels = 40
+    static let byteSize = 48
     static let iosurfaceId = 64
     static let cpuYFlip = 68
 }
@@ -161,7 +162,8 @@ private enum CompositorShmPresent {
                     height: height,
                     stride: stride,
                     frameSeq: bufferId,
-                    bottomUp: yFlip
+                    bottomUp: yFlip,
+                    readableBytes: Int(base.load(fromByteOffset: CBufferDataLayout.byteSize, as: UInt.self))
                 )
             } else {
                 ok = false

@@ -601,6 +601,12 @@ pub struct CWindowEvent {
     pub transaction_id: u64,
 }
 
+const _: () = {
+    assert!(std::mem::offset_of!(CWindowEvent, title) == 24);
+    assert!(std::mem::offset_of!(CWindowEvent, decoration_mode) == 56);
+    assert!(std::mem::offset_of!(CWindowEvent, event_type) == 0);
+};
+
 /// Pop the next pending window event
 #[no_mangle]
 pub extern "C" fn WWNCorePopWindowEvent(core: *mut WWNCore) -> *mut CWindowEvent {
@@ -920,7 +926,18 @@ pub struct CBufferData {
     /// (row 0 is the top). This is the inverse of `cpu_y_flip`: normal SHM
     /// stays 0, nested weston GL (Metal already-corrected) stays 1.
     pub top_origin_row_reverse: u8,
+    pub _pad_scale: [u8; 3],
+    /// wl_surface buffer scale. Independent of the Mac backing scale.
+    pub buffer_scale: u32,
+    /// Content update id. Not `wl_buffer`. Not a queue index.
+    pub content_seq: u64,
 }
+
+const _: () = {
+    assert!(std::mem::offset_of!(CBufferData, size) == 48);
+    assert!(std::mem::offset_of!(CBufferData, buffer_scale) == 76);
+    assert!(std::mem::offset_of!(CBufferData, content_seq) == 80);
+};
 
 /// Pop the next bridge shared-pool frame (macOS host-Wayland). Caller frees with WWNBufferDataFree.
 #[no_mangle]
@@ -983,6 +1000,9 @@ pub extern "C" fn WWNCorePopPendingBuffer(core: *mut WWNCore) -> *mut CBufferDat
                         cpu_y_flip,
                         _pad_present: [0; 3],
                         top_origin_row_reverse,
+                        _pad_scale: [0; 3],
+                        buffer_scale: event.buffer_scale.max(1),
+                        content_seq: core.latest_presentation_content(event.surface_id.id),
                     });
 
                     return Box::into_raw(data);
@@ -1008,6 +1028,9 @@ pub extern "C" fn WWNCorePopPendingBuffer(core: *mut WWNCore) -> *mut CBufferDat
                         cpu_y_flip,
                         _pad_present: [0; 3],
                         top_origin_row_reverse,
+                        _pad_scale: [0; 3],
+                        buffer_scale: event.buffer_scale.max(1),
+                        content_seq: core.latest_presentation_content(event.surface_id.id),
                     });
                     return Box::into_raw(data);
                 }
@@ -1045,6 +1068,9 @@ pub extern "C" fn WWNCorePopPendingBuffer(core: *mut WWNCore) -> *mut CBufferDat
                         cpu_y_flip,
                         _pad_present: [0; 3],
                         top_origin_row_reverse,
+                        _pad_scale: [0; 3],
+                        buffer_scale: event.buffer_scale.max(1),
+                        content_seq: core.latest_presentation_content(event.surface_id.id),
                     });
                     return Box::into_raw(data);
                 }
@@ -1092,6 +1118,7 @@ fn present_row_orientation(core: &WWNCore, window_id: u64) -> (u8, u8) {
 const _: () = {
     assert!(std::mem::offset_of!(CBufferData, cpu_y_flip) == 68);
     assert!(std::mem::offset_of!(CBufferData, top_origin_row_reverse) == 72);
+    assert!(std::mem::offset_of!(CBufferData, buffer_scale) == 76);
 };
 
 /// Free a CBufferData structure and its pixel data
@@ -1136,6 +1163,104 @@ pub extern "C" fn WWNCoreNotifyFramePresented(
         };
 
         core.notify_frame_presented(sid, bid, timestamp);
+    }));
+}
+
+/// Copied SHM may be released, and the client may be paced, before scanout.
+/// Does not emit `wp_presentation.presented`.
+#[no_mangle]
+pub extern "C" fn WWNCoreNotifyBufferConsumed(
+    core: *mut WWNCore,
+    surface_id: u32,
+    buffer_id: u64,
+    timestamp: u32,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if core.is_null() {
+            return;
+        }
+        let core = unsafe { &*core };
+        let sid = super::types::SurfaceId { id: surface_id };
+        let bid = if buffer_id != 0 {
+            Some(super::types::BufferId { id: buffer_id })
+        } else {
+            None
+        };
+        core.notify_buffer_consumed(sid, bid, timestamp);
+    }));
+}
+
+/// Scanout evidence only. `refresh_ns == 0` means the refresh interval is unknown.
+#[no_mangle]
+pub extern "C" fn WWNCoreNotifyDisplayed(
+    core: *mut WWNCore,
+    surface_id: u32,
+    content_seq: u64,
+    timestamp_ns: u64,
+    refresh_ns: u64,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if core.is_null() {
+            return;
+        }
+        let core = unsafe { &*core };
+        let _ = core.notify_displayed(
+            super::types::SurfaceId { id: surface_id },
+            content_seq,
+            timestamp_ns,
+            refresh_ns,
+        );
+    }));
+}
+
+/// `discarded` for this content update only. Not a present, and not a newer commit.
+#[no_mangle]
+pub extern "C" fn WWNCoreDiscardContent(
+    core: *mut WWNCore,
+    surface_id: u32,
+    content_seq: u64,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if core.is_null() {
+            return;
+        }
+        let core = unsafe { &*core };
+        let _ = core.discard_content(super::types::SurfaceId { id: surface_id }, content_seq);
+    }));
+}
+
+/// Frame callback only. Does not emit `wp_presentation.presented`.
+#[no_mangle]
+pub extern "C" fn WWNCoreNotifyFramePaced(
+    core: *mut WWNCore,
+    surface_id: u32,
+    timestamp_ms: u32,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if core.is_null() {
+            return;
+        }
+        let core = unsafe { &*core };
+        core.notify_frame_paced(super::types::SurfaceId { id: surface_id }, timestamp_ms);
+    }));
+}
+
+/// `keep_oldest != 0` when the oldest committed feedback is already on the GPU.
+#[no_mangle]
+pub extern "C" fn WWNCoreDiscardUnshown(
+    core: *mut WWNCore,
+    surface_id: u32,
+    keep_oldest: u8,
+) {
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if core.is_null() {
+            return;
+        }
+        let core = unsafe { &*core };
+        let _ = core.discard_unshown(
+            super::types::SurfaceId { id: surface_id },
+            keep_oldest != 0,
+        );
     }));
 }
 

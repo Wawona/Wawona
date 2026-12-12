@@ -198,6 +198,10 @@ pub fn attach(display: &mut Display<CompositorState>, state: &mut CompositorStat
     if state.host_im.is_some() {
         return;
     }
+    if !crate::core::input::xkb::xkb_root_ready() {
+        tracing::error!("host IM not attached: keymap database missing");
+        return;
+    }
     let mut dh = display.handle();
     match start(&mut dh) {
         Ok(relay) => {
