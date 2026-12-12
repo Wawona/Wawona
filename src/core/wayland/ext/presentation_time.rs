@@ -428,10 +428,17 @@ impl Dispatch<wp_presentation::WpPresentation, ()> for CompositorState {
     ) {
         match request {
             wp_presentation::Request::Feedback { surface, callback } => {
+                let protocol_id = surface.id().protocol_id();
                 let surface_id = surface
-                    .data::<u32>()
-                    .copied()
-                    .unwrap_or_else(|| surface.id().protocol_id());
+                    .client()
+                    .and_then(|client| {
+                        state
+                            .protocol_to_internal_surface
+                            .get(&(client.id(), protocol_id))
+                            .copied()
+                    })
+                    .or_else(|| surface.data::<u32>().copied())
+                    .unwrap_or(protocol_id);
 
                 let feedback_resource: wp_presentation_feedback::WpPresentationFeedback =
                     data_init.init(callback, ());

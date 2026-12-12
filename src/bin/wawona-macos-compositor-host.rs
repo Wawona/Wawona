@@ -76,8 +76,19 @@ fn main() -> anyhow::Result<()> {
             // Pixels were copied out of SHM. That is consumer completion, not
             // a physical display present. wp_presentation stays with the AppKit path.
             core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer.id), stamp);
+            let mut discarded = 0u32;
+            loop {
+                let content = core.latest_presentation_content(buf.surface_id.id);
+                if content == 0 {
+                    break;
+                }
+                discarded += core.discard_content(
+                    wawona::ffi::types::SurfaceId { id: buf.surface_id.id },
+                    content,
+                );
+            }
             eprintln!(
-                "R6-TXN site=buffer-consumed surface={} buffer={} display=false",
+                "R6-TXN site=presentation-terminal surface={} buffer={} display=false discarded={discarded}",
                 buf.surface_id.id, buf.buffer.id.id
             );
         }
