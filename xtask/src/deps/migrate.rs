@@ -516,6 +516,24 @@ pub fn candidate_xkb() -> Result<()> {
     candidate_assemble("xkbcommon")
 }
 
+/// Same search as `exact/scripts/exact.mjs`. Not `PATH`, and not a Nix store path.
+fn resolve_bun() -> Option<PathBuf> {
+    if let Some(explicit) = std::env::var_os("BUN") {
+        let path = PathBuf::from(explicit);
+        if path.is_file() && !path.starts_with("/nix/store") {
+            return Some(path);
+        }
+    }
+    let home = std::env::var_os("HOME")?;
+    for rel in [".bun/bin/bun", ".bun-1.4.2/bin/bun"] {
+        let path = PathBuf::from(&home).join(rel);
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    None
+}
+
 fn close_with_exact(lib_dir: &Path, dylib_roots: &str) -> Result<()> {
     let exact_root = std::env::var("EXACT_ROOT")
         .map(PathBuf::from)
@@ -523,23 +541,22 @@ fn close_with_exact(lib_dir: &Path, dylib_roots: &str) -> Result<()> {
     let script = exact_root.join("host/apple/close-closure.mjs");
     if !script.is_file() {
         eprintln!(
-            "deps candidate-xkb: skip Exact close (missing {}); install_name_tool id only",
+            "deps candidate: BLOCKED_MISSING_TOOL {}",
             script.display()
         );
-        return Ok(());
+        bail!("BLOCKED_MISSING_TOOL {}", script.display());
     }
-    let status = match cmd("bun")
+    let bun = resolve_bun();
+    let Some(bun) = bun else {
+        eprintln!("deps candidate: BLOCKED_MISSING_TOOL bun");
+        bail!("BLOCKED_MISSING_TOOL bun");
+    };
+    let status = cmd(&bun)
         .arg(&script)
         .args(["close", lib_dir.to_str().unwrap()])
         .env("EXACT_DYLIB_ROOTS", dylib_roots)
         .status()
-    {
-        Ok(status) => status,
-        Err(err) => {
-            eprintln!("deps candidate: skip Exact close (bun unavailable: {err})");
-            return Ok(());
-        }
-    };
+        .with_context(|| format!("spawn {}", bun.display()))?;
     if !status.success() {
         bail!("Exact close-closure failed for {}", lib_dir.display());
     }
