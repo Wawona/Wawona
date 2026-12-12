@@ -17,6 +17,7 @@ private func wawonaCompositorHostAtExit() {
 enum CompositorHostInProcess {
     private static var core: UnsafeMutableRawPointer?
     private static var eventTimer: Timer?
+    private static var resizeProbeDone = false
 
     static func run() {
         if !Thread.isMainThread {
@@ -89,6 +90,7 @@ enum CompositorHostInProcess {
         let ok = socket.withCString { WWNCoreStart(core, $0) }
         let running = ok || WWNCoreIsRunning(core)
         if running {
+            WWNRootlessMetalWindow.resizeCore = core
             startEventPump()
         }
         return running
@@ -118,6 +120,14 @@ enum CompositorHostInProcess {
     private static func pumpEvents() {
         guard let core else { return }
         _ = WWNCoreProcessEvents(core)
+        if !resizeProbeDone, let spec = argumentValue("--resize-probe") {
+            let parts = spec.split(separator: "x")
+            if parts.count == 2, let w = Int(parts[0]), let h = Int(parts[1]),
+               RootlessPresentRouter.shared.applyHostConfigureToFirst(width: w, height: h) {
+                resizeProbeDone = true
+                fputs("R6 probe configure \(w)x\(h)\n", stderr)
+            }
+        }
         drainWindowTitles(core: core)
         drainBridgePending(core: core)
     }

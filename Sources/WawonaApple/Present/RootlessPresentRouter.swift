@@ -12,6 +12,13 @@ public final class RootlessPresentRouter: NSObject {
     private var windows: [UInt64: WWNRootlessMetalWindow] = [:]
     private var pendingTitles: [UInt64: String] = [:]
 
+    @discardableResult
+    public func applyHostConfigureToFirst(width: Int, height: Int) -> Bool {
+        guard let window = windows.values.first else { return false }
+        window.applyHostConfigure(width: UInt32(width), height: UInt32(height))
+        return true
+    }
+
     public func noteTitle(id: UInt64, title: String) {
         guard !title.isEmpty else { return }
         pendingTitles[id] = title
@@ -33,8 +40,13 @@ public final class RootlessPresentRouter: NSObject {
         let h = max(height, 64)
         let resolved = title.isEmpty ? (pendingTitles[id] ?? "") : title
         if let existing = windows[id] {
-            let frame = NSRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
-            existing.setContentSize(frame.size)
+            // During a user drag the content view is already the requested
+            // size. Snapping it back to the previous SHM buffer stretches
+            // that buffer and fights the resize.
+            if !existing.inLiveResize && !existing.styleMask.contains(.fullScreen) {
+                let frame = NSRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
+                existing.setContentSize(frame.size)
+            }
             if !resolved.isEmpty {
                 existing.title = resolved
             }
