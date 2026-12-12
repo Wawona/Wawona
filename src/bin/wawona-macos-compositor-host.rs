@@ -56,13 +56,16 @@ fn main() -> anyhow::Result<()> {
                 presented_frames, buf.window_id.id, buf.surface_id.id, buf.buffer.id.id, w, h
             );
             if presented_frames == 1 {
-                if let wawona::ffi::types::BufferData::Shm { pixels, stride, .. } = &buf.buffer.data
-                {
-                    let path = std::path::Path::new("/tmp/r6-shm-frame1.ppm");
-                    if let Err(err) = write_checker_ppm(path, pixels, w, h, *stride) {
-                        eprintln!("R6-TXN site=ppm-write error={err}");
-                    } else {
-                        eprintln!("R6-TXN site=ppm-write path={}", path.display());
+                if let Ok(dir) = std::env::var("WAWONA_SHM_CAPTURE") {
+                    if let wawona::ffi::types::BufferData::Shm { pixels, stride, .. } =
+                        &buf.buffer.data
+                    {
+                        let path = std::path::PathBuf::from(dir).join("shm-frame1.ppm");
+                        if let Err(err) = write_checker_ppm(&path, pixels, w, h, *stride) {
+                            eprintln!("R6-TXN site=ppm-write error={err}");
+                        } else {
+                            eprintln!("R6-TXN site=ppm-write path={}", path.display());
+                        }
                     }
                 }
             }
@@ -70,9 +73,11 @@ fn main() -> anyhow::Result<()> {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_millis() as u32)
                 .unwrap_or(0);
-            core.notify_frame_presented(buf.surface_id, Some(buf.buffer.id), stamp);
+            // Pixels were copied out of SHM. That is consumer completion, not
+            // a physical display present. wp_presentation stays with the AppKit path.
+            core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer.id), stamp);
             eprintln!(
-                "R6-TXN site=frame-presented surface={} buffer={}",
+                "R6-TXN site=buffer-consumed surface={} buffer={} display=false",
                 buf.surface_id.id, buf.buffer.id.id
             );
         }

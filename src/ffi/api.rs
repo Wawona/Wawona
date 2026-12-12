@@ -3414,6 +3414,35 @@ impl WawonaCore {
         }
     }
 
+    /// The consumer copied the buffer and no longer needs the `wl_buffer`.
+    /// Flushes releases and frame callbacks. Does not emit `wp_presentation`
+    /// feedback. A headless host must use this, not `notify_frame_presented`.
+    pub fn notify_buffer_consumed(
+        &self,
+        surface_id: SurfaceId,
+        buffer_id: Option<BufferId>,
+        timestamp: u32,
+    ) {
+        let mut state = self.state.write_recover();
+        let client_id = state
+            .surfaces
+            .get(&surface_id.id)
+            .and_then(|s| s.read_recover().client_id.clone());
+        state.flush_buffer_releases();
+        if let (Some(buf_id), Some(cid)) = (buffer_id, client_id) {
+            state.release_buffer(cid, buf_id.id as u32);
+        }
+        if should_flush_frame_callbacks(FrameCallbackFlushPoint::FramePresented) {
+            state.flush_frame_callbacks(surface_id.id, Some(timestamp));
+        }
+        crate::wlog!(
+            crate::util::logging::FFI,
+            "R6-TXN site=buffer-consumed surface={} buffer={} display_feedback=false",
+            surface_id.id,
+            buffer_id.map(|b| b.id).unwrap_or(0)
+        );
+    }
+
     /// Get windows that need redraw
     pub fn poll_redraw_requests(&self) -> Vec<WindowId> {
         std::mem::take(&mut *self.pending_redraws.write_recover())
