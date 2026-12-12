@@ -7,6 +7,7 @@
 //! `cargo xtask deps get <sdk>` downloads, verifies and unpacks it.
 
 mod build;
+mod migrate;
 mod oci;
 mod pack;
 
@@ -81,6 +82,10 @@ pub enum Cmd {
     /// expat, zlib, iland-userland. Never ssh / waypipe / ffmpeg / wasm.
     /// Prefers `deps.lock` + `WAWONA_DEPS_MIRROR`.
     SlimIphoneos,
+    /// Mach-O inventory for `.deps/macosx` (INFRA-002). Does not mutate the slice.
+    InventoryMacosx,
+    /// Ports libxkbcommon into `.deps/macosx-candidate-xkb` + overlay slice.json.
+    CandidateXkb,
 }
 
 #[derive(clap::Args)]
@@ -121,6 +126,8 @@ pub fn main(c: Cmd) -> Result<()> {
             lock.save()
         }
         Cmd::SlimIphoneos => slim_iphoneos(),
+        Cmd::InventoryMacosx => migrate::inventory_macosx(),
+        Cmd::CandidateXkb => migrate::candidate_xkb(),
     }
 }
 

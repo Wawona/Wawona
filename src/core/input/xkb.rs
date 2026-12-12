@@ -336,6 +336,18 @@ pub fn xkb_root_ready() -> bool {
 static XKB_ROOT_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static XKB_ACTIVE_ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
+/// Resource resolution contract (AA.04b.1a):
+///
+/// - **Shipped `.app`**: `Contents/Resources/xkb` is the sole authority.
+///   `XKB_CONFIG_ROOT` / `WAWONA_XKB_CONFIG_ROOT` are stripped at init; a
+///   mismatching override is logged and ignored so guests never see a divergent
+///   rules tree.
+/// - **Lab hosts** (compositor-host, probes): set `WAWONA_XKB_DATAROOT` to a
+///   validated directory when the executable is not inside `.app`. This is not
+///   store precedence; it is an explicit operator path for native Ports prefixes.
+/// - **`compile_seat_keymap`** always compiles from [`active_xkb_database`], never
+///   from process-default libxkbcommon includes.
+///
 /// Selected database. An environment override that is not this path is ignored.
 #[derive(Debug, PartialEq, Eq)]
 pub struct XkbChoice {
