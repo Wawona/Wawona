@@ -49,6 +49,64 @@ impl smithay::wayland::shm::ShmHandler for crate::core::state::CompositorState {
 
 smithay::delegate_shm!(crate::core::state::CompositorState);
 
+/// Smithay `BufferAccessError` name. Call sites keep Smithay's result.
+pub(crate) fn shm_buffer_access_variant(
+    err: &smithay::wayland::shm::BufferAccessError,
+) -> &'static str {
+    match err {
+        smithay::wayland::shm::BufferAccessError::NotManaged => "NotManaged",
+        smithay::wayland::shm::BufferAccessError::BadMap => "BadMap",
+        smithay::wayland::shm::BufferAccessError::NotReadable => "NotReadable",
+        smithay::wayland::shm::BufferAccessError::NotWritable => "NotWritable",
+    }
+}
+
+fn opt_diag<T: std::fmt::Display>(value: Option<T>) -> String {
+    match value {
+        Some(value) => value.to_string(),
+        None => "unavailable".to_string(),
+    }
+}
+
+/// Log an SHM access failure. Missing fields stay `unavailable`.
+/// Does not map the pool and does not turn the error into success.
+pub(crate) fn log_shm_buffer_access_error(
+    site: &'static str,
+    buffer_id: u32,
+    err: &smithay::wayland::shm::BufferAccessError,
+    pool_size: Option<usize>,
+    width: Option<i32>,
+    height: Option<i32>,
+    stride: Option<i32>,
+    format: Option<u32>,
+    fd_valid: Option<bool>,
+) {
+    let fd = match fd_valid {
+        Some(true) => "valid",
+        Some(false) => "invalid",
+        None => "unavailable",
+    };
+    crate::wlog!(
+        crate::util::logging::WAYLAND,
+        "R6-SHM site={} buffer_id={} variant={} pool_size={} width={} height={} stride={} format={} fd={}",
+        site,
+        buffer_id,
+        shm_buffer_access_variant(err),
+        opt_diag(pool_size),
+        opt_diag(width),
+        opt_diag(height),
+        opt_diag(stride),
+        opt_diag(format),
+        fd
+    );
+}
+
+/// `F_GETFD` on a pool fd already held by Wawona. Not an mmap.
+pub(crate) fn shm_pool_fd_valid(pool: &crate::core::state::ShmPool) -> bool {
+    use std::os::unix::io::AsRawFd;
+    unsafe { libc::fcntl(pool.fd.as_raw_fd(), libc::F_GETFD) >= 0 }
+}
+
 impl smithay::wayland::output::OutputHandler for crate::core::state::CompositorState {}
 
 smithay::delegate_output!(crate::core::state::CompositorState);
@@ -237,8 +295,25 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                             buf.released = false;
                             buf.resource = Some(buffer_resource.clone());
                             surface_state.pending.buffer = buf.buffer_type.clone();
-                        } else if let Ok((width, height, stride, offset, format)) =
-                            with_buffer_contents(&buffer_resource, |ptr, len, data| {
+                        } else {
+                            // Geometry is logged before the guarded read so a
+                            // Smithay BadMap (SIGBUS) still records pool size
+                            // and dimensions. The fd stays inside Smithay.
+                            let contents = with_buffer_contents(&buffer_resource, |ptr, len, data| {
+                                let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
+                                    data.format,
+                                );
+                                crate::wlog!(
+                                    crate::util::logging::WAYLAND,
+                                    "R6-SHM site=commit-contents buffer_id={} pool_size={} width={} height={} stride={} format={} offset={} fd=unavailable",
+                                    buffer_id,
+                                    len,
+                                    data.width,
+                                    data.height,
+                                    data.stride,
+                                    format,
+                                    data.offset
+                                );
                                 // Touch the buffer's last byte so a pool truncated
                                 // after creation faults here, inside Smithay's
                                 // SIGBUS guard, which posts wl_shm.invalid_fd.
@@ -255,37 +330,45 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                                         std::ptr::read_volatile(ptr.add(last))
                                     });
                                 }
-                                (
-                                    data.width,
-                                    data.height,
-                                    data.stride,
-                                    data.offset,
-                                    crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
-                                        data.format,
-                                    ),
-                                )
-                            })
-                        {
-                            let shm = crate::core::surface::buffer::ShmBufferData {
-                                width,
-                                height,
-                                stride,
-                                format,
-                                offset,
-                                pool_id: 0,
-                            };
-                            self.add_buffer(
-                                client_id.clone(),
-                                crate::core::surface::Buffer::new(
-                                    buffer_id,
-                                    crate::core::surface::BufferType::Shm(shm.clone()),
-                                    Some(buffer_resource.clone()),
-                                ),
-                            );
-                            surface_state.pending.buffer =
-                                crate::core::surface::BufferType::Shm(shm);
-                        } else {
-                            surface_state.pending.buffer = crate::core::surface::BufferType::None;
+                                (data.width, data.height, data.stride, data.offset, format)
+                            });
+                            match contents {
+                                Ok((width, height, stride, offset, format)) => {
+                                    let shm = crate::core::surface::buffer::ShmBufferData {
+                                        width,
+                                        height,
+                                        stride,
+                                        format,
+                                        offset,
+                                        pool_id: 0,
+                                    };
+                                    self.add_buffer(
+                                        client_id.clone(),
+                                        crate::core::surface::Buffer::new(
+                                            buffer_id,
+                                            crate::core::surface::BufferType::Shm(shm.clone()),
+                                            Some(buffer_resource.clone()),
+                                        ),
+                                    );
+                                    surface_state.pending.buffer =
+                                        crate::core::surface::BufferType::Shm(shm);
+                                }
+                                Err(err) => {
+                                    log_shm_buffer_access_error(
+                                        "commit",
+                                        buffer_id,
+                                        &err,
+                                        None,
+                                        None,
+                                        None,
+                                        None,
+                                        None,
+                                        None,
+                                    );
+                                    surface_state.pending.buffer =
+                                        crate::core::surface::BufferType::None;
+                                }
+                            }
                         }
 
                         if let Some((w, h)) = surface_state.pending.buffer.dimensions() {

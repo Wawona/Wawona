@@ -1929,30 +1929,71 @@ impl WawonaCore {
                                     shm.format
                                 );
                                 let from_smithay = buffer.resource.as_ref().and_then(|wlbuf| {
-                                    smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
-                                        let offset = data.offset as usize;
-                                        let need = (data.height as usize)
-                                            .saturating_mul(data.stride as usize);
-                                        if offset.saturating_add(need) > pool_len {
-                                            return None;
-                                        }
-                                        let raw_pixels = unsafe {
-                                            std::slice::from_raw_parts(ptr.add(offset), need)
-                                        }
-                                        .to_vec();
-                                        Some(RawCopy::Shm {
-                                            raw_pixels,
-                                            width: data.width as u32,
-                                            height: data.height as u32,
-                                            stride: data.stride as u32,
-                                            format: crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
+                                    let proto_id = wlbuf.id().protocol_id();
+                                    let access = smithay::wayland::shm::with_buffer_contents(
+                                        wlbuf,
+                                        |ptr, pool_len, data| {
+                                            let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
                                                 data.format,
-                                            ),
-                                            is_opaque,
-                                        })
-                                    })
-                                    .ok()
-                                    .flatten()
+                                            );
+                                            crate::wlog!(
+                                                crate::util::logging::WAYLAND,
+                                                "R6-SHM site=ffi-present-contents buffer_id={} pool_size={} width={} height={} stride={} format={} offset={} fd=unavailable",
+                                                proto_id,
+                                                pool_len,
+                                                data.width,
+                                                data.height,
+                                                data.stride,
+                                                format,
+                                                data.offset
+                                            );
+                                            let offset = data.offset as usize;
+                                            let need = (data.height as usize)
+                                                .saturating_mul(data.stride as usize);
+                                            if offset.saturating_add(need) > pool_len {
+                                                return None;
+                                            }
+                                            let raw_pixels = unsafe {
+                                                std::slice::from_raw_parts(ptr.add(offset), need)
+                                            }
+                                            .to_vec();
+                                            Some(RawCopy::Shm {
+                                                raw_pixels,
+                                                width: data.width as u32,
+                                                height: data.height as u32,
+                                                stride: data.stride as u32,
+                                                format,
+                                                is_opaque,
+                                            })
+                                        },
+                                    );
+                                    match access {
+                                        Ok(copied) => copied,
+                                        Err(err) => {
+                                            let pool = state
+                                                .shm_pools
+                                                .get(&(client_id.clone(), shm.pool_id));
+                                            let (pool_size, fd_valid) = match pool {
+                                                Some(pool) => (
+                                                    Some(pool.size),
+                                                    Some(crate::core::wayland::shm_pool_fd_valid(pool)),
+                                                ),
+                                                None => (None, None),
+                                            };
+                                            crate::core::wayland::log_shm_buffer_access_error(
+                                                "ffi-present",
+                                                proto_id,
+                                                &err,
+                                                pool_size,
+                                                Some(shm.width),
+                                                Some(shm.height),
+                                                Some(shm.stride),
+                                                Some(shm.format),
+                                                fd_valid,
+                                            );
+                                            None
+                                        }
+                                    }
                                 });
                                 if let Some(r) = from_smithay {
                                     r
@@ -2697,29 +2738,70 @@ impl WawonaCore {
                                 // through it first. The internal shm_pools map
                                 // only covers legacy paths.
                                 let from_smithay = wl_buffer.as_ref().and_then(|wlbuf| {
-                                    smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
-                                        let off = data.offset as usize;
-                                        let need = (data.height as usize)
-                                            .saturating_mul(data.stride as usize);
-                                        if off.saturating_add(need) > pool_len {
-                                            return None;
-                                        }
-                                        let pixels = unsafe {
-                                            std::slice::from_raw_parts(ptr.add(off), need)
-                                        }
-                                        .to_vec();
-                                        Some(CursorRaw::Shm {
-                                            pixels,
-                                            width: data.width as u32,
-                                            height: data.height as u32,
-                                            stride: data.stride as u32,
-                                            format: crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
+                                    let proto_id = wlbuf.id().protocol_id();
+                                    let access = smithay::wayland::shm::with_buffer_contents(
+                                        wlbuf,
+                                        |ptr, pool_len, data| {
+                                            let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
                                                 data.format,
-                                            ),
-                                        })
-                                    })
-                                    .ok()
-                                    .flatten()
+                                            );
+                                            crate::wlog!(
+                                                crate::util::logging::WAYLAND,
+                                                "R6-SHM site=ffi-cursor-contents buffer_id={} pool_size={} width={} height={} stride={} format={} offset={} fd=unavailable",
+                                                proto_id,
+                                                pool_len,
+                                                data.width,
+                                                data.height,
+                                                data.stride,
+                                                format,
+                                                data.offset
+                                            );
+                                            let off = data.offset as usize;
+                                            let need = (data.height as usize)
+                                                .saturating_mul(data.stride as usize);
+                                            if off.saturating_add(need) > pool_len {
+                                                return None;
+                                            }
+                                            let pixels = unsafe {
+                                                std::slice::from_raw_parts(ptr.add(off), need)
+                                            }
+                                            .to_vec();
+                                            Some(CursorRaw::Shm {
+                                                pixels,
+                                                width: data.width as u32,
+                                                height: data.height as u32,
+                                                stride: data.stride as u32,
+                                                format,
+                                            })
+                                        },
+                                    );
+                                    match access {
+                                        Ok(copied) => copied,
+                                        Err(err) => {
+                                            let pool = state
+                                                .shm_pools
+                                                .get(&(client_id.clone(), pool_id));
+                                            let (pool_size, fd_valid) = match pool {
+                                                Some(pool) => (
+                                                    Some(pool.size),
+                                                    Some(crate::core::wayland::shm_pool_fd_valid(pool)),
+                                                ),
+                                                None => (None, None),
+                                            };
+                                            crate::core::wayland::log_shm_buffer_access_error(
+                                                "ffi-cursor",
+                                                buffer_id_u32,
+                                                &err,
+                                                pool_size,
+                                                Some(width as i32),
+                                                Some(height as i32),
+                                                Some(stride as i32),
+                                                Some(format),
+                                                fd_valid,
+                                            );
+                                            None
+                                        }
+                                    }
                                 });
                                 if let Some(raw) = from_smithay {
                                     raw
