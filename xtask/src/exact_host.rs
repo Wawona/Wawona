@@ -458,7 +458,11 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
         .arg("wawona-apple")
         .arg("--no-install")
         .env("WAWONA_LINK_ARGS", &link_args)
-        .env("EXACT_APP_DIR", &build_app_dir);
+        .env("EXACT_APP_DIR", &build_app_dir)
+        .env(
+            "EXACT_DYLIB_ROOTS",
+            root().join(".deps").join(t.sdk).join("store").display().to_string(),
+        );
     if let Some(url) = live_url {
         // Exact requires --bundle|--run with --url so the opening plan sticks.
         c.arg("--bundle").arg("--url").arg(url);
