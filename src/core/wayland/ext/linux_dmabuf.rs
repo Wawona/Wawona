@@ -111,34 +111,76 @@ struct ValidatedIOSurface {
     owner: std::sync::Arc<crate::core::surface::buffer::AppleIOSurfaceOwner>,
 }
 
+struct ImportReject {
+    reason: &'static str,
+    error: zwp_linux_buffer_params_v1::Error,
+    /// True when the params are well-formed but the IOSurface cannot be imported.
+    /// `create` then sends `failed`. `create_immed` still raises a protocol error.
+    import_failure: bool,
+}
+
+fn import_reject(
+    reason: &'static str,
+    error: zwp_linux_buffer_params_v1::Error,
+    import_failure: bool,
+) -> ImportReject {
+    ImportReject {
+        reason,
+        error,
+        import_failure,
+    }
+}
+
 #[cfg(all(target_vendor = "apple", not(target_os = "watchos")))]
 fn validate_iosurface_params(
     params: &DmabufBufferParamsData,
     width: i32,
     height: i32,
     format: u32,
-) -> Option<ValidatedIOSurface> {
-    if width <= 0
-        || height <= 0
-        || !matches!(format, DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888)
-        || params.fds.len() != 1
-        || params.plane_indices.as_slice() != [0]
-        || params.offsets.as_slice() != [0]
-        || params.strides.len() != 1
-        || params.modifiers.len() != 1
-    {
-        return None;
+) -> Result<ValidatedIOSurface, ImportReject> {
+    use zwp_linux_buffer_params_v1::Error;
+    if width <= 0 || height <= 0 {
+        return Err(import_reject("non-positive dimensions", Error::InvalidDimensions, false));
+    }
+    if !matches!(format, DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888) {
+        return Err(import_reject(
+            "format is not ARGB8888 or XRGB8888",
+            Error::InvalidFormat,
+            false,
+        ));
+    }
+    if params.fds.len() != 1 || params.plane_indices.as_slice() != [0] {
+        return Err(import_reject("plane set is not a single plane 0", Error::PlaneSet, false));
+    }
+    if params.offsets.as_slice() != [0] {
+        return Err(import_reject("plane offset is not zero", Error::OutOfBounds, false));
+    }
+    if params.strides.len() != 1 || params.modifiers.len() != 1 {
+        return Err(import_reject("plane metadata is incomplete", Error::Incomplete, false));
     }
     let modifier = params.modifiers[0];
     if modifier & IOSURFACE_MODIFIER == 0 {
-        return None;
+        return Err(import_reject(
+            "modifier is not the IOSurface compatibility modifier",
+            Error::InvalidFormat,
+            false,
+        ));
     }
     let encoded_id = modifier & !IOSURFACE_MODIFIER;
-    if encoded_id == 0 || encoded_id > u32::MAX as u64 {
-        return None;
+    if encoded_id == 0 {
+        return Err(import_reject("IOSurface id is zero", Error::InvalidWlBuffer, true));
+    }
+    if encoded_id > u32::MAX as u64 {
+        return Err(import_reject(
+            "IOSurface id does not fit u32",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     }
     let id = encoded_id as u32;
-    let owner = crate::core::surface::buffer::retain_iosurface(id)?;
+    let Some(owner) = crate::core::surface::buffer::retain_iosurface(id) else {
+        return Err(import_reject("IOSurfaceLookup failed", Error::InvalidWlBuffer, true));
+    };
     let raw = owner.raw();
     let actual_width = unsafe { IOSurfaceGetWidth(raw) };
     let actual_height = unsafe { IOSurfaceGetHeight(raw) };
@@ -149,21 +191,13 @@ fn validate_iosurface_params(
         || actual_stride != params.strides[0] as usize
         || actual_format != u32::from_be_bytes(*b"BGRA")
     {
-        tracing::warn!(
-            target: "wwn.dmabuf",
-            id,
-            width,
-            height,
-            actual_width,
-            actual_height,
-            stride = params.strides[0],
-            actual_stride,
-            actual_format = format_args!("0x{actual_format:08x}"),
-            "IOSurface metadata does not match linux-dmabuf params"
-        );
-        return None;
+        return Err(import_reject(
+            "IOSurface width, height, stride, or BGRA format does not match params",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     }
-    Some(ValidatedIOSurface { id, owner })
+    Ok(ValidatedIOSurface { id, owner })
 }
 
 #[cfg(any(not(target_vendor = "apple"), target_os = "watchos"))]
@@ -172,8 +206,32 @@ fn validate_iosurface_params(
     _width: i32,
     _height: i32,
     _format: u32,
-) -> Option<ValidatedIOSurface> {
-    None
+) -> Result<ValidatedIOSurface, ImportReject> {
+    Err(import_reject(
+        "IOSurface import is not available on this target",
+        zwp_linux_buffer_params_v1::Error::InvalidWlBuffer,
+        true,
+    ))
+}
+
+fn reject_create_immed(
+    buffer_id: wayland_server::New<wayland_server::protocol::wl_buffer::WlBuffer>,
+    resource: &zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1,
+    reject: ImportReject,
+) {
+    tracing::warn!(
+        target: "wwn.dmabuf",
+        reason = reject.reason,
+        "create_immed rejected; client disconnected, no wl_buffer created"
+    );
+    eprintln!(
+        "wwn.dmabuf create_immed rejected reason={:?} error={:?}",
+        reject.reason, reject.error
+    );
+    // wayland-backend allows a missing new-id only after post_error has
+    // already killed the client. Do not init a wl_buffer with no backing.
+    resource.post_error(reject.error, reject.reason);
+    drop(buffer_id);
 }
 
 fn make_iosurface_buffer(
@@ -413,16 +471,24 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                 if let Some(p) = state.ext.linux_dmabuf.pending_params.remove(&key) {
                     let validated = validate_iosurface_params(&p, width, height, format);
                     close_raw_fds(&p.fds);
-                    let Some(validated) = validated else {
-                        tracing::warn!(
-                            target: "wwn.dmabuf",
-                            width,
-                            height,
-                            format = format_args!("0x{format:08x}"),
-                            "create rejected invalid IOSurface dmabuf"
-                        );
-                        resource.failed();
-                        return;
+                    let validated = match validated {
+                        Ok(validated) => validated,
+                        Err(reject) => {
+                            tracing::warn!(
+                                target: "wwn.dmabuf",
+                                reason = reject.reason,
+                                width,
+                                height,
+                                format = format_args!("0x{format:08x}"),
+                                "create rejected; no wl_buffer published"
+                            );
+                            if reject.import_failure {
+                                resource.failed();
+                            } else {
+                                resource.post_error(reject.error, reject.reason);
+                            }
+                            return;
+                        }
                     };
                     use wayland_server::protocol::wl_buffer::WlBuffer;
                     let Ok(buffer_resource) =
@@ -453,7 +519,6 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                         backing_id,
                         width,
                         height,
-                        copy = "zero",
                         "imported retained IOSurface"
                     );
                 } else {
@@ -471,23 +536,38 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                 let client_id = _client.id();
                 let key = (client_id.clone(), params_id);
                 if !state.ext.linux_dmabuf.used_params.insert(key.clone()) {
-                    resource.failed();
+                    reject_create_immed(
+                        buffer_id,
+                        resource,
+                        import_reject(
+                            "params object already used",
+                            zwp_linux_buffer_params_v1::Error::AlreadyUsed,
+                            false,
+                        ),
+                    );
                     return;
                 }
-                if let Some(p) = state.ext.linux_dmabuf.pending_params.remove(&key) {
-                    let validated = validate_iosurface_params(&p, width, height, format);
-                    close_raw_fds(&p.fds);
-                    let Some(validated) = validated else {
-                        tracing::warn!(
-                            target: "wwn.dmabuf",
-                            width,
-                            height,
-                            format = format_args!("0x{format:08x}"),
-                            "create_immed rejected invalid IOSurface dmabuf"
-                        );
-                        resource.failed();
+                let Some(p) = state.ext.linux_dmabuf.pending_params.remove(&key) else {
+                    reject_create_immed(
+                        buffer_id,
+                        resource,
+                        import_reject(
+                            "create_immed without a plane",
+                            zwp_linux_buffer_params_v1::Error::Incomplete,
+                            false,
+                        ),
+                    );
+                    return;
+                };
+                let validated = validate_iosurface_params(&p, width, height, format);
+                close_raw_fds(&p.fds);
+                let validated = match validated {
+                    Ok(validated) => validated,
+                    Err(reject) => {
+                        reject_create_immed(buffer_id, resource, reject);
                         return;
-                    };
+                    }
+                };
                     let buffer_resource = data_init.init(buffer_id, ());
                     let internal_id = buffer_resource.id().protocol_id();
                     let backing_id = validated.id;
@@ -510,12 +590,8 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                         backing_id,
                         width,
                         height,
-                        copy = "zero",
                         "imported retained IOSurface"
                     );
-                } else {
-                    resource.failed();
-                }
             }
             zwp_linux_buffer_params_v1::Request::Destroy => {
                 let key = (_client.id(), resource.id().protocol_id());
@@ -545,4 +621,233 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
 /// Register zwp_linux_dmabuf_v1 global
 pub fn register_linux_dmabuf(display: &DisplayHandle) -> wayland_server::backend::GlobalId {
     display.create_global::<CompositorState, zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()>(4, ())
+}
+
+#[cfg(test)]
+mod import_reject_tests {
+    use super::*;
+
+    #[test]
+    fn non_positive_dimensions_are_named() {
+        let err = match validate_iosurface_params(
+            &DmabufBufferParamsData::default(),
+            0,
+            1,
+            DRM_FORMAT_ARGB8888,
+        ) {
+            Err(err) => err,
+            Ok(_) => panic!("zero width must fail"),
+        };
+        assert_eq!(err.reason, "non-positive dimensions");
+    }
+
+    #[test]
+    fn missing_iosurface_modifier_is_named() {
+        let params = DmabufBufferParamsData {
+            fds: vec![-1],
+            plane_indices: vec![0],
+            offsets: vec![0],
+            strides: vec![4],
+            modifiers: vec![0],
+            ..DmabufBufferParamsData::default()
+        };
+        let err = match validate_iosurface_params(&params, 1, 1, DRM_FORMAT_ARGB8888) {
+            Err(err) => err,
+            Ok(_) => panic!("a zero modifier is not an IOSurface"),
+        };
+        assert_eq!(
+            err.reason,
+            "modifier is not the IOSurface compatibility modifier"
+        );
+    }
+}
+
+#[cfg(test)]
+mod create_immed_survival {
+    use super::*;
+    use std::os::unix::net::UnixStream;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    use wayland_client::protocol::{wl_buffer, wl_callback, wl_registry};
+    use wayland_client::{Connection, Dispatch, QueueHandle};
+    use wayland_protocols::wp::linux_dmabuf::zv1::client::{
+        zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1,
+    };
+    use wayland_server::Display;
+
+    struct BadClient;
+    struct GoodClient;
+
+    static GOOD_SYNCED: AtomicBool = AtomicBool::new(false);
+
+    impl Dispatch<wl_registry::WlRegistry, ()> for BadClient {
+        fn event(
+            _: &mut Self,
+            registry: &wl_registry::WlRegistry,
+            event: wl_registry::Event,
+            _: &(),
+            _: &Connection,
+            qh: &QueueHandle<Self>,
+        ) {
+            if let wl_registry::Event::Global {
+                name,
+                interface,
+                version,
+            } = event
+            {
+                if interface == "zwp_linux_dmabuf_v1" {
+                    let dmabuf: zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1 =
+                        registry.bind(name, version.min(4), qh, ());
+                    let params = dmabuf.create_params(qh, ());
+                    let _buffer = params.create_immed(
+                        0,
+                        0,
+                        DRM_FORMAT_ARGB8888,
+                        zwp_linux_buffer_params_v1::Flags::empty(),
+                        qh,
+                        (),
+                    );
+                }
+            }
+        }
+    }
+
+    impl Dispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for BadClient {
+        fn event(
+            _: &mut Self,
+            _: &zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
+            _: zwp_linux_dmabuf_v1::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+        }
+    }
+
+    impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, ()> for BadClient {
+        fn event(
+            _: &mut Self,
+            _: &zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1,
+            _: zwp_linux_buffer_params_v1::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+        }
+    }
+
+    impl Dispatch<wl_buffer::WlBuffer, ()> for BadClient {
+        fn event(
+            _: &mut Self,
+            _: &wl_buffer::WlBuffer,
+            _: wl_buffer::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+        }
+    }
+
+    impl Dispatch<wl_registry::WlRegistry, ()> for GoodClient {
+        fn event(
+            _: &mut Self,
+            _: &wl_registry::WlRegistry,
+            _: wl_registry::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+        }
+    }
+
+    impl Dispatch<wl_callback::WlCallback, ()> for GoodClient {
+        fn event(
+            _: &mut Self,
+            _: &wl_callback::WlCallback,
+            event: wl_callback::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            if matches!(event, wl_callback::Event::Done { .. }) {
+                GOOD_SYNCED.store(true, Ordering::SeqCst);
+            }
+        }
+    }
+
+    fn flush_and_read(display: &mut Display<CompositorState>, queue: &mut wayland_client::EventQueue<impl DispatchAll>) {
+        let _ = display.flush_clients();
+        if let Some(guard) = queue.prepare_read() {
+            let _ = guard.read();
+        }
+    }
+
+    trait DispatchAll {}
+    impl DispatchAll for BadClient {}
+    impl DispatchAll for GoodClient {}
+
+    #[test]
+    fn invalid_create_immed_does_not_kill_the_compositor_or_a_second_client() {
+        GOOD_SYNCED.store(false, Ordering::SeqCst);
+        let mut display = Display::<CompositorState>::new().expect("display");
+        let mut state = CompositorState::new(None);
+        let _global = register_linux_dmabuf(&display.handle());
+
+        let (bad_client_sock, bad_server_sock) = UnixStream::pair().expect("bad pair");
+        let (good_client_sock, good_server_sock) = UnixStream::pair().expect("good pair");
+        display
+            .handle()
+            .insert_client(bad_server_sock, Arc::new(()))
+            .expect("bad client");
+        display
+            .handle()
+            .insert_client(good_server_sock, Arc::new(()))
+            .expect("good client");
+
+        let bad_conn = Connection::from_socket(bad_client_sock).expect("bad conn");
+        let mut bad_queue = bad_conn.new_event_queue();
+        let _bad_registry = bad_conn.display().get_registry(&bad_queue.handle(), ());
+
+        let good_conn = Connection::from_socket(good_client_sock).expect("good conn");
+        let mut good_queue = good_conn.new_event_queue();
+        let _good_registry = good_conn.display().get_registry(&good_queue.handle(), ());
+
+        flush_and_read(&mut display, &mut bad_queue);
+        display
+            .dispatch_clients(&mut state)
+            .expect("registry dispatch");
+        let _ = display.flush_clients();
+        if let Some(guard) = bad_queue.prepare_read() {
+            let _ = guard.read();
+        }
+        bad_queue
+            .dispatch_pending(&mut BadClient)
+            .expect("bad client sees globals and sends create_immed");
+        let _ = bad_conn.flush();
+
+        display
+            .dispatch_clients(&mut state)
+            .expect("invalid create_immed must not panic the compositor");
+        assert!(
+            state.buffers.is_empty(),
+            "a rejected create_immed must not publish a buffer"
+        );
+
+        let _sync = good_conn.display().sync(&good_queue.handle(), ());
+        let _ = good_conn.flush();
+        display
+            .dispatch_clients(&mut state)
+            .expect("healthy client dispatch");
+        let _ = display.flush_clients();
+        if let Some(guard) = good_queue.prepare_read() {
+            let _ = guard.read();
+        }
+        good_queue
+            .dispatch_pending(&mut GoodClient)
+            .expect("healthy client reads sync");
+        assert!(
+            GOOD_SYNCED.load(Ordering::SeqCst),
+            "the second client must still receive wl_callback.done"
+        );
+    }
 }
