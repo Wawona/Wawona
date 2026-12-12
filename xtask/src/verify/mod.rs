@@ -8,6 +8,7 @@ mod apple;
 mod linux;
 mod nixfree;
 mod policy;
+mod agent_knowledge;
 pub mod report;
 mod wayland;
 
@@ -131,7 +132,11 @@ const CHECKS: &[(&str, &str, CheckFn)] = &[
     ("settings-in-app", "Global Settings stay in the app", apple::settings_in_app),
     ("ssh-backends", "Apple mobile uses libssh2; Android uses OpenSSH", apple::ssh_backends),
     ("waypipe-remote-sway-env", "legacy: remote sway env(1) fallback (issue #54; pivot debt)", apple::waypipe_sway_env),
-    ("wawona-wasm", "legacy keep-set: Relay wasm on mobile slices (pivot debt)", apple::wasm),
+    (
+        "agent-knowledge",
+        "CLEANUP-003b active instructions and MCP retrieval vs dispositions",
+        agent_knowledge::agent_knowledge,
+    ),
     ("linux-bundled-clients", "the Linux client catalog matches Android's", linux::bundled_clients),
     ("linux-machines-parity", "the Linux machine profile model matches the shared schema", linux::machines_parity),
     ("linux-package-wiring", "Linux user units exec installed binaries, never a Nix command", linux::package_wiring),
