@@ -16,6 +16,12 @@ public final class WWNRootlessMetalWindow: NSWindow {
     private let commandQueue: MTLCommandQueue
     private var quadPipeline: MTLRenderPipelineState?
     private var lastFrameSeq: UInt64 = 0
+    private let frameLock = NSLock()
+    private var gpuBusy = false
+    private var pendingFrame: (Data, Int, Int, Int, UInt64, CGSize, CGFloat)?
+    private var presentedFrames: UInt64 = 0
+    private var coalescedFrames: UInt64 = 0
+    private var nilDrawables: UInt64 = 0
     private var lastConfigureSize = NSSize.zero
 
     /// Host compositor pointer for `WWNCore*Resize`. Set by the in-process host.
@@ -67,84 +73,128 @@ public final class WWNRootlessMetalWindow: NSWindow {
             return (bounds, max(self.backingScaleFactor, 1))
         }
         let geo: (CGSize, CGFloat) = Thread.isMainThread ? readGeo() : DispatchQueue.main.sync(execute: readGeo)
-        presentQueue.async { [weak self] in
-            guard let self else { return }
-            self.lastFrameSeq = frameSeq
-            // Drawable matches the native view. The client texture is a
-            // separate image. Uniform backing scale only. Never stretch
-            // the last buffer to the new view.
-            let scale = geo.1
-            let drawableW = max(1, Int((geo.0.width * scale).rounded()))
-            let drawableH = max(1, Int((geo.0.height * scale).rounded()))
-            // Natural size of this buffer on the native backing. A smaller
-            // view clips it. A larger view leaves the extra pixels clear.
-            // Fitting the texture to the view is the stretch.
-            let destW = max(1, Int((CGFloat(width) * scale).rounded()))
-            let destH = max(1, Int((CGFloat(height) * scale).rounded()))
-            self.metalLayer.contentsScale = scale
-            self.metalLayer.drawableSize = CGSize(width: drawableW, height: drawableH)
-            self.metalLayer.contentsGravity = .resize
-            guard let drawable = self.metalLayer.nextDrawable() else { return }
-            let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: .bgra8Unorm,
-                width: width,
-                height: height,
-                mipmapped: false
-            )
-            desc.usage = [.shaderRead, .shaderWrite]
-            guard let texture = self.device.makeTexture(descriptor: desc) else { return }
+        frameLock.lock()
+        if pendingFrame != nil { coalescedFrames += 1 }
+        pendingFrame = (bytes, width, height, stride, frameSeq, geo.0, geo.1)
+        let start = !gpuBusy
+        if start { gpuBusy = true }
+        frameLock.unlock()
+        if start {
+            presentQueue.async { [weak self] in self?.drainPresent() }
+        }
+    }
 
-            bytes.withUnsafeBytes { raw in
-                guard let base = raw.baseAddress else { return }
-                // Convert ARGB/BGRA row-by-row into BGRA for Metal.
-                var row = [UInt8](repeating: 0, count: width * 4)
-                for y in 0..<height {
-                    let src = base.advanced(by: y * stride).assumingMemoryBound(to: UInt8.self)
-                    for x in 0..<width {
-                        let i = x * 4
-                        // Input treated as BGRA little-endian from guest probe.
-                        row[i] = src[i]
-                        row[i + 1] = src[i + 1]
-                        row[i + 2] = src[i + 2]
-                        row[i + 3] = src[i + 3]
-                    }
-                    texture.replace(
-                        region: MTLRegionMake2D(0, y, width, 1),
-                        mipmapLevel: 0,
-                        withBytes: row,
-                        bytesPerRow: width * 4
-                    )
+    /// One drawable in flight. A newer SHM frame replaces any frame that has
+    /// not reached the GPU. `nextDrawable` blocks once the layer's pool is
+    /// full, and a resize used to enqueue one blocked acquire per mouse move.
+    private func drainPresent() {
+        frameLock.lock()
+        guard let job = pendingFrame else {
+            gpuBusy = false
+            frameLock.unlock()
+            return
+        }
+        pendingFrame = nil
+        frameLock.unlock()
+
+        let (bytes, width, height, stride, frameSeq, bounds, scale) = job
+        lastFrameSeq = frameSeq
+        let drawableW = max(1, Int((bounds.width * scale).rounded()))
+        let drawableH = max(1, Int((bounds.height * scale).rounded()))
+        let destW = max(1, Int((CGFloat(width) * scale).rounded()))
+        let destH = max(1, Int((CGFloat(height) * scale).rounded()))
+        if metalLayer.contentsScale != scale {
+            metalLayer.contentsScale = scale
+        }
+        let drawableSize = CGSize(width: drawableW, height: drawableH)
+        if metalLayer.drawableSize != drawableSize {
+            metalLayer.drawableSize = drawableSize
+        }
+        guard let drawable = metalLayer.nextDrawable() else {
+            frameLock.lock()
+            nilDrawables += 1
+            if pendingFrame == nil {
+                pendingFrame = job
+            }
+            frameLock.unlock()
+            presentQueue.asyncAfter(deadline: .now() + .milliseconds(16)) { [weak self] in
+                self?.drainPresent()
+            }
+            return
+        }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm,
+            width: width,
+            height: height,
+            mipmapped: false
+        )
+        desc.usage = [.shaderRead]
+        guard let texture = device.makeTexture(descriptor: desc) else {
+            scheduleDrain()
+            return
+        }
+        bytes.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            texture.replace(
+                region: MTLRegionMake2D(0, 0, width, height),
+                mipmapLevel: 0,
+                withBytes: base,
+                bytesPerRow: stride
+            )
+        }
+        guard let pipeline = ensureQuadPipeline(),
+              let cmd = commandQueue.makeCommandBuffer()
+        else {
+            scheduleDrain()
+            return
+        }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
+        guard let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else {
+            scheduleDrain()
+            return
+        }
+        enc.setRenderPipelineState(pipeline)
+        enc.setViewport(MTLViewport(
+            originX: 0, originY: 0,
+            width: Double(destW), height: Double(destH),
+            znear: 0, zfar: 1
+        ))
+        enc.setFragmentTexture(texture, index: 0)
+        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        enc.endEncoding()
+        cmd.present(drawable)
+        cmd.addCompletedHandler { [weak self] _ in
+            self?.presentQueue.async { self?.drainPresent() }
+        }
+        cmd.commit()
+        frameLock.lock()
+        presentedFrames += 1
+        let shown = presentedFrames
+        let dropped = coalescedFrames
+        let missed = nilDrawables
+        frameLock.unlock()
+        if shown % 30 == 0 {
+            let line = "present shown=\(shown) coalesced=\(dropped) nilDrawable=\(missed) \(width)x\(height) drawable=\(drawableW)x\(drawableH)\n"
+            if let data = line.data(using: .utf8) {
+                let url = URL(fileURLWithPath: "/tmp/wawona-present-stats.txt")
+                if FileManager.default.fileExists(atPath: url.path),
+                   let handle = try? FileHandle(forWritingTo: url) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    try? handle.close()
+                } else {
+                    try? data.write(to: url)
                 }
             }
-
-            guard let pipeline = self.ensureQuadPipeline(),
-                  let cmd = self.commandQueue.makeCommandBuffer(),
-                  let enc = cmd.makeRenderCommandEncoder(descriptor: {
-                    let pass = MTLRenderPassDescriptor()
-                    pass.colorAttachments[0].texture = drawable.texture
-                    pass.colorAttachments[0].loadAction = .clear
-                    pass.colorAttachments[0].storeAction = .store
-                    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
-                    return pass
-                  }())
-            else { return }
-            enc.setRenderPipelineState(pipeline)
-            // Drawable (0,0) is the top. Place the client image there at
-            // backing scale, clipped to the view. Leftover pixels stay clear.
-            enc.setViewport(MTLViewport(
-                originX: 0,
-                originY: 0,
-                width: Double(destW),
-                height: Double(destH),
-                znear: 0,
-                zfar: 1
-            ))
-            enc.setFragmentTexture(texture, index: 0)
-            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-            enc.endEncoding()
-            cmd.present(drawable)
-            cmd.commit()
         }
+    }
+
+    private func scheduleDrain() {
+        presentQueue.async { [weak self] in self?.drainPresent() }
     }
 
     private func ensureQuadPipeline() -> MTLRenderPipelineState? {
