@@ -240,6 +240,85 @@ pub fn xkb_rules_present(path: &std::path::Path) -> bool {
     classify_xkb_database(path).is_ok()
 }
 
+/// Documented macOS seat default. This is evdev `us`, not a claim that the
+/// host layout was read.
+pub const SEAT_LAYOUT_DEFAULT: &str = "us";
+
+/// Compile an XKB text keymap from one database directory.
+///
+/// The context has no default include path and no `XKB_CONFIG_ROOT`. Smithay
+/// installs the returned text with `KeyboardHandle::set_keymap_from_string`.
+/// Evdev keycodes match the seat's existing inject path (evdev code plus 8):
+/// `<AD01>` is keycode 24.
+pub fn compile_bundled_keymap(
+    root: &std::path::Path,
+    layout: &str,
+    variant: &str,
+) -> Result<String, XkbDatabaseFault> {
+    classify_xkb_database(root)?;
+    let mut context = xkb::Context::new(xkb::CONTEXT_NO_DEFAULT_INCLUDES);
+    if !context.include_path_append(root) {
+        return Err(XkbDatabaseFault::Missing);
+    }
+    let keymap = xkb::Keymap::new_from_names(
+        &context,
+        "evdev",
+        "pc105",
+        layout,
+        variant,
+        None,
+        xkb::KEYMAP_COMPILE_NO_FLAGS,
+    )
+    .ok_or(XkbDatabaseFault::Malformed)?;
+    let text = keymap.get_as_string(xkb::KEYMAP_FORMAT_TEXT_V1);
+    if text.is_empty() || text.contains("xkb_keycodes \"minimal\"") {
+        return Err(XkbDatabaseFault::Malformed);
+    }
+    Ok(text)
+}
+
+/// Active database selected by [`ensure_xkb_data_root`]. Bundle first;
+/// lab hosts may set `WAWONA_XKB_DATAROOT` when not running inside `.app`.
+pub fn active_xkb_database() -> Option<&'static std::path::Path> {
+    XKB_ACTIVE_ROOT.get().map(std::path::PathBuf::as_path)
+}
+
+fn resolve_primary_xkb_database() -> Option<std::path::PathBuf> {
+    if let Some(bundle) = std::env::current_exe()
+        .ok()
+        .as_deref()
+        .and_then(bundle_xkb_dir)
+    {
+        return Some(bundle);
+    }
+    let raw = std::env::var_os("WAWONA_XKB_DATAROOT")?;
+    if raw.is_empty() {
+        return None;
+    }
+    let path = std::path::PathBuf::from(raw);
+    classify_xkb_database(&path).ok()?;
+    Some(path)
+}
+
+/// Production macOS seat keymap. Fails closed. Does not return `MINIMAL_KEYMAP`.
+pub fn compile_seat_keymap() -> Result<String, XkbDatabaseFault> {
+    let root = active_xkb_database().ok_or(XkbDatabaseFault::Missing)?;
+    compile_bundled_keymap(root, SEAT_LAYOUT_DEFAULT, "")
+}
+
+/// Keysym produced by an already compiled keymap text. Used to compare layouts.
+pub fn keysym_for_keycode(keymap_text: &str, keycode: u32) -> Option<u32> {
+    let context = xkb::Context::new(xkb::CONTEXT_NO_DEFAULT_INCLUDES);
+    let keymap = xkb::Keymap::new_from_string(
+        &context,
+        keymap_text.to_string(),
+        xkb::KEYMAP_FORMAT_TEXT_V1,
+        xkb::KEYMAP_COMPILE_NO_FLAGS,
+    )?;
+    let state = xkb::State::new(&keymap);
+    Some(state.key_get_one_sym(keycode.into()).raw())
+}
+
 /// Bundle-relative database next to a macOS executable: `Contents/Resources/xkb`.
 pub fn bundle_xkb_dir(executable: &std::path::Path) -> Option<std::path::PathBuf> {
     let exe = executable.to_string_lossy();
@@ -255,6 +334,7 @@ pub fn xkb_root_ready() -> bool {
 }
 
 static XKB_ROOT_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static XKB_ACTIVE_ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 /// Selected database. An environment override that is not this path is ignored.
 #[derive(Debug, PartialEq, Eq)]
@@ -278,6 +358,7 @@ pub fn choose_xkb_database(
 }
 
 fn apply_xkb_root(path: &std::path::Path) {
+    let _ = XKB_ACTIVE_ROOT.set(path.to_path_buf());
     std::env::set_var("XKB_CONFIG_ROOT", path);
     XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
     tracing::info!("xkb: using keymap database {}", path.display());
@@ -287,7 +368,7 @@ pub fn ensure_xkb_data_root() {
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        let bundled = std::env::current_exe().ok().as_deref().and_then(bundle_xkb_dir);
+        let bundled = resolve_primary_xkb_database();
         let override_root = std::env::var_os("XKB_CONFIG_ROOT").map(std::path::PathBuf::from);
         std::env::remove_var("XKB_CONFIG_ROOT");
         std::env::remove_var("WAWONA_XKB_CONFIG_ROOT");
@@ -543,9 +624,12 @@ pub const MINIMAL_KEYMAP: &str = concat!(
 
 #[cfg(test)]
 mod xkb_root_tests {
-    use super::{XkbDatabaseFault, bundle_xkb_dir, choose_xkb_database, classify_xkb_database};
+    use super::{
+        XkbDatabaseFault, bundle_xkb_dir, choose_xkb_database, classify_xkb_database,
+        compile_bundled_keymap, keysym_for_keycode,
+    };
     use std::fs;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     fn tree(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(name);
@@ -585,6 +669,75 @@ mod xkb_root_tests {
         let dir = tree("wawona-xkb-valid");
         fs::write(dir.join("rules/evdev"), "! model = pc105\n").unwrap();
         assert_eq!(classify_xkb_database(&dir), Ok(()));
+    }
+
+    fn ports_db() -> PathBuf {
+        let path = PathBuf::from("/tmp/ports-xkb-1.13.2/share/X11/xkb");
+        assert!(path.join("rules/evdev").is_file(), "ports xkb database missing");
+        path
+    }
+
+    fn copy_db(name: &str) -> PathBuf {
+        let dest = std::env::temp_dir().join(name);
+        let _ = fs::remove_dir_all(&dest);
+        std::process::Command::new("/bin/cp")
+            .args(["-RL", ports_db().to_str().unwrap(), dest.to_str().unwrap()])
+            .status()
+            .unwrap();
+        dest
+    }
+
+    #[test]
+    fn layouts_differ_by_keysym_not_only_by_hash() {
+        let db = ports_db();
+        let us = compile_bundled_keymap(&db, "us", "").unwrap();
+        let de = compile_bundled_keymap(&db, "de", "").unwrap();
+        let fr = compile_bundled_keymap(&db, "fr", "").unwrap();
+        let dvorak = compile_bundled_keymap(&db, "us", "dvorak").unwrap();
+        let ad01 = 24u32;
+        let us_ad01 = keysym_for_keycode(&us, ad01).unwrap();
+        let de_ad01 = keysym_for_keycode(&de, ad01).unwrap();
+        let fr_ad01 = keysym_for_keycode(&fr, ad01).unwrap();
+        let dvorak_ad01 = keysym_for_keycode(&dvorak, ad01).unwrap();
+        assert_eq!(us_ad01, 0x71, "us AD01 is q");
+        assert_eq!(de_ad01, 0x71, "de AD01 is q");
+        assert_eq!(fr_ad01, 0x61, "fr AD01 is a");
+        assert_ne!(dvorak_ad01, us_ad01, "us(dvorak) changes AD01");
+        let ae11 = 20u32;
+        assert_ne!(
+            keysym_for_keycode(&us, ae11).unwrap(),
+            keysym_for_keycode(&de, ae11).unwrap(),
+            "us and de differ on AE11"
+        );
+        assert!(!us.contains("xkb_keycodes \"minimal\""));
+    }
+
+    #[test]
+    fn missing_or_malformed_database_does_not_compile() {
+        let missing = std::env::temp_dir().join("wawona-xkb-compile-missing");
+        let _ = fs::remove_dir_all(&missing);
+        fs::create_dir_all(&missing).unwrap();
+        assert_eq!(compile_bundled_keymap(&missing, "us", ""), Err(XkbDatabaseFault::Missing));
+        let bad = copy_db("wawona-xkb-compile-bad");
+        fs::write(bad.join("rules/evdev"), "not rules\n").unwrap();
+        assert_eq!(compile_bundled_keymap(&bad, "us", ""), Err(XkbDatabaseFault::Malformed));
+        let nosym = copy_db("wawona-xkb-compile-nosym");
+        fs::remove_file(nosym.join("symbols/us")).unwrap();
+        assert!(compile_bundled_keymap(&nosym, "us", "").is_err());
+    }
+
+    #[test]
+    fn mutating_a_symbol_changes_the_compiled_keysym() {
+        let db = copy_db("wawona-xkb-compile-mutate");
+        let before = compile_bundled_keymap(&db, "us", "").unwrap();
+        let path = db.join("symbols/us");
+        let text = fs::read_to_string(&path).unwrap();
+        let needle = "key <AD01>\t{[	 q,	 Q		]};";
+        assert!(text.contains(needle), "expected basic us AD01 line");
+        fs::write(&path, text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1)).unwrap();
+        let after = compile_bundled_keymap(&db, "us", "").unwrap();
+        assert_eq!(keysym_for_keycode(&before, 24).unwrap(), 0x71);
+        assert_eq!(keysym_for_keycode(&after, 24).unwrap(), 0x77);
     }
 
     #[test]

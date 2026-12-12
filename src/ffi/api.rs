@@ -6092,7 +6092,13 @@ impl WawonaCore {
         if !self.is_running() {
             return;
         }
-        let keymap = crate::core::input::host_keymap::generate_from_host();
+        let keymap = match crate::core::input::xkb::compile_seat_keymap() {
+            Ok(text) => text,
+            Err(fault) => {
+                tracing::error!("xkb: reload refused ({fault:?}); leaving the installed keymap");
+                return;
+            }
+        };
         let mut state = self.state.write_recover();
         let Some(seat) = state.smithay_runtime.seat.clone() else {
             return;
