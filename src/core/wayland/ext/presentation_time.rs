@@ -358,6 +358,35 @@ mod lifecycle_tests {
             run(seed).unwrap_or_else(|err| panic!("seed {seed}: {err}"));
         }
     }
+
+    /// AA.05 regression fixture: presentation targets committed content only.
+    #[test]
+    fn aa05_present_never_selects_uncommitted_feedback() {
+        let pending = vec![(7u32, 0u64, false), (7, 0, false)];
+        assert_eq!(content_committed_index(&pending, 7, 1), None);
+        let mut latched = pending;
+        latch_content_ids(&mut latched, 7, 1);
+        assert_eq!(content_committed_index(&latched, 7, 1), Some(0));
+        assert_eq!(
+            latched
+                .iter()
+                .filter(|(id, seq, committed)| *id == 7 && *seq == 1 && *committed)
+                .count(),
+            2,
+            "mark_committed latches every pending feedback on the surface"
+        );
+    }
+
+    #[test]
+    fn aa05_superseded_content_keeps_distinct_slots() {
+        let mut latched = vec![(1u32, 0u64, false), (1, 0, false)];
+        latch_content_ids(&mut latched, 1, 10);
+        latched.push((1, 0, false));
+        latch_content_ids(&mut latched, 1, 20);
+        assert_eq!(content_committed_index(&latched, 1, 10), Some(0));
+        assert_eq!(content_committed_index(&latched, 1, 20), Some(2));
+        assert_eq!(content_committed_index(&latched, 1, 99), None);
+    }
 }
 
 impl Default for PresentationState {

@@ -1184,10 +1184,28 @@ pub mod smithay_runtime {
             crate::core::input::xkb::ensure_xkb_data_root();
             let repeat_delay = state.keyboard_repeat_delay;
             let repeat_rate = state.keyboard_repeat_rate;
-            let keymap = crate::core::input::host_keymap::generate_from_host();
-            let kbd = seat
-                .add_keyboard(Default::default(), repeat_delay, repeat_rate)
-                .or_else(|_| seat.add_keyboard(Default::default(), repeat_delay, repeat_rate));
+            let keymap = match crate::core::input::xkb::compile_seat_keymap() {
+                Ok(text) => text,
+                Err(fault) => {
+                    tracing::error!(
+                        "seat0: bundled keymap compile failed ({fault:?}); keyboard unavailable"
+                    );
+                    String::new()
+                }
+            };
+            use smithay::input::keyboard::XkbConfig;
+            let xkb_config = XkbConfig {
+                rules: "evdev",
+                model: "pc105",
+                layout: crate::core::input::xkb::SEAT_LAYOUT_DEFAULT,
+                variant: "",
+                options: None,
+            };
+            let kbd = if keymap.is_empty() {
+                Err(smithay::input::keyboard::Error::BadKeymap)
+            } else {
+                seat.add_keyboard(xkb_config, repeat_delay, repeat_rate)
+            };
             // SeatHandler::seat_state() is used by set_keymap_from_string and
             // set_data_device_focus. Store before those calls. iOS launch
             // panicked with "smithay seat state must be initialized before
@@ -1198,11 +1216,12 @@ pub mod smithay_runtime {
                 Ok(handle) => {
                     if let Err(e) = handle.set_keymap_from_string(state, keymap) {
                         tracing::error!(
-                            "seat0: HostKeymapBridge keymap rejected ({e:?}); \
-                             keeping add_keyboard default"
+                            "seat0: bundled keymap install failed ({e:?}); \
+                             removing keyboard (no silent default keymap)"
                         );
+                        seat.remove_keyboard();
                     } else {
-                        tracing::info!("xkb: using HostKeymapBridge keymap");
+                        tracing::info!("xkb: seat using compiled bundle keymap");
                     }
                 }
                 Err(e) => {
