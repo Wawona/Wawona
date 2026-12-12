@@ -2136,6 +2136,19 @@ impl WawonaCore {
                     )
                 }; // state write-lock released
 
+                crate::wlog!(
+                    crate::util::logging::FFI,
+                    "R6-TXN site=ffi-rawcopy surface={} buffer={} result={} window={:?}",
+                    surface_id,
+                    buffer_id,
+                    match &raw_copy {
+                        RawCopy::Shm { width, height, .. } => format!("shm {width}x{height}"),
+                        RawCopy::Iosurface { id, .. } => format!("iosurface {id}"),
+                        RawCopy::None => "none".to_string(),
+                    },
+                    target_window_id
+                );
+
                 // -------------------------------------------------------
                 // Phase 2: Expensive per-pixel work OUTSIDE the lock.
                 // For a 1920×1080 XRGB buffer this iterates ~2M pixels;

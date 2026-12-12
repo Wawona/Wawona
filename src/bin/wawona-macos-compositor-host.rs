@@ -25,12 +25,84 @@ fn main() -> anyhow::Result<()> {
     core.set_output_size(1280, 800, 1.0);
     core.start(socket)?;
 
+    let mut presented_frames = 0u32;
     loop {
         if !core.is_running() {
             break;
         }
         let _ = core.dispatch_events(16);
+        // Same queue the AppKit presenter polls. This host has no NSWindow.
+        // Draining it is what schedules frame callbacks and releases a buffer
+        // that is no longer the current one. Every wl_shm client uses this path.
+        for event in core.poll_window_events() {
+            match &event {
+                wawona::ffi::types::WindowEvent::Created { window_id, config } => {
+                    eprintln!(
+                        "R6-TXN site=window-created id={} {}x{}",
+                        window_id.id, config.width, config.height
+                    );
+                }
+                wawona::ffi::types::WindowEvent::Destroyed { window_id } => {
+                    eprintln!("R6-TXN site=window-destroyed id={}", window_id.id);
+                }
+                _ => {}
+            }
+        }
+        while let Some(buf) = core.pop_pending_buffer() {
+            presented_frames += 1;
+            let (w, h) = (buf.buffer.data.width(), buf.buffer.data.height());
+            eprintln!(
+                "R6-TXN site=present-queue frame={} window={} surface={} buffer={} {}x{}",
+                presented_frames, buf.window_id.id, buf.surface_id.id, buf.buffer.id.id, w, h
+            );
+            if presented_frames == 1 {
+                if let wawona::ffi::types::BufferData::Shm { pixels, stride, .. } = &buf.buffer.data
+                {
+                    let path = std::path::Path::new("/tmp/r6-shm-frame1.ppm");
+                    if let Err(err) = write_checker_ppm(path, pixels, w, h, *stride) {
+                        eprintln!("R6-TXN site=ppm-write error={err}");
+                    } else {
+                        eprintln!("R6-TXN site=ppm-write path={}", path.display());
+                    }
+                }
+            }
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as u32)
+                .unwrap_or(0);
+            core.notify_frame_presented(buf.surface_id, Some(buf.buffer.id), stamp);
+            eprintln!(
+                "R6-TXN site=frame-presented surface={} buffer={}",
+                buf.surface_id.id, buf.buffer.id.id
+            );
+        }
         std::thread::sleep(Duration::from_millis(8));
+    }
+    Ok(())
+}
+
+/// First SHM frame as a PPM. This is evidence of the copied pixels, not an NSWindow.
+#[cfg(target_os = "macos")]
+fn write_checker_ppm(
+    path: &std::path::Path,
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    stride: u32,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::File::create(path)?;
+    write!(file, "P6\n{width} {height}\n255\n")?;
+    for y in 0..height as usize {
+        let row = y * stride as usize;
+        for x in 0..width as usize {
+            let i = row + x * 4;
+            if i + 2 >= pixels.len() {
+                break;
+            }
+            // Wayland SHM is little-endian ARGB in memory as B,G,R,A on this host.
+            file.write_all(&[pixels[i + 2], pixels[i + 1], pixels[i]])?;
+        }
     }
     Ok(())
 }
