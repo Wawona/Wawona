@@ -7,6 +7,8 @@ pub mod commit_timing;
 pub mod content_type;
 pub mod cursor_shape;
 pub mod data_control;
+#[cfg(target_os = "macos")]
+pub mod darwin_ipc;
 pub mod fifo;
 pub mod foreign_toplevel_list;
 pub mod fractional_scale;
@@ -78,6 +80,8 @@ pub fn register(_state: &mut CompositorState, dh: &DisplayHandle) {
     // ── Core WP Protocols ─────────────────────────────────────────
     viewporter::register_viewporter(dh);
     presentation_time::register_presentation_time(dh);
+    #[cfg(target_os = "macos")]
+    darwin_ipc::register(dh);
     relative_pointer::register_relative_pointer_manager(dh);
     pointer_constraints::register_pointer_constraints(dh);
     pointer_gestures::register_pointer_gestures(dh);

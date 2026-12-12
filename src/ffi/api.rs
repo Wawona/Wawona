@@ -1245,6 +1245,8 @@ impl WawonaCore {
             match runtime.dispatch(compositor, &mut state, timeout) {
                 Ok(events) => {
                     state.ext.fullscreen_shell.flush_pending_mode_feedbacks();
+                    #[cfg(target_os = "macos")]
+                    crate::core::wayland::ext::darwin_ipc::flush();
                     events
                 }
                 Err(e) => {

@@ -160,8 +160,10 @@ impl ClientData for WawonaBackendClientData {
             client_id
         );
         if let Ok(mut queue) = self.disconnected_queue.lock() {
-            queue.push(client_id);
+            queue.push(client_id.clone());
         }
+        #[cfg(target_os = "macos")]
+        crate::core::wayland::ext::darwin_ipc::client_gone(&client_id);
     }
 }
 
@@ -606,9 +608,22 @@ impl Compositor {
                 compositor_state: smithay::wayland::compositor::CompositorClientState::default(),
             };
 
+            let peer = {
+                #[cfg(target_os = "macos")]
+                {
+                    use std::os::unix::io::AsRawFd;
+                    crate::core::wayland::ext::darwin_ipc::peer_pid(stream.as_raw_fd())
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    None
+                }
+            };
             match display_handle.insert_client(stream, Arc::new(client_data_for_backend)) {
                 Ok(client) => {
                     let backend_id = client.id();
+                    #[cfg(target_os = "macos")]
+                    crate::core::wayland::ext::darwin_ipc::note_client(backend_id.clone(), peer);
                     tracing::info!(
                         "Accepted client connection: {} (backend={:?})",
                         next_id,
