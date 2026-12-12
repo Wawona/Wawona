@@ -57,6 +57,12 @@ fn emit_slice_link_search() {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|_| manifest.join(".deps").join(slice).join("slice.json"));
     println!("cargo:rerun-if-changed={}", json_path.display());
+    let dyld_sidecar = json_path
+        .parent()
+        .map(|p| p.join("dyld_library_path"));
+    if let Some(sidecar) = dyld_sidecar {
+        println!("cargo:rerun-if-changed={}", sidecar.display());
+    }
     let raw = match std::fs::read_to_string(&json_path) {
         Ok(raw) => raw,
         Err(_) => panic!(

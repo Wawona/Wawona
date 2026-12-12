@@ -1,0 +1,11 @@
+{
+  "include_dirs": [
+    "/tmp/wawona-fixture/pkg/foo/include",
+    "/tmp/wawona-fixture/pkg/bar/include"
+  ],
+  "lib_dirs": [
+    "/tmp/wawona-fixture/pkg/bar/lib",
+    "/tmp/wawona-fixture/pkg/foo/lib"
+  ],
+  "pkgconfig_dirs": []
+}

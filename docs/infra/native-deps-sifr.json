@@ -1,7 +1,7 @@
 {
   "failing_capability": "native-link",
   "owning_layer": "xtask macosx_host_cargo plus slice.json lib_dirs",
-  "consumers": ["cargo xtask backend macosx", "cargo xtask test macos", "cargo test via build.rs and .cargo/slice-run.sh"],
+  "consumers": ["cargo xtask backend macosx", "cargo xtask test macos", "cargo test via build.rs and .cargo/slice-run.sh (reads .deps/macosx/dyld_library_path sidecar)"],
   "existing_upstream": "SliceJson lib_dirs, pkgconfig_dirs, env, and slices::macosx triple already drive product cargo.",
   "shared_feasible": true,
   "consumer_patch_only": false,

@@ -261,6 +261,19 @@ mod native_link_tests {
     }
 
     #[test]
+    fn stale_sidecar_is_overwritten_by_writer() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let deps = root.join(".deps/macosx");
+        let json = std::fs::read_to_string(deps.join("slice.json")).expect("macosx slice");
+        let good = crate::native_link::dyld_library_path(&json).unwrap();
+        let sidecar = deps.join("dyld_library_path");
+        std::fs::write(&sidecar, "STALE_SIDEcar_VALUE\n").unwrap();
+        crate::deps::write_dyld_library_path_sidecar(&deps).expect("rewrite sidecar");
+        let got = std::fs::read_to_string(&sidecar).unwrap().trim_end().to_string();
+        assert_eq!(got, good);
+    }
+
+    #[test]
     fn live_macosx_sidecar_matches_native_link() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let deps = root.join(".deps/macosx");
