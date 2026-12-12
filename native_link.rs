@@ -24,6 +24,12 @@ pub fn lib_dirs(slice_json: &str) -> Result<Vec<String>, String> {
     Ok(dirs)
 }
 
+/// Colon-separated `DYLD_LIBRARY_PATH` for the slice. Same semantics as
+/// `lib_dirs`; used by `.cargo/slice-run.sh` via the generated sidecar file.
+pub fn dyld_library_path(slice_json: &str) -> Result<String, String> {
+    Ok(lib_dirs(slice_json)?.join(":"))
+}
+
 pub fn reject_unmanaged_prefix(dir: &str) -> Result<(), String> {
     const BLOCKED: &[&str] = &["/opt/homebrew/", "/usr/local/", "/opt/local/", "/nix/store/"];
     for prefix in BLOCKED {

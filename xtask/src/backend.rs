@@ -178,6 +178,8 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
     if !deps.join("slice.json").exists() || !src.join("waypipe").exists() {
         bail!("macosx deps missing; run: cargo xtask deps get macosx");
     }
+    let raw_slice = std::fs::read_to_string(deps.join("slice.json"))?;
+    let link_dirs = crate::native_link::lib_dirs(&raw_slice).map_err(|e| anyhow::anyhow!(e))?;
     let j = SliceJson::load(&deps)?;
     let min = s.min_os;
     crate::deps::link_path_crates(false)?;
@@ -191,7 +193,7 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
         c.env(k, v);
     }
     let incs: String = j.include_dirs.iter().map(|d| format!(" -I{d}")).collect();
-    let mut rustflags: String = j.lib_dirs.iter().map(|d| format!(" -L native={d}")).collect();
+    let mut rustflags: String = link_dirs.iter().map(|d| format!(" -L native={d}")).collect();
     for l in &j.link_libs {
         rustflags += &format!(" -l {l}");
     }
@@ -283,8 +285,13 @@ pub fn host_cargo_test(cargo_args: &[String]) -> Result<()> {
 /// cargo-built binaries that link the slice dylibs.
 pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
     let deps = root.join(".deps/macosx");
-    let j = SliceJson::load(&deps)?;
-    let base = j.lib_dirs.join(":");
+    let raw = read(deps.join("slice.json")).with_context(|| {
+        format!(
+            "{} is missing. Run: cargo xtask deps get macosx",
+            deps.join("slice.json").display()
+        )
+    })?;
+    let base = crate::native_link::dyld_library_path(&raw).map_err(|e| anyhow::anyhow!(e))?;
     Ok(match std::env::var("DYLD_LIBRARY_PATH") {
         Ok(extra) if !extra.trim().is_empty() => format!("{base}:{extra}"),
         _ => base,

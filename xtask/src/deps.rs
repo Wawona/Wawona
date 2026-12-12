@@ -182,6 +182,9 @@ pub fn get(a: GetArgs) -> Result<()> {
             bail!("deps.lock has no {sdk} slice yet. Build it: cargo xtask deps get {sdk} --build");
         };
         if read(dst.join(".sha256")).ok().as_deref() == Some(e.sha256.as_str()) {
+            if sdk == "macosx" {
+                write_dyld_library_path_sidecar(&dst)?;
+            }
             eprintln!("{sdk}: up to date");
             continue;
         }
@@ -277,6 +280,19 @@ fn expand_slice_placeholders(dir: &Path) -> Result<()> {
             write(&p, s.replace("@SLICE@", &abs))?;
         }
     }
+    write_dyld_library_path_sidecar(dir)?;
+    Ok(())
+}
+
+/// macOS cargo test runner sidecar. Same `native_link` interpretation as `build.rs`.
+pub fn write_dyld_library_path_sidecar(dir: &Path) -> Result<()> {
+    let json = dir.join("slice.json");
+    if !json.is_file() {
+        return Ok(());
+    }
+    let raw = read(&json)?;
+    let path = crate::native_link::dyld_library_path(&raw).map_err(|e| anyhow::anyhow!(e))?;
+    write(dir.join("dyld_library_path"), format!("{path}\n"))?;
     Ok(())
 }
 
