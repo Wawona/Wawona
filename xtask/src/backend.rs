@@ -280,11 +280,36 @@ pub fn patched_crates(src: &Path) -> Result<Vec<(String, String, PathBuf)>> {
     if !dir.exists() {
         return Ok(Vec::new());
     }
+    let manifest = src
+        .parent()
+        .and_then(|p| p.parent())
+        .map(|root| root.join("Cargo.toml"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    let mut in_patch = false;
+    let mut workspace_packages = std::collections::HashSet::new();
+    for line in manifest.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            in_patch = t == "[patch.crates-io]";
+            continue;
+        }
+        if in_patch {
+            if let Some((key, _)) = t.split_once('=') {
+                workspace_packages.insert(key.trim().to_string());
+            }
+        }
+    }
     let mut v = Vec::new();
     for e in std::fs::read_dir(&dir)? {
         let e = e?;
         let n = e.file_name().to_string_lossy().into_owned();
         let Some((name, _)) = n.rsplit_once('-') else { continue };
+        // The workspace [patch.crates-io] entry is the product patch.
+        // A second CLI patch of the same crate and version is a cargo error.
+        if workspace_packages.contains(name) {
+            continue;
+        }
         v.push((n.replace(['.', '-'], "_"), name.to_string(), e.path()));
     }
     v.sort();
