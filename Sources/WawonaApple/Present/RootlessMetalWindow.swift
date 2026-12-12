@@ -14,6 +14,7 @@ public final class WWNRootlessMetalWindow: NSWindow {
     private let presentQueue: DispatchQueue
     private let device: MTLDevice
     private let commandQueue: MTLCommandQueue
+    private var quadPipeline: MTLRenderPipelineState?
     private var lastFrameSeq: UInt64 = 0
     private var lastConfigureSize = NSSize.zero
 
@@ -61,17 +62,28 @@ public final class WWNRootlessMetalWindow: NSWindow {
         stride: Int,
         frameSeq: UInt64
     ) {
+        let readGeo = {
+            let bounds = self.contentView?.bounds.size ?? CGSize(width: width, height: height)
+            return (bounds, max(self.backingScaleFactor, 1))
+        }
+        let geo: (CGSize, CGFloat) = Thread.isMainThread ? readGeo() : DispatchQueue.main.sync(execute: readGeo)
         presentQueue.async { [weak self] in
             guard let self else { return }
             self.lastFrameSeq = frameSeq
-            // Scale-1 SHM: one buffer pixel per AppKit point. Do not let
-            // CAMetalLayer scale the last texture to a larger view.
-            self.metalLayer.contentsScale = 1
-            self.metalLayer.drawableSize = CGSize(width: width, height: height)
-            let bounds = self.contentView?.bounds.size ?? .zero
-            let mismatch = abs(bounds.width - CGFloat(width)) > 1
-                || abs(bounds.height - CGFloat(height)) > 1
-            self.metalLayer.contentsGravity = mismatch ? .topLeft : .resize
+            // Drawable matches the native view. The client texture is a
+            // separate image. Uniform backing scale only. Never stretch
+            // the last buffer to the new view.
+            let scale = geo.1
+            let drawableW = max(1, Int((geo.0.width * scale).rounded()))
+            let drawableH = max(1, Int((geo.0.height * scale).rounded()))
+            // Natural size of this buffer on the native backing. A smaller
+            // view clips it. A larger view leaves the extra pixels clear.
+            // Fitting the texture to the view is the stretch.
+            let destW = max(1, Int((CGFloat(width) * scale).rounded()))
+            let destH = max(1, Int((CGFloat(height) * scale).rounded()))
+            self.metalLayer.contentsScale = scale
+            self.metalLayer.drawableSize = CGSize(width: drawableW, height: drawableH)
+            self.metalLayer.contentsGravity = .resize
             guard let drawable = self.metalLayer.nextDrawable() else { return }
             let desc = MTLTextureDescriptor.texture2DDescriptor(
                 pixelFormat: .bgra8Unorm,
@@ -105,24 +117,66 @@ public final class WWNRootlessMetalWindow: NSWindow {
                 }
             }
 
-            guard let cmd = self.commandQueue.makeCommandBuffer(),
-                  let blit = cmd.makeBlitCommandEncoder()
+            guard let pipeline = self.ensureQuadPipeline(),
+                  let cmd = self.commandQueue.makeCommandBuffer(),
+                  let enc = cmd.makeRenderCommandEncoder(descriptor: {
+                    let pass = MTLRenderPassDescriptor()
+                    pass.colorAttachments[0].texture = drawable.texture
+                    pass.colorAttachments[0].loadAction = .clear
+                    pass.colorAttachments[0].storeAction = .store
+                    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
+                    return pass
+                  }())
             else { return }
-            blit.copy(
-                from: texture,
-                sourceSlice: 0,
-                sourceLevel: 0,
-                sourceOrigin: MTLOriginMake(0, 0, 0),
-                sourceSize: MTLSizeMake(width, height, 1),
-                to: drawable.texture,
-                destinationSlice: 0,
-                destinationLevel: 0,
-                destinationOrigin: MTLOriginMake(0, 0, 0)
-            )
-            blit.endEncoding()
+            enc.setRenderPipelineState(pipeline)
+            // Drawable (0,0) is the top. Place the client image there at
+            // backing scale, clipped to the view. Leftover pixels stay clear.
+            enc.setViewport(MTLViewport(
+                originX: 0,
+                originY: 0,
+                width: Double(destW),
+                height: Double(destH),
+                znear: 0,
+                zfar: 1
+            ))
+            enc.setFragmentTexture(texture, index: 0)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            enc.endEncoding()
             cmd.present(drawable)
             cmd.commit()
         }
+    }
+
+    private func ensureQuadPipeline() -> MTLRenderPipelineState? {
+        if let quadPipeline { return quadPipeline }
+        let source = """
+        #include <metal_stdlib>
+        using namespace metal;
+        struct VOut { float4 pos [[position]]; float2 uv; };
+        vertex VOut wwn_present_vertex(uint id [[vertex_id]]) {
+            float2 p[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
+            float2 uv[3] = { float2(0.0, 1.0), float2(2.0, 1.0), float2(0.0, -1.0) };
+            VOut out;
+            out.pos = float4(p[id], 0.0, 1.0);
+            out.uv = uv[id];
+            return out;
+        }
+        fragment float4 wwn_present_fragment(VOut in [[stage_in]], texture2d<float> tex [[texture(0)]]) {
+            constexpr sampler smp(filter::nearest, address::clamp_to_edge);
+            return tex.sample(smp, in.uv);
+        }
+        """
+        guard let library = try? device.makeLibrary(source: source, options: nil),
+              let vertex = library.makeFunction(name: "wwn_present_vertex"),
+              let fragment = library.makeFunction(name: "wwn_present_fragment")
+        else { return nil }
+        let desc = MTLRenderPipelineDescriptor()
+        desc.vertexFunction = vertex
+        desc.fragmentFunction = fragment
+        desc.colorAttachments[0].pixelFormat = metalLayer.pixelFormat
+        guard let pipeline = try? device.makeRenderPipelineState(descriptor: desc) else { return nil }
+        quadPipeline = pipeline
+        return pipeline
     }
 
     /// Zero-copy path: wrap an existing IOSurface into the layer contents.
@@ -161,7 +215,18 @@ public final class WWNRootlessMetalWindow: NSWindow {
             WWNCoreInjectWindowResize(core, surfaceId, w, h)
         }
         if getenv("WWN_PRESENT_TRACE") != nil {
-            fputs("R6 resize win=\(surfaceId) \(w)x\(h) end=\(end ? 1 : 0)\n", stderr)
+            let line = "R6 resize win=\(surfaceId) \(w)x\(h) end=\(end ? 1 : 0) live=\(inLiveResize ? 1 : 0)\n"
+            if let data = line.data(using: .utf8) {
+                let url = URL(fileURLWithPath: "/tmp/wawona-live-resize.txt")
+                if FileManager.default.fileExists(atPath: url.path),
+                   let handle = try? FileHandle(forWritingTo: url) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    try? handle.close()
+                } else {
+                    try? data.write(to: url)
+                }
+            }
         }
     }
 }

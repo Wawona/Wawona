@@ -40,13 +40,8 @@ public final class RootlessPresentRouter: NSObject {
         let h = max(height, 64)
         let resolved = title.isEmpty ? (pendingTitles[id] ?? "") : title
         if let existing = windows[id] {
-            // During a user drag the content view is already the requested
-            // size. Snapping it back to the previous SHM buffer stretches
-            // that buffer and fights the resize.
-            if !existing.inLiveResize && !existing.styleMask.contains(.fullScreen) {
-                let frame = NSRect(x: 0, y: 0, width: CGFloat(w), height: CGFloat(h))
-                existing.setContentSize(frame.size)
-            }
+            // The user owns the native frame after the window exists.
+            // A later SHM buffer must not call setContentSize.
             if !resolved.isEmpty {
                 existing.title = resolved
             }

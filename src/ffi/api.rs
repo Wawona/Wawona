@@ -3846,6 +3846,7 @@ impl WawonaCore {
                     .authority;
             }
         }
+        self.flush_clients();
     }
 
     /// Begin an interactive resize session (host SSD live-drag or CSD
