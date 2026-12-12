@@ -199,6 +199,7 @@ pub fn candidate_assemble(id: &str) -> Result<()> {
                 run(cmd("install_name_tool").arg("-id").arg(&id).arg(&dst))?;
             }
             retarget_sibling_loads(&dst, &staging_lib)?;
+            retarget_rpath(&dst, &staging_lib)?;
         }
     }
     if let Some(link) = &spec.unversioned_dylib {
@@ -335,8 +336,40 @@ pub fn candidate_reloc_verify(id: &str) -> Result<()> {
             );
         }
     }
-    println!("deps reloc-verify {id}: OK under {}", dst.display());
+    reject_staging_install_name(&spec, &lib)?;
+    println!(
+        "deps reloc-verify {id}: INSTALL_NAMES_REWRITTEN under {}",
+        dst.display()
+    );
     Ok(())
+}
+
+fn reject_staging_install_name(spec: &CandidateSpec, lib: &Path) -> Result<()> {
+    let sample = lib.join("libffi.8.dylib");
+    if !sample.is_file() {
+        println!(
+            "deps reloc-verify {}: NEGATIVE staging-install-name skipped (no libffi)",
+            spec.id
+        );
+        return Ok(());
+    }
+    let bad_dir = std::env::temp_dir().join(format!("wawona-candidate-bad-{}", spec.id));
+    std::fs::create_dir_all(&bad_dir)?;
+    let bad = bad_dir.join("libffi.8.dylib");
+    std::fs::copy(&sample, &bad)?;
+    crate::xcode::make_writable(&bad)?;
+    let staging_id = source_lib_dir(spec)?.join("libffi.8.dylib");
+    run(cmd("install_name_tool").arg("-id").arg(&staging_id).arg(&bad))?;
+    match verify_candidate_dylib(&bad, Some(source_lib_dir(spec)?.as_path())) {
+        Err(_) => {
+            println!(
+                "deps reloc-verify {}: NEGATIVE staging-install-name rejected",
+                spec.id
+            );
+            Ok(())
+        }
+        Ok(()) => bail!("negative control accepted a staging install name"),
+    }
 }
 
 /// Mach-O files that can affect the compositor host at link or run time.
@@ -552,6 +585,31 @@ fn source_lib_dir(spec: &CandidateSpec) -> Result<PathBuf> {
             .context("ports_prefix required")?;
         Ok(Path::new(prefix).join("lib"))
     }
+}
+
+fn retarget_rpath(dylib: &Path, from_dir: &Path) -> Result<()> {
+    let dump = output(cmd("otool").arg("-l").arg(dylib))?;
+    let from = from_dir.canonicalize().unwrap_or_else(|_| from_dir.to_path_buf());
+    let mut previous = "";
+    for line in dump.lines() {
+        let line = line.trim();
+        if previous == "cmd LC_RPATH" || line.starts_with("path ") {
+            if let Some(path) = line.strip_prefix("path ") {
+                let path = path.split(" (").next().unwrap_or(path).trim();
+                if let Ok(canon) = Path::new(path).canonicalize() {
+                    if canon.starts_with(&from) {
+                        run(cmd("install_name_tool")
+                            .arg("-rpath")
+                            .arg(path)
+                            .arg("@loader_path")
+                            .arg(dylib))?;
+                    }
+                }
+            }
+        }
+        previous = line;
+    }
+    Ok(())
 }
 
 fn load_is_in_dir(load: &str, source_lib: &Path) -> bool {
