@@ -597,6 +597,11 @@ impl WawonaCore {
     /// * `socket_name` - Optional Wayland socket name (defaults to "wayland-0")
     pub fn start(&self, socket_name: Option<String>) -> Result<()> {
         crate::core::input::xkb::ensure_xkb_data_root();
+        if !crate::core::input::xkb::xkb_root_ready() {
+            return Err(CompositorError::InitializationFailed {
+                message: "XKB database missing or malformed".into(),
+            });
+        }
         let mut compositor_guard = self.compositor.lock_recover();
 
         if let Some(existing) = compositor_guard.as_ref() {

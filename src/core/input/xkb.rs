@@ -29,22 +29,10 @@ impl XkbContext {
         // it cannot add the default include path, which causes a crash later.
         // Use NO_DEFAULT_INCLUDES so the context is always valid; keymap loading from
         // names will fail gracefully and we fall back to MINIMAL_KEYMAP.
-        #[cfg(any(
-            target_os = "ios",
-            target_os = "tvos",
-            target_os = "visionos",
-            target_os = "watchos",
-            target_os = "android"
-        ))]
+        // The linked libxkbcommon may have a compiled include path from the
+        // machine that built it. Do not consult that path. The keymap database
+        // is the bundle directory selected by `ensure_xkb_data_root`.
         let flags = xkb::CONTEXT_NO_DEFAULT_INCLUDES;
-        #[cfg(not(any(
-            target_os = "ios",
-            target_os = "tvos",
-            target_os = "visionos",
-            target_os = "watchos",
-            target_os = "android"
-        )))]
-        let flags = xkb::CONTEXT_NO_FLAGS;
 
         Self {
             context: xkb::Context::new(flags),
@@ -220,16 +208,44 @@ impl XkbState {
     }
 }
 
-/// Ensure xkbcommon can locate keymap data (rules/symbols/keycodes/types) on
-/// every platform. On desktop Linux and the Nix-built macOS app the default
-/// xkb include path resolves; on the sandboxed Apple/Android app it does not,
-/// so we point xkbcommon at the bundled `xkeyboard-config` via `XKB_CONFIG_ROOT`.
-///
-/// Idempotent and side-effect-light: respects an already-set `XKB_CONFIG_ROOT`,
-/// honors an explicit `WAWONA_XKB_CONFIG_ROOT` override, then probes bundled
-/// locations (including `WAWONA_SHARE_ROOT` from Apple bundle setup).
+/// Why a directory was not accepted as the keymap database.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum XkbDatabaseFault {
+    Missing,
+    Incomplete,
+    Malformed,
+}
+
+/// A directory is a keymap database only when rules, symbols, keycodes, and
+/// types are all present and `rules/evdev` has xkeyboard-config rule syntax.
+pub fn classify_xkb_database(path: &std::path::Path) -> Result<(), XkbDatabaseFault> {
+    let rules = path.join("rules");
+    if !rules.is_dir() {
+        return Err(XkbDatabaseFault::Missing);
+    }
+    for sub in ["symbols", "keycodes", "types"] {
+        if !path.join(sub).is_dir() {
+            return Err(XkbDatabaseFault::Incomplete);
+        }
+    }
+    let evdev = rules.join("evdev");
+    let text = std::fs::read_to_string(&evdev).unwrap_or_default();
+    if text.trim().is_empty() || !text.lines().any(|line| line.starts_with('!')) {
+        return Err(XkbDatabaseFault::Malformed);
+    }
+    Ok(())
+}
+
 pub fn xkb_rules_present(path: &std::path::Path) -> bool {
-    path.join("rules").is_dir()
+    classify_xkb_database(path).is_ok()
+}
+
+/// Bundle-relative database next to a macOS executable: `Contents/Resources/xkb`.
+pub fn bundle_xkb_dir(executable: &std::path::Path) -> Option<std::path::PathBuf> {
+    let exe = executable.to_string_lossy();
+    let marker = ".app/Contents/MacOS/";
+    let idx = exe.find(marker)?;
+    Some(std::path::PathBuf::from(&exe[..idx + 4]).join("Contents/Resources/xkb"))
 }
 
 /// True after [`ensure_xkb_data_root`] found a rules tree. A missing database
@@ -240,114 +256,55 @@ pub fn xkb_root_ready() -> bool {
 
 static XKB_ROOT_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-fn push_checkout_xkb(candidates: &mut Vec<std::path::PathBuf>, root: &std::path::Path) {
-    let deps = root.join(".deps/macosx");
-    candidates.push(deps.join("bundle/Resources/share/X11/xkb"));
-    let store = deps.join("store");
-    if let Ok(entries) = std::fs::read_dir(store) {
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if !name.contains("xkeyboard-config") {
-                continue;
-            }
-            for sub in ["share/xkeyboard-config-2", "share/X11/xkb", "etc/X11/xkb"] {
-                candidates.push(entry.path().join(sub));
-            }
-        }
-    }
+/// Selected database. An environment override that is not this path is ignored.
+#[derive(Debug, PartialEq, Eq)]
+pub struct XkbChoice {
+    pub root: std::path::PathBuf,
+    pub ignored_override: Option<std::path::PathBuf>,
 }
 
-fn walk_for_checkout_xkb(start: &std::path::Path, candidates: &mut Vec<std::path::PathBuf>) {
-    let mut dir = Some(start.to_path_buf());
-    for _ in 0..12 {
-        let Some(current) = dir else { break };
-        if current.join(".deps/macosx").is_dir() {
-            push_checkout_xkb(candidates, &current);
-        }
-        dir = current.parent().map(|parent| parent.to_path_buf());
-    }
+pub fn choose_xkb_database(
+    bundle: Option<&std::path::Path>,
+    override_root: Option<&std::path::Path>,
+) -> Result<XkbChoice, XkbDatabaseFault> {
+    let Some(bundle) = bundle else {
+        return Err(XkbDatabaseFault::Missing);
+    };
+    classify_xkb_database(bundle)?;
+    let ignored_override = override_root
+        .filter(|path| *path != bundle)
+        .map(std::path::Path::to_path_buf);
+    Ok(XkbChoice { root: bundle.to_path_buf(), ignored_override })
+}
+
+fn apply_xkb_root(path: &std::path::Path) {
+    std::env::set_var("XKB_CONFIG_ROOT", path);
+    XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
+    tracing::info!("xkb: using keymap database {}", path.display());
 }
 
 pub fn ensure_xkb_data_root() {
-    use std::path::PathBuf;
     use std::sync::Once;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        if let Some(root) = std::env::var_os("XKB_CONFIG_ROOT") {
-            if xkb_rules_present(std::path::Path::new(&root)) {
-                XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
+        let bundled = std::env::current_exe().ok().as_deref().and_then(bundle_xkb_dir);
+        let override_root = std::env::var_os("XKB_CONFIG_ROOT").map(std::path::PathBuf::from);
+        std::env::remove_var("XKB_CONFIG_ROOT");
+        std::env::remove_var("WAWONA_XKB_CONFIG_ROOT");
+        match choose_xkb_database(bundled.as_deref(), override_root.as_deref()) {
+            Ok(choice) => {
+                if let Some(ignored) = &choice.ignored_override {
+                    tracing::error!(
+                        "xkb: ignoring XKB_CONFIG_ROOT {} (bundle database is the contract)",
+                        ignored.display()
+                    );
+                }
+                apply_xkb_root(&choice.root);
                 return;
             }
-            tracing::warn!(
-                "xkb: ignoring XKB_CONFIG_ROOT {} (no rules/)",
-                PathBuf::from(&root).display()
-            );
-            std::env::remove_var("XKB_CONFIG_ROOT");
+            Err(fault) => tracing::error!("xkb: keymap database {fault:?}"),
         }
-        if let Some(root) = std::env::var_os("WAWONA_XKB_CONFIG_ROOT") {
-            if xkb_rules_present(std::path::Path::new(&root)) {
-                std::env::set_var("XKB_CONFIG_ROOT", &root);
-                XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
-                return;
-            }
-        }
-
-        let mut candidates: Vec<PathBuf> = Vec::new();
-        if let Ok(cwd) = std::env::current_dir() {
-            walk_for_checkout_xkb(&cwd, &mut candidates);
-        }
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                walk_for_checkout_xkb(dir, &mut candidates);
-            }
-        }
-        if let Ok(share) = std::env::var("WAWONA_SHARE_ROOT") {
-            if !share.is_empty() {
-                candidates.push(PathBuf::from(share).join("X11/xkb"));
-            }
-        }
-        if let Ok(app) = std::env::var("WAWONA_APP_BUNDLE_ROOT") {
-            if !app.is_empty() {
-                let root = PathBuf::from(app);
-                candidates.push(root.join("Contents/Resources/xkb"));
-                candidates.push(root.join("xkb"));
-                candidates.push(root.join("share/X11/xkb"));
-            }
-        }
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                let exe_str = exe.to_string_lossy();
-                if let Some(idx) = exe_str.find(".app/Contents/MacOS/") {
-                    let app = PathBuf::from(&exe_str[..idx + 4]);
-                    candidates.push(app.join("share/X11/xkb"));
-                    candidates.push(app.join("Contents/Resources/xkb"));
-                } else if let Some(idx) = exe_str.find(".app/") {
-                    let app = PathBuf::from(&exe_str[..idx + 4]);
-                    candidates.push(app.join("share/X11/xkb"));
-                    candidates.push(app.join("xkb"));
-                }
-                candidates.push(dir.join("../Resources/xkb"));
-                candidates.push(dir.join("../Resources/share/X11/xkb"));
-                candidates.push(dir.join("xkb"));
-                candidates.push(dir.join("share/X11/xkb"));
-                if let Ok(nix_app) = dir.join("../Applications/Wawona.app").canonicalize() {
-                    candidates.push(nix_app.join("share/X11/xkb"));
-                }
-            }
-        }
-
-        for c in candidates {
-            if c.join("rules").is_dir() {
-                if let Ok(canonical) = c.canonicalize() {
-                    std::env::set_var("XKB_CONFIG_ROOT", &canonical);
-                    XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
-                    tracing::info!("xkb: using bundled keymap root {}", canonical.display());
-                    return;
-                }
-            }
-        }
-
-        tracing::warn!("xkb: no bundled keymap root found; xkbcommon will use its default path");
+        XKB_ROOT_READY.store(false, std::sync::atomic::Ordering::Release);
     });
     ensure_xkb_locale_root();
 }
@@ -586,24 +543,65 @@ pub const MINIMAL_KEYMAP: &str = concat!(
 
 #[cfg(test)]
 mod xkb_root_tests {
-    use super::{push_checkout_xkb, xkb_rules_present};
+    use super::{XkbDatabaseFault, bundle_xkb_dir, choose_xkb_database, classify_xkb_database};
+    use std::fs;
+    use std::path::Path;
 
-    #[test]
-    fn missing_rules_are_not_a_keymap_root() {
-        let dir = std::env::temp_dir().join("wawona-xkb-no-rules");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        assert!(!xkb_rules_present(&dir));
+    fn tree(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(name);
+        let _ = fs::remove_dir_all(&dir);
+        for sub in ["rules", "symbols", "keycodes", "types"] {
+            fs::create_dir_all(dir.join(sub)).unwrap();
+        }
+        dir
     }
 
     #[test]
-    fn checkout_deps_contain_xkb_rules() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let mut candidates = Vec::new();
-        push_checkout_xkb(&mut candidates, root);
-        assert!(
-            candidates.iter().any(|path| xkb_rules_present(path)),
-            "no rules/ under .deps/macosx"
-        );
+    fn missing_database_is_rejected() {
+        let dir = std::env::temp_dir().join("wawona-xkb-missing");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Missing));
+    }
+
+    #[test]
+    fn incomplete_database_is_rejected() {
+        let dir = std::env::temp_dir().join("wawona-xkb-incomplete");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("rules")).unwrap();
+        fs::write(dir.join("rules/evdev"), "! model = pc\n").unwrap();
+        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Incomplete));
+    }
+
+    #[test]
+    fn malformed_rules_are_rejected() {
+        let dir = tree("wawona-xkb-malformed");
+        fs::write(dir.join("rules/evdev"), "this is not a rules file\n").unwrap();
+        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Malformed));
+    }
+
+    #[test]
+    fn valid_database_is_accepted() {
+        let dir = tree("wawona-xkb-valid");
+        fs::write(dir.join("rules/evdev"), "! model = pc105\n").unwrap();
+        assert_eq!(classify_xkb_database(&dir), Ok(()));
+    }
+
+    #[test]
+    fn bundle_path_is_resources_xkb_not_a_parent_checkout() {
+        let exe = Path::new("/tmp/relocated app/Wawona.app/Contents/MacOS/Wawona");
+        let dir = bundle_xkb_dir(exe).unwrap();
+        assert_eq!(dir, Path::new("/tmp/relocated app/Wawona.app/Contents/Resources/xkb"));
+        assert!(bundle_xkb_dir(Path::new("/opt/checkout/target/debug/wawona")).is_none());
+    }
+
+    #[test]
+    fn stale_environment_override_does_not_replace_the_bundle() {
+        let dir = tree("wawona-xkb-override");
+        fs::write(dir.join("rules/evdev"), "! model = pc105\n").unwrap();
+        let stale = Path::new("/tmp/stale-xkb");
+        let choice = choose_xkb_database(Some(&dir), Some(stale)).unwrap();
+        assert_eq!(choice.root, dir);
+        assert_eq!(choice.ignored_override.as_deref(), Some(stale));
     }
 }
