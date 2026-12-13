@@ -61,17 +61,10 @@ enum CompositorHostInProcess {
         writeRuntimeExports(runtimeDir: runtimeDir)
         writeRuntimeState(healthy: true, error: nil)
 
-        let delegate = HostDelegate()
-        app.delegate = delegate
-        objc_setAssociatedObject(
-            app,
-            "wawona.compositorhost.delegate",
-            delegate,
-            .OBJC_ASSOCIATION_RETAIN
-        )
-        app.run()
-        stopCompositor()
-        releaseHostLock()
+        // Return to ExactMac main. That function installs the application
+        // delegate and is the only app.run(). Taking the run loop here
+        // runs before that delegate exists, so finishLaunching never
+        // orders the host window and WindowServer keeps a 0x0 frame.
     }
 
     private static func acquireHostLock() -> Bool {
