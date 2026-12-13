@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
   id-token: write
 
 # Per-commit group so a new tip is not stuck pending behind an older SHA.

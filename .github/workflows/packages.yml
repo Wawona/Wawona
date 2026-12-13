@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 # Per-commit: do not queue the live tip behind an obsolete SHA.
 concurrency:
