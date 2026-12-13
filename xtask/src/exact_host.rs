@@ -502,13 +502,49 @@ pub fn mirror_exact_tip_at(name: &str, app: &Path) -> Result<PathBuf> {
             );
         }
     }
-    let tip = root().join(".build/exact").join(name).join("Wawona.app");
+    let tip = std::env::var_os("WAWONA_EXACT_MIRROR_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| root().join(".build/exact").join(name))
+        .join("Wawona.app");
     if tip != app {
         let _ = std::fs::remove_dir_all(&tip);
         std::fs::create_dir_all(tip.parent().unwrap())?;
         run(cmd("ditto").arg(app).arg(&tip))?;
     }
+    if name == "macos" {
+        stage_macos_xkb(&tip)?;
+    }
     Ok(tip)
+}
+
+/// Copy a complete xkeyboard-config tree into `Contents/Resources/xkb`.
+///
+/// Provenance is the historical `.deps/macosx` slice until Ports replaces it.
+/// Directory existence is not acceptance: rules, symbols, keycodes, and types
+/// must all be present, and `rules/evdev` must contain rule syntax.
+fn stage_macos_xkb(app: &Path) -> Result<()> {
+    let src = crate::backend::macosx_xkb_config_root(&root()).ok_or_else(|| {
+        anyhow::anyhow!(
+            "macOS XKB database missing or incomplete under .deps/macosx (migration debt: historical slice, not Ports)"
+        )
+    })?;
+    let dest = app.join("Contents/Resources/xkb");
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest)?;
+    }
+    std::fs::create_dir_all(dest.parent().unwrap())?;
+    run(cmd("ditto").arg(&src).arg(&dest))?;
+    for sub in ["rules", "symbols", "keycodes", "types"] {
+        if !dest.join(sub).is_dir() {
+            bail!("staged XKB database missing {sub} from {}", src.display());
+        }
+    }
+    eprintln!(
+        "staged XKB database {} -> {}",
+        src.display(),
+        dest.display()
+    );
+    Ok(())
 }
 
 /// Locate latest Exact `wawona.exact` tip under the Exact checkout and mirror it.

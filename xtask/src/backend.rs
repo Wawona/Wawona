@@ -298,7 +298,21 @@ pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
     })
 }
 
+fn xkb_database_complete(path: &Path) -> bool {
+    for sub in ["rules", "symbols", "keycodes", "types"] {
+        if !path.join(sub).is_dir() {
+            return false;
+        }
+    }
+    let evdev = path.join("rules/evdev");
+    let text = std::fs::read_to_string(evdev).unwrap_or_default();
+    !text.trim().is_empty() && text.lines().any(|line| line.starts_with('!'))
+}
+
 /// Bundled `xkeyboard-config` rules tree for cargo-built macOS compositor binaries.
+///
+/// The historical `.deps/macosx` slice is migration debt until Ports publishes
+/// the pinned database. A rules-only directory is not a database.
 pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
     let mut candidates = vec![
         root.join(".deps/macosx/bundle/Resources/share/X11/xkb"),
@@ -318,7 +332,7 @@ pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
             }
         }
     }
-    candidates.into_iter().find(|p| p.join("rules").is_dir())
+    candidates.into_iter().find(|p| xkb_database_complete(p))
 }
 
 /// The crates `.deps/src/crates/<name>-<version>` patches, as
