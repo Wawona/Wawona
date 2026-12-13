@@ -65,6 +65,7 @@ large_types_passed_by_value = "allow"
 
 [dev-dependencies]
 fb-contract = { path = "../framebuffer-replace/crates/fb-contract" }
+fb-backend-macos = { path = "../framebuffer-replace/crates/fb-backend-macos" }
 proptest = "1.6"
 loom = "0.7"
 png = "0.17.16"

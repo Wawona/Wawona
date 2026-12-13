@@ -166,6 +166,22 @@ fn run_child(role: &str, sock: &str) {
     surface.damage(0, 0, 2, 2);
     surface.commit();
     conn.flush().ok();
+    std::thread::sleep(Duration::from_millis(200));
+    let px2 = if role == "b" {
+        [7, 8, 9, 255]
+    } else {
+        [3, 4, 5, 255]
+    };
+    let bytes2 = solid(px2);
+    let mut file2 = tempfile::tempfile().expect("shm2");
+    file2.write_all(&bytes2).unwrap();
+    file2.seek(SeekFrom::Start(0)).unwrap();
+    let pool2 = shm.create_pool(file2.as_fd(), bytes2.len() as i32, &qh, ());
+    let buffer2 = pool2.create_buffer(0, 2, 2, 8, wl_shm::Format::Xrgb8888, &qh, ());
+    surface.attach(Some(&buffer2), 0, 0);
+    surface.damage(0, 0, 2, 2);
+    surface.commit();
+    conn.flush().ok();
     let end = Instant::now() + Duration::from_secs(8);
     while Instant::now() < end {
         if let Some(guard) = conn.prepare_read() {
@@ -175,6 +191,23 @@ fn run_child(role: &str, sock: &str) {
         conn.flush().ok();
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+fn first_pixel(state: &CompositorState, sid: u32) -> [u8; 4] {
+    let row = state.get_surface(sid).expect("surface");
+    let surface = row.read().unwrap();
+    let client = surface.client_id.clone().expect("client");
+    let buffer_id = surface.current.buffer_id.expect("buffer");
+    drop(surface);
+    let buf = state.buffers.get(&(client, buffer_id)).expect("buf").read().unwrap();
+    let resource = buf.resource.clone().expect("resource");
+    drop(buf);
+    smithay::wayland::shm::with_buffer_contents(&resource, |ptr, _, _| {
+        // SAFETY: the shm pool maps at least one XRGB pixel; the client wrote 16 bytes.
+        let p = unsafe { std::slice::from_raw_parts(ptr as *const u8, 4) };
+        [p[0], p[1], p[2], p[3]]
+    })
+    .expect("map")
 }
 
 fn sample(buf: &[u8], stride: u32, x: u32, y: u32) -> [u8; 4] {
@@ -265,30 +298,14 @@ fn filesystem_two_processes_reach_output_contract() {
         }
     }
     assert!(wins.len() >= 2, "windows {}", wins.len());
-    let color_of = |sid: u32| -> [u8; 4] {
-        let row = state.get_surface(sid).expect("surface");
-        let surface = row.read().unwrap();
-        let client = surface.client_id.clone().expect("client");
-        let buffer_id = surface.current.buffer_id.expect("buffer");
-        drop(surface);
-        let buf = state.buffers.get(&(client, buffer_id)).expect("buf").read().unwrap();
-        let resource = buf.resource.clone().expect("resource");
-        drop(buf);
-        smithay::wayland::shm::with_buffer_contents(&resource, |ptr, _, _| {
-            // SAFETY: the shm pool maps at least one XRGB pixel; the client wrote 16 bytes.
-            let p = unsafe { std::slice::from_raw_parts(ptr as *const u8, 4) };
-            [p[0], p[1], p[2], p[3]]
-        })
-        .expect("map")
-    };
     let (sid_a, win_a) = wins
         .iter()
-        .find(|(sid, _)| color_of(*sid) == [9, 1, 2, 255])
+        .find(|(sid, _)| first_pixel(&state, *sid) == [9, 1, 2, 255])
         .expect("role a pixels")
         .clone();
     let (sid_b, win_b) = wins
         .iter()
-        .find(|(sid, _)| color_of(*sid) == [1, 2, 9, 255])
+        .find(|(sid, _)| first_pixel(&state, *sid) == [1, 2, 9, 255])
         .expect("role b pixels")
         .clone();
     let id_a = win_a.read().unwrap().id;
@@ -317,6 +334,8 @@ fn filesystem_two_processes_reach_output_contract() {
         stride: frame.stride,
         format: fb_contract::PixelFormat::Bgra8,
         pixels: frame.pixels.clone(),
+        native_id: 0,
+        native_generation: 0,
     };
     let kept = handed.pixels.clone();
     let mut backend = fb_contract::TestOutput::new();
@@ -359,6 +378,62 @@ fn filesystem_two_processes_reach_output_contract() {
     }
     let hidden = state.compose_offscreen(4, 4, 23);
     assert_ne!(sample(&hidden.pixels, hidden.stride, 1, 1), [1, 2, 9, 255]);
+    {
+        let w = state.get_window_by_surface(sid_a).unwrap();
+        w.write().unwrap().x = 0;
+    }
+    let replaced_deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        display.dispatch_clients(&mut state).ok();
+        display.flush_clients().ok();
+        if first_pixel(&state, sid_a) == [3, 4, 5, 255] {
+            break;
+        }
+        assert!(Instant::now() < replaced_deadline, "second buffer commit missing");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let replaced = state.compose_offscreen(4, 4, 25);
+    assert_eq!(sample(&replaced.pixels, replaced.stride, 0, 0), [3, 4, 5, 255]);
+    let before_gpu = fb_backend_macos::pool_bytes_copied();
+    assert_eq!(fb_backend_macos::pool_configure(4, 4), 0);
+    let mut generation = 0u64;
+    let native_id = fb_backend_macos::pool_acquire(&mut generation);
+    assert_ne!(native_id, 0);
+    assert_ne!(generation, 0);
+    assert_eq!(
+        fb_backend_macos::pool_metal_store(native_id, generation, &replaced.pixels, 4, 4, replaced.stride),
+        0
+    );
+    let gpu_copied = fb_backend_macos::pool_bytes_copied() - before_gpu;
+    assert_eq!(gpu_copied, replaced.pixels.len() as u64);
+    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
+    assert_eq!(fb_backend_macos::pool_complete(native_id, generation.wrapping_sub(1)), -1);
+    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
+    let native_handed = fb_contract::ComposedOutput {
+        output_id: replaced.output_id,
+        frame_id: replaced.frame_id,
+        width: replaced.width,
+        height: replaced.height,
+        stride: replaced.stride,
+        format: fb_contract::PixelFormat::Bgra8,
+        pixels: replaced.pixels.clone(),
+        native_id: native_id as u64,
+        native_generation: generation,
+    };
+    let rejected_native = backend.submit_output(&native_handed);
+    assert!(matches!(
+        rejected_native,
+        fb_contract::HandoffOutcome::Rejected { frame_id: 25 }
+    ));
+    assert_eq!(native_handed.pixels, replaced.pixels);
+    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
+    assert_eq!(fb_backend_macos::pool_complete(native_id, generation), 0);
+    fb_backend_macos::pool_shutdown();
+    let shm_import_bytes = 16u64 * 2 * 4;
+    eprintln!(
+        "gpu frame=25 iosurface={} gen={} gpu_copied={} shm_import_estimate={} output_bytes={}",
+        native_id, generation, gpu_copied, shm_import_bytes, replaced.pixels.len()
+    );
     let _ = child_b.kill();
     let _ = child_b.wait();
     for _ in 0..40 {
