@@ -1,4 +1,5 @@
 pub mod data_device;
+pub mod fs_compose;
 pub mod harness;
 pub mod input_method;
 pub mod integration;
