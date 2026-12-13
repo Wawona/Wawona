@@ -337,6 +337,10 @@ pub fn candidate_reloc_verify(id: &str) -> Result<()> {
         }
     }
     reject_staging_install_name(&spec, &lib)?;
+    reject_wrong_arch()?;
+    reject_duplicate_identity(&lib)?;
+    reject_missing_dependency(&lib)?;
+    reject_escaping_rpath(&lib)?;
     println!(
         "deps reloc-verify {id}: INSTALL_NAMES_REWRITTEN under {}",
         dst.display()
@@ -370,6 +374,67 @@ fn reject_staging_install_name(spec: &CandidateSpec, lib: &Path) -> Result<()> {
         }
         Ok(()) => bail!("negative control accepted a staging install name"),
     }
+}
+
+fn expect_reason(result: Result<()>, needle: &str, label: &str) -> Result<()> {
+    match result {
+        Err(err) if err.to_string().contains(needle) => {
+            println!("deps reloc-verify: NEGATIVE {label} rejected ({needle})");
+            Ok(())
+        }
+        Err(err) => bail!("NEGATIVE {label} failed for the wrong reason: {err}"),
+        Ok(()) => bail!("NEGATIVE {label} was accepted"),
+    }
+}
+
+fn reject_wrong_arch() -> Result<()> {
+    let dir = std::env::temp_dir().join("wawona-candidate-bad-arch");
+    std::fs::create_dir_all(&dir)?;
+    let src = dir.join("empty.c");
+    std::fs::write(&src, "void wawona_bad_arch(void) {}\n")?;
+    let dst = dir.join("libbadarch.dylib");
+    run(cmd("clang").args(["-arch", "x86_64", "-dynamiclib", "-o"]).arg(&dst).arg(&src))?;
+    expect_reason(verify_candidate_dylib(&dst, None), "wrong architecture", "wrong-arch")
+}
+
+fn reject_duplicate_identity(lib: &Path) -> Result<()> {
+    let dir = std::env::temp_dir().join("wawona-candidate-bad-dup");
+    let _ = std::fs::remove_dir_all(&dir);
+    let lib_dir = dir.join("lib");
+    std::fs::create_dir_all(&lib_dir)?;
+    let a = lib_dir.join("libffi.8.dylib");
+    let b = lib_dir.join("libffi.compat.dylib");
+    std::fs::copy(lib.join("libffi.8.dylib"), &a)?;
+    std::fs::copy(lib.join("libffi.8.dylib"), &b)?;
+    crate::xcode::make_writable(&b)?;
+    run(cmd("install_name_tool").arg("-id").arg("/tmp/elsewhere/libffi.8.dylib").arg(&b))?;
+    expect_reason(verify_candidate_prefix(&dir), "duplicate identity", "duplicate-identity")
+}
+
+fn reject_missing_dependency(lib: &Path) -> Result<()> {
+    let dir = std::env::temp_dir().join("wawona-candidate-bad-missing");
+    std::fs::create_dir_all(&dir)?;
+    for name in ["libwayland-client.0.dylib", "libffi.8.dylib", "libepoll-shim.0.dylib"] {
+        std::fs::copy(lib.join(name), dir.join(name))?;
+    }
+    let dst = dir.join("libwayland-client.0.dylib");
+    crate::xcode::make_writable(&dst)?;
+    run(cmd("install_name_tool")
+        .args(["-change", "@rpath/libffi.8.dylib", "@rpath/libmissing.dylib"])
+        .arg(&dst))?;
+    expect_reason(verify_candidate_dylib(&dst, None), "missing dependency", "missing-dep")
+}
+
+fn reject_escaping_rpath(lib: &Path) -> Result<()> {
+    let dir = std::env::temp_dir().join("wawona-candidate-bad-rpath");
+    std::fs::create_dir_all(&dir)?;
+    let dst = dir.join("libffi.8.dylib");
+    std::fs::copy(lib.join("libffi.8.dylib"), &dst)?;
+    crate::xcode::make_writable(&dst)?;
+    run(cmd("install_name_tool")
+        .args(["-add_rpath", "/Users/8amps/Wawona/Ports/staging/lib"])
+        .arg(&dst))?;
+    expect_reason(verify_candidate_dylib(&dst, None), "escaping rpath", "escaping-rpath")
 }
 
 /// Mach-O files that can affect the compositor host at link or run time.
@@ -683,6 +748,23 @@ fn verify_candidate_dylib(dylib: &Path, source_lib: Option<&Path>) -> Result<()>
             );
         }
     }
+    let info = output(cmd("file").arg(dylib))?;
+    if !info.contains("arm64") {
+        bail!("wrong architecture: {info}");
+    }
+    let loads = output(cmd("otool").arg("-L").arg(dylib))?;
+    for line in loads.lines().skip(1) {
+        let path = line.trim().split(" (").next().unwrap_or("").trim();
+        if let Some(name) = path.strip_prefix("@rpath/") {
+            if !dylib.parent().unwrap().join(name).is_file() {
+                bail!("missing dependency {name}");
+            }
+        }
+    }
+    let rpaths = output(cmd("otool").arg("-l").arg(dylib))?;
+    if rpaths.contains("Ports/staging") || rpaths.contains("/nix/store/") {
+        bail!("escaping rpath");
+    }
     println!("deps candidate-xkb: install_name {id}");
     Ok(())
 }
@@ -698,6 +780,10 @@ pub fn verify_candidate_prefix(prefix: &Path) -> Result<()> {
         }
         let base = path.file_name().unwrap().to_string_lossy().into_owned();
         let id = dylib_install_name(&path)?.unwrap_or_default();
+        let base = Path::new(&id)
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or(base);
         if let Some(prev) = by_base.insert(base.clone(), id.clone()) {
             if prev != id {
                 bail!("duplicate identity for {base}: {prev} vs {id}");
