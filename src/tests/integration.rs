@@ -1176,3 +1176,282 @@ fn later_commit_keeps_moved_toplevel_position() {
     let window = window.read().unwrap();
     assert_eq!((window.x, window.y), (20, 30));
 }
+
+fn blank_client() -> ClientState {
+    ClientState {
+        compositor: None,
+        shm: None,
+        seat: None,
+        pointer: None,
+        keyboard: None,
+        xdg_wm_base: None,
+        xdg_surface: None,
+        xdg_toplevel: None,
+        subcompositor: None,
+        relative_pointer_manager: None,
+        relative_motion_events: Vec::new(),
+        last_keysym: None,
+    }
+}
+
+fn paint(w: u32, h: u32, pixel: impl Fn(u32, u32) -> [u8; 4]) -> Vec<u8> {
+    let stride = w * 4;
+    let mut bytes = vec![0u8; stride as usize * h as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let p = pixel(x, y);
+            let i = (y * stride + x * 4) as usize;
+            bytes[i..i + 4].copy_from_slice(&p);
+        }
+    }
+    bytes
+}
+
+fn sample(buf: &[u8], stride: u32, x: u32, y: u32) -> [u8; 4] {
+    let i = (y * stride + x * 4) as usize;
+    [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
+}
+
+#[test]
+fn offscreen_composes_two_wayland_surfaces() {
+    use crate::core::render::offscreen::{composite, composite_damage, ImportedShm};
+    use std::io::{Seek, SeekFrom, Write};
+    use wayland_client::protocol::wl_surface::WlSurface;
+
+    let mut env = TestEnv::new();
+    let (mut q1, qh1, mut c1) = xdg_validation_client(&mut env);
+    let (conn2, server2) = env.add_client(2);
+    let mut q2 = conn2.new_event_queue::<ClientState>();
+    let qh2 = q2.handle();
+    let _registry = conn2.display().get_registry(&qh2, ());
+    let mut c2 = blank_client();
+    env.wait_roundtrip_on(&conn2, &mut q2, &mut c2);
+
+    let comp1 = c1.compositor.as_ref().expect("compositor").clone();
+    let wm1 = c1.xdg_wm_base.as_ref().expect("wm").clone();
+    let shm1 = c1.shm.as_ref().expect("shm").clone();
+    let comp2 = c2.compositor.as_ref().expect("compositor2").clone();
+    let wm2 = c2.xdg_wm_base.as_ref().expect("wm2").clone();
+    let shm2 = c2.shm.as_ref().expect("shm2").clone();
+
+    let surface_a = comp1.create_surface(&qh1, ());
+    let xdg_a = wm1.get_xdg_surface(&surface_a, &qh1, ());
+    let top_a = xdg_a.get_toplevel(&qh1, ());
+    c1.xdg_surface = Some(xdg_a);
+    c1.xdg_toplevel = Some(top_a);
+    surface_a.commit();
+    env.wait_roundtrip(&mut q1, &mut c1);
+
+    let surface_b = comp2.create_surface(&qh2, ());
+    let xdg_b = wm2.get_xdg_surface(&surface_b, &qh2, ());
+    let top_b = xdg_b.get_toplevel(&qh2, ());
+    c2.xdg_surface = Some(xdg_b);
+    c2.xdg_toplevel = Some(top_b);
+    surface_b.commit();
+    env.wait_roundtrip_on(&conn2, &mut q2, &mut c2);
+
+    let bytes_a = paint(4, 3, |x, y| {
+        if x == 0 && y == 0 {
+            [9, 1, 2, 255]
+        } else if x == 0 && y == 2 {
+            [0, 0, 255, 128]
+        } else {
+            [40, 0, 0, 255]
+        }
+    });
+    let bytes_b = paint(4, 3, |x, y| {
+        if x == 0 && y == 0 {
+            [1, 2, 9, 255]
+        } else if x == 3 && y == 0 {
+            [3, 3, 3, 255]
+        } else {
+            [0, 50, 0, 255]
+        }
+    });
+    let mut file_a = tempfile::tempfile().expect("file");
+    file_a.write_all(&bytes_a).expect("write");
+    file_a.seek(SeekFrom::Start(0)).expect("seek");
+    let mut file_b = tempfile::tempfile().expect("file");
+    file_b.write_all(&bytes_b).expect("write");
+    file_b.seek(SeekFrom::Start(0)).expect("seek");
+    let pool_a = shm1.create_pool(file_a.as_fd(), bytes_a.len() as i32, &qh1, ());
+    let pool_b = shm2.create_pool(file_b.as_fd(), bytes_b.len() as i32, &qh2, ());
+    let buffer_a = pool_a.create_buffer(0, 4, 3, 16, wl_shm::Format::Xrgb8888, &qh1, ());
+    let buffer_b = pool_b.create_buffer(0, 4, 3, 16, wl_shm::Format::Xrgb8888, &qh2, ());
+    surface_a.attach(Some(&buffer_a), 0, 0);
+    surface_a.damage(0, 0, 4, 3);
+    surface_a.commit();
+    surface_b.attach(Some(&buffer_b), 0, 0);
+    surface_b.damage(0, 0, 4, 3);
+    surface_b.commit();
+    env.wait_roundtrip(&mut q1, &mut c1);
+    env.wait_roundtrip_on(&conn2, &mut q2, &mut c2);
+
+    let id_a = env.server_client.id();
+    let id_b = server2.id();
+    let import = |env: &TestEnv, client: wayland_server::backend::ClientId, surface: &WlSurface| -> ImportedShm {
+        let proto = surface.id().protocol_id();
+        let surface_id = *env
+            .state
+            .protocol_to_internal_surface
+            .get(&(client.clone(), proto))
+            .expect("surface");
+        let row = env.state.get_surface(surface_id).expect("row");
+        let guard = row.read().expect("lock");
+        let buffer_id = guard.current.buffer_id.expect("buffer");
+        drop(guard);
+        let buf = env
+            .state
+            .buffers
+            .get(&(client, buffer_id))
+            .expect("buf")
+            .read()
+            .expect("buf lock");
+        let resource = buf.resource.clone().expect("wl_buffer");
+        drop(buf);
+        let (pixels, width, height, stride) =
+            smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
+                let off = data.offset as usize;
+                let need = (data.height as usize).saturating_mul(data.stride as usize);
+                assert!(off.saturating_add(need) <= pool_len);
+                // SAFETY: the range is inside the mapped pool.
+                let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
+                (pixels, data.width as u32, data.height as u32, data.stride as u32)
+            })
+            .expect("shm");
+        ImportedShm {
+            surface_id,
+            x: 0,
+            y: 0,
+            width,
+            height,
+            stride,
+            pixels,
+            format: crate::core::render::offscreen::ShmFormat::Xrgb8888,
+        }
+    };
+    let mut layer_a = import(&env, id_a.clone(), &surface_a);
+    let mut layer_b = import(&env, id_b.clone(), &surface_b);
+    layer_a.x = 1;
+    layer_a.y = 1;
+    layer_b.x = 3;
+    layer_b.y = 2;
+    eprintln!(
+        "compose clients surface_a={} surface_b={} buf_a={} buf_b={}",
+        layer_a.surface_id, layer_b.surface_id, layer_a.pixels.len(), layer_b.pixels.len()
+    );
+    assert_eq!(sample(&layer_a.pixels, layer_a.stride, 0, 0), [9, 1, 2, 255]);
+    let mut frame = composite(1, 1, 6, 6, [0, 0, 0, 255], &[layer_a.clone(), layer_b.clone()]);
+    assert!(!frame.native_scanout);
+    assert_eq!(sample(&frame.pixels, frame.stride, 0, 0), [0, 0, 0, 255]);
+    assert_eq!(sample(&frame.pixels, frame.stride, 1, 1), [9, 1, 2, 255]);
+    assert_eq!(sample(&frame.pixels, frame.stride, 1, 3), [0, 0, 255, 255]);
+    assert_eq!(sample(&frame.pixels, frame.stride, 3, 2), [1, 2, 9, 255]);
+    assert_eq!(sample(&frame.pixels, frame.stride, 5, 2), [0, 50, 0, 255]);
+    assert_eq!(sample(&frame.pixels, frame.stride, 5, 5), [0, 0, 0, 255]);
+    let clipped = sample(&layer_b.pixels, layer_b.stride, 3, 0);
+    assert_eq!(clipped, [3, 3, 3, 255]);
+    assert!(!frame.pixels.chunks(4).any(|p| p == [3, 3, 3, 255]));
+
+    env.state.headless_host = true;
+    let win_a = env.state.get_window_by_surface(layer_a.surface_id).expect("wa");
+    let win_b = env.state.get_window_by_surface(layer_b.surface_id).expect("wb");
+    let idw_a = win_a.read().expect("a").id;
+    let idw_b = win_b.read().expect("b").id;
+    {
+        let mut a = win_a.write().expect("aw");
+        a.x = 1;
+        a.y = 1;
+        a.minimized = false;
+    }
+    {
+        let mut b = win_b.write().expect("bw");
+        b.x = 3;
+        b.y = 2;
+        b.minimized = false;
+    }
+    env.state.window_tree.stacking_order = vec![idw_a, idw_b];
+    let scene = env.state.compose_offscreen(6, 6, 9);
+    assert_eq!(sample(&scene.pixels, scene.stride, 1, 1), [9, 1, 2, 255]);
+    assert_eq!(sample(&scene.pixels, scene.stride, 3, 2), [1, 2, 9, 255]);
+    {
+        let w = env.state.get_window_by_surface(layer_a.surface_id).expect("wa2");
+        w.write().expect("move").x = 0;
+    }
+    let moved = env.state.compose_offscreen(6, 6, 10);
+    assert_eq!(sample(&moved.pixels, moved.stride, 0, 1), [9, 1, 2, 255]);
+    assert_ne!(sample(&moved.pixels, moved.stride, 1, 1), [9, 1, 2, 255]);
+    {
+        let w = env.state.get_window_by_surface(layer_a.surface_id).expect("wa3");
+        w.write().expect("back").x = 1;
+    }
+    env.state.window_tree.stacking_order = vec![idw_b, idw_a];
+    let stacked = env.state.compose_offscreen(6, 6, 11);
+    assert_eq!(sample(&stacked.pixels, stacked.stride, 3, 2), [40, 0, 0, 255]);
+    {
+        let w = env.state.get_window_by_surface(layer_b.surface_id).expect("wb2");
+        w.write().expect("hide").minimized = true;
+    }
+    let hidden = env.state.compose_offscreen(6, 6, 12);
+    assert_eq!(sample(&hidden.pixels, hidden.stride, 5, 2), [0, 0, 0, 255]);
+
+    let bytes_a2 = paint(4, 3, |x, y| {
+        if x == 1 && y == 0 {
+            [7, 7, 7, 255]
+        } else if x == 2 && y == 0 {
+            [8, 8, 8, 255]
+        } else if x == 0 && y == 0 {
+            [9, 1, 2, 255]
+        } else {
+            [40, 0, 0, 255]
+        }
+    });
+    let mut file_a2 = tempfile::tempfile().expect("file");
+    file_a2.write_all(&bytes_a2).expect("write");
+    file_a2.seek(SeekFrom::Start(0)).expect("seek");
+    let pool_a2 = shm1.create_pool(file_a2.as_fd(), bytes_a2.len() as i32, &qh1, ());
+    let buffer_a2 = pool_a2.create_buffer(0, 4, 3, 16, wl_shm::Format::Xrgb8888, &qh1, ());
+    surface_a.attach(Some(&buffer_a2), 0, 0);
+    surface_a.damage(1, 0, 1, 1);
+    surface_a.commit();
+    env.wait_roundtrip(&mut q1, &mut c1);
+    let kept = scene.pixels.clone();
+    let repainted = env.state.compose_offscreen(6, 6, 13);
+    assert_eq!(sample(&repainted.pixels, repainted.stride, 2, 1), [7, 7, 7, 255]);
+    assert_eq!(sample(&repainted.pixels, repainted.stride, 3, 1), [8, 8, 8, 255]);
+    assert_eq!(sample(&kept, scene.stride, 2, 1), [40, 0, 0, 255]);
+    let mut layer_a2 = import(&env, id_a.clone(), &surface_a);
+    layer_a2.x = 1;
+    layer_a2.y = 1;
+    composite_damage(&mut frame, &[layer_a2.clone()], 2, 1, 1, 1);
+    assert_eq!(sample(&frame.pixels, frame.stride, 2, 1), [7, 7, 7, 255]);
+    assert_ne!(sample(&frame.pixels, frame.stride, 3, 1), [8, 8, 8, 255]);
+
+    surface_b.attach(None, 0, 0);
+    surface_b.commit();
+    env.wait_roundtrip_on(&conn2, &mut q2, &mut c2);
+    let gone = composite(1, 2, 6, 6, [0, 0, 0, 255], &[layer_a2]);
+    assert_eq!(sample(&gone.pixels, gone.stride, 5, 2), [0, 0, 0, 255]);
+    assert_eq!(sample(&gone.pixels, gone.stride, 3, 2), [40, 0, 0, 255]);
+
+    let handed = fb_contract::ComposedOutput {
+        output_id: frame.output_id,
+        frame_id: frame.frame_id,
+        width: frame.width,
+        height: frame.height,
+        stride: frame.stride,
+        format: fb_contract::PixelFormat::Bgra8,
+        pixels: frame.pixels.clone(),
+    };
+    let mut backend = fb_contract::TestOutput::new();
+    let rejected = backend.submit_output(&handed);
+    assert_eq!(rejected, fb_contract::HandoffOutcome::Rejected { frame_id: 1 });
+    assert!(!backend.native_scanout);
+    assert!(!backend.session_active);
+    assert_eq!(handed.pixels.len(), frame.pixels.len());
+    assert!(matches!(
+        backend.simulate_complete(handed.frame_id),
+        fb_contract::HandoffOutcome::SimulatedComplete { frame_id: 1 }
+    ));
+    let _keep_files = (file_a, file_b, file_a2);
+}
