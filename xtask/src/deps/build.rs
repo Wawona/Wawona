@@ -81,6 +81,10 @@ struct Toolchain {
     sizeof_long: u32,
 }
 
+fn missing_recipes(want: &[String], has: impl Fn(&str) -> bool) -> Vec<String> {
+    want.iter().filter(|name| !has(name)).cloned().collect()
+}
+
 fn sources() -> Result<Sources> {
     let p = root().join("deps.sources.toml");
     toml::from_str(&read(&p)?).with_context(|| format!("parse {}", p.display()))
@@ -119,28 +123,24 @@ pub fn build(sdk: &str, dst: &Path) -> Result<()> {
     }
     let all = sources()?;
     let want = all.slices.get(sdk).with_context(|| format!("deps.sources.toml has no [slices] entry for {sdk}"))?;
+    let missing = missing_recipes(want, |name| all.pkg.contains_key(name));
+    if !missing.is_empty() {
+        bail!(
+            "{sdk}: deps.sources.toml has no recipe yet for: {}. Refusing to compile the packages that already have recipes.",
+            missing.join(" ")
+        );
+    }
     let tc = toolchain(sdk)?;
     let cache = root().join("target/deps-src");
     std::fs::create_dir_all(dst.join("pkg"))?;
     let mut built = Vec::new();
-    let mut missing = Vec::new();
     for name in want {
-        let Some(r) = all.pkg.get(name) else {
-            missing.push(name.as_str());
-            continue;
-        };
+        let r = all.pkg.get(name).expect("missing recipes are rejected before compile");
         build_pkg(sdk, name, r, &tc, &cache, &dst.join("pkg").join(name))?;
         built.push(name.as_str());
     }
     write_slice_json(dst, &built)?;
     let _ = std::fs::remove_file(dst.join(".sha256"));
-    if !missing.is_empty() {
-        bail!(
-            "{sdk}: built {} but deps.sources.toml has no recipe yet for: {}. The slice is incomplete.",
-            built.join(" "),
-            missing.join(" ")
-        );
-    }
     eprintln!("{sdk}: {} ({})", dst.display(), built.join(" "));
     Ok(())
 }
@@ -319,4 +319,30 @@ fn write_slice_json(dst: &Path, pkgs: &[&str]) -> Result<()> {
         "env": {},
     });
     write(dst.join("slice.json"), format!("{}\n", serde_json::to_string_pretty(&j)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::missing_recipes;
+
+    #[test]
+    fn missing_names_are_every_declared_package_without_a_recipe() {
+        let want = ["zlib", "expat", "pixman", "libffi", "epoll-shim", "libwayland", "xkbcommon", "iland-userland"]
+            .into_iter()
+            .map(str::to_string)
+            .collect::<Vec<_>>();
+        let present = ["zlib", "expat", "pixman"];
+        let gap = missing_recipes(&want, |name| present.contains(&name));
+        assert_eq!(gap, ["libffi", "epoll-shim", "libwayland", "xkbcommon", "iland-userland"]);
+    }
+
+    #[test]
+    fn committed_iphoneos_slice_names_only_packages_with_recipes() {
+        let all = super::sources().expect("deps.sources.toml");
+        for sdk in ["iphoneos", "iphonesimulator"] {
+            let want = all.slices.get(sdk).unwrap();
+            let missing = missing_recipes(want, |name| all.pkg.contains_key(name));
+            assert!(missing.is_empty(), "{sdk}: {missing:?}");
+        }
+    }
 }

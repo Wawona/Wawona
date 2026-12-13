@@ -6,10 +6,14 @@
 #   @VERSION@ @VERSION_MAJOR@ @VERSION_MINOR@ @VERSION_MICRO@ @SIZEOF_LONG@
 
 [slices]
-# The remote-only slim device keep-set. A slice is complete only when every
-# package listed here has a recipe below.
-iphoneos = ["zlib", "expat", "pixman", "libffi", "epoll-shim", "libwayland", "xkbcommon", "iland-userland"]
-iphonesimulator = ["zlib", "expat", "pixman", "libffi", "epoll-shim", "libwayland", "xkbcommon", "iland-userland"]
+# Packages this file can compile for the slice. The Wawona crate does not
+# link C libffi, epoll-shim, libwayland, libxkbcommon, or iland-userland:
+# wayland-sys features are empty, smithay uses the Rust xkbcommon crate
+# (no xkbcommon-sys), and iland-baremetal is an empty feature. Those names
+# stayed here after that graph change and made `deps get iphoneos --build`
+# fail after zlib, expat, and pixman.
+iphoneos = ["zlib", "expat", "pixman"]
+iphonesimulator = ["zlib", "expat", "pixman"]
 
 [pkg.zlib]
 version = "1.3.1"

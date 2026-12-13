@@ -56,9 +56,7 @@ fn env_secret(keys: &[&str]) -> Option<String> {
 }
 
 fn secret_from(lookup: impl Fn(&str) -> Option<String>, keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|k| {
-        lookup(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
-    })
+    keys.iter().find_map(|k| lookup(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()))
 }
 
 fn github_basic() -> Result<String> {
