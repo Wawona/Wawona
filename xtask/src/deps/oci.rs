@@ -28,23 +28,62 @@ fn token(scope: &str, basic: Option<String>) -> Result<String> {
     Ok(v["token"].as_str().context("GHCR token response")?.to_string())
 }
 
+/// Password for the GHCR token exchange. `GITHUB_TOKEN` wins, then `GH_TOKEN`.
+/// On a GitHub runner, never call `gh auth token`: checkout with
+/// `persist-credentials: false` removes the automatic env var, and `gh` is
+/// not logged in. The workflow step must pass `github.token` explicitly.
+fn registry_password() -> Result<String> {
+    if let Some(pass) = env_secret(&["GITHUB_TOKEN", "GH_TOKEN"]) {
+        return Ok(pass);
+    }
+    if std::env::var_os("GITHUB_ACTIONS").is_some() {
+        bail!(
+            "GITHUB_TOKEN is unset in this step. Pass github.token on the step that runs deps get. \
+             A packages:read permission does not put the token in the environment after \
+             actions/checkout persist-credentials: false."
+        );
+    }
+    let pass = crate::util::output(crate::util::cmd("gh").args(["auth", "token"]))
+        .context("GITHUB_TOKEN and GH_TOKEN are unset, and `gh auth token` failed")?;
+    if pass.is_empty() {
+        bail!("gh auth token returned an empty token");
+    }
+    Ok(pass)
+}
+
+fn env_secret(keys: &[&str]) -> Option<String> {
+    secret_from(|k| std::env::var(k).ok(), keys)
+}
+
+fn secret_from(lookup: impl Fn(&str) -> Option<String>, keys: &[&str]) -> Option<String> {
+    keys.iter().find_map(|k| {
+        lookup(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+    })
+}
+
 fn github_basic() -> Result<String> {
     let user = crate::util::env_or("GITHUB_ACTOR", "wawona");
-    let pass = std::env::var("GITHUB_TOKEN")
-        .or_else(|_| crate::util::output(crate::util::cmd("gh").args(["auth", "token"])))
-        .context("GITHUB_TOKEN (packages:read) or `gh auth token`")?;
+    let pass = registry_password()?;
     Ok(base64(format!("{user}:{pass}").as_bytes()))
 }
 
-/// Anonymous GHCR pulls 403 when the package is private. Retry with `gh`.
+/// A supplied token is exchanged first. Anonymous pull is only for a public
+/// package on a machine with no token. A private package then fails closed
+/// instead of reading `WAWONA_DEPS_MIRROR`.
 fn pull_token() -> Result<String> {
-    match token("pull", None) {
-        Ok(t) => Ok(t),
-        Err(anon) => {
-            eprintln!("GHCR anonymous pull refused ({anon}); trying gh auth");
-            let basic = github_basic().context("GHCR rejected anonymous pull")?;
-            token("pull", Some(basic)).with_context(|| anon.to_string())
+    match registry_password() {
+        Ok(_) => {
+            let basic = github_basic()?;
+            token("pull", Some(basic)).context("GHCR rejected the supplied token")
         }
+        Err(missing) if std::env::var_os("GITHUB_ACTIONS").is_some() => Err(missing),
+        Err(missing) => match token("pull", None) {
+            Ok(t) => Ok(t),
+            Err(anon) => {
+                eprintln!("GHCR anonymous pull refused ({anon})");
+                Err(missing).context(anon)
+            }
+        },
     }
 }
 
@@ -165,6 +204,36 @@ pub fn push(sdk: &str, archive: &Path, sha256: &str, size: u64) -> Result<()> {
     }
     eprintln!("pushed {REGISTRY}/{REPOSITORY}:{tag}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::secret_from;
+
+    fn lookup<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| (*v).to_string())
+    }
+
+    #[test]
+    fn token_prefers_github_token_and_skips_empty() {
+        let keys = ["GITHUB_TOKEN", "GH_TOKEN"];
+        assert_eq!(
+            secret_from(lookup(&[("GITHUB_TOKEN", "ghs_from_actions"), ("GH_TOKEN", "ghs_other")]), &keys).as_deref(),
+            Some("ghs_from_actions")
+        );
+        assert_eq!(
+            secret_from(lookup(&[("GITHUB_TOKEN", "  "), ("GH_TOKEN", "ghs_other")]), &keys).as_deref(),
+            Some("ghs_other")
+        );
+        assert!(secret_from(lookup(&[]), &keys).is_none());
+    }
+
+    #[test]
+    fn actions_missing_token_message_has_no_secret() {
+        let msg = "GITHUB_TOKEN is unset in this step. Pass github.token on the step that runs deps get.";
+        assert!(!msg.contains("ghs_"));
+        assert!(msg.contains("github.token"));
+    }
 }
 
 fn base64(b: &[u8]) -> String {

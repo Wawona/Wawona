@@ -250,6 +250,8 @@ jobs:
 
       - name: Build AppImage
         if: matrix.kind == 'appimage'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config \

@@ -57,6 +57,8 @@ jobs:
           key: wlcs-${{ matrix.system }}
 
       - name: Run full WLCS battery
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake pkg-config \

@@ -64,6 +64,8 @@ jobs:
             libinput-dev libseat-dev weston xwayland
 
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
 
       - name: Compositor host + nested Weston smoke

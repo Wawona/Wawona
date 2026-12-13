@@ -82,6 +82,7 @@ jobs:
       - name: macOS tip and deps mirror
         env:
           EXACT_ROOT: ${{ github.workspace }}/exact
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           chmod +x ./scripts/wawona-bridge/ensure-mac-tip-ci.sh
           ./scripts/wawona-bridge/ensure-mac-tip-ci.sh

@@ -39,6 +39,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Regenerate + assert protocol-status.md is current
         run: |
@@ -69,6 +71,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS weston xwayland
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Nested Weston + XWayland capability smoke
         run: cargo xtask lab capability

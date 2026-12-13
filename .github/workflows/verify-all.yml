@@ -52,7 +52,10 @@ jobs:
           key: verify-formal
       - name: Ensure Cargo workspace path stubs
         run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
-      - run: cargo xtask deps get src
+      - name: Fetch src slice
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cargo xtask deps get src
       - run: cargo install cargo-deny --locked
       # The release tarball under ~/.kani; the formal lane runs its harnesses.
       - name: Install Kani 0.68.0 (release tarball)
