@@ -258,6 +258,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bufferless_commit_does_not_invent_geometry() {
+        let before = SizeAuthority::AwaitingFirstCommit;
+        let d = before.clone().on_client_commit(0, 0, 0, 0, 1, false, false, true);
+        assert_eq!(d.authority, before);
+        assert!(!d.apply_client_size);
+        assert!(!d.emit_size_changed);
+        assert_eq!(d.reason, "ignore_non_positive_commit");
+    }
+
+    #[test]
     fn first_commit_makes_client_authoritative() {
         let d = SizeAuthority::AwaitingFirstCommit
             .on_client_commit(200, 200, 0, 0, 0, false, false, true);

@@ -67,12 +67,8 @@ public final class WWNHostWindowController: NSObject {
     public func handleTitleChanged(windowId: UInt64, title: String) {
         WWNNestedClientTabStore.shared.updateTitle(id: windowId, title: title)
         if RootlessPresentRouter.shared.isEnabled {
-            RootlessPresentRouter.shared.ensureWindow(
-                id: windowId,
-                width: 640,
-                height: 480,
-                title: title
-            )
+            windows[windowId]?.title = title
+            RootlessPresentRouter.shared.noteTitle(id: windowId, title: title)
             return
         }
         if let window = windows[windowId] {
@@ -162,10 +158,11 @@ public final class WWNHostWindowController: NSObject {
 
     private func presentStandalone(_ event: WWNWindowEvent) {
         if RootlessPresentRouter.shared.isEnabled {
+            guard event.width > 0, event.height > 0 else { return }
             RootlessPresentRouter.shared.ensureWindow(
                 id: event.windowId,
-                width: Int(max(event.width, 640)),
-                height: Int(max(event.height, 480)),
+                width: Int(event.width),
+                height: Int(event.height),
                 title: event.title
             )
             return
@@ -174,12 +171,13 @@ public final class WWNHostWindowController: NSObject {
             existing.makeKeyAndOrderFront(nil)
             return
         }
+        guard event.width > 0, event.height > 0 else { return }
         let window = WWNWindow(
             contentRect: NSRect(
                 x: 0,
                 y: 0,
-                width: CGFloat(max(event.width, 640)),
-                height: CGFloat(max(event.height, 480))
+                width: CGFloat(event.width),
+                height: CGFloat(event.height)
             ),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,

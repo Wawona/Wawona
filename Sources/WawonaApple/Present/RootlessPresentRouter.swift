@@ -71,8 +71,9 @@ public final class RootlessPresentRouter: NSObject {
     @objc(ensureWindowWithId:width:height:title:)
     public func ensureWindow(id: UInt64, width: Int, height: Int, title: String) {
         guard isEnabled else { return }
-        let w = max(width, 64)
-        let h = max(height, 64)
+        guard width > 0, height > 0 else { return }
+        let w = width
+        let h = height
         let resolved = title.isEmpty ? (pendingTitles[id] ?? "") : title
         if let existing = windows[id] {
             // The user owns the native frame after the window exists.
