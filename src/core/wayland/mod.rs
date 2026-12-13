@@ -295,6 +295,14 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                             buf.released = false;
                             buf.resource = Some(buffer_resource.clone());
                             surface_state.pending.buffer = buf.buffer_type.clone();
+                            if matches!(
+                                surface_state.pending.buffer,
+                                crate::core::surface::BufferType::Native(_)
+                            ) {
+                                eprintln!(
+                                    "R6-TXN site=darwin-buffer state=COMMITTED id={buffer_id}"
+                                );
+                            }
                         } else {
                             // Geometry is logged before the guarded read so a
                             // Smithay BadMap (SIGBUS) still records pool size

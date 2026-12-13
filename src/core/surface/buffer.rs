@@ -46,6 +46,105 @@ pub fn retain_iosurface(id: u32) -> Option<Arc<AppleIOSurfaceOwner>> {
     (!raw.is_null()).then(|| Arc::new(AppleIOSurfaceOwner { raw }))
 }
 
+/// Import from a moved Mach send right. The caller owns `port` and this
+/// function deallocates it. Dimensions and pixels come from the surface,
+/// not from the producer message.
+#[cfg(all(target_vendor = "apple", not(target_os = "watchos")))]
+pub struct ImportedIOSurface {
+    pub owner: Arc<AppleIOSurfaceOwner>,
+    pub width: i32,
+    pub height: i32,
+    pub stride: i32,
+    pub bytes_per_element: i32,
+    pub plane_count: i32,
+    pub format: u32,
+    pub alloc_size: u64,
+    pub pixel0: u32,
+    pub pixel1: u32,
+}
+
+#[cfg(all(target_vendor = "apple", not(target_os = "watchos")))]
+pub fn import_iosurface_mach_port(port: u32) -> Result<ImportedIOSurface, &'static str> {
+    let raw = unsafe { IOSurfaceLookupFromMachPort(port) };
+    unsafe { mach_port_deallocate(mach_task_self(), port) };
+    if raw.is_null() {
+        return Err("lookup-null");
+    }
+    let width = unsafe { IOSurfaceGetWidth(raw) };
+    let height = unsafe { IOSurfaceGetHeight(raw) };
+    let stride = unsafe { IOSurfaceGetBytesPerRow(raw) };
+    let bpe = unsafe { IOSurfaceGetBytesPerElement(raw) };
+    let planes = unsafe { IOSurfaceGetPlaneCount(raw) };
+    let format = unsafe { IOSurfaceGetPixelFormat(raw) };
+    let alloc = unsafe { IOSurfaceGetAllocSize(raw) };
+    if width == 0 || height == 0 || width > 16384 || height > 16384 {
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("dimensions");
+    }
+    if bpe != 4 || format != u32::from_be_bytes(*b"BGRA") {
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("format");
+    }
+    if planes > 1 {
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("planes");
+    }
+    let rows = (height as u64).checked_mul(stride as u64).ok_or("overflow")?;
+    if stride < width.saturating_mul(4) || rows > alloc as u64 || alloc > isize::MAX as usize {
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("size");
+    }
+    let lock = unsafe { IOSurfaceLock(raw, 0, std::ptr::null_mut()) };
+    if lock != 0 {
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("lock");
+    }
+    let base = unsafe { IOSurfaceGetBaseAddress(raw) };
+    if base.is_null() {
+        unsafe { IOSurfaceUnlock(raw, 0, std::ptr::null_mut()) };
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("base");
+    }
+    let last = (height - 1) * stride + (width - 1) * 4;
+    if (last as u64) + 4 > rows {
+        unsafe { IOSurfaceUnlock(raw, 0, std::ptr::null_mut()) };
+        unsafe { CFRelease(raw.cast_const()) };
+        return Err("pixel-oob");
+    }
+    let pixel0 = unsafe { std::ptr::read_unaligned(base as *const u32) };
+    let pixel1 = unsafe { std::ptr::read_unaligned(base.add(last) as *const u32) };
+    unsafe { IOSurfaceUnlock(raw, 0, std::ptr::null_mut()) };
+    Ok(ImportedIOSurface {
+        owner: Arc::new(AppleIOSurfaceOwner { raw }),
+        width: width as i32,
+        height: height as i32,
+        stride: stride as i32,
+        bytes_per_element: bpe as i32,
+        plane_count: planes as i32,
+        format,
+        alloc_size: alloc as u64,
+        pixel0,
+        pixel1,
+    })
+}
+
+#[cfg(all(target_vendor = "apple", not(target_os = "watchos")))]
+extern "C" {
+    fn IOSurfaceLookupFromMachPort(port: u32) -> *mut c_void;
+    fn IOSurfaceGetWidth(surface: *mut c_void) -> usize;
+    fn IOSurfaceGetHeight(surface: *mut c_void) -> usize;
+    fn IOSurfaceGetBytesPerRow(surface: *mut c_void) -> usize;
+    fn IOSurfaceGetBytesPerElement(surface: *mut c_void) -> usize;
+    fn IOSurfaceGetPlaneCount(surface: *mut c_void) -> usize;
+    fn IOSurfaceGetPixelFormat(surface: *mut c_void) -> u32;
+    fn IOSurfaceGetAllocSize(surface: *mut c_void) -> usize;
+    fn IOSurfaceLock(surface: *mut c_void, options: u32, seed: *mut u32) -> i32;
+    fn IOSurfaceUnlock(surface: *mut c_void, options: u32, seed: *mut u32) -> i32;
+    fn IOSurfaceGetBaseAddress(surface: *mut c_void) -> *mut u8;
+    fn mach_port_deallocate(task: u32, name: u32) -> i32;
+    fn mach_task_self() -> u32;
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShmBufferData {
     pub width: i32,
