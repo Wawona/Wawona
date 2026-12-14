@@ -270,4 +270,3 @@ fn present(
     window.set_content(Some(&terminal));
     window.present();
 }
-

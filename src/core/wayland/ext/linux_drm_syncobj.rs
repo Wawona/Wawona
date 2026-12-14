@@ -137,7 +137,11 @@ impl Dispatch<WpLinuxDrmSyncobjSurfaceV1, SyncobjSurfaceData> for CompositorStat
                 );
             }
             wp_linux_drm_syncobj_surface_v1::Request::Destroy => {
-                state.ext.linux_drm_syncobj.syncobj_surfaces.remove(&sync_id);
+                state
+                    .ext
+                    .linux_drm_syncobj
+                    .syncobj_surfaces
+                    .remove(&sync_id);
                 state
                     .ext
                     .linux_drm_syncobj
@@ -155,7 +159,11 @@ impl Dispatch<WpLinuxDrmSyncobjSurfaceV1, SyncobjSurfaceData> for CompositorStat
         _data: &SyncobjSurfaceData,
     ) {
         let sync_id = resource.id().protocol_id();
-        state.ext.linux_drm_syncobj.syncobj_surfaces.remove(&sync_id);
+        state
+            .ext
+            .linux_drm_syncobj
+            .syncobj_surfaces
+            .remove(&sync_id);
         state
             .ext
             .linux_drm_syncobj
@@ -200,8 +208,6 @@ impl Dispatch<WpLinuxDrmSyncobjTimelineV1, SyncobjTimelineData> for CompositorSt
     }
 }
 
-pub fn register_linux_drm_syncobj(
-    display: &DisplayHandle,
-) -> wayland_server::backend::GlobalId {
+pub fn register_linux_drm_syncobj(display: &DisplayHandle) -> wayland_server::backend::GlobalId {
     display.create_global::<CompositorState, WpLinuxDrmSyncobjManagerV1, ()>(1, ())
 }

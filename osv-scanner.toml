@@ -1,7 +1,7 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0374"
 ignoreUntil = 2027-01-25
-reason = "basic-toml 0.1.10 has no patched release. xtask reaches it through uniffi 0.30, uniffi_bindgen, and askama_derive. The root workspace lock copy has no cargo-tree path. Revisit when uniffi drops askama or basic-toml publishes a fix."
+reason = "Owner: Wawona deps. basic-toml 0.1.10 has no patched release (crates.io stops at 0.1.10). xtask reaches it only through uniffi 0.30 cli, uniffi_bindgen, and askama_derive, which parses its own templates at build time. No attacker-controlled TOML reaches that parser in product execution. The root lock copy has no cargo-tree path. Drop this exception when uniffi no longer depends on askama or basic-toml publishes a fix. Review by 2027-01-25."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0196"

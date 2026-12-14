@@ -1,6 +1,6 @@
+use smithay::input::keyboard::xkb;
 use std::os::unix::io::{AsRawFd, RawFd};
 use std::sync::Arc;
-use smithay::input::keyboard::xkb;
 
 /// Wrapper around xkb_context to ensure it's shared properly
 pub struct XkbContext {

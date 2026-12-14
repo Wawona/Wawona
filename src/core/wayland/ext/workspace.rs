@@ -72,11 +72,12 @@ impl GlobalDispatch<ExtWorkspaceManagerV1, ()> for CompositorState {
         }
 
         // Advertise one group + current workspaces.
-        match client.create_resource::<ExtWorkspaceGroupHandleV1, WorkspaceGroupData, CompositorState>(
-            handle,
-            version,
-            WorkspaceGroupData { group_id: 1 },
-        ) {
+        match client
+            .create_resource::<ExtWorkspaceGroupHandleV1, WorkspaceGroupData, CompositorState>(
+                handle,
+                version,
+                WorkspaceGroupData { group_id: 1 },
+            ) {
             Ok(group) => {
                 mgr.workspace_group(&group);
                 let ids: Vec<(u32, String)> = state
@@ -87,13 +88,15 @@ impl GlobalDispatch<ExtWorkspaceManagerV1, ()> for CompositorState {
                     .map(|(id, info)| (*id, info.name.clone()))
                     .collect();
                 for (ws_id, name) in ids {
-                    if let Ok(ws) = client.create_resource::<
-                        ExtWorkspaceHandleV1,
-                        WorkspaceData,
-                        CompositorState,
-                    >(
-                        handle, version, WorkspaceData { workspace_id: ws_id }
-                    ) {
+                    if let Ok(ws) = client
+                        .create_resource::<ExtWorkspaceHandleV1, WorkspaceData, CompositorState>(
+                            handle,
+                            version,
+                            WorkspaceData {
+                                workspace_id: ws_id,
+                            },
+                        )
+                    {
                         group.workspace_enter(&ws);
                         ws.name(name);
                     }

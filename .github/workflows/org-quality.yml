@@ -150,20 +150,55 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+      - name: Lockfile inventory
+        run: |
+          set -euo pipefail
+          # One osv-scanner process applies each IgnoredVulns id to the first
+          # lockfile only. Scan the committed list one file at a time.
+          # A new Cargo.lock or Gemfile.lock outside the excluded trees fails
+          # this step until it is added to osv-lockfiles.txt.
+          find . \( -name Cargo.lock -o -name Gemfile.lock \) \
+            -not -path './target/*' \
+            -not -path './.deps/*' \
+            -not -path './.build/*' \
+            -not -path './xtask/target/*' \
+            -not -path './dependencies/clients/*' \
+            -not -path './dependencies/generators/*' \
+            | sed 's|^\./||' | sort > /tmp/osv-found.txt
+          sort .github/osv-lockfiles > /tmp/osv-listed.txt
+          diff -u /tmp/osv-listed.txt /tmp/osv-found.txt
+      - name: OSV dependency scan
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          # Directory mode applies one IgnoredVulns id to a single lockfile.
-          # Explicit lockfiles are the same set the recursive scan reads,
-          # minus the excluded generators and clients trees.
-          scan-args: |-
-            --lockfile Cargo.lock
-            --lockfile xtask/Cargo.lock
-            --lockfile Gemfile.lock
-            --lockfile crates/wawona-guest-agent/Cargo.lock
-            --lockfile verification/loom-counter/Cargo.lock
-            --lockfile verification/helpers-check/Cargo.lock
-            --lockfile third_party/wayland-backend/Cargo.lock
-            --lockfile scripts/carplay/Cargo.lock
+          scan-args: --lockfile Cargo.lock
+      - name: OSV xtask
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile xtask/Cargo.lock
+      - name: OSV Gemfile
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile Gemfile.lock
+      - name: OSV guest agent
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile crates/wawona-guest-agent/Cargo.lock
+      - name: OSV loom
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile verification/loom-counter/Cargo.lock
+      - name: OSV helpers
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile verification/helpers-check/Cargo.lock
+      - name: OSV wayland-backend
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile third_party/wayland-backend/Cargo.lock
+      - name: OSV carplay
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --lockfile scripts/carplay/Cargo.lock
 
   workflow-security:
     name: Workflow security

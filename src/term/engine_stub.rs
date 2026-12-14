@@ -2,7 +2,7 @@
 //! Not a second product parser. Replace by enabling `pkgconfig-ghostty-vt` once
 //! Ghostty VT cross archives exist for the target.
 
-use super::cell::{ATTR_CURSOR, WwnTermCell, pack_rgb};
+use super::cell::{pack_rgb, WwnTermCell, ATTR_CURSOR};
 use std::sync::{Arc, Mutex};
 
 const DEFAULT_SCROLLBACK: usize = 10_000;
@@ -330,7 +330,11 @@ impl VtEngine {
             out[cidx].attrs |= ATTR_CURSOR;
             let fg = out[cidx].fg;
             out[cidx].fg = out[cidx].bg;
-            out[cidx].bg = if fg == 0 { pack_rgb(0xe8, 0xe8, 0xe8) } else { fg };
+            out[cidx].bg = if fg == 0 {
+                pack_rgb(0xe8, 0xe8, 0xe8)
+            } else {
+                fg
+            };
         }
         (n as u32, cols, rows)
     }
@@ -344,17 +348,11 @@ impl VtEngine {
     }
 
     pub fn origin(&self) -> u32 {
-        self.inner
-            .lock()
-            .map(|g| g.scroll_origin)
-            .unwrap_or(0)
+        self.inner.lock().map(|g| g.scroll_origin).unwrap_or(0)
     }
 
     pub fn scroll_total(&self) -> u32 {
-        self.inner
-            .lock()
-            .map(|g| g.scroll_total)
-            .unwrap_or(0)
+        self.inner.lock().map(|g| g.scroll_total).unwrap_or(0)
     }
 
     /// Stub has no Ghostty selection. Always empty (do not invent text).

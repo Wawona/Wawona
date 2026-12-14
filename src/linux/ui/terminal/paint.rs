@@ -31,8 +31,6 @@ pub(super) fn write_pty(file: &mut File, bytes: &[u8]) {
     }
 }
 
-
-
 pub(super) struct PictureLayer {
     pub(super) images: Vec<TerminalImage>,
     pub(super) scrollback: i32,
@@ -140,7 +138,10 @@ pub(super) fn emit_pointer(
     write_pty(&mut file, &reply);
 }
 
-pub(super) fn paste_from_clipboard(session: &Arc<TerminalSession>, master: &Rc<RefCell<Option<File>>>) {
+pub(super) fn paste_from_clipboard(
+    session: &Arc<TerminalSession>,
+    master: &Rc<RefCell<Option<File>>>,
+) {
     let Some(display) = gtk::gdk::Display::default() else {
         return;
     };

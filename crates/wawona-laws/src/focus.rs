@@ -72,7 +72,10 @@ mod tests {
     #[test]
     fn focus_after_close_uses_history_only_for_the_closed_window() {
         let eligible = [2, 3];
-        assert_eq!(focus_after_close(Some(1), &[9, 2, 1], &eligible, 1), Some(2));
+        assert_eq!(
+            focus_after_close(Some(1), &[9, 2, 1], &eligible, 1),
+            Some(2)
+        );
         assert_eq!(focus_after_close(Some(3), &[1], &eligible, 1), Some(3));
         assert_eq!(focus_after_close(Some(1), &[1, 9], &eligible, 1), None);
     }

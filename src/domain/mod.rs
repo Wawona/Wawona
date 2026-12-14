@@ -312,11 +312,15 @@ pub mod settings_catalog {
 
     /// Driver names stored by builds that still had an Apple Vulkan picker.
     /// Accepted on load and read as `auto`.
-    pub const LEGACY_APPLE_VULKAN_DRIVERS: &[&str] = &["kosmickrisp", "moltenvk", "swiftshader", "system"];
+    pub const LEGACY_APPLE_VULKAN_DRIVERS: &[&str] =
+        &["kosmickrisp", "moltenvk", "swiftshader", "system"];
 
     /// True when `host` chooses its ICD by OS and ignores stored picks.
     pub fn vulkan_icd_is_forced(host: SettingsHost) -> bool {
-        matches!(host, SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs)
+        matches!(
+            host,
+            SettingsHost::MacOs | SettingsHost::Ios | SettingsHost::VisionOs
+        )
     }
 
     /// The Vulkan ICD a host loads when Vulkan is on. Apple OS 26+ is
@@ -542,10 +546,10 @@ pub mod settings_catalog {
             assert!(ios.contains(&SettingsSectionId::AppleWatch));
             assert!(ios.contains(&SettingsSectionId::Permissions));
             assert!(!mac.contains(&SettingsSectionId::AppleWatch));
-            assert!(!visible_sections(SettingsHost::WatchOs)
-                .contains(&SettingsSectionId::Permissions));
-            assert!(visible_sections(SettingsHost::Linux)
-                .contains(&SettingsSectionId::Permissions));
+            assert!(
+                !visible_sections(SettingsHost::WatchOs).contains(&SettingsSectionId::Permissions)
+            );
+            assert!(visible_sections(SettingsHost::Linux).contains(&SettingsSectionId::Permissions));
         }
 
         #[test]
@@ -597,12 +601,22 @@ pub mod settings_catalog {
             assert!(is_valid_vulkan_driver(SettingsHost::Linux, "swiftshader"));
 
             // macOS, iOS and visionOS have no user pick: auto or off
-            for host in [SettingsHost::MacOs, SettingsHost::Ios, SettingsHost::VisionOs] {
+            for host in [
+                SettingsHost::MacOs,
+                SettingsHost::Ios,
+                SettingsHost::VisionOs,
+            ] {
                 assert_eq!(allowed_vulkan_drivers(host), &["auto", "none"]);
                 assert!(vulkan_icd_is_forced(host));
             }
-            assert_eq!(forced_vulkan_icd(SettingsHost::MacOs, 26), Some("kosmickrisp"));
-            assert_eq!(forced_vulkan_icd(SettingsHost::Ios, 26), Some("kosmickrisp"));
+            assert_eq!(
+                forced_vulkan_icd(SettingsHost::MacOs, 26),
+                Some("kosmickrisp")
+            );
+            assert_eq!(
+                forced_vulkan_icd(SettingsHost::Ios, 26),
+                Some("kosmickrisp")
+            );
             assert_eq!(forced_vulkan_icd(SettingsHost::Ios, 13), Some("moltenvk"));
             assert_eq!(forced_vulkan_icd(SettingsHost::WatchOs, 26), None);
             assert_eq!(forced_vulkan_icd(SettingsHost::Linux, 0), Some("system"));
@@ -1070,17 +1084,12 @@ pub mod capabilities {
                 )
             }
             (_, "app_updates" | "updates" | "check_for_updates") => {
-                super::host_lifecycle::gate(
-                    &p,
-                    super::host_lifecycle::LifecycleFeature::AppUpdates,
-                )
+                super::host_lifecycle::gate(&p, super::host_lifecycle::LifecycleFeature::AppUpdates)
             }
-            (_, "open_at_login" | "login_item" | "autostart") => {
-                super::host_lifecycle::gate(
-                    &p,
-                    super::host_lifecycle::LifecycleFeature::OpenAtLogin,
-                )
-            }
+            (_, "open_at_login" | "login_item" | "autostart") => super::host_lifecycle::gate(
+                &p,
+                super::host_lifecycle::LifecycleFeature::OpenAtLogin,
+            ),
             (_, "background_services" | "launch_agents" | "launchd" | "systemd") => {
                 super::host_lifecycle::gate(
                     &p,

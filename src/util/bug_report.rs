@@ -74,7 +74,9 @@ pub fn canonical_install_channel(raw: &str) -> &'static str {
         | "local build"
         | "local build (not a prebuilt installation)"
         | "nix"
-        | "nix / local build (not a prebuilt installation)" => "local build (not a prebuilt installation)",
+        | "nix / local build (not a prebuilt installation)" => {
+            "local build (not a prebuilt installation)"
+        }
         "AppImage" => "Other",
         _ => "Other",
     }

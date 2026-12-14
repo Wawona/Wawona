@@ -39,14 +39,6 @@ use image_source_protocol::zcosmic_toplevel_image_source_manager_v1::{
 use image_source_protocol::zcosmic_workspace_image_source_manager_v1::{
     self, ZcosmicWorkspaceImageSourceManagerV1,
 };
-use screencopy_v1_protocol::zcosmic_screencopy_manager_v1::{self, ZcosmicScreencopyManagerV1};
-use screencopy_v1_protocol::zcosmic_screencopy_session_v1::{self, ZcosmicScreencopySessionV1};
-use screencopy_v2_protocol::zcosmic_screencopy_cursor_session_v2::{
-    self, ZcosmicScreencopyCursorSessionV2,
-};
-use screencopy_v2_protocol::zcosmic_screencopy_frame_v2::{self, ZcosmicScreencopyFrameV2};
-use screencopy_v2_protocol::zcosmic_screencopy_manager_v2::{self, ZcosmicScreencopyManagerV2};
-use screencopy_v2_protocol::zcosmic_screencopy_session_v2::{self, ZcosmicScreencopySessionV2};
 use output_management_protocol::zcosmic_output_configuration_head_v1::{
     self, ZcosmicOutputConfigurationHeadV1,
 };
@@ -57,6 +49,14 @@ use output_management_protocol::zcosmic_output_head_v1::{self, ZcosmicOutputHead
 use output_management_protocol::zcosmic_output_manager_v1::{self, ZcosmicOutputManagerV1};
 use overlap_protocol::zcosmic_overlap_notification_v1::{self, ZcosmicOverlapNotificationV1};
 use overlap_protocol::zcosmic_overlap_notify_v1::{self, ZcosmicOverlapNotifyV1};
+use screencopy_v1_protocol::zcosmic_screencopy_manager_v1::{self, ZcosmicScreencopyManagerV1};
+use screencopy_v1_protocol::zcosmic_screencopy_session_v1::{self, ZcosmicScreencopySessionV1};
+use screencopy_v2_protocol::zcosmic_screencopy_cursor_session_v2::{
+    self, ZcosmicScreencopyCursorSessionV2,
+};
+use screencopy_v2_protocol::zcosmic_screencopy_frame_v2::{self, ZcosmicScreencopyFrameV2};
+use screencopy_v2_protocol::zcosmic_screencopy_manager_v2::{self, ZcosmicScreencopyManagerV2};
+use screencopy_v2_protocol::zcosmic_screencopy_session_v2::{self, ZcosmicScreencopySessionV2};
 use toplevel_info_protocol::zcosmic_toplevel_handle_v1::{self, ZcosmicToplevelHandleV1};
 use toplevel_info_protocol::zcosmic_toplevel_info_v1::{self, ZcosmicToplevelInfoV1};
 use toplevel_management_protocol::zcosmic_toplevel_manager_v1::{self, ZcosmicToplevelManagerV1};
@@ -129,21 +129,19 @@ impl GlobalDispatch<ZcosmicWorkspaceManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         let mgr = data_init.init(resource, ());
-        if let Ok(group) =
-            client.create_resource::<ZcosmicWorkspaceGroupHandleV1, (), CompositorState>(
+        if let Ok(group) = client
+            .create_resource::<ZcosmicWorkspaceGroupHandleV1, (), CompositorState>(
                 handle,
                 mgr.version(),
                 (),
             )
         {
             mgr.workspace_group(&group);
-            if let Ok(ws) =
-                client.create_resource::<ZcosmicWorkspaceHandleV1, (), CompositorState>(
-                    handle,
-                    mgr.version(),
-                    (),
-                )
-            {
+            if let Ok(ws) = client.create_resource::<ZcosmicWorkspaceHandleV1, (), CompositorState>(
+                handle,
+                mgr.version(),
+                (),
+            ) {
                 group.workspace(&ws);
                 ws.name(String::from("Workspace 1"));
             }

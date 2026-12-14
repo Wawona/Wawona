@@ -6,11 +6,11 @@ use std::os::unix::io::AsRawFd;
 use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource};
 
 use crate::core::state::{CompositorState, GammaRampApply};
-use crate::core::wayland::protocol_proofs::{
-    gamma_control_rejects_second_active, gamma_ramp_byte_len_matches,
-};
 use crate::core::wayland::protocol::wlroots::wlr_gamma_control_unstable_v1::{
     zwlr_gamma_control_manager_v1, zwlr_gamma_control_v1,
+};
+use crate::core::wayland::protocol_proofs::{
+    gamma_control_rejects_second_active, gamma_ramp_byte_len_matches,
 };
 
 const GAMMA_SIZE: u32 = 256;

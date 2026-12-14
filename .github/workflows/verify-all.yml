@@ -114,10 +114,22 @@ jobs:
       - name: Install C analyzers
         run: |
           set -euo pipefail
-          sudo apt-get update
+          # apt-get update has failed with exit 100 on a cold mirror. Retry
+          # only that metadata fetch. The install itself must succeed.
+          ok=0
+          for _ in 1 2 3; do
+            if sudo apt-get update; then
+              ok=1
+              break
+            fi
+            sleep 15
+          done
+          test "$ok" = 1
           # frama-c is not in Ubuntu 24.04 apt; verify-c records a missing-tool finding.
-          sudo apt-get install -y clang-tidy clang-tools valgrind || true
-          sudo apt-get install -y cbmc || true
+          sudo apt-get install -y clang-tidy clang-tools valgrind
+          if ! sudo apt-get install -y cbmc; then
+            echo "cbmc is not in this image; prove c records the missing tool"
+          fi
       - run: cargo xtask prove c --out verification-out/c.ndjson
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

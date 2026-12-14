@@ -353,17 +353,26 @@ mod tests {
     #[test]
     fn negotiation_follows_policy_and_request_not_app_id() {
         use DecorationPolicy::*;
-        assert_eq!(negotiate_decoration_mode(ForceServer, None), Mode::ServerSide);
+        assert_eq!(
+            negotiate_decoration_mode(ForceServer, None),
+            Mode::ServerSide
+        );
         assert_eq!(
             negotiate_decoration_mode(ForceServer, Some(Mode::ClientSide)),
             Mode::ServerSide
         );
-        assert_eq!(negotiate_decoration_mode(PreferServer, None), Mode::ServerSide);
+        assert_eq!(
+            negotiate_decoration_mode(PreferServer, None),
+            Mode::ServerSide
+        );
         assert_eq!(
             negotiate_decoration_mode(PreferServer, Some(Mode::ClientSide)),
             Mode::ClientSide
         );
-        assert_eq!(negotiate_decoration_mode(PreferClient, None), Mode::ClientSide);
+        assert_eq!(
+            negotiate_decoration_mode(PreferClient, None),
+            Mode::ClientSide
+        );
         assert_eq!(
             negotiate_decoration_mode(PreferClient, Some(Mode::ServerSide)),
             Mode::ServerSide

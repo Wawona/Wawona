@@ -38,7 +38,11 @@ mod tests {
 
     #[test]
     fn stop_is_idempotent() {
-        for phase in [MachinePhase::Idle, MachinePhase::Running, MachinePhase::Stopped] {
+        for phase in [
+            MachinePhase::Idle,
+            MachinePhase::Running,
+            MachinePhase::Stopped,
+        ] {
             assert_eq!(stop_machine(stop_machine(phase)), stop_machine(phase));
         }
     }
@@ -60,7 +64,11 @@ mod tests {
 
     #[test]
     fn start_is_running_and_idempotent() {
-        for phase in [MachinePhase::Idle, MachinePhase::Running, MachinePhase::Stopped] {
+        for phase in [
+            MachinePhase::Idle,
+            MachinePhase::Running,
+            MachinePhase::Stopped,
+        ] {
             assert_eq!(start_machine(phase), MachinePhase::Running);
             assert_eq!(start_machine(start_machine(phase)), start_machine(phase));
         }
@@ -68,7 +76,11 @@ mod tests {
 
     #[test]
     fn start_then_stop_is_stopped() {
-        for phase in [MachinePhase::Idle, MachinePhase::Running, MachinePhase::Stopped] {
+        for phase in [
+            MachinePhase::Idle,
+            MachinePhase::Running,
+            MachinePhase::Stopped,
+        ] {
             assert_eq!(stop_machine(start_machine(phase)), MachinePhase::Stopped);
             assert_eq!(start_machine(stop_machine(phase)), MachinePhase::Running);
         }

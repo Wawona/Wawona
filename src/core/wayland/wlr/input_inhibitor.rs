@@ -89,12 +89,7 @@ impl Dispatch<ZwlrInputInhibitorV1, ()> for CompositorState {
         }
     }
 
-    fn destroyed(
-        state: &mut Self,
-        client: ClientId,
-        _resource: &ZwlrInputInhibitorV1,
-        _data: &(),
-    ) {
+    fn destroyed(state: &mut Self, client: ClientId, _resource: &ZwlrInputInhibitorV1, _data: &()) {
         if state.wlr.input_inhibit.active_client.as_ref() == Some(&client) {
             state.wlr.input_inhibit.active_client = None;
         }

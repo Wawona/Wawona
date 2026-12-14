@@ -222,8 +222,8 @@ pub fn bridge_present_auto_start_from_env() {
     }
     let control = std::env::var("WWN_BRIDGE_CONTROL")
         .unwrap_or_else(|_| "/tmp/wawona-bridge.sock".to_string());
-    let pool = std::env::var("WWN_BRIDGE_POOL")
-        .unwrap_or_else(|_| "/tmp/wawona-bridge.pool".to_string());
+    let pool =
+        std::env::var("WWN_BRIDGE_POOL").unwrap_or_else(|_| "/tmp/wawona-bridge.pool".to_string());
     let size = std::env::var("WWN_BRIDGE_POOL_BYTES")
         .ok()
         .and_then(|s| s.parse().ok())
