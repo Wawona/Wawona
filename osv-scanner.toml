@@ -12,3 +12,8 @@ reason = "cgmath 0.18.0 is a transitive dependency of pinned Smithay 0.7 and has
 id = "RUSTSEC-2026-0197"
 ignoreUntil = 2027-01-25
 reason = "cgmath 0.18.0 is a transitive dependency of pinned Smithay 0.7 and has no fixed release. The affected swap_columns API has no call sites in Wawona or Smithay 0.7 sources. Track removal with the next Smithay migration."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-01-25
+reason = "Informational unmaintained advisory. RustSec lists no patched chrono version. Cargo.lock resolves chrono 0.4.45 transitively. Replacing chrono with jiff or time is a separate migration, not a version bump."

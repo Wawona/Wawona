@@ -31,9 +31,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
-  id-token: write
-  actions: read
 
 concurrency:
   group: device-e2e-linux-${{ github.sha }}-${{ inputs.products_ready && 'products' || 'standalone' }}
@@ -47,6 +44,9 @@ jobs:
     name: "Linux: compositor host + nested Weston smoke"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

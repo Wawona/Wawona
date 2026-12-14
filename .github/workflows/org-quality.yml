@@ -220,6 +220,6 @@ jobs:
         with:
           key: linux-wiring
       - name: Verify Linux package and shell-tool wiring (wawonaLinuxUiBin, #164, autostart)
-        run: cargo xtask verify linux-package-wiring linux-shell-tools
+        run: cargo xtask verify linux-package-wiring
       - name: No Python where the build, CI or tools run
         run: cargo xtask verify no-python

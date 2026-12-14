@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: nightly-full-matrix-${{ github.ref }}
@@ -27,8 +26,11 @@ jobs:
   protocol-status-drift:
     name: "Linux: protocol manifest drift"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.WAWONA_NIGHTLY_REF }}
       - uses: ./.github/actions/setup-xtask
@@ -59,8 +61,11 @@ jobs:
   capability-lane:
     name: "Layer 2: nested Weston + XWayland capability"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.WAWONA_NIGHTLY_REF }}
       - uses: ./.github/actions/setup-xtask
