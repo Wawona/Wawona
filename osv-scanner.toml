@@ -1,7 +1,7 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0374"
 ignoreUntil = 2027-01-25
-reason = "basic-toml is present only in Cargo.lock through optional UniFFI bindgen and Askama tooling. cargo tree --locked --target all -i basic-toml finds no active dependency path. Revisit after the optional lock graph is removed or OSV scans the active graph."
+reason = "basic-toml 0.1.10 has no patched release. xtask reaches it through uniffi 0.30, uniffi_bindgen, and askama_derive. The root workspace lock copy has no cargo-tree path. Revisit when uniffi drops askama or basic-toml publishes a fix."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0196"

@@ -6,12 +6,13 @@
 #   @VERSION@ @VERSION_MAJOR@ @VERSION_MINOR@ @VERSION_MICRO@ @SIZEOF_LONG@
 
 [slices]
-# Packages this file can compile for the slice. The Wawona crate does not
-# link C libffi, epoll-shim, libwayland, libxkbcommon, or iland-userland:
-# wayland-sys features are empty, smithay uses the Rust xkbcommon crate
-# (no xkbcommon-sys), and iland-baremetal is an empty feature. Those names
-# stayed here after that graph change and made `deps get iphoneos --build`
-# fail after zlib, expat, and pixman.
+# Packages this file can compile for the slice. wayland-sys features are
+# empty and iland-baremetal is an empty feature, so C libffi, epoll-shim,
+# C libwayland, and iland-userland are not linked. The Rust xkbcommon 0.8
+# crate still emits -lxkbcommon (src/xkb/ffi.rs). Host macOS CI installs
+# that library with Homebrew, the same role as libxkbcommon-dev on Linux.
+# There is no iPhoneOS recipe yet, so the name stays off these lists.
+# A name without a recipe fails missing_recipes() before compile.
 iphoneos = ["zlib", "expat", "pixman"]
 iphonesimulator = ["zlib", "expat", "pixman"]
 

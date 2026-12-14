@@ -132,10 +132,10 @@ fn mode_b(tipa: &Path, iteration: bool) -> Result<()> {
     let mut entries = Vec::new();
     for i in 0..z.len() {
         let mut e = z.by_index(i)?;
+        let n = e.name()?.into_owned();
         if e.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000) {
-            bail!("tipa must not contain symbolic links ({})", e.name());
+            bail!("tipa must not contain symbolic links ({n})");
         }
-        let n = e.name().to_string();
         if n == "Payload/Wawona.app/Wawona" || n == "Payload/Wawona.app/Info.plist" {
             let mut b = Vec::new();
             e.read_to_end(&mut b)?;

@@ -127,6 +127,10 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: macos-test
+      - name: System libraries
+        run: |
+          brew install libxkbcommon
+          echo "LIBRARY_PATH=$(brew --prefix libxkbcommon)/lib" >> "$GITHUB_ENV"
       - name: Cargo path dependencies
         env:
           GITHUB_TOKEN: ${{ github.token }}
