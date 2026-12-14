@@ -152,12 +152,18 @@ jobs:
           persist-credentials: false
       - uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
+          # Directory mode applies one IgnoredVulns id to a single lockfile.
+          # Explicit lockfiles are the same set the recursive scan reads,
+          # minus the excluded generators and clients trees.
           scan-args: |-
-            --include-git-root
-            --recursive
-            --experimental-exclude=dependencies/generators
-            --experimental-exclude=dependencies/clients
-            ./
+            --lockfile Cargo.lock
+            --lockfile xtask/Cargo.lock
+            --lockfile Gemfile.lock
+            --lockfile crates/wawona-guest-agent/Cargo.lock
+            --lockfile verification/loom-counter/Cargo.lock
+            --lockfile verification/helpers-check/Cargo.lock
+            --lockfile third_party/wayland-backend/Cargo.lock
+            --lockfile scripts/carplay/Cargo.lock
 
   workflow-security:
     name: Workflow security

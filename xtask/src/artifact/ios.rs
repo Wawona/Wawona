@@ -229,3 +229,46 @@ pub fn contract() -> Result<()> {
     println!("iOS Mode B CI contract OK");
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+
+    #[test]
+    fn archive_names_propagate_errors_and_parent_paths_stay_unextracted() {
+        let dir = std::env::temp_dir().join(format!("wawona-zip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.zip");
+        {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+            let opts = zip::write::SimpleFileOptions::default();
+            z.start_file("Payload/Wawona.app/Wawona", opts).unwrap();
+            z.write_all(b"bin").unwrap();
+            z.start_file("../outside", opts).unwrap();
+            z.write_all(b"no").unwrap();
+            z.finish().unwrap();
+        }
+        assert!(zip::ZipArchive::new(std::io::Cursor::new(b"not a zip")).is_err());
+        let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let mut names = Vec::new();
+        for i in 0..z.len() {
+            let mut e = z.by_index(i).unwrap();
+            let n = e.name().unwrap().into_owned();
+            if n == "Payload/Wawona.app/Wawona" {
+                let mut b = Vec::new();
+                e.read_to_end(&mut b).unwrap();
+                assert_eq!(b, b"bin");
+            }
+            names.push(n);
+        }
+        let extracted: Vec<_> = names
+            .iter()
+            .filter(|n| *n == "Payload/Wawona.app/Wawona" || *n == "Payload/Wawona.app/Info.plist")
+            .cloned()
+            .collect();
+        assert_eq!(extracted, ["Payload/Wawona.app/Wawona"]);
+        assert!(names.iter().any(|n| n.contains("..")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

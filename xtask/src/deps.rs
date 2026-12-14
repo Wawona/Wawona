@@ -155,6 +155,8 @@ pub fn on_ghcr(nar: &str) -> bool {
 }
 
 /// Slices whose lock location is a laptop proof. CI cannot fetch these.
+/// Production fetch uses `on_ghcr` per slice. This list is the test oracle.
+#[cfg(test)]
 pub fn local_only_slices(lock: &Lock) -> Vec<String> {
     lock.slices.iter().filter(|(_, e)| e.nar.starts_with("sha256-local")).map(|(k, _)| k.clone()).collect()
 }
