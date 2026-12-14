@@ -339,7 +339,7 @@ mod tests {
     #[test]
     fn committed_iphoneos_slice_names_only_packages_with_recipes() {
         let all = super::sources().expect("deps.sources.toml");
-        for sdk in ["iphoneos", "iphonesimulator"] {
+        for sdk in ["iphoneos", "iphonesimulator", "macosx"] {
             let want = all.slices.get(sdk).unwrap();
             let missing = missing_recipes(want, |name| all.pkg.contains_key(name));
             assert!(missing.is_empty(), "{sdk}: {missing:?}");

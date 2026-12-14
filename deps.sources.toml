@@ -15,6 +15,12 @@
 # A name without a recipe fails missing_recipes() before compile.
 iphoneos = ["zlib", "expat", "pixman"]
 iphonesimulator = ["zlib", "expat", "pixman"]
+# macOS host cargo reads .deps/macosx/slice.json. These three archives are
+# the packages this file can compile and that the text and XML consumers
+# actually link. libxkbcommon is still a separate native library. It is not
+# listed until it has a recipe. CI builds this slice. It does not fetch the
+# laptop sha256-local proof.
+macosx = ["zlib", "expat", "pixman"]
 
 [pkg.zlib]
 version = "1.3.1"
