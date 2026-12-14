@@ -170,35 +170,35 @@ jobs:
       - name: OSV dependency scan
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile Cargo.lock
       - name: OSV xtask
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile xtask/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile xtask/Cargo.lock
       - name: OSV Gemfile
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile Gemfile.lock
+          scan-args: --config osv-scanner.toml --lockfile Gemfile.lock
       - name: OSV guest agent
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile crates/wawona-guest-agent/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile crates/wawona-guest-agent/Cargo.lock
       - name: OSV loom
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile verification/loom-counter/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile verification/loom-counter/Cargo.lock
       - name: OSV helpers
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile verification/helpers-check/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile verification/helpers-check/Cargo.lock
       - name: OSV wayland-backend
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile third_party/wayland-backend/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile third_party/wayland-backend/Cargo.lock
       - name: OSV carplay
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
-          scan-args: --lockfile scripts/carplay/Cargo.lock
+          scan-args: --config osv-scanner.toml --lockfile scripts/carplay/Cargo.lock
 
   workflow-security:
     name: Workflow security
