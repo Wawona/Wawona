@@ -48,6 +48,10 @@ struct Recipe {
     config_h: Option<ConfigH>,
     #[serde(default)]
     configure: Vec<Configure>,
+    /// Files copied onto the unpacked source before compile. Used for the
+    /// bison output Apple's `/usr/bin/bison` 2.3 cannot produce.
+    #[serde(default)]
+    overlay: Option<String>,
     pc: Pc,
 }
 
@@ -176,6 +180,9 @@ fn build_pkg(sdk: &str, name: &str, r: &Recipe, tc: &Toolchain, cache: &Path, ou
         return Ok(());
     }
     let src = unpack(name, r, cache)?;
+    if let Some(rel) = &r.overlay {
+        copy_tree(&root().join(rel), &src)?;
+    }
     let work = root().join("target/deps-build").join(sdk).join(name);
     let _ = std::fs::remove_dir_all(&work);
     let gen = work.join("gen");
@@ -287,6 +294,22 @@ fn compile_all(cc: &[String], flags: &[String], src: &Path, files: &[String], ob
 
 /// Downloads (cached by sha256) and unpacks one source archive; returns its
 /// top-level directory.
+fn copy_tree(from: &Path, to: &Path) -> Result<()> {
+    for entry in walkdir::WalkDir::new(from).into_iter().filter_map(|e| e.ok()) {
+        let rel = entry.path().strip_prefix(from).unwrap();
+        let dest = to.join(rel);
+        if entry.file_type().is_dir() {
+            std::fs::create_dir_all(&dest)?;
+        } else if entry.file_type().is_file() {
+            if let Some(parent) = dest.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::copy(entry.path(), &dest)?;
+        }
+    }
+    Ok(())
+}
+
 fn unpack(name: &str, r: &Recipe, cache: &Path) -> Result<PathBuf> {
     std::fs::create_dir_all(cache)?;
     let file = cache.join(r.url.rsplit('/').next().unwrap_or(name));

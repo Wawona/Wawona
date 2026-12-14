@@ -8,19 +8,18 @@
 [slices]
 # Packages this file can compile for the slice. wayland-sys features are
 # empty and iland-baremetal is an empty feature, so C libffi, epoll-shim,
-# C libwayland, and iland-userland are not linked. The Rust xkbcommon 0.8
-# crate still emits -lxkbcommon (src/xkb/ffi.rs). Host macOS CI installs
-# that library with Homebrew, the same role as libxkbcommon-dev on Linux.
-# There is no iPhoneOS recipe yet, so the name stays off these lists.
+# C libwayland, and iland-userland are not linked by Smithay 0.7
+# (wayland-server is Rust). The Rust xkbcommon 0.8 crate emits
+# -lxkbcommon. The macosx slice builds that archive. iPhone slices do
+# not list it yet. zlib, expat, and pixman stay on the iPhone lists
+# because those recipes already exist for that text stack.
 # A name without a recipe fails missing_recipes() before compile.
 iphoneos = ["zlib", "expat", "pixman"]
 iphonesimulator = ["zlib", "expat", "pixman"]
-# macOS host cargo reads .deps/macosx/slice.json. These three archives are
-# the packages this file can compile and that the text and XML consumers
-# actually link. libxkbcommon is still a separate native library. It is not
-# listed until it has a recipe. CI builds this slice. It does not fetch the
-# laptop sha256-local proof.
-macosx = ["zlib", "expat", "pixman"]
+# Smithay 0.7 depends on the Rust xkbcommon 0.8 crate, which links
+# libxkbcommon. zlib, expat, and pixman are not on that graph.
+# CI builds this slice. It does not fetch the laptop sha256-local proof.
+macosx = ["xkbcommon"]
 
 [pkg.zlib]
 version = "1.3.1"
@@ -119,3 +118,58 @@ config_h = { path = "pixman-config.h", lines = [
   "#define SIZEOF_LONG @SIZEOF_LONG@",
 ] }
 pc = { name = "pixman-1", description = "The pixman library", libs = "-lpixman-1", cflags = "-I${includedir}/pixman-1" }
+
+# libxkbcommon 1.7.0 without the x11 or registry (libxml) objects.
+# parser.c is bison 3.8 output. Apple /usr/bin/bison is 2.3 and cannot
+# parse parser.y. The overlay supplies that generated pair.
+[pkg.xkbcommon]
+version = "1.7.0"
+url = "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.7.0.tar.gz"
+sha256 = "20d5e40dabd927f7a7f4342bebb1e8c7a59241283c978b800ae3bf60394eabc4"
+lib = "xkbcommon"
+include = ["src", "include"]
+overlay = "xtask/overlays/xkbcommon"
+defines = ["HAVE_CONFIG_H"]
+sources = [
+  "src/atom.c",
+  "src/compose/parser.c", "src/compose/paths.c", "src/compose/state.c",
+  "src/compose/table.c", "src/context-priv.c", "src/context.c",
+  "src/keymap-priv.c", "src/keymap.c", "src/keysym-utf.c", "src/keysym.c",
+  "src/state.c", "src/text.c", "src/utf8.c", "src/utils.c",
+  "src/xkbcomp/action.c", "src/xkbcomp/ast-build.c", "src/xkbcomp/compat.c",
+  "src/xkbcomp/expr.c", "src/xkbcomp/include.c", "src/xkbcomp/keycodes.c",
+  "src/xkbcomp/keymap-dump.c", "src/xkbcomp/keymap.c", "src/xkbcomp/keywords.c",
+  "src/xkbcomp/parser.c", "src/xkbcomp/rules.c", "src/xkbcomp/scanner.c",
+  "src/xkbcomp/symbols.c", "src/xkbcomp/types.c", "src/xkbcomp/vmod.c",
+  "src/xkbcomp/xkbcomp.c",
+]
+header_subdir = "xkbcommon"
+headers = [
+  "include/xkbcommon/xkbcommon.h",
+  "include/xkbcommon/xkbcommon-compat.h",
+  "include/xkbcommon/xkbcommon-compose.h",
+  "include/xkbcommon/xkbcommon-keysyms.h",
+  "include/xkbcommon/xkbcommon-names.h",
+]
+config_h = { path = "config.h", lines = [
+  "#define EXIT_INVALID_USAGE 2",
+  "#define LIBXKBCOMMON_VERSION \"@VERSION@\"",
+  "#define LIBXKBCOMMON_TOOL_PATH \"\"",
+  "#define _DARWIN_C_SOURCE 1",
+  "#define DFLT_XKB_CONFIG_ROOT \"/usr/share/X11/xkb\"",
+  "#define DFLT_XKB_CONFIG_EXTRA_PATH \"\"",
+  "#define XLOCALEDIR \"/usr/share/X11/locale\"",
+  "#define DEFAULT_XKB_RULES \"evdev\"",
+  "#define DEFAULT_XKB_MODEL \"pc105\"",
+  "#define DEFAULT_XKB_LAYOUT \"us\"",
+  "#define DEFAULT_XKB_VARIANT NULL",
+  "#define DEFAULT_XKB_OPTIONS NULL",
+  "#define HAVE_UNISTD_H 1",
+  "#define HAVE___BUILTIN_EXPECT 1",
+  "#define HAVE_MMAP 1",
+  "#define HAVE_MKOSTEMP 1",
+  "#define HAVE_STRNDUP 1",
+  "#define HAVE_ASPRINTF 1",
+  "#define HAVE_VASPRINTF 1",
+] }
+pc = { name = "xkbcommon", description = "xkbcommon keymap library", libs = "-lxkbcommon", cflags = "-I${includedir}" }
