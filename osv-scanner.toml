@@ -1,7 +1,7 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0374"
 ignoreUntil = 2027-01-25
-reason = "basic-toml is present only in Cargo.lock through optional UniFFI bindgen and Askama tooling. cargo tree --locked --target all -i basic-toml finds no active dependency path. Revisit after the optional lock graph is removed or OSV scans the active graph."
+reason = "Owner: Wawona deps. basic-toml 0.1.10 has no patched release (crates.io stops at 0.1.10). xtask reaches it only through uniffi 0.30 cli, uniffi_bindgen, and askama_derive, which parses its own templates at build time. No attacker-controlled TOML reaches that parser in product execution. The root lock copy has no cargo-tree path. Drop this exception when uniffi no longer depends on askama or basic-toml publishes a fix. Review by 2027-01-25."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0196"
@@ -12,3 +12,8 @@ reason = "cgmath 0.18.0 is a transitive dependency of pinned Smithay 0.7 and has
 id = "RUSTSEC-2026-0197"
 ignoreUntil = 2027-01-25
 reason = "cgmath 0.18.0 is a transitive dependency of pinned Smithay 0.7 and has no fixed release. The affected swap_columns API has no call sites in Wawona or Smithay 0.7 sources. Track removal with the next Smithay migration."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-01-25
+reason = "Informational unmaintained advisory. RustSec lists no patched chrono version. Cargo.lock resolves chrono 0.4.45 transitively. Replacing chrono with jiff or time is a separate migration, not a version bump."

@@ -1,7 +1,7 @@
 [workspace]
 members = [".", "crates/wawona-bridge"]
 # Its own workspace: it must run before .deps supplies the path crates.
-exclude = ["xtask"]
+exclude = ["xtask", "third_party/wayland-backend"]
 
 [package]
 name = "wawona"

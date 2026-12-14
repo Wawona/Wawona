@@ -98,7 +98,7 @@ pub fn gate(platform: &str, feature: LifecycleFeature) -> &'static str {
         // ---- Open at login ----
         ("macos" | "linux" | "windows", LifecycleFeature::OpenAtLogin) => "available",
         ("android", LifecycleFeature::OpenAtLogin) => "planned", // BootReceiver / FGS constraints
-        ("web", LifecycleFeature::OpenAtLogin) => "blocked", // OS PWA hooks only; no Wawona API
+        ("web", LifecycleFeature::OpenAtLogin) => "blocked",     // OS PWA hooks only; no Wawona API
         (
             "ios" | "ipados" | "tvos" | "watchos" | "visionos" | "wearos" | "asteroidos",
             LifecycleFeature::OpenAtLogin,
@@ -109,7 +109,7 @@ pub fn gate(platform: &str, feature: LifecycleFeature) -> &'static str {
         ("linux", LifecycleFeature::BackgroundServices) => "available", // systemd --user
         ("windows", LifecycleFeature::BackgroundServices) => "planned", // Task Scheduler / service
         ("android", LifecycleFeature::BackgroundServices) => "planned", // FGS / BootReceiver
-        ("web", LifecycleFeature::BackgroundServices) => "blocked", // service worker ≠ daemon
+        ("web", LifecycleFeature::BackgroundServices) => "blocked",     // service worker ≠ daemon
         (
             "ios" | "ipados" | "tvos" | "watchos" | "visionos" | "wearos" | "asteroidos",
             LifecycleFeature::BackgroundServices,
@@ -120,9 +120,9 @@ pub fn gate(platform: &str, feature: LifecycleFeature) -> &'static str {
         ("ios" | "ipados" | "visionos", LifecycleFeature::HostPermissions) => "available", // Settings URL
         ("tvos" | "watchos", LifecycleFeature::HostPermissions) => "planned", // limited prompts
         ("android" | "wearos", LifecycleFeature::HostPermissions) => "available", // runtime perms
-        ("linux", LifecycleFeature::HostPermissions) => "planned", // xdg-desktop-portal
+        ("linux", LifecycleFeature::HostPermissions) => "planned",            // xdg-desktop-portal
         ("windows", LifecycleFeature::HostPermissions) => "planned", // privacy capability manifests
-        ("web", LifecycleFeature::HostPermissions) => "available", // browser Permission API
+        ("web", LifecycleFeature::HostPermissions) => "available",   // browser Permission API
         ("asteroidos", LifecycleFeature::HostPermissions) => "planned",
         _ => "forbidden",
     }
@@ -144,7 +144,11 @@ pub fn show_permissions_section(platform: &str) -> bool {
 
 /// Human note for agents / About footers (no Mode B / jailbreak copy).
 pub fn gate_note(platform: &str, feature: LifecycleFeature) -> &'static str {
-    match (norm_platform(platform).as_str(), feature, gate(platform, feature)) {
+    match (
+        norm_platform(platform).as_str(),
+        feature,
+        gate(platform, feature),
+    ) {
         ("macos", LifecycleFeature::MenubarTray, _) => {
             "NSStatusItem via --menubar LaunchAgent (WWNLaunchAgentManager)."
         }
@@ -166,9 +170,11 @@ pub fn gate_note(platform: &str, feature: LifecycleFeature) -> &'static str {
         ("ios" | "ipados", LifecycleFeature::AppUpdates, "forbidden") => {
             "Mode A updates are App Store / TestFlight only. No in-app updater."
         }
-        ("ios" | "ipados" | "tvos" | "watchos" | "visionos", LifecycleFeature::BackgroundServices, _) => {
-            "No launchd. Background Modes stay limited; never ship Mode B daemons in store IPA."
-        }
+        (
+            "ios" | "ipados" | "tvos" | "watchos" | "visionos",
+            LifecycleFeature::BackgroundServices,
+            _,
+        ) => "No launchd. Background Modes stay limited; never ship Mode B daemons in store IPA.",
         ("web", LifecycleFeature::OpenAtLogin, "blocked") => {
             "No open-at-login API. OS PWA install hooks only."
         }
@@ -187,9 +193,15 @@ mod tests {
     fn macos_lifecycle_available() {
         assert_eq!(gate("macos", LifecycleFeature::MenubarTray), "available");
         assert_eq!(gate("macos", LifecycleFeature::OpenAtLogin), "available");
-        assert_eq!(gate("macos", LifecycleFeature::BackgroundServices), "available");
+        assert_eq!(
+            gate("macos", LifecycleFeature::BackgroundServices),
+            "available"
+        );
         assert_eq!(gate("macos", LifecycleFeature::AppUpdates), "available");
-        assert_eq!(gate("macos", LifecycleFeature::HostPermissions), "available");
+        assert_eq!(
+            gate("macos", LifecycleFeature::HostPermissions),
+            "available"
+        );
         assert!(show_permissions_section("macos"));
     }
 
@@ -197,7 +209,10 @@ mod tests {
     fn ios_store_forbids_launchd_menubar_updates() {
         assert_eq!(gate("ios", LifecycleFeature::MenubarTray), "forbidden");
         assert_eq!(gate("ios", LifecycleFeature::OpenAtLogin), "forbidden");
-        assert_eq!(gate("ios", LifecycleFeature::BackgroundServices), "forbidden");
+        assert_eq!(
+            gate("ios", LifecycleFeature::BackgroundServices),
+            "forbidden"
+        );
         assert_eq!(gate("ios", LifecycleFeature::AppUpdates), "forbidden");
         assert_eq!(gate("ios", LifecycleFeature::HostPermissions), "available");
         assert!(show_permissions_section("ios"));
@@ -214,8 +229,14 @@ mod tests {
     #[test]
     fn linux_tray_and_systemd_available() {
         assert_eq!(gate("linux", LifecycleFeature::MenubarTray), "available");
-        assert_eq!(gate("linux", LifecycleFeature::BackgroundServices), "available");
-        assert_eq!(gate("windows", LifecycleFeature::BackgroundServices), "planned");
+        assert_eq!(
+            gate("linux", LifecycleFeature::BackgroundServices),
+            "available"
+        );
+        assert_eq!(
+            gate("windows", LifecycleFeature::BackgroundServices),
+            "planned"
+        );
         assert_eq!(gate("web", LifecycleFeature::OpenAtLogin), "blocked");
     }
 
@@ -223,6 +244,9 @@ mod tests {
     fn android_no_menubar_row() {
         assert_eq!(gate("android", LifecycleFeature::MenubarTray), "forbidden");
         assert_eq!(gate("android", LifecycleFeature::AppUpdates), "available");
-        assert_eq!(gate("android", LifecycleFeature::HostPermissions), "available");
+        assert_eq!(
+            gate("android", LifecycleFeature::HostPermissions),
+            "available"
+        );
     }
 }

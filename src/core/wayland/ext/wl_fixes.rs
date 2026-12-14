@@ -39,7 +39,9 @@ impl Dispatch<WlFixes, ()> for CompositorState {
     ) {
         match request {
             wl_fixes::Request::DestroyRegistry { registry } => {
-                if let Err(err) = dhandle.backend_handle().destroy_object::<CompositorState>(&registry.id())
+                if let Err(err) = dhandle
+                    .backend_handle()
+                    .destroy_object::<CompositorState>(&registry.id())
                 {
                     tracing::error!(?err, "wl_fixes.destroy_registry failed");
                 }

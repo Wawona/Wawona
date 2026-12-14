@@ -213,7 +213,10 @@ pub extern "C" fn wawona_settings_allowed_vulkan_drivers(host: *const c_char) ->
 /// `moltenvk`, `system`). Empty when the host has no Vulkan or is unknown.
 /// Caller frees with `wawona_domain_string_free`.
 #[no_mangle]
-pub extern "C" fn wawona_settings_forced_vulkan_icd(host: *const c_char, os_major: u32) -> *mut c_char {
+pub extern "C" fn wawona_settings_forced_vulkan_icd(
+    host: *const c_char,
+    os_major: u32,
+) -> *mut c_char {
     let icd = cstr_to_str(host)
         .and_then(super::settings_catalog::host_from_slug)
         .and_then(|h| super::settings_catalog::forced_vulkan_icd(h, os_major))

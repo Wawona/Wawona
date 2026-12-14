@@ -16,9 +16,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use wawona_bridge::{
-    BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
-};
+use wawona_bridge::{BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION};
 
 fn main() {
     if let Err(e) = run() {

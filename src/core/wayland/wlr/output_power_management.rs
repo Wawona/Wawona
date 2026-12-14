@@ -6,10 +6,10 @@
 use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource, WEnum};
 
 use crate::core::state::CompositorState;
-use crate::core::wayland::protocol_proofs::output_power_mode_is_on_or_off;
 use crate::core::wayland::protocol::wlroots::wlr_output_power_management_unstable_v1::{
     zwlr_output_power_manager_v1, zwlr_output_power_v1,
 };
+use crate::core::wayland::protocol_proofs::output_power_mode_is_on_or_off;
 
 fn output_id_from_wl_output(
     state: &CompositorState,
@@ -48,8 +48,7 @@ impl Dispatch<zwlr_output_power_manager_v1::ZwlrOutputPowerManagerV1, ()> for Co
         match request {
             zwlr_output_power_manager_v1::Request::GetOutputPower { id, output } => {
                 let output_id = output_id_from_wl_output(state, &output);
-                let power: zwlr_output_power_v1::ZwlrOutputPowerV1 =
-                    data_init.init(id, output_id);
+                let power: zwlr_output_power_v1::ZwlrOutputPowerV1 = data_init.init(id, output_id);
                 if let Some(output_state) = state.outputs.iter().find(|o| o.id == output_id) {
                     let mode = if output_state.power_mode == 0 {
                         zwlr_output_power_v1::Mode::Off

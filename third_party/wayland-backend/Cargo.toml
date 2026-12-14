@@ -125,3 +125,6 @@ version = "1.0"
 [build-dependencies.cc]
 version = "1.0"
 optional = true
+
+# Independent of the Wawona workspace so this vendored lock can be updated.
+[workspace]

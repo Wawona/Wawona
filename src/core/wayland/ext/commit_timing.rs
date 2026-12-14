@@ -163,4 +163,3 @@ mod tests {
         assert!(!st.is_held(7, 500));
     }
 }
-

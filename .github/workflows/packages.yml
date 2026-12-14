@@ -28,7 +28,7 @@ jobs:
     outputs:
       is_tip: ${{ steps.tip.outputs.is_tip }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-xtask
@@ -72,8 +72,11 @@ jobs:
     if: needs.tip.outputs.is_tip == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-xtask
@@ -86,6 +89,8 @@ jobs:
             pkg-config libwayland-dev libxkbcommon-dev libpixman-1-dev \
             libgtk-4-dev libadwaita-1-dev libudev-dev libinput-dev libseat-dev
       - name: Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Rust tests
         run: cargo test --lib --tests --locked
@@ -112,14 +117,25 @@ jobs:
     if: needs.tip.outputs.is_tip == 'true'
     runs-on: xcode-27
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-xtask
         with:
           key: macos-test
+      - name: Native libxkbcommon
+        run: |
+          cargo xtask deps get macosx --build
+          lib="$GITHUB_WORKSPACE/.deps/macosx/pkg/xkbcommon/lib"
+          echo "PKG_CONFIG_LIBDIR=$lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
       - name: Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Rust tests
         run: cargo test --lib --tests --locked
@@ -138,7 +154,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-xtask

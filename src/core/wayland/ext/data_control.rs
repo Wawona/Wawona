@@ -28,10 +28,11 @@ pub struct ExtDataControlState {
 
 impl ProtocolState for ExtDataControlState {
     fn client_disconnected(&mut self, client_id: wayland_server::backend::ClientId) {
-        self.sources.retain(|_, data| match data.client_id.as_ref() {
-            Some(owner) => *owner != client_id,
-            None => true,
-        });
+        self.sources
+            .retain(|_, data| match data.client_id.as_ref() {
+                Some(owner) => *owner != client_id,
+                None => true,
+            });
         if let Some(src) = &self.selection_source {
             if let Some(c) = src.client() {
                 if c.id() == client_id {
@@ -91,7 +92,8 @@ impl Dispatch<ExtDataControlManagerV1, ()> for CompositorState {
                 if state.ext.data_control.selection_source.is_none() {
                     device.selection(None);
                 }
-                if device.version() >= 2 && state.ext.data_control.primary_selection_source.is_none()
+                if device.version() >= 2
+                    && state.ext.data_control.primary_selection_source.is_none()
                 {
                     device.primary_selection(None);
                 }

@@ -122,6 +122,27 @@ fn mode_a(app: &Path, simulator: bool) -> Result<()> {
     Ok(())
 }
 
+/// Join `name` under `root` only when every component is a normal path
+/// segment. Absolute paths, `..`, and prefixes are rejected.
+fn is_symlink_mode(mode: u32) -> bool {
+    mode & 0o170000 == 0o120000
+}
+
+fn contained_member(root: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+    if name.starts_with('/') || name.starts_with('\\') {
+        return None;
+    }
+    let mut out = root.to_path_buf();
+    for c in std::path::Path::new(name).components() {
+        match c {
+            std::path::Component::Normal(s) => out.push(s),
+            std::path::Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    if out.starts_with(root) { Some(out) } else { None }
+}
+
 fn mode_b(tipa: &Path, iteration: bool) -> Result<()> {
     let file = name(tipa);
     if !regex::Regex::new(r"^Wawona-\d{2}\.\d{1,2}\.\d{1,2}-iOS-arm64\.tipa$")?.is_match(&file) {
@@ -132,14 +153,15 @@ fn mode_b(tipa: &Path, iteration: bool) -> Result<()> {
     let mut entries = Vec::new();
     for i in 0..z.len() {
         let mut e = z.by_index(i)?;
-        if e.unix_mode().is_some_and(|m| m & 0o170000 == 0o120000) {
-            bail!("tipa must not contain symbolic links ({})", e.name());
+        let n = e.name()?.into_owned();
+        if e.unix_mode().is_some_and(is_symlink_mode) {
+            bail!("tipa must not contain symbolic links ({n})");
         }
-        let n = e.name().to_string();
         if n == "Payload/Wawona.app/Wawona" || n == "Payload/Wawona.app/Info.plist" {
+            let dest = contained_member(&tmp, &n).ok_or_else(|| anyhow::anyhow!("tipa path escapes extraction root ({n})"))?;
             let mut b = Vec::new();
             e.read_to_end(&mut b)?;
-            write(tmp.join(&n), b)?;
+            write(dest, b)?;
         }
         entries.push(n);
     }
@@ -228,4 +250,59 @@ pub fn contract() -> Result<()> {
     }
     println!("iOS Mode B CI contract OK");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+
+    #[test]
+    fn archive_names_propagate_errors_and_parent_paths_stay_unextracted() {
+        let dir = std::env::temp_dir().join(format!("wawona-zip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.zip");
+        {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+            let opts = zip::write::SimpleFileOptions::default();
+            z.start_file("Payload/Wawona.app/Wawona", opts).unwrap();
+            z.write_all(b"bin").unwrap();
+            z.start_file("../outside", opts).unwrap();
+            z.write_all(b"no").unwrap();
+            z.finish().unwrap();
+        }
+        assert!(zip::ZipArchive::new(std::io::Cursor::new(b"not a zip")).is_err());
+        let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let mut names = Vec::new();
+        for i in 0..z.len() {
+            let mut e = z.by_index(i).unwrap();
+            let n = e.name().unwrap().into_owned();
+            if n == "Payload/Wawona.app/Wawona" {
+                let mut b = Vec::new();
+                e.read_to_end(&mut b).unwrap();
+                assert_eq!(b, b"bin");
+            }
+            names.push(n);
+        }
+        let extracted: Vec<_> = names
+            .iter()
+            .filter(|n| *n == "Payload/Wawona.app/Wawona" || *n == "Payload/Wawona.app/Info.plist")
+            .cloned()
+            .collect();
+        assert_eq!(extracted, ["Payload/Wawona.app/Wawona"]);
+        assert!(names.iter().any(|n| n.contains("..")));
+        let root = dir.join("out");
+        std::fs::create_dir_all(&root).unwrap();
+        let kept = super::contained_member(&root, "Payload/Wawona.app/Wawona").unwrap();
+        assert!(kept.starts_with(&root));
+        std::fs::create_dir_all(kept.parent().unwrap()).unwrap();
+        std::fs::write(&kept, b"bin").unwrap();
+        assert!(super::contained_member(&root, "../outside").is_none());
+        assert!(super::contained_member(&root, "/tmp/outside").is_none());
+        assert!(super::contained_member(&root, "Payload/../../outside").is_none());
+        assert!(!dir.join("outside").exists());
+        assert!(super::is_symlink_mode(0o120777));
+        assert!(!super::is_symlink_mode(0o100755));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

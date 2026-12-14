@@ -28,11 +28,11 @@ uniffi = { version = "=0.30.0", features = ["cli"] }
 ureq = "3"
 walkdir = "2"
 zstd = "0.13"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 toml_edit = "0.25.19"
 roxmltree = "0.21.2"
 base64 = "0.22"
-p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
+p256 = { version = "0.14", features = ["ecdsa", "pkcs8", "pem"] }
 plist = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 

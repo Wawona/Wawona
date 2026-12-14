@@ -31,8 +31,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  actions: read
 
 concurrency:
   group: device-e2e-linux-${{ github.sha }}-${{ inputs.products_ready && 'products' || 'standalone' }}
@@ -46,6 +44,9 @@ jobs:
     name: "Linux: compositor host + nested Weston smoke"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -63,6 +64,8 @@ jobs:
             libinput-dev libseat-dev weston xwayland
 
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
 
       - name: Compositor host + nested Weston smoke

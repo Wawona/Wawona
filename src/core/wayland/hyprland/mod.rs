@@ -6,9 +6,7 @@
 use std::collections::HashMap;
 
 use wayland_protocols_hyprland::{
-    ctm_control::v1::server::{
-        hyprland_ctm_control_manager_v1::{self, HyprlandCtmControlManagerV1},
-    },
+    ctm_control::v1::server::hyprland_ctm_control_manager_v1::{self, HyprlandCtmControlManagerV1},
     focus_grab::v1::server::{
         hyprland_focus_grab_manager_v1::{self, HyprlandFocusGrabManagerV1},
         hyprland_focus_grab_v1::{self, HyprlandFocusGrabV1},
@@ -31,14 +29,10 @@ use wayland_protocols_hyprland::{
     },
     toplevel_mapping::v1::server::{
         hyprland_toplevel_mapping_manager_v1::{self, HyprlandToplevelMappingManagerV1},
-        hyprland_toplevel_window_mapping_handle_v1::{
-            self, HyprlandToplevelWindowMappingHandleV1,
-        },
+        hyprland_toplevel_window_mapping_handle_v1::{self, HyprlandToplevelWindowMappingHandleV1},
     },
 };
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use crate::core::state::CompositorState;
 use crate::core::wayland::policy;
@@ -195,10 +189,7 @@ impl Dispatch<HyprlandGlobalShortcutsManagerV1, ()> for CompositorState {
                     return;
                 }
                 let sc = data_init.init(shortcut, key.clone());
-                state
-                    .hyprland
-                    .shortcuts
-                    .insert(key, sc.id().protocol_id());
+                state.hyprland.shortcuts.insert(key, sc.id().protocol_id());
             }
             hyprland_global_shortcuts_manager_v1::Request::Destroy => {}
             _ => {}
@@ -436,8 +427,7 @@ impl Dispatch<HyprlandToplevelMappingManagerV1, ()> for CompositorState {
     ) {
         match request {
             hyprland_toplevel_mapping_manager_v1::Request::GetWindowForToplevel {
-                handle,
-                ..
+                handle, ..
             }
             | hyprland_toplevel_mapping_manager_v1::Request::GetWindowForToplevelWlr {
                 handle,

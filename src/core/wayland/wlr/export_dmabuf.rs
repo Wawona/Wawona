@@ -85,9 +85,12 @@ impl Dispatch<zwlr_export_dmabuf_manager_v1::ZwlrExportDmabufManagerV1, ()> for 
                 let resource_id = frame_res.id().protocol_id();
 
                 let mut frame_state = DmabufExportFrame::new(output_id, overlay_cursor);
-                if let Some(out) = state.outputs.iter().find(|o| o.id == output_id).or_else(|| {
-                    state.outputs.first()
-                }) {
+                if let Some(out) = state
+                    .outputs
+                    .iter()
+                    .find(|o| o.id == output_id)
+                    .or_else(|| state.outputs.first())
+                {
                     frame_state.width = out.width;
                     frame_state.height = out.height;
                 }
@@ -104,7 +107,11 @@ impl Dispatch<zwlr_export_dmabuf_manager_v1::ZwlrExportDmabufManagerV1, ()> for 
                 if export_dmabuf_should_cancel_without_capability(false) {
                     frame_res.cancel(zwlr_export_dmabuf_frame_v1::CancelReason::Temporary);
                     state.wlr.export_dmabuf.frames.remove(&resource_id);
-                    state.wlr.export_dmabuf.pending.retain(|id| *id != resource_id);
+                    state
+                        .wlr
+                        .export_dmabuf
+                        .pending
+                        .retain(|id| *id != resource_id);
                 }
             }
             zwlr_export_dmabuf_manager_v1::Request::Destroy => {}

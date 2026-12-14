@@ -103,7 +103,6 @@ pub fn viewport_surface_size(
     }
 }
 
-
 /// State for viewporter protocol
 #[derive(Debug, Default)]
 pub struct ViewporterState {

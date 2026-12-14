@@ -299,12 +299,10 @@ impl CompositorState {
                     time,
                     fingers,
                 ),
-                GestureState::Update => self.ext.pointer_gestures.broadcast_swipe_update(
-                    surface_id,
-                    time,
-                    gesture.dx,
-                    gesture.dy,
-                ),
+                GestureState::Update => self
+                    .ext
+                    .pointer_gestures
+                    .broadcast_swipe_update(surface_id, time, gesture.dx, gesture.dy),
                 GestureState::End | GestureState::Cancel => self
                     .ext
                     .pointer_gestures

@@ -130,10 +130,7 @@ pub fn main(c: Cmd) -> Result<()> {
 /// Remote-only slim `iphoneos` does **not** auto-pull `watchos` (that used
 /// to force a fat companion). Opt in with `WAWONA_DEPS_WITH_WATCH=1`.
 fn expand(sdks: &[String]) -> Vec<String> {
-    let with_watch = matches!(
-        std::env::var("WAWONA_DEPS_WITH_WATCH").as_deref(),
-        Ok("1") | Ok("true") | Ok("yes")
-    );
+    let with_watch = matches!(std::env::var("WAWONA_DEPS_WITH_WATCH").as_deref(), Ok("1") | Ok("true") | Ok("yes"));
     let mut v = vec!["src".to_string()];
     for s in sdks {
         let s = crate::slices::deps_name(s).to_string();
@@ -155,6 +152,13 @@ fn expand(sdks: &[String]) -> Vec<String> {
 /// proof written by `deps push` into `WAWONA_DEPS_MIRROR`, not a GHCR tag.
 pub fn on_ghcr(nar: &str) -> bool {
     !nar.starts_with("sha256-local")
+}
+
+/// Slices whose lock location is a laptop proof. CI cannot fetch these.
+/// Production fetch uses `on_ghcr` per slice. This list is the test oracle.
+#[cfg(test)]
+pub fn local_only_slices(lock: &Lock) -> Vec<String> {
+    lock.slices.iter().filter(|(_, e)| e.nar.starts_with("sha256-local")).map(|(k, _)| k.clone()).collect()
 }
 
 pub fn get(a: GetArgs) -> Result<()> {
@@ -262,11 +266,7 @@ fn fetch(sdk: &str, e: &Entry, dst: &Path) -> Result<()> {
 }
 
 fn expand_slice_placeholders(dir: &Path) -> Result<()> {
-    let abs = dir
-        .canonicalize()
-        .unwrap_or_else(|_| dir.to_path_buf())
-        .to_string_lossy()
-        .into_owned();
+    let abs = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()).to_string_lossy().into_owned();
     for name in ["wawona.properties", "slice.json"] {
         let p = dir.join(name);
         if !p.is_file() {
@@ -385,10 +385,7 @@ fn assert_slim_iphoneos(dst: &Path) -> Result<()> {
         if let Some(line) = text.lines().skip_while(|l| !l.contains("LC_BUILD_VERSION")).nth(2) {
             let p = line.split_whitespace().nth(1).unwrap_or("");
             if p == "7" {
-                bail!(
-                    "{} is iOS-simulator (platform 7). Device IPA needs platform 2.",
-                    e.path().display()
-                );
+                bail!("{} is iOS-simulator (platform 7). Device IPA needs platform 2.", e.path().display());
             }
             if p == "2" {
                 saw = true;
@@ -413,12 +410,46 @@ fn push(sdk: &str, archive: &Path, nar: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::on_ghcr;
+    use super::{local_only_slices, on_ghcr, Entry, Lock};
+    use std::collections::BTreeMap;
 
     #[test]
     fn local_proof_nars_stay_off_ghcr() {
         assert!(!on_ghcr("sha256-local-b36ec1858de0669a"));
         assert!(!on_ghcr("sha256-local-android"));
         assert!(on_ghcr("sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="));
+    }
+
+    #[test]
+    fn src_local_proof_is_not_a_remote_location() {
+        let mut slices = BTreeMap::new();
+        slices.insert(
+            "src".into(),
+            Entry {
+                nar: "sha256-local-b36ec1858de0669a".into(),
+                sha256: "b36ec1858de0669a0c374d644d17e229a3141665bbec35670856866e13ed9282".into(),
+                size: 2743628,
+            },
+        );
+        slices.insert(
+            "macosx".into(),
+            Entry {
+                nar: "sha256-local-17a8679cf16ec9cf".into(),
+                sha256: "17a8679cf16ec9cfdf429d3ec914919db93c3755c732e32fea8b2def426e15cb".into(),
+                size: 1,
+            },
+        );
+        let local = local_only_slices(&Lock { slices });
+        assert_eq!(local, ["macosx", "src"]);
+        let mut published = BTreeMap::new();
+        published.insert(
+            "src".into(),
+            Entry {
+                nar: "sha256-b36ec1858de0669a".into(),
+                sha256: "b36ec1858de0669a0c374d644d17e229a3141665bbec35670856866e13ed9282".into(),
+                size: 2743628,
+            },
+        );
+        assert!(local_only_slices(&Lock { slices: published }).is_empty());
     }
 }

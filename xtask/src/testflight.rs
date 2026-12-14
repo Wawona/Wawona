@@ -504,7 +504,9 @@ mod tests {
     #[test]
     fn signs_an_es256_jwt() {
         use p256::pkcs8::EncodePrivateKey;
-        let key = p256::ecdsa::SigningKey::random(&mut p256::elliptic_curve::rand_core::OsRng);
+        let key = p256::ecdsa::SigningKey::from_slice(&[1u8; 32]).unwrap();
+        assert!(p256::ecdsa::SigningKey::from_slice(&[0u8; 3]).is_err());
+        assert!(p256::ecdsa::SigningKey::from_slice(&[0u8; 32]).is_err());
         let pem = key.to_pkcs8_pem(Default::default()).unwrap();
         std::env::set_var("ASC_P8", b64(pem.as_bytes()));
         std::env::set_var("ASC_KEY_ID", "K");
@@ -515,7 +517,15 @@ mod tests {
         let sig = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(parts[2]).unwrap();
         let sig = p256::ecdsa::Signature::from_slice(&sig).unwrap();
         use p256::ecdsa::signature::Verifier;
-        key.verifying_key().verify(format!("{}.{}", parts[0], parts[1]).as_bytes(), &sig).unwrap();
+        let msg = format!("{}.{}", parts[0], parts[1]);
+        key.verifying_key().verify(msg.as_bytes(), &sig).unwrap();
+        let mut tampered = msg.clone();
+        tampered.push('x');
+        assert!(key.verifying_key().verify(tampered.as_bytes(), &sig).is_err());
+        let mut bad = sig.to_bytes();
+        bad[0] ^= 0xff;
+        let bad = p256::ecdsa::Signature::from_slice(&bad).unwrap();
+        assert!(key.verifying_key().verify(msg.as_bytes(), &bad).is_err());
     }
 
     fn b64(b: &[u8]) -> String {

@@ -81,8 +81,7 @@ impl Dispatch<ZwpTabletManagerV2, ()> for CompositorState {
         match request {
             zwp_tablet_manager_v2::Request::GetTabletSeat { tablet_seat, seat } => {
                 let seat_id = seat.id().protocol_id();
-                let _tablet_seat =
-                    data_init.init(tablet_seat, TabletSeatData { seat_id });
+                let _tablet_seat = data_init.init(tablet_seat, TabletSeatData { seat_id });
                 // Empty seat: no tablet_added / tool_added / pad_added events.
                 // Hosts with a tablet capability inject those events later.
                 tracing::debug!("Created tablet seat for seat {} (empty)", seat_id);

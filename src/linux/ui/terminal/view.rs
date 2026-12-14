@@ -18,8 +18,7 @@ use crate::term::TerminalSession;
 
 use super::keys::{bytes_for_key, HostDecModes};
 use super::paint::{
-    emit_pointer, paste_from_clipboard, refresh, wire_picture_canvas, write_pty,
-    PictureLayer,
+    emit_pointer, paste_from_clipboard, refresh, wire_picture_canvas, write_pty, PictureLayer,
 };
 
 /// Build an in-app GTK widget hosting Wawona Terminal.
@@ -446,4 +445,3 @@ fn fit_grid(
     }
     refresh(session, buffer, pictures, grid, back, front);
 }
-
