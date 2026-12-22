@@ -26,8 +26,11 @@ jobs:
   protocol-status-drift:
     name: "Linux: protocol manifest drift"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.WAWONA_NIGHTLY_REF }}
       - uses: ./.github/actions/setup-xtask
@@ -38,6 +41,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Regenerate + assert protocol-status.md is current
         run: |
@@ -56,8 +61,11 @@ jobs:
   capability-lane:
     name: "Layer 2: nested Weston + XWayland capability"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.WAWONA_NIGHTLY_REF }}
       - uses: ./.github/actions/setup-xtask
@@ -68,6 +76,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS weston xwayland
       - name: Ensure Cargo path dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
       - name: Nested Weston + XWayland capability smoke
         run: cargo xtask lab capability

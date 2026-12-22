@@ -13,9 +13,7 @@ mod window_protocol;
 mod xkb_bindings_protocol;
 mod xkb_config_protocol;
 
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use crate::core::state::CompositorState;
 use crate::core::wayland::policy;
@@ -436,7 +434,10 @@ impl Dispatch<RiverLayerShellV1, ()> for CompositorState {
     }
 }
 
-river_noop_dispatch!(RiverLayerShellOutputV1, river_layer_shell_output_v1::Request);
+river_noop_dispatch!(
+    RiverLayerShellOutputV1,
+    river_layer_shell_output_v1::Request
+);
 river_noop_dispatch!(RiverLayerShellSeatV1, river_layer_shell_seat_v1::Request);
 
 pub fn register(state: &mut CompositorState, dh: &DisplayHandle) {

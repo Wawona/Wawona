@@ -382,7 +382,9 @@ pub fn generate_from_host() -> String {
 
 #[cfg(target_os = "linux")]
 fn dump_linux_host_layout_xkb_v1() -> Option<String> {
-    let ctx = smithay::input::keyboard::xkb::Context::new(smithay::input::keyboard::xkb::CONTEXT_NO_FLAGS);
+    let ctx = smithay::input::keyboard::xkb::Context::new(
+        smithay::input::keyboard::xkb::CONTEXT_NO_FLAGS,
+    );
     let keymap = smithay::input::keyboard::xkb::Keymap::new_from_names(
         &ctx,
         "",

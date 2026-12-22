@@ -3,9 +3,7 @@
 //! Portable core: accept objects and track lightweight request state. Hosts
 //! apply fake-input / brightness / screencast / output config via capabilities.
 
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use wayland_protocols_plasma::{
     appmenu::server::{
@@ -18,9 +16,7 @@ use wayland_protocols_plasma::{
     },
     fake_input::server::org_kde_kwin_fake_input::{self, OrgKdeKwinFakeInput},
     keystate::server::org_kde_kwin_keystate::{self, OrgKdeKwinKeystate},
-    lockscreen_overlay::v1::server::kde_lockscreen_overlay_v1::{
-        self, KdeLockscreenOverlayV1,
-    },
+    lockscreen_overlay::v1::server::kde_lockscreen_overlay_v1::{self, KdeLockscreenOverlayV1},
     output_device::v1::server::org_kde_kwin_outputdevice::{self, OrgKdeKwinOutputdevice},
     output_device::v2::server::{
         kde_output_device_mode_v2::{self, KdeOutputDeviceModeV2},
@@ -41,9 +37,7 @@ use wayland_protocols_plasma::{
     },
     plasma_virtual_desktop::server::{
         org_kde_plasma_virtual_desktop::{self, OrgKdePlasmaVirtualDesktop},
-        org_kde_plasma_virtual_desktop_management::{
-            self, OrgKdePlasmaVirtualDesktopManagement,
-        },
+        org_kde_plasma_virtual_desktop_management::{self, OrgKdePlasmaVirtualDesktopManagement},
     },
     plasma_window_management::server::{
         org_kde_plasma_activation::{self, OrgKdePlasmaActivation},
@@ -341,7 +335,10 @@ impl Dispatch<KdeOutputManagementV2, ()> for CompositorState {
         }
     }
 }
-plasma_noop!(KdeOutputConfigurationV2, kde_output_configuration_v2::Request);
+plasma_noop!(
+    KdeOutputConfigurationV2,
+    kde_output_configuration_v2::Request
+);
 
 // --- screen edge ----------------------------------------------------------------
 

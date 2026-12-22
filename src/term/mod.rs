@@ -24,7 +24,5 @@ mod ffi_surface;
 mod uniffi_api;
 
 pub use cell::WwnTermCell;
-pub use engine::{
-    recommended_scroll_cap, PlacedImage, StyledLine, StyledSpan, VtEngine,
-};
+pub use engine::{recommended_scroll_cap, PlacedImage, StyledLine, StyledSpan, VtEngine};
 pub use uniffi_api::{TerminalImage, TerminalLine, TerminalSession, TerminalSpan};

@@ -147,10 +147,7 @@ impl Dispatch<WpColorRepresentationSurfaceV1, ColorRepresentationSurfaceData> fo
                     WEnum::Unknown(v) => v,
                 };
                 // Identity(1)+Full(1), Bt709(2)+Full/Limited, Bt2020(6)+Full
-                let ok = matches!(
-                    (coeffs, rng),
-                    (1, 1) | (2, 1) | (2, 2) | (6, 1)
-                );
+                let ok = matches!((coeffs, rng), (1, 1) | (2, 1) | (2, 2) | (6, 1));
                 if !ok {
                     resource.post_error(
                         wp_color_representation_surface_v1::Error::Coefficients,

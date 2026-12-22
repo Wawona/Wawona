@@ -654,7 +654,6 @@ impl XdgShellHandler for CompositorState {
         })
         .unwrap_or_default();
 
-
         let Some((client_id, toplevel_id)) = self.xdg_toplevel_key_for_surface(&surface) else {
             return;
         };

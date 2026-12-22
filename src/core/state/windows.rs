@@ -357,10 +357,11 @@ impl CompositorState {
                 }
             }
             if self.focus.pointer_focus == Some(window_id) {
-                self.focus.set_pointer_focus(wawona_laws::clear_closed_focus(
-                    self.focus.pointer_focus,
-                    window_id,
-                ));
+                self.focus
+                    .set_pointer_focus(wawona_laws::clear_closed_focus(
+                        self.focus.pointer_focus,
+                        window_id,
+                    ));
             }
             self.sync_pointer_constraints();
 

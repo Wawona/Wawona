@@ -372,7 +372,13 @@ fn android_shell_ssh() -> Result<()> {
     }
     let mut zip = zip::ZipArchive::new(std::fs::File::open(&apk)?)?;
     let re = regex::Regex::new(r"libssh(_keygen)?_bin\.so$").unwrap();
-    let names: Vec<String> = zip.file_names().filter(|n| re.is_match(n)).map(str::to_string).collect();
+    let names: Vec<String> = zip
+        .file_names()
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .filter(|n| re.is_match(n))
+        .map(|n| n.into_owned())
+        .collect();
     if names.is_empty() {
         bail!("FAIL: the APK has no libssh_bin.so / libssh_keygen_bin.so");
     }

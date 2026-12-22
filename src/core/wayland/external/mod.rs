@@ -11,31 +11,31 @@ mod nvidia_eglstream_controller_protocol;
 mod nvidia_eglstream_protocol;
 mod xapp_shell_protocol;
 
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
 use crate::core::state::CompositorState;
 use crate::core::wayland::policy;
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use agl_screenshooter_protocol::agl_screenshooter::{self, AglScreenshooter};
 use agl_shell_desktop_protocol::agl_shell_desktop::{self, AglShellDesktop};
 use agl_shell_protocol::agl_shell::{self, AglShell};
 use agl_shell_protocol::agl_shell_ext::{self, AglShellExt};
 use aura_output_management_protocol::zaura_output_manager_v2::{self, ZauraOutputManagerV2};
+use aura_shell_protocol::zaura_output::{self, ZauraOutput};
+use aura_shell_protocol::zaura_output_manager::{self, ZauraOutputManager};
+use aura_shell_protocol::zaura_popup::{self, ZauraPopup};
 use aura_shell_protocol::zaura_shell::{self, ZauraShell};
 use aura_shell_protocol::zaura_surface::{self, ZauraSurface};
-use aura_shell_protocol::zaura_output::{self, ZauraOutput};
 use aura_shell_protocol::zaura_toplevel::{self, ZauraToplevel};
-use aura_shell_protocol::zaura_popup::{self, ZauraPopup};
-use aura_shell_protocol::zaura_output_manager::{self, ZauraOutputManager};
 use gtk_shell_protocol::gtk_shell1::{self, GtkShell1};
 use gtk_shell_protocol::gtk_surface1::{self, GtkSurface1};
-use mir_shell_unstable_v1_protocol::mir_shell_v1::{self, MirShellV1};
-use mir_shell_unstable_v1_protocol::mir_regular_surface_v1::{self, MirRegularSurfaceV1};
-use mir_shell_unstable_v1_protocol::mir_floating_regular_surface_v1::{self, MirFloatingRegularSurfaceV1};
 use mir_shell_unstable_v1_protocol::mir_dialog_surface_v1::{self, MirDialogSurfaceV1};
-use mir_shell_unstable_v1_protocol::mir_satellite_surface_v1::{self, MirSatelliteSurfaceV1};
+use mir_shell_unstable_v1_protocol::mir_floating_regular_surface_v1::{
+    self, MirFloatingRegularSurfaceV1,
+};
 use mir_shell_unstable_v1_protocol::mir_positioner_v1::{self, MirPositionerV1};
+use mir_shell_unstable_v1_protocol::mir_regular_surface_v1::{self, MirRegularSurfaceV1};
+use mir_shell_unstable_v1_protocol::mir_satellite_surface_v1::{self, MirSatelliteSurfaceV1};
+use mir_shell_unstable_v1_protocol::mir_shell_v1::{self, MirShellV1};
 use nvidia_eglstream_controller_protocol::wl_eglstream_controller::{self, WlEglstreamController};
 use nvidia_eglstream_protocol::wl_eglstream::{self, WlEglstream};
 use nvidia_eglstream_protocol::wl_eglstream_display::{self, WlEglstreamDisplay};
@@ -299,7 +299,10 @@ impl Dispatch<GtkShell1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            gtk_shell1::Request::GetGtkSurface { gtk_surface, surface: _ } => {
+            gtk_shell1::Request::GetGtkSurface {
+                gtk_surface,
+                surface: _,
+            } => {
                 data_init.init(gtk_surface, ());
             }
             _ => {}
@@ -354,7 +357,11 @@ impl Dispatch<MirShellV1, ()> for CompositorState {
             mir_shell_v1::Request::GetDialogSurface { id, surface: _ } => {
                 data_init.init(id, ());
             }
-            mir_shell_v1::Request::GetSatelliteSurface { id, surface: _, positioner: _ } => {
+            mir_shell_v1::Request::GetSatelliteSurface {
+                id,
+                surface: _,
+                positioner: _,
+            } => {
                 data_init.init(id, ());
             }
             mir_shell_v1::Request::CreatePositioner { id } => {
@@ -500,7 +507,14 @@ impl Dispatch<WlEglstreamDisplay, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            wl_eglstream_display::Request::CreateStream { id, width: _, height: _, handle: _, _type: _, attribs: _ } => {
+            wl_eglstream_display::Request::CreateStream {
+                id,
+                width: _,
+                height: _,
+                handle: _,
+                _type: _,
+                attribs: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -568,7 +582,10 @@ pub fn register(state: &mut CompositorState, dh: &DisplayHandle) {
     dh.create_global::<CompositorState, WlEglstreamController, ()>(2, ());
     dh.create_global::<CompositorState, WlEglstreamDisplay, ()>(1, ());
     dh.create_global::<CompositorState, XappShellV1, ()>(1, ());
-    crate::wlog!(crate::util::logging::COMPOSITOR, "Registered external protocol globals");
+    crate::wlog!(
+        crate::util::logging::COMPOSITOR,
+        "Registered external protocol globals"
+    );
 }
 
 #[cfg(test)]

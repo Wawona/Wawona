@@ -402,7 +402,10 @@ mod tests {
             render_tray_unit(dir),
             render_autostart_desktop(dir),
         ] {
-            assert!(!body.contains("/nix/") && !body.contains("nix "), "unit must not run nix: {body}");
+            assert!(
+                !body.contains("/nix/") && !body.contains("nix "),
+                "unit must not run nix: {body}"
+            );
         }
     }
 

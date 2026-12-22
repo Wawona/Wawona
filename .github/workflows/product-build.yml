@@ -43,7 +43,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   matrix:
@@ -53,7 +52,7 @@ jobs:
     outputs:
       include: ${{ steps.filter.outputs.include }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
           sparse-checkout: |
@@ -78,12 +77,15 @@ jobs:
     needs: matrix
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJson(needs.matrix.outputs.include) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
 
@@ -136,7 +138,7 @@ jobs:
             "$TARGET" "${{ github.sha }}" "$ARTIFACT" > "$OUT_DIR/product-manifest.json"
           echo "**PASS:** $TARGET product built and audited." >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'apple-sim'
         with:
           name: ${{ matrix.artifact }}
@@ -163,7 +165,7 @@ jobs:
           done
           echo "**PASS:** macOS app built and audited." >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'macos'
         with:
           name: product-macos-app
@@ -173,7 +175,7 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'macos'
         with:
           name: product-macos-desktop-host
@@ -201,7 +203,7 @@ jobs:
           cargo xtask artifact graphics --platform android dist/apk-unpacked
           echo "**PASS:** Android APK built and audited." >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'android'
         with:
           name: product-android-apk
@@ -232,7 +234,7 @@ jobs:
             > dist/ios-modeb/product-manifest.json
           echo "**PASS:** iOS Mode B artifacts built." >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'ios-modeb'
         with:
           name: product-ios-modeb
@@ -249,6 +251,8 @@ jobs:
 
       - name: Build AppImage
         if: matrix.kind == 'appimage'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config \
@@ -274,7 +278,7 @@ jobs:
           } > dist/product-manifest.json
           echo "**PASS:** AppImage ${{ matrix.system }} built." >>"$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.kind == 'appimage'
         with:
           name: ${{ matrix.artifact }}

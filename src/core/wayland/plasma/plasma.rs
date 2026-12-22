@@ -211,7 +211,12 @@ impl Dispatch<OrgKdeKwinContrast, u32> for CompositorState {
         _dhandle: &DisplayHandle,
         _data_init: &mut wayland_server::DataInit<'_, Self>,
     ) {
-        let entry = state.plasma.effects.contrast.entry(*surface_id).or_default();
+        let entry = state
+            .plasma
+            .effects
+            .contrast
+            .entry(*surface_id)
+            .or_default();
         match request {
             org_kde_kwin_contrast::Request::SetContrast { contrast } => {
                 entry.contrast = contrast;

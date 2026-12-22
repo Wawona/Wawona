@@ -33,397 +33,397 @@ pub struct ProtocolProofObligation {
 /// Fail-closed inventory: every Functional protocol row must match an entry.
 /// Keep sorted by `interface` for stable diffs.
 pub const PROTOCOL_PROOF_OBLIGATIONS: &[ProtocolProofObligation] = &[
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "agl_screenshooter",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "agl_shell",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "agl_shell_desktop",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "cosmic_a11y_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "cosmic_atspi_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_background_effect_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/background_effect.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_data_control_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/data_control.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_foreign_toplevel_list_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/foreign_toplevel_list.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_idle_notifier_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/idle_notify.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_image_copy_capture_manager_v1",
         checks: ErroneousChecks::Helpers(&["image_copy_capture_rejects_duplicate_frame"]),
         rust_module: "src/core/wayland/ext/image_copy_capture.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_output_image_capture_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/image_capture_source.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_session_lock_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/session_lock.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_transient_seat_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/transient_seat.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "ext_workspace_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/workspace.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "gtk_primary_selection_device_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/gtk_primary_selection.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "gtk_shell1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_ctm_control_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_focus_grab_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_global_shortcuts_manager_v1",
         checks: ErroneousChecks::Helpers(&["hyprland_shortcut_rejects_duplicate"]),
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_lock_notifier_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_surface_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_toplevel_export_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "hyprland_toplevel_mapping_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/hyprland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_external_brightness_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_lockscreen_overlay_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_output_device_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_output_management_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_output_order_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_primary_output_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "kde_screen_edge_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "mir_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_appmenu_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_blur_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_contrast_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_dpms_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_fake_input",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_idle",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_keystate",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_outputdevice",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_outputmanagement",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_server_decoration_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/kde_decoration.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_server_decoration_palette_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_shadow_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_kwin_slide_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/plasma.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_plasma_shell",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_plasma_virtual_desktop_management",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "org_kde_plasma_window_management",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_input_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_layer_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_layout_manager_v3",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_libinput_config_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_window_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_xkb_bindings_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "river_xkb_config_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_capture_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_dde_shell_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_foreign_toplevel_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_output_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_personalization_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_shortcut_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_virtual_output_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_wallpaper_color_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_wallpaper_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_wallpaper_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "treeland_window_management_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/treeland/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_compositor",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay compositor)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_data_device_manager",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay data device)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_drm",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_eglstream_controller",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_eglstream_display",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_fixes",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/wl_fixes.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_output",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay output)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_seat",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay seat)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_shell",
         checks: ErroneousChecks::Helpers(&["wl_shell_role_conflict"]),
         rust_module: "src/core/wayland/wl_shell.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_shm",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay shm)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wl_subcompositor",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/subcompositor.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_alpha_modifier_v1",
         checks: ErroneousChecks::Helpers(&["alpha_modifier_factor_is_unit_interval"]),
         rust_module: "src/core/wayland/ext/alpha_modifier.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_color_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/color_management.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_color_representation_manager_v1",
         checks: ErroneousChecks::Helpers(&[
             "color_representation_rejects_duplicate_surface",
@@ -431,22 +431,22 @@ ProtocolProofObligation {
         ]),
         rust_module: "src/core/wayland/ext/color_representation.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_commit_timing_manager_v1",
         checks: ErroneousChecks::Helpers(&["commit_timing_hold_required"]),
         rust_module: "src/core/wayland/ext/commit_timing.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_content_type_manager_v1",
         checks: ErroneousChecks::Helpers(&["content_type_hint_is_known_or_none"]),
         rust_module: "src/core/wayland/ext/content_type.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_cursor_shape_manager_v1",
         checks: ErroneousChecks::Helpers(&["cursor_shape_value_is_non_zero"]),
         rust_module: "src/core/wayland/ext/cursor_shape.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_drm_lease_device_v1",
         checks: ErroneousChecks::Helpers(&[
             "drm_lease_request_rejects_empty",
@@ -454,47 +454,47 @@ ProtocolProofObligation {
         ]),
         rust_module: "src/core/wayland/ext/drm_lease.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_fifo_manager_v1",
         checks: ErroneousChecks::Helpers(&["fifo_barrier_blocks_next_commit"]),
         rust_module: "src/core/wayland/ext/fifo.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_fractional_scale_manager_v1",
         checks: ErroneousChecks::Helpers(&["fractional_scale_units_at_least_120"]),
         rust_module: "src/core/wayland/ext/fractional_scale.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_linux_drm_syncobj_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/linux_drm_syncobj.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_pointer_warp_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/pointer_warp.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_presentation",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/presentation_time.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_security_context_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/security_context.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_single_pixel_buffer_manager_v1",
         checks: ErroneousChecks::Helpers(&["single_pixel_buffer_is_one_by_one"]),
         rust_module: "src/core/wayland/ext/single_pixel_buffer.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_tearing_control_manager_v1",
         checks: ErroneousChecks::Helpers(&["tearing_hint_is_vsync_or_async"]),
         rust_module: "src/core/wayland/ext/tearing_control.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "wp_viewporter",
         checks: ErroneousChecks::Helpers(&[
             "viewport_source_request_is_valid",
@@ -504,187 +504,187 @@ ProtocolProofObligation {
         ]),
         rust_module: "src/core/wayland/ext/viewporter.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xapp_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_activation_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_activation.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_session_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_system_bell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_system_bell.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_toplevel_drag_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_toplevel_drag.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_toplevel_icon_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_toplevel_icon.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_toplevel_tag_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_toplevel_tag.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_wm_base",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_wm_base.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xdg_wm_dialog_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_dialog.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xwayland_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/xwayland_shell.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xx_cutouts_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xx_input_method_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xx_keyboard_filter_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xx_session_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "xx_zone_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/experimental/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zaura_output_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zaura_shell",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/external/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_ext_workspace_image_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_output_image_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_output_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_overlap_notify_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_screencopy_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_screencopy_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_toplevel_image_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_toplevel_info_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_toplevel_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_workspace_image_capture_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_workspace_image_source_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_workspace_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zcosmic_workspace_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/cosmic/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zkde_screencast_unstable_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/plasma/extra.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zriver_control_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zriver_status_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/river/mod.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_data_control_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/data_control.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_export_dmabuf_manager_v1",
         checks: ErroneousChecks::Helpers(&["export_dmabuf_should_cancel_without_capability"]),
         rust_module: "src/core/wayland/wlr/export_dmabuf.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_foreign_toplevel_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/foreign_toplevel_management.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_gamma_control_manager_v1",
         checks: ErroneousChecks::Helpers(&[
             "gamma_control_rejects_second_active",
@@ -692,147 +692,147 @@ ProtocolProofObligation {
         ]),
         rust_module: "src/core/wayland/wlr/gamma_control.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_input_inhibit_manager_v1",
         checks: ErroneousChecks::Helpers(&["wlr_input_inhibit_rejects_second_inhibitor"]),
         rust_module: "src/core/wayland/wlr/input_inhibitor.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_layer_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/layer_shell.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_output_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/output_management.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_output_power_manager_v1",
         checks: ErroneousChecks::Helpers(&["output_power_mode_is_on_or_off"]),
         rust_module: "src/core/wayland/wlr/output_power_management.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_screencopy_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/screencopy.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwlr_virtual_pointer_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/wlr/virtual_pointer.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_fullscreen_shell_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/fullscreen_shell.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_idle_inhibit_manager_v1",
         checks: ErroneousChecks::Helpers(&["idle_inhibit_map_remove_clears"]),
         rust_module: "src/core/wayland/ext/idle_inhibit.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_input_method_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay input_method)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_input_method_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/input_method_v1.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_input_timestamps_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/input_timestamps.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_keyboard_shortcuts_inhibit_manager_v1",
         checks: ErroneousChecks::Helpers(&["shortcuts_inhibit_surface_toggle"]),
         rust_module: "src/core/wayland/ext/keyboard_shortcuts_inhibit.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_linux_dmabuf_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/linux_dmabuf.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_linux_explicit_synchronization_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/linux_explicit_sync.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_pointer_constraints_v1",
         checks: ErroneousChecks::Helpers(&["pointer_constraint_oneshot_stays_dead"]),
         rust_module: "src/core/wayland/ext/pointer_constraints.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_pointer_gestures_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/pointer_gestures.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_primary_selection_device_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay primary_selection)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_relative_pointer_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/relative_pointer.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_tablet_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/tablet.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_text_input_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/text_input.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_text_input_manager_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/text_input_v2.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_text_input_manager_v3",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay text_input)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_virtual_keyboard_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/mod.rs (smithay virtual_keyboard)",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zwp_xwayland_keyboard_grab_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/ext/xwayland_keyboard_grab.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zxdg_decoration_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/decoration.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zxdg_exporter_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_foreign.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zxdg_importer_v2",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_foreign.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zxdg_output_manager_v1",
         checks: ErroneousChecks::None,
         rust_module: "src/core/wayland/xdg/xdg_output.rs",
     },
-ProtocolProofObligation {
+    ProtocolProofObligation {
         interface: "zxdg_shell_v6",
         checks: ErroneousChecks::Helpers(&[
             "xdg_v6_positioner_size_must_be_positive",
@@ -1165,7 +1165,10 @@ mod kani_proofs {
     fn drm_lease_request_rejects_without_connectors() {
         let n: u32 = kani::any();
         kani::assume(n <= 8);
-        assert_eq!(super::drm_lease_request_rejects_without_connectors(n), n == 0);
+        assert_eq!(
+            super::drm_lease_request_rejects_without_connectors(n),
+            n == 0
+        );
     }
 
     #[kani::proof]

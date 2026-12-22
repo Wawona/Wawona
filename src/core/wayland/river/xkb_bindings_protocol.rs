@@ -1,16 +1,16 @@
 //! Generated bindings for river-xkb-bindings-v1.
 
 #[allow(unused_imports)]
+use crate::core::wayland::river::window_protocol::*;
+#[allow(unused_imports)]
 use wayland_server;
 #[allow(unused_imports)]
 use wayland_server::protocol::*;
-#[allow(unused_imports)]
-use crate::core::wayland::river::window_protocol::*;
 
 #[allow(missing_docs, non_camel_case_types, non_snake_case, dead_code)]
 pub mod __interfaces {
-    use wayland_server::protocol::__interfaces::*;
     use crate::core::wayland::river::window_protocol::__interfaces::*;
+    use wayland_server::protocol::__interfaces::*;
     wayland_scanner::generate_interfaces!("protocols/river/river-xkb-bindings-v1.xml");
 }
 

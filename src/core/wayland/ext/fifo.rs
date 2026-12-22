@@ -158,4 +158,3 @@ mod tests {
         assert!(!st.has_barrier(3));
     }
 }
-

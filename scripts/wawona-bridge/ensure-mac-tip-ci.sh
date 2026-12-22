@@ -28,7 +28,9 @@ jobs=$((cpus / 2))
 export CARGO_BUILD_JOBS="$jobs"
 
 echo "[ci-tip] EXACT_ROOT=$EXACT_ROOT jobs=$jobs"
-cargo xtask deps get macosx
+# Reconstruct the slice from deps.sources.toml. The lock nar is a laptop
+# proof and is not a GHCR blob.
+cargo xtask deps get macosx --build
 eval "$(cargo xtask tip macos --no-launch)"
 
 [[ -d "${WAWONA_APP_PATH:-}" ]] || {

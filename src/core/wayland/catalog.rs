@@ -876,7 +876,6 @@ pub const PROTOCOL_CATALOG: &[ProtocolCatalogEntry] = &[
         Functional,
         DesktopOnly
     ),
-
     // -------------------------------------------------------------------------
     // Explorer gaps (Missing): tracked vs wayland.app / Wayland Explorer.
     // Not registered. Portable core must eventually implement these without
@@ -884,95 +883,620 @@ pub const PROTOCOL_CATALOG: &[ProtocolCatalogEntry] = &[
     // -------------------------------------------------------------------------
 
     // KDE / Plasma (remaining vs Explorer)
-    cat!("org_kde_plasma_shell", "kde-plasma-shell", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_plasma_window_management", "kde-plasma-window-management", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_plasma_virtual_desktop_management", "kde-plasma-virtual-desktop", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_appmenu_manager", "kde-appmenu", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_fake_input", "kde-fake-input", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_keystate", "kde-keystate", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_lockscreen_overlay_v1", "kde-lockscreen-overlay-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_output_management_v2", "kde-output-management-v2", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_output_device_v2", "kde-output-device-v2", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_output_order_v1", "kde-output-order-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_primary_output_v1", "kde-primary-output-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_screen_edge_manager_v1", "kde-screen-edge-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("zkde_screencast_unstable_v1", "kde-screencast-unstable-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_server_decoration_palette_manager", "kde-server-decoration-palette", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("kde_external_brightness_v1", "kde-external-brightness-v1", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_outputmanagement", "kde-output-management", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-    cat!("org_kde_kwin_outputdevice", "kde-output-device", Plasma, "src/core/wayland/plasma/extra.rs", Functional, DesktopOnly),
-
+    cat!(
+        "org_kde_plasma_shell",
+        "kde-plasma-shell",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_plasma_window_management",
+        "kde-plasma-window-management",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_plasma_virtual_desktop_management",
+        "kde-plasma-virtual-desktop",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_appmenu_manager",
+        "kde-appmenu",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_fake_input",
+        "kde-fake-input",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_keystate",
+        "kde-keystate",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_lockscreen_overlay_v1",
+        "kde-lockscreen-overlay-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_output_management_v2",
+        "kde-output-management-v2",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_output_device_v2",
+        "kde-output-device-v2",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_output_order_v1",
+        "kde-output-order-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_primary_output_v1",
+        "kde-primary-output-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_screen_edge_manager_v1",
+        "kde-screen-edge-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zkde_screencast_unstable_v1",
+        "kde-screencast-unstable-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_server_decoration_palette_manager",
+        "kde-server-decoration-palette",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "kde_external_brightness_v1",
+        "kde-external-brightness-v1",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_outputmanagement",
+        "kde-output-management",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "org_kde_kwin_outputdevice",
+        "kde-output-device",
+        Plasma,
+        "src/core/wayland/plasma/extra.rs",
+        Functional,
+        DesktopOnly
+    ),
     // wayland-protocols experimental / not yet catalogued
-    cat!("xx_session_manager_v1", "xx-session-management-v1", Ext, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-    cat!("xdg_session_manager_v1", "xdg-session-management-v1", Xdg, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-    cat!("xx_cutouts_manager_v1", "xx-cutouts-v1", Ext, "src/core/wayland/experimental/mod.rs", Functional, StoreSafeCore),
-    cat!("xx_zone_manager_v1", "xx-zones-v1", Ext, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-    cat!("xx_keyboard_filter_manager_v1", "keyboard-filter-experimental-v1", Ext, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-    cat!("xx_input_method_manager_v2", "input-method-experimental-v2", Ext, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "xx_session_manager_v1",
+        "xx-session-management-v1",
+        Ext,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "xdg_session_manager_v1",
+        "xdg-session-management-v1",
+        Xdg,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "xx_cutouts_manager_v1",
+        "xx-cutouts-v1",
+        Ext,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        StoreSafeCore
+    ),
+    cat!(
+        "xx_zone_manager_v1",
+        "xx-zones-v1",
+        Ext,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "xx_keyboard_filter_manager_v1",
+        "keyboard-filter-experimental-v1",
+        Ext,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "xx_input_method_manager_v2",
+        "input-method-experimental-v2",
+        Ext,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
     // COSMIC
-    cat!("cosmic_a11y_manager_v1", "cosmic-a11y-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("cosmic_atspi_manager_v1", "cosmic-atspi", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_workspace_image_capture_source_manager_v1", "cosmic-image-capture-source", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_output_image_source_manager_v1", "cosmic-image-source-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_workspace_image_source_manager_v1", "cosmic-image-source-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_ext_workspace_image_source_manager_v1", "cosmic-image-source-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_toplevel_image_source_manager_v1", "cosmic-image-source-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_output_manager_v1", "cosmic-output-management-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_overlap_notify_v1", "cosmic-overlap-notify-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_screencopy_manager_v1", "cosmic-screencopy-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_screencopy_manager_v2", "cosmic-screencopy-unstable-v2", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_toplevel_info_v1", "cosmic-toplevel-info-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_toplevel_manager_v1", "cosmic-toplevel-management-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_workspace_manager_v1", "cosmic-workspace-unstable-v1", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-    cat!("zcosmic_workspace_manager_v2", "cosmic-workspace-unstable-v2", Cosmic, "src/core/wayland/cosmic/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "cosmic_a11y_manager_v1",
+        "cosmic-a11y-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "cosmic_atspi_manager_v1",
+        "cosmic-atspi",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_workspace_image_capture_source_manager_v1",
+        "cosmic-image-capture-source",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_output_image_source_manager_v1",
+        "cosmic-image-source-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_workspace_image_source_manager_v1",
+        "cosmic-image-source-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_ext_workspace_image_source_manager_v1",
+        "cosmic-image-source-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_toplevel_image_source_manager_v1",
+        "cosmic-image-source-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_output_manager_v1",
+        "cosmic-output-management-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_overlap_notify_v1",
+        "cosmic-overlap-notify-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_screencopy_manager_v1",
+        "cosmic-screencopy-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_screencopy_manager_v2",
+        "cosmic-screencopy-unstable-v2",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_toplevel_info_v1",
+        "cosmic-toplevel-info-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_toplevel_manager_v1",
+        "cosmic-toplevel-management-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_workspace_manager_v1",
+        "cosmic-workspace-unstable-v1",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zcosmic_workspace_manager_v2",
+        "cosmic-workspace-unstable-v2",
+        Cosmic,
+        "src/core/wayland/cosmic/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
     // River
-    cat!("zriver_control_v1", "river-control", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_input_manager_v1", "river-input-management", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_layer_shell_v1", "river-layer-shell", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_layout_manager_v3", "river-window-layout", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_libinput_config_v1", "river-libinput-configuration", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("zriver_status_manager_v1", "river-status", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_window_manager_v1", "river-window-management", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_xkb_bindings_v1", "river-xkb-bindings", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-    cat!("river_xkb_config_v1", "river-xkb-config", River, "src/core/wayland/river/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "zriver_control_v1",
+        "river-control",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_input_manager_v1",
+        "river-input-management",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_layer_shell_v1",
+        "river-layer-shell",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_layout_manager_v3",
+        "river-window-layout",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_libinput_config_v1",
+        "river-libinput-configuration",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zriver_status_manager_v1",
+        "river-status",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_window_manager_v1",
+        "river-window-management",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_xkb_bindings_v1",
+        "river-xkb-bindings",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "river_xkb_config_v1",
+        "river-xkb-config",
+        River,
+        "src/core/wayland/river/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
     // Hyprland
-    cat!("hyprland_ctm_control_manager_v1", "hyprland-ctm-control-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_focus_grab_manager_v1", "hyprland-focus-grab-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_global_shortcuts_manager_v1", "hyprland-global-shortcuts-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_surface_manager_v1", "hyprland-surface-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_toplevel_export_manager_v1", "hyprland-toplevel-export-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_lock_notifier_v1", "hyprland-lock-notify-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-    cat!("hyprland_toplevel_mapping_manager_v1", "hyprland-toplevel-mapping-v1", Hyprland, "src/core/wayland/hyprland/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "hyprland_ctm_control_manager_v1",
+        "hyprland-ctm-control-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_focus_grab_manager_v1",
+        "hyprland-focus-grab-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_global_shortcuts_manager_v1",
+        "hyprland-global-shortcuts-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_surface_manager_v1",
+        "hyprland-surface-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_toplevel_export_manager_v1",
+        "hyprland-toplevel-export-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_lock_notifier_v1",
+        "hyprland-lock-notify-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "hyprland_toplevel_mapping_manager_v1",
+        "hyprland-toplevel-mapping-v1",
+        Hyprland,
+        "src/core/wayland/hyprland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
     // Treeland
-    cat!("treeland_capture_manager_v1", "treeland-capture", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_dde_shell_manager_v1", "treeland-dde-shell", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_foreign_toplevel_manager_v1", "treeland-foreign-toplevel-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_output_manager_v1", "treeland-output-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_personalization_manager_v1", "treeland-personalization-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_shortcut_manager_v1", "treeland-shortcut-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_virtual_output_manager_v1", "treeland-virtual-output-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_wallpaper_color_manager_v1", "treeland-wallpaper-color", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_window_management_v1", "treeland-window-management", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_wallpaper_manager_v1", "treeland-wallpaper-manager", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-    cat!("treeland_wallpaper_shell_v1", "treeland-wallpaper-shell", Treeland, "src/core/wayland/treeland/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "treeland_capture_manager_v1",
+        "treeland-capture",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_dde_shell_manager_v1",
+        "treeland-dde-shell",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_foreign_toplevel_manager_v1",
+        "treeland-foreign-toplevel-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_output_manager_v1",
+        "treeland-output-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_personalization_manager_v1",
+        "treeland-personalization-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_shortcut_manager_v1",
+        "treeland-shortcut-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_virtual_output_manager_v1",
+        "treeland-virtual-output-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_wallpaper_color_manager_v1",
+        "treeland-wallpaper-color",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_window_management_v1",
+        "treeland-window-management",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_wallpaper_manager_v1",
+        "treeland-wallpaper-manager",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "treeland_wallpaper_shell_v1",
+        "treeland-wallpaper-shell",
+        Treeland,
+        "src/core/wayland/treeland/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
     // External / vendor shells
-    cat!("gtk_shell1", "gtk-shell", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("wl_eglstream_display", "nvidia-eglstream", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("wl_eglstream_controller", "nvidia-eglstream-controller", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("mir_shell_v1", "mir-shell", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("xapp_shell_v1", "xapp-shell", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("agl_shell", "agl-shell", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("agl_shell_desktop", "agl-shell-desktop", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("agl_screenshooter", "agl-screenshooter", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("zaura_shell", "aura-shell", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("zaura_output_manager_v2", "aura-output-management", External, "src/core/wayland/external/mod.rs", Functional, DesktopOnly),
-    cat!("wl_drm", "mesa-drm", External, "src/core/wayland/experimental/mod.rs", Functional, DesktopOnly),
-
+    cat!(
+        "gtk_shell1",
+        "gtk-shell",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "wl_eglstream_display",
+        "nvidia-eglstream",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "wl_eglstream_controller",
+        "nvidia-eglstream-controller",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "mir_shell_v1",
+        "mir-shell",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "xapp_shell_v1",
+        "xapp-shell",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "agl_shell",
+        "agl-shell",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "agl_shell_desktop",
+        "agl-shell-desktop",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "agl_screenshooter",
+        "agl-screenshooter",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zaura_shell",
+        "aura-shell",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "zaura_output_manager_v2",
+        "aura-output-management",
+        External,
+        "src/core/wayland/external/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
+    cat!(
+        "wl_drm",
+        "mesa-drm",
+        External,
+        "src/core/wayland/experimental/mod.rs",
+        Functional,
+        DesktopOnly
+    ),
 ];
 
 pub fn catalog_by_interface(interface: &str) -> Option<&'static ProtocolCatalogEntry> {
@@ -1060,8 +1584,8 @@ mod tests {
             "org_kde_plasma_shell",
             "treeland_foreign_toplevel_manager_v1",
         ] {
-            let entry = catalog_by_interface(iface)
-                .unwrap_or_else(|| panic!("catalog must track {iface}"));
+            let entry =
+                catalog_by_interface(iface).unwrap_or_else(|| panic!("catalog must track {iface}"));
             assert_eq!(
                 entry.status,
                 ProtocolStatus::Functional,
@@ -1073,8 +1597,7 @@ mod tests {
     #[test]
     fn every_functional_protocol_has_proof_obligation() {
         use crate::core::wayland::protocol_proofs::{
-            obligation_for, required_kani_harnesses, ErroneousChecks,
-            PROTOCOL_PROOF_OBLIGATIONS,
+            obligation_for, required_kani_harnesses, ErroneousChecks, PROTOCOL_PROOF_OBLIGATIONS,
         };
 
         let functional: Vec<_> = PROTOCOL_CATALOG
@@ -1152,9 +1675,7 @@ mod tests {
             let mut json = String::new();
             json.push_str("{\n");
             json.push_str(&format!("  \"profile\": \"{}\",\n", profile.as_str()));
-            json.push_str(
-                "  \"generated_by\": \"test_generate_protocol_expect_manifests\",\n",
-            );
+            json.push_str("  \"generated_by\": \"test_generate_protocol_expect_manifests\",\n");
             json.push_str("  \"required\": [\n");
             for (i, iface) in required.iter().enumerate() {
                 let comma = if i + 1 == required.len() { "" } else { "," };

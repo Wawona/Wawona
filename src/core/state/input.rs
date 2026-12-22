@@ -1043,30 +1043,36 @@ impl CompositorState {
 
     /// Get the client of the currently focused keyboard surface
     pub fn focused_keyboard_client(&self) -> Option<wayland_server::Client> {
-        self.seat.keyboard.focus.and_then(|sid| {
-            self.surfaces.get(&sid).and_then(|surf| {
-                surf.read()
-                    .unwrap()
-                    .resource
-                    .as_ref()
-                    .and_then(|res| res.client())
+        self.seat
+            .keyboard
+            .focus
+            .and_then(|sid| {
+                self.surfaces.get(&sid).and_then(|surf| {
+                    surf.read()
+                        .unwrap()
+                        .resource
+                        .as_ref()
+                        .and_then(|res| res.client())
+                })
             })
-        })
-        .filter(|client| !self.input_inhibited_for(client))
+            .filter(|client| !self.input_inhibited_for(client))
     }
 
     /// Get the client of the currently focused pointer surface
     pub fn focused_pointer_client(&self) -> Option<wayland_server::Client> {
-        self.seat.pointer.focus.and_then(|sid| {
-            self.surfaces.get(&sid).and_then(|surf| {
-                surf.read()
-                    .unwrap()
-                    .resource
-                    .as_ref()
-                    .and_then(|res| res.client())
+        self.seat
+            .pointer
+            .focus
+            .and_then(|sid| {
+                self.surfaces.get(&sid).and_then(|surf| {
+                    surf.read()
+                        .unwrap()
+                        .resource
+                        .as_ref()
+                        .and_then(|res| res.client())
+                })
             })
-        })
-        .filter(|client| !self.input_inhibited_for(client))
+            .filter(|client| !self.input_inhibited_for(client))
     }
 
     /// Get focused window

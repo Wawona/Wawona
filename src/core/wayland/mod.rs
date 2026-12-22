@@ -7,8 +7,8 @@ use smithay::reexports::wayland_server::Resource;
 
 pub mod catalog;
 pub mod cosmic;
-pub mod ext;
 pub mod experimental;
+pub mod ext;
 pub mod external;
 pub mod host_im;
 pub mod hyprland;
@@ -307,11 +307,14 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                             // Geometry is logged before the guarded read so a
                             // Smithay BadMap (SIGBUS) still records pool size
                             // and dimensions. The fd stays inside Smithay.
-                            let contents = with_buffer_contents(&buffer_resource, |ptr, len, data| {
-                                let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
-                                    data.format,
-                                );
-                                crate::wlog!(
+                            let contents = with_buffer_contents(
+                                &buffer_resource,
+                                |ptr, len, data| {
+                                    let format =
+                                        crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
+                                            data.format,
+                                        );
+                                    crate::wlog!(
                                     crate::util::logging::WAYLAND,
                                     "R6-SHM site=commit-contents buffer_id={} pool_size={} width={} height={} stride={} format={} offset={} fd=unavailable",
                                     buffer_id,
@@ -322,24 +325,25 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                                     format,
                                     data.offset
                                 );
-                                // Touch the buffer's last byte so a pool truncated
-                                // after creation faults here, inside Smithay's
-                                // SIGBUS guard, which posts wl_shm.invalid_fd.
-                                if let Some(last) = crate::core::surface::buffer::shm_last_byte(
-                                    data.offset,
-                                    data.stride,
-                                    data.height,
-                                )
-                                .filter(|&last| last < len)
-                                {
-                                    // SAFETY: `last < len` keeps the read inside the
-                                    // pool mapping Smithay holds for this closure.
-                                    std::hint::black_box(unsafe {
-                                        std::ptr::read_volatile(ptr.add(last))
-                                    });
-                                }
-                                (data.width, data.height, data.stride, data.offset, format)
-                            });
+                                    // Touch the buffer's last byte so a pool truncated
+                                    // after creation faults here, inside Smithay's
+                                    // SIGBUS guard, which posts wl_shm.invalid_fd.
+                                    if let Some(last) = crate::core::surface::buffer::shm_last_byte(
+                                        data.offset,
+                                        data.stride,
+                                        data.height,
+                                    )
+                                    .filter(|&last| last < len)
+                                    {
+                                        // SAFETY: `last < len` keeps the read inside the
+                                        // pool mapping Smithay holds for this closure.
+                                        std::hint::black_box(unsafe {
+                                            std::ptr::read_volatile(ptr.add(last))
+                                        });
+                                    }
+                                    (data.width, data.height, data.stride, data.offset, format)
+                                },
+                            );
                             match contents {
                                 Ok((width, height, stride, offset, format)) => {
                                     let shm = crate::core::surface::buffer::ShmBufferData {
@@ -363,14 +367,7 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
                                 }
                                 Err(err) => {
                                     log_shm_buffer_access_error(
-                                        "commit",
-                                        buffer_id,
-                                        &err,
-                                        None,
-                                        None,
-                                        None,
-                                        None,
-                                        None,
+                                        "commit", buffer_id, &err, None, None, None, None, None,
                                         None,
                                     );
                                     surface_state.pending.buffer =

@@ -317,4 +317,3 @@ fn csi_tilde(code: u8, param: i32, modified: bool, plain: &[u8]) -> Vec<u8> {
     }
     format!("\x1b[{};{param}~", code as char).into_bytes()
 }
-

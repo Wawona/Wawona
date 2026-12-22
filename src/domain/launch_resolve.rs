@@ -150,8 +150,7 @@ pub fn resolve_session_input(
         touch_mode,
         hide_host_cursor: cursor.hide_host_cursor,
         show_virtual_pointer: cursor.show_virtual_pointer,
-        grab_cursor: is_nested_compositor
-            || matches!(surface, PresentSurfaceClass::PointerRemote),
+        grab_cursor: is_nested_compositor || matches!(surface, PresentSurfaceClass::PointerRemote),
     }
 }
 
@@ -254,7 +253,12 @@ mod tests {
 
     #[test]
     fn airplay_remote_is_pointer() {
-        let p = resolve_session_input(false, true, Some("Multi-Touch"), PresentSurfaceClass::PointerRemote);
+        let p = resolve_session_input(
+            false,
+            true,
+            Some("Multi-Touch"),
+            PresentSurfaceClass::PointerRemote,
+        );
         assert_eq!(p.touch_mode, TouchMode::Pointer);
         assert!(p.grab_cursor);
     }

@@ -12,9 +12,9 @@ pub mod types;
 pub use api::*;
 
 pub use callbacks::*;
-pub mod c_api;
 #[cfg(target_os = "macos")]
 pub mod bridge_present;
+pub mod c_api;
 #[cfg(not(target_os = "macos"))]
 pub mod bridge_present {
     pub fn bridge_present_auto_start_from_env() {}

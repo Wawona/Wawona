@@ -9,11 +9,9 @@ mod xx_session_management_v1_protocol;
 mod xx_text_input_v3_protocol;
 mod xx_zones_v1_protocol;
 
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
 use crate::core::state::CompositorState;
 use crate::core::wayland::policy;
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use wayland_drm_protocol::wl_drm::{self, WlDrm};
 use xdg_session_management_v1_protocol::xdg_session_manager_v1::{self, XdgSessionManagerV1};
@@ -21,19 +19,21 @@ use xdg_session_management_v1_protocol::xdg_session_v1::{self, XdgSessionV1};
 use xdg_session_management_v1_protocol::xdg_toplevel_session_v1::{self, XdgToplevelSessionV1};
 use xx_cutouts_v1_protocol::xx_cutouts_manager_v1::{self, XxCutoutsManagerV1};
 use xx_cutouts_v1_protocol::xx_cutouts_v1::{self, XxCutoutsV1};
-use xx_input_method_v2_protocol::xx_input_method_v1::{self, XxInputMethodV1};
-use xx_input_method_v2_protocol::xx_input_popup_surface_v2::{self, XxInputPopupSurfaceV2};
-use xx_input_method_v2_protocol::xx_input_popup_positioner_v1::{self, XxInputPopupPositionerV1};
 use xx_input_method_v2_protocol::xx_input_method_manager_v2::{self, XxInputMethodManagerV2};
+use xx_input_method_v2_protocol::xx_input_method_v1::{self, XxInputMethodV1};
+use xx_input_method_v2_protocol::xx_input_popup_positioner_v1::{self, XxInputPopupPositionerV1};
+use xx_input_method_v2_protocol::xx_input_popup_surface_v2::{self, XxInputPopupSurfaceV2};
+use xx_keyboard_filter_v1_protocol::xx_keyboard_filter_manager_v1::{
+    self, XxKeyboardFilterManagerV1,
+};
 use xx_keyboard_filter_v1_protocol::xx_keyboard_filter_v1::{self, XxKeyboardFilterV1};
-use xx_keyboard_filter_v1_protocol::xx_keyboard_filter_manager_v1::{self, XxKeyboardFilterManagerV1};
 use xx_session_management_v1_protocol::xx_session_manager_v1::{self, XxSessionManagerV1};
 use xx_session_management_v1_protocol::xx_session_v1::{self, XxSessionV1};
 use xx_session_management_v1_protocol::xx_toplevel_session_v1::{self, XxToplevelSessionV1};
-use xx_text_input_v3_protocol::xx_text_input_v3::{self, XxTextInputV3};
 use xx_text_input_v3_protocol::xx_text_input_manager_v3::{self, XxTextInputManagerV3};
-use xx_zones_v1_protocol::xx_zone_manager_v1::{self, XxZoneManagerV1};
+use xx_text_input_v3_protocol::xx_text_input_v3::{self, XxTextInputV3};
 use xx_zones_v1_protocol::xx_zone_item_v1::{self, XxZoneItemV1};
+use xx_zones_v1_protocol::xx_zone_manager_v1::{self, XxZoneManagerV1};
 use xx_zones_v1_protocol::xx_zone_v1::{self, XxZoneV1};
 
 impl GlobalDispatch<WlDrm, ()> for CompositorState {
@@ -60,13 +60,44 @@ impl Dispatch<WlDrm, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            wl_drm::Request::CreateBuffer { id, name: _, width: _, height: _, stride: _, format: _ } => {
+            wl_drm::Request::CreateBuffer {
+                id,
+                name: _,
+                width: _,
+                height: _,
+                stride: _,
+                format: _,
+            } => {
                 data_init.init(id, ());
             }
-            wl_drm::Request::CreatePlanarBuffer { id, name: _, width: _, height: _, format: _, offset0: _, stride0: _, offset1: _, stride1: _, offset2: _, stride2: _ } => {
+            wl_drm::Request::CreatePlanarBuffer {
+                id,
+                name: _,
+                width: _,
+                height: _,
+                format: _,
+                offset0: _,
+                stride0: _,
+                offset1: _,
+                stride1: _,
+                offset2: _,
+                stride2: _,
+            } => {
                 data_init.init(id, ());
             }
-            wl_drm::Request::CreatePrimeBuffer { id, name: _, width: _, height: _, format: _, offset0: _, stride0: _, offset1: _, stride1: _, offset2: _, stride2: _ } => {
+            wl_drm::Request::CreatePrimeBuffer {
+                id,
+                name: _,
+                width: _,
+                height: _,
+                format: _,
+                offset0: _,
+                stride0: _,
+                offset1: _,
+                stride1: _,
+                offset2: _,
+                stride2: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -98,7 +129,11 @@ impl Dispatch<XdgSessionManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xdg_session_manager_v1::Request::GetSession { id, reason: _, session_id: _ } => {
+            xdg_session_manager_v1::Request::GetSession {
+                id,
+                reason: _,
+                session_id: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -117,10 +152,18 @@ impl Dispatch<XdgSessionV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xdg_session_v1::Request::AddToplevel { id, toplevel: _, name: _ } => {
+            xdg_session_v1::Request::AddToplevel {
+                id,
+                toplevel: _,
+                name: _,
+            } => {
                 data_init.init(id, ());
             }
-            xdg_session_v1::Request::RestoreToplevel { id, toplevel: _, name: _ } => {
+            xdg_session_v1::Request::RestoreToplevel {
+                id,
+                toplevel: _,
+                name: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -199,7 +242,11 @@ impl Dispatch<XxInputMethodV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xx_input_method_v1::Request::GetInputPopupSurface { id, surface: _, positioner: _ } => {
+            xx_input_method_v1::Request::GetInputPopupSurface {
+                id,
+                surface: _,
+                positioner: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -259,7 +306,10 @@ impl Dispatch<XxInputMethodManagerV2, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xx_input_method_manager_v2::Request::GetInputMethod { seat: _, input_method } => {
+            xx_input_method_manager_v2::Request::GetInputMethod {
+                seat: _,
+                input_method,
+            } => {
                 data_init.init(input_method, ());
             }
             xx_input_method_manager_v2::Request::GetPositioner { id } => {
@@ -308,7 +358,12 @@ impl Dispatch<XxKeyboardFilterManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xx_keyboard_filter_manager_v1::Request::BindToInputMethod { keyboard: _, input_method: _, surface: _, extensions } => {
+            xx_keyboard_filter_manager_v1::Request::BindToInputMethod {
+                keyboard: _,
+                input_method: _,
+                surface: _,
+                extensions,
+            } => {
                 data_init.init(extensions, ());
             }
             _ => {}
@@ -340,7 +395,11 @@ impl Dispatch<XxSessionManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xx_session_manager_v1::Request::GetSession { id, reason: _, session: _ } => {
+            xx_session_manager_v1::Request::GetSession {
+                id,
+                reason: _,
+                session: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -359,10 +418,18 @@ impl Dispatch<XxSessionV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            xx_session_v1::Request::AddToplevel { id, toplevel: _, name: _ } => {
+            xx_session_v1::Request::AddToplevel {
+                id,
+                toplevel: _,
+                name: _,
+            } => {
                 data_init.init(id, ());
             }
-            xx_session_v1::Request::RestoreToplevel { id, toplevel: _, name: _ } => {
+            xx_session_v1::Request::RestoreToplevel {
+                id,
+                toplevel: _,
+                name: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -494,7 +561,10 @@ pub fn register(state: &mut CompositorState, dh: &DisplayHandle) {
     dh.create_global::<CompositorState, XxKeyboardFilterManagerV1, ()>(1, ());
     dh.create_global::<CompositorState, XxSessionManagerV1, ()>(1, ());
     dh.create_global::<CompositorState, XxZoneManagerV1, ()>(1, ());
-    crate::wlog!(crate::util::logging::COMPOSITOR, "Registered experimental protocol globals");
+    crate::wlog!(
+        crate::util::logging::COMPOSITOR,
+        "Registered experimental protocol globals"
+    );
 }
 
 #[cfg(test)]

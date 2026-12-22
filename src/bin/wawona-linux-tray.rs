@@ -87,7 +87,8 @@ mod applet {
         });
 
         open.connect_clicked(move |_| {
-            let _ = std::process::Command::new(service::resolve_bin_dir().join("wawona-linux-ui")).spawn();
+            let _ = std::process::Command::new(service::resolve_bin_dir().join("wawona-linux-ui"))
+                .spawn();
         });
 
         let app_weak = app.downgrade();

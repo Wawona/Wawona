@@ -12,11 +12,9 @@ mod treeland_wallpaper_manager_unstable_v1_protocol;
 mod treeland_wallpaper_shell_unstable_v1_protocol;
 mod treeland_window_management_v1_protocol;
 
-use wayland_server::{
-    Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
 use crate::core::state::CompositorState;
 use crate::core::wayland::policy;
+use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use treeland_capture_unstable_v1_protocol::treeland_capture_session_v1::{self, TreelandCaptureSessionV1};
 use treeland_capture_unstable_v1_protocol::treeland_capture_frame_v1::{self, TreelandCaptureFrameV1};
@@ -175,7 +173,13 @@ impl Dispatch<TreelandDdeShellManagerV1, ()> for CompositorState {
             treeland_dde_shell_manager_v1::Request::GetTreelandLockscreen { id } => {
                 data_init.init(id, ());
             }
-            treeland_dde_shell_manager_v1::Request::SetXwindowPositionRelative { callback, wid: _, anchor: _, dx: _, dy: _ } => {
+            treeland_dde_shell_manager_v1::Request::SetXwindowPositionRelative {
+                callback,
+                wid: _,
+                anchor: _,
+                dx: _,
+                dy: _,
+            } => {
                 data_init.init(callback, ());
             }
             _ => {}
@@ -291,7 +295,10 @@ impl Dispatch<TreelandForeignToplevelManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            treeland_foreign_toplevel_manager_v1::Request::GetDockPreviewContext { relative_surface: _, id } => {
+            treeland_foreign_toplevel_manager_v1::Request::GetDockPreviewContext {
+                relative_surface: _,
+                id,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -540,7 +547,11 @@ impl Dispatch<TreelandVirtualOutputManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            treeland_virtual_output_manager_v1::Request::CreateVirtualOutput { id, name: _, outputs: _ } => {
+            treeland_virtual_output_manager_v1::Request::CreateVirtualOutput {
+                id,
+                name: _,
+                outputs: _,
+            } => {
                 data_init.init(id, ());
             }
             treeland_virtual_output_manager_v1::Request::GetVirtualOutput { name: _, id } => {
@@ -616,7 +627,11 @@ impl Dispatch<TreelandWallpaperManagerV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            treeland_wallpaper_manager_v1::Request::GetTreelandWallpaper { id, output: _, surface: _ } => {
+            treeland_wallpaper_manager_v1::Request::GetTreelandWallpaper {
+                id,
+                output: _,
+                surface: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -676,7 +691,11 @@ impl Dispatch<TreelandWallpaperShellV1, ()> for CompositorState {
         data_init: &mut DataInit<'_, Self>,
     ) {
         match request {
-            treeland_wallpaper_shell_v1::Request::GetTreelandWallpaperSurface { id, surface: _, file_source: _ } => {
+            treeland_wallpaper_shell_v1::Request::GetTreelandWallpaperSurface {
+                id,
+                surface: _,
+                file_source: _,
+            } => {
                 data_init.init(id, ());
             }
             _ => {}
@@ -740,7 +759,10 @@ pub fn register(state: &mut CompositorState, dh: &DisplayHandle) {
     dh.create_global::<CompositorState, TreelandWallpaperManagerV1, ()>(1, ());
     dh.create_global::<CompositorState, TreelandWallpaperShellV1, ()>(2, ());
     dh.create_global::<CompositorState, TreelandWindowManagementV1, ()>(1, ());
-    crate::wlog!(crate::util::logging::COMPOSITOR, "Registered treeland protocol globals");
+    crate::wlog!(
+        crate::util::logging::COMPOSITOR,
+        "Registered treeland protocol globals"
+    );
 }
 
 #[cfg(test)]
