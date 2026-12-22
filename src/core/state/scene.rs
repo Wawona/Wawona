@@ -854,6 +854,82 @@ impl CompositorState {
         self.scene = new_scene;
     }
 
+    /// CPU composite of the current scene. Full output repaint.
+    /// Not native scanout. Positions come from `build_scene`.
+    pub fn compose_offscreen(
+        &mut self,
+        width: u32,
+        height: u32,
+        frame_id: u64,
+    ) -> crate::core::render::offscreen::OffscreenOutput {
+        use crate::core::render::offscreen::composite;
+        self.build_scene();
+        let placed: Vec<(u32, i32, i32)> = self
+            .scene
+            .flatten()
+            .into_iter()
+            .map(|node| (node.surface_id, node.x, node.y))
+            .collect();
+        let mut layers = Vec::new();
+        for (surface_id, x, y) in placed {
+            if let Some(layer) = self.import_shm_for_compose(surface_id, x, y) {
+                layers.push(layer);
+            }
+        }
+        composite(1, frame_id, width, height, [0, 0, 0, 255], &layers)
+    }
+
+    fn import_shm_for_compose(
+        &self,
+        surface_id: u32,
+        x: i32,
+        y: i32,
+    ) -> Option<crate::core::render::offscreen::ImportedShm> {
+        use crate::core::render::offscreen::{ImportedShm, ShmFormat};
+        use wayland_server::protocol::wl_shm::Format;
+        let row = self.get_surface(surface_id)?;
+        let surface = row.read().ok()?;
+        let client = surface.client_id.clone()?;
+        let buffer_id = surface.current.buffer_id?;
+        drop(surface);
+        let buf = self.buffers.get(&(client, buffer_id))?.read().ok()?;
+        let resource = buf.resource.clone()?;
+        drop(buf);
+        let copied = smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
+            let format = match data.format {
+                Format::Xrgb8888 => ShmFormat::Xrgb8888,
+                Format::Argb8888 => ShmFormat::Argb8888,
+                _ => return None,
+            };
+            let off = data.offset as usize;
+            let need = (data.height as usize).saturating_mul(data.stride as usize);
+            if off.saturating_add(need) > pool_len {
+                return None;
+            }
+            // SAFETY: `off..off+need` is inside the mapped pool.
+            let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
+            Some((
+                pixels,
+                data.width as u32,
+                data.height as u32,
+                data.stride as u32,
+                format,
+            ))
+        })
+        .ok()??;
+        let (pixels, width, height, stride, format) = copied;
+        Some(ImportedShm {
+            surface_id,
+            x,
+            y,
+            width,
+            height,
+            stride,
+            pixels,
+            format,
+        })
+    }
+
     /// Arrange layer surfaces on every output and update usable areas.
     ///
     /// Surfaces with a positive exclusive zone are placed first, highest

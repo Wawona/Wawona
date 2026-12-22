@@ -21,7 +21,6 @@ func wawonaLaunchCompositorHostIfRequested() {
     let flagged = CommandLine.arguments.contains("--compositor-host")
     if name == "WawonaCompositorHost" || flagged {
         CompositorHostInProcess.run()
-        exit(0)
     }
 }
 #endif

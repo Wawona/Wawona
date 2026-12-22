@@ -162,16 +162,45 @@ pub fn is_weston_terminal_app_id(app_id: &str) -> bool {
     app_id.contains("wayland-terminal") || app_id.contains("weston-terminal")
 }
 
-/// Whether the compositor should crop presentation to `set_window_geometry`.
+/// Whether presentation may clip the buffer to `set_window_geometry`.
 ///
-/// Under Force SSD we still crop when clients ignore server-side decoration and
-/// keep painting CSD into the buffer (common for weston-terminal over waypipe).
+/// Client-side mode shows the full committed surface, including shadows and
+/// transparent margins. Window geometry stays the logical window. Server-side
+/// mode may clip leftover client chrome. Decoration policy by itself is not a
+/// clip instruction.
 pub fn should_crop_buffer_to_window_geometry(
-    policy: DecorationPolicy,
+    _policy: DecorationPolicy,
     decoration_mode: DecorationMode,
 ) -> bool {
-    matches!(decoration_mode, DecorationMode::ClientSide)
-        || matches!(policy, DecorationPolicy::ForceServer)
+    matches!(decoration_mode, DecorationMode::ServerSide)
+}
+
+/// Edge offsets from the committed surface extent to logical window geometry.
+///
+/// Coordinates are surface-local. A negative geometry origin is a negative
+/// left or top offset. This is not a crop.
+pub struct WindowGeometryEdges {
+    pub left: i32,
+    pub right: i32,
+    pub top: i32,
+    pub bottom: i32,
+}
+
+pub fn window_geometry_edges(
+    surface_width: i32,
+    surface_height: i32,
+    geometry: (i32, i32, i32, i32),
+) -> Option<WindowGeometryEdges> {
+    let (x, y, width, height) = geometry;
+    if surface_width <= 0 || surface_height <= 0 || width <= 0 || height <= 0 {
+        return None;
+    }
+    Some(WindowGeometryEdges {
+        left: x,
+        top: y,
+        right: surface_width.saturating_sub(x.saturating_add(width)),
+        bottom: surface_height.saturating_sub(y.saturating_add(height)),
+    })
 }
 
 fn geometry_intersects_buffer(
@@ -463,6 +492,54 @@ mod tests {
             Some((10, 8, 780, 584)),
         );
         assert_eq!(geom, Some((10, 8, 780, 584)));
+    }
+
+    #[test]
+    fn csd_with_inset_geometry_keeps_the_full_buffer() {
+        // Window geometry is the logical window. Client-side shadows and
+        // transparent margins stay in the presented surface.
+        let state = CompositorState::new(None);
+        let geom = resolve_window_content_geometry(
+            state.decoration_policy,
+            "org.gtk.Demo",
+            DecorationMode::ClientSide,
+            400,
+            300,
+            Some((12, 28, 360, 250)),
+        );
+        assert_eq!(geom, None);
+        let edges = window_geometry_edges(400, 300, (12, 28, 360, 250)).unwrap();
+        assert_eq!(
+            (edges.left, edges.top, edges.right, edges.bottom),
+            (12, 28, 28, 22)
+        );
+        let negative = window_geometry_edges(100, 80, (-4, 6, 90, 70)).unwrap();
+        assert_eq!(
+            (negative.left, negative.top, negative.right, negative.bottom),
+            (-4, 6, 14, 4)
+        );
+    }
+
+    #[test]
+    fn force_server_policy_does_not_crop_a_client_side_mode() {
+        let policy = CompositorState::new(Some(CompositorConfig {
+            force_ssd: true,
+            ..Default::default()
+        }))
+        .decoration_policy;
+        assert!(!should_crop_buffer_to_window_geometry(
+            policy,
+            DecorationMode::ClientSide
+        ));
+        assert!(resolve_window_content_geometry(
+            policy,
+            "org.gtk.Demo",
+            DecorationMode::ClientSide,
+            400,
+            300,
+            Some((0, 0, 360, 250)),
+        )
+        .is_none());
     }
 
     #[test]

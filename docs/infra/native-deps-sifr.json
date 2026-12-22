@@ -1,0 +1,10 @@
+{
+  "failing_capability": "native-link",
+  "owning_layer": "xtask macosx_host_cargo plus slice.json lib_dirs",
+  "consumers": ["cargo xtask backend macosx", "cargo xtask test macos", "cargo test via build.rs and .cargo/slice-run.sh (reads .deps/macosx/dyld_library_path sidecar)"],
+  "existing_upstream": "SliceJson lib_dirs, pkgconfig_dirs, env, and slices::macosx triple already drive product cargo.",
+  "shared_feasible": true,
+  "consumer_patch_only": false,
+  "justification": "Host tests were linking without the product slice metadata, so -lxkbcommon failed. The same macosx_host_cargo path now serves cargo xtask test macos. No library-specific linker flag.",
+  "evidence": ["cargo xtask test macos -- capability_tests"]
+}

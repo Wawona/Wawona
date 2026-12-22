@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="wawona_darwin_ipc_v1">
+  <copyright>
+    Copyright 2026 Wawona
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+  </copyright>
+
+  <interface name="zwp_darwin_ipc_v1" version="1">
+    <description summary="associate one native IPC port with this Wayland connection">
+      The compositor issues one unpredictable credential on this connection.
+      The credential names a single-use native rendezvous. It is not a
+      graphics resource id. The native sender must be the same process that
+      owns this Wayland connection. The credential expires, and a second
+      claim is rejected.
+    </description>
+
+    <enum name="error">
+      <entry name="no_surface" value="0"/>
+      <entry name="metadata" value="1"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="drop this association object"/>
+    </request>
+
+    <request name="begin">
+      <description summary="ask for one association credential">
+        The compositor replies with credential, or with rejected when it
+        cannot issue one. The credential bytes must not be logged.
+      </description>
+    </request>
+
+    <event name="credential">
+      <description summary="single-use association secret for this connection"/>
+      <arg name="token" type="array" summary="secret bytes; do not log"/>
+      <arg name="ttl_ms" type="uint" summary="milliseconds until the secret expires"/>
+    </event>
+
+    <event name="established">
+      <description summary="native message matched this Wayland connection"/>
+      <arg name="marker" type="uint" summary="native test marker"/>
+    </event>
+
+    <event name="rejected">
+      <description summary="association claim failed"/>
+      <arg name="reason" type="uint" summary="1 peer, 2 expired, 3 replay, 4 no peer, 5 bounded, 6 bad message"/>
+    </event>
+
+    <request name="create_buffer">
+      <description summary="publish a wl_buffer for the imported IOSurface">
+        The compositor compares width, height, and stride to the imported
+        storage. A failed check does not create a wl_buffer.
+      </description>
+      <arg name="id" type="new_id" interface="wl_buffer"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="stride" type="int"/>
+    </request>
+
+    <event name="imported">
+      <description summary="imported storage measured by the compositor"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="stride" type="int"/>
+      <arg name="format" type="uint"/>
+      <arg name="alloc_size" type="uint"/>
+      <arg name="pixel0" type="uint"/>
+      <arg name="pixel1" type="uint"/>
+    </event>
+
+    <event name="import_failed">
+      <description summary="Mach right was not a usable IOSurface"/>
+      <arg name="reason" type="uint"/>
+    </event>
+  </interface>
+</protocol>

@@ -576,6 +576,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "fb-backend-macos"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "fb-contract",
+]
+
+[[package]]
+name = "fb-contract"
+version = "0.1.0"
+
+[[package]]
 name = "fdeflate"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2462,6 +2474,8 @@ dependencies = [
  "chrono",
  "clap",
  "crossbeam-channel",
+ "fb-backend-macos",
+ "fb-contract",
  "getrandom 0.2.17",
  "glib",
  "gtk4",

@@ -1,0 +1,2719 @@
+{
+  "artifacts": [
+    {
+      "artifact": ".deps/macosx/bundle/Frameworks/libEGL.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "@rpath/libEGL.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "104434f31b056ba6b13b56bdeb2f66015ba923d7a52e2dc100ebde9d14ef88ab"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/Frameworks/libEGL_angle.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libEGL.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "052dad1f9a8184aac1141ebf3a2575218763af07b65b09f0124b19acbfbc64ee"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/Frameworks/libMoltenVK.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/wr7jgp9rhap7fhrg3jg851in182cddb7-MoltenVK-1.4.2/lib/libMoltenVK.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang.16.dylib",
+        "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libSPIRV.16.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5d2e02ae8b65ed0a46fc88aa0057131b4e3b8c54fc0644b44139589294a5f409"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/Frameworks/libvulkan_kosmickrisp.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0dg5gc9j4hibp3mdk8mk219gydzf4cn3-mesa-26.2.5/lib/libvulkan_kosmickrisp.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "3ded3e0f931f311e785e47cf7ec474898ab152fa78b63f29c3934bf1df80b837"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/igettyd",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/n7zakm11h36qcjwg2qyiq46iyrmy3asm-libvterm-neovim-0.3.3/lib/libvterm.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "71703afe6140029e0f709b65b9e0d8918c91e9b4d4c97e89f7608a477f8cee23"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/kmscube",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "377d3adcf40a0d16c2730396e11392355f7c6322192ab531e6ac6c5aa741d6ff"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/wasm",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "410f0de965c004ab60263269d1aaacfe0e5fc38f7796d3e85253e94d95418e4b"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/waypipe",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/i6gv8q7ykxabm43xsk6bmbnxvd8v67bl-zstd-macos/lib/libzstd.1.dylib",
+        "/nix/store/lykmi3yqvn7mvmkhv10yja7ayq3b5wq8-lz4-macos/lib/liblz4.1.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c3565c1c5101cef76ace1840bef6e67954b3aa7bf4a3c00c138d5aa82eefc598"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/libexec_weston.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7f5e0764c2f16cb5230bf0d912fb9a5fe73f6eb8c7e84d2cced4860003b19f2f"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-calibrator",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "59950f20dcbc4ee6b2709db7c3b7b076eeb70ad13d1e0e11436cdb2b98485313"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-clickdot",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "e6ebba6f021092124319d702c798c1d261f4d64d11e56076cccd07783544cd39"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-cliptest",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0146ecf055a6d996cae6805ac75863a218a6a2456c90842510de3f73b79637e7"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-constraints",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7abaec343be4573592fa6c97a36524060a8e3fcbb2bbfead5daa654c172a2d3a"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-content_protection",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d9b38dbbce4a3a75ef7e65b0c566e68bf4f9b33098668fc00a31fff1dc8b047c"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-debug",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "555051bb08bef365315b429029e537e4a8663086bfe5a4433a8b1ea507c1b8d7"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-desktop-shell",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "9a3828076651faeedbc7f801f724a44a3a6a2022bb9a01b549042eca5bdab1a2"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-dnd",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cea536bdcc073b473705d99ac712dd21b238bfc86530d0baa6d13e0d3b1406f7"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-editor",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "107c768e8c889f9a76b599806c11f205110581035ff91fee14f763ecd28804b1"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-eventdemo",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "38db52ffb014fef7d1bacee9b7c81c1f95067380247ffeee62384956e9ca1f0a"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-flower",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8b9b2f48e8d583140c9a075ccc52418c42f6b616e38ff5868205214ef7fecdcb"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-fullscreen",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "bb8780ba41961e0dd93512344578628cf4d5c8f693e0ba8a4b97ceb3ff412327"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-image",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d8fa82cdcd9ff582899c6e79cdf4b88b9037731cd0c922762615405b10271e12"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-keyboard",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "e15f74d5081f6cfed2eb8051723a6787076d354eb28c0a38c4082e19c63e818f"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-multi-resource",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "4f5a2b0e6a38e814cccd5b6512c7cbac8c67d976e8ba669d1bc465f959f656a5"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-presentation-shm",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "41961405860a04c7b7e01e0c38555a366207f6d91442b37b3ef5a902cb23ff54"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-resizor",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "efbc4fc0aeee4c9e57f141d83ddb90ea6a68d748fd6d1c4d344fabc6ec0145ee"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-scaler",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "811b5e3d500a67ee57e3db922665551737f9b93bef9e0cd7d5a2f95bafd6a634"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-screenshooter",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "4e90ed94c00b3678f4542814ce9aaacb2a0e4076191c2b4f9fb52f0f91cd2165"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-simple-damage",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "6f5904dd74468a1aef10b2f1561b85d37a26c1b9e4eb805c9e732a601fd6ebac"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-simple-egl",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8cb795cfada310191eb80e1b8617f28b1103227c80776e80d39d37e024fdf670"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-simple-im",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d62f5355864b1bd31e8e332b6ec909dc45c2024f0df183cf5bd14420e35636bc"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-simple-shm",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "41dd9fc35e19c77674a631ac821d078655d38df447a3e0977cde0f3adfe3c059"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-simple-touch",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "1c60dfc3ac1b75e98b22b76466ecd705d1e46b3d6f0f018615566d17308ac656"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-smoke",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "3efcdd30ceedd7b1e34bc95fb6bfe3faad201dcca9a94a3dd4358e17b5217d18"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-stacking",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "b9b2643c581afed99a76a775420657416fd06152acdcbe516f9089d5addd3a63"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-tablet",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c71cd4db163e19365a11d83ad8e411bf7379f03fd5978c2be51f44b71ef1e237"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-terminal",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cb180040a96ac72febb0426aee07897ea2126b4be555813990433ee9cf8676d5"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-touch-calibrator",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "9a4d8f6ac2d792a24cd5b198704a0e695e9e3a9e25f3588f5d7bfd9a02ca3000"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/weston-transformed",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "05f2ed0effad0179836c5f6203a34b6b8996530306ac26ae3df41f756646ec2e"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/wpm",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "73570121f5c306e9970b09fe09671f0f44c750097c57e590d376ce7df251a16e"
+    },
+    {
+      "artifact": ".deps/macosx/bundle/MacOS/zsh",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-8.0.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib",
+        "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "9ccf67fc5cd1395c9d4a98288aace1e0457011b627ce0f25471625e1be992cb2"
+    },
+    {
+      "artifact": ".deps/macosx/store/0dg5gc9j4hibp3mdk8mk219gydzf4cn3-mesa-26.2.5/lib/libvulkan_kosmickrisp.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0dg5gc9j4hibp3mdk8mk219gydzf4cn3-mesa-26.2.5/lib/libvulkan_kosmickrisp.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "3ded3e0f931f311e785e47cf7ec474898ab152fa78b63f29c3934bf1df80b837"
+    },
+    {
+      "artifact": ".deps/macosx/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/rks97mrv4i0rk9l9knj027zhgmy4yb38-bzip2-1.0.8/lib/libbz2.1.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlidec.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "092aa8de82f63280e7faba7d9f73443ec14e9f779e3ec3ff46edb365186fd5e1"
+    },
+    {
+      "artifact": ".deps/macosx/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon-x11.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon-x11.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon.0.dylib",
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xkb.1.dylib"
+      ],
+      "ports_replacement": "Ports /tmp/ports-xkb-1.13.2",
+      "sha256": "7b345bda8d41435d76b257607e18068d7a48bc7b7d694b9ebbca86f9e7b2aae2"
+    },
+    {
+      "artifact": ".deps/macosx/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbcommon.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports /tmp/ports-xkb-1.13.2",
+      "sha256": "750823a65774f2edf032269d11ebc1cd6f8ca6d4fbe2a03309947daa57d9bb09"
+    },
+    {
+      "artifact": ".deps/macosx/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbregistry.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib/libxkbregistry.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5pdi5bq35qs6av37wsaf6qkkbghwhhvz-libxml2-2.15.4/lib/libxml2.16.dylib"
+      ],
+      "ports_replacement": "Ports /tmp/ports-xkb-1.13.2",
+      "sha256": "36fd0fcab9d8c73d0e324e0cbe460bd3b95ffaaabc9ca6eb213d2c0556590099"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libasprintf.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libasprintf.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "16da349338b08ba98f1097d3737713f600fbc5433ec092a4a381e09fcd9d8939"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextlib-1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextlib-1.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "1e592633c744e0e9b2e64c5a2735a50faa77a100c649aedebaaa851fd273fd19"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextpo.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextpo.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0c6f6678f05f3e6bfd76256c47b8eaf70c07cfe366023ebc5a060dda6e4ba118"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextsrc-1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextsrc-1.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libgettextlib-1.0.dylib",
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib",
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libtextstyle.0.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "fce21a6dfa7b5ba8170337c732c3d6a4089d8bac901343faf84f11df693cb63f"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "b4117c7d012d13e1a9824ce6597ba7a5003175fe1e6f5f41978db09bed67fdba"
+    },
+    {
+      "artifact": ".deps/macosx/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libtextstyle.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libtextstyle.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "30997a87acebf208e80e358463e28aea588af78b51d4a18b410b48abeac8cb21"
+    },
+    {
+      "artifact": ".deps/macosx/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim-interpose.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim-interpose.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib"
+      ],
+      "ports_replacement": "Ports staging epoll-shim",
+      "sha256": "74e5e3e6a02637406d18149d3e95c70836b258065b6ea6eca2acc78defebf9a7"
+    },
+    {
+      "artifact": ".deps/macosx/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports staging epoll-shim",
+      "sha256": "0ed6aaf403ba18f723c528c2fdcc4c919d451299494a6ac635332fd0eccae136"
+    },
+    {
+      "artifact": ".deps/macosx/store/3sayah3hb1iiad9s6gqsmcn1nn5rg3xy-libedit-20260508-3.1/lib/libedit.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/3sayah3hb1iiad9s6gqsmcn1nn5rg3xy-libedit-20260508-3.1/lib/libedit.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "03a268121ad3155393ce5dd2e99e957586d5479ee82a63062f7924365e550ef5"
+    },
+    {
+      "artifact": ".deps/macosx/store/5iycyddl79yql14pms2rkw69a3j6b38j-libthai-0.1.30/lib/libthai.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5iycyddl79yql14pms2rkw69a3j6b38j-libthai-0.1.30/lib/libthai.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/s9yd2l1i617h9kwd08hw5blg5hs1vaww-libdatrie-2019-12-20-lib/lib/libdatrie.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0a67eafdd9cbf5b9790a9f53b7d9b1b8744f50603fc8b3c35b4f03884f5f27c5"
+    },
+    {
+      "artifact": ".deps/macosx/store/5pdi5bq35qs6av37wsaf6qkkbghwhhvz-libxml2-2.15.4/lib/libxml2.16.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5pdi5bq35qs6av37wsaf6qkkbghwhhvz-libxml2-2.15.4/lib/libxml2.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ae3987a9201fb02c51f141390d9f2bf9bac18e1e0ff9d9662cb16260cde584aa"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/drm-backend.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/drm-backend.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cdfe9c41b0b47d35c83088a3a9c5b2b2e3e4f300b2d8eb7a975618440bb7a8fd"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/gl-renderer.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/gl-renderer.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d1cae485cb9165251880398d39949c8c2913a0767b433e58c1da9d5ee3c46413"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/headless-backend.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/headless-backend.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "14c255fee421d175827b2b14d5b66d5dee62899f87679c2e3a4a04e00ecebdc2"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/wayland-backend.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13/wayland-backend.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib"
+      ],
+      "ports_replacement": "Ports staging wayland",
+      "sha256": "77c919fb47e18da9a5b342d2cb507df434f49444ef6b9f54b38ed6367c20c232"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "86a38c27c1ce26e7b73f5488163669689adb66a5ef751dc7cf7e97c3cffadf43"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/desktop-shell.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/desktop-shell.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/libexec_weston.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "db1b2c3fa012b7c4afaa7a61785336d874603dbc70c6c731752a828356f4eb53"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/libexec_weston.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/libexec_weston.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "9fb42c153a6dec351c24511ebfc543cd35eb54ae1fa585b437958d60b33743eb"
+    },
+    {
+      "artifact": ".deps/macosx/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/screen-share.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/screen-share.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/weston/libexec_weston.0.dylib",
+        "/nix/store/5z3qld9dvi0xz5ac7bgassvfskcswd0m-weston-macos-drm-shared-13.0.0/lib/libweston-13.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+        "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c055b3e3fbc7863ea6e5841e3a786ecaa7a9323700296fafa3e7528063d254df"
+    },
+    {
+      "artifact": ".deps/macosx/store/6zaay93ndrfdyvb4j3bgpy6rnpwg9qck-utf8proc-2.11.3/lib/libutf8proc.3.2.3.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/6zaay93ndrfdyvb4j3bgpy6rnpwg9qck-utf8proc-2.11.3/lib/libutf8proc.3.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "3476117040e8194586d9aa8480bb9599d89d91092137711edc1cef3e5beb37b8"
+    },
+    {
+      "artifact": ".deps/macosx/store/7cza6hgyxwc7f5z4c84j5wjih82svfp0-libxml2-2.14.0/lib/libxml2.16.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/7cza6hgyxwc7f5z4c84j5wjih82svfp0-libxml2-2.14.0/lib/libxml2.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/arspcb0pa15f9f2b079k1kpqik297fxz-zlib-1.3.2/lib/libz.dylib",
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cbf7305ca6f2367ff618b4193d6afb91a8db47de902c7d22e1555f09249c183f"
+    },
+    {
+      "artifact": ".deps/macosx/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib"
+      ],
+      "ports_replacement": "Ports staging wayland",
+      "sha256": "a0b37d3e2f8dbeccd5b118dbbb3eba8d6e25f942690712907bd485c904fa8f84"
+    },
+    {
+      "artifact": ".deps/macosx/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-cursor.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "Ports staging wayland",
+      "sha256": "cc261f15fd012401dcbe4e2392864746343824ac290e065996a345530971c582"
+    },
+    {
+      "artifact": ".deps/macosx/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-egl.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-egl.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports staging wayland",
+      "sha256": "c6134d5b9e8a9fdc58bd40224daa578076efd5cd6579757778281c70364ffbc8"
+    },
+    {
+      "artifact": ".deps/macosx/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-server.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/3plj7pjz9f2k7mf201nvh3akmmz4ywja-epoll-shim-0.0.20240608/lib/libepoll-shim.0.dylib"
+      ],
+      "ports_replacement": "Ports staging wayland",
+      "sha256": "8cf50ab82955e5fa523ff3b430f2068aea507cc82e8954e89c19667eb01724cc"
+    },
+    {
+      "artifact": ".deps/macosx/store/879dmrdndpnidx269mhdyz5nlkwwx5nw-expat-2.9.0/lib/libexpat.1.13.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/879dmrdndpnidx269mhdyz5nlkwwx5nw-expat-2.9.0/lib/libexpat.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "75e78414e7de55f00947e1f3062b3086269d58ec8bffd3bea67f8588ad8c7f1b"
+    },
+    {
+      "artifact": ".deps/macosx/store/8nwn07m84qp99b6r98c9f9861r5m930g-libxrender-0.9.12/lib/libXrender.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/8nwn07m84qp99b6r98c9f9861r5m930g-libxrender-0.9.12/lib/libXrender.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "34eda379ffe74e1cd5b8d1a3908a9afe95afb05f82552c32947f7d92bf995589"
+    },
+    {
+      "artifact": ".deps/macosx/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/cairo/libcairo-fdr.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/cairo/libcairo-fdr.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "975d744a04af1c87029ae8aa76ac0fcb97c213b946f18480881152b73b19caa5"
+    },
+    {
+      "artifact": ".deps/macosx/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/cairo/libcairo-trace.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/cairo/libcairo-trace.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "23cccb9719b249b79933fcbfb40d3943f2b10234789db02fe1632c1a95633935"
+    },
+    {
+      "artifact": ".deps/macosx/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo-gobject.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo-gobject.2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ec499faa0a7043816072c817d70d01e9c1e8e8022eddd7cafb994ea4d063a620"
+    },
+    {
+      "artifact": ".deps/macosx/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo-script-interpreter.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo-script-interpreter.2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+        "/nix/store/wgg396ah5ckda7n73k9wyagjvm0vp3s0-lzo-2.10/lib/liblzo2.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "52cb10593dc540a59c250ff46b9849539497bab175fb5a339700c8ef732c95d1"
+    },
+    {
+      "artifact": ".deps/macosx/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+        "/nix/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11.6.dylib",
+        "/nix/store/mmix9c9q9jg6s0anmrhr9g7n3yh42gnf-libxext-1.3.7/lib/libXext.6.dylib",
+        "/nix/store/8nwn07m84qp99b6r98c9f9861r5m930g-libxrender-0.9.12/lib/libXrender.1.dylib",
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-render.0.dylib",
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-shm.0.dylib",
+        "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "05f24bde0acf8eee0d3f9751e1aabbd3179ada55505ca9128e61d091382e15bd"
+    },
+    {
+      "artifact": ".deps/macosx/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-16.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-16.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "36575d5eb0246fd173728e0a938f369101e1b0948f6713e43661df7e89619f6c"
+    },
+    {
+      "artifact": ".deps/macosx/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-32.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-32.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "f8473de9d769a4c5d9da7cbbdf11beb4cf77bb486738c8c4d71cc21e742f784f"
+    },
+    {
+      "artifact": ".deps/macosx/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-8.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-8.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "76912879f5a3886bdbb5a23a124a2c5263a1f30d0375fa7e043afad8457c8e24"
+    },
+    {
+      "artifact": ".deps/macosx/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-posix.3.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-posix.3.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-8.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "55e9dc7ae3d174942322d2a050071711c2d88e7d870bd0760f8514af86c4f296"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgio-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgio-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgmodule-2.0.0.dylib",
+        "/nix/store/kis5x3k1r9nx8bz6xf6yk7gmnmk72gf7-libresolv-96/lib/libresolv.9.dylib",
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "3b6233c4220c2c15c2c027f7a21a21bf0c11b021d07f53a4034cc8b7c15af176"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgirepository-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgirepository-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgmodule-2.0.0.dylib",
+        "/nix/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi.7.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7c40f95b6415d141823b566bac86c9f1dad1a0929e998e52d0ac9ed3ef24f1f4"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib",
+        "/nix/store/9xb95psp964k4fwf5sabazj3k9zbi8jq-pcre2-10.49/lib/libpcre2-8.0.dylib",
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "2fc6fe6f2c9b85b9b7739d906da79de18036be4108e45746dcaaf2a8ffa046ed"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgmodule-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgmodule-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "aad36e517776f5e98ae2ab1f71153b6aee00e0a8b8f75c89a03e398ce7bbd7cd"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi.7.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "471e807e36318d4d6501c1582fe3344ad5969988de0a0595671e066f40b39051"
+    },
+    {
+      "artifact": ".deps/macosx/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgthread-2.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgthread-2.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d5e913d7c9c5e1f13bac58e4cb32209db42692ea6d9968b178400c1ae19f5cad"
+    },
+    {
+      "artifact": ".deps/macosx/store/akv0dhy02wqaqmakcrg5k9z2ark9hsc5-fcft-3.3.3/lib/libfcft.4.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/akv0dhy02wqaqmakcrg5k9z2ark9hsc5-fcft-3.3.3/lib/libfcft.4.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+        "/nix/store/rcx7bxx4zpcvv03k35sm3lcpar6bv5mz-pixman-0.46.4/lib/libpixman-1.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "dcb6de67ca84c801a293c135f0acceea01fec793a08b85774ef974bb164bb962"
+    },
+    {
+      "artifact": ".deps/macosx/store/arspcb0pa15f9f2b079k1kpqik297fxz-zlib-1.3.2/lib/libz.1.3.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/arspcb0pa15f9f2b079k1kpqik297fxz-zlib-1.3.2/lib/libz.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "b3c6b0234757a03718bac6c1e35fa891890d652cd5a3be5992828c54246d27ac"
+    },
+    {
+      "artifact": ".deps/macosx/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbcommon.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports /tmp/ports-xkb-1.13.2",
+      "sha256": "50c7657fdf315b91ac3e3e0f42fe67ea3c35f1b375a92ede2bfd93322b5dc235"
+    },
+    {
+      "artifact": ".deps/macosx/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbregistry.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/az2bg3rz0a80i0mvbq3rgg91fswjpmxa-xkbcommon-1.13.1/lib/libxkbregistry.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7cza6hgyxwc7f5z4c84j5wjih82svfp0-libxml2-2.14.0/lib/libxml2.16.dylib"
+      ],
+      "ports_replacement": "Ports /tmp/ports-xkb-1.13.2",
+      "sha256": "283edc5b2c15687f2790514bf12618ee25fa888b472b2fc28b1545ddd1499914"
+    },
+    {
+      "artifact": ".deps/macosx/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlicommon.1.2.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlicommon.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "af37bf9b619ff425fb3bd01860abc408236a0deee741f81f29e5aaf8251f0217"
+    },
+    {
+      "artifact": ".deps/macosx/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlidec.1.2.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlidec.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlicommon.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c0f027333edc241b02727df6b07b9670ab5fa8fbd7f3ed422fe014a6c51795bf"
+    },
+    {
+      "artifact": ".deps/macosx/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlienc.1.2.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlienc.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/cry7qbrbdqdd1qak8a0dcw70dcm4cshj-brotli-1.2.0-lib/lib/libbrotlicommon.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "de2d9efff35c8da74b8956d50e2461e395164bfdbd26f5326c4ee33f8f57c045"
+    },
+    {
+      "artifact": ".deps/macosx/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "ae6bd9fffdcb5951c97780ac06c175b8b76e91a7d986a076d42ba3cf07eb45d5"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libEGL.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libEGL.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "052dad1f9a8184aac1141ebf3a2575218763af07b65b09f0124b19acbfbc64ee"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libEGL_vulkan_secondaries.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libEGL_vulkan_secondaries.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "07bbe7496acbdd03a809d3974af20e12dfcd4874115c5431f99e99e1238c199d"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv1_CM.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv1_CM.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "3531cca5f4f000d3c0cd6c596ce07618e12816cb7d05bf69faf093b0b3d2184b"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "9da61b7307f9da40804bff0b41fbbe948ac7f738c7b001a3bf947eb24955f692"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2_vulkan_secondaries.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2_vulkan_secondaries.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "ee514f955dcc33b01f124ae126850a5bea50a2de4cfaafe80d1c65b96f42e2e6"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2_with_capture.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libGLESv2_with_capture.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "9fb49fadd1fdab34f8df150873acaca68734009bbd4ec37244116708ad229e32"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libVkICD_mock_icd.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libVkICD_mock_icd.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "f0307a0549a9fb1638a2b9bbb651f13746baaee063eefab9d79fc545ac73d9db"
+    },
+    {
+      "artifact": ".deps/macosx/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libfeature_support.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fymn0qd8hfzqig8yiw7hwjciq633lgyj-angle-7258/lib/libfeature_support.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "66f304d2a450330cd3a4652039593eec22b109f56d553c4a72eef195b9272270"
+    },
+    {
+      "artifact": ".deps/macosx/store/fys5jj9nvrlc351lyrvqdqarnjn4yv1q-libghostty-vt-0.1.0-dev+521cf2c-nix/lib/libghostty-vt.0.1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/fys5jj9nvrlc351lyrvqdqarnjn4yv1q-libghostty-vt-0.1.0-dev+521cf2c-nix/lib/libghostty-vt.0.1.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "a762124acd5ed64e3b566974463bd68377cbbefced6d340edffe4691f4439d5b"
+    },
+    {
+      "artifact": ".deps/macosx/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz-gobject.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz-gobject.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5b510a6ae73e961910b35c580d7692870546fb057b2f6a54e555e376a5eba82f"
+    },
+    {
+      "artifact": ".deps/macosx/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz-subset.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz-subset.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "355b197e08c8b5a904036946482325d210416c23080f470f9ac1980ed80449f2"
+    },
+    {
+      "artifact": ".deps/macosx/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/hzx40sgxxr0qgx377lpvq5zmd8an9lbb-graphite2-1.3.15/lib/libgraphite2.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "6fe92bcb60dff75866e9895cd60b25ecff90f4a3303d6783732d952e078a96a4"
+    },
+    {
+      "artifact": ".deps/macosx/store/hj3w74c1ddrnf4ddrggbr9m402z60qi4-fribidi-1.0.17/lib/libfribidi.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/hj3w74c1ddrnf4ddrggbr9m402z60qi4-fribidi-1.0.17/lib/libfribidi.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "4817ae58703e38352231ad472a3d242d9761970347511fb7bd857a47c2110537"
+    },
+    {
+      "artifact": ".deps/macosx/store/hzx40sgxxr0qgx377lpvq5zmd8an9lbb-graphite2-1.3.15/lib/libgraphite2.3.3.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/hzx40sgxxr0qgx377lpvq5zmd8an9lbb-graphite2-1.3.15/lib/libgraphite2.3.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "21f048f30967e1f749dc3086905878bb5d88bb8d63dd748951837c845d4d9a1d"
+    },
+    {
+      "artifact": ".deps/macosx/store/i6gv8q7ykxabm43xsk6bmbnxvd8v67bl-zstd-macos/lib/libzstd.1.5.7.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/i6gv8q7ykxabm43xsk6bmbnxvd8v67bl-zstd-macos/lib/libzstd.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "1e3841323f804ea491d662de6a257f69ccd5a9e8dc909879f012e2719be971c6"
+    },
+    {
+      "artifact": ".deps/macosx/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11-xcb.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11-xcb.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "a669c49a4ad16ed033aaf59a5676cdb8e7f4e5e92f663ab0ded2f29b74dee7c1"
+    },
+    {
+      "artifact": ".deps/macosx/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "21af9a5856ab56853f9e710d0998e85db41cd29c957ad62a77b73a3161ba7307"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libBIG5.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libBIG5.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "3457ae6d8f5c4ec54048101bfd4a58a2106546cd19794d3244be002abd33ae88"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libDECHanyu.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libDECHanyu.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8942720d490d5cedb986ac966ae0cd4aa37ef4659f4f12807c119d55da25d20d"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libDECKanji.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libDECKanji.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5564f6197837d8301450f6976b68b9467fb9d44f91cf359ffda74d256b5bba41"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libEUC.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libEUC.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5a9df21507515961784829bfa7efd8a348c99bf60b23a92f5ed81b63b09ba42a"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libEUCTW.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libEUCTW.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "464d48dd5161ae21710c1397d8c1bd505d5942134b8df1502020df2e47e92d93"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libGBK2K.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libGBK2K.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "538609f711dd28e7815681391446f82a5e9ad4f5d223ce17059be1472ab5406b"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libHZ.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libHZ.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "a7c2a0a9783bb8d53f62027ed1f40a228bece4ad415c5e63e694e4b3e187c8fc"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libISO2022.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libISO2022.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "23dd14c9675b32999cd19220bfb6fe79da7fb1bf8ba671e4869980472ae0e29f"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libJOHAB.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libJOHAB.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cb040ef3c696a0d2ee5872dc8920473c7f44725f182371a85f628d29637b48e0"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libMSKanji.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libMSKanji.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ca2c08c4882215a2a644c168e7fc1e540a4898520967b2715029ec4f0190e8cc"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUES.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUES.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "19ee104cdd4594ab337e18c8b14be76bf9a9d429c3dbac51f914a8a70464cada"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF1632.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF1632.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "516327986e4ac456268aaf45635ae33cce1e18e63ee883da4adb031f93666e39"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF7.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF7.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7a41ecf3dfaf96f6fbd0779ff3313fd5451fc6173b6c578b1c1607e76992c6b2"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF8.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF8.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "1f3d1a9f911f19097cb45a93c55cedbc118cea809c9ce4311ee6a8a291e08ed5"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF8MAC.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libUTF8MAC.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c6fd5864b1866f21d5aa3e26452947356f0a2b7506ab95ab557d6156f5d20d79"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libVIQR.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libVIQR.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "604907bd01fb7ec2574f7e91d5ce113ceff30d9d1fb63535a8aab9c311cbb77e"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libZW.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libZW.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7a2363b0c96ecba5d59ba1972034e1afdde4c15bfad94026ae54c0009b5fda59"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libiconv_none.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libiconv_none.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "902e22e52630f3791eb91f53508c9a4825915965d65b3ef2582f61512043edfe"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libiconv_std.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libiconv_std.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "6db96938949c02059f6a0d560484a7be82a1f029302314f84ba305350cbd9203"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_646.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_646.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8ee3db82689cf4e9b4ce4321135553ce178ad4deefc78e5519475e48cea1739d"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_none.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_none.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "b394de0d1ff96ae3f79de152283241abcc91f11ecdf085f9cf65087b5a08b68d"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_parallel.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_parallel.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5815897e7395e241ec3dcf6857db95d0c56aa8d0847030cc7b5fcd6f4b3210f3"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_serial.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_serial.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "40760ab49267897ef45ca918fe9a981dae94084c719c46bfc8de074008e76bd2"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_std.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_std.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "871ed316ceee726328efa46755d57fe3712f7230528cfb04f258e28c85340d92"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_zone.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/i18n/libmapper_zone.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8e713c252573fcc8b96deba85fb99a7d91345650818b15550a981a884c19fafe"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libcharset.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libcharset.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "61e4aa9676647d8139542eea8032da1072008ff1af3e8473a97cc985ef66292e"
+    },
+    {
+      "artifact": ".deps/macosx/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libiconv.2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/jaixg82zxmqjbn2s6grpd31jq0yygzc1-libiconv-115.100.1/lib/libcharset.1.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cf3f73a8f6c7a734f1bdc9dbf356ce076bf3f4101507accf2eb61c1c8a2d2508"
+    },
+    {
+      "artifact": ".deps/macosx/store/k4c06vhar1x4f2r9v7ry1219xc8rmv3k-iland-userland-26.10.12/lib/libEGL.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "@rpath/libEGL.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib/libwayland-client.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "104434f31b056ba6b13b56bdeb2f66015ba923d7a52e2dc100ebde9d14ef88ab"
+    },
+    {
+      "artifact": ".deps/macosx/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgio-2.0.0.dylib",
+        "/nix/store/hj3w74c1ddrnf4ddrggbr9m402z60qi4-fribidi-1.0.17/lib/libfribidi.0.dylib",
+        "/nix/store/5iycyddl79yql14pms2rkw69a3j6b38j-libthai-0.1.30/lib/libthai.0.dylib",
+        "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "d8e7d764029a8848dfb465c0755b4dec36045d2e4414a86080f865a4ced83a8a"
+    },
+    {
+      "artifact": ".deps/macosx/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangocairo-1.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangoft2-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/9ih3zzwzz8qxxpkiligqvliw3gjm3r58-cairo-1.18.4/lib/libcairo.2.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ccc5603ea3a8585a7ae767e1ee51cba699a1b52e0434091733984b47dedb9fba"
+    },
+    {
+      "artifact": ".deps/macosx/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangoft2-1.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpangoft2-1.0.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/kc6z31n7sqniscfw3gqphr2qzj7acl6q-pango-1.57.1/lib/libpango-1.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libglib-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgobject-2.0.0.dylib",
+        "/nix/store/ab66dwcl4ydryszmz78ij9517dbfjlws-glib-2.88.3/lib/libgio-2.0.0.dylib",
+        "/nix/store/gh3z79vdjzj3dwqfbls8d1y5h23sni4j-harfbuzz-14.5.1/lib/libharfbuzz.0.dylib",
+        "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "a51bceedf026eb14d2f991ba9969ae414b4cfd99139c70f1f1822d51923132c9"
+    },
+    {
+      "artifact": ".deps/macosx/store/kis5x3k1r9nx8bz6xf6yk7gmnmk72gf7-libresolv-96/lib/libresolv.9.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/kis5x3k1r9nx8bz6xf6yk7gmnmk72gf7-libresolv-96/lib/libresolv.9.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "8839e2346c3340f2481a5c37a2acd721e1550286da6ccc669481a430fdfd9682"
+    },
+    {
+      "artifact": ".deps/macosx/store/lykmi3yqvn7mvmkhv10yja7ayq3b5wq8-lz4-macos/lib/liblz4.1.10.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/lykmi3yqvn7mvmkhv10yja7ayq3b5wq8-lz4-macos/lib/liblz4.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "7b543c459311d9c21e1c881ba3e7f2cfc36a5b995f064b479eaf4e02b8d15663"
+    },
+    {
+      "artifact": ".deps/macosx/store/m6qdv9a4pa0sf82h4lid1yy72h4zy6hr-vulkan-loader-1.4.363.0/lib/libvulkan.1.4.363.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/m6qdv9a4pa0sf82h4lid1yy72h4zy6hr-vulkan-loader-1.4.363.0/lib/libvulkan.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "4668e8e4d5b563e5cea8b5dac1f329ad525fe5547ede4a2c6bb1c8ca06dbfd90"
+    },
+    {
+      "artifact": ".deps/macosx/store/mmix9c9q9jg6s0anmrhr9g7n3yh42gnf-libxext-1.3.7/lib/libXext.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/mmix9c9q9jg6s0anmrhr9g7n3yh42gnf-libxext-1.3.7/lib/libXext.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/iknyacmjgr9ickpc2sljgc54zfzj2d4n-libx11-1.8.13/lib/libX11.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "243b946b32689c5e12b9ff283c77f3b31d7a8a5209829375507728d9522f8070"
+    },
+    {
+      "artifact": ".deps/macosx/store/n7zakm11h36qcjwg2qyiq46iyrmy3asm-libvterm-neovim-0.3.3/lib/libvterm.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/n7zakm11h36qcjwg2qyiq46iyrmy3asm-libvterm-neovim-0.3.3/lib/libvterm.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "46824725dd500fc4aa645b4d53f3b19496123470a0225b1cfdfff2d0b5152806"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-composite.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-composite.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7b04b7b1a53b2b51aa9f4807d9334da5cce02c29fe147e5fe56d87b27618390b"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-damage.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-damage.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c1d83dae3fed7063948bf65cd2e4dee34fe7cecb698d0184fdfc4e095f59a2d2"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dbe.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dbe.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "dd1d2f2ccdc7e74d70692414ad0e42d2e2e51185920a82f75736f438ad29dc20"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dpms.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dpms.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "f976076301d6f7d581bbcc8d3953da7928089c8da7cdf2b6b9d036b80604ee8f"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dri2.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dri2.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c55ca663797a0111b1b3da996f16024f0d3867103d03fc1b564f9adb97410259"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dri3.0.1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-dri3.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "81cb609b66a8cf7c1a5cfc487dd0ed25f12f3be0602a7b889e6178c31ac1d77b"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-glx.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-glx.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "176d2bf13ca5a0832575785cc14a1ad31a781de653b573f521ca54ca4ab644de"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-present.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-present.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "560d813b691e7416996652d3c4ab3723579f7ff30087ed7a4bca80d2070eb539"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-randr.0.1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-randr.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0b11b5ff391a61eb829842bad9f8d2ceaefecafdc0dc85910b3c4e5f0a4d524d"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-record.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-record.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "cbec17248eae5182e955d780b922a3027ff30dafd719a6bedc0797a10b08550d"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-render.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-render.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0b6ec6ef5c0299588798bd2935b35cc19f06c3130b5f32580f9847017ce7ce98"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-res.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-res.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "60619424f863b21eea77c001a20306845ea2760f1090903ba54b73ce16e1ecda"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-screensaver.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-screensaver.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8759cdef202c215f39f2951f477dc84ead72524ccb9d4edf700cf628daac040a"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-shape.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-shape.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ca2af48e791f70798a5d76201820d16e00ba6821c7959b344bb139b47c03d108"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-shm.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-shm.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "be0cbe87ee8418e9ab81d5792f5fa5dd58b0691312ec21ba1b6f14c1ba15ef44"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-sync.1.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-sync.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "e47a0d8ea8b9f0e160fccf3a78eed60ee0ad3bf358c41163b910720b6f93a103"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xf86dri.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xf86dri.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "60df2681ed3182467fe3e1e2711b880e9f39aec4c8f4e71b98f3afe4b2a9820c"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xfixes.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xfixes.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "dc3aba688b151bc7b59ff0c1517d9e02f5bee7bd354cdece4ea5b0bbf0e3826d"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xinerama.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xinerama.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5ba96b4a4cefb7c005785054f22e28e81210404026a56f891f91436d37074fae"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xinput.0.1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xinput.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "b92bea44c22ab83b54869ca3bda54367ee675a59930b2a6d178dba3c6f5a3f76"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xkb.1.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xkb.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "0838d170cd4b3d1dd1271965d6fac1dc4899a6f6cd081015a8526f622bcd6530"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xtest.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xtest.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7ea854683e2a5767583200ffd4035a963f6c3e4c2ff02eb23d68ee28d6a5a4e3"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xv.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xv.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "9731d6e91ebf6737abf721a765ace1bfa4ecd66e6340040cc865b881ce7708d6"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xvmc.0.0.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb-xvmc.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "7cb1173ca0574ccaf051ec2cf7f4010ef02f3ac0a9cc7af60223a419fa34522e"
+    },
+    {
+      "artifact": ".deps/macosx/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/nnzqv82k3npvv6vr08cr97gfzhhpk78s-libxcb-1.17.0/lib/libxcb.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/cx9zvga7ac6vvcmajmhqvainvv96c0kb-libxau-1.0.12/lib/libXau.6.dylib",
+        "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "25a74b6895cc416bfcfc43fb4ffda252a4171d07264b5c2eef07c2b0703d2963"
+    },
+    {
+      "artifact": ".deps/macosx/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi-trampolines.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi-trampoline.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports staging libffi",
+      "sha256": "83c98407dfe441cbf23e6adc3fceccc522c2f0ca5bcea60a48ec49bf56f08529"
+    },
+    {
+      "artifact": ".deps/macosx/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi.7.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib/libffi.7.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "Ports staging libffi",
+      "sha256": "e457edd6d2b1bfb1130ae3e0848f25018990781c9e2aa53124594b39c8c48593"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/engines-3/capi.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "6db2db57b2e601e3c938b3d4807664007a0c7e527891d33618d8e18ffd00dbb8"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/engines-3/loader_attic.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "bf0c11d43b69140b16fb3e701563d477e0a4f4cdbec82a2b31d85246f107da6f"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/engines-3/padlock.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "8310053762c02188f87d2df632a439565c7ed91b052bd00919f77aa93e834271"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "8e1eec2a6dd92e4d333ec6f6368d37028825779f32ff3e62dda0a36deb590da2"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libssl.3.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libssl.3.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c6007c457e1ce6ad41249a928bff3ce400b63c1890b8f4bf1cf64506be92f199"
+    },
+    {
+      "artifact": ".deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/ossl-modules/legacy.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib/libcrypto.3.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "3c7803a64b086e191982ea6eaa94d8c1bc3713815ebc90c16c68e3459b726c7a"
+    },
+    {
+      "artifact": ".deps/macosx/store/qa3j5zvp29rdwfs7ykb4cnx6wzacn1lr-zstd-1.5.7/lib/libzstd.1.5.7.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/qa3j5zvp29rdwfs7ykb4cnx6wzacn1lr-zstd-1.5.7/lib/libzstd.1.5.7.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "f73b87fb36a1d5702e9b1827a13ce5cd1df5b2eb834214677614f191adf47721"
+    },
+    {
+      "artifact": ".deps/macosx/store/rcx7bxx4zpcvv03k35sm3lcpar6bv5mz-pixman-0.46.4/lib/libpixman-1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/rcx7bxx4zpcvv03k35sm3lcpar6bv5mz-pixman-0.46.4/lib/libpixman-1.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "16ce89df4c2a51b4a5f1a6d8afe637204e4f3598597262c2b4757edb28d7e482"
+    },
+    {
+      "artifact": ".deps/macosx/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/ris9h2j98y74xfxinh3cani5amdxzf3h-libpng-apng-1.6.59/lib/libpng16.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/arspcb0pa15f9f2b079k1kpqik297fxz-zlib-1.3.2/lib/libz.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "ab0dadce9035ce48e807905deada17dcad6d7e755b67936230904dcb02bff2bc"
+    },
+    {
+      "artifact": ".deps/macosx/store/rks97mrv4i0rk9l9knj027zhgmy4yb38-bzip2-1.0.8/lib/libbz2.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/rks97mrv4i0rk9l9knj027zhgmy4yb38-bzip2-1.0.8/lib/libbz2.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "bf282a49f0f5f4789b483b422c4c66e598e683f64a5871ab7747e30daa160d88"
+    },
+    {
+      "artifact": ".deps/macosx/store/s9yd2l1i617h9kwd08hw5blg5hs1vaww-libdatrie-2019-12-20-lib/lib/libdatrie.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/s9yd2l1i617h9kwd08hw5blg5hs1vaww-libdatrie-2019-12-20-lib/lib/libdatrie.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "fdacd855b8e5dbc8a4180d67774b3f3097bee5467a906d34fda43831f9393e8c"
+    },
+    {
+      "artifact": ".deps/macosx/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libSPIRV.16.6.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libSPIRV.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "02aab7ef5029af558faf15382effbe7cf95b46b8c8cd7f1b17ee659819736afd"
+    },
+    {
+      "artifact": ".deps/macosx/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang-default-resource-limits.16.6.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang-default-resource-limits.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "16a23b2de3c97379e6502b36a2fa645bd2472eebb20ea81bca32fdc6b85c6248"
+    },
+    {
+      "artifact": ".deps/macosx/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang.16.6.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang.16.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "3e0d92aeff45624d966564801fa5779a7ef1e0720158024ba263aaf5a39c8351"
+    },
+    {
+      "artifact": ".deps/macosx/store/vgi1wfh72yixvqn8rj8bjxnc1y1wnh8n-expat-macos/lib/libexpat.1.11.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/vgi1wfh72yixvqn8rj8bjxnc1y1wnh8n-expat-macos/lib/libexpat.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "71546e7658960e7a261d835c0ea5adb3ee6bf0f028543919a533f6aed7c96121"
+    },
+    {
+      "artifact": ".deps/macosx/store/wgg396ah5ckda7n73k9wyagjvm0vp3s0-lzo-2.10/lib/liblzo2.2.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/wgg396ah5ckda7n73k9wyagjvm0vp3s0-lzo-2.10/lib/liblzo2.2.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "180f77ccb0a5abcbb1ef52bfb3bb5d4525d1bbf7577328823903635c3a081ca9"
+    },
+    {
+      "artifact": ".deps/macosx/store/wr7jgp9rhap7fhrg3jg851in182cddb7-MoltenVK-1.4.2/lib/libMoltenVK.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/wr7jgp9rhap7fhrg3jg851in182cddb7-MoltenVK-1.4.2/lib/libMoltenVK.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libglslang.16.dylib",
+        "/nix/store/v1n62yk32jblglsw1rbc3lj4s69gnqkb-glslang-16.6.0/lib/libSPIRV.16.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "5d2e02ae8b65ed0a46fc88aa0057131b4e3b8c54fc0644b44139589294a5f409"
+    },
+    {
+      "artifact": ".deps/macosx/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/x42q6q0mbhwgy4lyn733fs3wymzmzqsx-pixman-0.46.4/lib/libpixman-1.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "8092c78064c6f3754922ea35e4e3202ec77d3c18204b29cd8906f796f41508bc"
+    },
+    {
+      "artifact": ".deps/macosx/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.4.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libjpeg.62.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "e0851a15e6f69db942e6cf53a223dad423844ef6b0fe91483a2f50286ea93956"
+    },
+    {
+      "artifact": ".deps/macosx/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libturbojpeg.0.5.0.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/xzz66c9wg7q69wj2azl8xrg1i4nph5lc-libjpeg-turbo-3.2.0/lib/libturbojpeg.0.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "774bf62597d6f92bcd0c855d8fd7748b5bda7a57fb8a036ba4582ca85c4207a3"
+    },
+    {
+      "artifact": ".deps/macosx/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/z8xlg11nqwdmjvqmnpmas5qs9wi2hvx3-fontconfig-2.18.3-lib/lib/libfontconfig.1.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/0im2flmipb2chdnbxd2ncgkbqmnsmj38-freetype-2.14.3/lib/libfreetype.6.dylib",
+        "/nix/store/879dmrdndpnidx269mhdyz5nlkwwx5nw-expat-2.9.0/lib/libexpat.1.dylib",
+        "/nix/store/36c168mc93w4mlmqknam03ffyi6qg0w6-gettext-1.0/lib/libintl.8.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "a5fc1570927b5ca044c9d35dda072b6d117a9c6a545aa1bee9728a34ac148940"
+    },
+    {
+      "artifact": ".deps/macosx/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/zamafkqwmlvccszhf7y4d4srr6vmqgyf-libxdmcp-1.1.5/lib/libXdmcp.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "b03aa4ac7c291d15c2ee875597b0a88c66a2e3734329fdd12e5b57c3a27f58fc"
+    },
+    {
+      "artifact": ".deps/macosx/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libformw.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libformw.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "61fe757a3ac534c46fa75ed9539ce9deccec9e61c11cc83d5bb2b9d20d1507ff"
+    },
+    {
+      "artifact": ".deps/macosx/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libmenuw.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libmenuw.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "a09dbb2e6b800d45f57cc8ac16f67ba099f86056a679445598d5364f09e8daee"
+    },
+    {
+      "artifact": ".deps/macosx/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [],
+      "ports_replacement": "pending",
+      "sha256": "dd913fbd738ba8463d25c547c72ad5df5c7948a1504b9fadac08e136bae0344f"
+    },
+    {
+      "artifact": ".deps/macosx/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libpanelw.6.dylib",
+      "historical_tmp_prefix": false,
+      "install_name": "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libpanelw.6.dylib",
+      "mach_o": true,
+      "migration": "candidate_prefix_relocate",
+      "nix_store_loads": [
+        "/nix/store/zdslvbbhrpilsyqvcwxywqrwla35h68p-ncurses-6.6/lib/libncursesw.6.dylib"
+      ],
+      "ports_replacement": "pending",
+      "sha256": "c083f3b411325b00791df6ce6abbdc169e45806d7d78c81a764611892503b300"
+    }
+  ],
+  "count": 202,
+  "generated": "macosx",
+  "protected_compositor_note": "Do not mutate .deps/macosx store paths mapped by PID 29371; use candidate slices."
+}

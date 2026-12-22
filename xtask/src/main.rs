@@ -28,6 +28,8 @@ mod slices;
 mod testflight;
 mod tip;
 mod toolchain;
+#[path = "../../native_link.rs"]
+mod native_link;
 mod tools;
 mod util;
 mod verify;
@@ -70,6 +72,14 @@ enum Cmd {
     Agent(exact_agent::Cmd),
     /// Run tests: rust, ios (Exact host) or android.
     Test(product::Args),
+    /// Write `.deps/macosx/dyld_library_path` from the shared `lib_dirs` reader.
+    WriteSliceDyld,
+    /// Run `cargo test` with the host slice on the linker and the dynamic loader.
+    /// Arguments after `--` are cargo test arguments.
+    RustTest {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        cargo_args: Vec<String>,
+    },
     /// Archive via Exact IPA/AAB (Fastlane consumes the IPA).
     Archive(product::ArchiveArgs),
     /// Mode B wrappers and the macOS DMG.
@@ -159,7 +169,9 @@ fn main() -> Result<()> {
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
+        Cmd::WriteSliceDyld => deps::write_dyld_library_path_sidecar(&util::root().join(".deps/macosx")),
         Cmd::Test(a) => product::test(a),
+        Cmd::RustTest { cargo_args } => rust_test(cargo_args),
         Cmd::Archive(a) => product::archive(a),
         Cmd::Package(c) => package::main(c),
         Cmd::Verify(a) => verify::main(a),
@@ -186,5 +198,100 @@ fn main() -> Result<()> {
         Cmd::SetupSdk => ios_dev::setup_sdk(),
         Cmd::IosDev => ios_dev::ios_dev(),
         Cmd::IosStaticlib => ios_dev::ios_staticlib(),
+    }
+}
+
+fn rust_test(cargo_args: Vec<String>) -> Result<()> {
+    backend::host_cargo_test(&cargo_args)
+}
+
+#[cfg(test)]
+mod native_link_tests {
+    #[test]
+    fn wrong_architecture_is_rejected() {
+        let mut header = [0u8; 8];
+        header[0..4].copy_from_slice(&0xfeed_facfu32.to_le_bytes());
+        header[4..8].copy_from_slice(&0x0100_0007u32.to_le_bytes());
+        let arch = crate::native_link::macho_arch(&header).unwrap();
+        assert!(crate::native_link::require_arch("aarch64", arch).is_err());
+    }
+
+    #[test]
+    fn slice_lib_dirs_cover_more_than_one_library() {
+        let raw = include_str!("../../.deps/macosx/slice.json");
+        let dirs = crate::native_link::lib_dirs(raw).unwrap();
+        assert!(dirs.len() > 1, "{}", dirs.len());
+        let xkb = dirs.iter().find(|d| d.contains("libxkbcommon")).expect("xkb");
+        let pixman = dirs.iter().find(|d| d.contains("pixman")).expect("pixman");
+        assert_ne!(xkb, pixman);
+        let file = std::path::Path::new(xkb).join("libxkbcommon.0.dylib");
+        let bytes = std::fs::read(&file).unwrap();
+        let id = crate::native_link::dylib_install_name(&bytes).unwrap();
+        assert!(id.starts_with("/nix/store/"), "{id}");
+        assert_ne!(id, file.display().to_string());
+        assert!(file.starts_with(env!("CARGO_MANIFEST_DIR").trim_end_matches("/xtask")));
+    }
+
+    #[test]
+    fn unmanaged_prefixes_are_rejected() {
+        assert!(crate::native_link::reject_unmanaged_prefix("/opt/homebrew/lib").is_err());
+        assert!(crate::native_link::reject_unmanaged_prefix("/nix/store/abc/lib").is_err());
+    }
+
+    #[test]
+    fn dyld_path_matches_fixture_lib_dirs_order() {
+        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        let dirs = crate::native_link::lib_dirs(raw).unwrap();
+        assert_eq!(
+            dirs,
+            [
+                "/tmp/wawona-fixture/pkg/bar/lib",
+                "/tmp/wawona-fixture/pkg/foo/lib"
+            ]
+        );
+        let dyld = crate::native_link::dyld_library_path(raw).unwrap();
+        assert_eq!(
+            dyld,
+            "/tmp/wawona-fixture/pkg/bar/lib:/tmp/wawona-fixture/pkg/foo/lib"
+        );
+        let serde_dirs: Vec<String> = serde_json::from_str::<crate::backend::SliceJson>(raw)
+            .unwrap()
+            .lib_dirs;
+        assert_eq!(serde_dirs.join(":"), dyld);
+    }
+
+    #[test]
+    fn stale_sidecar_is_overwritten_by_writer() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let deps = root.join(".deps/macosx");
+        let json = std::fs::read_to_string(deps.join("slice.json")).expect("macosx slice");
+        let good = crate::native_link::dyld_library_path(&json).unwrap();
+        let sidecar = deps.join("dyld_library_path");
+        std::fs::write(&sidecar, "STALE_SIDEcar_VALUE\n").unwrap();
+        crate::deps::write_dyld_library_path_sidecar(&deps).expect("rewrite sidecar");
+        let got = std::fs::read_to_string(&sidecar).unwrap().trim_end().to_string();
+        assert_eq!(got, good);
+    }
+
+    #[test]
+    fn live_macosx_sidecar_matches_native_link() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let deps = root.join(".deps/macosx");
+        let json = std::fs::read_to_string(deps.join("slice.json")).expect("macosx slice");
+        let sidecar = std::fs::read_to_string(deps.join("dyld_library_path"))
+            .unwrap_or_else(|_| {
+                crate::deps::write_dyld_library_path_sidecar(&deps).expect("write sidecar");
+                std::fs::read_to_string(deps.join("dyld_library_path")).expect("dyld sidecar")
+            })
+            .trim_end()
+            .to_string();
+        assert_eq!(
+            crate::native_link::dyld_library_path(&json).unwrap(),
+            sidecar
+        );
+        // The cargo runner may already export this path. The function appends
+        // a caller path, so the base comparison clears it first.
+        std::env::remove_var("DYLD_LIBRARY_PATH");
+        assert_eq!(crate::backend::macosx_dyld_library_path(root).unwrap(), sidecar);
     }
 }

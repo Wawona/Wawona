@@ -7,6 +7,7 @@
 //! `cargo xtask deps get <sdk>` downloads, verifies and unpacks it.
 
 mod build;
+mod migrate;
 mod oci;
 mod pack;
 
@@ -81,6 +82,10 @@ pub enum Cmd {
     /// expat, zlib, iland-userland. Never ssh / waypipe / ffmpeg / wasm.
     /// Prefers `deps.lock` + `WAWONA_DEPS_MIRROR`.
     SlimIphoneos,
+    /// Mach-O inventory for `.deps/macosx` (INFRA-002). Does not mutate the slice.
+    InventoryMacosx,
+    /// Ports libxkbcommon into `.deps/macosx-candidate-xkb` + overlay slice.json.
+    CandidateXkb,
 }
 
 #[derive(clap::Args)]
@@ -121,6 +126,8 @@ pub fn main(c: Cmd) -> Result<()> {
             lock.save()
         }
         Cmd::SlimIphoneos => slim_iphoneos(),
+        Cmd::InventoryMacosx => migrate::inventory_macosx(),
+        Cmd::CandidateXkb => migrate::candidate_xkb(),
     }
 }
 
@@ -182,6 +189,9 @@ pub fn get(a: GetArgs) -> Result<()> {
             bail!("deps.lock has no {sdk} slice yet. Build it: cargo xtask deps get {sdk} --build");
         };
         if read(dst.join(".sha256")).ok().as_deref() == Some(e.sha256.as_str()) {
+            if sdk == "macosx" {
+                write_dyld_library_path_sidecar(&dst)?;
+            }
             eprintln!("{sdk}: up to date");
             continue;
         }
@@ -277,6 +287,19 @@ fn expand_slice_placeholders(dir: &Path) -> Result<()> {
             write(&p, s.replace("@SLICE@", &abs))?;
         }
     }
+    write_dyld_library_path_sidecar(dir)?;
+    Ok(())
+}
+
+/// macOS cargo test runner sidecar. Same `native_link` interpretation as `build.rs`.
+pub fn write_dyld_library_path_sidecar(dir: &Path) -> Result<()> {
+    let json = dir.join("slice.json");
+    if !json.is_file() {
+        return Ok(());
+    }
+    let raw = read(&json)?;
+    let path = crate::native_link::dyld_library_path(&raw).map_err(|e| anyhow::anyhow!(e))?;
+    write(dir.join("dyld_library_path"), format!("{path}\n"))?;
     Ok(())
 }
 

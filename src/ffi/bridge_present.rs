@@ -102,6 +102,9 @@ fn pending_to_cbuffer(frame: PendingFrame) -> CBufferData {
         cpu_y_flip: 0,
         _pad_present: [0; 3],
         top_origin_row_reverse: 0,
+        _pad_scale: [0; 3],
+        buffer_scale: 1,
+        content_seq: 0,
     }
 }
 

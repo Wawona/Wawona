@@ -61,17 +61,10 @@ enum CompositorHostInProcess {
         writeRuntimeExports(runtimeDir: runtimeDir)
         writeRuntimeState(healthy: true, error: nil)
 
-        let delegate = HostDelegate()
-        app.delegate = delegate
-        objc_setAssociatedObject(
-            app,
-            "wawona.compositorhost.delegate",
-            delegate,
-            .OBJC_ASSOCIATION_RETAIN
-        )
-        app.run()
-        stopCompositor()
-        releaseHostLock()
+        // Return to ExactMac main. That function installs the application
+        // delegate and is the only app.run(). Taking the run loop here
+        // runs before that delegate exists, so finishLaunching never
+        // orders the host window and WindowServer keeps a 0x0 frame.
     }
 
     private static func acquireHostLock() -> Bool {
@@ -90,7 +83,7 @@ enum CompositorHostInProcess {
         let ok = socket.withCString { WWNCoreStart(core, $0) }
         let running = ok || WWNCoreIsRunning(core)
         if running {
-            WWNRootlessMetalWindow.resizeCore = core
+            WWNPresentSessionBox.session.begin(core)
             startEventPump()
         }
         return running
@@ -99,6 +92,7 @@ enum CompositorHostInProcess {
     private static func stopCompositor() {
         eventTimer?.invalidate()
         eventTimer = nil
+        WWNPresentSessionBox.session.end()
         if let core {
             _ = WWNCoreStop(core)
         }
@@ -147,7 +141,12 @@ enum CompositorHostInProcess {
     @MainActor
     private static func drainWindowTitles(core: UnsafeMutableRawPointer) {
         while let raw = WWNCorePopWindowEvent(core) {
+            let eventType = raw.load(as: UInt64.self)
             let windowId = raw.advanced(by: 8).load(as: UInt64.self)
+            if eventType == 0 || eventType == 8 {
+                let mode = raw.advanced(by: 56).load(as: UInt8.self)
+                RootlessPresentRouter.shared.applyCommittedChrome(windowId: windowId, serverSide: mode == 1)
+            }
             let titlePtr = raw.advanced(by: 24).load(as: UnsafeMutablePointer<CChar>?.self)
             if let titlePtr {
                 RootlessPresentRouter.shared.noteTitle(id: windowId, title: String(cString: titlePtr))
@@ -190,9 +189,13 @@ enum CompositorHostInProcess {
         let width = Int(base.load(fromByteOffset: CBufferDataLayout.width, as: UInt32.self))
         let height = Int(base.load(fromByteOffset: CBufferDataLayout.height, as: UInt32.self))
         let stride = Int(base.load(fromByteOffset: CBufferDataLayout.stride, as: UInt32.self))
+        let format = base.load(fromByteOffset: CBufferDataLayout.format, as: UInt32.self)
+        let bufferScale = Int(base.load(fromByteOffset: CBufferDataLayout.bufferScale, as: UInt32.self))
         let iosurfaceId = base.load(fromByteOffset: CBufferDataLayout.iosurfaceId, as: UInt32.self)
         let yFlip = base.load(fromByteOffset: CBufferDataLayout.cpuYFlip, as: UInt8.self) != 0
         let topOrigin = base.load(fromByteOffset: CBufferDataLayout.topOriginRowReverse, as: UInt8.self) != 0
+        let readableBytes = Int(base.load(fromByteOffset: CBufferDataLayout.byteSize, as: UInt.self))
+        let contentSeq = base.load(fromByteOffset: CBufferDataLayout.contentSeq, as: UInt64.self)
         let pixels = base.load(
             fromByteOffset: CBufferDataLayout.pixels,
             as: UnsafeMutablePointer<UInt8>?.self
@@ -210,7 +213,7 @@ enum CompositorHostInProcess {
             ok = RootlessPresentRouter.shared.presentIOSurface(
                 windowId: windowId,
                 surface: surface,
-                frameSeq: bufferId
+                frameSeq: contentSeq == 0 ? bufferId : contentSeq
             )
         } else if let pixels, width > 0, height > 0, stride > 0 {
             ok = RootlessPresentRouter.shared.presentShm(
@@ -219,17 +222,21 @@ enum CompositorHostInProcess {
                 width: width,
                 height: height,
                 stride: stride,
-                frameSeq: bufferId,
+                frameSeq: contentSeq == 0 ? bufferId : contentSeq,
+                format: format,
+                bufferScale: max(bufferScale, 1),
+                waylandSurface: surfaceId,
                 // CAMetalLayer shows texture row 0 at the top, which is wl_shm
                 // row 0. top_origin_row_reverse is for CGImage samplers. Applying
                 // it here inverts the window.
-                bottomUp: false
+                bottomUp: false,
+                readableBytes: readableBytes
             )
         } else {
             ok = false
         }
         if ok {
-            WWNCoreNotifyFramePresented(core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
+            WWNCoreNotifyBufferConsumed(core, surfaceId, bufferId, WWNCoreGetTimestampMs(core))
         }
         if ProcessInfo.processInfo.environment["WWN_PRESENT_TRACE"] == "1" {
             fputs(
@@ -290,10 +297,16 @@ private enum CBufferDataLayout {
     static let width = 24
     static let height = 28
     static let stride = 32
+    static let format = 36
     static let pixels = 40
+    /// `CBufferData.size`. Authoritative readable byte count. Not stride * height.
+    static let byteSize = 48
     static let iosurfaceId = 64
     static let cpuYFlip = 68
     static let topOriginRowReverse = 72
+    static let bufferScale = 76
+    /// `CBufferData.content_seq`. Rust `offset_of` asserts 80.
+    static let contentSeq = 80
 }
 
 @_silgen_name("WWNCoreNew")
@@ -316,12 +329,9 @@ private func WWNCorePopWindowEvent(_ core: UnsafeMutableRawPointer?) -> UnsafeMu
 private func WWNWindowEventFree(_ event: UnsafeMutableRawPointer?)
 @_silgen_name("WWNBufferDataFree")
 private func WWNBufferDataFree(_ data: UnsafeMutableRawPointer?)
-@_silgen_name("WWNCoreNotifyFramePresented")
-private func WWNCoreNotifyFramePresented(
-    _ core: UnsafeMutableRawPointer?,
-    _ surfaceId: UInt32,
-    _ bufferId: UInt64,
-    _ timestamp: UInt32
+@_silgen_name("WWNCoreNotifyBufferConsumed")
+private func WWNCoreNotifyBufferConsumed(
+    _ core: UnsafeMutableRawPointer?, _ surfaceId: UInt32, _ bufferId: UInt64, _ timestamp: UInt32
 )
 @_silgen_name("WWNCoreGetTimestampMs")
 private func WWNCoreGetTimestampMs(_ core: UnsafeMutableRawPointer?) -> UInt32

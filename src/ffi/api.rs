@@ -597,6 +597,11 @@ impl WawonaCore {
     /// * `socket_name` - Optional Wayland socket name (defaults to "wayland-0")
     pub fn start(&self, socket_name: Option<String>) -> Result<()> {
         crate::core::input::xkb::ensure_xkb_data_root();
+        if !crate::core::input::xkb::xkb_root_ready() {
+            return Err(CompositorError::InitializationFailed {
+                message: "XKB database missing or malformed".into(),
+            });
+        }
         let mut compositor_guard = self.compositor.lock_recover();
 
         if let Some(existing) = compositor_guard.as_ref() {
@@ -1240,6 +1245,8 @@ impl WawonaCore {
             match runtime.dispatch(compositor, &mut state, timeout) {
                 Ok(events) => {
                     state.ext.fullscreen_shell.flush_pending_mode_feedbacks();
+                    #[cfg(target_os = "macos")]
+                    crate::core::wayland::ext::darwin_ipc::flush();
                     events
                 }
                 Err(e) => {
@@ -2360,6 +2367,7 @@ impl WawonaCore {
                                     },
                                     data: data.clone(),
                                 },
+                                buffer_scale: surface_buffer_scale.max(1),
                             };
 
                             if let Some(old_buffer) = pending.insert(win_id, new_buffer) {
@@ -2601,6 +2609,7 @@ impl WawonaCore {
                             id: types::BufferId { id: bid },
                             data: data.clone(),
                         },
+                        buffer_scale: 1,
                     };
                     if let Some(old_buffer) = pending.insert(layer_win, new_buffer) {
                         if old_buffer.buffer.id.id != bid {
@@ -2912,6 +2921,7 @@ impl WawonaCore {
                                 id: types::BufferId { id: bid },
                                 data,
                             },
+                            buffer_scale: 1,
                         };
                         if let Some(old) = pending.insert(cursor_win_id, new_buffer) {
                             if old.buffer.id.id != bid {
@@ -3432,15 +3442,72 @@ impl WawonaCore {
         if let (Some(buf_id), Some(cid)) = (buffer_id, client_id) {
             state.release_buffer(cid, buf_id.id as u32);
         }
-        if should_flush_frame_callbacks(FrameCallbackFlushPoint::FramePresented) {
-            state.flush_frame_callbacks(surface_id.id, Some(timestamp));
-        }
+        let _ = timestamp;
         crate::wlog!(
             crate::util::logging::FFI,
             "R6-TXN site=buffer-consumed surface={} buffer={} display_feedback=false",
             surface_id.id,
             buffer_id.map(|b| b.id).unwrap_or(0)
         );
+    }
+
+    pub fn latest_presentation_content(&self, surface_id: u32) -> u64 {
+        self.state
+            .read_recover()
+            .ext
+            .presentation
+            .latest_content(surface_id)
+    }
+
+    /// The drawable was actually shown. Sends `wp_presentation.presented`
+    /// for that surface only. Does not release buffers or fire frame callbacks.
+    pub fn notify_displayed(
+        &self,
+        surface_id: SurfaceId,
+        content_seq: u64,
+        timestamp_ns: u64,
+        refresh_ns: u64,
+    ) -> bool {
+        let mut state = self.state.write_recover();
+        let seq = state.ext.presentation.next_seq;
+        state.ext.presentation.next_seq = seq.saturating_add(1);
+        let shown = state.ext.presentation.present_displayed(
+            surface_id.id,
+            content_seq,
+            timestamp_ns,
+            refresh_ns,
+            seq,
+        );
+        if shown {
+            let time_ms = (timestamp_ns / 1_000_000) as u32;
+            state.flush_frame_callbacks(surface_id.id, Some(time_ms));
+        }
+        shown
+    }
+
+    /// Pace `wl_surface.frame` without claiming `wp_presentation.presented`.
+    /// Used when the drawable handler ran but `presentedTime` is not evidence.
+    pub fn notify_frame_paced(&self, surface_id: SurfaceId, timestamp_ms: u32) {
+        let mut state = self.state.write_recover();
+        state.flush_frame_callbacks(surface_id.id, Some(timestamp_ms));
+    }
+
+    /// `wp_presentation.discarded` for one content update. Other updates stay.
+    pub fn discard_content(&self, surface_id: SurfaceId, content_seq: u64) -> u32 {
+        let mut state = self.state.write_recover();
+        state
+            .ext
+            .presentation
+            .discard_content(surface_id.id, content_seq)
+    }
+
+    /// Content was replaced before GPU submission and will not be displayed.
+    pub fn discard_unshown(&self, surface_id: SurfaceId, keep_oldest: bool) -> bool {
+        let mut state = self.state.write_recover();
+        state
+            .ext
+            .presentation
+            .discard_unshown(surface_id.id, keep_oldest)
     }
 
     /// Get windows that need redraw
@@ -6027,7 +6094,13 @@ impl WawonaCore {
         if !self.is_running() {
             return;
         }
-        let keymap = crate::core::input::host_keymap::generate_from_host();
+        let keymap = match crate::core::input::xkb::compile_seat_keymap() {
+            Ok(text) => text,
+            Err(fault) => {
+                tracing::error!("xkb: reload refused ({fault:?}); leaving the installed keymap");
+                return;
+            }
+        };
         let mut state = self.state.write_recover();
         let Some(seat) = state.smithay_runtime.seat.clone() else {
             return;

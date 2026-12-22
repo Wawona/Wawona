@@ -178,6 +178,8 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
     if !deps.join("slice.json").exists() || !src.join("waypipe").exists() {
         bail!("macosx deps missing; run: cargo xtask deps get macosx");
     }
+    let raw_slice = std::fs::read_to_string(deps.join("slice.json"))?;
+    let link_dirs = crate::native_link::lib_dirs(&raw_slice).map_err(|e| anyhow::anyhow!(e))?;
     let j = SliceJson::load(&deps)?;
     let min = s.min_os;
     crate::deps::link_path_crates(false)?;
@@ -191,7 +193,7 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
         c.env(k, v);
     }
     let incs: String = j.include_dirs.iter().map(|d| format!(" -I{d}")).collect();
-    let mut rustflags: String = j.lib_dirs.iter().map(|d| format!(" -L native={d}")).collect();
+    let mut rustflags: String = link_dirs.iter().map(|d| format!(" -L native={d}")).collect();
     for l in &j.link_libs {
         rustflags += &format!(" -l {l}");
     }
@@ -237,19 +239,80 @@ pub fn macosx_host_cargo(root: &Path, sub: &[&str], trailing: &[&str]) -> Result
     Ok(c)
 }
 
+/// `cargo xtask test macos -- <cargo test args>`.
+/// Uses `macosx_host_cargo` (slice pkg-config, `-L`, SDK, triple). Not a second resolver.
+pub fn host_cargo_test(cargo_args: &[String]) -> Result<()> {
+    let root = crate::util::root();
+    let s = slices::get("macosx")?;
+    let arch = s.triple.split('-').next().unwrap_or("");
+    let deps = root.join(".deps").join(s.name);
+    let raw = std::fs::read_to_string(deps.join("slice.json")).with_context(|| {
+        format!(
+            "{} is missing. Run: cargo xtask deps get macosx",
+            deps.join("slice.json").display()
+        )
+    })?;
+    let dirs = crate::native_link::lib_dirs(&raw).map_err(|e| anyhow::anyhow!(e))?;
+    for dir in &dirs {
+        if let Some(bytes) = crate::native_link::first_macho(Path::new(dir)) {
+            let found = crate::native_link::macho_arch(&bytes).map_err(|e| anyhow::anyhow!("{dir}: {e}"))?;
+            crate::native_link::require_arch(arch, found).map_err(|e| anyhow::anyhow!("{dir}: {e}"))?;
+        }
+    }
+    let split = cargo_args.iter().position(|a| a == "--");
+    let (front, back) = match split {
+        Some(i) => (&cargo_args[..i], &cargo_args[i + 1..]),
+        None => (cargo_args, &[][..]),
+    };
+    let mut sub = vec!["test".to_string()];
+    let scoped = front.iter().any(|a| a == "-p" || a == "--package" || a == "--workspace" || a == "--manifest-path");
+    if !scoped {
+        sub.push("-p".into());
+        sub.push("wawona".into());
+    }
+    sub.extend(front.iter().cloned());
+    let sub_ref: Vec<&str> = sub.iter().map(String::as_str).collect();
+    let back_ref: Vec<&str> = back.iter().map(String::as_str).collect();
+    let mut c = macosx_host_cargo(&root, &sub_ref, &back_ref)?;
+    if std::env::var_os("CARGO_BUILD_JOBS").is_none() {
+        c.env("CARGO_BUILD_JOBS", "4");
+    }
+    c.env("DYLD_LIBRARY_PATH", macosx_dyld_library_path(&root)?);
+    crate::util::run(&mut c)
+}
+
 /// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running
 /// cargo-built binaries that link the slice dylibs.
 pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
     let deps = root.join(".deps/macosx");
-    let j = SliceJson::load(&deps)?;
-    let base = j.lib_dirs.join(":");
+    let raw = read(deps.join("slice.json")).with_context(|| {
+        format!(
+            "{} is missing. Run: cargo xtask deps get macosx",
+            deps.join("slice.json").display()
+        )
+    })?;
+    let base = crate::native_link::dyld_library_path(&raw).map_err(|e| anyhow::anyhow!(e))?;
     Ok(match std::env::var("DYLD_LIBRARY_PATH") {
         Ok(extra) if !extra.trim().is_empty() => format!("{base}:{extra}"),
         _ => base,
     })
 }
 
+fn xkb_database_complete(path: &Path) -> bool {
+    for sub in ["rules", "symbols", "keycodes", "types"] {
+        if !path.join(sub).is_dir() {
+            return false;
+        }
+    }
+    let evdev = path.join("rules/evdev");
+    let text = std::fs::read_to_string(evdev).unwrap_or_default();
+    !text.trim().is_empty() && text.lines().any(|line| line.starts_with('!'))
+}
+
 /// Bundled `xkeyboard-config` rules tree for cargo-built macOS compositor binaries.
+///
+/// The historical `.deps/macosx` slice is migration debt until Ports publishes
+/// the pinned database. A rules-only directory is not a database.
 pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
     let mut candidates = vec![
         root.join(".deps/macosx/bundle/Resources/share/X11/xkb"),
@@ -269,7 +332,7 @@ pub fn macosx_xkb_config_root(root: &Path) -> Option<PathBuf> {
             }
         }
     }
-    candidates.into_iter().find(|p| p.join("rules").is_dir())
+    candidates.into_iter().find(|p| xkb_database_complete(p))
 }
 
 /// The crates `.deps/src/crates/<name>-<version>` patches, as

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Native wwn-mcp launcher (no Nix). Install: see docs/agent-rules or
+# `python3 -m venv "$HOME/.local/venvs/wwn-mcp" && pip install -e wwn-mcp[all]`.
+set -eu
+venv="${HOME}/.local/venvs/wwn-mcp/bin/wwn-mcp"
+if [ -x "$venv" ]; then
+  exec "$venv" "$@"
+fi
+echo "wwn-mcp not installed. Create $HOME/.local/venvs/wwn-mcp and pip install -e wwn-mcp[all]." >&2
+echo "Refusing PATH lookup (Nix wrappers must not satisfy agent-knowledge)." >&2
+exit 1

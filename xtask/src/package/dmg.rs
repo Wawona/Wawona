@@ -36,6 +36,7 @@ pub fn main(a: Args) -> Result<()> {
                 release: true,
                 sign: false,
                 settings: vec![],
+                cargo_args: vec![],
             })?;
             target("macos")?.app(true, true)
         }
