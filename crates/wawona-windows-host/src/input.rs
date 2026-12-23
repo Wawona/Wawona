@@ -23,6 +23,11 @@ pub enum HostInput {
     Close {
         surface: u64,
     },
+    Resize {
+        surface: u64,
+        width: u32,
+        height: u32,
+    },
 }
 
 pub type InputQueue = Arc<Mutex<VecDeque<HostInput>>>;

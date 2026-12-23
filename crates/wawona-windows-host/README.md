@@ -23,7 +23,8 @@ and surface 2 on GDI SHM. Without `--demo`, the host waits for a guest on
 The host also opens a Wayland display at `%LOCALAPPDATA%\Wawona\wayland-0`.
 `wawona-wayland-client` connects there, creates an xdg toplevel, and commits
 wl_shm frames. The host advertises `wl_seat` and forwards pointer motion,
-buttons, and keys from the DWM window. Windows AF_UNIX cannot pass the pool
+buttons, and keys from the DWM window. Resizing the window sends a new
+xdg configure, and the lab client commits a buffer of that size. Windows AF_UNIX cannot pass the pool
 file descriptor or the keymap fd, so both sides use the file in
 `WWN_WAYLAND_SHM` (default `wayland.shm` beside the socket) and the lab
 client reads the raw key code.

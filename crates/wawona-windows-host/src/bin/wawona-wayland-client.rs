@@ -17,10 +17,8 @@ use std::time::{Duration, Instant};
 #[cfg(windows)]
 use socket2::{Domain, SockAddr, Socket, Type};
 
-const WIDTH: u32 = 640;
-const HEIGHT: u32 = 400;
-const STRIDE: u32 = WIDTH * 4;
-const POOL_BYTES: usize = (STRIDE * HEIGHT) as usize;
+const START_WIDTH: u32 = 640;
+const START_HEIGHT: u32 = 400;
 
 #[cfg(windows)]
 fn main() {
@@ -41,7 +39,8 @@ fn run() -> Result<(), String> {
     if let Some(parent) = pool_path.parent() {
         std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
     }
-    std::fs::write(&pool_path, vec![0u8; POOL_BYTES]).map_err(|err| err.to_string())?;
+    std::fs::write(&pool_path, vec![0u8; pool_bytes(START_WIDTH, START_HEIGHT)])
+        .map_err(|err| err.to_string())?;
 
     let mut stream = connect(&socket_path)?;
     let mut ids = Ids::new();
@@ -57,7 +56,11 @@ fn run() -> Result<(), String> {
     let pointer;
     let keyboard;
     let mut configured = false;
-    let mut view = View::default();
+    let mut view = View {
+        width: START_WIDTH,
+        height: START_HEIGHT,
+        ..View::default()
+    };
     let mut reader = Reader::default();
     let deadline = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline && (compositor == 0 || shm == 0 || wm == 0 || seat == 0) {
@@ -108,17 +111,10 @@ fn run() -> Result<(), String> {
     send(&mut stream, toplevel, 2, &title)?;
     send(&mut stream, surface, 6, &[])?;
 
-    let pool = ids.alloc();
-    let mut create_pool = Vec::new();
-    create_pool.extend_from_slice(&pool.to_ne_bytes());
-    create_pool.extend_from_slice(&(POOL_BYTES as u32).to_ne_bytes());
-    send(&mut stream, shm, 0, &create_pool)?;
-    let buffer = ids.alloc();
-    let mut create_buffer = Vec::new();
-    for value in [buffer, 0, WIDTH, HEIGHT, STRIDE, 0] {
-        create_buffer.extend_from_slice(&value.to_ne_bytes());
-    }
-    send(&mut stream, pool, 0, &create_buffer)?;
+    let mut pool = ids.alloc();
+    let mut buffer = ids.alloc();
+    create_buffer(&mut stream, shm, pool, buffer, view.width, view.height)?;
+    let mut buffer_size = (view.width, view.height);
 
     let start = Instant::now();
     let mut seq = 0u64;
@@ -130,6 +126,12 @@ fn run() -> Result<(), String> {
                 configured = true;
             }
             apply_input(&event, pointer, keyboard, toplevel, &mut view)?;
+        }
+        if configured && (view.width, view.height) != buffer_size {
+            pool = ids.alloc();
+            buffer = ids.alloc();
+            create_buffer(&mut stream, shm, pool, buffer, view.width, view.height)?;
+            buffer_size = (view.width, view.height);
         }
         if !configured {
             if start.elapsed() > Duration::from_secs(5) {
@@ -149,7 +151,7 @@ fn run() -> Result<(), String> {
         attach.extend_from_slice(&0i32.to_ne_bytes());
         send(&mut stream, surface, 1, &attach)?;
         let mut damage = Vec::new();
-        for value in [0i32, 0, WIDTH as i32, HEIGHT as i32] {
+        for value in [0i32, 0, view.width as i32, view.height as i32] {
             damage.extend_from_slice(&value.to_ne_bytes());
         }
         send(&mut stream, surface, 2, &damage)?;
@@ -206,6 +208,8 @@ struct View {
     y: i32,
     clicks: u32,
     key: u32,
+    width: u32,
+    height: u32,
 }
 
 fn apply_input(
@@ -231,6 +235,13 @@ fn apply_input(
         if state == 1 {
             view.key = u32_at(&event.payload, 8)?;
         }
+    } else if event.object == toplevel && event.opcode == 0 {
+        let width = i32_at(&event.payload, 0)?;
+        let height = i32_at(&event.payload, 4)?;
+        if width > 0 && height > 0 {
+            view.width = width as u32;
+            view.height = height as u32;
+        }
     } else if event.object == toplevel && event.opcode == 1 {
         return Err("compositor closed the toplevel".into());
     }
@@ -243,12 +254,47 @@ fn fixed_at(payload: &[u8], at: usize) -> Result<i32, String> {
     Ok(raw / 256)
 }
 
+fn pool_bytes(width: u32, height: u32) -> usize {
+    width as usize * height as usize * 4
+}
+
+fn create_buffer(
+    stream: &mut Socket,
+    shm: u32,
+    pool: u32,
+    buffer: u32,
+    width: u32,
+    height: u32,
+) -> Result<(), String> {
+    let bytes = pool_bytes(width, height) as u32;
+    let mut create_pool = Vec::new();
+    create_pool.extend_from_slice(&pool.to_ne_bytes());
+    create_pool.extend_from_slice(&bytes.to_ne_bytes());
+    send(stream, shm, 0, &create_pool)?;
+    let stride = width * 4;
+    let mut create_buffer = Vec::new();
+    for value in [buffer, 0, width, height, stride, 0] {
+        create_buffer.extend_from_slice(&value.to_ne_bytes());
+    }
+    send(stream, pool, 0, &create_buffer)
+}
+
+fn i32_at(payload: &[u8], at: usize) -> Result<i32, String> {
+    let bytes = payload.get(at..at + 4).ok_or("short event")?;
+    Ok(i32::from_ne_bytes(
+        bytes.try_into().map_err(|_| "short event")?,
+    ))
+}
+
 fn paint(seq: u64, view: &View) -> Vec<u8> {
-    let mut pixels = vec![0u8; POOL_BYTES];
-    let bar = ((seq * 6) as u32) % WIDTH;
-    for y in 0..HEIGHT {
-        for x in 0..WIDTH {
-            let i = (y * STRIDE + x * 4) as usize;
+    let width = view.width.max(1);
+    let height = view.height.max(1);
+    let stride = width * 4;
+    let mut pixels = vec![0u8; pool_bytes(width, height)];
+    let bar = ((seq * 6) as u32) % width;
+    for y in 0..height {
+        for x in 0..width {
+            let i = (y * stride + x * 4) as usize;
             let on_bar = x.abs_diff(bar) < 10;
             let (b, g, r) = if on_bar {
                 (40, 160, 255)
@@ -263,43 +309,80 @@ fn paint(seq: u64, view: &View) -> Vec<u8> {
             pixels[i + 3] = 0xff;
         }
     }
-    draw_text(&mut pixels, 24, 80, "WAYLAND CLIENT", 6);
-    draw_text(&mut pixels, 24, 150, &format!("FRAME {seq}"), 4);
+    draw_text(&mut pixels, width, height, 24, 80, "WAYLAND CLIENT", 6);
     draw_text(
         &mut pixels,
+        width,
+        height,
+        24,
+        150,
+        &format!("FRAME {seq}"),
+        4,
+    );
+    draw_text(
+        &mut pixels,
+        width,
+        height,
         24,
         210,
+        &format!("SIZE {width} {height}"),
+        3,
+    );
+    draw_text(
+        &mut pixels,
+        width,
+        height,
+        24,
+        250,
         &format!("PTR {} {}", view.x.max(0), view.y.max(0)),
         3,
     );
-    draw_text(&mut pixels, 24, 250, &format!("CLICK {}", view.clicks), 3);
-    draw_text(&mut pixels, 24, 290, &format!("KEY {}", view.key), 3);
-    draw_cross(&mut pixels, view.x, view.y);
+    draw_text(
+        &mut pixels,
+        width,
+        height,
+        24,
+        290,
+        &format!("CLICK {}", view.clicks),
+        3,
+    );
+    draw_text(
+        &mut pixels,
+        width,
+        height,
+        24,
+        330,
+        &format!("KEY {}", view.key),
+        3,
+    );
+    draw_cross(&mut pixels, width, height, view.x, view.y);
     pixels
 }
 
-fn draw_cross(pixels: &mut [u8], x: i32, y: i32) {
+fn draw_cross(pixels: &mut [u8], width: u32, height: u32, x: i32, y: i32) {
     if x <= 0 && y <= 0 {
         return;
     }
     for delta in -8..=8 {
-        plot(pixels, x + delta, y, 40, 220, 255);
-        plot(pixels, x, y + delta, 40, 220, 255);
+        plot(pixels, width, height, x + delta, y, 40, 220, 255);
+        plot(pixels, width, height, x, y + delta, 40, 220, 255);
     }
 }
 
-fn plot(pixels: &mut [u8], x: i32, y: i32, b: u8, g: u8, r: u8) {
-    if x < 0 || y < 0 || x >= WIDTH as i32 || y >= HEIGHT as i32 {
+fn plot(pixels: &mut [u8], width: u32, height: u32, x: i32, y: i32, b: u8, g: u8, r: u8) {
+    if x < 0 || y < 0 || x >= width as i32 || y >= height as i32 {
         return;
     }
-    let i = (y as u32 * STRIDE + x as u32 * 4) as usize;
+    let stride = width * 4;
+    let i = (y as u32 * stride + x as u32 * 4) as usize;
     pixels[i] = b;
     pixels[i + 1] = g;
     pixels[i + 2] = r;
     pixels[i + 3] = 0xff;
 }
 
-fn draw_text(pixels: &mut [u8], x0: u32, y0: u32, text: &str, scale: u32) {
+fn draw_text(pixels: &mut [u8], width: u32, height: u32, x0: u32, y0: u32, text: &str, scale: u32) {
+    let stride = width * 4;
     let mut x = x0;
     for ch in text.chars() {
         let glyph = glyph(ch);
@@ -312,10 +395,10 @@ fn draw_text(pixels: &mut [u8], x0: u32, y0: u32, text: &str, scale: u32) {
                     for dx in 0..scale {
                         let x = x + col * scale + dx;
                         let y = y0 + row as u32 * scale + dy;
-                        if x >= WIDTH || y >= HEIGHT {
+                        if x >= width || y >= height {
                             continue;
                         }
-                        let i = (y * STRIDE + x * 4) as usize;
+                        let i = (y * stride + x * 4) as usize;
                         pixels[i] = 255;
                         pixels[i + 1] = 255;
                         pixels[i + 2] = 255;
@@ -342,9 +425,11 @@ fn glyph(ch: char) -> [u8; 7] {
         'N' => [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
         'P' => [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10],
         'R' => [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
+        'S' => [0x0e, 0x11, 0x10, 0x0e, 0x01, 0x11, 0x0e],
         'T' => [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
         'W' => [0x11, 0x11, 0x11, 0x15, 0x15, 0x1b, 0x11],
         'Y' => [0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04],
+        'Z' => [0x1f, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1f],
         '0' => [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e],
         '1' => [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e],
         '2' => [0x0e, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1f],

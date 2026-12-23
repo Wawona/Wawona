@@ -48,6 +48,8 @@ struct Surface {
     title: String,
     frame: Option<u32>,
     configured: bool,
+    width: u32,
+    height: u32,
 }
 
 struct Buffer {
@@ -227,6 +229,8 @@ impl Client {
                         title: "Wayland client".into(),
                         frame: None,
                         configured: false,
+                        width: 640,
+                        height: 400,
                     },
                 );
             }
@@ -481,6 +485,22 @@ impl Client {
                 payload.extend_from_slice(&u32::from(pressed).to_ne_bytes());
                 self.event(stream, keyboard, 3, &payload)?;
             }
+            HostInput::Resize {
+                surface,
+                width,
+                height,
+            } => {
+                let surface_id = surface as u32;
+                let Some(state) = self.surfaces.get_mut(&surface_id) else {
+                    return Ok(());
+                };
+                if !state.configured || (state.width == width && state.height == height) {
+                    return Ok(());
+                }
+                state.width = width;
+                state.height = height;
+                self.send_configure(stream, surface_id, width, height)?;
+            }
             HostInput::Close { surface } => {
                 let toplevel = self
                     .objects
@@ -493,6 +513,35 @@ impl Client {
                     self.event(stream, toplevel, 1, &[])?;
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn send_configure(
+        &mut self,
+        stream: &mut Socket,
+        surface_id: u32,
+        width: u32,
+        height: u32,
+    ) -> Result<(), String> {
+        let xdg = self
+            .objects
+            .iter()
+            .find(|(_, item)| item.kind == Kind::XdgSurface && item.surface == Some(surface_id))
+            .map(|(id, _)| *id);
+        let toplevel = self
+            .objects
+            .iter()
+            .find(|(_, item)| item.kind == Kind::Toplevel && item.surface == Some(surface_id))
+            .map(|(id, _)| *id);
+        if let (Some(xdg), Some(toplevel)) = (xdg, toplevel) {
+            let mut cfg = Vec::new();
+            cfg.extend_from_slice(&(width as i32).to_ne_bytes());
+            cfg.extend_from_slice(&(height as i32).to_ne_bytes());
+            cfg.extend_from_slice(&0u32.to_ne_bytes());
+            self.event(stream, toplevel, 0, &cfg)?;
+            self.serial = self.serial.wrapping_add(1);
+            self.event(stream, xdg, 0, &self.serial.to_ne_bytes())?;
         }
         Ok(())
     }
@@ -514,14 +563,8 @@ impl Client {
                 .iter()
                 .find(|(_, item)| item.kind == Kind::Toplevel && item.surface == Some(surface_id))
                 .map(|(id, _)| *id);
-            if let (Some(xdg), Some(toplevel)) = (xdg, toplevel) {
-                let mut cfg = Vec::new();
-                cfg.extend_from_slice(&640i32.to_ne_bytes());
-                cfg.extend_from_slice(&400i32.to_ne_bytes());
-                cfg.extend_from_slice(&0u32.to_ne_bytes());
-                self.event(stream, toplevel, 0, &cfg)?;
-                self.serial = self.serial.wrapping_add(1);
-                self.event(stream, xdg, 0, &self.serial.to_ne_bytes())?;
+            if xdg.is_some() && toplevel.is_some() {
+                self.send_configure(stream, surface_id, 640, 400)?;
             }
             return Ok(());
         }

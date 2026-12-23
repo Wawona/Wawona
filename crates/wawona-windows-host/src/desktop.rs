@@ -374,6 +374,17 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         WM_SIZE => {
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
+            let width = (rect.right - rect.left).max(0) as u32;
+            let height = (rect.bottom - rect.top).max(0) as u32;
+            if width > 0 && height > 0 {
+                if let Some(hit) = surface_hit(hwnd) {
+                    emit(HostInput::Resize {
+                        surface: hit.surface,
+                        width,
+                        height,
+                    });
+                }
+            }
             if let Ok(map) = last_cpu().lock() {
                 if let Some(frame) = map.get(&(hwnd.0 as isize)) {
                     let _ = present_cpu(hwnd, frame);
