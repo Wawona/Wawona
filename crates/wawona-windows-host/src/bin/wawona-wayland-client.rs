@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use socket2::{Domain, SockAddr, Socket, Type};
 
 const START_WIDTH: u32 = 640;
-const START_HEIGHT: u32 = 400;
+const START_HEIGHT: u32 = 480;
 
 #[cfg(windows)]
 fn main() {
@@ -53,6 +53,15 @@ fn run() -> Result<(), String> {
     let mut shm = 0u32;
     let mut wm = 0u32;
     let mut seat = 0u32;
+    let mut decoration = 0u32;
+    let mut activation = 0u32;
+    let mut data_manager = 0u32;
+    let mut output_manager = 0u32;
+    let mut viewporter = 0u32;
+    let mut fractional = 0u32;
+    let mut cursor_shapes = 0u32;
+    let mut text_manager = 0u32;
+    let mut output = 0u32;
     let pointer;
     let keyboard;
     let mut configured = false;
@@ -63,7 +72,21 @@ fn run() -> Result<(), String> {
     };
     let mut reader = Reader::default();
     let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline && (compositor == 0 || shm == 0 || wm == 0 || seat == 0) {
+    while Instant::now() < deadline
+        && (compositor == 0
+            || shm == 0
+            || wm == 0
+            || seat == 0
+            || decoration == 0
+            || activation == 0
+            || data_manager == 0
+            || output_manager == 0
+            || viewporter == 0
+            || fractional == 0
+            || cursor_shapes == 0
+            || text_manager == 0
+            || output == 0)
+    {
         for event in reader.pump(&mut stream)? {
             if event.object == registry && event.opcode == 0 {
                 let name = u32_at(&event.payload, 0)?;
@@ -71,7 +94,19 @@ fn run() -> Result<(), String> {
                 let _version = u32_at(&event.payload, next)?;
                 if !matches!(
                     iface.as_str(),
-                    "wl_compositor" | "wl_shm" | "xdg_wm_base" | "wl_seat"
+                    "wl_compositor"
+                        | "wl_shm"
+                        | "xdg_wm_base"
+                        | "wl_seat"
+                        | "wl_output"
+                        | "zxdg_decoration_manager_v1"
+                        | "xdg_activation_v1"
+                        | "wl_data_device_manager"
+                        | "zxdg_output_manager_v1"
+                        | "wp_viewporter"
+                        | "wp_fractional_scale_manager_v1"
+                        | "wp_cursor_shape_manager_v1"
+                        | "zwp_text_input_manager_v3"
                 ) {
                     continue;
                 }
@@ -87,16 +122,36 @@ fn run() -> Result<(), String> {
                     "wl_shm" => shm = id,
                     "xdg_wm_base" => wm = id,
                     "wl_seat" => seat = id,
+                    "wl_output" => output = id,
+                    "zxdg_decoration_manager_v1" => decoration = id,
+                    "xdg_activation_v1" => activation = id,
+                    "wl_data_device_manager" => data_manager = id,
+                    "zxdg_output_manager_v1" => output_manager = id,
+                    "wp_viewporter" => viewporter = id,
+                    "wp_fractional_scale_manager_v1" => fractional = id,
+                    "wp_cursor_shape_manager_v1" => cursor_shapes = id,
+                    "zwp_text_input_manager_v3" => text_manager = id,
                     _ => continue,
                 }
             }
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    if compositor == 0 || shm == 0 || wm == 0 || seat == 0 {
-        return Err(
-            "compositor did not advertise wl_compositor, wl_shm, xdg_wm_base, and wl_seat".into(),
-        );
+    if compositor == 0
+        || shm == 0
+        || wm == 0
+        || seat == 0
+        || decoration == 0
+        || activation == 0
+        || data_manager == 0
+        || output_manager == 0
+        || viewporter == 0
+        || fractional == 0
+        || cursor_shapes == 0
+        || text_manager == 0
+        || output == 0
+    {
+        return Err("compositor did not advertise the Windows present globals".into());
     }
     pointer = ids.alloc();
     send(&mut stream, seat, 0, &pointer.to_ne_bytes())?;
@@ -115,6 +170,80 @@ fn run() -> Result<(), String> {
     let mut title = Vec::new();
     put_string(&mut title, "Wayland client");
     send(&mut stream, toplevel, 2, &title)?;
+    let mut decor_obj = 0u32;
+    if decoration != 0 {
+        decor_obj = ids.alloc();
+        let mut get_decor = Vec::new();
+        get_decor.extend_from_slice(&decor_obj.to_ne_bytes());
+        get_decor.extend_from_slice(&toplevel.to_ne_bytes());
+        send(&mut stream, decoration, 1, &get_decor)?;
+    }
+    let data_device = ids.alloc();
+    let mut get_device = Vec::new();
+    get_device.extend_from_slice(&data_device.to_ne_bytes());
+    get_device.extend_from_slice(&seat.to_ne_bytes());
+    send(&mut stream, data_manager, 1, &get_device)?;
+    let xdg_output = ids.alloc();
+    let mut get_xdg_output = Vec::new();
+    get_xdg_output.extend_from_slice(&xdg_output.to_ne_bytes());
+    get_xdg_output.extend_from_slice(&output.to_ne_bytes());
+    send(&mut stream, output_manager, 1, &get_xdg_output)?;
+    let viewport = ids.alloc();
+    let mut get_viewport = Vec::new();
+    get_viewport.extend_from_slice(&viewport.to_ne_bytes());
+    get_viewport.extend_from_slice(&surface.to_ne_bytes());
+    send(&mut stream, viewporter, 1, &get_viewport)?;
+    let scale = ids.alloc();
+    let mut get_scale = Vec::new();
+    get_scale.extend_from_slice(&scale.to_ne_bytes());
+    get_scale.extend_from_slice(&surface.to_ne_bytes());
+    send(&mut stream, fractional, 1, &get_scale)?;
+    let cursor_device = ids.alloc();
+    let mut get_cursor = Vec::new();
+    get_cursor.extend_from_slice(&cursor_device.to_ne_bytes());
+    get_cursor.extend_from_slice(&pointer.to_ne_bytes());
+    send(&mut stream, cursor_shapes, 1, &get_cursor)?;
+    let text_input = ids.alloc();
+    let mut get_text = Vec::new();
+    get_text.extend_from_slice(&text_input.to_ne_bytes());
+    get_text.extend_from_slice(&seat.to_ne_bytes());
+    send(&mut stream, text_manager, 1, &get_text)?;
+    send(&mut stream, text_input, 1, &[])?;
+    send(&mut stream, text_input, 7, &[])?;
+    let mut token_name = String::new();
+    if activation != 0 {
+        let token = ids.alloc();
+        send(&mut stream, activation, 1, &token.to_ne_bytes())?;
+        send(&mut stream, token, 3, &[])?;
+        let token_deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < token_deadline && token_name.is_empty() {
+            for event in reader.pump(&mut stream)? {
+                if event.object == token && event.opcode == 0 {
+                    token_name = string_at(&event.payload, 0)?.0;
+                }
+                handle_host_event(
+                    &mut stream,
+                    &event,
+                    wm,
+                    decor_obj,
+                    data_device,
+                    scale,
+                    xdg_output,
+                    &mut view,
+                )?;
+            }
+            if token_name.is_empty() {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        if token_name.is_empty() {
+            return Err("activation token was not issued".into());
+        }
+        let mut activate = Vec::new();
+        put_string(&mut activate, &token_name);
+        activate.extend_from_slice(&surface.to_ne_bytes());
+        send(&mut stream, activation, 2, &activate)?;
+    }
     send(&mut stream, surface, 6, &[])?;
 
     let mut pool = ids.alloc();
@@ -131,6 +260,16 @@ fn run() -> Result<(), String> {
                 send(&mut stream, xdg, 4, &serial.to_ne_bytes())?;
                 configured = true;
             }
+            handle_host_event(
+                &mut stream,
+                &event,
+                wm,
+                decor_obj,
+                data_device,
+                scale,
+                xdg_output,
+                &mut view,
+            )?;
             apply_input(&event, pointer, keyboard, toplevel, &mut view)?;
         }
         if configured && (view.width, view.height) != buffer_size {
@@ -169,6 +308,16 @@ fn run() -> Result<(), String> {
                 if event.object == callback && event.opcode == 0 {
                     done = true;
                 }
+                handle_host_event(
+                    &mut stream,
+                    &event,
+                    wm,
+                    decor_obj,
+                    data_device,
+                    scale,
+                    xdg_output,
+                    &mut view,
+                )?;
                 apply_input(&event, pointer, keyboard, toplevel, &mut view)?;
             }
             if !done {
@@ -216,6 +365,35 @@ struct View {
     key: u32,
     width: u32,
     height: u32,
+    decor: u32,
+    scale: u32,
+    data: u32,
+    output_w: i32,
+}
+
+fn handle_host_event(
+    stream: &mut Socket,
+    event: &Event,
+    wm: u32,
+    decor: u32,
+    data_device: u32,
+    scale: u32,
+    xdg_output: u32,
+    view: &mut View,
+) -> Result<(), String> {
+    if event.object == wm && event.opcode == 0 {
+        let serial = u32_at(&event.payload, 0)?;
+        send(stream, wm, 3, &serial.to_ne_bytes())?;
+    } else if decor != 0 && event.object == decor && event.opcode == 0 {
+        view.decor = u32_at(&event.payload, 0)?;
+    } else if event.object == data_device && event.opcode == 5 {
+        view.data = 1;
+    } else if event.object == scale && event.opcode == 0 {
+        view.scale = u32_at(&event.payload, 0)?;
+    } else if event.object == xdg_output && event.opcode == 1 {
+        view.output_w = i32_at(&event.payload, 0)?;
+    }
+    Ok(())
 }
 
 fn apply_input(
@@ -361,6 +539,26 @@ fn paint(seq: u64, view: &View) -> Vec<u8> {
         &format!("KEY {}", view.key),
         3,
     );
+    draw_text(
+        &mut pixels,
+        width,
+        height,
+        24,
+        370,
+        &format!("DECOR {}", view.decor),
+        3,
+    );
+    if height > 430 {
+        draw_text(
+            &mut pixels,
+            width,
+            height,
+            24,
+            410,
+            &format!("SCALE {} DATA {} OUT {}", view.scale, view.data, view.output_w),
+            3,
+        );
+    }
     draw_cross(&mut pixels, width, height, view.x, view.y);
     pixels
 }
@@ -429,6 +627,7 @@ fn glyph(ch: char) -> [u8; 7] {
         'M' => [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11],
         'K' => [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
         'N' => [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
+        'O' => [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e],
         'P' => [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10],
         'R' => [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
         'S' => [0x0e, 0x11, 0x10, 0x0e, 0x01, 0x11, 0x0e],

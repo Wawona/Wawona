@@ -40,6 +40,27 @@ enum Kind {
     Pointer,
     Keyboard,
     Output,
+    Decoration,
+    ToplevelDecoration,
+    Activation,
+    ActivationToken,
+    Subcompositor,
+    Subsurface,
+    Popup,
+    Positioner,
+    DataDeviceManager,
+    DataDevice,
+    DataSource,
+    XdgOutputManager,
+    XdgOutput,
+    Viewporter,
+    Viewport,
+    FractionalScaleManager,
+    FractionalScale,
+    CursorShapeManager,
+    CursorShapeDevice,
+    TextInputManager,
+    TextInput,
 }
 
 struct Object {
@@ -50,12 +71,19 @@ struct Object {
 struct Surface {
     buffer: Option<u32>,
     title: String,
+    app_id: String,
     frame: Option<u32>,
     configured: bool,
     width: u32,
     height: u32,
+    parent: Option<u32>,
+    sub_x: i32,
+    sub_y: i32,
+    dest_w: u32,
+    dest_h: u32,
 }
 
+#[derive(Clone, Copy)]
 struct Buffer {
     offset: u32,
     width: u32,
@@ -80,6 +108,8 @@ struct Client {
     time: u32,
     mods: u32,
     output_version: u32,
+    text_input: Option<u32>,
+    text_enabled: bool,
 }
 
 pub fn spawn(
@@ -159,6 +189,8 @@ fn serve_client(
         time: 1,
         mods: 0,
         output_version: 1,
+        text_input: None,
+        text_enabled: false,
     };
     let mut buf = Vec::new();
     let mut tmp = [0u8; 8192];
@@ -231,10 +263,19 @@ impl Client {
                     },
                 );
                 self.global(stream, registry, 1, "wl_compositor", 4)?;
-                self.global(stream, registry, 2, "wl_shm", 1)?;
+                self.global(stream, registry, 2, "wl_shm", 2)?;
                 self.global(stream, registry, 3, "xdg_wm_base", 1)?;
                 self.global(stream, registry, 4, "wl_seat", 1)?;
                 self.global(stream, registry, 5, "wl_output", 2)?;
+                self.global(stream, registry, 6, "zxdg_decoration_manager_v1", 1)?;
+                self.global(stream, registry, 7, "xdg_activation_v1", 1)?;
+                self.global(stream, registry, 8, "wl_subcompositor", 1)?;
+                self.global(stream, registry, 9, "wl_data_device_manager", 3)?;
+                self.global(stream, registry, 10, "zxdg_output_manager_v1", 3)?;
+                self.global(stream, registry, 11, "wp_viewporter", 1)?;
+                self.global(stream, registry, 12, "wp_fractional_scale_manager_v1", 1)?;
+                self.global(stream, registry, 13, "wp_cursor_shape_manager_v1", 1)?;
+                self.global(stream, registry, 14, "zwp_text_input_manager_v3", 1)?;
             }
             (Kind::Registry, 0) => self.bind(stream, payload)?,
             (Kind::Compositor, 0) => {
@@ -251,10 +292,16 @@ impl Client {
                     Surface {
                         buffer: None,
                         title: "Wayland client".into(),
+                        app_id: String::new(),
                         frame: None,
                         configured: false,
                         width: 640,
-                        height: 400,
+                        height: 480,
+                        parent: None,
+                        sub_x: 0,
+                        sub_y: 0,
+                        dest_w: 0,
+                        dest_h: 0,
                     },
                 );
             }
@@ -354,7 +401,20 @@ impl Client {
                     },
                 );
             }
+            (Kind::WmBase, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Positioner,
+                        surface: None,
+                    },
+                );
+            }
             (Kind::WmBase, 3) => {}
+            (Kind::Shm, 1) => {
+                self.destroy(stream, object)?;
+            }
             (Kind::XdgSurface, 1) => {
                 let id = read_u32(payload, 0)?;
                 let surface = self.objects.get(&object).and_then(|item| item.surface);
@@ -365,6 +425,31 @@ impl Client {
                         surface,
                     },
                 );
+            }
+            (Kind::XdgSurface, 2) => {
+                let id = read_u32(payload, 0)?;
+                let surface = self.objects.get(&object).and_then(|item| item.surface);
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Popup,
+                        surface,
+                    },
+                );
+                if let Some(surface) = surface {
+                    let (width, height) = self
+                        .surfaces
+                        .get(&surface)
+                        .map(|state| (state.width, state.height))
+                        .unwrap_or((320, 200));
+                    let mut cfg = Vec::new();
+                    for value in [0i32, 0, width as i32, height as i32] {
+                        cfg.extend_from_slice(&value.to_ne_bytes());
+                    }
+                    self.event(stream, id, 0, &cfg)?;
+                    self.serial = self.serial.wrapping_add(1);
+                    self.event(stream, object, 0, &self.serial.to_ne_bytes())?;
+                }
             }
             (Kind::XdgSurface, 4) => {
                 if let Some(surface) = self.objects.get(&object).and_then(|item| item.surface) {
@@ -378,6 +463,207 @@ impl Client {
                 if let Some(surface) = self.objects.get(&object).and_then(|item| item.surface) {
                     if let Some(state) = self.surfaces.get_mut(&surface) {
                         state.title = title;
+                    }
+                }
+            }
+            (Kind::Toplevel, 3) => {
+                let app_id = read_string(payload, 0)?;
+                if let Some(surface) = self.objects.get(&object).and_then(|item| item.surface) {
+                    if let Some(state) = self.surfaces.get_mut(&surface) {
+                        state.app_id = app_id;
+                    }
+                }
+            }
+            (Kind::Decoration, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::ToplevelDecoration,
+                        surface: None,
+                    },
+                );
+                // 2 is server-side decorations. The DWM window already draws the frame.
+                self.event(stream, id, 0, &2u32.to_ne_bytes())?;
+            }
+            (Kind::ToplevelDecoration, 1) => {
+                let mode = read_u32(payload, 0)?;
+                self.event(stream, object, 0, &mode.to_ne_bytes())?;
+            }
+            (Kind::Activation, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::ActivationToken,
+                        surface: None,
+                    },
+                );
+            }
+            (Kind::Activation, 2) => {
+                let (_token, next) = read_string_at(payload, 0)?;
+                let surface = read_u32(payload, next)?;
+                let _ = self.frames.send(HostEvent::Activate {
+                    surface_id: self.sid(surface),
+                });
+            }
+            (Kind::ActivationToken, 3) => {
+                let mut done = Vec::new();
+                put_string(&mut done, "wawona");
+                self.event(stream, object, 0, &done)?;
+            }
+            (Kind::Subcompositor, 1) => {
+                let id = read_u32(payload, 0)?;
+                let surface = read_u32(payload, 4)?;
+                let parent = read_u32(payload, 8)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Subsurface,
+                        surface: Some(surface),
+                    },
+                );
+                if let Some(state) = self.surfaces.get_mut(&surface) {
+                    state.parent = Some(parent);
+                    state.configured = true;
+                }
+            }
+            (Kind::Subsurface, 1) => {
+                let x = read_u32(payload, 0)? as i32;
+                let y = read_u32(payload, 4)? as i32;
+                if let Some(surface) = self.objects.get(&object).and_then(|item| item.surface) {
+                    if let Some(state) = self.surfaces.get_mut(&surface) {
+                        state.sub_x = x;
+                        state.sub_y = y;
+                    }
+                }
+            }
+            (Kind::DataDeviceManager, 0) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::DataSource,
+                        surface: None,
+                    },
+                );
+            }
+            (Kind::DataDeviceManager, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::DataDevice,
+                        surface: None,
+                    },
+                );
+                // No selection yet. A null offer is a valid wl_data_device.selection.
+                self.event(stream, id, 5, &0u32.to_ne_bytes())?;
+            }
+            (Kind::XdgOutputManager, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::XdgOutput,
+                        surface: None,
+                    },
+                );
+                let mut position = Vec::new();
+                position.extend_from_slice(&0i32.to_ne_bytes());
+                position.extend_from_slice(&0i32.to_ne_bytes());
+                self.event(stream, id, 0, &position)?;
+                let mut size = Vec::new();
+                size.extend_from_slice(&1920i32.to_ne_bytes());
+                size.extend_from_slice(&1080i32.to_ne_bytes());
+                self.event(stream, id, 1, &size)?;
+                let mut name = Vec::new();
+                put_string(&mut name, "Windows");
+                self.event(stream, id, 3, &name)?;
+                let mut description = Vec::new();
+                put_string(&mut description, "Wawona Windows output");
+                self.event(stream, id, 4, &description)?;
+                self.event(stream, id, 2, &[])?;
+            }
+            (Kind::Viewporter, 1) => {
+                let id = read_u32(payload, 0)?;
+                let surface = read_u32(payload, 4)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Viewport,
+                        surface: Some(surface),
+                    },
+                );
+            }
+            (Kind::Viewport, 2) => {
+                let width = read_u32(payload, 0)?;
+                let height = read_u32(payload, 4)?;
+                if let Some(surface) = self.objects.get(&object).and_then(|item| item.surface) {
+                    if let Some(state) = self.surfaces.get_mut(&surface) {
+                        state.dest_w = width;
+                        state.dest_h = height;
+                    }
+                }
+            }
+            (Kind::FractionalScaleManager, 1) => {
+                let id = read_u32(payload, 0)?;
+                let surface = read_u32(payload, 4)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::FractionalScale,
+                        surface: Some(surface),
+                    },
+                );
+                // 120 is scale 1.0 in 120ths.
+                self.event(stream, id, 0, &120u32.to_ne_bytes())?;
+            }
+            (Kind::CursorShapeManager, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::CursorShapeDevice,
+                        surface: None,
+                    },
+                );
+            }
+            (Kind::CursorShapeDevice, 1) => {
+                let shape = read_u32(payload, 4)?;
+                let surface = self
+                    .entered
+                    .or_else(|| self.surfaces.keys().copied().next());
+                if let Some(surface) = surface {
+                    let _ = self.frames.send(HostEvent::Cursor {
+                        surface_id: self.sid(surface),
+                        shape,
+                    });
+                }
+            }
+            (Kind::TextInputManager, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::TextInput,
+                        surface: None,
+                    },
+                );
+                self.text_input = Some(id);
+            }
+            (Kind::TextInput, 1) => {
+                self.text_enabled = true;
+            }
+            (Kind::TextInput, 2) => {
+                self.text_enabled = false;
+            }
+            (Kind::TextInput, 7) => {
+                if self.text_enabled {
+                    if let (Some(text_input), Some(surface)) = (self.text_input, self.entered) {
+                        self.event(stream, text_input, 0, &surface.to_ne_bytes())?;
+                        self.serial = self.serial.wrapping_add(1);
+                        self.event(stream, text_input, 5, &self.serial.to_ne_bytes())?;
                     }
                 }
             }
@@ -415,7 +701,29 @@ impl Client {
             | (Kind::Surface, _)
             | (Kind::Seat, _)
             | (Kind::Pointer, _)
-            | (Kind::Keyboard, _) => {}
+            | (Kind::Keyboard, _)
+            | (Kind::Decoration, _)
+            | (Kind::ToplevelDecoration, _)
+            | (Kind::Activation, _)
+            | (Kind::ActivationToken, _)
+            | (Kind::Subcompositor, _)
+            | (Kind::Subsurface, _)
+            | (Kind::Popup, _)
+            | (Kind::Positioner, _)
+            | (Kind::Shm, _)
+            | (Kind::DataDeviceManager, _)
+            | (Kind::DataDevice, _)
+            | (Kind::DataSource, _)
+            | (Kind::XdgOutputManager, _)
+            | (Kind::XdgOutput, _)
+            | (Kind::Viewporter, _)
+            | (Kind::Viewport, _)
+            | (Kind::FractionalScaleManager, _)
+            | (Kind::FractionalScale, _)
+            | (Kind::CursorShapeManager, _)
+            | (Kind::CursorShapeDevice, _)
+            | (Kind::TextInputManager, _)
+            | (Kind::TextInput, _) => {}
             _ => {
                 eprintln!("wawona-windows-host: ignored wayland request {kind:?} opcode {opcode}");
             }
@@ -434,6 +742,15 @@ impl Client {
             3 => Kind::WmBase,
             4 => Kind::Seat,
             5 => Kind::Output,
+            6 => Kind::Decoration,
+            7 => Kind::Activation,
+            8 => Kind::Subcompositor,
+            9 => Kind::DataDeviceManager,
+            10 => Kind::XdgOutputManager,
+            11 => Kind::Viewporter,
+            12 => Kind::FractionalScaleManager,
+            13 => Kind::CursorShapeManager,
+            14 => Kind::TextInputManager,
             other => return Err(format!("unknown global {other}")),
         };
         self.objects.insert(
@@ -455,6 +772,10 @@ impl Client {
         if kind == Kind::Output {
             self.output_version = version.max(1);
             self.advertise_output(stream, id)?;
+        }
+        if kind == Kind::WmBase {
+            self.serial = self.serial.wrapping_add(1);
+            self.event(stream, id, 0, &self.serial.to_ne_bytes())?;
         }
         Ok(())
     }
@@ -731,14 +1052,14 @@ impl Client {
                 .find(|(_, item)| item.kind == Kind::Toplevel && item.surface == Some(surface_id))
                 .map(|(id, _)| *id);
             if xdg.is_some() && toplevel.is_some() {
-                self.send_configure(stream, surface_id, 640, 400)?;
+                self.send_configure(stream, surface_id, 640, 480)?;
             }
             return Ok(());
         }
         let Some(buffer_id) = self.surfaces.get(&surface_id).and_then(|s| s.buffer) else {
             return Ok(());
         };
-        let Some(buffer) = self.buffers.get(&buffer_id) else {
+        let Some(buffer) = self.buffers.get(&buffer_id).cloned() else {
             return Ok(());
         };
         if let Ok(bytes) = std::fs::read(&self.pool_path) {
@@ -750,20 +1071,45 @@ impl Client {
         if end > self.pool.len() || buffer.width == 0 || buffer.height == 0 {
             return Err("wayland commit is outside the shm pool".into());
         }
+        if self
+            .surfaces
+            .get(&surface_id)
+            .and_then(|state| state.parent)
+            .is_some()
+        {
+            self.event(stream, buffer_id, 0, &[])?;
+            if let Some(callback) = self
+                .surfaces
+                .get_mut(&surface_id)
+                .and_then(|state| state.frame.take())
+            {
+                self.callback_done(stream, callback)?;
+            }
+            return Ok(());
+        }
         self.seq += 1;
         let title = self
             .surfaces
             .get(&surface_id)
             .map(|s| s.title.clone())
             .unwrap_or_else(|| "Wayland client".into());
+        let mut pixels = self.pool[start..end].to_vec();
+        self.blit_children(
+            surface_id,
+            buffer.width,
+            buffer.height,
+            buffer.stride,
+            &mut pixels,
+        );
+        let (width, height, stride, pixels) = self.scale_viewport(surface_id, buffer, pixels);
         let frame = ShmFrame {
             surface_id: self.sid(surface_id),
             title,
-            width: buffer.width,
-            height: buffer.height,
-            stride: buffer.stride,
+            width,
+            height,
+            stride,
             frame_seq: self.seq,
-            pixels: self.pool[start..end].to_vec(),
+            pixels,
         };
         let _ = self.frames.send(HostEvent::Frame(frame));
         self.event(stream, buffer_id, 0, &[])?;
@@ -775,6 +1121,69 @@ impl Client {
             self.callback_done(stream, callback)?;
         }
         Ok(())
+    }
+
+    fn blit_children(&self, parent: u32, width: u32, height: u32, stride: u32, pixels: &mut [u8]) {
+        let children: Vec<(u32, i32, i32, Option<u32>)> = self
+            .surfaces
+            .iter()
+            .filter(|(_, state)| state.parent == Some(parent))
+            .map(|(id, state)| (*id, state.sub_x, state.sub_y, state.buffer))
+            .collect();
+        for (_id, x0, y0, buffer_id) in children {
+            let Some(buffer_id) = buffer_id else { continue };
+            let Some(buffer) = self.buffers.get(&buffer_id) else {
+                continue;
+            };
+            let start = buffer.offset as usize;
+            for y in 0..buffer.height {
+                let dst_y = y0 + y as i32;
+                if dst_y < 0 || dst_y >= height as i32 {
+                    continue;
+                }
+                for x in 0..buffer.width {
+                    let dst_x = x0 + x as i32;
+                    if dst_x < 0 || dst_x >= width as i32 {
+                        continue;
+                    }
+                    let src = start + (y * buffer.stride + x * 4) as usize;
+                    let dst = (dst_y as u32 * stride + dst_x as u32 * 4) as usize;
+                    if src + 4 <= self.pool.len() && dst + 4 <= pixels.len() {
+                        pixels[dst..dst + 4].copy_from_slice(&self.pool[src..src + 4]);
+                    }
+                }
+            }
+        }
+    }
+
+    fn scale_viewport(
+        &self,
+        surface_id: u32,
+        buffer: Buffer,
+        pixels: Vec<u8>,
+    ) -> (u32, u32, u32, Vec<u8>) {
+        let (dest_w, dest_h) = self
+            .surfaces
+            .get(&surface_id)
+            .map(|state| (state.dest_w, state.dest_h))
+            .unwrap_or((0, 0));
+        if dest_w == 0 || dest_h == 0 || (dest_w == buffer.width && dest_h == buffer.height) {
+            return (buffer.width, buffer.height, buffer.stride, pixels);
+        }
+        let stride = dest_w.saturating_mul(4);
+        let mut scaled = vec![0u8; stride as usize * dest_h as usize];
+        for y in 0..dest_h {
+            let src_y = y.saturating_mul(buffer.height) / dest_h.max(1);
+            for x in 0..dest_w {
+                let src_x = x.saturating_mul(buffer.width) / dest_w.max(1);
+                let src = (src_y * buffer.stride + src_x * 4) as usize;
+                let dst = (y * stride + x * 4) as usize;
+                if src + 4 <= pixels.len() && dst + 4 <= scaled.len() {
+                    scaled[dst..dst + 4].copy_from_slice(&pixels[src..src + 4]);
+                }
+            }
+        }
+        (dest_w, dest_h, stride, scaled)
     }
 
     fn surface_mut(&mut self, id: u32) -> Option<&mut Surface> {

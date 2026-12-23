@@ -24,11 +24,13 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetClientRect, LoadCursorW, PeekMessageW, PostQuitMessage, RegisterClassW, SetWindowTextW,
-    ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, IDC_ARROW, MSG, PM_REMOVE,
-    SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT,
-    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW,
+    GetClientRect, LoadCursorW, PeekMessageW, RegisterClassW, SetForegroundWindow,
+    SetCursor, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT,
+    HCURSOR, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO, IDC_SIZEALL,
+    IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE, SW_SHOW,
+    WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW,
     WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 
@@ -42,6 +44,7 @@ static LAST_CPU: OnceLock<Mutex<HashMap<isize, ShmFrame>>> = OnceLock::new();
 static OPEN_WINDOWS: AtomicUsize = AtomicUsize::new(0);
 static INPUT: OnceLock<InputQueue> = OnceLock::new();
 static HWND_SURFACE: OnceLock<Mutex<HashMap<isize, SurfaceHit>>> = OnceLock::new();
+static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
 
 #[derive(Clone, Copy)]
 struct SurfaceHit {
@@ -52,6 +55,10 @@ struct SurfaceHit {
 
 fn hwnd_surface() -> &'static Mutex<HashMap<isize, SurfaceHit>> {
     HWND_SURFACE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn hwnd_cursor() -> &'static Mutex<HashMap<isize, u32>> {
+    HWND_CURSOR.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 fn last_cpu() -> &'static Mutex<HashMap<isize, ShmFrame>> {
@@ -146,6 +153,8 @@ impl Desktop {
                         }
                     }
                     HostEvent::Closed { surface_id } => self.close_surface(surface_id),
+                    HostEvent::Activate { surface_id } => self.activate_surface(surface_id),
+                    HostEvent::Cursor { surface_id, shape } => self.set_cursor(surface_id, shape),
                 }
             }
             if !got {
@@ -261,6 +270,29 @@ impl Desktop {
             self.write_capture(&frame);
         }
         Ok(())
+    }
+
+    fn activate_surface(&self, surface_id: u64) {
+        let Some(window) = self.windows.get(&surface_id) else {
+            return;
+        };
+        // SAFETY: hwnd belongs to this process.
+        unsafe {
+            let _ = SetForegroundWindow(window.hwnd);
+        }
+    }
+
+    fn set_cursor(&self, surface_id: u64, shape: u32) {
+        let Some(window) = self.windows.get(&surface_id) else {
+            return;
+        };
+        if let Ok(mut map) = hwnd_cursor().lock() {
+            map.insert(window.hwnd.0 as isize, shape);
+        }
+        // SAFETY: the cursor is a shared system cursor and the window is on this thread.
+        unsafe {
+            let _ = SetCursor(Some(load_shape_cursor(shape)));
+        }
     }
 
     fn close_surface(&mut self, surface_id: u64) {
@@ -480,10 +512,25 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 map.remove(&(hwnd.0 as isize));
             }
             forget_cpu(hwnd);
-            if OPEN_WINDOWS.fetch_sub(1, Ordering::SeqCst) <= 1 {
-                PostQuitMessage(0);
+            if let Ok(mut map) = hwnd_cursor().lock() {
+                map.remove(&(hwnd.0 as isize));
             }
+            // The compositor stays up after the last client window closes so a
+            // later Wayland client can open a new DWM window.
+            let _ = OPEN_WINDOWS.fetch_sub(1, Ordering::SeqCst);
             LRESULT(0)
+        }
+        WM_SETCURSOR => {
+            if let Ok(map) = hwnd_cursor().lock() {
+                if let Some(shape) = map.get(&(hwnd.0 as isize)).copied() {
+                    // SAFETY: system cursors stay valid for the process lifetime.
+                    unsafe {
+                        let _ = SetCursor(Some(load_shape_cursor(shape)));
+                    }
+                    return LRESULT(1);
+                }
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }
@@ -595,6 +642,24 @@ unsafe fn set_window_title(hwnd: HWND, title: &str, backend: &str) {
     let text = format!("Wawona: {title} ({backend})");
     let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
     let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
+}
+
+unsafe fn load_shape_cursor(shape: u32) -> HCURSOR {
+    let id = match shape {
+        4 | 16 | 17 => IDC_HAND,
+        5 => IDC_APPSTARTING,
+        6 => IDC_WAIT,
+        8 => IDC_CROSS,
+        9 | 10 => IDC_IBEAM,
+        13 | 32 => IDC_SIZEALL,
+        14 | 15 => IDC_NO,
+        18 | 25 | 26 | 30 => IDC_SIZEWE,
+        19 | 22 | 27 | 31 => IDC_SIZENS,
+        20 | 24 | 29 => IDC_SIZENESW,
+        21 | 23 | 28 => IDC_SIZENWSE,
+        _ => IDC_ARROW,
+    };
+    LoadCursorW(None, id).unwrap_or_default()
 }
 
 fn evdev_key(vk: u32) -> Option<u32> {

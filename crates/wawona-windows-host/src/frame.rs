@@ -4,6 +4,8 @@
 pub enum HostEvent {
     Frame(ShmFrame),
     Closed { surface_id: u64 },
+    Activate { surface_id: u64 },
+    Cursor { surface_id: u64, shape: u32 },
 }
 
 #[derive(Clone, Debug)]
