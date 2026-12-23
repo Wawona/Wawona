@@ -17,6 +17,28 @@ fn peer_pid_matches_the_connected_process() {
 }
 
 #[test]
+fn concurrent_socket_pairs_do_not_share_a_path() {
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::spawn(|| {
+                let (client, server) = UnixStream::pair().expect("socket pair");
+                assert_eq!(
+                    peer_pid(client.as_raw_fd()).expect("client peer"),
+                    current_pid()
+                );
+                assert_eq!(
+                    peer_pid(server.as_raw_fd()).expect("server peer"),
+                    current_pid()
+                );
+            })
+        })
+        .collect();
+    for thread in threads {
+        thread.join().expect("pair thread");
+    }
+}
+
+#[test]
 fn duplicate_into_peer_creates_a_live_handle() {
     let (client, _server) = UnixStream::pair().expect("socket pair");
     let peer = peer_pid(client.as_raw_fd()).expect("peer");

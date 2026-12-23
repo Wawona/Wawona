@@ -5,6 +5,7 @@ use std::io::{self, Read, Write};
 use std::marker::PhantomData;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, RawHandle};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Once;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -675,14 +676,37 @@ pub unsafe fn close_raw_fd(raw: RawFd) {
 
 pub fn socket_pair() -> io::Result<(UnixStream, UnixStream)> {
     init_winsock();
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let path = std::env::temp_dir().join(format!("wawona-pair-{}-{stamp}.sock", current_pid()));
-    let listener = UnixListener::bind(&path)?;
+    // SystemTime can repeat across threads, and bind removes a stale path.
+    // A counter keeps concurrent pairs from sharing one AF_UNIX name.
+    static PAIR_SEQ: AtomicU64 = AtomicU64::new(0);
+    let mut last_err = None;
+    for _ in 0..8 {
+        let seq = PAIR_SEQ.fetch_add(1, Ordering::Relaxed);
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let path =
+            std::env::temp_dir().join(format!("wawona-pair-{}-{seq}-{stamp}.sock", current_pid()));
+        match pair_at(&path) {
+            Ok(pair) => return Ok(pair),
+            Err(err)
+                if err.kind() == io::ErrorKind::AddrInUse || err.raw_os_error() == Some(10048) =>
+            {
+                last_err = Some(err);
+            }
+            Err(err) => return Err(err),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| {
+        io::Error::new(io::ErrorKind::AddrInUse, "socket pair path stayed busy")
+    }))
+}
+
+fn pair_at(path: &Path) -> io::Result<(UnixStream, UnixStream)> {
+    let listener = UnixListener::bind(path)?;
     listener.set_nonblocking(false)?;
-    let client = UnixStream::connect(&path)?;
+    let client = UnixStream::connect(path)?;
     let (server, _) = listener.accept()?;
     Ok((client, server))
 }
