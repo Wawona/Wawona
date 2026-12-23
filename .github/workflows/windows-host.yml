@@ -57,11 +57,27 @@ jobs:
         run: |
           # src/term/cell.rs and ffi_surface.rs are symlinks into .deps.
           # A Windows checkout does not fetch that slice, and the host build
-          # still compiles the wawona library.
+          # still compiles the wawona library. Test-Path is true for a dangling
+          # symlink, so resolve the target before deciding the module is present.
+          function Test-ModuleFile([string]$path) {
+            if (-not (Test-Path -LiteralPath $path)) { return $false }
+            $item = Get-Item -LiteralPath $path -Force
+            if (-not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $true }
+            $target = $item.Target
+            if ($target -is [array]) { $target = $target[0] }
+            if (-not $target) { return $false }
+            if (-not [IO.Path]::IsPathRooted($target)) {
+              $target = Join-Path $item.DirectoryName $target
+            }
+            return Test-Path -LiteralPath $target
+          }
+          function Remove-ModuleLink([string]$path) {
+            if (Test-Path -LiteralPath $path) { Remove-Item -Force -LiteralPath $path }
+          }
           $cell = "src\term\cell.rs"
           $surface = "src\term\ffi_surface.rs"
-          if (-not (Test-Path $cell)) {
-            if (Test-Path -LiteralPath $cell) { Remove-Item -Force -LiteralPath $cell }
+          if (-not (Test-ModuleFile $cell)) {
+            Remove-ModuleLink $cell
             @(
               "pub const ATTR_CURSOR: u32 = 1 << 4;"
               "pub fn pack_rgb(r: u8, g: u8, b: u8) -> u32 {"
@@ -77,9 +93,12 @@ jobs:
               "}"
             ) | Set-Content -Encoding utf8 $cell
           }
-          if (-not (Test-Path $surface)) {
-            if (Test-Path -LiteralPath $surface) { Remove-Item -Force -LiteralPath $surface }
+          if (-not (Test-ModuleFile $surface)) {
+            Remove-ModuleLink $surface
             Set-Content -Encoding utf8 $surface "// CI stand-in for the unresolved terminal symlink."
+          }
+          if (-not (Test-ModuleFile $cell) -or -not (Test-ModuleFile $surface)) {
+            throw "terminal modules are still missing after materialize"
           }
       - name: Build host, client, and gate
         run: cargo build -p wawona-windows-host --bins
