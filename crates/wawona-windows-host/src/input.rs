@@ -21,6 +21,11 @@ pub enum HostInput {
         key: u32,
         pressed: bool,
     },
+    Wheel {
+        surface: u64,
+        delta: i32,
+        horizontal: bool,
+    },
     Modifiers {
         surface: u64,
         depressed: u32,
@@ -48,6 +53,7 @@ impl HostInput {
             HostInput::Motion { surface, .. }
             | HostInput::Button { surface, .. }
             | HostInput::Key { surface, .. }
+            | HostInput::Wheel { surface, .. }
             | HostInput::Modifiers { surface, .. }
             | HostInput::Focus { surface, .. }
             | HostInput::Leave { surface }

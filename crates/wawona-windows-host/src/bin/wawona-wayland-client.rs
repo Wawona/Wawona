@@ -21,15 +21,15 @@ mod client {
     use wawona_portable_io::AsFd;
     use wayland_client::{
         protocol::{
-            wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_registry, wl_seat, wl_shm,
-            wl_shm_pool, wl_surface,
+            wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat,
+            wl_shm, wl_shm_pool, wl_surface,
         },
         Connection, Dispatch, QueueHandle, WEnum,
     };
     use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 
-    const WIDTH: u32 = 640;
-    const HEIGHT: u32 = 480;
+    const INITIAL_WIDTH: u32 = 640;
+    const INITIAL_HEIGHT: u32 = 480;
 
     pub fn run() -> Result<(), String> {
         let conn = Connection::connect_to_env().map_err(|err| format!("connect: {err}"))?;
@@ -42,6 +42,10 @@ mod client {
             configured: false,
             frame_ready: true,
             seq: 0,
+            width: INITIAL_WIDTH,
+            height: INITIAL_HEIGHT,
+            pointer_events: 0,
+            last_key: 0,
             compositor: None,
             shm: None,
             surface: None,
@@ -50,6 +54,7 @@ mod client {
             wm_base: None,
             xdg: None,
         };
+        state.write_status();
 
         while state.running {
             event_queue
@@ -67,6 +72,10 @@ mod client {
         configured: bool,
         frame_ready: bool,
         seq: u32,
+        width: u32,
+        height: u32,
+        pointer_events: u32,
+        last_key: u32,
         compositor: Option<wl_compositor::WlCompositor>,
         shm: Option<wl_shm::WlShm>,
         surface: Option<wl_surface::WlSurface>,
@@ -83,13 +92,13 @@ mod client {
             }
             let shm = self.shm.as_ref().ok_or("wl_shm missing")?;
             let mut file = tempfile::tempfile().map_err(|err| err.to_string())?;
-            paint(&mut file, self.seq)?;
-            let pool = shm.create_pool(file.as_fd(), (WIDTH * HEIGHT * 4) as i32, qh, ());
+            paint(&mut file, self.width, self.height)?;
+            let pool = shm.create_pool(file.as_fd(), (self.width * self.height * 4) as i32, qh, ());
             let buffer = pool.create_buffer(
                 0,
-                WIDTH as i32,
-                HEIGHT as i32,
-                (WIDTH * 4) as i32,
+                self.width as i32,
+                self.height as i32,
+                (self.width * 4) as i32,
                 wl_shm::Format::Argb8888,
                 qh,
                 (),
@@ -119,29 +128,55 @@ mod client {
             self.ensure_buffer(qh)?;
             self.seq = self.seq.wrapping_add(1);
             if let Some(file) = self.file.as_mut() {
-                paint(file, self.seq)?;
+                paint(file, self.width, self.height)?;
             }
             let surface = self.surface.as_ref().ok_or("surface missing")?;
             let buffer = self.buffer.as_ref().ok_or("buffer missing")?;
             surface.attach(Some(buffer), 0, 0);
-            surface.damage_buffer(0, 0, WIDTH as i32, HEIGHT as i32);
+            surface.damage_buffer(0, 0, self.width as i32, self.height as i32);
             surface.frame(qh, ());
             surface.commit();
             self.frame_ready = false;
             if self.seq == 1 || self.seq % 30 == 0 {
                 eprintln!("wawona-wayland-client: committed frame {}", self.seq);
             }
+            self.write_status();
             Ok(())
+        }
+
+        fn resize(&mut self, width: u32, height: u32) {
+            if width == 0 || height == 0 || (width == self.width && height == self.height) {
+                return;
+            }
+            self.width = width;
+            self.height = height;
+            if let Some(buffer) = self.buffer.take() {
+                buffer.destroy();
+            }
+            self.file = None;
+        }
+
+        fn write_status(&self) {
+            let Some(path) = std::env::var_os("WAWONA_CLIENT_STATUS") else {
+                return;
+            };
+            let body = format!(
+                "frames={}\nwidth={}\nheight={}\npointer={}\nkey={}\n",
+                self.seq, self.width, self.height, self.pointer_events, self.last_key
+            );
+            let _ = std::fs::write(path, body);
         }
     }
 
-    fn paint(file: &mut std::fs::File, _seq: u32) -> Result<(), String> {
+    fn paint(file: &mut std::fs::File, width: u32, height: u32) -> Result<(), String> {
+        file.set_len((width * height * 4) as u64)
+            .map_err(|err| err.to_string())?;
         file.seek(SeekFrom::Start(0))
             .map_err(|err| err.to_string())?;
-        let mut pixels = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
-        for y in 0..HEIGHT {
-            for x in 0..WIDTH {
-                let i = ((y * WIDTH + x) * 4) as usize;
+        let mut pixels = vec![0u8; (width * height * 4) as usize];
+        for y in 0..height {
+            for x in 0..width {
+                let i = ((y * width + x) * 4) as usize;
                 let (b, g, r) = if y < 72 {
                     (0x20, 0x70, 0xd0)
                 } else if ((x / 40) + (y / 40)) % 2 == 0 {
@@ -155,12 +190,19 @@ mod client {
                 pixels[i + 3] = 0xff;
             }
         }
-        stamp(&mut pixels, 24, 24, b"SMITHAY");
+        stamp(&mut pixels, width, height, 24, 24, b"SMITHAY");
         file.write_all(&pixels).map_err(|err| err.to_string())?;
         file.flush().map_err(|err| err.to_string())
     }
 
-    fn stamp(pixels: &mut [u8], origin_x: u32, origin_y: u32, text: &[u8]) {
+    fn stamp(
+        pixels: &mut [u8],
+        width: u32,
+        height: u32,
+        origin_x: u32,
+        origin_y: u32,
+        text: &[u8],
+    ) {
         for (index, ch) in text.iter().enumerate() {
             let glyph = glyph(*ch);
             for row in 0..7u32 {
@@ -172,10 +214,10 @@ mod client {
                         for dx in 0..4u32 {
                             let x = origin_x + index as u32 * 28 + col * 4 + dx;
                             let y = origin_y + row * 4 + dy;
-                            if x >= WIDTH || y >= HEIGHT {
+                            if x >= width || y >= height {
                                 continue;
                             }
-                            let i = ((y * WIDTH + x) * 4) as usize;
+                            let i = ((y * width + x) * 4) as usize;
                             pixels[i] = 0xff;
                             pixels[i + 1] = 0xff;
                             pixels[i + 2] = 0xff;
@@ -305,8 +347,15 @@ mod client {
             _: &Connection,
             _: &QueueHandle<Self>,
         ) {
-            if let xdg_toplevel::Event::Close = event {
-                state.running = false;
+            match event {
+                xdg_toplevel::Event::Close => {
+                    state.running = false;
+                    state.write_status();
+                }
+                xdg_toplevel::Event::Configure { width, height, .. } if width > 0 && height > 0 => {
+                    state.resize(width as u32, height as u32);
+                }
+                _ => {}
             }
         }
     }
@@ -342,6 +391,9 @@ mod client {
                 if capabilities.contains(wl_seat::Capability::Keyboard) {
                     seat.get_keyboard(qh, ());
                 }
+                if capabilities.contains(wl_seat::Capability::Pointer) {
+                    seat.get_pointer(qh, ());
+                }
             }
         }
     }
@@ -356,9 +408,32 @@ mod client {
             _: &QueueHandle<Self>,
         ) {
             if let wl_keyboard::Event::Key { key, .. } = event {
+                state.last_key = key;
+                state.write_status();
                 if key == 1 {
                     state.running = false;
                 }
+            }
+        }
+    }
+
+    impl Dispatch<wl_pointer::WlPointer, ()> for Client {
+        fn event(
+            state: &mut Self,
+            _: &wl_pointer::WlPointer,
+            event: wl_pointer::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            match event {
+                wl_pointer::Event::Enter { .. }
+                | wl_pointer::Event::Motion { .. }
+                | wl_pointer::Event::Button { .. } => {
+                    state.pointer_events = state.pointer_events.saturating_add(1);
+                    state.write_status();
+                }
+                _ => {}
             }
         }
     }

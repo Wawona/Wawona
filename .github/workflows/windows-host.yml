@@ -1,0 +1,44 @@
+name: "Gate: Windows host"
+
+on:
+  pull_request:
+    paths:
+      - "crates/wawona-windows-host/**"
+      - "crates/wawona-portable-io/**"
+      - "third_party/wayland-backend/**"
+      - "third_party/wayland-sys/**"
+      - "third_party/xkb/**"
+      - "third_party/xkbcommon/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".cargo/config.toml"
+      - ".github/workflows/windows-host.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-host:
+    name: Smithay host gate
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build host, client, and gate
+        run: cargo build -p wawona-windows-host --bins
+      - name: Portable I/O handle tests
+        run: cargo test -p wawona-portable-io --test windows_peer
+      - name: Wayland frame tests
+        run: cargo test --manifest-path third_party/wayland-backend/Cargo.toml --test windows_frames
+      - name: Windows host gate
+        env:
+          WAWONA_GATE_ARTIFACTS: ${{ github.workspace }}\gate-artifacts
+        run: .\target\debug\wawona-windows-gate.exe
+      - name: Upload gate artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-host-gate
+          path: gate-artifacts

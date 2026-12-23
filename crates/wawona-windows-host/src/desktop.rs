@@ -24,14 +24,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetClientRect, LoadCursorW, PeekMessageW, RegisterClassW, SetCursor, SetForegroundWindow,
-    SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HCURSOR,
-    IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW,
-    IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE, SW_SHOW, WINDOW_EX_STYLE,
-    WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_OVERLAPPEDWINDOW,
-    WS_VISIBLE,
+    GetClientRect, GetSystemMetrics, LoadCursorW, PeekMessageW, RegisterClassW, SetCursor,
+    SetForegroundWindow, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW,
+    CW_USEDEFAULT, HCURSOR, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO,
+    IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE,
+    SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP,
+    WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE,
+    WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -94,6 +94,7 @@ pub struct Desktop {
     capture: Option<std::path::PathBuf>,
     last_seq: u64,
     smithay_windows: bool,
+    keyboard_focus: Option<u64>,
 }
 
 impl Desktop {
@@ -131,6 +132,7 @@ impl Desktop {
             capture,
             last_seq: 0,
             smithay_windows: false,
+            keyboard_focus: None,
         }
     }
 
@@ -342,6 +344,11 @@ impl Desktop {
                     if let Err(err) = self.present(frame) {
                         eprintln!("[wawona-windows-host] present: {err}");
                     }
+                } else {
+                    eprintln!(
+                        "[wawona-windows-host] dropped non-SHM buffer surface={} id={}",
+                        buf.surface_id.id, buf.buffer.id.id
+                    );
                 }
                 let stamp = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -350,8 +357,9 @@ impl Desktop {
                 core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer.id), stamp);
                 core.notify_frame_paced(buf.surface_id, stamp);
             }
-            deliver_input(&core, &input);
-            std::thread::sleep(Duration::from_millis(4));
+            deliver_input(&core, &input, &mut self.keyboard_focus);
+            sync_clipboard(&core);
+            wait_for_host_work();
         }
         Ok(())
     }
@@ -559,13 +567,16 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             key_message(hwnd, msg, wparam);
             LRESULT(0)
         }
+        WM_MOUSEWHEEL => {
+            wheel_message(hwnd, wparam, false);
+            LRESULT(0)
+        }
         WM_CLOSE => {
             if let Some(hit) = surface_hit(hwnd) {
                 emit(HostInput::Close {
                     surface: hit.surface,
                 });
             }
-            let _ = DestroyWindow(hwnd);
             LRESULT(0)
         }
         WM_DESTROY => {
@@ -640,6 +651,12 @@ fn pointer_message(hwnd: HWND, msg: u32, lparam: LPARAM) {
         _ => None,
     };
     if let Some((button, pressed)) = button {
+        if pressed {
+            emit(HostInput::Focus {
+                surface: hit.surface,
+                focused: true,
+            });
+        }
         emit(HostInput::Button {
             surface: hit.surface,
             button,
@@ -652,6 +669,10 @@ fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM) {
     let Some(hit) = surface_hit(hwnd) else {
         return;
     };
+    emit(HostInput::Focus {
+        surface: hit.surface,
+        focused: true,
+    });
     emit(HostInput::Modifiers {
         surface: hit.surface,
         depressed: modifier_mask(),
@@ -832,11 +853,10 @@ fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Option<ShmF
     })
 }
 
-fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue) {
+fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: &mut Option<u64>) {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u32)
-        .unwrap_or(0);
+        .map_or(0, |d| d.as_millis() as u32);
     for event in input::take_all(input) {
         let window = wawona::WindowId::new(event.surface());
         match event {
@@ -861,6 +881,10 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue) {
                 core.inject_pointer_button(window, button, state, now);
             }
             HostInput::Key { key, pressed, .. } => {
+                if *keyboard_focus != Some(window.id) {
+                    core.inject_keyboard_enter(window, Vec::new());
+                    *keyboard_focus = Some(window.id);
+                }
                 let state = if pressed {
                     wawona::KeyState::Pressed
                 } else {
@@ -870,11 +894,17 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue) {
             }
             HostInput::Focus { focused, .. } => {
                 if focused {
-                    core.inject_keyboard_enter(window, Vec::new());
+                    if *keyboard_focus != Some(window.id) {
+                        core.inject_keyboard_enter(window, Vec::new());
+                        *keyboard_focus = Some(window.id);
+                    }
                     core.inject_pointer_enter(window, 0.0, 0.0, now);
                 } else {
                     core.inject_keyboard_leave(window);
                     core.inject_pointer_leave(window, now);
+                    if *keyboard_focus == Some(window.id) {
+                        *keyboard_focus = None;
+                    }
                 }
             }
             HostInput::Leave { .. } => core.inject_pointer_leave(window, now),
@@ -882,7 +912,151 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue) {
             HostInput::Close { .. } => {
                 let _ = core.request_window_close(window);
             }
-            HostInput::Modifiers { .. } => {}
+            HostInput::Modifiers { depressed, .. } => {
+                core.inject_modifiers(wawona::KeyboardModifiers {
+                    mods_depressed: depressed,
+                    mods_latched: 0,
+                    mods_locked: 0,
+                    group: 0,
+                });
+            }
+            HostInput::Wheel {
+                delta, horizontal, ..
+            } => {
+                let axis = if horizontal {
+                    wawona::PointerAxis::Horizontal
+                } else {
+                    wawona::PointerAxis::Vertical
+                };
+                // Win32 wheel delta is 120 per notch. Wayland axis is the opposite sign
+                // of the usual Windows scroll direction for vertical wheels.
+                let value = f64::from(-delta) / 12.0;
+                let discrete = -delta / 120;
+                core.inject_pointer_axis(
+                    window,
+                    axis,
+                    value,
+                    discrete,
+                    wawona::AxisSource::Wheel,
+                    now,
+                );
+            }
         }
+        core.inject_pointer_frame(window);
+    }
+}
+
+pub fn primary_output() -> (u32, u32, f32) {
+    // SAFETY: GetSystemMetrics reads the primary display size for this session.
+    unsafe {
+        let width = GetSystemMetrics(SM_CXSCREEN).max(1) as u32;
+        let height = GetSystemMetrics(SM_CYSCREEN).max(1) as u32;
+        (width, height, 1.0)
+    }
+}
+
+fn wheel_message(hwnd: HWND, wparam: WPARAM, horizontal: bool) {
+    let Some(hit) = surface_hit(hwnd) else {
+        return;
+    };
+    let delta = ((wparam.0 >> 16) as u16) as i16 as i32;
+    emit(HostInput::Wheel {
+        surface: hit.surface,
+        delta,
+        horizontal,
+    });
+}
+
+fn wait_for_host_work() {
+    // SAFETY: this runs on the window thread and only waits for queued messages.
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::MsgWaitForMultipleObjects(
+            None,
+            false,
+            8,
+            windows::Win32::UI::WindowsAndMessaging::QS_ALLINPUT,
+        );
+    }
+}
+
+fn sync_clipboard(core: &wawona::WawonaCore) {
+    use std::sync::Mutex;
+    static LAST: OnceLock<Mutex<String>> = OnceLock::new();
+    let last = LAST.get_or_init(|| Mutex::new(String::new()));
+    if let Some(text) = core.poll_clipboard_text() {
+        if set_windows_clipboard(&text).is_ok() {
+            if let Ok(mut slot) = last.lock() {
+                *slot = text;
+            }
+        }
+    }
+    if let Some(text) = windows_clipboard_text() {
+        if let Ok(mut slot) = last.lock() {
+            if *slot != text {
+                slot.clone_from(&text);
+                core.set_clipboard_text(text);
+            }
+        }
+    }
+}
+
+fn windows_clipboard_text() -> Option<String> {
+    use windows::Win32::Foundation::HGLOBAL;
+    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+    // SAFETY: clipboard open/close are paired, and the lock is released before close.
+    unsafe {
+        if OpenClipboard(None).is_err() {
+            return None;
+        }
+        let handle = GetClipboardData(CF_UNICODETEXT.0 as u32).ok();
+        let text = handle.and_then(|handle| {
+            let global = HGLOBAL(handle.0);
+            let ptr = GlobalLock(global) as *const u16;
+            if ptr.is_null() {
+                return None;
+            }
+            let mut len = 0usize;
+            while *ptr.add(len) != 0 {
+                len += 1;
+                if len > 1_000_000 {
+                    break;
+                }
+            }
+            let slice = std::slice::from_raw_parts(ptr, len);
+            let text = String::from_utf16_lossy(slice);
+            let _ = GlobalUnlock(global);
+            Some(text)
+        });
+        let _ = CloseClipboard();
+        text
+    }
+}
+
+fn set_windows_clipboard(text: &str) -> windows::core::Result<()> {
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    };
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: the allocated global is either handed to the clipboard or left owned here.
+    unsafe {
+        OpenClipboard(None)?;
+        EmptyClipboard()?;
+        let bytes = wide.len() * 2;
+        let global = GlobalAlloc(GMEM_MOVEABLE, bytes)?;
+        let ptr = GlobalLock(global) as *mut u16;
+        if ptr.is_null() {
+            let _ = CloseClipboard();
+            return Err(windows::core::Error::from_thread());
+        }
+        std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
+        let _ = GlobalUnlock(global);
+        let result = SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0)));
+        let _ = CloseClipboard();
+        result.map(|_| ())
     }
 }

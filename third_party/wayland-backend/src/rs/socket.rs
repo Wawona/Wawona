@@ -3,9 +3,9 @@
 use std::collections::VecDeque;
 use std::io::{ErrorKind, IoSlice, IoSliceMut, Result as IoResult};
 use std::mem::MaybeUninit;
-use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
-use wawona_portable_io::UnixStream;
 use std::slice;
+use wawona_portable_io::UnixStream;
+use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd};
 
 #[cfg(unix)]
 use rustix::io::retry_on_intr;
@@ -40,14 +40,21 @@ pub struct Socket {
 // Windows reads and writes go through the mutex so Socket methods can stay `&self`.
 
 #[cfg(windows)]
+const WINDOWS_FRAME_MAGIC: u32 = 0x314E_4157;
+#[cfg(windows)]
+const WINDOWS_MAX_PAYLOAD: usize = 1024 * 1024;
+#[cfg(windows)]
+const WINDOWS_MAX_RX: usize = WINDOWS_MAX_PAYLOAD + 16 + MAX_FDS_OUT * 8;
+
+#[cfg(windows)]
 #[derive(Debug, Default)]
 struct WindowsSocketState {
     rx: Vec<u8>,
     tx: Vec<u8>,
-    /// Handle values stay valid until the peer duplicates them. The Wayland
-    /// flush path drops its copies as soon as the bytes are written, so the
-    /// socket keeps its own duplicates for the life of the connection.
-    sent_fds: Vec<OwnedFd>,
+    /// Handles duplicated into the peer for the frame still being written.
+    /// Cleared after the frame is fully sent. Closed in the peer if the send fails.
+    pending_remote: Vec<u64>,
+    peer_pid: u32,
 }
 
 impl Socket {
@@ -65,23 +72,25 @@ impl Socket {
         }
         #[cfg(unix)]
         {
-        #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
-        let flags = SendFlags::DONTWAIT | SendFlags::NOSIGNAL;
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        let flags = SendFlags::DONTWAIT;
+            #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
+            let flags = SendFlags::DONTWAIT | SendFlags::NOSIGNAL;
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            let flags = SendFlags::DONTWAIT;
 
-        if !fds.is_empty() {
-            let iov = [IoSlice::new(bytes)];
-            let mut cmsg_space =
-                vec![MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(fds.len()))];
-            let mut cmsg_buffer = SendAncillaryBuffer::new(&mut cmsg_space);
-            let fds =
-                unsafe { slice::from_raw_parts(fds.as_ptr() as *const BorrowedFd, fds.len()) };
-            cmsg_buffer.push(SendAncillaryMessage::ScmRights(fds));
-            Ok(retry_on_intr(|| sendmsg(self, &iov, &mut cmsg_buffer, flags))?)
-        } else {
-            Ok(retry_on_intr(|| send(self, bytes, flags))?)
-        }
+            if !fds.is_empty() {
+                let iov = [IoSlice::new(bytes)];
+                let mut cmsg_space =
+                    vec![MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(fds.len()))];
+                let mut cmsg_buffer = SendAncillaryBuffer::new(&mut cmsg_space);
+                let fds =
+                    unsafe { slice::from_raw_parts(fds.as_ptr() as *const BorrowedFd, fds.len()) };
+                cmsg_buffer.push(SendAncillaryMessage::ScmRights(fds));
+                Ok(retry_on_intr(|| {
+                    sendmsg(self, &iov, &mut cmsg_buffer, flags)
+                })?)
+            } else {
+                Ok(retry_on_intr(|| send(self, bytes, flags))?)
+            }
         }
     }
 
@@ -103,143 +112,212 @@ impl Socket {
         }
         #[cfg(unix)]
         {
-        #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
-        let flags = RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC;
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        let flags = RecvFlags::DONTWAIT;
+            #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
+            let flags = RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC;
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            let flags = RecvFlags::DONTWAIT;
 
-        let mut cmsg_space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(MAX_FDS_OUT))];
-        let mut cmsg_buffer = RecvAncillaryBuffer::new(&mut cmsg_space);
-        let mut iov = [IoSliceMut::new(buffer)];
-        let msg = retry_on_intr(|| recvmsg(&self.stream, &mut iov[..], &mut cmsg_buffer, flags))?;
+            let mut cmsg_space =
+                [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(MAX_FDS_OUT))];
+            let mut cmsg_buffer = RecvAncillaryBuffer::new(&mut cmsg_space);
+            let mut iov = [IoSliceMut::new(buffer)];
+            let msg =
+                retry_on_intr(|| recvmsg(&self.stream, &mut iov[..], &mut cmsg_buffer, flags))?;
 
-        let received_fds = cmsg_buffer
-            .drain()
-            .filter_map(|cmsg| match cmsg {
-                RecvAncillaryMessage::ScmRights(fds) => Some(fds),
-                _ => None,
-            })
-            .flatten();
-        fds.extend(received_fds);
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        for fd in fds.iter() {
-            if let Ok(flags) = rustix::io::fcntl_getfd(fd) {
-                let _ = rustix::io::fcntl_setfd(fd, flags | rustix::io::FdFlags::CLOEXEC);
+            let received_fds = cmsg_buffer
+                .drain()
+                .filter_map(|cmsg| match cmsg {
+                    RecvAncillaryMessage::ScmRights(fds) => Some(fds),
+                    _ => None,
+                })
+                .flatten();
+            fds.extend(received_fds);
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            for fd in fds.iter() {
+                if let Ok(flags) = rustix::io::fcntl_getfd(fd) {
+                    let _ = rustix::io::fcntl_setfd(fd, flags | rustix::io::FdFlags::CLOEXEC);
+                }
             }
-        }
-        Ok(msg.bytes)
+            Ok(msg.bytes)
         }
     }
 
     #[cfg(windows)]
     fn send_msg_windows(&self, bytes: &[u8], fds: &[OwnedFd]) -> IoResult<usize> {
-        use std::io::Write;
         let mut state = self.windows.lock().map_err(|_| {
             std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
         })?;
         if state.tx.is_empty() {
-            // Windows AF_UNIX has no SCM_RIGHTS. Both ends of this backend use a
-            // framed handle transfer: magic, payload length, fd count, sender pid,
-            // payload bytes, then one sender handle value per fd.
-            state.tx.extend_from_slice(&0x314E_4157u32.to_ne_bytes());
-            state.tx.extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
-            state.tx.extend_from_slice(&(fds.len() as u32).to_ne_bytes());
-            state.tx.extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+            if bytes.is_empty() || bytes.len() > WINDOWS_MAX_PAYLOAD || fds.len() > MAX_FDS_OUT {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "wayland frame exceeds payload or fd limit",
+                ));
+            }
+            let peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
+            // Windows AF_UNIX has no SCM_RIGHTS. Duplicate into the connected
+            // peer before the frame is sent, so the sender may close its handle
+            // as soon as send returns. The receiver adopts only a handle it
+            // does not already own, and only when the frame pid is that peer.
+            state.peer_pid = peer;
+            state
+                .tx
+                .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
+            state
+                .tx
+                .extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
+            state
+                .tx
+                .extend_from_slice(&(fds.len() as u32).to_ne_bytes());
+            state
+                .tx
+                .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
             state.tx.extend_from_slice(bytes);
             for fd in fds {
-                let kept = fd.as_fd().try_clone_to_owned()?;
-                state.tx.extend_from_slice(&(kept.as_raw_fd() as u64).to_ne_bytes());
-                state.sent_fds.push(kept);
+                match wawona_portable_io::duplicate_into_pid(peer, fd.as_raw_fd()) {
+                    Ok(remote) => {
+                        state.pending_remote.push(remote);
+                        state.tx.extend_from_slice(&remote.to_ne_bytes());
+                    }
+                    Err(err) => {
+                        close_pending_remote(peer, &state.pending_remote);
+                        state.pending_remote.clear();
+                        state.tx.clear();
+                        return Err(err);
+                    }
+                }
             }
         }
         while !state.tx.is_empty() {
             match self.stream.send(&state.tx) {
                 Ok(0) => {
+                    close_pending_remote(state.peer_pid, &state.pending_remote);
+                    state.pending_remote.clear();
+                    state.tx.clear();
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::WriteZero,
                         "wayland socket closed",
-                    ))
+                    ));
                 }
                 Ok(n) => {
                     state.tx.drain(..n);
                 }
-                Err(err) if err.kind() == ErrorKind::WouldBlock || err.kind() == ErrorKind::Interrupted => {
+                Err(err)
+                    if err.kind() == ErrorKind::WouldBlock
+                        || err.kind() == ErrorKind::Interrupted =>
+                {
                     if state.tx.is_empty() {
                         break;
                     }
                     return Err(std::io::Error::from(ErrorKind::WouldBlock));
                 }
-                Err(err) => return Err(err),
+                Err(err) => {
+                    close_pending_remote(state.peer_pid, &state.pending_remote);
+                    state.pending_remote.clear();
+                    state.tx.clear();
+                    return Err(err);
+                }
             }
+        }
+        if state.tx.is_empty() {
+            state.pending_remote.clear();
         }
         Ok(bytes.len())
     }
 
     #[cfg(windows)]
     fn rcv_msg_windows(&self, buffer: &mut [u8], fds: &mut VecDeque<OwnedFd>) -> IoResult<usize> {
-        use std::io::Read;
         let mut state = self.windows.lock().map_err(|_| {
             std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
         })?;
         let mut tmp = [0u8; 8192];
         loop {
             if state.rx.len() >= 16 {
+                let magic = u32::from_ne_bytes(state.rx[0..4].try_into().unwrap());
                 let payload_len = u32::from_ne_bytes(state.rx[4..8].try_into().unwrap()) as usize;
                 let fd_count = u32::from_ne_bytes(state.rx[8..12].try_into().unwrap()) as usize;
+                if magic != WINDOWS_FRAME_MAGIC
+                    || payload_len == 0
+                    || payload_len > WINDOWS_MAX_PAYLOAD
+                    || fd_count > MAX_FDS_OUT
+                {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "bad wayland frame",
+                    ));
+                }
                 let frame_len = 16 + payload_len + fd_count * 8;
                 if state.rx.len() >= frame_len {
-                    let magic = u32::from_ne_bytes(state.rx[0..4].try_into().unwrap());
-                    if magic != 0x314E_4157 {
-                        eprintln!(
-                            "wayland frame: bad magic {magic:#x} rx_len={} payload={payload_len} fds={fd_count}",
-                            state.rx.len()
-                        );
+                    let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
+                    let peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
+                    if pid != peer {
                         return Err(std::io::Error::new(
-                            std::io::ErrorKind::InvalidData,
-                            "bad wayland frame",
+                            std::io::ErrorKind::PermissionDenied,
+                            "wayland frame pid is not the connected peer",
                         ));
                     }
-                    let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
                     let copy = payload_len.min(buffer.len());
                     buffer[..copy].copy_from_slice(&state.rx[16..16 + copy]);
                     let handles_at = 16 + payload_len;
+                    let mut taken = Vec::new();
                     for i in 0..fd_count {
                         let at = handles_at + i * 8;
                         let raw = u64::from_ne_bytes(state.rx[at..at + 8].try_into().unwrap());
-                        match wawona_portable_io::duplicate_from_pid(pid, raw, false) {
-                            Ok(fd) => fds.push_back(fd),
-                            Err(err) => {
-                                eprintln!(
-                                    "wayland frame: duplicate pid={pid} handle={raw} failed: {err}"
-                                );
-                                return Err(err);
-                            }
+                        if raw == 0 || raw == u64::MAX || wawona_portable_io::handle_is_owned(raw) {
+                            drop(taken);
+                            return Err(std::io::Error::new(
+                                std::io::ErrorKind::PermissionDenied,
+                                "wayland frame handle is not a transfer from the peer",
+                            ));
                         }
+                        // SAFETY: the connected peer duplicated this handle into
+                        // this process, and the value is not one we already own.
+                        taken.push(unsafe { OwnedFd::from_raw_fd(raw as RawFd) });
                     }
                     state.rx.drain(..frame_len);
-                    if std::env::var_os("WWN_WAYLAND_FRAME_DEBUG").is_some() {
-                        eprintln!(
-                            "wayland frame: pid={pid} payload={payload_len} fds={fd_count} copy={copy} buf={}",
-                            buffer.len()
-                        );
-                    }
-                    if copy == 0 {
+                    if copy < payload_len {
+                        drop(taken);
                         return Err(std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
-                            "empty wayland frame",
+                            "wayland payload larger than receive buffer",
                         ));
                     }
+                    fds.extend(taken);
                     return Ok(copy);
                 }
+            }
+            if state.rx.len() > WINDOWS_MAX_RX {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "wayland frame buffer overflow",
+                ));
             }
             match self.stream.recv(&mut tmp) {
                 Ok(0) => return Ok(0),
                 Ok(n) => state.rx.extend_from_slice(&tmp[..n]),
-                Err(err) if err.kind() == ErrorKind::WouldBlock || err.raw_os_error() == Some(10035) => {
+                Err(err)
+                    if err.kind() == ErrorKind::WouldBlock || err.raw_os_error() == Some(10035) =>
+                {
                     return Err(std::io::Error::from(ErrorKind::WouldBlock));
                 }
                 Err(err) => return Err(err),
             }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn close_pending_remote(peer: u32, handles: &[u64]) {
+    for raw in handles {
+        let _ = wawona_portable_io::close_in_pid(peer, *raw);
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Socket {
+    fn drop(&mut self) {
+        if let Ok(state) = self.windows.lock() {
+            close_pending_remote(state.peer_pid, &state.pending_remote);
         }
     }
 }
@@ -366,7 +444,10 @@ impl BufferedSocket {
                 }
                 Err(MessageWriteError::BufferTooSmall) => {
                     self.out_fds.truncate(fds_len);
-                    if self.max_buffer_size.is_some_and(|s| s <= self.out_data.storage.len()) {
+                    if self
+                        .max_buffer_size
+                        .is_some_and(|s| s <= self.out_data.storage.len())
+                    {
                         return Ok(false);
                     }
                     self.out_data.increase_capacity();
@@ -396,7 +477,10 @@ impl BufferedSocket {
             if !self.attempt_write_message(msg)? {
                 // If this fails again, this means the message is too big
                 // to be transmitted at all
-                return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "message too big"));
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "message too big",
+                ));
             }
         }
         Ok(())
@@ -414,7 +498,10 @@ impl BufferedSocket {
         };
         if in_bytes == 0 {
             // the other end of the socket was closed
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "wayland socket closed"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "wayland socket closed",
+            ));
         }
         // advance the storage
         self.in_data.advance(in_bytes);
@@ -487,7 +574,11 @@ struct Buffer<T: Copy> {
 
 impl<T: Copy + Default> Buffer<T> {
     fn new(size: usize) -> Self {
-        Self { storage: vec![T::default(); size], occupied: 0, offset: 0 }
+        Self {
+            storage: vec![T::default(); size],
+            occupied: 0,
+            offset: 0,
+        }
     }
 
     /// Advance the internal counter of occupied space
@@ -537,7 +628,10 @@ impl<T: Copy + Default> Buffer<T> {
 }
 
 fn round_max_buffer_size(max_buffer_size: usize) -> usize {
-    max_buffer_size.checked_next_power_of_two().unwrap_or(usize::MAX).max(DEFAULT_MAX_BUFFER_SIZE)
+    max_buffer_size
+        .checked_next_power_of_two()
+        .unwrap_or(usize::MAX)
+        .max(DEFAULT_MAX_BUFFER_SIZE)
 }
 
 #[cfg(test)]
@@ -586,7 +680,9 @@ mod tests {
             args: smallvec![
                 Argument::Uint(3),
                 Argument::Fixed(-89),
-                Argument::Str(Some(Box::new(CString::new(&b"I like trains!"[..]).unwrap()))),
+                Argument::Str(Some(Box::new(
+                    CString::new(&b"I like trains!"[..]).unwrap()
+                ))),
                 Argument::Array(vec![1, 2, 3, 4, 5, 6, 7, 8, 9].into()),
                 Argument::Object(88),
                 Argument::NewId(56),
@@ -613,18 +709,20 @@ mod tests {
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 42 && opcode == 7 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 42 && opcode == 7 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
 
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 
     #[test]
@@ -649,17 +747,19 @@ mod tests {
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 42 && opcode == 7 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 42 && opcode == 7 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 
     #[test]
@@ -720,7 +820,10 @@ mod tests {
         }
         assert_eq!(recv_msgs.len(), 3);
         for (msg1, msg2) in messages.into_iter().zip(recv_msgs.into_iter()) {
-            assert_eq_msgs(&msg1.map_fd(|fd| fd.as_raw_fd()), &msg2.map_fd(IntoRawFd::into_raw_fd));
+            assert_eq_msgs(
+                &msg1.map_fd(|fd| fd.as_raw_fd()),
+                &msg2.map_fd(IntoRawFd::into_raw_fd),
+            );
         }
     }
 
@@ -743,22 +846,27 @@ mod tests {
         client.write_message(&msg).unwrap();
         client.flush().unwrap();
 
-        static SIGNATURE: &[ArgumentType] =
-            &[ArgumentType::Uint, ArgumentType::Str(AllowNull::No), ArgumentType::Uint];
+        static SIGNATURE: &[ArgumentType] = &[
+            ArgumentType::Uint,
+            ArgumentType::Str(AllowNull::No),
+            ArgumentType::Uint,
+        ];
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 2 && opcode == 0 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 2 && opcode == 0 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
 
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 }

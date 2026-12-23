@@ -12,7 +12,7 @@ use socket2::{Domain, SockAddr, Socket, Type};
 use windows_sys::Win32::Foundation::{
     CloseHandle, DuplicateHandle, GetLastError, DUPLICATE_SAME_ACCESS, HANDLE, INVALID_HANDLE_VALUE,
 };
-use windows_sys::Win32::Networking::WinSock::{closesocket, WSAStartup, SOCKET, WSADATA};
+use windows_sys::Win32::Networking::WinSock::{closesocket, WSAIoctl, WSAStartup, SOCKET, WSADATA};
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId};
 
 pub type RawFd = isize;
@@ -51,12 +51,43 @@ fn mark_socket(raw: RawFd) {
     if let Ok(mut marks) = socket_marks().lock() {
         marks.insert(raw);
     }
+    track_handle(raw);
+}
+
+fn owned_handles() -> &'static std::sync::Mutex<std::collections::HashSet<RawFd>> {
+    static HANDLES: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<RawFd>>> =
+        std::sync::OnceLock::new();
+    HANDLES.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()))
+}
+
+fn track_handle(raw: RawFd) {
+    if raw == 0 || raw == -1 {
+        return;
+    }
+    if let Ok(mut handles) = owned_handles().lock() {
+        handles.insert(raw);
+    }
+}
+
+fn untrack_handle(raw: RawFd) {
+    if let Ok(mut handles) = owned_handles().lock() {
+        handles.remove(&raw);
+    }
+}
+
+/// True when this process already owns `raw` through an `OwnedFd`.
+pub fn handle_is_owned(raw: u64) -> bool {
+    owned_handles()
+        .lock()
+        .map(|handles| handles.contains(&(raw as RawFd)))
+        .unwrap_or(false)
 }
 
 fn unmark_socket(raw: RawFd) {
     if let Ok(mut marks) = socket_marks().lock() {
         marks.remove(&raw);
     }
+    untrack_handle(raw);
 }
 
 #[derive(Debug)]
@@ -66,6 +97,11 @@ pub struct OwnedFd {
 }
 
 impl OwnedFd {
+    fn own(raw: RawFd, socket: bool) -> Self {
+        track_handle(raw);
+        Self { raw, socket }
+    }
+
     pub fn try_clone(&self) -> io::Result<Self> {
         duplicate(self.raw, self.socket)
     }
@@ -77,6 +113,7 @@ impl OwnedFd {
 
 impl Drop for OwnedFd {
     fn drop(&mut self) {
+        untrack_handle(self.raw);
         close_raw(self.raw, self.socket);
     }
 }
@@ -99,16 +136,14 @@ impl AsFd for OwnedFd {
 
 impl FromRawFd for OwnedFd {
     unsafe fn from_raw_fd(raw: RawFd) -> Self {
-        Self {
-            raw,
-            socket: is_socket(raw),
-        }
+        Self::own(raw, is_socket(raw))
     }
 }
 
 impl IntoRawFd for OwnedFd {
     fn into_raw_fd(self) -> RawFd {
         let raw = self.raw;
+        untrack_handle(raw);
         std::mem::forget(self);
         raw
     }
@@ -117,7 +152,7 @@ impl IntoRawFd for OwnedFd {
 impl From<File> for OwnedFd {
     fn from(file: File) -> Self {
         let raw = file.into_raw_handle() as RawFd;
-        Self { raw, socket: false }
+        Self::own(raw, false)
     }
 }
 
@@ -225,7 +260,7 @@ fn duplicate(raw: RawFd, socket: bool) -> io::Result<OwnedFd> {
     if socket {
         mark_socket(raw);
     }
-    Ok(OwnedFd { raw, socket })
+    Ok(OwnedFd::own(raw, socket))
 }
 
 fn close_raw(raw: RawFd, socket: bool) {
@@ -246,9 +281,16 @@ fn close_raw(raw: RawFd, socket: bool) {
     }
 }
 
-/// Duplicate `raw` from `pid` into this process.
+/// Duplicate `raw` from `pid` into this process. The returned handle is new.
+/// `raw` must name a handle owned by `pid`, not a handle in this process.
 pub fn duplicate_from_pid(pid: u32, raw: u64, socket: bool) -> io::Result<OwnedFd> {
     use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_DUP_HANDLE};
+    if pid == 0 || raw == 0 || raw == u64::MAX {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid pid or handle",
+        ));
+    }
     // SAFETY: OpenProcess returns a handle we close below.
     let process = unsafe { OpenProcess(PROCESS_DUP_HANDLE, 0, pid) };
     if process.is_null() {
@@ -276,11 +318,111 @@ pub fn duplicate_from_pid(pid: u32, raw: u64, socket: bool) -> io::Result<OwnedF
     if socket {
         mark_socket(raw);
     }
-    Ok(OwnedFd { raw, socket })
+    Ok(OwnedFd::own(raw, socket))
 }
 
 pub fn current_pid() -> u32 {
     unsafe { GetCurrentProcessId() }
+}
+
+/// PID of the process on the other end of a connected AF_UNIX socket.
+pub fn peer_pid(socket: RawFd) -> io::Result<u32> {
+    // SIO_AF_UNIX_GETPEERPID from afunix.h: IOC_OUT | IOC_VENDOR | 256.
+    const SIO_AF_UNIX_GETPEERPID: u32 = 0x5800_0100;
+    init_winsock();
+    let mut pid = 0u32;
+    let mut returned = 0u32;
+    // SAFETY: socket is a connected AF_UNIX SOCKET, and pid is a writable u32.
+    let rc = unsafe {
+        WSAIoctl(
+            socket as SOCKET,
+            SIO_AF_UNIX_GETPEERPID,
+            std::ptr::null(),
+            0,
+            (&mut pid as *mut u32).cast(),
+            std::mem::size_of::<u32>() as u32,
+            &mut returned,
+            std::ptr::null_mut(),
+            None,
+        )
+    };
+    if rc != 0 || pid == 0 {
+        return Err(last_error());
+    }
+    Ok(pid)
+}
+
+/// Duplicate `raw` from this process into `pid`. The returned value is a handle
+/// in the target process. The caller still owns `raw`.
+pub fn duplicate_into_pid(pid: u32, raw: RawFd) -> io::Result<u64> {
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_DUP_HANDLE};
+    if pid == 0 || raw == 0 || raw == -1 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid pid or handle",
+        ));
+    }
+    // SAFETY: OpenProcess returns a handle we close below.
+    let process = unsafe { OpenProcess(PROCESS_DUP_HANDLE, 0, pid) };
+    if process.is_null() {
+        return Err(last_error());
+    }
+    let mut out: HANDLE = INVALID_HANDLE_VALUE;
+    let ok = unsafe {
+        DuplicateHandle(
+            GetCurrentProcess(),
+            raw as HANDLE,
+            process,
+            &mut out,
+            0,
+            0,
+            DUPLICATE_SAME_ACCESS,
+        )
+    };
+    unsafe {
+        CloseHandle(process);
+    }
+    if ok == 0 {
+        return Err(last_error());
+    }
+    Ok(out as u64)
+}
+
+/// Close a handle that lives in `pid`. Used to unwind a transfer that duplicated
+/// into the peer and then failed before the peer took ownership.
+pub fn close_in_pid(pid: u32, raw: u64) -> io::Result<()> {
+    use windows_sys::Win32::Foundation::DUPLICATE_CLOSE_SOURCE;
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_DUP_HANDLE};
+    if pid == 0 || raw == 0 {
+        return Ok(());
+    }
+    // SAFETY: OpenProcess returns a handle we close below.
+    let process = unsafe { OpenProcess(PROCESS_DUP_HANDLE, 0, pid) };
+    if process.is_null() {
+        return Err(last_error());
+    }
+    let mut out: HANDLE = INVALID_HANDLE_VALUE;
+    let ok = unsafe {
+        DuplicateHandle(
+            process,
+            raw as HANDLE,
+            GetCurrentProcess(),
+            &mut out,
+            0,
+            0,
+            DUPLICATE_CLOSE_SOURCE,
+        )
+    };
+    unsafe {
+        CloseHandle(process);
+        if ok != 0 && !out.is_null() && out != INVALID_HANDLE_VALUE {
+            CloseHandle(out);
+        }
+    }
+    if ok == 0 {
+        return Err(last_error());
+    }
+    Ok(())
 }
 
 #[derive(Debug)]
@@ -518,14 +660,8 @@ pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
         return Err(last_error());
     }
     Ok((
-        OwnedFd {
-            raw: read as RawFd,
-            socket: false,
-        },
-        OwnedFd {
-            raw: write as RawFd,
-            socket: false,
-        },
+        OwnedFd::own(read as RawFd, false),
+        OwnedFd::own(write as RawFd, false),
     ))
 }
 
@@ -698,8 +834,5 @@ pub fn create_poll_handle() -> io::Result<OwnedFd> {
     if handle.is_null() {
         return Err(last_error());
     }
-    Ok(OwnedFd {
-        raw: handle as RawFd,
-        socket: false,
-    })
+    Ok(OwnedFd::own(handle as RawFd, false))
 }

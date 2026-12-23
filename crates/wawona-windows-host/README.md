@@ -13,7 +13,23 @@ Wayland backend frames each file descriptor and the peer duplicates the
 handle. The lab client is a real `wayland-client` that passes its SHM pool
 that way.
 
-`--demo` still paints the bridge windows without a Wayland client.
+`--demo` still paints the bridge windows without a Wayland client. The Smithay
+path is the product path. The hand-rolled `wayland.rs` host is not started.
+
+Windows support stays experimental until the host gate, real-client matrix,
+clipboard, IME, multi-monitor DPI, and soak all pass. Current limits: SHM
+present only, no GPU buffer import, no IME, no drag-and-drop, and no signed
+installer.
+
+The fail-closed gate is `wawona-windows-gate`. It starts the Smithay host and
+the lab client, then checks the window title, advancing frames, resize, pointer
+and key delivery, close of only that client, and a second client. It writes the
+host log, client log, and a captured frame. A screenshot alone is not a pass.
+
+```powershell
+cargo build -p wawona-windows-host --bins
+.\target\debug\wawona-windows-gate.exe
+```
 
 ```powershell
 cargo build -p wawona-windows-host --release

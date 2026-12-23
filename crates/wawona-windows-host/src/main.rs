@@ -93,7 +93,8 @@ fn run() -> Result<(), String> {
 
     let core = wawona::WawonaCore::new();
     core.set_force_ssd(true);
-    core.set_output_size(1920, 1080, 1.0);
+    let (output_w, output_h, output_scale) = desktop::primary_output();
+    core.set_output_size(output_w, output_h, output_scale);
     core.start(Some(socket_name.clone()))
         .map_err(|err| format!("smithay start: {err:?}"))?;
     let socket = core.get_socket_path();

@@ -70,6 +70,10 @@ path = "tests/null_object.rs"
 name = "rs_sys_impls"
 path = "tests/rs_sys_impls.rs"
 
+[[test]]
+name = "windows_frames"
+path = "tests/windows_frames.rs"
+
 [dependencies.downcast-rs]
 version = "1.2"
 
@@ -131,3 +135,6 @@ optional = true
 
 # Independent of the Wawona workspace so this vendored lock can be updated.
 [workspace]
+
+[patch.crates-io]
+wayland-sys = { path = "../wayland-sys" }
