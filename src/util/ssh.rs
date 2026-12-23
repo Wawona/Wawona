@@ -3,8 +3,8 @@
 use ssh2::Session;
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::os::unix::io::AsRawFd;
 use tracing::{debug, info};
+use wawona_portable_io::AsRawFd;
 
 pub struct SshConfig {
     pub host: String,

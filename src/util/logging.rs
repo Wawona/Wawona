@@ -19,18 +19,25 @@ static PRESERVED_STDERR: OnceLock<c_int> = OnceLock::new();
 /// Capture stderr before in-process shell spawn hijacks fd 2. Safe to call repeatedly.
 pub fn init_preserved_stderr() {
     PRESERVED_STDERR.get_or_init(|| {
-        let fd = unsafe { libc::dup(libc::STDERR_FILENO) };
-        if fd < 0 {
-            libc::STDERR_FILENO
-        } else {
-            fd
+        #[cfg(unix)]
+        {
+            let fd = unsafe { libc::dup(libc::STDERR_FILENO) };
+            if fd < 0 {
+                libc::STDERR_FILENO
+            } else {
+                fd
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            2
         }
     });
 }
 
 fn preserved_stderr_fd() -> c_int {
     init_preserved_stderr();
-    *PRESERVED_STDERR.get().unwrap_or(&libc::STDERR_FILENO)
+    *PRESERVED_STDERR.get().unwrap_or(&2)
 }
 
 const RING_CAP: usize = 2048;
@@ -113,12 +120,18 @@ fn format_log_line(module: &str, message: &str) -> String {
 pub fn write_log_line(module: &str, message: &str) {
     let line = format_log_line(module, message) + "\n";
     push_ring_line(module, message, &line);
+    #[cfg(unix)]
     unsafe {
         libc::write(
             preserved_stderr_fd(),
             line.as_ptr() as *const libc::c_void,
             line.len(),
         );
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = preserved_stderr_fd();
+        let _ = std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes());
     }
 }
 

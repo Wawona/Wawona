@@ -1,6 +1,6 @@
 //! ext_data_control_v1. Clipboard manager access (staging successor to wlr-data-control).
 
-use std::os::unix::io::AsFd;
+use wawona_portable_io::AsFd;
 
 use crate::core::traits::ProtocolState;
 use crate::core::wayland::protocol::server::ext::data_control::v1::server::{

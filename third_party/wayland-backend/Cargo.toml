@@ -113,6 +113,9 @@ features = [
 version = "0.31.11"
 features = []
 
+[dependencies.wawona-portable-io]
+path = "../../crates/wawona-portable-io"
+
 [dev-dependencies.concat-idents]
 version = "1.1"
 

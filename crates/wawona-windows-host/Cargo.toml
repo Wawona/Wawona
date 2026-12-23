@@ -18,7 +18,12 @@ name = "wawona-wayland-client"
 path = "src/bin/wawona-wayland-client.rs"
 
 [target.'cfg(windows)'.dependencies]
+wawona = { path = "../.." }
 wawona-bridge = { path = "../wawona-bridge" }
+wawona-portable-io = { path = "../wawona-portable-io" }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client"] }
+tempfile = "3.15"
 socket2 = "0.5"
 windows = { version = "0.62.2", features = [
   "Win32_Foundation",

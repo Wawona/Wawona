@@ -1,18 +1,13 @@
 //! Server-side implementation of a Wayland protocol backend using `libwayland`
 
-use std::{
-    ffi::{CStr, CString},
+use std::{ffi::{CStr, CString},
     os::raw::{c_int, c_void},
-    os::unix::{
-        io::{BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
     ptr::NonNull,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex, Weak,
-    },
-};
+    }};
+use wawona_portable_io::{BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd, UnixStream};
 
 use crate::protocol::{
     check_for_signature, same_interface, AllowNull, Argument, ArgumentType, Interface, Message,

@@ -1,13 +1,8 @@
 //! Client-side rust implementation of a Wayland protocol backend
 
-use std::{
-    fmt,
-    os::unix::{
-        io::{AsRawFd, BorrowedFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
-    sync::{Arc, Condvar, Mutex, MutexGuard, Weak},
-};
+use std::{fmt,
+    sync::{Arc, Condvar, Mutex, MutexGuard, Weak}};
+use wawona_portable_io::{AsRawFd, BorrowedFd, OwnedFd, RawFd, UnixStream};
 
 use crate::{
     core_interfaces::WL_DISPLAY_INTERFACE,

@@ -103,8 +103,15 @@ pub(crate) fn log_shm_buffer_access_error(
 
 /// `F_GETFD` on a pool fd already held by Wawona. Not an mmap.
 pub(crate) fn shm_pool_fd_valid(pool: &crate::core::state::ShmPool) -> bool {
-    use std::os::unix::io::AsRawFd;
-    unsafe { libc::fcntl(pool.fd.as_raw_fd(), libc::F_GETFD) >= 0 }
+    use wawona_portable_io::AsRawFd;
+    #[cfg(unix)]
+    {
+        unsafe { libc::fcntl(pool.fd.as_raw_fd(), libc::F_GETFD) >= 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        pool.fd.as_raw_fd() != 0 && pool.fd.as_raw_fd() != -1
+    }
 }
 
 impl smithay::wayland::output::OutputHandler for crate::core::state::CompositorState {}
@@ -514,7 +521,7 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
         &mut self,
         ty: smithay::wayland::selection::SelectionTarget,
         mime_type: String,
-        fd: std::os::fd::OwnedFd,
+        fd: wawona_portable_io::OwnedFd,
         _seat: smithay::input::Seat<Self>,
         user_data: &Self::SelectionUserData,
     ) {
@@ -550,7 +557,7 @@ impl crate::core::state::CompositorState {
     pub(crate) fn bridge_client_clipboard(
         &self,
         mimes: &[String],
-        request: impl FnOnce(String, std::os::fd::OwnedFd) -> Result<(), String>,
+        request: impl FnOnce(String, wawona_portable_io::OwnedFd) -> Result<(), String>,
     ) {
         let mime = [
             "text/plain;charset=utf-8",
@@ -565,7 +572,7 @@ impl crate::core::state::CompositorState {
             return;
         };
 
-        let (reader, writer) = match rustix::pipe::pipe() {
+        let (reader, writer) = match wawona_portable_io::pipe() {
             Ok(fds) => fds,
             Err(err) => {
                 tracing::warn!("Clipboard bridge: failed to create pipe: {err}");
@@ -668,7 +675,7 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
     fn send(
         &mut self,
         mime_type: String,
-        fd: std::os::fd::OwnedFd,
+        fd: wawona_portable_io::OwnedFd,
         _seat: smithay::input::Seat<Self>,
     ) {
         tracing::debug!("DnD server: send requested for mime_type={}", mime_type);

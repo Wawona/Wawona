@@ -424,7 +424,7 @@ impl WawonaCore {
     /// Create a connected Wayland client fd for an in-process conformance
     /// harness. C ABI only (`WWNCoreCreateTestClientSocket`). Not UniFFI:
     /// tuples are not a UniFFI return type.
-    pub fn create_test_client_socket(&self) -> Result<(i32, u32)> {
+    pub fn create_test_client_socket(&self) -> Result<(wawona_portable_io::RawFd, u32)> {
         let mut compositor_guard = self.compositor.lock_recover();
         let compositor = compositor_guard
             .as_mut()

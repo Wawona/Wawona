@@ -24,14 +24,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetClientRect, LoadCursorW, PeekMessageW, RegisterClassW, SetForegroundWindow,
-    SetCursor, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT,
-    HCURSOR, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO, IDC_SIZEALL,
-    IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE, SW_SHOW,
-    WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_RBUTTONDOWN,
-    WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW,
-    WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    GetClientRect, LoadCursorW, PeekMessageW, RegisterClassW, SetCursor, SetForegroundWindow,
+    SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HCURSOR,
+    IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW,
+    IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE, SW_SHOW, WINDOW_EX_STYLE,
+    WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
+    WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_OVERLAPPEDWINDOW,
+    WS_VISIBLE,
 };
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -93,6 +93,7 @@ pub struct Desktop {
     probe: Option<std::path::PathBuf>,
     capture: Option<std::path::PathBuf>,
     last_seq: u64,
+    smithay_windows: bool,
 }
 
 impl Desktop {
@@ -129,6 +130,7 @@ impl Desktop {
             probe,
             capture,
             last_seq: 0,
+            smithay_windows: false,
         }
     }
 
@@ -172,12 +174,13 @@ impl Desktop {
     fn present(&mut self, frame: ShmFrame) -> windows::core::Result<()> {
         let id = frame.surface_id;
         if !self.windows.contains_key(&id) {
-            let use_cpu =
-                self.force_cpu || (self.prefer_cpu && id != 1) || id == 2 && self.gpu.is_none();
+            let use_cpu = self.force_cpu
+                || (self.prefer_cpu && id != 1)
+                || (!self.smithay_windows && id == 2 && self.gpu.is_none());
             let kind = if use_cpu || self.gpu.is_none() {
                 PresentKind::Cpu
-            } else if id == 2 {
-                // Second toplevel proves the CPU SHM path beside the GPU window.
+            } else if !self.smithay_windows && id == 2 {
+                // Second demo toplevel proves the CPU SHM path beside the GPU window.
                 PresentKind::Cpu
             } else {
                 PresentKind::Gpu {
@@ -293,6 +296,64 @@ impl Desktop {
         unsafe {
             let _ = SetCursor(Some(load_shape_cursor(shape)));
         }
+    }
+
+    /// Drive the Smithay core and present every committed SHM buffer.
+    pub fn run_core(
+        &mut self,
+        core: std::sync::Arc<wawona::WawonaCore>,
+        input: InputQueue,
+    ) -> windows::core::Result<()> {
+        // SAFETY: process-wide DPI and class registration run on the UI thread before any window.
+        unsafe {
+            let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            register_class()?;
+        }
+        self.smithay_windows = true;
+        let mut titles = HashMap::<u64, String>::new();
+        let mut seq = 0u64;
+        loop {
+            if !pump_messages() {
+                break;
+            }
+            let _ = core.dispatch_events(8);
+            for event in core.poll_window_events() {
+                match event {
+                    wawona::WindowEvent::Created { window_id, config } => {
+                        titles.insert(window_id.id, config.title);
+                    }
+                    wawona::WindowEvent::TitleChanged { window_id, title } => {
+                        titles.insert(window_id.id, title);
+                    }
+                    wawona::WindowEvent::Destroyed { window_id } => {
+                        titles.remove(&window_id.id);
+                        self.close_surface(window_id.id);
+                    }
+                    _ => {}
+                }
+            }
+            while let Some(buf) = core.pop_pending_buffer() {
+                seq = seq.saturating_add(1);
+                let title = titles
+                    .get(&buf.window_id.id)
+                    .cloned()
+                    .unwrap_or_else(|| "Wayland".into());
+                if let Some(frame) = shm_frame(&buf, title, seq) {
+                    if let Err(err) = self.present(frame) {
+                        eprintln!("[wawona-windows-host] present: {err}");
+                    }
+                }
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u32)
+                    .unwrap_or(0);
+                core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer.id), stamp);
+                core.notify_frame_paced(buf.surface_id, stamp);
+            }
+            deliver_input(&core, &input);
+            std::thread::sleep(Duration::from_millis(4));
+        }
+        Ok(())
     }
 
     fn close_surface(&mut self, surface_id: u64) {
@@ -734,4 +795,94 @@ fn evdev_key(vk: u32) -> Option<u32> {
         0x7B => 88,
         _ => return None,
     })
+}
+
+fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Option<ShmFrame> {
+    let wawona::BufferData::Shm {
+        pixels,
+        width,
+        height,
+        format,
+        stride,
+    } = &buf.buffer.data
+    else {
+        return None;
+    };
+    let mut out = pixels.clone();
+    let swap_rb = matches!(
+        format,
+        wawona::BufferFormat::Rgba8888
+            | wawona::BufferFormat::Rgbx8888
+            | wawona::BufferFormat::Abgr8888
+            | wawona::BufferFormat::Xbgr8888
+    );
+    if swap_rb {
+        for px in out.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+    }
+    Some(ShmFrame {
+        surface_id: buf.window_id.id,
+        title,
+        width: *width,
+        height: *height,
+        stride: *stride,
+        frame_seq: seq,
+        pixels: out,
+    })
+}
+
+fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u32)
+        .unwrap_or(0);
+    for event in input::take_all(input) {
+        let window = wawona::WindowId::new(event.surface());
+        match event {
+            HostInput::Motion { x, y, .. } => {
+                core.inject_pointer_enter(window, f64::from(x), f64::from(y), now);
+                core.inject_pointer_motion(window, f64::from(x), f64::from(y), now);
+            }
+            HostInput::Button {
+                button, pressed, ..
+            } => {
+                let button = match button {
+                    0x110 => wawona::PointerButton::Left,
+                    0x111 => wawona::PointerButton::Right,
+                    0x112 => wawona::PointerButton::Middle,
+                    other => wawona::PointerButton::Other(other),
+                };
+                let state = if pressed {
+                    wawona::ButtonState::Pressed
+                } else {
+                    wawona::ButtonState::Released
+                };
+                core.inject_pointer_button(window, button, state, now);
+            }
+            HostInput::Key { key, pressed, .. } => {
+                let state = if pressed {
+                    wawona::KeyState::Pressed
+                } else {
+                    wawona::KeyState::Released
+                };
+                core.inject_key(key, state, now);
+            }
+            HostInput::Focus { focused, .. } => {
+                if focused {
+                    core.inject_keyboard_enter(window, Vec::new());
+                    core.inject_pointer_enter(window, 0.0, 0.0, now);
+                } else {
+                    core.inject_keyboard_leave(window);
+                    core.inject_pointer_leave(window, now);
+                }
+            }
+            HostInput::Leave { .. } => core.inject_pointer_leave(window, now),
+            HostInput::Resize { width, height, .. } => core.resize_window(window, width, height),
+            HostInput::Close { .. } => {
+                let _ = core.request_window_close(window);
+            }
+            HostInput::Modifiers { .. } => {}
+        }
+    }
 }

@@ -9,10 +9,10 @@
 //! This is the Rust core that platform adapters interact with via FFI.
 
 use std::collections::{HashMap, HashSet};
-use std::os::unix::io::{AsRawFd, IntoRawFd, RawFd};
-use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use wawona_portable_io::UnixStream;
+use wawona_portable_io::{AsRawFd, IntoRawFd, RawFd};
 
 use anyhow::{Context, Result};
 use wayland_server::backend::{ClientData, ClientId, DisconnectReason};
@@ -608,10 +608,10 @@ impl Compositor {
                 compositor_state: smithay::wayland::compositor::CompositorClientState::default(),
             };
 
-            let peer = {
+            let peer: Option<u32> = {
                 #[cfg(target_os = "macos")]
                 {
-                    use std::os::unix::io::AsRawFd;
+                    use wawona_portable_io::AsRawFd;
                     crate::core::wayland::ext::darwin_ipc::peer_pid(stream.as_raw_fd())
                 }
                 #[cfg(not(target_os = "macos"))]
@@ -680,7 +680,10 @@ impl Compositor {
             WawonaClientData::new(internal_id, backend_id, self.disconnected_clients.clone()),
         );
 
-        Ok((client_stream.into_raw_fd(), internal_id))
+        Ok((
+            wawona_portable_io::IntoRawFd::into_raw_fd(client_stream),
+            internal_id,
+        ))
     }
 
     /// Convert backend ClientId to internal u32 (as used in FFI)
@@ -941,6 +944,7 @@ impl Compositor {
 
     /// Ensure XDG_RUNTIME_DIR exists with proper permissions
     fn ensure_runtime_dir() -> Result<String> {
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
 
         // Honor XDG_RUNTIME_DIR from the ObjC/Swift layer (iOS uses short /tmp paths).
@@ -949,35 +953,51 @@ impl Compositor {
                 std::fs::create_dir_all(&dir)
                     .with_context(|| format!("Failed to create XDG_RUNTIME_DIR {}", dir))?;
                 if let Ok(metadata) = std::fs::metadata(&dir) {
-                    let perms = metadata.permissions();
-                    if perms.mode() & 0o777 != 0o700 {
-                        // On iOS the sandbox already provides isolation. Tighten when
-                        // possible but accept the directory if chmod fails.
-                        let mut new_perms = perms.clone();
-                        new_perms.set_mode(0o700);
-                        if let Err(e) = std::fs::set_permissions(&dir, new_perms) {
-                            tracing::warn!(
-                                "Could not set 0700 on XDG_RUNTIME_DIR ({}): {}. Using as-is",
-                                dir,
-                                e
-                            );
+                    #[cfg(unix)]
+                    {
+                        let perms = metadata.permissions();
+                        if perms.mode() & 0o777 != 0o700 {
+                            // On iOS the sandbox already provides isolation. Tighten when
+                            // possible but accept the directory if chmod fails.
+                            let mut new_perms = perms.clone();
+                            new_perms.set_mode(0o700);
+                            if let Err(e) = std::fs::set_permissions(&dir, new_perms) {
+                                tracing::warn!(
+                                    "Could not set 0700 on XDG_RUNTIME_DIR ({}): {}. Using as-is",
+                                    dir,
+                                    e
+                                );
+                            }
                         }
                     }
+                    #[cfg(not(unix))]
+                    let _ = metadata;
                     return Ok(dir);
                 }
             }
         }
 
-        // Create runtime directory: /tmp/wawona-<UID>
-        // Must match the macosEnv path in flake.nix and the ObjC bridge
-        let uid = unsafe { libc::getuid() };
-        let runtime_dir = format!("/tmp/wawona-{}", uid);
+        #[cfg(windows)]
+        let runtime_dir = {
+            let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
+            format!("{base}\\Wawona")
+        };
+        #[cfg(not(windows))]
+        let runtime_dir = {
+            // Create runtime directory: /tmp/wawona-<UID>
+            // Must match the macosEnv path in flake.nix and the ObjC bridge
+            let uid = unsafe { libc::getuid() };
+            format!("/tmp/wawona-{}", uid)
+        };
 
         std::fs::create_dir_all(&runtime_dir)?;
 
-        let mut perms = std::fs::metadata(&runtime_dir)?.permissions();
-        perms.set_mode(0o700);
-        std::fs::set_permissions(&runtime_dir, perms)?;
+        #[cfg(unix)]
+        {
+            let mut perms = std::fs::metadata(&runtime_dir)?.permissions();
+            perms.set_mode(0o700);
+            std::fs::set_permissions(&runtime_dir, perms)?;
+        }
 
         std::env::set_var("XDG_RUNTIME_DIR", &runtime_dir);
 
@@ -1042,9 +1062,9 @@ impl Default for Compositor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::net::UnixStream;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
+    use wawona_portable_io::UnixStream;
     use wayland_server::Display;
 
     static TEST_SOCKET_SEQ: AtomicU64 = AtomicU64::new(0);

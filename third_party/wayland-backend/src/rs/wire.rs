@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 use std::ffi::CStr;
-use std::os::unix::io::{BorrowedFd, OwnedFd, RawFd};
+use wawona_portable_io::{BorrowedFd, OwnedFd, RawFd};
 
 use crate::protocol::{Argument, ArgumentType, Message};
 
@@ -252,7 +252,8 @@ mod tests {
     use super::*;
     use crate::protocol::AllowNull;
     use smallvec::smallvec;
-    use std::{ffi::CString, os::unix::io::IntoRawFd};
+    use std::{ffi::CString};
+use wawona_portable_io::IntoRawFd;
 
     #[test]
     fn into_from_raw_cycle() {

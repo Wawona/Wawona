@@ -17,8 +17,8 @@
 //! Text input v3 and input method v2 are owned by Smithay and are not touched
 //! here.
 
-use std::os::fd::OwnedFd;
 use std::sync::Arc;
+use wawona_portable_io::OwnedFd;
 
 use wayland_protocols::wp::input_method::zv1::server::{
     zwp_input_method_context_v1::{self, ZwpInputMethodContextV1},

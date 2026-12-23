@@ -171,7 +171,7 @@ pub struct SubsurfaceState {
 // SHM Pool State (for buffer pixel access)
 // ============================================================================
 
-use std::os::unix::io::{AsRawFd, OwnedFd};
+use wawona_portable_io::{AsFd, AsRawFd, OwnedFd};
 
 /// Shared memory pool for SHM buffer pixel data
 pub struct ShmPool {
@@ -199,28 +199,22 @@ impl ShmPool {
             return self.data;
         }
 
-        // SAFETY: mmap the file descriptor (read+write for compositor read and screencopy write)
+        // SAFETY: map the pool descriptor (read+write for compositor read and screencopy write)
         unsafe {
-            let ptr = libc::mmap(
-                std::ptr::null_mut(),
-                self.size,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_SHARED,
-                self.fd.as_raw_fd(),
-                0,
-            );
-
-            if ptr == libc::MAP_FAILED {
-                tracing::error!(
-                    "Failed to mmap SHM pool (fd={}, size={})",
-                    self.fd.as_raw_fd(),
-                    self.size
-                );
-                return None;
+            match wawona_portable_io::map_shared(self.fd.as_fd(), self.size, 0) {
+                Ok(ptr) => {
+                    self.data = Some(ptr);
+                    self.data
+                }
+                Err(_) => {
+                    tracing::error!(
+                        "Failed to mmap SHM pool (fd={}, size={})",
+                        self.fd.as_raw_fd(),
+                        self.size
+                    );
+                    None
+                }
             }
-
-            self.data = Some(ptr as *mut u8);
-            self.data
         }
     }
 
@@ -234,7 +228,7 @@ impl ShmPool {
         // If already mapped, we need to unmap and remap at the new size
         if let Some(ptr) = self.data {
             unsafe {
-                libc::munmap(ptr as *mut libc::c_void, self.size);
+                let _ = wawona_portable_io::unmap_shared(ptr, self.size);
             }
             self.data = None;
         }
@@ -251,7 +245,7 @@ impl Drop for ShmPool {
     fn drop(&mut self) {
         if let Some(ptr) = self.data {
             unsafe {
-                libc::munmap(ptr as *mut libc::c_void, self.size);
+                let _ = wawona_portable_io::unmap_shared(ptr, self.size);
             }
         }
     }

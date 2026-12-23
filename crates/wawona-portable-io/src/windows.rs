@@ -1,0 +1,705 @@
+//! Windows descriptors. A Wayland "fd" is a kernel HANDLE or SOCKET.
+
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::marker::PhantomData;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, RawHandle};
+use std::path::{Path, PathBuf};
+use std::sync::Once;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use socket2::{Domain, SockAddr, Socket, Type};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, DuplicateHandle, GetLastError, DUPLICATE_SAME_ACCESS, HANDLE, INVALID_HANDLE_VALUE,
+};
+use windows_sys::Win32::Networking::WinSock::{closesocket, WSAStartup, SOCKET, WSADATA};
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId};
+
+pub type RawFd = isize;
+
+static WINSOCK: Once = Once::new();
+
+fn init_winsock() {
+    WINSOCK.call_once(|| {
+        let mut data = WSADATA::default();
+        // SAFETY: WSAStartup is the process-wide Winsock initializer.
+        let rc = unsafe { WSAStartup(0x0202, &mut data) };
+        if rc != 0 {
+            panic!("WSAStartup failed: {rc}");
+        }
+    });
+}
+
+fn last_error() -> io::Error {
+    io::Error::from_raw_os_error(unsafe { GetLastError() } as i32)
+}
+
+fn socket_marks() -> &'static std::sync::Mutex<std::collections::HashSet<RawFd>> {
+    static MARKS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<RawFd>>> =
+        std::sync::OnceLock::new();
+    MARKS.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()))
+}
+
+fn is_socket(raw: RawFd) -> bool {
+    socket_marks()
+        .lock()
+        .map(|marks| marks.contains(&raw))
+        .unwrap_or(false)
+}
+
+fn mark_socket(raw: RawFd) {
+    if let Ok(mut marks) = socket_marks().lock() {
+        marks.insert(raw);
+    }
+}
+
+fn unmark_socket(raw: RawFd) {
+    if let Ok(mut marks) = socket_marks().lock() {
+        marks.remove(&raw);
+    }
+}
+
+#[derive(Debug)]
+pub struct OwnedFd {
+    raw: RawFd,
+    socket: bool,
+}
+
+impl OwnedFd {
+    pub fn try_clone(&self) -> io::Result<Self> {
+        duplicate(self.raw, self.socket)
+    }
+
+    pub fn as_raw_fd(&self) -> RawFd {
+        self.raw
+    }
+}
+
+impl Drop for OwnedFd {
+    fn drop(&mut self) {
+        close_raw(self.raw, self.socket);
+    }
+}
+
+impl AsRawFd for OwnedFd {
+    fn as_raw_fd(&self) -> RawFd {
+        self.raw
+    }
+}
+
+impl AsFd for OwnedFd {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        BorrowedFd {
+            raw: self.raw,
+            socket: self.socket,
+            _life: PhantomData,
+        }
+    }
+}
+
+impl FromRawFd for OwnedFd {
+    unsafe fn from_raw_fd(raw: RawFd) -> Self {
+        Self {
+            raw,
+            socket: is_socket(raw),
+        }
+    }
+}
+
+impl IntoRawFd for OwnedFd {
+    fn into_raw_fd(self) -> RawFd {
+        let raw = self.raw;
+        std::mem::forget(self);
+        raw
+    }
+}
+
+impl From<File> for OwnedFd {
+    fn from(file: File) -> Self {
+        let raw = file.into_raw_handle() as RawFd;
+        Self { raw, socket: false }
+    }
+}
+
+impl From<OwnedFd> for File {
+    fn from(fd: OwnedFd) -> Self {
+        let raw = fd.into_raw_fd();
+        // SAFETY: OwnedFd owns this HANDLE and forgets it above.
+        unsafe { File::from_raw_handle(raw as RawHandle) }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct BorrowedFd<'a> {
+    raw: RawFd,
+    socket: bool,
+    _life: PhantomData<&'a OwnedFd>,
+}
+
+impl BorrowedFd<'_> {
+    pub fn try_clone_to_owned(&self) -> io::Result<OwnedFd> {
+        duplicate(self.raw, self.socket)
+    }
+
+    /// # Safety
+    /// `raw` must stay open for the returned borrow lifetime.
+    pub unsafe fn borrow_raw(raw: RawFd) -> BorrowedFd<'static> {
+        BorrowedFd {
+            raw,
+            socket: is_socket(raw),
+            _life: PhantomData,
+        }
+    }
+}
+
+impl AsRawFd for isize {
+    fn as_raw_fd(&self) -> RawFd {
+        *self
+    }
+}
+
+impl AsRawFd for BorrowedFd<'_> {
+    fn as_raw_fd(&self) -> RawFd {
+        self.raw
+    }
+}
+
+impl AsFd for BorrowedFd<'_> {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        *self
+    }
+}
+
+pub trait AsFd {
+    fn as_fd(&self) -> BorrowedFd<'_>;
+}
+
+pub trait AsRawFd {
+    fn as_raw_fd(&self) -> RawFd;
+}
+
+pub trait FromRawFd {
+    /// # Safety
+    /// `raw` must be an open handle owned by the caller.
+    unsafe fn from_raw_fd(raw: RawFd) -> Self;
+}
+
+pub trait IntoRawFd {
+    fn into_raw_fd(self) -> RawFd;
+}
+
+impl AsFd for File {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        BorrowedFd {
+            raw: self.as_raw_handle() as RawFd,
+            socket: false,
+            _life: PhantomData,
+        }
+    }
+}
+
+impl AsRawFd for File {
+    fn as_raw_fd(&self) -> RawFd {
+        self.as_raw_handle() as RawFd
+    }
+}
+
+fn duplicate(raw: RawFd, socket: bool) -> io::Result<OwnedFd> {
+    let mut out: HANDLE = INVALID_HANDLE_VALUE;
+    // SAFETY: both process handles are the current process.
+    let ok = unsafe {
+        DuplicateHandle(
+            GetCurrentProcess(),
+            raw as HANDLE,
+            GetCurrentProcess(),
+            &mut out,
+            0,
+            0,
+            DUPLICATE_SAME_ACCESS,
+        )
+    };
+    if ok == 0 {
+        return Err(last_error());
+    }
+    let raw = out as RawFd;
+    if socket {
+        mark_socket(raw);
+    }
+    Ok(OwnedFd { raw, socket })
+}
+
+fn close_raw(raw: RawFd, socket: bool) {
+    if raw == 0 || raw == -1 {
+        return;
+    }
+    if socket {
+        unmark_socket(raw);
+        // SAFETY: raw is a SOCKET we own.
+        unsafe {
+            closesocket(raw as SOCKET);
+        }
+    } else {
+        // SAFETY: raw is a HANDLE we own.
+        unsafe {
+            CloseHandle(raw as HANDLE);
+        }
+    }
+}
+
+/// Duplicate `raw` from `pid` into this process.
+pub fn duplicate_from_pid(pid: u32, raw: u64, socket: bool) -> io::Result<OwnedFd> {
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_DUP_HANDLE};
+    // SAFETY: OpenProcess returns a handle we close below.
+    let process = unsafe { OpenProcess(PROCESS_DUP_HANDLE, 0, pid) };
+    if process.is_null() {
+        return Err(last_error());
+    }
+    let mut out: HANDLE = INVALID_HANDLE_VALUE;
+    let ok = unsafe {
+        DuplicateHandle(
+            process,
+            raw as HANDLE,
+            GetCurrentProcess(),
+            &mut out,
+            0,
+            0,
+            DUPLICATE_SAME_ACCESS,
+        )
+    };
+    unsafe {
+        CloseHandle(process);
+    }
+    if ok == 0 {
+        return Err(last_error());
+    }
+    let raw = out as RawFd;
+    if socket {
+        mark_socket(raw);
+    }
+    Ok(OwnedFd { raw, socket })
+}
+
+pub fn current_pid() -> u32 {
+    unsafe { GetCurrentProcessId() }
+}
+
+#[derive(Debug)]
+pub struct UnixStream {
+    socket: Socket,
+}
+
+impl UnixStream {
+    pub fn connect(path: impl AsRef<Path>) -> io::Result<Self> {
+        init_winsock();
+        let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+        socket.connect(&SockAddr::unix(path.as_ref())?)?;
+        mark_socket(raw_socket(&socket));
+        Ok(Self { socket })
+    }
+
+    pub fn pair() -> io::Result<(Self, Self)> {
+        socket_pair()
+    }
+
+    pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
+        self.socket.set_nonblocking(nonblocking)
+    }
+
+    pub fn try_clone(&self) -> io::Result<Self> {
+        let socket = self.socket.try_clone()?;
+        mark_socket(raw_socket(&socket));
+        Ok(Self { socket })
+    }
+
+    pub fn send(&self, buf: &[u8]) -> io::Result<usize> {
+        self.socket.send(buf)
+    }
+
+    pub fn recv(&self, buf: &mut [u8]) -> io::Result<usize> {
+        let uninit = unsafe {
+            std::slice::from_raw_parts_mut(
+                buf.as_mut_ptr().cast::<std::mem::MaybeUninit<u8>>(),
+                buf.len(),
+            )
+        };
+        self.socket.recv(uninit)
+    }
+}
+
+impl From<OwnedFd> for UnixStream {
+    fn from(fd: OwnedFd) -> Self {
+        use std::os::windows::io::FromRawSocket;
+        let raw = fd.into_raw_fd();
+        mark_socket(raw);
+        // SAFETY: raw is a SOCKET owned by the caller-provided fd.
+        let socket = unsafe { Socket::from_raw_socket(raw as _) };
+        Self { socket }
+    }
+}
+
+impl IntoRawFd for UnixStream {
+    fn into_raw_fd(self) -> RawFd {
+        let raw = raw_socket(&self.socket);
+        std::mem::forget(self);
+        raw
+    }
+}
+
+impl UnixStream {
+    pub fn incoming(&self) -> Incoming<'_> {
+        Incoming {
+            listener: None,
+            stream_owner: Some(self),
+        }
+    }
+}
+
+impl UnixListener {
+    pub fn incoming(&self) -> Incoming<'_> {
+        Incoming {
+            listener: Some(self),
+            stream_owner: None,
+        }
+    }
+}
+
+pub struct Incoming<'a> {
+    listener: Option<&'a UnixListener>,
+    stream_owner: Option<&'a UnixStream>,
+}
+
+impl Iterator for Incoming<'_> {
+    type Item = io::Result<UnixStream>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let listener = self.listener?;
+        Some(listener.accept().map(|(stream, ())| stream))
+    }
+}
+
+impl Read for UnixStream {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.socket.read(buf)
+    }
+}
+
+impl Write for UnixStream {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.socket.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.socket.flush()
+    }
+}
+
+impl AsRawFd for UnixStream {
+    fn as_raw_fd(&self) -> RawFd {
+        raw_socket(&self.socket)
+    }
+}
+
+impl AsFd for UnixStream {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        BorrowedFd {
+            raw: raw_socket(&self.socket),
+            socket: true,
+            _life: PhantomData,
+        }
+    }
+}
+
+impl Drop for UnixStream {
+    fn drop(&mut self) {
+        unmark_socket(raw_socket(&self.socket));
+    }
+}
+
+#[derive(Debug)]
+pub struct UnixListener {
+    socket: Socket,
+    path: PathBuf,
+}
+
+impl UnixListener {
+    pub fn bind(path: impl AsRef<Path>) -> io::Result<Self> {
+        init_winsock();
+        let path = path.as_ref().to_path_buf();
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let _ = std::fs::remove_file(&path);
+        let socket = Socket::new(Domain::UNIX, Type::STREAM, None)?;
+        socket.bind(&SockAddr::unix(&path)?)?;
+        socket.listen(128)?;
+        mark_socket(raw_socket(&socket));
+        Ok(Self { socket, path })
+    }
+
+    pub fn accept(&self) -> io::Result<(UnixStream, ())> {
+        let (socket, _) = self.socket.accept()?;
+        mark_socket(raw_socket(&socket));
+        Ok((UnixStream { socket }, ()))
+    }
+
+    pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
+        self.socket.set_nonblocking(nonblocking)
+    }
+}
+
+impl AsRawFd for UnixListener {
+    fn as_raw_fd(&self) -> RawFd {
+        raw_socket(&self.socket)
+    }
+}
+
+impl AsFd for UnixListener {
+    fn as_fd(&self) -> BorrowedFd<'_> {
+        BorrowedFd {
+            raw: raw_socket(&self.socket),
+            socket: true,
+            _life: PhantomData,
+        }
+    }
+}
+
+impl Drop for UnixListener {
+    fn drop(&mut self) {
+        unmark_socket(raw_socket(&self.socket));
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+impl From<OwnedFd> for UnixListener {
+    fn from(fd: OwnedFd) -> Self {
+        use std::os::windows::io::FromRawSocket;
+        let raw = fd.into_raw_fd();
+        mark_socket(raw);
+        // SAFETY: raw is a listening SOCKET owned by the caller-provided fd.
+        let socket = unsafe { Socket::from_raw_socket(raw as _) };
+        Self {
+            socket,
+            path: PathBuf::new(),
+        }
+    }
+}
+
+macro_rules! impl_as_socket {
+    ($ty:ty) => {
+        impl std::os::windows::io::AsRawSocket for $ty {
+            fn as_raw_socket(&self) -> std::os::windows::io::RawSocket {
+                use crate::AsRawFd;
+                self.as_raw_fd() as std::os::windows::io::RawSocket
+            }
+        }
+        impl std::os::windows::io::AsSocket for $ty {
+            fn as_socket(&self) -> std::os::windows::io::BorrowedSocket<'_> {
+                unsafe {
+                    std::os::windows::io::BorrowedSocket::borrow_raw(
+                        std::os::windows::io::AsRawSocket::as_raw_socket(self),
+                    )
+                }
+            }
+        }
+    };
+}
+
+impl_as_socket!(OwnedFd);
+impl_as_socket!(BorrowedFd<'_>);
+impl_as_socket!(UnixStream);
+impl_as_socket!(UnixListener);
+
+/// Anonymous pipe. The read end is returned first.
+pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
+    use windows_sys::Win32::System::Pipes::CreatePipe;
+    let mut read: HANDLE = INVALID_HANDLE_VALUE;
+    let mut write: HANDLE = INVALID_HANDLE_VALUE;
+    let ok = unsafe { CreatePipe(&mut read, &mut write, std::ptr::null(), 0) };
+    if ok == 0 {
+        return Err(last_error());
+    }
+    Ok((
+        OwnedFd {
+            raw: read as RawFd,
+            socket: false,
+        },
+        OwnedFd {
+            raw: write as RawFd,
+            socket: false,
+        },
+    ))
+}
+
+/// Close a raw descriptor that is no longer owned by an `OwnedFd`.
+///
+/// # Safety
+/// `raw` must be an open handle or socket owned by the caller.
+pub unsafe fn close_raw_fd(raw: RawFd) {
+    close_raw(raw, is_socket(raw));
+}
+
+pub fn socket_pair() -> io::Result<(UnixStream, UnixStream)> {
+    init_winsock();
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let path = std::env::temp_dir().join(format!("wawona-pair-{}-{stamp}.sock", current_pid()));
+    let listener = UnixListener::bind(&path)?;
+    listener.set_nonblocking(false)?;
+    let client = UnixStream::connect(&path)?;
+    let (server, _) = listener.accept()?;
+    Ok((client, server))
+}
+
+fn raw_socket(socket: &Socket) -> RawFd {
+    use std::os::windows::io::AsRawSocket;
+    socket.as_raw_socket() as RawFd
+}
+
+/// Block until `raw` is readable, or until the socket errors.
+pub fn wait_readable(raw: RawFd) -> io::Result<()> {
+    use windows_sys::Win32::Networking::WinSock::{
+        WSAGetLastError, WSAPoll, POLLERR, POLLHUP, POLLRDNORM, SOCKET_ERROR, WSAPOLLFD,
+    };
+    init_winsock();
+    let mut pfd = WSAPOLLFD {
+        fd: raw as SOCKET,
+        events: POLLRDNORM,
+        revents: 0,
+    };
+    loop {
+        // SAFETY: pfd is a single initialized poll descriptor for this socket.
+        let rc = unsafe { WSAPoll(&mut pfd, 1, -1) };
+        if rc == SOCKET_ERROR {
+            let code = unsafe { WSAGetLastError() };
+            if code == 10004 {
+                // WSAEINTR
+                continue;
+            }
+            return Err(io::Error::from_raw_os_error(code));
+        }
+        if pfd.revents & (POLLRDNORM | POLLERR | POLLHUP) != 0 {
+            return Ok(());
+        }
+    }
+}
+
+/// Byte length of the file behind `fd`.
+pub fn file_size(fd: BorrowedFd<'_>) -> io::Result<u64> {
+    use windows_sys::Win32::Storage::FileSystem::{
+        FileStandardInfo, GetFileInformationByHandleEx, GetFileSizeEx, FILE_STANDARD_INFO,
+    };
+    let mut info = FILE_STANDARD_INFO::default();
+    let ok = unsafe {
+        GetFileInformationByHandleEx(
+            fd.as_raw_fd() as HANDLE,
+            FileStandardInfo,
+            &mut info as *mut _ as *mut _,
+            std::mem::size_of::<FILE_STANDARD_INFO>() as u32,
+        )
+    };
+    if ok == 0 {
+        let mut size = 0i64;
+        let ok = unsafe { GetFileSizeEx(fd.as_raw_fd() as HANDLE, &mut size) };
+        if ok == 0 {
+            return Err(last_error());
+        }
+        return Ok(size as u64);
+    }
+    Ok(info.EndOfFile as u64)
+}
+
+/// Map `size` bytes of `fd` shared and writable.
+///
+/// # Safety
+/// `fd` must stay open for the lifetime of the mapping.
+pub unsafe fn map_shared(fd: BorrowedFd<'_>, size: usize, offset: u64) -> io::Result<*mut u8> {
+    use windows_sys::Win32::System::Memory::{
+        CreateFileMappingW, MapViewOfFile, FILE_MAP_READ, FILE_MAP_WRITE, PAGE_READWRITE,
+    };
+    let mapping = unsafe {
+        CreateFileMappingW(
+            fd.as_raw_fd() as HANDLE,
+            std::ptr::null(),
+            PAGE_READWRITE,
+            ((size as u64 + offset) >> 32) as u32,
+            (size as u64 + offset) as u32,
+            std::ptr::null(),
+        )
+    };
+    if mapping.is_null() {
+        return Err(last_error());
+    }
+    let view = unsafe {
+        MapViewOfFile(
+            mapping,
+            FILE_MAP_READ | FILE_MAP_WRITE,
+            (offset >> 32) as u32,
+            offset as u32,
+            size,
+        )
+    };
+    unsafe {
+        CloseHandle(mapping);
+    }
+    if view.Value.is_null() {
+        return Err(last_error());
+    }
+    Ok(view.Value as *mut u8)
+}
+
+/// Unmap a view created by [`map_shared`].
+///
+/// # Safety
+/// `ptr` must come from [`map_shared`].
+pub unsafe fn unmap_shared(ptr: *mut u8, _size: usize) -> io::Result<()> {
+    use windows_sys::Win32::System::Memory::UnmapViewOfFile;
+    use windows_sys::Win32::System::Memory::MEMORY_MAPPED_VIEW_ADDRESS;
+    let ok = unsafe {
+        UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS {
+            Value: ptr as *mut _,
+        })
+    };
+    if ok == 0 {
+        return Err(last_error());
+    }
+    Ok(())
+}
+
+/// Replace a mapped view with anonymous zeroed pages at the same address.
+///
+/// # Safety
+/// `ptr` must be a mapping of `size` bytes.
+pub unsafe fn replace_with_anonymous(ptr: *mut u8, size: usize) -> io::Result<()> {
+    use windows_sys::Win32::System::Memory::{
+        VirtualAlloc, MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE,
+    };
+    unsafe {
+        unmap_shared(ptr, size)?;
+    }
+    let mapped = unsafe {
+        VirtualAlloc(
+            ptr as *mut _,
+            size,
+            MEM_RESERVE | MEM_COMMIT,
+            PAGE_READWRITE,
+        )
+    };
+    if mapped.is_null() {
+        return Err(last_error());
+    }
+    Ok(())
+}
+
+/// Create an unnamed event handle used as a poll stand-in.
+pub fn create_poll_handle() -> io::Result<OwnedFd> {
+    use windows_sys::Win32::System::Threading::CreateEventW;
+    let handle = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+    if handle.is_null() {
+        return Err(last_error());
+    }
+    Ok(OwnedFd {
+        raw: handle as RawFd,
+        socket: false,
+    })
+}

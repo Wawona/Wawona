@@ -1,3 +1,5 @@
+#![cfg(target_os = "macos")]
+
 //! Two-process IOSurface transfer lab. Not a Wayland client.
 //!
 //! Producer holds the surface. Consumer is a fresh exec and receives only

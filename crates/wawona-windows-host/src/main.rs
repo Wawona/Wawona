@@ -1,7 +1,8 @@
 //! Wawona Windows compositor host.
 //!
-//! Guests commit Wayland SHM through the bridge. Each surface becomes a native
-//! DWM window. Surface 1 presents with D3D11. Surface 2 presents with GDI SHM.
+//! The Smithay core owns the Wayland display. Each toplevel becomes a native
+//! DWM window. The first window presents with D3D11. Later windows can use
+//! GDI SHM. `--demo` still paints the bridge windows without a Wayland client.
 
 #[cfg(not(windows))]
 fn main() {
@@ -69,30 +70,62 @@ fn run() -> Result<(), String> {
     let probe = std::env::var_os("WWN_ROOTLESS_PROBE").map(std::path::PathBuf::from);
     let capture = std::env::var_os("WAWONA_SHM_CAPTURE").map(std::path::PathBuf::from);
 
-    let wayland_socket = std::env::var_os("WWN_WAYLAND_DISPLAY")
+    let runtime = std::env::var_os("WWN_SMITHAY_RUNTIME")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| root.join("wayland-0"));
-    let wayland_pool = std::env::var_os("WWN_WAYLAND_SHM")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| root.join("wayland.shm"));
+        .unwrap_or_else(|| root.join("smithay"));
+    std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
+    std::env::set_var("XDG_RUNTIME_DIR", &runtime);
+    let socket_name = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
+    if std::env::var_os("WAWONA_XKB_DATAROOT").is_none() {
+        if let Some(xkb) = find_xkb_root() {
+            std::env::set_var("WAWONA_XKB_DATAROOT", xkb);
+        }
+    }
 
     let (tx, rx) = std::sync::mpsc::channel::<frame::HostEvent>();
     let input = input::queue();
     let _bridge = bridge::BridgeHost::spawn(control.clone(), pool.clone(), pool_size, tx.clone())?;
-    wayland::spawn(wayland_socket, wayland_pool, tx, input.clone());
-    // Give the listener a moment before the demo guest dials.
-    std::thread::sleep(std::time::Duration::from_millis(50));
     if demo {
         demo::spawn(&control, &pool, pool_size);
-    } else {
-        eprintln!(
-            "[wawona-windows-host] waiting for guest commits on {}",
-            control.display()
-        );
+        let mut desktop = desktop::Desktop::new(&present, probe, capture, input);
+        return desktop.run(rx).map_err(|err| err.to_string());
     }
 
-    let mut desktop = desktop::Desktop::new(&present, probe, capture, input);
-    desktop.run(rx).map_err(|err| err.to_string())
+    let core = wawona::WawonaCore::new();
+    core.set_force_ssd(true);
+    core.set_output_size(1920, 1080, 1.0);
+    core.start(Some(socket_name.clone()))
+        .map_err(|err| format!("smithay start: {err:?}"))?;
+    let socket = core.get_socket_path();
+    eprintln!("[wawona-windows-host] smithay display {socket}");
+    eprintln!(
+        "[wawona-windows-host] WAYLAND_DISPLAY={socket_name} XDG_RUNTIME_DIR={}",
+        runtime.display()
+    );
+
+    let mut desktop = desktop::Desktop::new(&present, probe, capture, input.clone());
+    desktop.run_core(core, input).map_err(|err| err.to_string())
+}
+
+#[cfg(windows)]
+fn find_xkb_root() -> Option<std::path::PathBuf> {
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("xkb"));
+            candidates.push(dir.join("share").join("xkb"));
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("third_party").join("xkb"));
+        candidates.push(cwd.join("xkb"));
+    }
+    candidates.push(std::path::PathBuf::from(
+        r"C:\agent\repos\Wawona\third_party\xkb",
+    ));
+    candidates
+        .into_iter()
+        .find(|path| path.join("rules").is_dir())
 }
 
 #[cfg(windows)]

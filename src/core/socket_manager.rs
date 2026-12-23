@@ -5,7 +5,7 @@
 //! - vsock for VM connections
 //! - Multiple simultaneous connection types
 
-use std::os::unix::io::{AsRawFd, RawFd};
+use wawona_portable_io::{AsRawFd, RawFd};
 
 use std::path::{Path, PathBuf};
 
@@ -195,7 +195,7 @@ impl SocketManager {
     /// Accept a connection from any socket
     ///
     /// Returns `None` if no connections are pending
-    pub fn accept_any(&mut self) -> Option<(SocketType, std::os::unix::net::UnixStream)> {
+    pub fn accept_any(&mut self) -> Option<(SocketType, wawona_portable_io::UnixStream)> {
         for (socket_type, socket, _) in &mut self.sockets {
             if let Ok(Some(stream)) = socket.accept() {
                 return Some((*socket_type, stream));

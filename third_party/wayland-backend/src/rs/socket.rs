@@ -3,11 +3,13 @@
 use std::collections::VecDeque;
 use std::io::{ErrorKind, IoSlice, IoSliceMut, Result as IoResult};
 use std::mem::MaybeUninit;
-use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
-use std::os::unix::net::UnixStream;
+use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
+use wawona_portable_io::UnixStream;
 use std::slice;
 
+#[cfg(unix)]
 use rustix::io::retry_on_intr;
+#[cfg(unix)]
 use rustix::net::{
     recvmsg, send, sendmsg, RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags,
     SendAncillaryBuffer, SendAncillaryMessage, SendFlags,
@@ -31,6 +33,21 @@ pub const MAX_BYTES_OUT: usize = 4096;
 #[derive(Debug)]
 pub struct Socket {
     stream: UnixStream,
+    #[cfg(windows)]
+    windows: std::sync::Mutex<WindowsSocketState>,
+}
+
+// Windows reads and writes go through the mutex so Socket methods can stay `&self`.
+
+#[cfg(windows)]
+#[derive(Debug, Default)]
+struct WindowsSocketState {
+    rx: Vec<u8>,
+    tx: Vec<u8>,
+    /// Handle values stay valid until the peer duplicates them. The Wayland
+    /// flush path drops its copies as soon as the bytes are written, so the
+    /// socket keeps its own duplicates for the life of the connection.
+    sent_fds: Vec<OwnedFd>,
 }
 
 impl Socket {
@@ -42,6 +59,12 @@ impl Socket {
     /// slice should not be longer than `MAX_BYTES_OUT` otherwise the receiving
     /// end may lose some data.
     pub fn send_msg(&self, bytes: &[u8], fds: &[OwnedFd]) -> IoResult<usize> {
+        #[cfg(windows)]
+        {
+            return self.send_msg_windows(bytes, fds);
+        }
+        #[cfg(unix)]
+        {
         #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
         let flags = SendFlags::DONTWAIT | SendFlags::NOSIGNAL;
         #[cfg(any(target_vendor = "apple", target_os = "redox"))]
@@ -59,6 +82,7 @@ impl Socket {
         } else {
             Ok(retry_on_intr(|| send(self, bytes, flags))?)
         }
+        }
     }
 
     /// Receive a single message from the socket
@@ -73,6 +97,12 @@ impl Socket {
     /// slice `MAX_FDS_OUT` long, otherwise some data of the received message may
     /// be lost.
     pub fn rcv_msg(&self, buffer: &mut [u8], fds: &mut VecDeque<OwnedFd>) -> IoResult<usize> {
+        #[cfg(windows)]
+        {
+            return self.rcv_msg_windows(buffer, fds);
+        }
+        #[cfg(unix)]
+        {
         #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
         let flags = RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC;
         #[cfg(any(target_vendor = "apple", target_os = "redox"))]
@@ -98,6 +128,119 @@ impl Socket {
             }
         }
         Ok(msg.bytes)
+        }
+    }
+
+    #[cfg(windows)]
+    fn send_msg_windows(&self, bytes: &[u8], fds: &[OwnedFd]) -> IoResult<usize> {
+        use std::io::Write;
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        if state.tx.is_empty() {
+            // Windows AF_UNIX has no SCM_RIGHTS. Both ends of this backend use a
+            // framed handle transfer: magic, payload length, fd count, sender pid,
+            // payload bytes, then one sender handle value per fd.
+            state.tx.extend_from_slice(&0x314E_4157u32.to_ne_bytes());
+            state.tx.extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
+            state.tx.extend_from_slice(&(fds.len() as u32).to_ne_bytes());
+            state.tx.extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+            state.tx.extend_from_slice(bytes);
+            for fd in fds {
+                let kept = fd.as_fd().try_clone_to_owned()?;
+                state.tx.extend_from_slice(&(kept.as_raw_fd() as u64).to_ne_bytes());
+                state.sent_fds.push(kept);
+            }
+        }
+        while !state.tx.is_empty() {
+            match self.stream.send(&state.tx) {
+                Ok(0) => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::WriteZero,
+                        "wayland socket closed",
+                    ))
+                }
+                Ok(n) => {
+                    state.tx.drain(..n);
+                }
+                Err(err) if err.kind() == ErrorKind::WouldBlock || err.kind() == ErrorKind::Interrupted => {
+                    if state.tx.is_empty() {
+                        break;
+                    }
+                    return Err(std::io::Error::from(ErrorKind::WouldBlock));
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        Ok(bytes.len())
+    }
+
+    #[cfg(windows)]
+    fn rcv_msg_windows(&self, buffer: &mut [u8], fds: &mut VecDeque<OwnedFd>) -> IoResult<usize> {
+        use std::io::Read;
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        let mut tmp = [0u8; 8192];
+        loop {
+            if state.rx.len() >= 16 {
+                let payload_len = u32::from_ne_bytes(state.rx[4..8].try_into().unwrap()) as usize;
+                let fd_count = u32::from_ne_bytes(state.rx[8..12].try_into().unwrap()) as usize;
+                let frame_len = 16 + payload_len + fd_count * 8;
+                if state.rx.len() >= frame_len {
+                    let magic = u32::from_ne_bytes(state.rx[0..4].try_into().unwrap());
+                    if magic != 0x314E_4157 {
+                        eprintln!(
+                            "wayland frame: bad magic {magic:#x} rx_len={} payload={payload_len} fds={fd_count}",
+                            state.rx.len()
+                        );
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "bad wayland frame",
+                        ));
+                    }
+                    let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
+                    let copy = payload_len.min(buffer.len());
+                    buffer[..copy].copy_from_slice(&state.rx[16..16 + copy]);
+                    let handles_at = 16 + payload_len;
+                    for i in 0..fd_count {
+                        let at = handles_at + i * 8;
+                        let raw = u64::from_ne_bytes(state.rx[at..at + 8].try_into().unwrap());
+                        match wawona_portable_io::duplicate_from_pid(pid, raw, false) {
+                            Ok(fd) => fds.push_back(fd),
+                            Err(err) => {
+                                eprintln!(
+                                    "wayland frame: duplicate pid={pid} handle={raw} failed: {err}"
+                                );
+                                return Err(err);
+                            }
+                        }
+                    }
+                    state.rx.drain(..frame_len);
+                    if std::env::var_os("WWN_WAYLAND_FRAME_DEBUG").is_some() {
+                        eprintln!(
+                            "wayland frame: pid={pid} payload={payload_len} fds={fd_count} copy={copy} buf={}",
+                            buffer.len()
+                        );
+                    }
+                    if copy == 0 {
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "empty wayland frame",
+                        ));
+                    }
+                    return Ok(copy);
+                }
+            }
+            match self.stream.recv(&mut tmp) {
+                Ok(0) => return Ok(0),
+                Ok(n) => state.rx.extend_from_slice(&tmp[..n]),
+                Err(err) if err.kind() == ErrorKind::WouldBlock || err.raw_os_error() == Some(10035) => {
+                    return Err(std::io::Error::from(ErrorKind::WouldBlock));
+                }
+                Err(err) => return Err(err),
+            }
+        }
     }
 }
 
@@ -106,7 +249,12 @@ impl From<UnixStream> for Socket {
         // Apple Darwin doesn't have MSG_NOSIGNAL; uses SO_NOSIGPIPE instead
         #[cfg(target_vendor = "apple")]
         let _ = rustix::net::sockopt::set_socket_nosigpipe(&stream, true);
-        Self { stream }
+        let _ = stream.set_nonblocking(true);
+        Self {
+            stream,
+            #[cfg(windows)]
+            windows: std::sync::Mutex::new(WindowsSocketState::default()),
+        }
     }
 }
 
@@ -248,7 +396,7 @@ impl BufferedSocket {
             if !self.attempt_write_message(msg)? {
                 // If this fails again, this means the message is too big
                 // to be transmitted at all
-                return Err(rustix::io::Errno::TOOBIG.into());
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "message too big"));
             }
         }
         Ok(())
@@ -266,7 +414,7 @@ impl BufferedSocket {
         };
         if in_bytes == 0 {
             // the other end of the socket was closed
-            return Err(rustix::io::Errno::PIPE.into());
+            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "wayland socket closed"));
         }
         // advance the storage
         self.in_data.advance(in_bytes);
@@ -398,7 +546,7 @@ mod tests {
     use crate::protocol::{AllowNull, Argument, ArgumentType, Message};
 
     use std::ffi::CString;
-    use std::os::unix::io::IntoRawFd;
+    use wawona_portable_io::IntoRawFd;
 
     use smallvec::smallvec;
 
@@ -446,7 +594,7 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -490,7 +638,7 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -549,7 +697,7 @@ mod tests {
             &[ArgumentType::Uint, ArgumentType::Fd],
         ];
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -588,7 +736,7 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 

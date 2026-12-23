@@ -1904,8 +1904,6 @@ checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
 [[package]]
 name = "smithay"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98"
 dependencies = [
  "appendlist",
  "atomic_float",
@@ -1926,6 +1924,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "wawona-portable-io",
  "wayland-protocols",
  "wayland-protocols-misc",
  "wayland-protocols-wlr",
@@ -2511,6 +2510,7 @@ dependencies = [
  "uniffi",
  "wawona-bridge",
  "wawona-laws",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -2538,11 +2538,25 @@ name = "wawona-laws"
 version = "26.11.17"
 
 [[package]]
+name = "wawona-portable-io"
+version = "26.12.7"
+dependencies = [
+ "libc",
+ "socket2",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "wawona-windows-host"
 version = "26.12.7"
 dependencies = [
  "socket2",
+ "tempfile",
+ "wawona",
  "wawona-bridge",
+ "wawona-portable-io",
+ "wayland-client",
+ "wayland-protocols",
  "windows",
 ]
 
@@ -2553,17 +2567,17 @@ dependencies = [
  "downcast-rs",
  "rustix",
  "smallvec",
+ "wawona-portable-io",
  "wayland-sys",
 ]
 
 [[package]]
 name = "wayland-client"
 version = "0.31.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3c36a0f861ad76d0901f2800b46321410d9f73f2ea88aac0650d86c32688073"
 dependencies = [
  "bitflags 2.13.2",
  "rustix",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-scanner",
 ]
@@ -2571,10 +2585,9 @@ dependencies = [
 [[package]]
 name = "wayland-protocols"
 version = "0.32.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23d0c813de3daa2ed6520af85a3bd49b0e722a3078506899aa9686fea58dc4b6"
 dependencies = [
  "bitflags 2.13.2",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-scanner",
@@ -2584,10 +2597,9 @@ dependencies = [
 [[package]]
 name = "wayland-protocols-hyprland"
 version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "398431fac4608bdae919e5c21a1f53af76deb9fcafdf682912a506ecc945582f"
 dependencies = [
  "bitflags 2.13.2",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -2599,10 +2611,9 @@ dependencies = [
 [[package]]
 name = "wayland-protocols-misc"
 version = "0.3.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e9567599ef23e09b8dad6e429e5738d4509dfc46b3b21f32841a304d16b29c8"
 dependencies = [
  "bitflags 2.13.2",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -2613,10 +2624,9 @@ dependencies = [
 [[package]]
 name = "wayland-protocols-plasma"
 version = "0.3.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b6d8cf1eb2c1c31ed1f5643c88a6e53538129d4af80030c8cabd1f9fa884d91"
 dependencies = [
  "bitflags 2.13.2",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -2627,10 +2637,9 @@ dependencies = [
 [[package]]
 name = "wayland-protocols-wlr"
 version = "0.3.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb04e52f7836d7c7976c78ca0250d61e33873c34156a2a1fc9474828ec268234"
 dependencies = [
  "bitflags 2.13.2",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -2641,8 +2650,6 @@ dependencies = [
 [[package]]
 name = "wayland-scanner"
 version = "0.31.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "338e30461b3a2b67d70eb30a6d89f8e0c93a833e07d2ae89085cd070c4a00ac0"
 dependencies = [
  "proc-macro2",
  "quick-xml",
@@ -2652,12 +2659,11 @@ dependencies = [
 [[package]]
 name = "wayland-server"
 version = "0.31.14"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0dde9c29be0f723a573977de51ee455bf3dfa03652730a74f9dd3b337e374d75"
 dependencies = [
  "bitflags 2.13.2",
  "downcast-rs",
  "rustix",
+ "wawona-portable-io",
  "wayland-backend",
  "wayland-scanner",
 ]
@@ -2665,8 +2671,6 @@ dependencies = [
 [[package]]
 name = "wayland-sys"
 version = "0.31.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be"
 dependencies = [
  "pkg-config",
 ]
@@ -2982,11 +2986,10 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "xkbcommon"
 version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d66ca9352cbd4eecbbc40871d8a11b4ac8107cfc528a6e14d7c19c69d0e1ac9"
 dependencies = [
  "libc",
  "memmap2",
+ "wawona-portable-io",
  "xkeysym",
 ]
 

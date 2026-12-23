@@ -1,6 +1,6 @@
 use smithay::input::keyboard::xkb;
-use std::os::unix::io::{AsRawFd, RawFd};
 use std::sync::Arc;
+use wawona_portable_io::{AsRawFd, RawFd};
 
 /// Wrapper around xkb_context to ensure it's shared properly
 pub struct XkbContext {
@@ -366,7 +366,10 @@ pub fn choose_xkb_database(
     let ignored_override = override_root
         .filter(|path| *path != bundle)
         .map(std::path::Path::to_path_buf);
-    Ok(XkbChoice { root: bundle.to_path_buf(), ignored_override })
+    Ok(XkbChoice {
+        root: bundle.to_path_buf(),
+        ignored_override,
+    })
 }
 
 fn apply_xkb_root(path: &std::path::Path) {
@@ -637,8 +640,8 @@ pub const MINIMAL_KEYMAP: &str = concat!(
 #[cfg(test)]
 mod xkb_root_tests {
     use super::{
-        XkbDatabaseFault, bundle_xkb_dir, choose_xkb_database, classify_xkb_database,
-        compile_bundled_keymap, keysym_for_keycode,
+        bundle_xkb_dir, choose_xkb_database, classify_xkb_database, compile_bundled_keymap,
+        keysym_for_keycode, XkbDatabaseFault,
     };
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -666,14 +669,20 @@ mod xkb_root_tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("rules")).unwrap();
         fs::write(dir.join("rules/evdev"), "! model = pc\n").unwrap();
-        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Incomplete));
+        assert_eq!(
+            classify_xkb_database(&dir),
+            Err(XkbDatabaseFault::Incomplete)
+        );
     }
 
     #[test]
     fn malformed_rules_are_rejected() {
         let dir = tree("wawona-xkb-malformed");
         fs::write(dir.join("rules/evdev"), "this is not a rules file\n").unwrap();
-        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Malformed));
+        assert_eq!(
+            classify_xkb_database(&dir),
+            Err(XkbDatabaseFault::Malformed)
+        );
     }
 
     #[test]
@@ -685,7 +694,10 @@ mod xkb_root_tests {
 
     fn ports_db() -> PathBuf {
         let path = PathBuf::from("/tmp/ports-xkb-1.13.2/share/X11/xkb");
-        assert!(path.join("rules/evdev").is_file(), "ports xkb database missing");
+        assert!(
+            path.join("rules/evdev").is_file(),
+            "ports xkb database missing"
+        );
         path
     }
 
@@ -729,10 +741,16 @@ mod xkb_root_tests {
         let missing = std::env::temp_dir().join("wawona-xkb-compile-missing");
         let _ = fs::remove_dir_all(&missing);
         fs::create_dir_all(&missing).unwrap();
-        assert_eq!(compile_bundled_keymap(&missing, "us", ""), Err(XkbDatabaseFault::Missing));
+        assert_eq!(
+            compile_bundled_keymap(&missing, "us", ""),
+            Err(XkbDatabaseFault::Missing)
+        );
         let bad = copy_db("wawona-xkb-compile-bad");
         fs::write(bad.join("rules/evdev"), "not rules\n").unwrap();
-        assert_eq!(compile_bundled_keymap(&bad, "us", ""), Err(XkbDatabaseFault::Malformed));
+        assert_eq!(
+            compile_bundled_keymap(&bad, "us", ""),
+            Err(XkbDatabaseFault::Malformed)
+        );
         let nosym = copy_db("wawona-xkb-compile-nosym");
         fs::remove_file(nosym.join("symbols/us")).unwrap();
         assert!(compile_bundled_keymap(&nosym, "us", "").is_err());
@@ -746,7 +764,11 @@ mod xkb_root_tests {
         let text = fs::read_to_string(&path).unwrap();
         let needle = "key <AD01>\t{[	 q,	 Q		]};";
         assert!(text.contains(needle), "expected basic us AD01 line");
-        fs::write(&path, text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1)).unwrap();
+        fs::write(
+            &path,
+            text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1),
+        )
+        .unwrap();
         let after = compile_bundled_keymap(&db, "us", "").unwrap();
         assert_eq!(keysym_for_keycode(&before, 24).unwrap(), 0x71);
         assert_eq!(keysym_for_keycode(&after, 24).unwrap(), 0x77);
@@ -756,7 +778,10 @@ mod xkb_root_tests {
     fn bundle_path_is_resources_xkb_not_a_parent_checkout() {
         let exe = Path::new("/tmp/relocated app/Wawona.app/Contents/MacOS/Wawona");
         let dir = bundle_xkb_dir(exe).unwrap();
-        assert_eq!(dir, Path::new("/tmp/relocated app/Wawona.app/Contents/Resources/xkb"));
+        assert_eq!(
+            dir,
+            Path::new("/tmp/relocated app/Wawona.app/Contents/Resources/xkb")
+        );
         assert!(bundle_xkb_dir(Path::new("/opt/checkout/target/debug/wawona")).is_none());
     }
 

@@ -1,12 +1,7 @@
-use std::{
-    ffi::CString,
+use std::{ffi::CString,
     fmt,
-    os::unix::{
-        io::{BorrowedFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
-    sync::Arc,
-};
+    sync::Arc};
+use wawona_portable_io::{BorrowedFd, OwnedFd, RawFd, UnixStream};
 
 use crate::protocol::{Interface, Message, ObjectInfo};
 pub use crate::types::server::{Credentials, DisconnectReason, GlobalInfo, InitError, InvalidId};

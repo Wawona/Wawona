@@ -1,7 +1,5 @@
-use std::{
-    os::unix::io::{AsRawFd, BorrowedFd, OwnedFd},
-    sync::{Arc, Mutex},
-};
+use std::{sync::{Arc, Mutex}};
+use wawona_portable_io::{AsRawFd, BorrowedFd, OwnedFd};
 
 use super::{
     handle::State, ClientId, Data, GlobalHandler, GlobalId, Handle, InnerClientId, InnerGlobalId,
@@ -48,6 +46,9 @@ impl<D> InnerBackend<D> {
         ))]
         let poll_fd = kqueue().map_err(Into::into).map_err(InitError::Io)?;
 
+        #[cfg(windows)]
+        let poll_fd = wawona_portable_io::create_poll_handle().map_err(InitError::Io)?;
+
         Ok(Self { state: Arc::new(Mutex::new(State::new(poll_fd))) })
     }
 
@@ -79,7 +80,7 @@ impl<D> InnerBackend<D> {
 
     #[cfg(any(target_os = "linux", target_os = "android", target_os = "redox"))]
     pub fn dispatch_all_clients(&self, data: &mut D) -> std::io::Result<usize> {
-        use std::os::unix::io::AsFd;
+        use wawona_portable_io::AsFd;
 
         let poll_fd = self.poll_fd();
         let mut dispatched = 0;
@@ -141,6 +142,29 @@ impl<D> InnerBackend<D> {
         Ok(dispatched)
     }
 
+    #[cfg(windows)]
+    pub fn dispatch_all_clients(&self, data: &mut D) -> std::io::Result<usize> {
+        let ids: Vec<InnerClientId> = {
+            let state = self.state.lock().unwrap();
+            state
+                .clients
+                .all_clients_id()
+                .map(|client| client.id)
+                .collect()
+        };
+        let mut dispatched = 0;
+        for id in ids {
+            match self.dispatch_events_for(data, id) {
+                Ok(count) => dispatched += count,
+                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {}
+                Err(_) => {}
+            }
+        }
+        let cleanup = self.state.lock().unwrap().cleanup();
+        cleanup(&self.handle(), data);
+        Ok(dispatched)
+    }
+
     pub(crate) fn dispatch_events_for(
         &self,
         data: &mut D,
@@ -181,7 +205,7 @@ impl<D> InnerBackend<D> {
                             ))]
                             {
                                 use rustix::event::kqueue::*;
-                                use std::os::unix::io::{AsFd, AsRawFd};
+                                use wawona_portable_io::{AsFd, AsRawFd};
 
                                 let evt = Event::new(
                                     EventFilter::Read(client.as_fd().as_raw_fd()),

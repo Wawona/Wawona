@@ -69,6 +69,10 @@ pub fn push(queue: &InputQueue, event: HostInput) {
     }
 }
 
+pub fn take_all(queue: &InputQueue) -> Vec<HostInput> {
+    take_matching(queue, |_| true)
+}
+
 pub fn take_matching(
     queue: &InputQueue,
     mut keep: impl FnMut(HostInput) -> bool,

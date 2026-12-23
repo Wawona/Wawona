@@ -83,7 +83,9 @@ fn main() -> anyhow::Result<()> {
                     break;
                 }
                 discarded += core.discard_content(
-                    wawona::ffi::types::SurfaceId { id: buf.surface_id.id },
+                    wawona::ffi::types::SurfaceId {
+                        id: buf.surface_id.id,
+                    },
                     content,
                 );
             }

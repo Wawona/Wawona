@@ -5,8 +5,8 @@
 //! the Wawona process, so this client binds IM-v2 on a trusted socketpair.
 //! Store apps never see that global (`is_trusted_input_method`).
 
-use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
+use wawona_portable_io::UnixStream;
 
 use wayland_client::{
     protocol::{wl_registry, wl_seat},
