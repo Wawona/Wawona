@@ -14,6 +14,7 @@ use std::thread;
 use socket2::Socket;
 
 use crate::frame::ShmFrame;
+use crate::input::{self, HostInput, InputQueue};
 use crate::ipc::Listener;
 
 const WL_DISPLAY: u32 = 1;
@@ -32,6 +33,9 @@ enum Kind {
     WmBase,
     XdgSurface,
     Toplevel,
+    Seat,
+    Pointer,
+    Keyboard,
 }
 
 struct Object {
@@ -62,21 +66,37 @@ struct Client {
     serial: u32,
     seq: u64,
     frames: Sender<ShmFrame>,
+    input: InputQueue,
+    pointer: Option<u32>,
+    keyboard: Option<u32>,
+    entered: Option<u32>,
+    time: u32,
 }
 
-pub fn spawn(socket_path: PathBuf, pool_path: PathBuf, frames: Sender<ShmFrame>) {
+pub fn spawn(
+    socket_path: PathBuf,
+    pool_path: PathBuf,
+    frames: Sender<ShmFrame>,
+    input: InputQueue,
+) {
     thread::Builder::new()
         .name("wawona-wayland".into())
         .spawn(move || {
-            if let Err(err) = serve(&socket_path, &pool_path, frames) {
+            if let Err(err) = serve(&socket_path, &pool_path, frames, input) {
                 eprintln!("wawona-windows-host: wayland display stopped: {err}");
             }
         })
         .ok();
 }
 
-fn serve(socket_path: &Path, pool_path: &Path, frames: Sender<ShmFrame>) -> Result<(), String> {
-    let listener = Listener::bind(socket_path).map_err(|err| format!("bind {}: {err}", socket_path.display()))?;
+fn serve(
+    socket_path: &Path,
+    pool_path: &Path,
+    frames: Sender<ShmFrame>,
+    input: InputQueue,
+) -> Result<(), String> {
+    let listener = Listener::bind(socket_path)
+        .map_err(|err| format!("bind {}: {err}", socket_path.display()))?;
     eprintln!(
         "[wawona-windows-host] wayland display {} pool {}",
         listener.path().display(),
@@ -88,15 +108,24 @@ fn serve(socket_path: &Path, pool_path: &Path, frames: Sender<ShmFrame>) -> Resu
         };
         let pool_path = pool_path.to_path_buf();
         let frames = frames.clone();
+        let input = input.clone();
         thread::spawn(move || {
-            if let Err(err) = serve_client(stream, pool_path, frames) {
+            if let Err(err) = serve_client(stream, pool_path, frames, input) {
                 eprintln!("wawona-windows-host: wayland client closed: {err}");
             }
         });
     }
 }
 
-fn serve_client(mut stream: Socket, pool_path: PathBuf, frames: Sender<ShmFrame>) -> Result<(), String> {
+fn serve_client(
+    mut stream: Socket,
+    pool_path: PathBuf,
+    frames: Sender<ShmFrame>,
+    input: InputQueue,
+) -> Result<(), String> {
+    stream
+        .set_read_timeout(Some(std::time::Duration::from_millis(15)))
+        .map_err(|err| err.to_string())?;
     let mut client = Client {
         objects: HashMap::from([(
             WL_DISPLAY,
@@ -112,6 +141,11 @@ fn serve_client(mut stream: Socket, pool_path: PathBuf, frames: Sender<ShmFrame>
         serial: 1,
         seq: 0,
         frames,
+        input,
+        pointer: None,
+        keyboard: None,
+        entered: None,
+        time: 1,
     };
     let mut buf = Vec::new();
     let mut tmp = [0u8; 8192];
@@ -124,6 +158,7 @@ fn serve_client(mut stream: Socket, pool_path: PathBuf, frames: Sender<ShmFrame>
                     || err.kind() == std::io::ErrorKind::TimedOut
                     || err.raw_os_error() == Some(10060) =>
             {
+                client.flush_input(&mut stream)?;
                 continue;
             }
             Err(err) => return Err(err.to_string()),
@@ -132,11 +167,18 @@ fn serve_client(mut stream: Socket, pool_path: PathBuf, frames: Sender<ShmFrame>
         while let Some((object, opcode, payload)) = take_message(&mut buf)? {
             client.dispatch(&mut stream, object, opcode, &payload)?;
         }
+        client.flush_input(&mut stream)?;
     }
 }
 
 impl Client {
-    fn dispatch(&mut self, stream: &mut Socket, object: u32, opcode: u16, payload: &[u8]) -> Result<(), String> {
+    fn dispatch(
+        &mut self,
+        stream: &mut Socket,
+        object: u32,
+        opcode: u16,
+        payload: &[u8],
+    ) -> Result<(), String> {
         let kind = self
             .objects
             .get(&object)
@@ -166,6 +208,7 @@ impl Client {
                 self.global(stream, registry, 1, "wl_compositor", 4)?;
                 self.global(stream, registry, 2, "wl_shm", 1)?;
                 self.global(stream, registry, 3, "xdg_wm_base", 1)?;
+                self.global(stream, registry, 4, "wl_seat", 1)?;
             }
             (Kind::Registry, 0) => self.bind(stream, payload)?,
             (Kind::Compositor, 0) => {
@@ -200,7 +243,8 @@ impl Client {
             (Kind::Shm, 0) => {
                 let id = read_u32(payload, 0)?;
                 let size = read_u32(payload, 4)? as usize;
-                self.pool = std::fs::read(&self.pool_path).map_err(|err| format!("read pool: {err}"))?;
+                self.pool =
+                    std::fs::read(&self.pool_path).map_err(|err| format!("read pool: {err}"))?;
                 if self.pool.len() < size {
                     self.pool.resize(size, 0);
                 }
@@ -293,7 +337,41 @@ impl Client {
                     }
                 }
             }
-            (Kind::Toplevel, _) | (Kind::XdgSurface, _) | (Kind::Region, _) | (Kind::Surface, _) => {}
+            (Kind::Seat, 0) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Pointer,
+                        surface: None,
+                    },
+                );
+                self.pointer = Some(id);
+            }
+            (Kind::Seat, 1) => {
+                let id = read_u32(payload, 0)?;
+                self.objects.insert(
+                    id,
+                    Object {
+                        kind: Kind::Keyboard,
+                        surface: None,
+                    },
+                );
+                self.keyboard = Some(id);
+                // format 1 is xkb_v1. Windows AF_UNIX cannot pass the keymap fd,
+                // so size is 0 and the lab client uses the raw key code.
+                let mut keymap = Vec::new();
+                keymap.extend_from_slice(&1u32.to_ne_bytes());
+                keymap.extend_from_slice(&0u32.to_ne_bytes());
+                self.event(stream, id, 0, &keymap)?;
+            }
+            (Kind::Toplevel, _)
+            | (Kind::XdgSurface, _)
+            | (Kind::Region, _)
+            | (Kind::Surface, _)
+            | (Kind::Seat, _)
+            | (Kind::Pointer, _)
+            | (Kind::Keyboard, _) => {}
             _ => {
                 eprintln!("wawona-windows-host: ignored wayland request {kind:?} opcode {opcode}");
             }
@@ -309,6 +387,7 @@ impl Client {
             1 => Kind::Compositor,
             2 => Kind::Shm,
             3 => Kind::WmBase,
+            4 => Kind::Seat,
             other => return Err(format!("unknown global {other}")),
         };
         self.objects.insert(
@@ -318,12 +397,112 @@ impl Client {
                 surface: None,
             },
         );
-        let _ = stream;
+        if kind == Kind::Seat {
+            // pointer | keyboard
+            self.event(stream, id, 0, &3u32.to_ne_bytes())?;
+        }
+        Ok(())
+    }
+
+    fn flush_input(&mut self, stream: &mut Socket) -> Result<(), String> {
+        for event in input::drain(&self.input) {
+            self.deliver(stream, event)?;
+        }
+        Ok(())
+    }
+
+    fn deliver(&mut self, stream: &mut Socket, event: HostInput) -> Result<(), String> {
+        self.time = self.time.wrapping_add(1);
+        self.serial = self.serial.wrapping_add(1);
+        match event {
+            HostInput::Motion { surface, x, y } => {
+                let Some(pointer) = self.pointer else {
+                    return Ok(());
+                };
+                let surface = surface as u32;
+                if !self.surfaces.contains_key(&surface) {
+                    return Ok(());
+                }
+                if self.entered != Some(surface) {
+                    let mut enter = Vec::new();
+                    enter.extend_from_slice(&self.serial.to_ne_bytes());
+                    enter.extend_from_slice(&surface.to_ne_bytes());
+                    enter.extend_from_slice(&fixed(x).to_ne_bytes());
+                    enter.extend_from_slice(&fixed(y).to_ne_bytes());
+                    self.event(stream, pointer, 0, &enter)?;
+                    self.entered = Some(surface);
+                    if let (Some(keyboard), Some(focus)) = (self.keyboard, self.entered) {
+                        let mut key_enter = Vec::new();
+                        key_enter.extend_from_slice(&self.serial.to_ne_bytes());
+                        key_enter.extend_from_slice(&focus.to_ne_bytes());
+                        key_enter.extend_from_slice(&0u32.to_ne_bytes());
+                        self.event(stream, keyboard, 1, &key_enter)?;
+                    }
+                }
+                let mut motion = Vec::new();
+                motion.extend_from_slice(&self.time.to_ne_bytes());
+                motion.extend_from_slice(&fixed(x).to_ne_bytes());
+                motion.extend_from_slice(&fixed(y).to_ne_bytes());
+                self.event(stream, pointer, 2, &motion)?;
+            }
+            HostInput::Button {
+                surface,
+                button,
+                pressed,
+            } => {
+                let Some(pointer) = self.pointer else {
+                    return Ok(());
+                };
+                if self.entered != Some(surface as u32) {
+                    self.deliver(
+                        stream,
+                        HostInput::Motion {
+                            surface,
+                            x: 0,
+                            y: 0,
+                        },
+                    )?;
+                }
+                let mut payload = Vec::new();
+                payload.extend_from_slice(&self.serial.to_ne_bytes());
+                payload.extend_from_slice(&self.time.to_ne_bytes());
+                payload.extend_from_slice(&button.to_ne_bytes());
+                payload.extend_from_slice(&u32::from(pressed).to_ne_bytes());
+                self.event(stream, pointer, 3, &payload)?;
+            }
+            HostInput::Key { key, pressed } => {
+                let Some(keyboard) = self.keyboard else {
+                    return Ok(());
+                };
+                let mut payload = Vec::new();
+                payload.extend_from_slice(&self.serial.to_ne_bytes());
+                payload.extend_from_slice(&self.time.to_ne_bytes());
+                payload.extend_from_slice(&key.to_ne_bytes());
+                payload.extend_from_slice(&u32::from(pressed).to_ne_bytes());
+                self.event(stream, keyboard, 3, &payload)?;
+            }
+            HostInput::Close { surface } => {
+                let toplevel = self
+                    .objects
+                    .iter()
+                    .find(|(_, item)| {
+                        item.kind == Kind::Toplevel && item.surface == Some(surface as u32)
+                    })
+                    .map(|(id, _)| *id);
+                if let Some(toplevel) = toplevel {
+                    self.event(stream, toplevel, 1, &[])?;
+                }
+            }
+        }
         Ok(())
     }
 
     fn commit(&mut self, stream: &mut Socket, surface_id: u32) -> Result<(), String> {
-        let configured = self.surfaces.get(&surface_id).map(|s| s.configured).unwrap_or(false);
+        let configured = self
+            .surfaces
+            .get(&surface_id)
+            .map(|s| s.configured)
+            .unwrap_or(false);
         if !configured {
             let xdg = self
                 .objects
@@ -378,7 +557,11 @@ impl Client {
         };
         let _ = self.frames.send(frame);
         self.event(stream, buffer_id, 0, &[])?;
-        if let Some(callback) = self.surfaces.get_mut(&surface_id).and_then(|s| s.frame.take()) {
+        if let Some(callback) = self
+            .surfaces
+            .get_mut(&surface_id)
+            .and_then(|s| s.frame.take())
+        {
             self.callback_done(stream, callback)?;
         }
         Ok(())
@@ -407,7 +590,13 @@ impl Client {
         self.event(stream, callback, 0, &self.serial.to_ne_bytes())
     }
 
-    fn event(&self, stream: &mut Socket, object: u32, opcode: u16, payload: &[u8]) -> Result<(), String> {
+    fn event(
+        &self,
+        stream: &mut Socket,
+        object: u32,
+        opcode: u16,
+        payload: &[u8],
+    ) -> Result<(), String> {
         let size = (8 + payload.len()) as u32;
         let mut msg = Vec::with_capacity(size as usize);
         msg.extend_from_slice(&object.to_ne_bytes());
@@ -469,6 +658,10 @@ fn read_string_at(payload: &[u8], at: usize) -> Result<(String, usize), String> 
     let text = String::from_utf8_lossy(bytes.split(|b| *b == 0).next().unwrap_or(&[])).into_owned();
     let padded = start + ((len + 3) & !3);
     Ok((text, padded))
+}
+
+fn fixed(px: i32) -> i32 {
+    px.saturating_mul(256)
 }
 
 fn put_string(buf: &mut Vec<u8>, text: &str) {

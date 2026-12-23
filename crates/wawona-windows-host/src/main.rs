@@ -26,6 +26,8 @@ mod desktop;
 #[cfg(windows)]
 mod frame;
 #[cfg(windows)]
+mod input;
+#[cfg(windows)]
 mod ipc;
 #[cfg(windows)]
 mod present;
@@ -75,8 +77,9 @@ fn run() -> Result<(), String> {
         .unwrap_or_else(|| root.join("wayland.shm"));
 
     let (tx, rx) = std::sync::mpsc::channel();
+    let input = input::queue();
     let _bridge = bridge::BridgeHost::spawn(control.clone(), pool.clone(), pool_size, tx.clone())?;
-    wayland::spawn(wayland_socket, wayland_pool, tx);
+    wayland::spawn(wayland_socket, wayland_pool, tx, input.clone());
     // Give the listener a moment before the demo guest dials.
     std::thread::sleep(std::time::Duration::from_millis(50));
     if demo {
@@ -88,7 +91,7 @@ fn run() -> Result<(), String> {
         );
     }
 
-    let mut desktop = desktop::Desktop::new(&present, probe, capture);
+    let mut desktop = desktop::Desktop::new(&present, probe, capture, input);
     desktop.run(rx).map_err(|err| err.to_string())
 }
 

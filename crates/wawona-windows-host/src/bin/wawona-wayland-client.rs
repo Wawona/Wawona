@@ -53,10 +53,14 @@ fn run() -> Result<(), String> {
     let mut compositor = 0u32;
     let mut shm = 0u32;
     let mut wm = 0u32;
+    let mut seat = 0u32;
+    let pointer;
+    let keyboard;
     let mut configured = false;
+    let mut view = View::default();
     let mut reader = Reader::default();
     let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline && (compositor == 0 || shm == 0 || wm == 0) {
+    while Instant::now() < deadline && (compositor == 0 || shm == 0 || wm == 0 || seat == 0) {
         for event in reader.pump(&mut stream)? {
             if event.object == registry && event.opcode == 0 {
                 let name = u32_at(&event.payload, 0)?;
@@ -73,15 +77,22 @@ fn run() -> Result<(), String> {
                     "wl_compositor" => compositor = id,
                     "wl_shm" => shm = id,
                     "xdg_wm_base" => wm = id,
+                    "wl_seat" => seat = id,
                     _ => {}
                 }
             }
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    if compositor == 0 || shm == 0 || wm == 0 {
-        return Err("compositor did not advertise wl_compositor, wl_shm, and xdg_wm_base".into());
+    if compositor == 0 || shm == 0 || wm == 0 || seat == 0 {
+        return Err(
+            "compositor did not advertise wl_compositor, wl_shm, xdg_wm_base, and wl_seat".into(),
+        );
     }
+    pointer = ids.alloc();
+    send(&mut stream, seat, 0, &pointer.to_ne_bytes())?;
+    keyboard = ids.alloc();
+    send(&mut stream, seat, 1, &keyboard.to_ne_bytes())?;
 
     let surface = ids.alloc();
     send(&mut stream, compositor, 0, &surface.to_ne_bytes())?;
@@ -118,6 +129,7 @@ fn run() -> Result<(), String> {
                 send(&mut stream, xdg, 4, &serial.to_ne_bytes())?;
                 configured = true;
             }
+            apply_input(&event, pointer, keyboard, toplevel, &mut view)?;
         }
         if !configured {
             if start.elapsed() > Duration::from_secs(5) {
@@ -127,7 +139,7 @@ fn run() -> Result<(), String> {
             continue;
         }
         seq += 1;
-        let pixels = paint(seq);
+        let pixels = paint(seq, &view);
         std::fs::write(&pool_path, &pixels).map_err(|err| err.to_string())?;
         let callback = ids.alloc();
         send(&mut stream, surface, 3, &callback.to_ne_bytes())?;
@@ -149,6 +161,7 @@ fn run() -> Result<(), String> {
                 if event.object == callback && event.opcode == 0 {
                     done = true;
                 }
+                apply_input(&event, pointer, keyboard, toplevel, &mut view)?;
             }
             if !done {
                 std::thread::sleep(Duration::from_millis(4));
@@ -187,7 +200,50 @@ fn runtime_dir() -> PathBuf {
     std::env::temp_dir().join("Wawona")
 }
 
-fn paint(seq: u64) -> Vec<u8> {
+#[derive(Default)]
+struct View {
+    x: i32,
+    y: i32,
+    clicks: u32,
+    key: u32,
+}
+
+fn apply_input(
+    event: &Event,
+    pointer: u32,
+    keyboard: u32,
+    toplevel: u32,
+    view: &mut View,
+) -> Result<(), String> {
+    if event.object == pointer && event.opcode == 0 {
+        view.x = fixed_at(&event.payload, 8)?;
+        view.y = fixed_at(&event.payload, 12)?;
+    } else if event.object == pointer && event.opcode == 2 {
+        view.x = fixed_at(&event.payload, 4)?;
+        view.y = fixed_at(&event.payload, 8)?;
+    } else if event.object == pointer && event.opcode == 3 {
+        let state = u32_at(&event.payload, 12)?;
+        if state == 1 {
+            view.clicks = view.clicks.saturating_add(1);
+        }
+    } else if event.object == keyboard && event.opcode == 3 {
+        let state = u32_at(&event.payload, 12)?;
+        if state == 1 {
+            view.key = u32_at(&event.payload, 8)?;
+        }
+    } else if event.object == toplevel && event.opcode == 1 {
+        return Err("compositor closed the toplevel".into());
+    }
+    Ok(())
+}
+
+fn fixed_at(payload: &[u8], at: usize) -> Result<i32, String> {
+    let bytes = payload.get(at..at + 4).ok_or("short fixed")?;
+    let raw = i32::from_ne_bytes(bytes.try_into().map_err(|_| "short fixed")?);
+    Ok(raw / 256)
+}
+
+fn paint(seq: u64, view: &View) -> Vec<u8> {
     let mut pixels = vec![0u8; POOL_BYTES];
     let bar = ((seq * 6) as u32) % WIDTH;
     for y in 0..HEIGHT {
@@ -207,9 +263,40 @@ fn paint(seq: u64) -> Vec<u8> {
             pixels[i + 3] = 0xff;
         }
     }
-    draw_text(&mut pixels, 24, 120, "WAYLAND CLIENT", 6);
-    draw_text(&mut pixels, 24, 200, &format!("FRAME {seq}"), 4);
+    draw_text(&mut pixels, 24, 80, "WAYLAND CLIENT", 6);
+    draw_text(&mut pixels, 24, 150, &format!("FRAME {seq}"), 4);
+    draw_text(
+        &mut pixels,
+        24,
+        210,
+        &format!("PTR {} {}", view.x.max(0), view.y.max(0)),
+        3,
+    );
+    draw_text(&mut pixels, 24, 250, &format!("CLICK {}", view.clicks), 3);
+    draw_text(&mut pixels, 24, 290, &format!("KEY {}", view.key), 3);
+    draw_cross(&mut pixels, view.x, view.y);
     pixels
+}
+
+fn draw_cross(pixels: &mut [u8], x: i32, y: i32) {
+    if x <= 0 && y <= 0 {
+        return;
+    }
+    for delta in -8..=8 {
+        plot(pixels, x + delta, y, 40, 220, 255);
+        plot(pixels, x, y + delta, 40, 220, 255);
+    }
+}
+
+fn plot(pixels: &mut [u8], x: i32, y: i32, b: u8, g: u8, r: u8) {
+    if x < 0 || y < 0 || x >= WIDTH as i32 || y >= HEIGHT as i32 {
+        return;
+    }
+    let i = (y as u32 * STRIDE + x as u32 * 4) as usize;
+    pixels[i] = b;
+    pixels[i + 1] = g;
+    pixels[i + 2] = r;
+    pixels[i + 3] = 0xff;
 }
 
 fn draw_text(pixels: &mut [u8], x0: u32, y0: u32, text: &str, scale: u32) {
@@ -251,7 +338,9 @@ fn glyph(ch: char) -> [u8; 7] {
         'I' => [0x0e, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0e],
         'L' => [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f],
         'M' => [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11],
+        'K' => [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
         'N' => [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
+        'P' => [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10],
         'R' => [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11],
         'T' => [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
         'W' => [0x11, 0x11, 0x11, 0x15, 0x15, 0x1b, 0x11],
@@ -336,7 +425,9 @@ fn send(stream: &mut Socket, object: u32, opcode: u16, payload: &[u8]) -> Result
 
 fn u32_at(payload: &[u8], at: usize) -> Result<u32, String> {
     let bytes = payload.get(at..at + 4).ok_or("short event")?;
-    Ok(u32::from_ne_bytes(bytes.try_into().map_err(|_| "short event")?))
+    Ok(u32::from_ne_bytes(
+        bytes.try_into().map_err(|_| "short event")?,
+    ))
 }
 
 fn string_at(payload: &[u8], at: usize) -> Result<(String, usize), String> {
