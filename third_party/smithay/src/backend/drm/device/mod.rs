@@ -281,7 +281,7 @@ impl DrmDevice {
     }
 
     /// Claim a plane so that it won't be used by a different crtc
-    ///  
+    ///
     /// Returns `None` if the plane could not be claimed
     pub fn claim_plane(&self, plane: plane::Handle, crtc: crtc::Handle) -> Option<PlaneClaim> {
         self.plane_claim_storage.claim(plane, crtc)

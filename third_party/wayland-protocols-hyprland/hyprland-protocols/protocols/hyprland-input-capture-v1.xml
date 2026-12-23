@@ -61,12 +61,12 @@
       <description summary="clear every barriers registered">
 		Remove every barriers from the session, new barriers need to be send before calling enable again.
       </description>
-  	</request>
+	</request>
 
 	<request name="add_barrier">
 	  <description summary="add one barrier">
 	    Add one barrier to the current session, the barrier need to a line placed on the edge of the screen, and is a straight line from one corner to another.
-   	  </description>
+	  </description>
 
       <arg name="zone_set" type="uint" summary="The current zone_set" />
       <arg name="id" type="uint" summary="The zone id" />
@@ -80,13 +80,13 @@
 	  <description summary="enable input capturing">
 	    Enable the input capturing to be triggered by the cursor crossing a barrier.
 	  </description>
-  	</request>
+	</request>
 
 	<request name="disable">
 	  <description summary="disable input capturing">
 	    Disable input capturing, the crossing of a barrier will not trigger anymore input capture.
 	  </description>
-  	</request>
+	</request>
 
 	<request name="release">
 	  <description summary="release input capturing">
@@ -100,7 +100,7 @@
         summary="the x position of the cursor" />
       <arg name="y" type="fixed"
         summary="the y position of the cursor" />
-  	</request>
+	</request>
 
 	<event name="eis_fd">
 	  <description summary="eis file descriptor">
@@ -108,7 +108,7 @@
 	  </description>
 
       <arg name="fd" type="fd" summary="eis socket file descriptor" />
-  	</event>
+	</event>
 
     <event name="disabled">
       <description summary="disable the session">

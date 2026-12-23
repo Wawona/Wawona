@@ -129,7 +129,7 @@ pub extern "C" fn WWNCoreCreateTestClientSocket(
                     *out_client_id = client_id;
                 }
             }
-            fd
+            fd as i32
         }
         Err(_) => -1,
     }

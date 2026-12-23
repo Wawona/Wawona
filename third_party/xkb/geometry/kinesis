@@ -32,7 +32,7 @@ default xkb_geometry "model100" {
 	    left= 1;
 	    top= 1;
 	    keys {
-	    	<ESC>,  <FK01>, <FK02>, <FK03>, <FK04>,
+		<ESC>,  <FK01>, <FK02>, <FK03>, <FK04>,
 		<FK05>, <FK06>, <FK07>, <FK08>
 	    };
 	};
@@ -114,7 +114,7 @@ default xkb_geometry "model100" {
 	    left= 21;
 	    keys { <AE07>, <AD07>, { <AC07>, color="grey20" }, <AB07>, <UP> };
 	};
-    	row {
+	row {
 	    left= 40;
 	    keys { <AE08>, <AD08>, { <AC08>, color="grey20" }, <AB08>, <DOWN> };
 	};

@@ -90,7 +90,7 @@ pub mod foreign {
             []
         );
     }
-    
+
     /// Unstable version 2
     pub mod zv2 {
         wayland_protocol!(

@@ -156,7 +156,7 @@ xkb_geometry "lk201" {
         };
         row { top = 81;	left = 26;
 	    keys {  { <LCMP>, "LONG" },
-	    	    { <SPCE>, "SPCE" }
+		    { <SPCE>, "SPCE" }
 	    };
         };
     };
@@ -210,9 +210,9 @@ xkb_geometry "lk401" {
     text "Logo" {left = 20; top = 10; text="digital\n"; };
 
     section "Function" { top = 20;
-    	row { top = 1;
+	row { top = 1;
 	    keys {  <FK01>, <FK02>, <FK03>, <FK04>, <FK05>,
-	    	    { <FK06>, 15 }, <FK07>, <FK08>, <FK09>, <FK10>,
+		    { <FK06>, 15 }, <FK07>, <FK08>, <FK09>, <FK10>,
 		    { <FK11>, 15 }, <FK12>, <FK13>, <FK14>,
 		    { <FK17>, 75 }, <FK18>, <FK19>, <FK20>
 	    };
@@ -274,7 +274,7 @@ xkb_geometry "lk401" {
         };
         row { top = 41;
 	    keys {  <LCTL>,
-	    	    { <CAPS>, "CAPS" },
+		    { <CAPS>, "CAPS" },
 		    <AC01>, <AC02>, <AC03>, <AC04>, <AC05>, <AC06>,
 		    <AC07>, <AC08>, <AC09>, <AC10>, <AC11>, <BKSL>
 	    };
@@ -347,9 +347,9 @@ xkb_geometry "lk450" {
     text "Logo" {left = 20; top = 10; text="digital\n"; };
 
     section "Function" { top = 20;
-    	row { top = 1;
+	row { top = 1;
 	    keys {  <FK01>, <FK02>, <FK03>, <FK04>, <FK05>,
-	    	    { <FK06>, 15 }, <FK07>, <FK08>, <FK09>, <FK10>,
+		    { <FK06>, 15 }, <FK07>, <FK08>, <FK09>, <FK10>,
 		    { <FK11>, 15 }, <FK12>, <FK13>, <FK14>,
 		    { <FK17>, 75 }, <FK18>, <FK19>, <FK20>
 	    };
@@ -411,7 +411,7 @@ xkb_geometry "lk450" {
         };
         row { top = 41;
 	    keys {  <LCTL>,
-	    	    { <CAPS>, "CAPS" },
+		    { <CAPS>, "CAPS" },
 		    <AC01>, <AC02>, <AC03>, <AC04>, <AC05>, <AC06>,
 		    <AC07>, <AC08>, <AC09>, <AC10>, <AC11>, <BKSL>
 	    };
@@ -464,7 +464,7 @@ xkb_geometry "lk401bj"
 
     shape "NORM" { { [18,19] }, { [3,2], [15,16] } };
     shape "RTRN" {
-    	approx = { [0,0],[23,19] },
+	approx = { [0,0],[23,19] },
         { [0,0], [23,0], [23,39], [5,39], [5,19], [0,19] },
         { [3,2], [20,2], [20,36], [8,36], [8,16], [3,16] }
     };
@@ -485,7 +485,7 @@ xkb_geometry "lk401bj"
 
     section "Function" { top = 20;
         row { top = 1;
-    	    keys {  <FK01>, <FK02>, <FK03>, <FK04>, <FK05>,
+	    keys {  <FK01>, <FK02>, <FK03>, <FK04>, <FK05>,
 		    { <FK06>, 15 }, <FK07>, <FK08>, <FK09>, <FK10>,
 		    { <FK11>, 15 }, <FK12>, <FK13>, <FK14>,
 		    { <FK17>, 75 }, <FK18>, <FK19>, <FK20>

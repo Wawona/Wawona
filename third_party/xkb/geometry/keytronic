@@ -60,7 +60,7 @@ default xkb_geometry "FlexPro" {
     shape "LOGO" { cornerRadius= 3, { [80,35] } };
 
     outline "Edges" {
-   	top= 0;
+	top= 0;
 	left= 0;
 	shape= "EDGE";
     };
@@ -182,13 +182,13 @@ default xkb_geometry "FlexPro" {
 	row {
 	    top= 121;
 	    keys { <LEFT>, <DOWN>, <RGHT> };
-    	};
+	};
     }; // End of "Editing" section
 
     shape "LEDS" { cornerRadius= 3, { [ 76, 20 ] } };
     shape "LED"  { cornerRadius= 0, { [  7,  4 ] } };
     solid "LedPanel" {
-    	shape= "LEDS";
+	shape= "LEDS";
 	top=  11;
 	left= 430;
 	color= "grey10";
@@ -239,7 +239,7 @@ default xkb_geometry "FlexPro" {
 	row {
 	    top= 39;
 	    keys { <KP4>, <KP5>, <KP6>, { <KPAD>, color= "grey20" } };
-    	};
+	};
 	row {
 	    top= 58;
 	    keys { <KP1>, <KP2>, <KP3>, { <KPEN>, "KPEN", color= "grey20" } };

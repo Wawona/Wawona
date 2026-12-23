@@ -630,7 +630,7 @@ where
     /// when a vblank event is received, that denotes successful scan-out of the frame.
     /// Otherwise the underlying swapchain will eventually run out of buffers.
     ///
-    /// `user_data` can be used to attach some data to a specific buffer and later retrieved with [`DrmCompositor::frame_submitted`]    
+    /// `user_data` can be used to attach some data to a specific buffer and later retrieved with [`DrmCompositor::frame_submitted`]
     pub fn queue_frame(&mut self, user_data: U) -> FrameResult<(), A, F> {
         self.with_compositor(|compositor| compositor.queue_frame(user_data))
     }

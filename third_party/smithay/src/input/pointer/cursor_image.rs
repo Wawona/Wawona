@@ -13,7 +13,7 @@ pub struct CursorImageAttributes {
     pub hotspot: Point<i32, Logical>,
 }
 
-/// Data associated with XDG toplevel surface  
+/// Data associated with XDG toplevel surface
 ///
 /// ```no_run
 /// # #[cfg(feature = "wayland_frontend")]

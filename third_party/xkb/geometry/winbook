@@ -67,7 +67,7 @@ default xkb_geometry "XP5" {
 	row {
 	    top= 22;
 	    keys {
-	    	{ <AEO1>, "ONE" },
+		{ <AEO1>, "ONE" },
 		<AE02>, <AE03>, <AE04>, <AE05>, <AE06>,
 		<AE07>, <AE08>, <AE09>, <AE10>, <AE11>, <AE12>,
 		{ <BKSP>, shape="WIDE" },
@@ -77,7 +77,7 @@ default xkb_geometry "XP5" {
 	row {
 	    top= 40;
 	    keys {
-	    	<TAB>, <AD01>, <AD02>, <AD03>, <AD04>, <AD05>, <AD06>,
+		<TAB>, <AD01>, <AD02>, <AD03>, <AD04>, <AD05>, <AD06>,
 		<AD07>, <AD08>, <AD09>, <AD10>, <AD11>, <AD12>,
 		{ <BKSL>, "WIDR" }
 	    };
@@ -124,7 +124,7 @@ default xkb_geometry "XP5" {
     };
 
     solid "BTN1" {
-    	color= "red";
+	color= "red";
 	shape= "BTN";
 	top= 137;
 	left= 93;

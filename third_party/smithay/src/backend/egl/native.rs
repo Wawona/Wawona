@@ -65,7 +65,7 @@ macro_rules! egl_platform {
     };
 }
 
-/// Type, Raw handle and attributes used to call [`eglGetPlatformDisplayEXT`](https://www.khronos.org/registry/EGL/extensions/EXT/EGL_EXT_platform_base.txt)  
+/// Type, Raw handle and attributes used to call [`eglGetPlatformDisplayEXT`](https://www.khronos.org/registry/EGL/extensions/EXT/EGL_EXT_platform_base.txt)
 pub struct EGLPlatform<'a> {
     /// Required extensions to use this platform
     pub required_extensions: &'static [&'static str],

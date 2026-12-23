@@ -53,7 +53,7 @@
 //!         .current()
 //!         .barrier
 //!         .take();
-//!     
+//!
 //!     if let Some(fifo_barrier) = fifo_barrier {
 //!         fifo_barrier.signal();
 //!         // ..signal blocker cleared

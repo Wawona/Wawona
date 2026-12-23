@@ -25,7 +25,7 @@ jobs:
           key: ${{ runner.os }}-cargo-rust_stable-${{ hashFiles('**/Cargo.toml') }}
       - name: Format
         run: cargo fmt --all -- --check
-  
+
   clippy-check:
     runs-on: ubuntu-24.04
     steps:
@@ -70,7 +70,7 @@ jobs:
         run: cargo clippy --manifest-path "./anvil/Cargo.toml" --features "test_all_features" --no-deps -- -D warnings
       - name: Clippy Smallvil
         run: cargo clippy --manifest-path "./smallvil/Cargo.toml" --no-deps -- -D warnings
-  
+
   check-msrv:
     env:
       RUSTFLAGS: "-D warnings"
@@ -201,10 +201,10 @@ jobs:
 
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-      
+
       - name: System dependencies
         run: sudo apt-get update; sudo apt-get install -y libdrm-dev libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev libpixman-1-dev
-      
+
       - name: Run tests
         env:
           RUST_BACKTRACE: full
@@ -241,7 +241,7 @@ jobs:
 
       - name: System dependencies
         run: sudo apt-get update; sudo apt-get install -y libxkbcommon-dev libegl1-mesa-dev libwayland-dev
-      
+
       - name: Test smallvil
         env:
           RUST_BACKTRACE: full
@@ -281,7 +281,7 @@ jobs:
 
       - name: System dependencies
         run: sudo apt-get update; sudo apt-get install -y libdrm-dev libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev libdisplay-info-dev
-      
+
       - name: Test features
         env:
           RUST_BACKTRACE: full
@@ -306,7 +306,7 @@ jobs:
             flag: pointer-input
           - job_name: "Bad Buffer Test"
             gtest_filter: "BadBufferTest*"
-            flag: buffer 
+            flag: buffer
 
     name: "WLCS: ${{ matrix.job_name }}"
 
@@ -409,12 +409,12 @@ jobs:
 
       - name: System dependencies
         run: sudo apt-get update; sudo apt-get install -y libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev
-      
+
       - name: Build Documentation
-        env: 
+        env:
           RUSTDOCFLAGS: --cfg=docsrs -D warnings
         run: cargo doc --no-deps --features "test_all_features" -p smithay -p calloop:0.14 -p drm -p gbm -p input -p udev -p wayland-server -p wayland-backend -p wayland-protocols -p winit -p x11rb -p tracing
-        
+
       - name: Setup index
         run: cp ./doc_index.html ./target/doc/index.html
 

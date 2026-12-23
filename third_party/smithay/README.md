@@ -27,7 +27,7 @@ Also:
 - **Safety:** Smithay will target to be safe to use, because Rust.
 - **Modularity:** Smithay is not a framework, and will not be constraining. If there is a
   part you don't want to use, you should not be forced to use it.
-- **High-level:** You should be able to not have to worry about gory low-level stuff (but 
+- **High-level:** You should be able to not have to worry about gory low-level stuff (but
   Smithay won't stop you if you really want to dive into it).
 
 
@@ -44,7 +44,7 @@ To get informations about it and how you can run it visit [anvil README](https:/
 - [MagmaWM](https://github.com/MagmaWM/MagmaWM): A versatile and customizable Wayland Compositor
 - [Niri](https://github.com/YaLTeR/niri): A scrollable-tiling Wayland compositor
 - [Strata](https://github.com/StrataWM/strata): A cutting-edge, robust and sleek Wayland compositor
-- [Pinnacle](https://github.com/Ottatop/pinnacle): A WIP Wayland compositor, inspired by AwesomeWM 
+- [Pinnacle](https://github.com/Ottatop/pinnacle): A WIP Wayland compositor, inspired by AwesomeWM
 - [Sudbury](https://gitlab.freedesktop.org/bwidawsk/sudbury): Compositor designed for ChromeOS
 - [wprs](https://github.com/wayland-transpositor/wprs): Like [xpra](https://en.wikipedia.org/wiki/Xpra), but for Wayland, and written in
 Rust.

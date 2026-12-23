@@ -122,7 +122,7 @@ Client scale can now be fractional
 +fn smithay::wayland::compositor::CompositorClientState::set_client_scale(&self, new_scale: f64)
 ```
 
-Raw `renderer_id` got replaced with new `smithay::backend::renderer::ContextId` newtype 
+Raw `renderer_id` got replaced with new `smithay::backend::renderer::ContextId` newtype
 ```diff
 -fn smithay::backend::renderer::gles::GlesFrame::id(&self) -> usize;
 +fn smithay::backend::renderer::gles::GlesFrame::context_id(&self) -> ContextId;
@@ -212,7 +212,7 @@ fn smithay::input::keyboard::KeyboardHandle::client_keyboards(&self, client: &Cl
 fn smithay::input::pointer::PointerHandle::client_pointers(&self, client: &:Client) -> impl Iterator<Item = WlPointer>;
 ```
 
-New APIs for X11 randr output management 
+New APIs for X11 randr output management
 ```rs
 enum smithay::xwayland::xwm::PrimaryOutputError { OutputUnknown, X11Error(x11rb::errors::ReplyError) };
 

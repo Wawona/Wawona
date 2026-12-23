@@ -203,7 +203,7 @@ default xkb_geometry "natural" {
 	    top= 91;
 	    left= 20;
 	    keys { <UP> };
-    	};
+	};
 	row {
 	    top= 109;
 	    keys { <LEFT>, <DOWN>, <RGHT> };
@@ -477,7 +477,7 @@ xkb_geometry "elite" {
 	    top= 75;
 	    left= 29;
 	    keys { <UP> };
-    	};
+	};
 	row {
 	    top= 89;
 	    left=20;

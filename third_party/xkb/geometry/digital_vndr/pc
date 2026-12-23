@@ -70,8 +70,8 @@ partial xkb_geometry "common" {
     section "Function" { top = 40;
         row { top = 1;
 	    keys {  <ESC>,
-	    	    { <FK01>, 20 }, <FK02>, <FK03>, <FK04>,
-	    	    { <FK05>, 10 }, <FK06>, <FK07>, <FK08>,
+		    { <FK01>, 20 }, <FK02>, <FK03>, <FK04>,
+		    { <FK05>, 10 }, <FK06>, <FK07>, <FK08>,
 		    { <FK09>, 10 }, <FK10>, <FK11>, <FK12>
 	    };
         };
@@ -79,7 +79,7 @@ partial xkb_geometry "common" {
 
     section "Editing" { top = 40; left = 308;
         row { top = 1;
-    	    keys { <PRSC>, <SCLK>, <PAUS> };
+	    keys { <PRSC>, <SCLK>, <PAUS> };
         };
         row { top = 41;
 	    keys { <INS>, <HOME>, <PGUP> };
@@ -156,9 +156,9 @@ partial xkb_geometry "leds_alone" {
     };
     section "IndicatorLabels" {
 	text.top = 11;
-    	text "NumLockLabel"    {left = 10; text="Num\nLock";    };
-    	text "CapsLockLabel"   {left = 33; text="Caps\nLock";   };
-    	text "ScrollLockLabel" {left = 58; text="Scroll\nLock"; };
+	text "NumLockLabel"    {left = 10; text="Num\nLock";    };
+	text "CapsLockLabel"   {left = 33; text="Caps\nLock";   };
+	text "ScrollLockLabel" {left = 58; text="Scroll\nLock"; };
     };
 };
 

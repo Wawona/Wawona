@@ -110,7 +110,7 @@ default xkb_geometry "STEPnote" {
 	row {
 	    top= 34;
 	    keys {
-	    	{  <TAB>, shape="WIDE", color="grey30" },
+		{  <TAB>, shape="WIDE", color="grey30" },
 		<AD01>, <AD02>, <AD03>, <AD04>, <AD05>, <AD06>,
 		<AD07>, <AD08>, <AD09>, <AD10>, <AD11>, <AD12>,
 		{ <BKSL>, "NARR" },

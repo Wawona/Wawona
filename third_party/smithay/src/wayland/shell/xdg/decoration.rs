@@ -84,7 +84,7 @@
 //! delegate_xdg_shell!(State);
 //! delegate_xdg_decoration!(State);
 //!
-//! // You are ready to go!  
+//! // You are ready to go!
 // TODO: Describe how to change decoration mode.
 
 use wayland_protocols::xdg::decoration::zv1::server::{

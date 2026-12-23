@@ -72,7 +72,7 @@
 //! delegate_xdg_shell!(State);
 //! delegate_xdg_dialog!(State);
 //!
-//! // You are ready to go!  
+//! // You are ready to go!
 
 use wayland_protocols::xdg::dialog::v1::server::{
     xdg_dialog_v1::{self, XdgDialogV1},

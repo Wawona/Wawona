@@ -61,7 +61,7 @@
 
         The r, g, b and a arguments valid range is from UINT32_MIN (0)
         to UINT32_MAX (0xffffffff).
-        
+
         These arguments should be interpreted as a percentage, i.e.
         - UINT32_MIN = 0% of the given color component
         - UINT32_MAX = 100% of the given color component

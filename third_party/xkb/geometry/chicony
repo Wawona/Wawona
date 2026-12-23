@@ -91,7 +91,7 @@ default xkb_geometry "us" {
 	row {
 	    top = 1;
 	    keys {  { <ESC>, shape="ESC", 1 },
-	    	    { <FK01>, 1.5 }, <FK02>, <FK03>, <FK04>,
+		    { <FK01>, 1.5 }, <FK02>, <FK03>, <FK04>,
 		    <FK05>, <FK06>, <FK07>, <FK08>,
 		    <FK09>, <FK10>, <FK11>, <FK12>,
 		    <NMLK>, <PRSC>, <SCLK>, <PAUS>

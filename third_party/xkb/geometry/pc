@@ -1055,7 +1055,7 @@ xkb_geometry "pc86" {
 	row {
 	    top = 1;
 	    keys {  <ESC>,
-	    	    <FK01>, <FK02>, <FK03>, <FK04>,
+		    <FK01>, <FK02>, <FK03>, <FK04>,
 		    <FK05>, <FK06>, <FK07>, <FK08>,
 		    <FK09>, <FK10>, <FK11>, <FK12>,
 		    <NMLK>, <PRSC>, <SCLK>, <PAUS>

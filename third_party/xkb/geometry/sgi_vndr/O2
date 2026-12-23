@@ -215,7 +215,7 @@ default xkb_geometry "pc101" {
 	row {
 	    top= 39;
 	    keys { <KP4>, <KP5>, <KP6> };
-    	};
+	};
 	row {
 	    top= 58;
 	    keys { <KP1>, <KP2>, <KP3>, { <KPEN>, "KPAD", color= "grey20" } };

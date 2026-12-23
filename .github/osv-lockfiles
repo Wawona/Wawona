@@ -3,6 +3,15 @@ Gemfile.lock
 crates/wawona-guest-agent/Cargo.lock
 scripts/carplay/Cargo.lock
 third_party/wayland-backend/Cargo.lock
+third_party/wayland-client/Cargo.lock
+third_party/wayland-protocols-hyprland/Cargo.lock
+third_party/wayland-protocols-misc/Cargo.lock
+third_party/wayland-protocols-plasma/Cargo.lock
+third_party/wayland-protocols-wlr/Cargo.lock
+third_party/wayland-protocols/Cargo.lock
+third_party/wayland-scanner/Cargo.lock
+third_party/wayland-server/Cargo.lock
+third_party/wayland-sys/Cargo.lock
 verification/helpers-check/Cargo.lock
 verification/loom-counter/Cargo.lock
 xtask/Cargo.lock

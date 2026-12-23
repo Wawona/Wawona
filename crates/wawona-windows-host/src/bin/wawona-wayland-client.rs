@@ -135,18 +135,14 @@ mod client {
         }
     }
 
-    fn paint(file: &mut std::fs::File, seq: u32) -> Result<(), String> {
+    fn paint(file: &mut std::fs::File, _seq: u32) -> Result<(), String> {
         file.seek(SeekFrom::Start(0))
             .map_err(|err| err.to_string())?;
         let mut pixels = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
-        let bar = seq.wrapping_mul(4) % WIDTH;
         for y in 0..HEIGHT {
             for x in 0..WIDTH {
                 let i = ((y * WIDTH + x) * 4) as usize;
-                let on_bar = x.abs_diff(bar) < 10;
-                let (b, g, r) = if on_bar {
-                    (0xff, 0xff, 0xff)
-                } else if y < 72 {
+                let (b, g, r) = if y < 72 {
                     (0x20, 0x70, 0xd0)
                 } else if ((x / 40) + (y / 40)) % 2 == 0 {
                     (0x28, 0x28, 0x30)

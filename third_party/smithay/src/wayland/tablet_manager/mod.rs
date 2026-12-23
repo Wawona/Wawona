@@ -33,7 +33,7 @@
 //!    .tablet_seat()                     // Get TabletSeat asosiated with this seat
 //!    .add_tablet::<State>(              // Add a new tablet to a seat
 //!      &display_handle,
-//!      &TabletDescriptor {    
+//!      &TabletDescriptor {
 //!        name: "Test".into(),
 //!        usb_id: None,
 //!        syspath: None,
@@ -88,7 +88,7 @@
 //!    .tablet_seat()                     // Get TabletSeat asosiated with this seat
 //!    .add_tablet(                       // Add a new tablet to a seat
 //!      display
-//!      &TabletDescriptor {    
+//!      &TabletDescriptor {
 //!        name: "Test".into(),
 //!        usb_id: None,
 //!        syspath: None,
