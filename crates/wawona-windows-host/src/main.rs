@@ -29,6 +29,8 @@ mod frame;
 mod ipc;
 #[cfg(windows)]
 mod present;
+#[cfg(windows)]
+mod wayland;
 
 #[cfg(windows)]
 fn run() -> Result<(), String> {
@@ -65,8 +67,16 @@ fn run() -> Result<(), String> {
     let probe = std::env::var_os("WWN_ROOTLESS_PROBE").map(std::path::PathBuf::from);
     let capture = std::env::var_os("WAWONA_SHM_CAPTURE").map(std::path::PathBuf::from);
 
+    let wayland_socket = std::env::var_os("WWN_WAYLAND_DISPLAY")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| root.join("wayland-0"));
+    let wayland_pool = std::env::var_os("WWN_WAYLAND_SHM")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| root.join("wayland.shm"));
+
     let (tx, rx) = std::sync::mpsc::channel();
-    let _bridge = bridge::BridgeHost::spawn(control.clone(), pool.clone(), pool_size, tx)?;
+    let _bridge = bridge::BridgeHost::spawn(control.clone(), pool.clone(), pool_size, tx.clone())?;
+    wayland::spawn(wayland_socket, wayland_pool, tx);
     // Give the listener a moment before the demo guest dials.
     std::thread::sleep(std::time::Duration::from_millis(50));
     if demo {

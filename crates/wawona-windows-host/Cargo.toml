@@ -13,6 +13,10 @@ workspace = true
 name = "wawona-windows-host"
 path = "src/main.rs"
 
+[[bin]]
+name = "wawona-wayland-client"
+path = "src/bin/wawona-wayland-client.rs"
+
 [target.'cfg(windows)'.dependencies]
 wawona-bridge = { path = "../wawona-bridge" }
 socket2 = "0.5"

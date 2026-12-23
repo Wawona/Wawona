@@ -20,6 +20,17 @@ cargo build -p wawona-windows-host --release
 and surface 2 on GDI SHM. Without `--demo`, the host waits for a guest on
 `%LOCALAPPDATA%\Wawona\wawona-bridge.sock`.
 
+The host also opens a Wayland display at `%LOCALAPPDATA%\Wawona\wayland-0`.
+`wawona-wayland-client` connects there, creates an xdg toplevel, and commits
+wl_shm frames. Windows AF_UNIX cannot pass the pool file descriptor, so both
+sides use the file in `WWN_WAYLAND_SHM` (default `wayland.shm` beside the
+socket).
+
+```powershell
+.\target\release\wawona-windows-host.exe
+.\target\release\wawona-wayland-client.exe
+```
+
 | Flag / env | Role |
 |---|---|
 | `--present auto\|gpu\|cpu` | `auto` uses GPU for surface 1 and CPU SHM for surface 2 |
@@ -27,3 +38,5 @@ and surface 2 on GDI SHM. Without `--demo`, the host waits for a guest on
 | `WWN_BRIDGE_POOL` | shared SHM pool file |
 | `WWN_ROOTLESS_PROBE` | freshness file (`frame_seq`, backend) |
 | `WAWONA_SHM_CAPTURE` | directory for first-frame PPM captures |
+| `WWN_WAYLAND_DISPLAY` | Wayland display socket |
+| `WWN_WAYLAND_SHM` | shared wl_shm pool file |
