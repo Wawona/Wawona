@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/wawona-bridge"]
+members = [".", "crates/wawona-bridge", "crates/wawona-windows-host"]
 # Its own workspace: it must run before .deps supplies the path crates.
 exclude = ["xtask", "third_party/wayland-backend"]
 

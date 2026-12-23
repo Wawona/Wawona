@@ -7,17 +7,28 @@
 //! `--dial`: connect to guest-published sockets (Apple Container
 //! `--publish-socket`). Repeat `--dial` for several guests.
 
-use std::env;
-use std::io::{BufRead, BufReader};
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
+
+#[cfg(unix)]
+use std::env;
+#[cfg(unix)]
+use std::io::{BufRead, BufReader};
+#[cfg(unix)]
 use std::path::PathBuf;
+#[cfg(unix)]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(unix)]
 use std::sync::Arc;
+#[cfg(unix)]
 use std::thread;
+#[cfg(unix)]
 use std::time::Duration;
 
+#[cfg(unix)]
 use wawona_bridge::{BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION};
 
+#[cfg(unix)]
 fn main() {
     if let Err(e) = run() {
         eprintln!("wawona-bridge-host: {e}");
@@ -25,6 +36,15 @@ fn main() {
     }
 }
 
+#[cfg(not(unix))]
+fn main() {
+    eprintln!(
+        "wawona-bridge-host listens on a Unix socket. On Windows run wawona-windows-host."
+    );
+    std::process::exit(2);
+}
+
+#[cfg(unix)]
 fn handle_stream(
     stream: UnixStream,
     pool_path: PathBuf,
@@ -87,6 +107,7 @@ fn handle_stream(
     }
 }
 
+#[cfg(unix)]
 fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> {
     let mut last = String::new();
     for i in 0..attempts {
@@ -103,6 +124,7 @@ fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> 
     Err(format!("dial {}: {last}", path.display()))
 }
 
+#[cfg(unix)]
 fn run() -> Result<(), String> {
     let mut control = PathBuf::from("/tmp/wawona-bridge.sock");
     let mut pool_path = PathBuf::from("/tmp/wawona-bridge.pool");
