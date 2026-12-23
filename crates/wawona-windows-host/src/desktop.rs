@@ -340,15 +340,18 @@ impl Desktop {
                     .get(&buf.window_id.id)
                     .cloned()
                     .unwrap_or_else(|| "Wayland".into());
-                if let Some(frame) = shm_frame(&buf, title, seq) {
-                    if let Err(err) = self.present(frame) {
-                        eprintln!("[wawona-windows-host] present: {err}");
+                match shm_frame(&buf, title, seq) {
+                    Ok(frame) => {
+                        if let Err(err) = self.present(frame) {
+                            eprintln!("[wawona-windows-host] present: {err}");
+                        }
                     }
-                } else {
-                    eprintln!(
-                        "[wawona-windows-host] dropped non-SHM buffer surface={} id={}",
-                        buf.surface_id.id, buf.buffer.id.id
-                    );
+                    Err(reason) => {
+                        eprintln!(
+                            "[wawona-windows-host] dropped buffer surface={} id={}: {reason}",
+                            buf.surface_id.id, buf.buffer.id.id
+                        );
+                    }
                 }
                 let stamp = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -818,7 +821,7 @@ fn evdev_key(vk: u32) -> Option<u32> {
     })
 }
 
-fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Option<ShmFrame> {
+fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Result<ShmFrame, &'static str> {
     let wawona::BufferData::Shm {
         pixels,
         width,
@@ -827,8 +830,16 @@ fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Option<ShmF
         stride,
     } = &buf.buffer.data
     else {
-        return None;
+        return Err("buffer is not wl_shm");
     };
+    let row = width.saturating_mul(4);
+    if *width == 0 || *height == 0 || *stride < row {
+        return Err("shm stride is shorter than the surface width");
+    }
+    let needed = (*stride as usize).saturating_mul(*height as usize);
+    if pixels.len() < needed {
+        return Err("shm buffer is shorter than stride times height");
+    }
     let mut out = pixels.clone();
     let swap_rb = matches!(
         format,
@@ -842,7 +853,21 @@ fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Option<ShmF
             px.swap(0, 2);
         }
     }
-    Some(ShmFrame {
+    // XRGB and BGRX store an unused byte where the swap chain expects alpha.
+    // A zero there makes the window transparent.
+    let opaque = matches!(
+        format,
+        wawona::BufferFormat::Xrgb8888
+            | wawona::BufferFormat::Xbgr8888
+            | wawona::BufferFormat::Rgbx8888
+            | wawona::BufferFormat::Bgrx8888
+    );
+    if opaque {
+        for px in out.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+    }
+    Ok(ShmFrame {
         surface_id: buf.window_id.id,
         title,
         width: *width,
