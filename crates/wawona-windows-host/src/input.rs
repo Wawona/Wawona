@@ -17,8 +17,20 @@ pub enum HostInput {
         pressed: bool,
     },
     Key {
+        surface: u64,
         key: u32,
         pressed: bool,
+    },
+    Modifiers {
+        surface: u64,
+        depressed: u32,
+    },
+    Focus {
+        surface: u64,
+        focused: bool,
+    },
+    Leave {
+        surface: u64,
     },
     Close {
         surface: u64,
@@ -28,6 +40,21 @@ pub enum HostInput {
         width: u32,
         height: u32,
     },
+}
+
+impl HostInput {
+    pub fn surface(self) -> u64 {
+        match self {
+            HostInput::Motion { surface, .. }
+            | HostInput::Button { surface, .. }
+            | HostInput::Key { surface, .. }
+            | HostInput::Modifiers { surface, .. }
+            | HostInput::Focus { surface, .. }
+            | HostInput::Leave { surface }
+            | HostInput::Close { surface }
+            | HostInput::Resize { surface, .. } => surface,
+        }
+    }
 }
 
 pub type InputQueue = Arc<Mutex<VecDeque<HostInput>>>;
@@ -42,9 +69,22 @@ pub fn push(queue: &InputQueue, event: HostInput) {
     }
 }
 
-pub fn drain(queue: &InputQueue) -> Vec<HostInput> {
+pub fn take_matching(
+    queue: &InputQueue,
+    mut keep: impl FnMut(HostInput) -> bool,
+) -> Vec<HostInput> {
     let Ok(mut pending) = queue.lock() else {
         return Vec::new();
     };
-    pending.drain(..).collect()
+    let mut taken = Vec::new();
+    let mut rest = VecDeque::new();
+    while let Some(event) = pending.pop_front() {
+        if keep(event) {
+            taken.push(event);
+        } else {
+            rest.push_back(event);
+        }
+    }
+    *pending = rest;
+    taken
 }

@@ -22,12 +22,13 @@ and surface 2 on GDI SHM. Without `--demo`, the host waits for a guest on
 
 The host also opens a Wayland display at `%LOCALAPPDATA%\Wawona\wayland-0`.
 `wawona-wayland-client` connects there, creates an xdg toplevel, and commits
-wl_shm frames. The host advertises `wl_seat` and forwards pointer motion,
-buttons, and keys from the DWM window. Resizing the window sends a new
-xdg configure, and the lab client commits a buffer of that size. Windows AF_UNIX cannot pass the pool
-file descriptor or the keymap fd, so both sides use the file in
-`WWN_WAYLAND_SHM` (default `wayland.shm` beside the socket) and the lab
-client reads the raw key code.
+wl_shm frames. The host advertises `wl_shm` formats at bind, plus `wl_seat`
+and `wl_output`. It forwards pointer motion, buttons, keys, and modifiers
+from the DWM window. Resizing the window sends a new xdg configure, and the
+lab client commits a buffer of that size. Destroyed objects get
+`wl_display.delete_id`. Windows AF_UNIX cannot pass the pool file descriptor
+or the keymap fd, so both sides use the file in `WWN_WAYLAND_SHM` (default
+`wayland.shm` beside the socket) and the lab client reads the raw key code.
 
 ```powershell
 .\target\release\wawona-windows-host.exe

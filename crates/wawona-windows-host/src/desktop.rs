@@ -18,15 +18,23 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN, VK_MENU,
+    VK_RWIN, VK_SHIFT,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, LoadCursorW,
-    PeekMessageW, PostQuitMessage, RegisterClassW, ShowWindow, TranslateMessage, CS_HREDRAW,
-    CS_VREDRAW, CW_USEDEFAULT, IDC_ARROW, MSG, PM_REMOVE, SW_SHOW, WM_CLOSE, WM_DESTROY,
-    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
-    WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SIZE, WNDCLASSW, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
+    GetClientRect, LoadCursorW, PeekMessageW, PostQuitMessage, RegisterClassW, SetWindowTextW,
+    ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, IDC_ARROW, MSG, PM_REMOVE,
+    SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_PAINT,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW,
+    WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 
-use crate::frame::ShmFrame;
+const WM_MOUSELEAVE: u32 = 0x02A3;
+
+use crate::frame::{HostEvent, ShmFrame};
 use crate::input::{self, HostInput, InputQueue};
 use crate::present::{present_cpu, GpuDevice, GpuWindow, PresentKind};
 
@@ -117,7 +125,7 @@ impl Desktop {
         }
     }
 
-    pub fn run(&mut self, frames: Receiver<ShmFrame>) -> windows::core::Result<()> {
+    pub fn run(&mut self, frames: Receiver<HostEvent>) -> windows::core::Result<()> {
         // SAFETY: process-wide DPI and class registration run on the UI thread before any window.
         unsafe {
             let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -129,10 +137,15 @@ impl Desktop {
                 break;
             }
             let mut got = false;
-            while let Ok(frame) = frames.try_recv() {
+            while let Ok(event) = frames.try_recv() {
                 got = true;
-                if let Err(err) = self.present(frame) {
-                    eprintln!("[wawona-windows-host] present: {err}");
+                match event {
+                    HostEvent::Frame(frame) => {
+                        if let Err(err) = self.present(frame) {
+                            eprintln!("[wawona-windows-host] present: {err}");
+                        }
+                    }
+                    HostEvent::Closed { surface_id } => self.close_surface(surface_id),
                 }
             }
             if !got {
@@ -183,6 +196,10 @@ impl Desktop {
                 frame.height,
                 kind.label()
             );
+            // SAFETY: hwnd is the window just created for this surface.
+            unsafe {
+                set_window_title(hwnd, &frame.title, kind.label());
+            }
             self.windows.insert(
                 id,
                 HostWindow {
@@ -213,6 +230,10 @@ impl Desktop {
             }
             window.presented += 1;
             window.last = Some(frame.clone());
+            // SAFETY: hwnd belongs to this process and stays valid while the surface is mapped.
+            unsafe {
+                set_window_title(window.hwnd, &frame.title, window.kind.label());
+            }
             if let Ok(mut map) = hwnd_surface().lock() {
                 map.insert(
                     window.hwnd.0 as isize,
@@ -240,6 +261,16 @@ impl Desktop {
             self.write_capture(&frame);
         }
         Ok(())
+    }
+
+    fn close_surface(&mut self, surface_id: u64) {
+        let Some(window) = self.windows.remove(&surface_id) else {
+            return;
+        };
+        // SAFETY: hwnd belongs to this process. DestroyWindow posts WM_DESTROY.
+        unsafe {
+            let _ = DestroyWindow(window.hwnd);
+        }
     }
 
     fn write_probe(&self, frame: &ShmFrame, backend: &str, presented: u64) {
@@ -304,6 +335,18 @@ unsafe fn register_class() -> windows::core::Result<()> {
 unsafe fn create_window(frame: &ShmFrame, kind: &PresentKind) -> windows::core::Result<HWND> {
     let title = format!("Wawona: {} ({})", frame.title, kind.label());
     let wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: frame.width.max(1) as i32,
+        bottom: frame.height.max(1) as i32,
+    };
+    let _ = AdjustWindowRectEx(
+        &mut rect,
+        WS_OVERLAPPEDWINDOW,
+        false,
+        WINDOW_EX_STYLE::default(),
+    );
     let hwnd = CreateWindowExW(
         Default::default(),
         w!("WawonaWaylandPresent"),
@@ -311,8 +354,8 @@ unsafe fn create_window(frame: &ShmFrame, kind: &PresentKind) -> windows::core::
         WS_OVERLAPPEDWINDOW | WS_VISIBLE,
         CW_USEDEFAULT,
         CW_USEDEFAULT,
-        frame.width as i32 + 16,
-        frame.height as i32 + 40,
+        (rect.right - rect.left).max(1),
+        (rect.bottom - rect.top).max(1),
         None,
         None,
         Some(GetModuleHandleW(None)?.into()),
@@ -394,10 +437,32 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         }
         WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP
         | WM_MBUTTONDOWN | WM_MBUTTONUP => {
+            track_mouse(hwnd);
             pointer_message(hwnd, msg, lparam);
             LRESULT(0)
         }
-        WM_KEYDOWN | WM_KEYUP => {
+        WM_MOUSELEAVE => {
+            if let Some(hit) = surface_hit(hwnd) {
+                emit(HostInput::Leave {
+                    surface: hit.surface,
+                });
+            }
+            LRESULT(0)
+        }
+        WM_SETFOCUS | WM_KILLFOCUS => {
+            if let Some(hit) = surface_hit(hwnd) {
+                emit(HostInput::Focus {
+                    surface: hit.surface,
+                    focused: msg == WM_SETFOCUS,
+                });
+                emit(HostInput::Modifiers {
+                    surface: hit.surface,
+                    depressed: modifier_mask(),
+                });
+            }
+            LRESULT(0)
+        }
+        WM_KEYDOWN | WM_KEYUP | WM_SYSKEYDOWN | WM_SYSKEYUP => {
             key_message(hwnd, msg, wparam);
             LRESULT(0)
         }
@@ -476,16 +541,60 @@ fn pointer_message(hwnd: HWND, msg: u32, lparam: LPARAM) {
 }
 
 fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM) {
-    if surface_hit(hwnd).is_none() {
+    let Some(hit) = surface_hit(hwnd) else {
         return;
-    }
+    };
+    emit(HostInput::Modifiers {
+        surface: hit.surface,
+        depressed: modifier_mask(),
+    });
     let Some(key) = evdev_key(wparam.0 as u32) else {
         return;
     };
     emit(HostInput::Key {
+        surface: hit.surface,
         key,
-        pressed: msg == WM_KEYDOWN,
+        pressed: msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN,
     });
+}
+
+fn track_mouse(hwnd: HWND) {
+    let mut track = TRACKMOUSEEVENT {
+        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+        dwFlags: TME_LEAVE,
+        hwndTrack: hwnd,
+        dwHoverTime: 0,
+    };
+    // SAFETY: hwnd is the window that received the pointer message.
+    unsafe {
+        let _ = TrackMouseEvent(&mut track);
+    }
+}
+
+fn modifier_mask() -> u32 {
+    // SAFETY: GetKeyState reads the calling thread's keyboard state.
+    unsafe {
+        let mut mask = 0u32;
+        if GetKeyState(VK_SHIFT.0 as i32) < 0 {
+            mask |= 1;
+        }
+        if GetKeyState(VK_CONTROL.0 as i32) < 0 {
+            mask |= 4;
+        }
+        if GetKeyState(VK_MENU.0 as i32) < 0 {
+            mask |= 8;
+        }
+        if GetKeyState(VK_LWIN.0 as i32) < 0 || GetKeyState(VK_RWIN.0 as i32) < 0 {
+            mask |= 64;
+        }
+        mask
+    }
+}
+
+unsafe fn set_window_title(hwnd: HWND, title: &str, backend: &str) {
+    let text = format!("Wawona: {title} ({backend})");
+    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+    let _ = SetWindowTextW(hwnd, PCWSTR(wide.as_ptr()));
 }
 
 fn evdev_key(vk: u32) -> Option<u32> {
@@ -493,6 +602,8 @@ fn evdev_key(vk: u32) -> Option<u32> {
         0x1B => 1,
         0x31..=0x39 => 2 + (vk - 0x31),
         0x30 => 11,
+        0xBD => 12,
+        0xBB => 13,
         0x08 => 14,
         0x09 => 15,
         0x51 => 16,
@@ -505,7 +616,10 @@ fn evdev_key(vk: u32) -> Option<u32> {
         0x49 => 23,
         0x4F => 24,
         0x50 => 25,
+        0xDB => 26,
+        0xDD => 27,
         0x0D => 28,
+        0x11 | 0xA2 | 0xA3 => 29,
         0x41 => 30,
         0x53 => 31,
         0x44 => 32,
@@ -515,6 +629,11 @@ fn evdev_key(vk: u32) -> Option<u32> {
         0x4A => 36,
         0x4B => 37,
         0x4C => 38,
+        0xBA => 39,
+        0xDE => 40,
+        0xC0 => 41,
+        0x10 | 0xA0 => 42,
+        0xDC => 43,
         0x5A => 44,
         0x58 => 45,
         0x43 => 46,
@@ -522,7 +641,32 @@ fn evdev_key(vk: u32) -> Option<u32> {
         0x42 => 48,
         0x4E => 49,
         0x4D => 50,
+        0xBC => 51,
+        0xBE => 52,
+        0xBF => 53,
+        0xA1 => 54,
+        0x6A => 55,
+        0x12 | 0xA4 | 0xA5 => 56,
         0x20 => 57,
+        0x14 => 58,
+        0x70..=0x79 => 59 + (vk - 0x70),
+        0x90 => 69,
+        0x91 => 70,
+        0x5B => 125,
+        0x5C => 126,
+        0x5D => 127,
+        0x26 => 103,
+        0x25 => 105,
+        0x27 => 106,
+        0x28 => 108,
+        0x24 => 102,
+        0x23 => 107,
+        0x21 => 104,
+        0x22 => 109,
+        0x2D => 110,
+        0x2E => 111,
+        0x7A => 87,
+        0x7B => 88,
         _ => return None,
     })
 }

@@ -1,6 +1,12 @@
 //! One copied Wayland SHM frame, ready for a native window.
 
 #[derive(Clone, Debug)]
+pub enum HostEvent {
+    Frame(ShmFrame),
+    Closed { surface_id: u64 },
+}
+
+#[derive(Clone, Debug)]
 pub struct ShmFrame {
     pub surface_id: u64,
     pub title: String,

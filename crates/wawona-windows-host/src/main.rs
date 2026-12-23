@@ -76,7 +76,7 @@ fn run() -> Result<(), String> {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| root.join("wayland.shm"));
 
-    let (tx, rx) = std::sync::mpsc::channel();
+    let (tx, rx) = std::sync::mpsc::channel::<frame::HostEvent>();
     let input = input::queue();
     let _bridge = bridge::BridgeHost::spawn(control.clone(), pool.clone(), pool_size, tx.clone())?;
     wayland::spawn(wayland_socket, wayland_pool, tx, input.clone());

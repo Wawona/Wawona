@@ -69,6 +69,12 @@ fn run() -> Result<(), String> {
                 let name = u32_at(&event.payload, 0)?;
                 let (iface, next) = string_at(&event.payload, 4)?;
                 let _version = u32_at(&event.payload, next)?;
+                if !matches!(
+                    iface.as_str(),
+                    "wl_compositor" | "wl_shm" | "xdg_wm_base" | "wl_seat"
+                ) {
+                    continue;
+                }
                 let id = ids.alloc();
                 let mut bind = Vec::new();
                 bind.extend_from_slice(&name.to_ne_bytes());
@@ -81,7 +87,7 @@ fn run() -> Result<(), String> {
                     "wl_shm" => shm = id,
                     "xdg_wm_base" => wm = id,
                     "wl_seat" => seat = id,
-                    _ => {}
+                    _ => continue,
                 }
             }
         }

@@ -8,7 +8,7 @@ use std::thread::{self, JoinHandle};
 
 use wawona_bridge::{BufferKind, ControlMessage, PresentHint, SharedPool, PROTOCOL_VERSION};
 
-use crate::frame::ShmFrame;
+use crate::frame::{HostEvent, ShmFrame};
 use crate::ipc::{self, Listener};
 
 pub struct BridgeHost {
@@ -21,7 +21,7 @@ impl BridgeHost {
         control: PathBuf,
         pool: PathBuf,
         pool_size: u64,
-        frames: Sender<ShmFrame>,
+        frames: Sender<HostEvent>,
     ) -> Result<Self, String> {
         let running = Arc::new(AtomicBool::new(true));
         let flag = Arc::clone(&running);
@@ -54,9 +54,10 @@ fn serve(
     pool: &Path,
     pool_size: u64,
     running: &AtomicBool,
-    frames: Sender<ShmFrame>,
+    frames: Sender<HostEvent>,
 ) -> Result<(), String> {
-    let listener = Listener::bind(control).map_err(|err| format!("bind {}: {err}", control.display()))?;
+    let listener =
+        Listener::bind(control).map_err(|err| format!("bind {}: {err}", control.display()))?;
     eprintln!(
         "[wawona-windows-host] bridge {} pool {}",
         listener.path().display(),
@@ -83,9 +84,10 @@ fn handle_client(
     stream: &mut socket2::Socket,
     pool_path: &Path,
     pool_size: u64,
-    frames: &Sender<ShmFrame>,
+    frames: &Sender<HostEvent>,
 ) -> Result<(), String> {
-    let mut pool = SharedPool::create_or_open(pool_path, pool_size).map_err(|err| err.to_string())?;
+    let mut pool =
+        SharedPool::create_or_open(pool_path, pool_size).map_err(|err| err.to_string())?;
     let mut carry = Vec::new();
     loop {
         let Some(line) = ipc::read_line(stream, &mut carry).map_err(|err| err.to_string())? else {
@@ -103,7 +105,7 @@ fn handle_client(
             ControlMessage::SurfaceCommit(commit) => {
                 let hint = PresentHint::from_commit(commit);
                 if let Some(frame) = frame_from_pool(&mut pool, hint)? {
-                    let _ = frames.send(frame);
+                    let _ = frames.send(HostEvent::Frame(frame));
                 }
             }
             ControlMessage::Goodbye => return Ok(()),
