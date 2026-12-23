@@ -115,4 +115,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-host-gate
-          path: gate-artifacts
+          # The runtime directory holds AF_UNIX sockets. Reading those fails
+          # the upload, so keep logs, status, and the captured frame only.
+          path: |
+            gate-artifacts/*.log
+            gate-artifacts/*.status
+            gate-artifacts/*.txt
+            gate-artifacts/capture

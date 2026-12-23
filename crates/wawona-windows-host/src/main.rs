@@ -91,6 +91,7 @@ fn run() -> Result<(), String> {
         return desktop.run(rx).map_err(|err| err.to_string());
     }
 
+    eprintln!("[wawona-windows-host] starting smithay");
     let core = wawona::WawonaCore::new();
     core.set_force_ssd(true);
     let (output_w, output_h, output_scale) = desktop::primary_output();

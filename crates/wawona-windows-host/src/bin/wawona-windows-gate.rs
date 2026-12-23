@@ -87,7 +87,12 @@ mod gate {
         )?;
         children.host = Some(host);
         let host_pid = children.host.as_ref().map_or(0, Child::id);
-        wait_for_log(&host_log, "smithay display", Duration::from_secs(30))?;
+        wait_for_host_log(
+            children.host.as_mut().ok_or("host was not started")?,
+            &host_log,
+            "smithay display",
+            Duration::from_secs(30),
+        )?;
 
         let client = spawn_client(&client_exe, &client_log, &status, &runtime, &display)?;
         children.clients.push(client);
@@ -230,17 +235,41 @@ mod gate {
         )
     }
 
-    fn wait_for_log(path: &Path, needle: &str, timeout: Duration) -> Result<(), String> {
+    fn wait_for_host_log(
+        host: &mut Child,
+        path: &Path,
+        needle: &str,
+        timeout: Duration,
+    ) -> Result<(), String> {
         let start = Instant::now();
+        let mut last_read = String::new();
         while start.elapsed() < timeout {
-            if let Ok(text) = fs::read_to_string(path) {
-                if text.contains(needle) {
-                    return Ok(());
+            match fs::read_to_string(path) {
+                Ok(text) => {
+                    if text.contains(needle) {
+                        return Ok(());
+                    }
+                    last_read = text;
                 }
+                Err(err) => last_read = format!("host log unreadable: {err}"),
+            }
+            if let Some(status) = host.try_wait().map_err(|err| err.to_string())? {
+                return Err(format!(
+                    "host exited with {status} before {needle}\n{}",
+                    tail(&last_read)
+                ));
             }
             thread::sleep(Duration::from_millis(100));
         }
-        Err(format!("timed out waiting for {needle}"))
+        Err(format!(
+            "timed out waiting for {needle}\n{}",
+            tail(&last_read)
+        ))
+    }
+
+    fn tail(text: &str) -> String {
+        let lines: Vec<&str> = text.lines().rev().take(40).collect();
+        lines.into_iter().rev().collect::<Vec<_>>().join("\n")
     }
 
     fn wait_probe_advance(path: &Path, previous: u64, timeout: Duration) -> Result<u64, String> {
