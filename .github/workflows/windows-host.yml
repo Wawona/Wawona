@@ -52,6 +52,35 @@ jobs:
           if (-not (Select-String -Path $backend -Pattern "fb-contract" -Quiet)) {
             Add-Content -Encoding utf8 $backend "`n[dependencies]`nfb-contract = { path = `"../fb-contract`" }"
           }
+      - name: Materialize terminal modules
+        shell: pwsh
+        run: |
+          # src/term/cell.rs and ffi_surface.rs are symlinks into .deps.
+          # A Windows checkout does not fetch that slice, and the host build
+          # still compiles the wawona library.
+          $cell = "src\term\cell.rs"
+          $surface = "src\term\ffi_surface.rs"
+          if (-not (Test-Path $cell)) {
+            if (Test-Path -LiteralPath $cell) { Remove-Item -Force -LiteralPath $cell }
+            @(
+              "pub const ATTR_CURSOR: u32 = 1 << 4;"
+              "pub fn pack_rgb(r: u8, g: u8, b: u8) -> u32 {"
+              "    ((r as u32) << 16) | ((g as u32) << 8) | (b as u32)"
+              "}"
+              "#[repr(C)]"
+              "#[derive(Clone, Copy, Debug, Default)]"
+              "pub struct WwnTermCell {"
+              "    pub cp: u32,"
+              "    pub fg: u32,"
+              "    pub bg: u32,"
+              "    pub attrs: u32,"
+              "}"
+            ) | Set-Content -Encoding utf8 $cell
+          }
+          if (-not (Test-Path $surface)) {
+            if (Test-Path -LiteralPath $surface) { Remove-Item -Force -LiteralPath $surface }
+            Set-Content -Encoding utf8 $surface "// CI stand-in for the unresolved terminal symlink."
+          }
       - name: Build host, client, and gate
         run: cargo build -p wawona-windows-host --bins
       - name: Portable I/O handle tests
