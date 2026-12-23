@@ -26,6 +26,32 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Stub workspace path dependencies
+        shell: pwsh
+        run: |
+          # Cargo loads the root manifest, including dev-dependency paths
+          # beside the checkout. A clean runner does not have that tree.
+          $root = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) "framebuffer-replace\crates"
+          foreach ($name in @("fb-contract", "fb-backend-macos")) {
+            $dir = Join-Path $root $name
+            if (-not (Test-Path (Join-Path $dir "Cargo.toml"))) {
+              New-Item -ItemType Directory -Force -Path (Join-Path $dir "src") | Out-Null
+              $manifest = @(
+                "[package]"
+                "name = `"$name`""
+                "version = `"0.1.0`""
+                "edition = `"2021`""
+                "[lib]"
+                "path = `"src/lib.rs`""
+              )
+              Set-Content -Encoding utf8 (Join-Path $dir "Cargo.toml") $manifest
+              Set-Content -Encoding utf8 (Join-Path $dir "src\lib.rs") "pub fn stub() {}"
+            }
+          }
+          $backend = Join-Path $root "fb-backend-macos\Cargo.toml"
+          if (-not (Select-String -Path $backend -Pattern "fb-contract" -Quiet)) {
+            Add-Content -Encoding utf8 $backend "`n[dependencies]`nfb-contract = { path = `"../fb-contract`" }"
+          }
       - name: Build host, client, and gate
         run: cargo build -p wawona-windows-host --bins
       - name: Portable I/O handle tests
@@ -38,7 +64,7 @@ jobs:
         run: .\target\debug\wawona-windows-gate.exe
       - name: Upload gate artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-host-gate
           path: gate-artifacts
