@@ -67,7 +67,7 @@
 
 use wayland_server::{
     backend::GlobalId, protocol::wl_surface::WlSurface, Client, DataInit, Dispatch, DisplayHandle,
-    GlobalDispatch, New,
+    GlobalDispatch, New, Resource,
 };
 
 use wayland_protocols_misc::zwp_input_method_v2::server::{
@@ -195,11 +195,11 @@ where
 {
     fn request(
         _state: &mut D,
-        _client: &Client,
-        _: &ZwpInputMethodManagerV2,
+        client: &Client,
+        manager: &ZwpInputMethodManagerV2,
         request: zwp_input_method_manager_v2::Request,
         _: &(),
-        _dh: &DisplayHandle,
+        dh: &DisplayHandle,
         data_init: &mut DataInit<'_, D>,
     ) {
         match request {
@@ -214,7 +214,20 @@ where
                 text_input_handle.with_focused_text_input(|ti, surface| {
                     ti.enter(surface);
                 });
-                let keyboard_handle = seat.get_keyboard().unwrap();
+                let Some(keyboard_handle) = seat.get_keyboard() else {
+                    // Returning without object data panics the server while the
+                    // client is still alive. Disconnect only this client.
+                    client.kill(
+                        dh,
+                        wayland_server::backend::protocol::ProtocolError {
+                            code: 0,
+                            object_id: manager.id().protocol_id(),
+                            object_interface: "zwp_input_method_manager_v2".into(),
+                            message: "seat has no keyboard".into(),
+                        },
+                    );
+                    return;
+                };
                 let instance = data_init.init(
                     input_method,
                     InputMethodUserData {

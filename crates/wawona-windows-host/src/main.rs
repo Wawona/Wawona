@@ -76,11 +76,12 @@ fn run() -> Result<(), String> {
     std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
     std::env::set_var("XDG_RUNTIME_DIR", &runtime);
     let socket_name = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
-    if std::env::var_os("WAWONA_XKB_DATAROOT").is_none() {
-        if let Some(xkb) = find_xkb_root() {
-            std::env::set_var("WAWONA_XKB_DATAROOT", xkb);
-        }
-    }
+    let xkb = find_xkb_root().ok_or("xkb data not found beside the host or in third_party/xkb")?;
+    // Smithay creates the seat keymap with libxkbcommon default includes.
+    // The C runtime must see this path; SetEnvironmentVariable alone is not enough.
+    std::env::set_var("WAWONA_XKB_DATAROOT", &xkb);
+    wawona::core::input::xkb::publish_xkb_config_root(&xkb);
+    eprintln!("[wawona-windows-host] xkb {}", xkb.display());
 
     let (tx, rx) = std::sync::mpsc::channel::<frame::HostEvent>();
     let input = input::queue();
@@ -112,6 +113,9 @@ fn run() -> Result<(), String> {
 #[cfg(windows)]
 fn find_xkb_root() -> Option<std::path::PathBuf> {
     let mut candidates = Vec::new();
+    if let Some(configured) = std::env::var_os("WAWONA_XKB_DATAROOT") {
+        candidates.push(std::path::PathBuf::from(configured));
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("xkb"));
@@ -122,12 +126,25 @@ fn find_xkb_root() -> Option<std::path::PathBuf> {
         candidates.push(cwd.join("third_party").join("xkb"));
         candidates.push(cwd.join("xkb"));
     }
-    candidates.push(std::path::PathBuf::from(
-        r"C:\agent\repos\Wawona\third_party\xkb",
-    ));
-    candidates
-        .into_iter()
-        .find(|path| path.join("rules").is_dir())
+    candidates.into_iter().find_map(|path| {
+        if !path.join("rules").is_dir() {
+            return None;
+        }
+        let absolute = std::fs::canonicalize(&path).unwrap_or(path);
+        Some(without_verbatim_prefix(absolute))
+    })
+}
+
+#[cfg(windows)]
+fn without_verbatim_prefix(path: std::path::PathBuf) -> std::path::PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(stripped) = text.strip_prefix(r"\\?\UNC\") {
+        return std::path::PathBuf::from(format!(r"\\{stripped}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(stripped) => std::path::PathBuf::from(stripped),
+        None => path,
+    }
 }
 
 #[cfg(windows)]

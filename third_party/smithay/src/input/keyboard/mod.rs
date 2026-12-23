@@ -246,6 +246,12 @@ impl<D: SeatHandler + 'static> KbdInternal<D> {
         // FIXME: This is an issue with the xkbcommon-rs crate that does not reflect this
         // non-threadsafety properly.
         let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        // libxkbcommon returns a null context when no include path can be added.
+        // Compiling a keymap against that pointer crashes the process.
+        if context.get_raw_ptr().is_null() {
+            error!("xkb context could not load an include path");
+            return Err(());
+        }
         let keymap = xkb_config.compile_keymap(&context)?;
         let state = xkb::State::new(&keymap);
         let led_mapping = LedMapping::from_keymap(&keymap);

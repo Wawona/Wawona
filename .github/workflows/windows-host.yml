@@ -9,6 +9,7 @@ on:
       - "third_party/wayland-sys/**"
       - "third_party/xkb/**"
       - "third_party/xkbcommon/**"
+      - "third_party/smithay/**"
       - "src/**"
       - "Cargo.toml"
       - "Cargo.lock"

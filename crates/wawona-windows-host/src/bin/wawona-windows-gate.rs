@@ -84,6 +84,7 @@ mod gate {
                 ("WAWONA_SHM_CAPTURE", capture.as_os_str()),
                 ("WAWONA_XKB_DATAROOT", xkb_root().as_os_str()),
             ],
+            &["XKB_CONFIG_ROOT"],
         )?;
         children.host = Some(host);
         let host_pid = children.host.as_ref().map_or(0, Child::id);
@@ -193,7 +194,13 @@ mod gate {
                 }
             }
         }
-        PathBuf::from("third_party/xkb")
+        let fallback = PathBuf::from("third_party/xkb");
+        let absolute = std::fs::canonicalize(&fallback).unwrap_or(fallback);
+        let text = absolute.to_string_lossy();
+        match text.strip_prefix(r"\\?\") {
+            Some(stripped) => PathBuf::from(stripped),
+            None => absolute,
+        }
     }
 
     fn spawn_logged(
@@ -201,6 +208,7 @@ mod gate {
         args: &[&str],
         log: &Path,
         env: &[(&str, &std::ffi::OsStr)],
+        remove: &[&str],
     ) -> Result<Child, String> {
         let file = fs::File::create(log).map_err(|err| err.to_string())?;
         let err_file = file.try_clone().map_err(|err| err.to_string())?;
@@ -208,6 +216,9 @@ mod gate {
         cmd.args(args)
             .stdout(Stdio::from(file))
             .stderr(Stdio::from(err_file));
+        for key in remove {
+            cmd.env_remove(key);
+        }
         for (key, value) in env {
             cmd.env(key, value);
         }
@@ -232,6 +243,7 @@ mod gate {
                 ("XDG_RUNTIME_DIR", runtime.as_os_str()),
                 ("WAWONA_CLIENT_STATUS", status.as_os_str()),
             ],
+            &[],
         )
     }
 

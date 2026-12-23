@@ -372,9 +372,50 @@ pub fn choose_xkb_database(
     })
 }
 
+/// Publish a variable that libxkbcommon will read with the C runtime.
+///
+/// Rust `set_var` on Windows calls `SetEnvironmentVariableW`. The UCRT
+/// `getenv` used by the vendored libxkbcommon keeps the environment copy
+/// from process start, so a later `SetEnvironmentVariableW` is invisible
+/// and the library falls back to its compiled include path.
+fn set_xkb_env(key: &str, value: Option<&std::ffi::OsStr>) {
+    match value {
+        Some(value) => std::env::set_var(key, value),
+        None => std::env::remove_var(key),
+    }
+    #[cfg(windows)]
+    publish_crt_env(key, value);
+}
+
+#[cfg(windows)]
+fn publish_crt_env(key: &str, value: Option<&std::ffi::OsStr>) {
+    use std::os::windows::ffi::OsStrExt;
+    extern "C" {
+        fn _wputenv_s(varname: *const u16, value_string: *const u16) -> i32;
+    }
+    let key: Vec<u16> = std::ffi::OsStr::new(key)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let value: Vec<u16> = value
+        .unwrap_or_else(|| std::ffi::OsStr::new(""))
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: both buffers are NUL-terminated and live for the call.
+    unsafe {
+        let _ = _wputenv_s(key.as_ptr(), value.as_ptr());
+    }
+}
+
+/// Make `XKB_CONFIG_ROOT` visible to libxkbcommon before the seat keymap is built.
+pub fn publish_xkb_config_root(path: &std::path::Path) {
+    set_xkb_env("XKB_CONFIG_ROOT", Some(path.as_os_str()));
+}
+
 fn apply_xkb_root(path: &std::path::Path) {
     let _ = XKB_ACTIVE_ROOT.set(path.to_path_buf());
-    std::env::set_var("XKB_CONFIG_ROOT", path);
+    publish_xkb_config_root(path);
     XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
     tracing::info!("xkb: using keymap database {}", path.display());
 }
@@ -385,8 +426,8 @@ pub fn ensure_xkb_data_root() {
     ONCE.call_once(|| {
         let bundled = resolve_primary_xkb_database();
         let override_root = std::env::var_os("XKB_CONFIG_ROOT").map(std::path::PathBuf::from);
-        std::env::remove_var("XKB_CONFIG_ROOT");
-        std::env::remove_var("WAWONA_XKB_CONFIG_ROOT");
+        set_xkb_env("XKB_CONFIG_ROOT", None);
+        set_xkb_env("WAWONA_XKB_CONFIG_ROOT", None);
         match choose_xkb_database(bundled.as_deref(), override_root.as_deref()) {
             Ok(choice) => {
                 if let Some(ignored) = &choice.ignored_override {
@@ -446,7 +487,7 @@ fn ensure_xkb_locale_root() {
         for candidate in candidates {
             if candidate.join("compose.dir").is_file() {
                 if let Ok(canonical) = candidate.canonicalize() {
-                    std::env::set_var("XLOCALEDIR", &canonical);
+                    set_xkb_env("XLOCALEDIR", Some(canonical.as_os_str()));
                     tracing::info!("xkb: using bundled compose locale {}", canonical.display());
                     return;
                 }
