@@ -149,7 +149,7 @@ fn handle_roundtrip_does_not_adopt_the_sender_handle() {
 }
 
 #[test]
-fn rejects_a_handle_the_receiver_already_owns() {
+fn rejects_a_handle_the_peer_does_not_own() {
     use std::io::{Read, Seek, SeekFrom, Write};
     use std::os::windows::io::{AsRawHandle, FromRawHandle};
     use wawona_portable_io::{FromRawFd, OwnedFd};
@@ -170,7 +170,10 @@ fn rejects_a_handle_the_receiver_already_owns() {
     let local = file.as_raw_handle() as isize;
     let owned = unsafe { OwnedFd::from_raw_fd(local) };
     std::mem::forget(file);
-    let bytes = frame(wawona_portable_io::current_pid(), b"fd", &[local as u64]);
+    // A value that is not an open handle in the sender must not be adopted,
+    // even when the same number is live in the receiver.
+    let forged = (local as u64).wrapping_add(0x10000);
+    let bytes = frame(wawona_portable_io::current_pid(), b"fd", &[forged]);
     peer.write_all(&bytes).unwrap();
     let mut buf = [0u8; 16];
     let mut fds = VecDeque::new();
@@ -185,6 +188,157 @@ fn rejects_a_handle_the_receiver_already_owns() {
     std::mem::forget(file);
     drop(owned);
     let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn sender_may_close_its_handle_after_send() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::io::{AsRawHandle, FromRawHandle};
+    use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let receiver = Socket::from(right);
+
+    let path = std::env::temp_dir().join(format!(
+        "wawona-close-after-send-{}.tmp",
+        wawona_portable_io::current_pid()
+    ));
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    file.write_all(b"held").unwrap();
+    let original = file.as_raw_handle() as isize;
+    let fd = unsafe { OwnedFd::from_raw_fd(original) };
+    std::mem::forget(file);
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got = None;
+    for _ in 0..20 {
+        match receiver.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"fd");
+                got = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("receive failed: {err}"),
+        }
+    }
+    let received = got.expect("handle was not received");
+    assert_ne!(received.as_raw_fd(), original);
+    let mut transferred = unsafe { std::fs::File::from_raw_handle(received.as_raw_fd() as _) };
+    std::mem::forget(received);
+    transferred.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 4];
+    transferred.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"held");
+    drop(transferred);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn peer_cannot_name_a_handle_owned_by_the_receiver() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::io::AsRawHandle;
+    use wawona_portable_io::UnixListener;
+
+    if std::env::var_os("WAWONA_FORGE_CHILD").is_some() {
+        forge_child();
+        return;
+    }
+
+    let dir = std::env::temp_dir().join(format!(
+        "wawona-forge-{}",
+        wawona_portable_io::current_pid()
+    ));
+    let _ = std::fs::create_dir_all(&dir);
+    let socket_path = dir.join("peer.sock");
+    let file_path = dir.join("owned.tmp");
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&file_path)
+        .unwrap();
+    file.write_all(b"owned").unwrap();
+    let local = file.as_raw_handle() as u64;
+
+    let exe = std::env::current_exe().unwrap();
+    let mut child = std::process::Command::new(exe)
+        .env("WAWONA_FORGE_CHILD", &socket_path)
+        .env("WAWONA_FORGE_HANDLE", local.to_string())
+        .arg("--exact")
+        .arg("peer_cannot_name_a_handle_owned_by_the_receiver")
+        .arg("--nocapture")
+        .spawn()
+        .unwrap();
+
+    let mut accepted = None;
+    for _ in 0..100 {
+        match listener.accept() {
+            Ok(pair) => {
+                accepted = Some(pair);
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("accept failed: {err}"),
+        }
+    }
+    let (peer, _) = accepted.expect("child did not connect");
+    peer.set_nonblocking(true).unwrap();
+    let socket = Socket::from(peer);
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut err = None;
+    for _ in 0..50 {
+        match socket.rcv_msg(&mut buf, &mut fds) {
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            other => {
+                err = Some(other);
+                break;
+            }
+        }
+    }
+    let result = err.expect("receiver saw no frame");
+    assert!(result.is_err(), "forged handle was accepted: {result:?}");
+    assert_eq!(result.unwrap_err().kind(), ErrorKind::PermissionDenied);
+    assert!(fds.is_empty());
+    file.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 5];
+    file.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"owned");
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+fn forge_child() {
+    use std::io::Write;
+    use wawona_portable_io::UnixStream;
+
+    let path = std::env::var_os("WAWONA_FORGE_CHILD").unwrap();
+    let handle: u64 = std::env::var("WAWONA_FORGE_HANDLE").unwrap().parse().unwrap();
+    let mut stream = UnixStream::connect(path).unwrap();
+    let bytes = frame(wawona_portable_io::current_pid(), b"fd", &[handle]);
+    stream.write_all(&bytes).unwrap();
 }
 
 #[test]

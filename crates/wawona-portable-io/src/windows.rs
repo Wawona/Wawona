@@ -282,6 +282,35 @@ fn close_raw(raw: RawFd, socket: bool) {
     }
 }
 
+/// Mark a handle copied from another process when it is a socket.
+/// The local socket table does not know handles this process did not create.
+pub fn classify_received_handle(fd: OwnedFd) -> OwnedFd {
+    if fd.socket || !handle_is_socket(fd.raw) {
+        return fd;
+    }
+    let raw = fd.into_raw_fd();
+    mark_socket(raw);
+    OwnedFd::own(raw, true)
+}
+
+fn handle_is_socket(raw: RawFd) -> bool {
+    use windows_sys::Win32::Networking::WinSock::{getsockopt, SOL_SOCKET, SO_TYPE};
+    init_winsock();
+    let mut kind = 0i32;
+    let mut len = std::mem::size_of::<i32>() as i32;
+    // SAFETY: kind and len are writable, and raw is only probed.
+    let rc = unsafe {
+        getsockopt(
+            raw as SOCKET,
+            SOL_SOCKET,
+            SO_TYPE,
+            (&mut kind as *mut i32).cast(),
+            &mut len,
+        )
+    };
+    rc == 0
+}
+
 /// Duplicate `raw` from `pid` into this process. The returned handle is new.
 /// `raw` must name a handle owned by `pid`, not a handle in this process.
 pub fn duplicate_from_pid(pid: u32, raw: u64, socket: bool) -> io::Result<OwnedFd> {

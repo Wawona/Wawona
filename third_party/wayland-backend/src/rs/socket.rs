@@ -5,7 +5,7 @@ use std::io::{ErrorKind, IoSlice, IoSliceMut, Result as IoResult};
 use std::mem::MaybeUninit;
 use std::slice;
 use wawona_portable_io::UnixStream;
-use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd};
+use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
 
 #[cfg(unix)]
 use rustix::io::retry_on_intr;
@@ -51,10 +51,12 @@ const WINDOWS_MAX_RX: usize = WINDOWS_MAX_PAYLOAD + 16 + MAX_FDS_OUT * 8;
 struct WindowsSocketState {
     rx: Vec<u8>,
     tx: Vec<u8>,
-    /// Handles duplicated into the peer for the frame still being written.
-    /// Cleared after the frame is fully sent. Closed in the peer if the send fails.
-    pending_remote: Vec<u64>,
-    peer_pid: u32,
+    /// Local duplicates of handles already named in a sent frame. The caller
+    /// may close its fd when send returns, and the peer duplicates from this
+    /// process when it reads the frame.
+    held: Vec<OwnedFd>,
+    /// Index in `held` where the frame still being written began.
+    frame_hold: usize,
 }
 
 impl Socket {
@@ -154,12 +156,12 @@ impl Socket {
                     "wayland frame exceeds payload or fd limit",
                 ));
             }
-            let peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
-            // Windows AF_UNIX has no SCM_RIGHTS. Duplicate into the connected
-            // peer before the frame is sent, so the sender may close its handle
-            // as soon as send returns. The receiver adopts only a handle it
-            // does not already own, and only when the frame pid is that peer.
-            state.peer_pid = peer;
+            // Windows AF_UNIX has no SCM_RIGHTS. Keep a local duplicate so the
+            // caller may close its fd when send returns. The frame names that
+            // duplicate. The peer copies it with DuplicateHandle from this
+            // process and never adopts the raw value.
+            let _peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
+            state.frame_hold = state.held.len();
             state
                 .tx
                 .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
@@ -174,14 +176,15 @@ impl Socket {
                 .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
             state.tx.extend_from_slice(bytes);
             for fd in fds {
-                match wawona_portable_io::duplicate_into_pid(peer, fd.as_raw_fd()) {
-                    Ok(remote) => {
-                        state.pending_remote.push(remote);
-                        state.tx.extend_from_slice(&remote.to_ne_bytes());
+                match fd.try_clone() {
+                    Ok(held) => {
+                        let raw = held.as_raw_fd() as u64;
+                        state.held.push(held);
+                        state.tx.extend_from_slice(&raw.to_ne_bytes());
                     }
                     Err(err) => {
-                        close_pending_remote(peer, &state.pending_remote);
-                        state.pending_remote.clear();
+                        let hold = state.frame_hold;
+                    state.held.truncate(hold);
                         state.tx.clear();
                         return Err(err);
                     }
@@ -191,8 +194,8 @@ impl Socket {
         while !state.tx.is_empty() {
             match self.stream.send(&state.tx) {
                 Ok(0) => {
-                    close_pending_remote(state.peer_pid, &state.pending_remote);
-                    state.pending_remote.clear();
+                    let hold = state.frame_hold;
+                    state.held.truncate(hold);
                     state.tx.clear();
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::WriteZero,
@@ -212,15 +215,12 @@ impl Socket {
                     return Err(std::io::Error::from(ErrorKind::WouldBlock));
                 }
                 Err(err) => {
-                    close_pending_remote(state.peer_pid, &state.pending_remote);
-                    state.pending_remote.clear();
+                    let hold = state.frame_hold;
+                    state.held.truncate(hold);
                     state.tx.clear();
                     return Err(err);
                 }
             }
-        }
-        if state.tx.is_empty() {
-            state.pending_remote.clear();
         }
         Ok(bytes.len())
     }
@@ -263,16 +263,18 @@ impl Socket {
                     for i in 0..fd_count {
                         let at = handles_at + i * 8;
                         let raw = u64::from_ne_bytes(state.rx[at..at + 8].try_into().unwrap());
-                        if raw == 0 || raw == u64::MAX || wawona_portable_io::handle_is_owned(raw) {
-                            drop(taken);
-                            return Err(std::io::Error::new(
-                                std::io::ErrorKind::PermissionDenied,
-                                "wayland frame handle is not a transfer from the peer",
-                            ));
+                        // The frame names a handle in the peer. Copy it here.
+                        // A raw value is not a capability in this process.
+                        match wawona_portable_io::duplicate_from_pid(peer, raw, false) {
+                            Ok(fd) => taken.push(wawona_portable_io::classify_received_handle(fd)),
+                            Err(_) => {
+                                drop(taken);
+                                return Err(std::io::Error::new(
+                                    std::io::ErrorKind::PermissionDenied,
+                                    "wayland frame handle is not a transfer from the peer",
+                                ));
+                            }
                         }
-                        // SAFETY: the connected peer duplicated this handle into
-                        // this process, and the value is not one we already own.
-                        taken.push(unsafe { OwnedFd::from_raw_fd(raw as RawFd) });
                     }
                     state.rx.drain(..frame_len);
                     if copy < payload_len {
@@ -307,17 +309,10 @@ impl Socket {
 }
 
 #[cfg(windows)]
-fn close_pending_remote(peer: u32, handles: &[u64]) {
-    for raw in handles {
-        let _ = wawona_portable_io::close_in_pid(peer, *raw);
-    }
-}
-
-#[cfg(windows)]
 impl Drop for Socket {
     fn drop(&mut self) {
-        if let Ok(state) = self.windows.lock() {
-            close_pending_remote(state.peer_pid, &state.pending_remote);
+        if let Ok(mut state) = self.windows.lock() {
+            state.held.clear();
         }
     }
 }
