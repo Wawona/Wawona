@@ -117,3 +117,7 @@ Live tree: Lab shell, Build box, the long name, All Tags, and the tag rows are L
 `cargo check -p exact-painted` exited 0. `cargo test -p exact-painted --lib` did not finish: rustc reported out of memory while compiling the painted test binary.
 
 The 740 remote captures still clip the Open in control and show a horizontal scrollbar in the detail pane, the same as the GUI-004 740 remote capture. Detail title size, thumbnail, and label rows stay for a later round. AutomationId is still empty. This VM still cannot prove Windows 11, 150% DPI, or multi-monitor layout.
+
+## Native search and Settings
+
+Exact `db99cd91e` places a Win32 `EDIT` on the Machines search field and a Win32 `BUTTON` on the Settings control. See `05-native-proof.md`. The 740 detail overflow is still open.
