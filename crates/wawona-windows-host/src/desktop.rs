@@ -27,9 +27,6 @@ use windows::Win32::UI::HiDpi::{
     GetDpiForMonitor, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
     MDT_EFFECTIVE_DPI,
 };
-use windows::Win32::UI::Input::Ime::{
-    ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext, GCS_COMPSTR, GCS_RESULTSTR,
-};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetCapture, GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE,
     TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
@@ -54,7 +51,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_DPICHANGED: u32 = 0x02E0;
+const WM_IME_STARTCOMPOSITION: u32 = 0x010D;
+const WM_IME_ENDCOMPOSITION: u32 = 0x010E;
 const WM_IME_COMPOSITION: u32 = 0x010F;
+const WM_IME_CHAR: u32 = 0x0286;
+const WM_CHAR: u32 = 0x0102;
 const WM_ACTIVATE: u32 = 0x0006;
 const WM_CANCELMODE: u32 = 0x001F;
 const WM_CAPTURECHANGED: u32 = 0x0215;
@@ -121,6 +122,10 @@ struct PopupPlace {
 
 fn hwnd_surface() -> &'static Mutex<HashMap<isize, SurfaceHit>> {
     HWND_SURFACE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub(crate) fn surface_id(hwnd: HWND) -> Option<u64> {
+    surface_hit(hwnd).map(|hit| hit.surface)
 }
 
 fn hwnd_cursor() -> &'static Mutex<HashMap<isize, u32>> {
@@ -628,6 +633,20 @@ impl Desktop {
         Ok(())
     }
 
+    fn sync_ime(&self, core: &wawona::WawonaCore) {
+        let Some(id) = self.keyboard_focus else {
+            return;
+        };
+        let Some(window) = self.windows.get(&id) else {
+            return;
+        };
+        let enabled = core.text_input_is_enabled();
+        let (_hint, purpose) = core.text_input_get_content_type();
+        let hidden = purpose == 8 || purpose == 9;
+        let cursor = core.text_input_get_cursor_rect();
+        crate::ime::sync_focus(window.hwnd, enabled, hidden, cursor);
+    }
+
     fn sync_client_size(&self, id: u64, width: u32, height: u32) {
         let Some(window) = self.windows.get(&id) else {
             return;
@@ -1050,6 +1069,7 @@ impl Desktop {
                 }
             }
             deliver_input(&core, &input, &mut self.keyboard_focus);
+            self.sync_ime(&core);
             sync_client_cursor(&core);
             crate::clipboard::sync(&core, self.keyboard_focus.is_some());
             if IDENTITY_DIRTY.swap(false, Ordering::SeqCst) {
@@ -1271,6 +1291,7 @@ unsafe fn create_window(
         None,
     )?;
     apply_dwm(hwnd);
+    crate::ime::attach(hwnd);
     if let Ok(mut map) = hwnd_csd().lock() {
         map.insert(hwnd.0 as isize, csd);
     }
@@ -1593,6 +1614,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             if msg == WM_KILLFOCUS {
                 cancel_csd_press(hwnd);
             }
+            // Let the IME see focus loss so it can commit or cancel first.
+            let result = DefWindowProcW(hwnd, msg, wparam, lparam);
+            if msg == WM_KILLFOCUS {
+                if let Some(event) = crate::ime::cancel(hwnd) {
+                    emit(event);
+                }
+            }
             if let Some(hit) = surface_hit(hwnd) {
                 emit(HostInput::Focus {
                     surface: hit.surface,
@@ -1603,15 +1631,40 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                     depressed: modifier_mask(),
                 });
             }
-            LRESULT(0)
+            result
         }
         WM_KEYDOWN | WM_KEYUP | WM_SYSKEYDOWN | WM_SYSKEYUP => {
+            // IME already saw the key in TranslateMessage. Keep the default
+            // path so Escape, Enter, and Backspace can cancel or commit, but
+            // do not also send that IME key as a Wayland key.
+            let released = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+            if crate::ime::process_key(wparam.0 as u32) || crate::ime::consumed_key(released) {
+                return DefWindowProcW(hwnd, msg, wparam, lparam);
+            }
             key_message(hwnd, msg, wparam, lparam);
             LRESULT(0)
         }
-        WM_IME_COMPOSITION => {
-            ime_composition(hwnd, lparam);
+        WM_IME_STARTCOMPOSITION => {
+            crate::ime::start();
             DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_IME_COMPOSITION => {
+            if let Some(event) = crate::ime::composition(hwnd, lparam) {
+                emit(event);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_IME_ENDCOMPOSITION => {
+            if let Some(event) = crate::ime::end(hwnd) {
+                emit(event);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_IME_CHAR | WM_CHAR => {
+            if let Some(event) = crate::ime::take_char_commit(hwnd, wparam.0 as u16) {
+                emit(event);
+            }
+            LRESULT(0)
         }
         WM_MOUSEWHEEL => {
             wheel_message(hwnd, wparam, false);
@@ -1631,6 +1684,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_DESTROY => {
+            if let Some(event) = crate::ime::cancel(hwnd) {
+                emit(event);
+            }
             if let Ok(mut map) = hwnd_surface().lock() {
                 map.remove(&(hwnd.0 as isize));
             }
@@ -2019,42 +2075,6 @@ fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
         surface: hit.surface,
         key,
         pressed,
-    });
-}
-
-fn ime_composition(hwnd: HWND, lparam: LPARAM) {
-    let Some(hit) = surface_hit(hwnd) else {
-        return;
-    };
-    let flags = lparam.0 as u32;
-    let preedit = flags & GCS_COMPSTR.0 != 0;
-    let commit = flags & GCS_RESULTSTR.0 != 0;
-    if !preedit && !commit {
-        return;
-    }
-    // SAFETY: hwnd belongs to this process. The IME context is released before return.
-    let text = unsafe {
-        let himc = ImmGetContext(hwnd);
-        if himc.is_invalid() {
-            return;
-        }
-        let kind = if commit { GCS_RESULTSTR } else { GCS_COMPSTR };
-        let bytes = ImmGetCompositionStringW(himc, kind, None, 0);
-        let text = if bytes > 0 {
-            let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
-            let _ =
-                ImmGetCompositionStringW(himc, kind, Some(buf.as_mut_ptr().cast()), bytes as u32);
-            String::from_utf16_lossy(&buf)
-        } else {
-            String::new()
-        };
-        let _ = ImmReleaseContext(hwnd, himc);
-        text
-    };
-    emit(HostInput::Text {
-        surface: hit.surface,
-        text,
-        preedit: !commit,
     });
 }
 
@@ -2629,11 +2649,19 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
             HostInput::Close { .. } => {
                 let _ = core.request_window_close(window);
             }
-            HostInput::Text { text, preedit, .. } => {
+            HostInput::Text {
+                text,
+                preedit,
+                cancel,
+                cursor_begin,
+                cursor_end,
+                ..
+            } => {
                 if core.text_input_is_enabled() {
-                    if preedit {
-                        let end = text.len() as i32;
-                        core.text_input_preedit_string(&text, end, end);
+                    if cancel {
+                        core.text_input_preedit_string("", 0, 0);
+                    } else if preedit {
+                        core.text_input_preedit_string(&text, cursor_begin, cursor_end);
                     } else if !text.is_empty() {
                         core.text_input_commit_string(&text);
                         core.text_input_preedit_string("", 0, 0);

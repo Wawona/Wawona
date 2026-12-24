@@ -49,6 +49,9 @@ pub enum HostInput {
         surface: u64,
         text: String,
         preedit: bool,
+        cancel: bool,
+        cursor_begin: i32,
+        cursor_end: i32,
     },
 }
 

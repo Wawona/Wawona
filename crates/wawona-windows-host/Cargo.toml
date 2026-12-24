@@ -22,6 +22,10 @@ name = "wawona-wayland-decoration-client"
 path = "src/bin/wawona-wayland-decoration-client.rs"
 
 [[bin]]
+name = "wawona-wayland-text-client"
+path = "src/bin/wawona-wayland-text-client.rs"
+
+[[bin]]
 name = "wawona-windows-gate"
 path = "src/bin/wawona-windows-gate.rs"
 

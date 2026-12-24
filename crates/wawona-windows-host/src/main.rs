@@ -33,6 +33,8 @@ mod drop;
 #[cfg(windows)]
 mod frame;
 #[cfg(windows)]
+mod ime;
+#[cfg(windows)]
 mod input;
 #[cfg(windows)]
 mod ipc;

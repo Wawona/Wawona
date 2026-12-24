@@ -9,11 +9,11 @@ use std::sync::{Arc, Mutex};
 use wawona_portable_io::UnixStream;
 
 use wayland_client::{
-    protocol::{wl_registry, wl_seat},
+    protocol::{wl_compositor, wl_registry, wl_seat, wl_surface},
     Connection, Dispatch, EventQueue, QueueHandle,
 };
 use wayland_protocols_misc::zwp_input_method_v2::client::{
-    zwp_input_method_manager_v2, zwp_input_method_v2,
+    zwp_input_method_manager_v2, zwp_input_method_v2, zwp_input_popup_surface_v2,
 };
 
 // Aliases so ownership CI does not treat this client stand-in as a custom
@@ -21,6 +21,9 @@ use wayland_protocols_misc::zwp_input_method_v2::client::{
 type HostImSeat = wl_seat::WlSeat;
 type HostImManager = zwp_input_method_manager_v2::ZwpInputMethodManagerV2;
 type HostImObject = zwp_input_method_v2::ZwpInputMethodV2;
+type HostImPopup = zwp_input_popup_surface_v2::ZwpInputPopupSurfaceV2;
+type HostImCompositor = wl_compositor::WlCompositor;
+type HostImSurface = wl_surface::WlSurface;
 use wayland_server::backend::{ClientData, ClientId, DisconnectReason};
 use wayland_server::{Client, Display, DisplayHandle};
 
@@ -97,9 +100,12 @@ struct HostImShared {
 struct HostImClient {
     shared: Arc<HostImShared>,
     _registry: Option<wl_registry::WlRegistry>,
+    compositor: Option<HostImCompositor>,
+    surface: Option<HostImSurface>,
     manager: Option<HostImManager>,
     seat: Option<HostImSeat>,
     im: Option<HostImObject>,
+    popup: Option<HostImPopup>,
 }
 
 /// Trusted in-process IM-v2 client plus the server-side Client keep-alive.
@@ -248,9 +254,12 @@ fn start(dh: &mut DisplayHandle) -> Result<HostImRelay, String> {
     let inner = HostImClient {
         shared: shared.clone(),
         _registry: Some(registry),
+        compositor: None,
+        surface: None,
         manager: None,
         seat: None,
         im: None,
+        popup: None,
     };
     conn.flush().map_err(|e| e.to_string())?;
     Ok(HostImRelay {
@@ -326,13 +335,23 @@ fn flush_outgoing(relay: &mut HostImRelay) {
 }
 
 fn try_bind_im(inner: &mut HostImClient, qh: &QueueHandle<HostImClient>) {
-    if inner.im.is_some() {
+    if inner.im.is_none() {
+        let (Some(manager), Some(seat)) = (inner.manager.as_ref(), inner.seat.as_ref()) else {
+            return;
+        };
+        inner.im = Some(manager.get_input_method(seat, qh, ()));
+    }
+    if inner.popup.is_some() {
         return;
     }
-    let (Some(manager), Some(seat)) = (inner.manager.as_ref(), inner.seat.as_ref()) else {
+    let (Some(im), Some(compositor)) = (inner.im.as_ref(), inner.compositor.as_ref()) else {
         return;
     };
-    inner.im = Some(manager.get_input_method(seat, qh, ()));
+    // Smithay stores the text-input cursor rectangle on the IM popup.
+    // The host IME reads that rectangle; this surface is never mapped.
+    let surface = compositor.create_surface(qh, ());
+    inner.popup = Some(im.get_input_popup_surface(&surface, qh, ()));
+    inner.surface = Some(surface);
 }
 
 impl Dispatch<wl_registry::WlRegistry, ()> for HostImClient {
@@ -353,6 +372,9 @@ impl Dispatch<wl_registry::WlRegistry, ()> for HostImClient {
             if interface == "wl_seat" {
                 let v = version.min(1);
                 state.seat = Some(registry.bind(name, v, qh, ()));
+            } else if interface == "wl_compositor" {
+                let v = version.min(1);
+                state.compositor = Some(registry.bind(name, v, qh, ()));
             } else if interface == "zwp_input_method_manager_v2" {
                 let v = version.min(1);
                 state.manager = Some(registry.bind(name, v, qh, ()));
@@ -370,6 +392,51 @@ impl Dispatch<HostImSeat, ()> for HostImClient {
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
     ) {
+    }
+}
+
+impl Dispatch<HostImCompositor, ()> for HostImClient {
+    fn event(
+        _state: &mut Self,
+        _proxy: &HostImCompositor,
+        _event: wl_compositor::Event,
+        _data: &(),
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+impl Dispatch<HostImSurface, ()> for HostImClient {
+    fn event(
+        _state: &mut Self,
+        _proxy: &HostImSurface,
+        _event: wl_surface::Event,
+        _data: &(),
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+    ) {
+    }
+}
+
+impl Dispatch<HostImPopup, ()> for HostImClient {
+    fn event(
+        state: &mut Self,
+        _proxy: &HostImPopup,
+        event: zwp_input_popup_surface_v2::Event,
+        _data: &(),
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+    ) {
+        if let zwp_input_popup_surface_v2::Event::TextInputRectangle {
+            x,
+            y,
+            width,
+            height,
+        } = event
+        {
+            state.shared.mirror.lock().unwrap().cursor_rect = (x, y, width, height);
+        }
     }
 }
 
