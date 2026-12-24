@@ -31,8 +31,30 @@ mod client {
     };
     use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 
-    const SHADOW: i32 = 16;
     const TITLE: i32 = 32;
+
+    #[derive(Clone, Copy)]
+    struct Insets {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+        origin_x: i32,
+        origin_y: i32,
+    }
+
+    impl Insets {
+        fn symmetric() -> Self {
+            Self {
+                left: 16,
+                top: 16,
+                right: 16,
+                bottom: 16,
+                origin_x: 16,
+                origin_y: 16,
+            }
+        }
+    }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum Request {
@@ -47,6 +69,7 @@ mod client {
         let mut switch_after = 0u32;
         let mut frames_limit = 0u32;
         let mut timing_dir: Option<std::path::PathBuf> = None;
+        let mut insets = Insets::symmetric();
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
             match arg.as_str() {
@@ -71,6 +94,34 @@ mod client {
                         args.next().ok_or("--timing needs a directory")?,
                     ));
                 }
+                "--inset" => {
+                    let spec = args.next().ok_or("--inset needs left,top,right,bottom")?;
+                    let parts: Vec<i32> = spec
+                        .split(',')
+                        .map(|part| part.parse().map_err(|err| format!("inset: {err}")))
+                        .collect::<Result<_, _>>()?;
+                    if parts.len() != 4 || parts.iter().any(|part| *part < 0) {
+                        return Err("--inset needs four non-negative integers".into());
+                    }
+                    insets.left = parts[0];
+                    insets.top = parts[1];
+                    insets.right = parts[2];
+                    insets.bottom = parts[3];
+                    insets.origin_x = parts[0];
+                    insets.origin_y = parts[1];
+                }
+                "--origin" => {
+                    let spec = args.next().ok_or("--origin needs x,y")?;
+                    let parts: Vec<i32> = spec
+                        .split(',')
+                        .map(|part| part.parse().map_err(|err| format!("origin: {err}")))
+                        .collect::<Result<_, _>>()?;
+                    if parts.len() != 2 {
+                        return Err("--origin needs two integers".into());
+                    }
+                    insets.origin_x = parts[0];
+                    insets.origin_y = parts[1];
+                }
                 "--frames" => {
                     frames_limit = args
                         .next()
@@ -94,6 +145,7 @@ mod client {
             seq: 0,
             width: 480,
             height: 320,
+            insets,
             request,
             switch_after,
             frames_limit,
@@ -157,6 +209,7 @@ mod client {
         seq: u32,
         width: u32,
         height: u32,
+        insets: Insets,
         request: Request,
         switch_after: u32,
         frames_limit: u32,
@@ -221,8 +274,8 @@ mod client {
         fn buffer_size(&self) -> (u32, u32) {
             if self.client_side() {
                 (
-                    self.width + (SHADOW as u32) * 2,
-                    self.height + (SHADOW as u32) * 2,
+                    self.width + (self.insets.left + self.insets.right) as u32,
+                    self.height + (self.insets.top + self.insets.bottom) as u32,
                 )
             } else {
                 (self.width, self.height)
@@ -305,17 +358,32 @@ mod client {
             self.seq = self.seq.wrapping_add(1);
             let client_side = self.client_side();
             let seq = self.seq;
+            let insets = self.insets;
             if let Some(file) = self.file.as_mut() {
-                paint(file, buf_w, buf_h, client_side, seq)?;
+                paint(file, buf_w, buf_h, client_side, seq, insets)?;
             }
             let surface = self.surface.as_ref().ok_or("surface missing")?;
             let buffer = self.buffer.as_ref().ok_or("buffer missing")?;
             if let Some((xdg, _)) = self.xdg.as_ref() {
                 if self.client_side() {
-                    xdg.set_window_geometry(SHADOW, SHADOW, self.width as i32, self.height as i32);
+                    xdg.set_window_geometry(
+                        self.insets.origin_x,
+                        self.insets.origin_y,
+                        self.width as i32,
+                        self.height as i32,
+                    );
                     eprintln!(
-                        "decoration-client: geometry client {}x{} buffer {}x{} inset {}",
-                        self.width, self.height, buf_w, buf_h, SHADOW
+                        "decoration-client: geometry client {}x{} buffer {}x{} origin {},{} inset {},{},{},{}",
+                        self.width,
+                        self.height,
+                        buf_w,
+                        buf_h,
+                        self.insets.origin_x,
+                        self.insets.origin_y,
+                        self.insets.left,
+                        self.insets.top,
+                        self.insets.right,
+                        self.insets.bottom
                     );
                 } else {
                     xdg.set_window_geometry(0, 0, self.width as i32, self.height as i32);
@@ -348,7 +416,7 @@ mod client {
             }
             let shm = self.shm.as_ref().ok_or("wl_shm missing")?;
             let mut file = tempfile::tempfile().map_err(|err| err.to_string())?;
-            paint(&mut file, width, height, self.client_side(), self.seq)?;
+            paint(&mut file, width, height, self.client_side(), self.seq, self.insets)?;
             let pool = shm.create_pool(file.as_fd(), (width * height * 4) as i32, qh, ());
             let buffer = pool.create_buffer(
                 0,
@@ -379,6 +447,7 @@ mod client {
         height: u32,
         client_side: bool,
         seq: u32,
+        insets: Insets,
     ) -> Result<(), String> {
         file.set_len((width * height * 4) as u64)
             .map_err(|err| err.to_string())?;
@@ -389,13 +458,13 @@ mod client {
             for x in 0..width {
                 let i = ((y * width + x) * 4) as usize;
                 let (b, g, r, a) = if client_side {
-                    let inset = x >= SHADOW as u32
-                        && y >= SHADOW as u32
-                        && x < width - SHADOW as u32
-                        && y < height - SHADOW as u32;
+                    let inset = x >= insets.left.max(0) as u32
+                        && y >= insets.top.max(0) as u32
+                        && x < width - insets.right.max(0) as u32
+                        && y < height - insets.bottom.max(0) as u32;
                     if !inset {
                         (0, 0, 0, 0)
-                    } else if y < (SHADOW + TITLE) as u32 {
+                    } else if y < (insets.top.max(0) + TITLE) as u32 {
                         (0x30, 0x30, 0xc0, 0xff)
                     } else if ((seq / 8) + x / 24 + y / 24) % 2 == 0 {
                         (0x40, 0x70, 0x40, 0xff)
@@ -544,12 +613,12 @@ mod client {
                     let x = state.pointer_x;
                     let y = state.pointer_y;
                     let (buf_w, buf_h) = state.buffer_size();
-                    let edge = resize_edge(x, y, buf_w as i32, buf_h as i32);
+                    let edge = resize_edge(x, y, buf_w as i32, buf_h as i32, state.insets);
                     eprintln!("decoration-client: button {x},{y} edge={edge:?}");
                     if let Some(edge) = edge {
                         eprintln!("decoration-client: request resize {edge:?}");
                         toplevel.resize(seat, serial, edge);
-                    } else if y >= SHADOW && y < SHADOW + TITLE {
+                    } else if y >= state.insets.top && y < state.insets.top + TITLE {
                         eprintln!("decoration-client: request move");
                         toplevel._move(seat, serial);
                     }
@@ -571,12 +640,17 @@ mod client {
         }
     }
 
-    fn resize_edge(x: i32, y: i32, width: i32, height: i32) -> Option<xdg_toplevel::ResizeEdge> {
-        let margin = SHADOW + 6;
-        let left = x < margin;
-        let right = x >= width - margin;
-        let top = y < margin;
-        let bottom = y >= height - margin;
+    fn resize_edge(
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        insets: Insets,
+    ) -> Option<xdg_toplevel::ResizeEdge> {
+        let left = x < insets.left.max(0) + 6;
+        let right = x >= width - insets.right.max(0) - 6;
+        let top = y < insets.top.max(0) + 6;
+        let bottom = y >= height - insets.bottom.max(0) - 6;
         Some(match (left, right, top, bottom) {
             (true, _, true, _) => xdg_toplevel::ResizeEdge::TopLeft,
             (_, true, true, _) => xdg_toplevel::ResizeEdge::TopRight,

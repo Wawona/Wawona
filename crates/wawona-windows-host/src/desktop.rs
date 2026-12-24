@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::mem::size_of;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -31,7 +31,7 @@ use windows::Win32::UI::Input::Ime::{
     ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext, GCS_COMPSTR, GCS_RESULTSTR,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN,
+    GetCapture, GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN,
     VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -56,6 +56,8 @@ const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_DPICHANGED: u32 = 0x02E0;
 const WM_IME_COMPOSITION: u32 = 0x010F;
 const WM_ACTIVATE: u32 = 0x0006;
+const WM_CANCELMODE: u32 = 0x001F;
+const WM_CAPTURECHANGED: u32 = 0x0215;
 const WA_INACTIVE: u32 = 0;
 
 use crate::decoration::{self, HostDecorationPolicy};
@@ -71,8 +73,9 @@ static HWND_SURFACE: OnceLock<Mutex<HashMap<isize, SurfaceHit>>> = OnceLock::new
 static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
 static HWND_CSD: OnceLock<Mutex<HashMap<isize, bool>>> = OnceLock::new();
 static SIZE_SYNC: AtomicUsize = AtomicUsize::new(0);
-static LEFT_DOWN: AtomicUsize = AtomicUsize::new(0);
+static PRESS_SURFACE: AtomicU64 = AtomicU64::new(0);
 static CSD_RESIZE: OnceLock<Mutex<Option<CsdResize>>> = OnceLock::new();
+static CSD_GEOMETRY: OnceLock<Mutex<HashMap<u64, CsdGeometry>>> = OnceLock::new();
 
 #[derive(Clone, Copy)]
 struct CsdResize {
@@ -82,6 +85,17 @@ struct CsdResize {
     origin_x: i32,
     origin_y: i32,
     start: RECT,
+    geom_w: i32,
+    geom_h: i32,
+    scale: f32,
+}
+
+#[derive(Clone, Copy)]
+struct CsdGeometry {
+    geom_w: i32,
+    geom_h: i32,
+    buffer_w: u32,
+    buffer_h: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -692,7 +706,7 @@ impl Desktop {
         }
         // The resize request can arrive after the button is already up. Starting
         // a grab then leaves the window following later mouse motion.
-        if LEFT_DOWN.load(Ordering::SeqCst) == 0 {
+        if PRESS_SURFACE.load(Ordering::SeqCst) != surface_id {
             return;
         }
         // SAFETY: cursor and window rect are read on the UI thread.
@@ -701,6 +715,13 @@ impl Desktop {
             let _ = GetCursorPos(&mut point);
             let mut start = RECT::default();
             let _ = GetWindowRect(window.hwnd, &mut start);
+            let geometry = csd_geometry()
+                .lock()
+                .ok()
+                .and_then(|map| map.get(&surface_id).copied());
+            let Some(geometry) = geometry else {
+                return;
+            };
             if let Ok(mut drag) = csd_resize().lock() {
                 *drag = Some(CsdResize {
                     hwnd: window.hwnd.0 as isize,
@@ -709,6 +730,9 @@ impl Desktop {
                     origin_x: point.x,
                     origin_y: point.y,
                     start,
+                    geom_w: geometry.geom_w,
+                    geom_h: geometry.geom_h,
+                    scale: window.scale,
                 });
             }
             let _ = SetCapture(window.hwnd);
@@ -889,6 +913,7 @@ impl Desktop {
                 }
                 match composite_window(&core, window_id, nodes, title, seq, scale, &scene_damage) {
                     Ok(Some((frame, surfaces))) => {
+                        remember_csd_geometry(&core, frame.surface_id, frame.width, frame.height);
                         if let Err(err) = self.present(frame) {
                             eprintln!("[wawona-windows-host] present: {err}");
                         } else {
@@ -1161,6 +1186,45 @@ fn csd_resize() -> &'static Mutex<Option<CsdResize>> {
     CSD_RESIZE.get_or_init(|| Mutex::new(None))
 }
 
+fn csd_geometry() -> &'static Mutex<HashMap<u64, CsdGeometry>> {
+    CSD_GEOMETRY.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn remember_csd_geometry(core: &wawona::WawonaCore, surface: u64, buffer_w: u32, buffer_h: u32) {
+    let Some((_, _, geom_w, geom_h)) = core.window_committed_geometry(wawona::WindowId::new(surface))
+    else {
+        return;
+    };
+    if geom_w <= 0 || geom_h <= 0 || buffer_w == 0 || buffer_h == 0 {
+        return;
+    }
+    // Keep the last commit whose buffer still contains the geometry. A
+    // transient buffer that matches the configure size would erase the inset
+    // and make the next drag grow the shadow again.
+    let inset_w = buffer_w as i32 - geom_w;
+    let inset_h = buffer_h as i32 - geom_h;
+    if let Ok(mut map) = csd_geometry().lock() {
+        if inset_w == 0 && inset_h == 0 {
+            if let Some(previous) = map.get(&surface) {
+                if previous.buffer_w as i32 - previous.geom_w != 0
+                    || previous.buffer_h as i32 - previous.geom_h != 0
+                {
+                    return;
+                }
+            }
+        }
+        map.insert(
+            surface,
+            CsdGeometry {
+                geom_w,
+                geom_h,
+                buffer_w,
+                buffer_h,
+            },
+        );
+    }
+}
+
 unsafe fn apply_decoration_style(
     hwnd: HWND,
     mode: DecorationMode,
@@ -1358,16 +1422,31 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         | WM_MBUTTONDOWN | WM_MBUTTONUP => {
             track_mouse(hwnd);
             if msg == WM_LBUTTONDOWN {
-                LEFT_DOWN.store(1, Ordering::SeqCst);
+                if let Some(hit) = surface_hit(hwnd) {
+                    PRESS_SURFACE.store(hit.surface, Ordering::SeqCst);
+                }
             }
             if msg == WM_MOUSEMOVE && drive_csd_resize(hwnd, lparam) {
                 return LRESULT(0);
             }
             if msg == WM_LBUTTONUP {
-                LEFT_DOWN.store(0, Ordering::SeqCst);
+                PRESS_SURFACE.store(0, Ordering::SeqCst);
                 end_csd_resize();
             }
             pointer_message(hwnd, msg, lparam);
+            LRESULT(0)
+        }
+        WM_CANCELMODE => {
+            cancel_csd_press(hwnd);
+            LRESULT(0)
+        }
+        WM_CAPTURECHANGED => {
+            // SetCapture itself sends this message. Cancel only when this
+            // window no longer owns the capture.
+            let lost = unsafe { GetCapture() } != hwnd;
+            if lost {
+                cancel_csd_press(hwnd);
+            }
             LRESULT(0)
         }
         WM_MOUSELEAVE => {
@@ -1381,6 +1460,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         WM_ACTIVATE => {
             if let Some(hit) = surface_hit(hwnd) {
                 let active = (wparam.0 as u32 & 0xffff) != WA_INACTIVE;
+                if !active {
+                    cancel_csd_press(hwnd);
+                }
                 emit(HostInput::Focus {
                     surface: hit.surface,
                     focused: active,
@@ -1389,6 +1471,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_SETFOCUS | WM_KILLFOCUS => {
+            if msg == WM_KILLFOCUS {
+                cancel_csd_press(hwnd);
+            }
             if let Some(hit) = surface_hit(hwnd) {
                 emit(HostInput::Focus {
                     surface: hit.surface,
@@ -1504,7 +1589,7 @@ fn drive_csd_resize(hwnd: HWND, lparam: LPARAM) -> bool {
     if drag.hwnd != hwnd.0 as isize {
         return false;
     }
-    if LEFT_DOWN.load(Ordering::SeqCst) == 0 {
+    if PRESS_SURFACE.load(Ordering::SeqCst) != drag.surface {
         end_csd_resize();
         return false;
     }
@@ -1549,11 +1634,20 @@ fn drive_csd_resize(hwnd: HWND, lparam: LPARAM) -> bool {
         }
         let width = (right - left).max(1);
         let height = (bottom - top).max(1);
-        // Ask the client for a new buffer. The next commit sizes the window.
+        let start_w = (drag.start.right - drag.start.left).max(1);
+        let start_h = (drag.start.bottom - drag.start.top).max(1);
+        let content_w = drag.geom_w
+            + (logical_extent(width as u32, drag.scale) as i32
+                - logical_extent(start_w as u32, drag.scale) as i32);
+        let content_h = drag.geom_h
+            + (logical_extent(height as u32, drag.scale) as i32
+                - logical_extent(start_h as u32, drag.scale) as i32);
+        // The HWND delta applies to the committed geometry. The shadow inset
+        // stays whatever the last stable commit established.
         emit(HostInput::Resize {
             surface: drag.surface,
-            width: width as u32,
-            height: height as u32,
+            width: content_w.max(1) as u32,
+            height: content_h.max(1) as u32,
         });
         let _ = SetWindowPos(
             hwnd,
@@ -1575,6 +1669,34 @@ fn end_csd_resize() {
     // SAFETY: capture is released on the UI thread that took it.
     unsafe {
         let _ = ReleaseCapture();
+    }
+}
+
+fn cancel_csd_press(hwnd: HWND) {
+    let Some(hit) = surface_hit(hwnd) else {
+        return;
+    };
+    let owns_drag = csd_resize()
+        .lock()
+        .ok()
+        .and_then(|drag| *drag)
+        .is_some_and(|drag| drag.hwnd == hwnd.0 as isize);
+    let owns_press = PRESS_SURFACE.load(Ordering::SeqCst) == hit.surface;
+    if !owns_drag && !owns_press {
+        return;
+    }
+    if owns_drag {
+        if let Ok(mut drag) = csd_resize().lock() {
+            *drag = None;
+        }
+    }
+    if owns_press {
+        PRESS_SURFACE.store(0, Ordering::SeqCst);
+        emit(HostInput::Button {
+            surface: hit.surface,
+            button: 0x110,
+            pressed: false,
+        });
     }
 }
 
@@ -2182,36 +2304,6 @@ fn blit_scaled(
     }
 }
 
-fn csd_content_size(
-    core: &wawona::WawonaCore,
-    window: wawona::WindowId,
-    buffer_w: u32,
-    buffer_h: u32,
-) -> (u32, u32) {
-    let Some(info) = core.get_window_info(window) else {
-        return (buffer_w, buffer_h);
-    };
-    if info.decoration_mode != wawona::DecorationMode::ClientSide {
-        return (buffer_w, buffer_h);
-    }
-    let (gx, gy) = core.window_geometry_origin(window);
-    let hit = hwnd_surface().lock().ok().and_then(|map| {
-        map.values()
-            .find(|hit| hit.surface == window.id)
-            .copied()
-    });
-    let Some(hit) = hit else {
-        return (buffer_w, buffer_h);
-    };
-    let _ = hit;
-    let shadow_w = (gx.max(0) as u32).saturating_mul(2);
-    let shadow_h = (gy.max(0) as u32).saturating_mul(2);
-    (
-        buffer_w.saturating_sub(shadow_w).max(1),
-        buffer_h.saturating_sub(shadow_h).max(1),
-    )
-}
-
 fn buffer_pointer(
     core: &wawona::WawonaCore,
     window: wawona::WindowId,
@@ -2243,9 +2335,9 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
         let window = wawona::WindowId::new(event.surface());
         match event {
             HostInput::Motion { x, y, .. } => {
-                let (x, y) = buffer_pointer(core, window, x, y);
-                core.inject_pointer_enter(window, x, y, now);
-                core.inject_pointer_motion(window, x, y, now);
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.inject_pointer_enter(window, sx, sy, now);
+                core.inject_pointer_motion(window, sx, sy, now);
             }
             HostInput::Button {
                 button, pressed, ..
@@ -2295,7 +2387,6 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
             }
             HostInput::Leave { .. } => core.inject_pointer_leave(window, now),
             HostInput::Resize { width, height, .. } => {
-                let (width, height) = csd_content_size(core, window, width, height);
                 core.resize_window(window, width, height);
             }
             HostInput::Close { .. } => {

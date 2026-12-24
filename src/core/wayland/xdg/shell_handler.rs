@@ -699,6 +699,11 @@ impl XdgShellHandler for CompositorState {
             if self.start_interactive_grab(window_id, None) {
                 return;
             }
+            if self.seat.pointer.button_count == 0
+                || u32::from(serial) != self.seat.pointer.last_button_serial
+            {
+                return;
+            }
             self.pending_compositor_events
                 .push(CompositorEvent::WindowMoveRequested {
                     window_id,
@@ -730,6 +735,13 @@ impl XdgShellHandler for CompositorState {
             let grab_edges =
                 crate::core::input::interactive_grab::GrabEdges::from_xdg(edges.into());
             if self.start_interactive_grab(window_id, Some(grab_edges)) {
+                return;
+            }
+            // A resize grab belongs to the press that is still held. A stale
+            // serial, or a request after the button is up, must not start one.
+            if self.seat.pointer.button_count == 0
+                || u32::from(serial) != self.seat.pointer.last_button_serial
+            {
                 return;
             }
             self.pending_compositor_events

@@ -318,16 +318,30 @@ impl WawonaCore {
     /// buffer-local pointer coordinates. The shared transform adds this origin
     /// back, so those hosts subtract it first.
     pub fn window_geometry_origin(&self, window_id: WindowId) -> (i32, i32) {
-        let state = self.state.read_recover();
-        state
-            .get_window(window_id.id as u32)
-            .and_then(|window| {
-                window
-                    .read()
-                    .ok()
-                    .map(|window| (window.geometry_x, window.geometry_y))
-            })
+        self.window_committed_geometry(window_id)
+            .map(|geometry| (geometry.0, geometry.1))
             .unwrap_or((0, 0))
+    }
+
+    /// Committed xdg window geometry: origin inside the buffer, then size.
+    ///
+    /// The origin may be negative. The size is the geometry the client
+    /// committed, not the buffer size and not twice the origin.
+    pub fn window_committed_geometry(
+        &self,
+        window_id: WindowId,
+    ) -> Option<(i32, i32, i32, i32)> {
+        let state = self.state.read_recover();
+        state.get_window(window_id.id as u32).and_then(|window| {
+            window.read().ok().map(|window| {
+                (
+                    window.geometry_x,
+                    window.geometry_y,
+                    window.width,
+                    window.height,
+                )
+            })
+        })
     }
 
     fn begin_resize_transaction(
@@ -3184,13 +3198,28 @@ fn deliver_pointer_motion_to_clients(
     state.deliver_pointer_motion(timestamp_ms, lx, ly);
 }
 
-/// Push a pointer motion at the seat's current global position so clients
+/// Push a pointer motion at the seat's current position so clients
 /// (e.g. nested Weston desktop-shell) see coordinates before button events.
+///
+/// Platform hosts inject window-local coordinates and leave
+/// `global_position` unset. Those values are already surface-local after
+/// `inject_pointer_motion`. Re-hit-testing them as output coordinates
+/// subtracts the window origin and delivers the wrong edge.
 fn dispatch_pointer_motion_at_seat(state: &mut CompositorState, timestamp_ms: u32, _serial: u32) {
-    let focus_sid = state.seat.pointer.focus;
-    let sx = state.seat.pointer.x;
-    let sy = state.seat.pointer.y;
-    let (lx, ly) = pointer_surface_local_coords(state, sx, sy, focus_sid);
+    if state.seat.pointer.focus.is_none() {
+        return;
+    }
+    let (lx, ly) = if state.seat.pointer.global_position.is_some() {
+        let focus_sid = state.seat.pointer.focus;
+        pointer_surface_local_coords(
+            state,
+            state.seat.pointer.x,
+            state.seat.pointer.y,
+            focus_sid,
+        )
+    } else {
+        (state.seat.pointer.focus_x, state.seat.pointer.focus_y)
+    };
     state.seat.pointer.focus_x = lx;
     state.seat.pointer.focus_y = ly;
     deliver_pointer_motion_to_clients(state, timestamp_ms, lx, ly);
@@ -3221,9 +3250,18 @@ fn ensure_pointer_focus(
         return;
     }
 
-    let x = state.seat.pointer.x;
-    let y = state.seat.pointer.y;
-    let (lx, ly) = pointer_surface_local_coords(state, x, y, Some(target_sid));
+    let (lx, ly) = if state.seat.pointer.global_position.is_some() {
+        pointer_surface_local_coords(
+            state,
+            state.seat.pointer.x,
+            state.seat.pointer.y,
+            Some(target_sid),
+        )
+    } else {
+        // Platform injection already stored coordinates local to the window
+        // that received the event.
+        (state.seat.pointer.x, state.seat.pointer.y)
+    };
     focus_pointer_surface(state, target_sid, lx, ly, serial_fn);
 }
 
@@ -4573,6 +4611,7 @@ impl WawonaCore {
             }
             _ => {}
         }
+        state.seat.pointer.last_button_serial = serial;
 
         let focused_client = state.focused_pointer_client();
         let mut delivered = false;
