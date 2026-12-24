@@ -1,5 +1,6 @@
 Cargo.lock
 Gemfile.lock
+Tests/darwin-assoc/Cargo.lock
 crates/wawona-guest-agent/Cargo.lock
 scripts/carplay/Cargo.lock
 third_party/wayland-backend/Cargo.lock

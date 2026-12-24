@@ -1,6 +1,6 @@
 # Wawona Exact 2 to Exact 3 Upgrade: PR Review Guide
 
-This guide ties together Wawona's product/bridge changes in `Wawona/Wawona` (PR #257) with the companion framework PR in `Wawona/exact` (PR #2, `feat/exact3-wawona-platforms-hermes` -> `exact3-upstream-base` at `040fb9ae6c`, pinned tested revision `5a75ea0c86`). It tracks Windows PR #256 coordination, hardened WebSocket bridge evidence, the pure-Rust `cargo xtask ui-matrix` harness, all 15 targets in [platforms.json](../platforms.json), and PR CI root causes.
+This guide ties together Wawona's product/bridge changes in `Wawona/Wawona` (PR #257) with the companion framework PR in `Wawona/exact` (PR #2, `feat/exact3-wawona-platforms-hermes` -> `exact3-upstream-base` at `040fb9ae6c`, pinned tested revision `631871873f` in `exact3-integration.toml`). It tracks Windows PR #256 coordination, hardened WebSocket bridge evidence, the pure-Rust `cargo xtask ui-matrix` harness, the standalone AppKit reference lab (`labs/native-ui-ref/macos-appkit/`), all 15 targets in [platforms.json](../platforms.json), and PR CI root causes.
 
 ## 1. Repository Boundary & Windows Coordination
 
@@ -16,29 +16,45 @@ This guide ties together Wawona's product/bridge changes in `Wawona/Wawona` (PR 
 - **Staged product app handoff:** `exact3-port/apps/wawona/` stays untracked outside `Wawona/exact` and will replace Exact 2's `apps/wawona/` once iOS/iPadOS `module_link` and remaining HIGH UI findings close.
 - **Unrelated local state preserved:** The detached `Wawona/Wawona` dev checkout (`9c5350d8`, 311+ dirty entries), read-only `exact` (Exact 2), and `wawona-deps-src` are untouched.
 
-## 2. Hardened Rust WebSocket Bridge Verification
+## 2. Hardened Rust WebSocket Bridge Verification (`8d1c0995`)
 
-- Release build: `cargo build --release -p wawona-bridge --bins` (0 warnings, `rustfmt --check` OK).
+- Unit/concurrency/security tests: `cargo test -p wawona-bridge --bin wawona-bridge-host` (**4/4 pass**, `0.74s`):
+  - `config_rejects_no_auth_and_unencrypted_remote`
+  - `per_session_auth_stale_tokens_and_isolation`
+  - `simultaneous_register_disconnect_and_prune_release_capacity_once`
+  - `exhausted_handshakes_deadline_and_unchanged_new_viewer`
+- Release build: `cargo build --release -p wawona-bridge --bins` (0 warnings in `wawona-bridge`).
 - Benchmark (`./target/release/wawona-bridge-host --ws-bench`, `1280x720` BGRA Wayland desktop frame, `3,686,400` raw bytes, 10 iterations):
-  - `stored_png`: `3,687,468` B (`1.000x`), `12.62 ms`.
-  - `compressed_sub_rle_png`: `378,656` B (`0.103x`, `89.7%` bandwidth saving), `10.46 ms`.
+  - `stored_png`: `3,687,468` B (`1.000x`), `14.19 ms`.
+  - `compressed_sub_rle_png`: `378,656` B (`0.103x`, `89.7%` bandwidth saving), `11.37 ms`.
   - `unchanged_skip_hash_ms`: `0.0 ms`.
-- Security negative checks (live `bun` RFC 6455 test against release binary):
-  - Non-loopback bind without `--ws-allow-remote`: refused.
-  - Non-loopback bind with short `--ws-token`: refused.
-  - Cross-origin request: `HTTP/1.1 403 Forbidden`.
-  - Bad token: `HTTP/1.1 401 Unauthorized`.
-  - Invalid session path: `HTTP/1.1 404 Not Found`.
-  - Valid upgrade: `HTTP/1.1 101 Switching Protocols` with `welcome` advertising `"input": "unsupported"`.
-  - Unmasked client frame: rejected with RFC 6455 close code `1002`.
-  - Non-`hello`/`resize` input event: returns `input_unsupported` with zero raw keyboard payload logging.
+- CLI negative checks:
+  - Unauthenticated loopback (`--ws 127.0.0.1:0`): refused (`RC_NO_AUTH=1`).
+  - Unencrypted remote (`--ws 0.0.0.0:9999 --ws-allow-remote` without `--ws-tls-terminated`): refused (`RC_NO_TLS=1`).
+  - Sanitized session ID collision (`--dial /tmp/a-b.sock --dial /tmp/a:b.sock`): refused (`RC_COLLISION=1`).
+- Input stays explicitly `"input": "unsupported"` until an authenticated Wayland seat sink is attached.
 
-## 3. CI Failure Root Causes (`development` vs PR #257)
+## 3. Android v16 Accessibility & Select Evidence (All 7 Reachable Screens)
 
-- **Fixed in PR #257:** `no-python` failure caused by `scripts/capture_ui_matrix.py` (deleted and replaced by `cargo xtask ui-matrix`).
-- **Pre-existing on `development` (`353ce5a0`), NOT introduced by PR #257:**
-  - `OSV dependency scan`: `Tests/darwin-assoc/Cargo.lock` is missing from `.github/osv-lockfiles`.
-  - `Rust formatting`: root `Cargo.toml` references sibling `../framebuffer-replace/crates/fb-backend-macos/Cargo.toml`, which is absent on the CI runner.
+Verified via `android apksim -- ctl dump-views` against `/tmp/exact3-wawona-android-v16/app.apk` (Exact 3 `631871873f`):
+
+| Screen | Unnamed Clickable (`desc` and `text` empty) | Spinner Labels |
+| --- | --- | --- |
+| `machines` | `0` | none |
+| `detail` | `0` | none |
+| `edit` | `0` | `select-tagColor='Blue'`, `select-pair-method='Apple Container'` |
+| `settings` | `0` | none |
+| `settings_display` | `0` | `select-compositorBackend='Auto'` |
+| `settings_input` | `0` | `select-touchInputType='Multi-Touch'` |
+| `settings_tags` | `0` | `select-tagHue='Blue'` |
+
+## 4. CI Failure Root Causes (`development` vs PR #257)
+
+- **Fixed in PR #257:**
+  - `no-python`: deleted `scripts/capture_ui_matrix.py` (ported to `cargo xtask ui-matrix`), removed `pip` invocations from `scripts/install-wwn-mcp.sh` and `scripts/wwn-mcp`.
+  - `OSV dependency scan`: added `Tests/darwin-assoc/Cargo.lock` to `.github/osv-lockfiles`.
+- **Remaining CI runner environment blockers (not weakened):**
+  - `Rust formatting`: root `Cargo.toml` references sibling `../framebuffer-replace/crates/fb-backend-macos/Cargo.toml`, absent on CI runner.
   - `xtask: clippy and tests`: unit tests `include_str!` `../../.deps/macosx/slice.json` and `../../tests/fixtures/native-slice-lib-dirs-regression.json`, absent on runner.
   - `Check: Swift matches Rust policy` and `bridge + proof (macOS)`: runner lacks `.deps/macosx/dyld_library_path` (`cargo xtask deps get macosx`).
 

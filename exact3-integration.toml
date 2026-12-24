@@ -1,0 +1,44 @@
+# Wawona Exact 3 Integration Manifest
+# Pins the tested Wawona fork of Expo ExactUI 3.x without modifying the Exact 2 checkout.
+
+[framework]
+repo = "https://github.com/Wawona/exact.git"
+branch = "feat/exact3-wawona-platforms-hermes"
+base_branch = "exact3-upstream-base"
+base_commit = "040fb9ae6c"
+pinned_commit = "631871873f"
+pr_number = 2
+hermes_registry = "js/api/src/hermes.rs"
+
+[product_boundary]
+wawona_owns = [
+  "apps/wawona/app.contract",
+  "apps/wawona/app.ts",
+  "apps/wawona/modules/wawona-present",
+  "crates/wawona-bridge",
+  "src/ (Smithay compositor core and UniFFI domain)",
+  "xtask/src/ui_matrix.rs",
+]
+exact_owns = [
+  "host/macos/ (AppKit host, host.macos.link dylib closure, Text.swift descender fix)",
+  "android/ (M3 Expressive fields, Wear OS runtime identity, Select option caption fix)",
+  "web/ (WCAG focus-visible handling)",
+  "host/asteroid/ (scaffolded 240x240 round viewport)",
+  "js/api/src/hermes.rs (offline Hermes pin registry alongside default ibex3)",
+]
+
+[windows_handoff]
+pr_number = 256
+branch = "cursor/windows-native-wayland-present"
+owner = "Ben"
+overlapping_file = "crates/wawona-bridge/src/bin/wawona-bridge-host.rs"
+policy = "Preserve #[cfg(unix)] / #[cfg(not(unix))] guards verbatim; never merge unrelated Exact 2 and Exact 3 histories."
+staged_app_path = "exact3-port/apps/wawona (untracked outside Wawona/exact)"
+
+[verification]
+bridge_tests = "cargo test -p wawona-bridge --bin wawona-bridge-host (4/4 pass)"
+ws_bench_1280x720 = "stored_png 3687468 B (14.19 ms) vs compressed_sub_rle_png 378656 B (11.37 ms, 89.7% saved)"
+macos_f05_descender = "verified on /tmp/exact3-wawona-macos-v12/Wawona.app vs labs/native-ui-ref/macos-appkit"
+android_f04_select = "verified on /tmp/exact3-wawona-android-v16/app.apk (Method='Apple Container', 0 unnamed on edit)"
+ios_f02_module_link = "blocked: prebuilt simulator host pack lacks runtime/ibex3, custom data sources, host.ios.icon, and local/wawona-present"
+android_jni_libwawona = "blocked: .deps/android slice not staged yet; SurfaceView reports libwawona.so not packaged"
