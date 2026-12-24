@@ -1,6 +1,6 @@
 # W256 Windows GPU buffer import
 
-Windows Server 2022. Source commit for the capability check is `103f1668`. The dmabuf probe was added after that commit. Binaries were built in `C:\tmp\wawona-w256-018`.
+Windows Server 2022. The capability check is `103f1668`. The dmabuf probe and this record are `b35c22ce`. Binaries were built in `C:\tmp\wawona-w256-018`.
 
 This VM does not have a hardware GPU path for OpenGL or EGL external buffers. The Windows host still presents `wl_shm` buffers. That upload is not GPU buffer import. `D3D11CreateDevice` with the hardware driver type succeeds here, and the adapter behind that device is `Microsoft Basic Render Driver`. WARP reports the same adapter. Neither result is hardware OpenGL or EGL.
 
