@@ -41,6 +41,7 @@ struct wl_win_conn {
 	uint32_t next_seq;
 	uint32_t peer;
 	int frame_queued;
+	int frame_written;
 	int queued_payload;
 	int queued_fds;
 	uint32_t queued_seq;
@@ -239,6 +240,7 @@ poison_conn_locked(struct wl_win_conn *conn)
 	conn->tx_len = 0;
 	conn->tx_off = 0;
 	conn->frame_queued = 0;
+	conn->frame_written = 0;
 }
 
 static int
@@ -336,6 +338,9 @@ wl_win_close(int fd)
 	return 0;
 }
 
+static int flush_tx(struct wl_win_conn *conn);
+static void note_frame_written(struct wl_win_conn *conn);
+
 int
 wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout)
 {
@@ -343,6 +348,14 @@ wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout)
 	WSAPOLLFD *pfds = stack;
 	unsigned long i;
 	int rc;
+	lock_held();
+	for (i = 0; i < WL_WIN_MAX_CONNS; i++) {
+		if (conns[i].fd != 0 && !conns[i].poisoned && conns[i].tx_off < conns[i].tx_len) {
+			if (flush_tx(&conns[i]) == 0)
+				note_frame_written(&conns[i]);
+		}
+	}
+	unlock_held();
 	if (nfds > 8) {
 		pfds = calloc(nfds, sizeof *pfds);
 		if (!pfds) {
@@ -486,8 +499,11 @@ flush_tx(struct wl_win_conn *conn)
 static void
 note_frame_written(struct wl_win_conn *conn)
 {
-	if (conn->frame_queued && conn->tx_off >= conn->tx_len && conn->queued_fds > 0)
-		stamp_held_locked(conn, conn->queued_seq);
+	if (conn->frame_queued && !conn->frame_written && conn->tx_off >= conn->tx_len) {
+		conn->frame_written = 1;
+		if (conn->queued_fds > 0)
+			stamp_held_locked(conn, conn->queued_seq);
+	}
 }
 
 static int
@@ -497,6 +513,7 @@ finish_queued_frame(struct wl_win_conn *conn)
 	note_frame_written(conn);
 	payload = conn->queued_payload;
 	conn->frame_queued = 0;
+	conn->frame_written = 0;
 	conn->queued_payload = 0;
 	conn->queued_fds = 0;
 	conn->queued_seq = 0;
@@ -646,6 +663,7 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 	conn->tx_len = off;
 	conn->tx_off = 0;
 	conn->frame_queued = 1;
+	conn->frame_written = 0;
 	conn->queued_payload = (int)len;
 	conn->queued_fds = fd_count;
 	conn->queued_seq = seq;

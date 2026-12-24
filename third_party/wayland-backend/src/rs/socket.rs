@@ -51,6 +51,9 @@ const WINDOWS_MAX_RX: usize = WINDOWS_MAX_PAYLOAD + WINDOWS_HEADER + MAX_FDS_OUT
 const WINDOWS_HELD_MAX: usize = 256;
 #[cfg(windows)]
 const WINDOWS_ACK_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+#[cfg(windows)]
+const WINDOWS_MAX_TX: usize =
+    WINDOWS_HEADER + WINDOWS_MAX_PAYLOAD + MAX_FDS_OUT * 8 + 64 * WINDOWS_HEADER;
 
 #[cfg(windows)]
 #[derive(Debug)]
@@ -68,6 +71,9 @@ struct WindowsSocketState {
     frame_hold: usize,
     next_seq: u32,
     frame_queued: bool,
+    /// The queued frame has been fully written. This stays set after an ACK
+    /// arrives, until the caller observes that the send completed.
+    frame_written: bool,
     queued_fds: usize,
     queued_seq: u32,
     queued_len: usize,
@@ -86,6 +92,7 @@ impl Default for WindowsSocketState {
             frame_hold: 0,
             next_seq: 1,
             frame_queued: false,
+            frame_written: false,
             queued_fds: 0,
             queued_seq: 0,
             queued_len: 0,
@@ -287,7 +294,7 @@ impl Socket {
                     "wayland handle acknowledgement timed out",
                 ));
             }
-            let _ = flush_tx(&mut state, &self.stream);
+            flush_tx(&mut state, &self.stream)?;
             if state.frame_queued && state.tx.is_empty() {
                 note_frame_written(&mut state);
             }
@@ -361,8 +368,11 @@ impl Socket {
                         ));
                     }
                     if fd_count > 0 {
-                        queue_ack(&mut state, seq);
-                        let _ = flush_tx(&mut state, &self.stream);
+                        if let Err(err) = queue_ack(&mut state, seq) {
+                            drop(taken);
+                            return Err(err);
+                        }
+                        flush_tx(&mut state, &self.stream)?;
                     }
                     state.rx.drain(..frame_len);
                     fds.extend(taken);
@@ -415,6 +425,7 @@ fn poison_socket(state: &mut WindowsSocketState, stream: &UnixStream) {
     state.outstanding.clear();
     state.tx.clear();
     state.frame_queued = false;
+    state.frame_written = false;
     state.queued_len = 0;
 }
 
@@ -444,16 +455,13 @@ fn ack_overdue(state: &WindowsSocketState) -> bool {
 
 #[cfg(windows)]
 fn note_frame_written(state: &mut WindowsSocketState) {
-    if state.frame_queued
-        && state.queued_fds > 0
-        && !state
-            .outstanding
-            .iter()
-            .any(|(seq, _)| *seq == state.queued_seq)
-    {
-        state
-            .outstanding
-            .push((state.queued_seq, std::time::Instant::now()));
+    if state.frame_queued && !state.frame_written && state.tx.is_empty() {
+        state.frame_written = true;
+        if state.queued_fds > 0 {
+            state
+                .outstanding
+                .push((state.queued_seq, std::time::Instant::now()));
+        }
     }
 }
 
@@ -461,6 +469,7 @@ fn note_frame_written(state: &mut WindowsSocketState) {
 fn finish_queued_frame(state: &mut WindowsSocketState) {
     note_frame_written(state);
     state.frame_queued = false;
+    state.frame_written = false;
     state.queued_fds = 0;
     state.queued_seq = 0;
     state.queued_len = 0;
@@ -497,7 +506,10 @@ fn flush_tx(state: &mut WindowsSocketState, stream: &UnixStream) -> IoResult<()>
 }
 
 #[cfg(windows)]
-fn queue_ack(state: &mut WindowsSocketState, seq: u32) {
+fn queue_ack(state: &mut WindowsSocketState, seq: u32) -> IoResult<()> {
+    if state.tx.len() + WINDOWS_HEADER > WINDOWS_MAX_TX {
+        return Err(std::io::Error::from(ErrorKind::WouldBlock));
+    }
     state
         .tx
         .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
@@ -507,6 +519,27 @@ fn queue_ack(state: &mut WindowsSocketState, seq: u32) {
         .tx
         .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
     state.tx.extend_from_slice(&seq.to_ne_bytes());
+    Ok(())
+}
+
+#[cfg(windows)]
+impl Socket {
+    fn flush_windows_tx(&self) -> IoResult<()> {
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        if state.poisoned {
+            return Err(poisoned_error());
+        }
+        flush_tx(&mut state, &self.stream)?;
+        if state.frame_queued && state.tx.is_empty() {
+            note_frame_written(&mut state);
+        }
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        Ok(())
+    }
 }
 
 #[cfg(windows)]
@@ -629,6 +662,8 @@ impl BufferedSocket {
 
     /// Flush the contents of the outgoing buffer into the socket
     pub fn flush(&mut self) -> IoResult<()> {
+        #[cfg(windows)]
+        self.socket.flush_windows_tx()?;
         let bytes = self.out_data.get_contents();
         let fds = &self.out_fds;
         let mut written_bytes = 0;
