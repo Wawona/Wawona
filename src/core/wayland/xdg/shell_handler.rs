@@ -657,18 +657,6 @@ impl XdgShellHandler for CompositorState {
         let Some((client_id, toplevel_id)) = self.xdg_toplevel_key_for_surface(&surface) else {
             return;
         };
-        // Force SSD per-machine (#120): resolve against this client's override,
-        // not the global policy, so re-asserting SSD after app_id arrives does
-        // not leak a concurrent machine's Force SSD onto this client.
-        let force_server = matches!(
-            self.effective_decoration_policy(Some(&client_id)),
-            DecorationPolicy::ForceServer
-        );
-        // Force SSD must re-assert ServerSide once app_id arrives (the per-machine
-        // policy is keyed on it). WindowCreated may have raced before the
-        // preference was applied to Rust.
-        let should_reassert_decoration = force_server;
-
         let window_id = if let Some(tl) = self
             .xdg
             .toplevels
@@ -684,24 +672,6 @@ impl XdgShellHandler for CompositorState {
             window.app_id = app_id.clone();
         }
         self.refresh_foreign_toplevel(window_id);
-        if should_reassert_decoration {
-            let xdg_mode = crate::core::wayland::xdg::decoration::preferred_xdg_decoration_mode(
-                self, window_id,
-            );
-            let mode = crate::core::wayland::xdg::decoration::decoration_mode_from_xdg(xdg_mode);
-            let mut changed = false;
-            if let Some(window) = self.get_window(window_id) {
-                let mut w = window.write().unwrap();
-                if w.decoration_mode != mode {
-                    w.decoration_mode = mode;
-                    changed = true;
-                }
-            }
-            if changed {
-                self.pending_compositor_events
-                    .push(CompositorEvent::DecorationModeChanged { window_id, mode });
-            }
-        }
         self.apply_host_lock_for_app_id(window_id, &app_id);
     }
 

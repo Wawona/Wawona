@@ -312,6 +312,24 @@ fn should_flush_frame_callbacks(point: FrameCallbackFlushPoint) -> bool {
 }
 
 impl WawonaCore {
+    /// xdg window-geometry origin inside the committed buffer.
+    ///
+    /// Hosts that present the full buffer, including client shadows, pass
+    /// buffer-local pointer coordinates. The shared transform adds this origin
+    /// back, so those hosts subtract it first.
+    pub fn window_geometry_origin(&self, window_id: WindowId) -> (i32, i32) {
+        let state = self.state.read_recover();
+        state
+            .get_window(window_id.id as u32)
+            .and_then(|window| {
+                window
+                    .read()
+                    .ok()
+                    .map(|window| (window.geometry_x, window.geometry_y))
+            })
+            .unwrap_or((0, 0))
+    }
+
     fn begin_resize_transaction(
         &self,
         window_id: WindowId,
@@ -780,25 +798,11 @@ impl WawonaCore {
                     &state, window_id,
                 )
             };
-            let new_mode =
-                crate::core::wayland::xdg::decoration::decoration_mode_from_xdg(xdg_mode);
             toplevel.with_pending_state(|pending| {
                 pending.decoration_mode = Some(xdg_mode);
             });
+            // Host chrome follows the commit that acks this configure.
             let _ = toplevel.send_pending_configure();
-
-            if let Some(window) = state.get_window(window_id) {
-                let mut window = window.write_recover();
-                if window.decoration_mode != new_mode {
-                    window.decoration_mode = new_mode;
-                    state.pending_compositor_events.push(
-                        crate::core::compositor::CompositorEvent::DecorationModeChanged {
-                            window_id,
-                            mode: new_mode,
-                        },
-                    );
-                }
-            }
         }
 
         for decoration in kde_decorations {

@@ -398,6 +398,9 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
 
         self.sync_xdg_window_geometry_from_surface(surface, surface_id);
         self.handle_surface_commit(surface_id);
+        // Smithay's xdg post-commit hook has already copied the acked
+        // decoration mode into current state.
+        self.commit_decoration_mode(surface);
         self.commit_layer_surface(surface, surface_id);
         self.configure_parentless_popup_on_commit(surface);
     }
@@ -818,9 +821,8 @@ smithay::reexports::wayland_server::delegate_global_dispatch!(crate::core::state
 smithay::reexports::wayland_server::delegate_global_dispatch!(crate::core::state::CompositorState: [
     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1: smithay::wayland::shell::xdg::decoration::XdgDecorationManagerGlobalData
 ] => smithay::wayland::shell::xdg::decoration::XdgDecorationState);
-smithay::reexports::wayland_server::delegate_dispatch!(crate::core::state::CompositorState: [
-    smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1: smithay::wayland::shell::xdg::ToplevelSurface
-] => smithay::wayland::shell::xdg::decoration::XdgDecorationState);
+// zxdg_toplevel_decoration_v1 requests run through surface_validation so
+// destroy can defer the client-side switch until the next commit.
 smithay::delegate_xdg_foreign!(crate::core::state::CompositorState);
 smithay::delegate_xdg_activation!(crate::core::state::CompositorState);
 smithay::delegate_xdg_dialog!(crate::core::state::CompositorState);

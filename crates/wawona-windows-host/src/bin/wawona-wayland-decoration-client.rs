@@ -46,6 +46,7 @@ mod client {
         let mut request = Request::Client;
         let mut switch_after = 0u32;
         let mut frames_limit = 0u32;
+        let mut timing_dir: Option<std::path::PathBuf> = None;
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
             match arg.as_str() {
@@ -64,6 +65,11 @@ mod client {
                         .ok_or("--switch-after needs a frame count")?
                         .parse()
                         .map_err(|err| format!("switch-after: {err}"))?;
+                }
+                "--timing" => {
+                    timing_dir = Some(std::path::PathBuf::from(
+                        args.next().ok_or("--timing needs a directory")?,
+                    ));
                 }
                 "--frames" => {
                     frames_limit = args
@@ -91,6 +97,9 @@ mod client {
             request,
             switch_after,
             frames_limit,
+            timing_dir,
+            timing_hold: false,
+            held_serial: None,
             switched: false,
             committed_mode: "unknown",
             pointer_x: 0,
@@ -109,10 +118,25 @@ mod client {
         };
 
         while state.running {
-            event_queue
-                .blocking_dispatch(&mut state)
-                .map_err(|err| format!("dispatch: {err}"))?;
-            if state.configured && state.frame_ready {
+            if state.timing_dir.is_some() {
+                event_queue
+                    .dispatch_pending(&mut state)
+                    .map_err(|err| format!("dispatch: {err}"))?;
+                conn.flush().map_err(|err| format!("flush: {err}"))?;
+                if let Some(guard) = event_queue.prepare_read() {
+                    let _ = guard.read();
+                }
+                event_queue
+                    .dispatch_pending(&mut state)
+                    .map_err(|err| format!("dispatch: {err}"))?;
+                state.release_timing_hold(&qh)?;
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            } else {
+                event_queue
+                    .blocking_dispatch(&mut state)
+                    .map_err(|err| format!("dispatch: {err}"))?;
+            }
+            if state.configured && state.frame_ready && state.held_serial.is_none() {
                 state.draw_and_commit(&qh)?;
             }
             if state.frames_limit > 0 && state.seq >= state.frames_limit {
@@ -136,6 +160,9 @@ mod client {
         request: Request,
         switch_after: u32,
         frames_limit: u32,
+        timing_dir: Option<std::path::PathBuf>,
+        timing_hold: bool,
+        held_serial: Option<u32>,
         switched: bool,
         committed_mode: &'static str,
         pointer_x: i32,
@@ -156,6 +183,39 @@ mod client {
     impl Client {
         fn client_side(&self) -> bool {
             self.committed_mode != "server"
+        }
+
+        fn write_timing_stage(&self, stage: &str) {
+            if let Some(dir) = &self.timing_dir {
+                let _ = std::fs::create_dir_all(dir);
+                let _ = std::fs::write(dir.join("stage"), stage);
+            }
+        }
+
+        fn release_timing_hold(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
+            let Some(dir) = self.timing_dir.clone() else {
+                return Ok(());
+            };
+            if self.held_serial.is_some() && dir.join("ack").exists() {
+                let serial = self.held_serial.take().expect("held serial");
+                if let Some((xdg, _)) = self.xdg.as_ref() {
+                    eprintln!("decoration-client: delayed ack serial={serial}");
+                    xdg.ack_configure(serial);
+                }
+                self.write_timing_stage("acked");
+                self.timing_hold = false;
+                self.configured = false;
+            }
+            if self.held_serial.is_none()
+                && dir.join("commit").exists()
+                && !dir.join("committed").exists()
+            {
+                self.configured = true;
+                self.draw_and_commit(qh)?;
+                let _ = std::fs::write(dir.join("committed"), "1");
+                self.write_timing_stage("committed");
+            }
+            Ok(())
         }
 
         fn buffer_size(&self) -> (u32, u32) {
@@ -215,6 +275,16 @@ mod client {
         }
 
         fn draw_and_commit(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
+            if self.timing_dir.is_some() && !self.switched && self.seq >= 8 {
+                if let Some(decoration) = self.decoration.as_ref() {
+                    eprintln!("decoration-client: timing set_mode client");
+                    decoration.set_mode(zxdg_toplevel_decoration_v1::Mode::ClientSide);
+                    self.switched = true;
+                    self.timing_hold = true;
+                    self.configured = false;
+                    return Ok(());
+                }
+            }
             if self.switch_after > 0 && !self.switched && self.seq >= self.switch_after {
                 if let Some(decoration) = self.decoration.as_ref() {
                     let next = if self.committed_mode == "server" {
@@ -475,6 +545,7 @@ mod client {
                     let y = state.pointer_y;
                     let (buf_w, buf_h) = state.buffer_size();
                     let edge = resize_edge(x, y, buf_w as i32, buf_h as i32);
+                    eprintln!("decoration-client: button {x},{y} edge={edge:?}");
                     if let Some(edge) = edge {
                         eprintln!("decoration-client: request resize {edge:?}");
                         toplevel.resize(seat, serial, edge);
@@ -544,6 +615,12 @@ mod client {
             qh: &QueueHandle<Self>,
         ) {
             if let xdg_surface::Event::Configure { serial, .. } = event {
+                if state.timing_hold {
+                    eprintln!("decoration-client: hold configure serial={serial}");
+                    state.held_serial = Some(serial);
+                    state.write_timing_stage("configured");
+                    return;
+                }
                 eprintln!("decoration-client: ack_configure serial={serial}");
                 xdg_surface.ack_configure(serial);
                 state.configured = true;

@@ -427,6 +427,10 @@ pub struct XdgToplevelData {
     /// Interactive resize in progress (host SSD live-resize or CSD `xdg_toplevel.resize`
     /// grab). Mirrored into `xdg_toplevel.state.resizing` on every configure.
     pub interactive_resize: bool,
+    /// `zxdg_toplevel_decoration_v1.destroy` was received and no replacement
+    /// decoration has been created. The next surface commit switches to
+    /// client-side decorations.
+    pub decoration_destroy_pending: bool,
 }
 
 impl XdgToplevelData {
@@ -457,6 +461,7 @@ impl XdgToplevelData {
             toplevel_surface: None,
             deferred_configure_size: None,
             interactive_resize: false,
+            decoration_destroy_pending: false,
         }
     }
 

@@ -407,6 +407,40 @@ impl Dispatch<XdgToplevel, XdgShellSurfaceUserData> for CompositorState {
     }
 }
 
+impl Dispatch<ZxdgToplevelDecorationV1, smithay::wayland::shell::xdg::ToplevelSurface>
+    for CompositorState
+{
+    fn request(
+        state: &mut Self,
+        client: &Client,
+        resource: &ZxdgToplevelDecorationV1,
+        request: zxdg_toplevel_decoration_v1::Request,
+        data: &smithay::wayland::shell::xdg::ToplevelSurface,
+        dhandle: &DisplayHandle,
+        data_init: &mut DataInit<'_, Self>,
+    ) {
+        let destroyed = matches!(request, zxdg_toplevel_decoration_v1::Request::Destroy);
+        let toplevel_id = data.xdg_toplevel().id();
+        <XdgDecorationState as Dispatch<
+            ZxdgToplevelDecorationV1,
+            smithay::wayland::shell::xdg::ToplevelSurface,
+            Self,
+        >>::request(state, client, resource, request, data, dhandle, data_init);
+        if destroyed {
+            state.toplevel_decorations.remove(&toplevel_id);
+            if let Some(window_id) =
+                crate::core::wayland::xdg::decoration::window_id_for_toplevel(state, data)
+            {
+                for toplevel in state.xdg.toplevels.values_mut() {
+                    if toplevel.window_id == window_id {
+                        toplevel.decoration_destroy_pending = true;
+                    }
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{new_object_protocol_id, restore_zero_anchor};
