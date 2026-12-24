@@ -460,6 +460,8 @@ mod session {
             "app_peer_pid": app.peer_pid,
             "app_window_id": app.window_id,
             "app_hwnd": app.hwnd,
+            "identity_generation": app.identity_generation,
+            "identity_error": app.identity_error,
             "decoration": record.decoration,
             "runtime": record.runtime,
             "session": record.session,
@@ -494,14 +496,26 @@ mod session {
         peer_pid: Option<u32>,
         window_id: Option<u64>,
         hwnd: Option<isize>,
+        identity_generation: Option<u64>,
+        identity_error: Option<String>,
     }
 
     #[derive(Deserialize)]
     struct ClientSnapshot {
+        generation: u64,
         host_pid: u32,
         host_created: u64,
         clients: Vec<SnapshotClient>,
         windows: Vec<SnapshotWindow>,
+    }
+
+    #[derive(Deserialize)]
+    struct PublishStatus {
+        host_pid: u32,
+        host_created: u64,
+        submitted: u64,
+        published: u64,
+        error: Option<String>,
     }
 
     #[derive(Deserialize)]
@@ -528,10 +542,16 @@ mod session {
 
     fn read_snapshot(record: &Record) -> Result<Option<ClientSnapshot>, String> {
         let path = session_path(record).join("clients.json");
+        reject_reparse(&path)?;
         match fs::read_to_string(&path) {
-            Ok(body) => serde_json::from_str(&body)
-                .map(Some)
-                .map_err(|_| "client identity snapshot is corrupt".to_string()),
+            Ok(body) => {
+                let snapshot: ClientSnapshot = serde_json::from_str(&body)
+                    .map_err(|_| "client identity snapshot is corrupt".to_string())?;
+                if snapshot.generation == 0 {
+                    return Err("client identity snapshot is stale".into());
+                }
+                Ok(Some(snapshot))
+            }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(err) => Err(format!("client identity snapshot: {err}")),
         }
@@ -606,13 +626,47 @@ mod session {
         pid == host_pid
     }
 
-    fn mapped_app(record: &Record, app: &AppRecord) -> Result<Option<MappedApp>, String> {
+    fn read_publish_status(record: &Record) -> Result<Option<PublishStatus>, String> {
+        let path = session_path(record).join("clients.status");
+        reject_reparse(&path)?;
+        match fs::read_to_string(&path) {
+            Ok(body) => serde_json::from_str(&body)
+                .map(Some)
+                .map_err(|_| "client identity status is corrupt".to_string()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(format!("client identity status: {err}")),
+        }
+    }
+
+    fn fresh_snapshot(record: &Record) -> Result<Option<ClientSnapshot>, String> {
         let Some(snapshot) = read_snapshot(record)? else {
             return Ok(None);
         };
         if snapshot.host_pid != record.pid || snapshot.host_created != record.created {
             return Err("client identity snapshot does not match the host".into());
         }
+        let Some(status) = read_publish_status(record)? else {
+            return Err("client identity status is missing".into());
+        };
+        if status.host_pid != record.pid || status.host_created != record.created {
+            return Err("client identity status does not match the host".into());
+        }
+        if let Some(error) = status.error.filter(|text| !text.is_empty()) {
+            return Err(format!("client identity publish failed: {error}"));
+        }
+        if status.published == 0
+            || status.published != snapshot.generation
+            || status.submitted != status.published
+        {
+            return Err("client identity snapshot is stale".into());
+        }
+        Ok(Some(snapshot))
+    }
+
+    fn mapped_app(record: &Record, app: &AppRecord) -> Result<Option<MappedApp>, String> {
+        let Some(snapshot) = fresh_snapshot(record)? else {
+            return Ok(None);
+        };
         for client in &snapshot.clients {
             if !owned_peer(app, client.peer_pid, client.peer_created) {
                 continue;
@@ -646,6 +700,8 @@ mod session {
                 peer_pid: None,
                 window_id: None,
                 hwnd: None,
+                identity_generation: None,
+                identity_error: None,
             });
         };
         if !app_alive(&app) {
@@ -657,10 +713,26 @@ mod session {
                 peer_pid: None,
                 window_id: None,
                 hwnd: None,
+                identity_generation: None,
+                identity_error: None,
             });
         }
+        let mut identity_generation = None;
+        let mut identity_error = None;
         let mapped = if reconcile(record) == "running" {
-            mapped_app(record, &app)?
+            match mapped_app(record, &app) {
+                Ok(mapped) => {
+                    identity_generation = fresh_snapshot(record)
+                        .ok()
+                        .flatten()
+                        .map(|snapshot| snapshot.generation);
+                    mapped
+                }
+                Err(err) => {
+                    identity_error = Some(err);
+                    None
+                }
+            }
         } else {
             None
         };
@@ -676,6 +748,8 @@ mod session {
             peer_pid: mapped.as_ref().map(|item| item.peer_pid),
             window_id: mapped.as_ref().map(|item| item.window_id),
             hwnd: mapped.as_ref().map(|item| item.hwnd.0 as isize),
+            identity_generation,
+            identity_error,
         })
     }
 
@@ -1165,7 +1239,7 @@ mod session {
                 print_state(&record, "running")?;
                 return Ok(5);
             }
-            if mapped_app(&record, &app)?.is_some() {
+            if matches!(mapped_app(&record, &app), Ok(Some(_))) {
                 print_state(&record, "running")?;
                 return Ok(0);
             }
@@ -1202,14 +1276,51 @@ mod session {
         Ok(())
     }
 
+    fn write_close_request(record: &Record, window_id: u64) -> Result<PathBuf, String> {
+        let session = session_path(record);
+        let close = session.join("close");
+        deny_reparse_chain(&session)?;
+        fs::create_dir_all(&close).map_err(|err| err.to_string())?;
+        reject_reparse(&close)?;
+        let token = random_hex(8)?;
+        let body = serde_json::json!({
+            "host_pid": record.pid,
+            "host_created": record.created,
+            "nonce": record.nonce,
+            "windows": [window_id],
+        })
+        .to_string();
+        let tmp = close.join(format!("req.{token}.tmp"));
+        let dest = close.join(format!("req.{token}.json"));
+        reject_reparse(&tmp)?;
+        reject_reparse(&dest)?;
+        let mut file = create_new_file(&tmp)?;
+        file.write_all(body.as_bytes())
+            .map_err(|err| err.to_string())?;
+        file.sync_all().map_err(|err| err.to_string())?;
+        drop(file);
+        let tmp_wide = wide(&tmp);
+        let dest_wide = wide(&dest);
+        // SAFETY: both paths are NUL-terminated UTF-16 and the temp file is complete.
+        let moved = unsafe {
+            MoveFileExW(
+                PCWSTR(tmp_wide.as_ptr()),
+                PCWSTR(dest_wide.as_ptr()),
+                Default::default(),
+            )
+        };
+        if moved.is_err() {
+            let _ = fs::remove_file(&tmp);
+            return Err(moved.unwrap_err().to_string());
+        }
+        Ok(dest)
+    }
+
     fn request_app_close(record: &Record, app: &AppRecord) -> Result<(), String> {
         let Some(mapped) = mapped_app(record, app)? else {
             return Ok(());
         };
-        let body = serde_json::json!({ "windows": [mapped.window_id] }).to_string();
-        let path = session_path(record).join("app.close");
-        reject_reparse(&path)?;
-        fs::write(&path, body).map_err(|err| err.to_string())?;
+        let request = write_close_request(record, mapped.window_id)?;
         // The host also honors WM_CLOSE as xdg_toplevel.close for this HWND.
         // SAFETY: hwnd was verified to belong to the owned host process.
         unsafe {
@@ -1220,7 +1331,14 @@ mod session {
                 Default::default(),
             );
         }
-        Ok(())
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while Instant::now() < deadline {
+            if !request.exists() {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        Err("close request was not consumed".into())
     }
 
     fn owned_tree(app: &AppRecord) -> Vec<(u32, u64)> {
@@ -1574,6 +1692,7 @@ mod session {
             "app.close",
             "clients.json",
             "clients.json.tmp",
+            "clients.status",
             record.display.as_str(),
         ] {
             let path = session.join(name);
@@ -1595,6 +1714,7 @@ mod session {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
                 if (name.starts_with("clients.") && name.ends_with(".tmp"))
+                    || name.starts_with("clients.status.")
                     || name == "app.close.taken"
                 {
                     let path = entry.path();
@@ -1602,6 +1722,18 @@ mod session {
                     fs::remove_file(&path).map_err(|err| err.to_string())?;
                 }
             }
+        }
+        let close = session.join("close");
+        if close.exists() {
+            reject_reparse(&close)?;
+            if let Ok(entries) = fs::read_dir(&close) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    reject_reparse(&path)?;
+                    fs::remove_file(&path).map_err(|err| err.to_string())?;
+                }
+            }
+            fs::remove_dir(&close).map_err(|err| err.to_string())?;
         }
         let wayland_lock = session.join(format!("{}.lock", record.display));
         if wayland_lock.exists() {

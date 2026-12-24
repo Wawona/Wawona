@@ -788,13 +788,12 @@ impl Desktop {
         let stats = std::env::var_os("WWN_IDENTITY_STATS").is_some();
         let mut frame_us = Vec::new();
         let session = crate::session_identity::session_dir();
-        let close_watch = session
+        let close_inbox = session
             .as_ref()
-            .and_then(|dir| crate::session_identity::CloseWatch::start(dir));
+            .map(|dir| crate::session_identity::CloseInbox::start(dir));
         if let Some(dir) = session.as_ref() {
             crate::session_identity::start(dir);
         }
-        let mut close_pending = session.is_some();
         IDENTITY_DIRTY.store(session.is_some(), Ordering::SeqCst);
         loop {
             let frame_started = Instant::now();
@@ -824,21 +823,14 @@ impl Desktop {
                 }
                 IDENTITY_DIRTY.store(true, Ordering::SeqCst);
             }
-            if let Some(watch) = close_watch.as_ref() {
-                if close_pending {
-                    let _ = watch.rearm();
-                    close_pending = false;
-                    if let Some(dir) = session.as_ref() {
-                        for window_id in crate::session_identity::take_close_request(dir) {
-                            let _ = core.request_window_close(wawona::WindowId::new(window_id));
-                        }
-                    }
-                }
-            } else if close_pending {
-                close_pending = false;
-                if let Some(dir) = session.as_ref() {
-                    for window_id in crate::session_identity::take_close_request(dir) {
+            if let Some(inbox) = close_inbox.as_ref() {
+                for window_id in inbox.drain() {
+                    if self.window_owner.contains_key(&window_id) {
                         let _ = core.request_window_close(wawona::WindowId::new(window_id));
+                    } else {
+                        eprintln!(
+                            "[wawona-windows-host] close request ignored for unowned window {window_id}"
+                        );
                     }
                 }
             }
@@ -1078,16 +1070,10 @@ impl Desktop {
             if stats {
                 frame_us.push(frame_started.elapsed().as_micros() as u64);
             }
-            wait_for_host_work(close_watch.as_ref().map(|watch| watch.handle()));
-            if let Some(watch) = close_watch.as_ref() {
-                // SAFETY: the handle stays valid until the watch is dropped.
-                let signaled = unsafe {
-                    windows::Win32::System::Threading::WaitForSingleObject(watch.handle(), 0)
-                };
-                if signaled == windows::Win32::Foundation::WAIT_OBJECT_0 {
-                    close_pending = true;
-                }
-            }
+            wait_for_host_work(None);
+        }
+        if let Some(inbox) = close_inbox.as_ref() {
+            inbox.stop();
         }
         if stats && !frame_us.is_empty() {
             frame_us.sort_unstable();
