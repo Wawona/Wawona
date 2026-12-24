@@ -48,5 +48,33 @@
       "01-gui003-narrow.png",
       "01-gui003-add-save-enabled.png"
     ]
+  },
+  "gui003After": {
+    "exactCommit": "b93ee58ab6c0590658734afad676aa561c61d3bf",
+    "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-003-after",
+    "buildExit": 0,
+    "painter": "cpu",
+    "exeBytes": 42552832,
+    "contractBuildExit": 0,
+    "noTellsExit": 0,
+    "dataTestCommand": "cargo test -p wawona-data",
+    "dataTestExit": 0,
+    "dataTestsPassed": 7,
+    "firstPaint": "fixture catalog visible",
+    "search": "typed Build filtered to Build box",
+    "keyboard": "Tab moved focus to All Tags. Ctrl+F did not focus Search.",
+    "uiaInvoke": "unsupported on painted buttons; mouse click used",
+    "shots": [
+      "02-gui003-after-light-local.png",
+      "02-gui003-after-light-remote.png",
+      "02-gui003-after-dark-local.png",
+      "02-gui003-after-dark-remote.png",
+      "02-gui003-after-search.png",
+      "02-gui003-after-tags-collapsed.png",
+      "02-gui003-after-tag-production.png",
+      "02-gui003-after-narrow.png",
+      "02-gui003-after-narrow-scrolled.png",
+      "02-gui003-after-tab-focus.png"
+    ]
   }
 }

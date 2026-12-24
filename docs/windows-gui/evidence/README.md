@@ -44,4 +44,19 @@ Baseline cold launch to window: 103, 66, 66 ms. Idle CPU delta over 5 s, three r
 
 ## After
 
-After captures are added once the sidebar change is launched.
+Built from Exact `b93ee58ab6c0590658734afad676aa561c61d3bf` with `bun host/windows/build.mjs wawona --out C:\tmp\wawona-gui-003-after` (exit 0). Painter stays CPU. First paint showed the fixture catalog. No extra Add row.
+
+| File | Window | What it shows |
+| --- | --- | --- |
+| `02-gui003-after-light-local.png` | 1024x728 | Light, Lab shell selected. Group chevrons. All Tags selected. |
+| `02-gui003-after-light-remote.png` | 1024x728 | Light, Build box selected. |
+| `02-gui003-after-dark-local.png` | 1024x728 | Dark, Lab shell selected. All Tags still has the keyboard focus ring from the prior Tab check. |
+| `02-gui003-after-dark-remote.png` | 1024x728 | Dark, Build box selected. |
+| `02-gui003-after-search.png` | 1024x728 | Search `Build` filters to Build box and highlights the match. |
+| `02-gui003-after-tags-collapsed.png` | 1024x728 | Tags group collapsed. The Tags row has the closed fill. |
+| `02-gui003-after-tag-production.png` | 1024x728 | Production filter selected. Only Build box remains. |
+| `02-gui003-after-narrow.png` | 740x540 | Narrow split. Sidebar scrollbar visible. Lower tags and notes start clipped. |
+| `02-gui003-after-narrow-scrolled.png` | 740x540 | Same narrow window after wheel. Production and Notes are reachable. |
+| `02-gui003-after-tab-focus.png` | 1024x728 | Tab moved focus to All Tags. |
+
+Commands and exit codes: contract build 0, no-tells 0, Windows build 0, `cargo test -p wawona-data` 0 with 7 passed. Ctrl+F did not move focus to Search. UIA Invoke on these painted buttons is unsupported; mouse click works. Tag management, session adapter, crash-safe writes, UI Automation, and DPI above 96 stay open.
