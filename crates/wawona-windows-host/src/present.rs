@@ -15,15 +15,17 @@ use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
 use windows::Win32::Graphics::Direct3D11::{
     D3D11CreateDevice, D3D11_BIND_SHADER_RESOURCE, D3D11_CPU_ACCESS_WRITE, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
     D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_MAPPED_SUBRESOURCE, D3D11_MAP_WRITE_DISCARD, D3D11_SAMPLER_DESC,
-    D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_TEXTURE_ADDRESS_CLAMP, D3D11_USAGE_DYNAMIC, D3D11_VIEWPORT,
+    D3D11_BOX, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_TEXTURE_ADDRESS_CLAMP,
+    D3D11_USAGE_DEFAULT, D3D11_USAGE_DYNAMIC, D3D11_VIEWPORT,
     ID3D11Device, ID3D11DeviceContext, ID3D11PixelShader, ID3D11RenderTargetView, ID3D11SamplerState,
     ID3D11ShaderResourceView, ID3D11Texture2D, ID3D11VertexShader,
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use windows::Win32::Graphics::Dxgi::{
-    CreateDXGIFactory2, DXGI_CREATE_FACTORY_FLAGS, DXGI_MWA_NO_ALT_ENTER, DXGI_PRESENT, DXGI_SCALING_STRETCH,
-    DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_CHAIN_FLAG, DXGI_SWAP_EFFECT_FLIP_DISCARD, DXGI_USAGE_RENDER_TARGET_OUTPUT,
-    IDXGIFactory2, IDXGISwapChain1,
+    CreateDXGIFactory2, DXGI_CREATE_FACTORY_FLAGS, DXGI_ERROR_DEVICE_REMOVED,
+    DXGI_ERROR_DEVICE_RESET, DXGI_MWA_NO_ALT_ENTER, DXGI_PRESENT, DXGI_SCALING_STRETCH,
+    DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_CHAIN_FLAG, DXGI_SWAP_EFFECT_FLIP_DISCARD,
+    DXGI_USAGE_RENDER_TARGET_OUTPUT, IDXGIFactory2, IDXGISwapChain1,
 };
 use windows::Win32::Graphics::Gdi::{
     GetDC, ReleaseDC, StretchDIBits, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, SRCCOPY,
@@ -133,12 +135,24 @@ impl GpuDevice {
     pub fn window(&self, hwnd: HWND, width: u32, height: u32) -> windows::core::Result<GpuWindow> {
         GpuWindow::new(self, hwnd, width.max(1), height.max(1))
     }
+
+    pub fn device_removed(&self) -> bool {
+        // SAFETY: the device is owned by this GpuDevice.
+        unsafe { self.device.GetDeviceRemovedReason().is_err() }
+    }
+}
+
+pub fn is_device_lost(err: &windows::core::Error) -> bool {
+    err.code() == DXGI_ERROR_DEVICE_REMOVED || err.code() == DXGI_ERROR_DEVICE_RESET
 }
 
 pub struct GpuWindow {
     swap: IDXGISwapChain1,
     width: u32,
     height: u32,
+    texture: Option<ID3D11Texture2D>,
+    tex_width: u32,
+    tex_height: u32,
 }
 
 impl GpuWindow {
@@ -150,24 +164,50 @@ impl GpuWindow {
                 .factory
                 .CreateSwapChainForHwnd(&gpu.device, hwnd, &desc, None, None)?;
             let _ = gpu.factory.MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
-            Ok(Self { swap, width, height })
+            Ok(Self {
+                swap,
+                width,
+                height,
+                texture: None,
+                tex_width: 0,
+                tex_height: 0,
+            })
         }
     }
 
     pub fn present(&mut self, gpu: &GpuDevice, frame: &ShmFrame) -> windows::core::Result<()> {
-        if frame.width != self.width || frame.height != self.height {
+        self.present_pixels(
+            gpu,
+            frame.width,
+            frame.height,
+            frame.stride,
+            &frame.pixels,
+            &frame.damage,
+        )
+    }
+
+    pub fn present_pixels(
+        &mut self,
+        gpu: &GpuDevice,
+        width: u32,
+        height: u32,
+        stride: u32,
+        pixels: &[u8],
+        damage: &[(u32, u32, u32, u32)],
+    ) -> windows::core::Result<()> {
+        if width != self.width || height != self.height {
             // SAFETY: the swap chain is owned by this window and is not mapped while we resize.
             unsafe {
                 self.swap.ResizeBuffers(
                     0,
-                    frame.width.max(1),
-                    frame.height.max(1),
+                    width.max(1),
+                    height.max(1),
                     DXGI_FORMAT_B8G8R8A8_UNORM,
                     DXGI_SWAP_CHAIN_FLAG(0),
                 )?;
             }
-            self.width = frame.width.max(1);
-            self.height = frame.height.max(1);
+            self.width = width.max(1);
+            self.height = height.max(1);
         }
         // SAFETY: the device, context, and swap chain are live COM objects owned by this presenter.
         unsafe {
@@ -175,7 +215,7 @@ impl GpuWindow {
             let mut rtv: Option<ID3D11RenderTargetView> = None;
             gpu.device.CreateRenderTargetView(&back, None, Some(&mut rtv))?;
             let rtv = rtv.ok_or_else(windows::core::Error::from_thread)?;
-            let texture = upload(&gpu.device, &gpu.context, frame)?;
+            let texture = self.upload_damage(gpu, width, height, stride, pixels, damage)?;
             let mut srv: Option<ID3D11ShaderResourceView> = None;
             gpu.device.CreateShaderResourceView(&texture, None, Some(&mut srv))?;
             let srv = srv.ok_or_else(windows::core::Error::from_thread)?;
@@ -198,6 +238,155 @@ impl GpuWindow {
         }
         Ok(())
     }
+
+    fn upload_damage(
+        &mut self,
+        gpu: &GpuDevice,
+        width: u32,
+        height: u32,
+        stride: u32,
+        pixels: &[u8],
+        damage: &[(u32, u32, u32, u32)],
+    ) -> windows::core::Result<ID3D11Texture2D> {
+        if self.texture.is_none() || self.tex_width != width || self.tex_height != height {
+            let texture = create_default_texture(&gpu.device, width, height)?;
+            update_rect(&gpu.context, &texture, width, height, stride, pixels, 0, 0, width, height);
+            self.texture = Some(texture.clone());
+            self.tex_width = width;
+            self.tex_height = height;
+            return Ok(texture);
+        }
+        let texture = self
+            .texture
+            .clone()
+            .ok_or_else(windows::core::Error::from_thread)?;
+        if !damage.is_empty() {
+            for &(x, y, w, h) in damage {
+                update_rect(
+                    &gpu.context,
+                    &texture,
+                    width,
+                    height,
+                    stride,
+                    pixels,
+                    x,
+                    y,
+                    w,
+                    h,
+                );
+            }
+            return Ok(texture);
+        }
+        update_rect(&gpu.context, &texture, width, height, stride, pixels, 0, 0, width, height);
+        Ok(texture)
+    }
+}
+
+fn create_default_texture(
+    device: &ID3D11Device,
+    width: u32,
+    height: u32,
+) -> windows::core::Result<ID3D11Texture2D> {
+    // SAFETY: CreateTexture2D writes an owned texture for this device.
+    unsafe {
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: width.max(1),
+            Height: height.max(1),
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC {
+                Count: 1,
+                Quality: 0,
+            },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
+            CPUAccessFlags: 0,
+            MiscFlags: 0,
+        };
+        let mut texture = None;
+        device.CreateTexture2D(&desc, None, Some(&mut texture))?;
+        texture.ok_or_else(windows::core::Error::from_thread)
+    }
+}
+
+fn update_rect(
+    context: &ID3D11DeviceContext,
+    texture: &ID3D11Texture2D,
+    frame_width: u32,
+    frame_height: u32,
+    stride: u32,
+    pixels: &[u8],
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+) {
+    if width == 0 || height == 0 {
+        return;
+    }
+    let src_off = (y * stride + x * 4) as usize;
+    if src_off >= pixels.len() {
+        return;
+    }
+    let boxed = D3D11_BOX {
+        left: x,
+        top: y,
+        front: 0,
+        right: x.saturating_add(width).min(frame_width),
+        bottom: y.saturating_add(height).min(frame_height),
+        back: 1,
+    };
+    // SAFETY: the source slice stays alive for the UpdateSubresource call, and the box is inside the texture.
+    unsafe {
+        context.UpdateSubresource(
+            texture,
+            0,
+            Some(&boxed),
+            pixels.as_ptr().add(src_off).cast(),
+            stride,
+            0,
+        );
+    }
+}
+
+fn dirty_rects(prev: &ShmFrame, next: &ShmFrame) -> Vec<(u32, u32, u32, u32)> {
+    if prev.pixels == next.pixels && prev.stride == next.stride {
+        return Vec::new();
+    }
+    let mut rects = Vec::new();
+    let mut y = 0;
+    while y < next.height {
+        let mut dirty = false;
+        let row = (y * next.stride) as usize;
+        let prev_row = (y * prev.stride) as usize;
+        let width_bytes = (next.width * 4) as usize;
+        if row + width_bytes <= next.pixels.len() && prev_row + width_bytes <= prev.pixels.len() {
+            dirty = next.pixels[row..row + width_bytes] != prev.pixels[prev_row..prev_row + width_bytes];
+        } else {
+            dirty = true;
+        }
+        if !dirty {
+            y += 1;
+            continue;
+        }
+        let start = y;
+        y += 1;
+        while y < next.height {
+            let row = (y * next.stride) as usize;
+            let prev_row = (y * prev.stride) as usize;
+            let width_bytes = (next.width * 4) as usize;
+            let same = row + width_bytes <= next.pixels.len()
+                && prev_row + width_bytes <= prev.pixels.len()
+                && next.pixels[row..row + width_bytes] == prev.pixels[prev_row..prev_row + width_bytes];
+            if same {
+                break;
+            }
+            y += 1;
+        }
+        rects.push((0, start, next.width, y - start));
+    }
+    rects
 }
 
 fn swap_desc(width: u32, height: u32) -> DXGI_SWAP_CHAIN_DESC1 {

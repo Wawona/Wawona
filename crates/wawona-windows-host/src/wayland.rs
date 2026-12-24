@@ -1111,6 +1111,7 @@ impl Client {
             stride,
             frame_seq: self.seq,
             pixels,
+            damage: Vec::new(),
         };
         let _ = self.frames.send(HostEvent::Frame(frame));
         self.event(stream, buffer_id, 0, &[])?;

@@ -137,5 +137,6 @@ fn frame_from_pool(pool: &mut SharedPool, hint: PresentHint) -> Result<Option<Sh
         stride: hint.stride,
         frame_seq: hint.frame_seq,
         pixels,
+        damage: Vec::new(),
     }))
 }

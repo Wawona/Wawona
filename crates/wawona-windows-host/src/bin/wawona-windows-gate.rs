@@ -94,6 +94,10 @@ mod gate {
             "smithay display",
             Duration::from_secs(30),
         )?;
+        let host_text = fs::read_to_string(&host_log).map_err(|err| err.to_string())?;
+        if !host_text.contains("output ") || !host_text.contains("refresh ") {
+            return Err("host did not publish the monitor name and refresh".into());
+        }
 
         let client = spawn_client(&client_exe, &client_log, &status, &runtime, &display)?;
         children.clients.push(client);

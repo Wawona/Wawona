@@ -18,6 +18,8 @@ pub struct ShmFrame {
     pub frame_seq: u64,
     /// Little-endian BGRA, row 0 at the top. Same layout as `wl_shm` ARGB8888.
     pub pixels: Vec<u8>,
+    /// Window-local damage in physical pixels. Empty means the presenter decides.
+    pub damage: Vec<(u32, u32, u32, u32)>,
 }
 
 impl ShmFrame {
@@ -78,6 +80,7 @@ pub fn paint_demo(surface_id: u64, seq: u64, width: u32, height: u32) -> ShmFram
         stride,
         frame_seq: seq,
         pixels,
+        damage: Vec::new(),
     }
 }
 

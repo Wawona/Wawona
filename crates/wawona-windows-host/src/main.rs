@@ -95,8 +95,19 @@ fn run() -> Result<(), String> {
     eprintln!("[wawona-windows-host] starting smithay");
     let core = wawona::WawonaCore::new();
     core.set_force_ssd(true);
-    let (output_w, output_h, output_scale) = desktop::primary_output();
-    core.set_output_size(output_w, output_h, output_scale);
+    let output = desktop::primary_output();
+    core.set_output_size(output.logical_width, output.logical_height, output.scale);
+    core.set_output_details(&output.name, output.refresh_mhz);
+    eprintln!(
+        "[wawona-windows-host] output {} {}x{} logical {}x{} physical scale {:.2} refresh {} mHz",
+        output.name,
+        output.logical_width,
+        output.logical_height,
+        output.physical_width,
+        output.physical_height,
+        output.scale,
+        output.refresh_mhz
+    );
     core.start(Some(socket_name.clone()))
         .map_err(|err| format!("smithay start: {err:?}"))?;
     let socket = core.get_socket_path();

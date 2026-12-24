@@ -3272,111 +3272,28 @@ impl WawonaCore {
     /// replaces the toplevel. Hosts that composite the scene read each surface
     /// here instead of presenting only that pending buffer.
     pub fn surface_shm_buffer(&self, surface_id: types::SurfaceId) -> Option<types::WindowBuffer> {
-        let mut state = self.state.write_recover();
-        let surface = state.surfaces.get(&surface_id.id)?.clone();
-        let (buffer_id, client_id, buffer_scale, is_opaque) = {
-            let surf = surface.read_recover();
-            let buffer_id = surf.current.buffer_id?;
-            let client_id = surf.client_id.clone()?;
-            let is_opaque = surf
-                .current
-                .opaque_region
-                .as_ref()
-                .map(|region| !region.is_empty())
-                .unwrap_or(false);
-            (
-                buffer_id,
-                client_id,
-                surf.current.scale.max(1) as u32,
-                is_opaque,
-            )
-        };
-        let window_id = state
-            .resolve_window_id_for_surface(surface_id.id)
-            .unwrap_or(0);
-        let auth_buffer = state.buffers.get(&(client_id.clone(), buffer_id))?.clone();
-        let buffer = auth_buffer.read_recover();
-        let crate::core::surface::BufferType::Shm(shm) = &buffer.buffer_type else {
-            return None;
-        };
-        let copied = buffer.resource.as_ref().and_then(|wlbuf| {
-            let access =
-                smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
-                    let format =
-                        crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
-                    let offset = data.offset as usize;
-                    let need = (data.height as usize).saturating_mul(data.stride as usize);
-                    if offset.saturating_add(need) > pool_len {
-                        return None;
-                    }
-                    let raw_pixels =
-                        unsafe { std::slice::from_raw_parts(ptr.add(offset), need) }.to_vec();
-                    Some((
-                        raw_pixels,
-                        data.width as u32,
-                        data.height as u32,
-                        data.stride as u32,
-                        format,
-                    ))
-                });
-            match access {
-                Ok(copied) => copied,
-                Err(_) => None,
+        self.with_surface_shm(surface_id, |map| {
+            let mut pixels = map.pixels.to_vec();
+            if map.force_opaque {
+                for chunk in pixels.chunks_exact_mut(4) {
+                    chunk[3] = 0xFF;
+                }
             }
-        });
-        let (mut raw_pixels, width, height, stride, format) = if let Some(copied) = copied {
-            copied
-        } else if let Some(pool) = state.shm_pools.get_mut(&(client_id, shm.pool_id)) {
-            let ptr = pool.map()?;
-            let offset = shm.offset as usize;
-            let size = (shm.height * shm.stride) as usize;
-            if offset.saturating_add(size) > pool.size {
-                return None;
-            }
-            let raw_pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), size) }.to_vec();
-            (
-                raw_pixels,
-                shm.width as u32,
-                shm.height as u32,
-                shm.stride as u32,
-                shm.format,
-            )
-        } else {
-            return None;
-        };
-        drop(buffer);
-        let (fmt, mut needs_alpha_fix) = match format {
-            0 => (types::BufferFormat::Argb8888, is_opaque),
-            1 => (types::BufferFormat::Xrgb8888, true),
-            _ => (types::BufferFormat::Argb8888, is_opaque),
-        };
-        if !needs_alpha_fix && format == 0 && raw_pixels.len() >= 4 {
-            let sample = (stride as usize)
-                .saturating_mul(height as usize)
-                .min(raw_pixels.len());
-            needs_alpha_fix = raw_pixels[..sample].chunks_exact(4).all(|px| px[3] == 0);
-        }
-        if needs_alpha_fix {
-            for chunk in raw_pixels.chunks_exact_mut(4) {
-                chunk[3] = 0xFF;
-            }
-        }
-        Some(types::WindowBuffer {
-            window_id: types::WindowId::new(window_id as u64),
-            surface_id,
-            buffer: types::Buffer {
-                id: types::BufferId {
-                    id: buffer_id as u64,
+            types::WindowBuffer {
+                window_id: map.window_id,
+                surface_id: map.surface_id,
+                buffer: types::Buffer {
+                    id: map.buffer_id,
+                    data: types::BufferData::Shm {
+                        pixels,
+                        width: map.width,
+                        height: map.height,
+                        format: map.format,
+                        stride: map.stride,
+                    },
                 },
-                data: types::BufferData::Shm {
-                    pixels: raw_pixels,
-                    width,
-                    height,
-                    format: fmt,
-                    stride,
-                },
-            },
-            buffer_scale,
+                buffer_scale: map.buffer_scale,
+            }
         })
     }
 
@@ -4448,6 +4365,113 @@ impl WawonaCore {
 }
 
 impl WawonaCore {
+    /// Drop every pending buffer and return the commit ids.
+    ///
+    /// The pixel copy stays in the surface mapping. Hosts that can read that
+    /// mapping use this so a present does not clone the buffer first.
+    pub fn take_pending_commits(&self) -> Vec<types::PendingCommit> {
+        let mut pending = self.pending_buffers.write_recover();
+        pending
+            .drain()
+            .map(|(_, buf)| types::PendingCommit {
+                window_id: buf.window_id,
+                surface_id: buf.surface_id,
+                buffer_id: buf.buffer.id,
+            })
+            .collect()
+    }
+
+    /// Read the current `wl_shm` mapping for one surface.
+    ///
+    /// `read` runs while the pool stays mapped. It must not call back into the
+    /// compositor. Returns `None` when the surface has no mapped SHM buffer.
+    pub fn with_surface_shm<R>(
+        &self,
+        surface_id: types::SurfaceId,
+        read: impl FnOnce(types::ShmMap<'_>) -> R,
+    ) -> Option<R> {
+        let mut state = self.state.write_recover();
+        let surface = state.surfaces.get(&surface_id.id)?.clone();
+        let (buffer_id, client_id, buffer_scale, is_opaque) = {
+            let surf = surface.read_recover();
+            let buffer_id = surf.current.buffer_id?;
+            let client_id = surf.client_id.clone()?;
+            let is_opaque = surf
+                .current
+                .opaque_region
+                .as_ref()
+                .map(|region| !region.is_empty())
+                .unwrap_or(false);
+            (
+                buffer_id,
+                client_id,
+                surf.current.scale.max(1) as u32,
+                is_opaque,
+            )
+        };
+        let window_id = state
+            .resolve_window_id_for_surface(surface_id.id)
+            .unwrap_or(0);
+        let auth_buffer = state.buffers.get(&(client_id.clone(), buffer_id))?.clone();
+        let buffer = auth_buffer.read_recover();
+        let crate::core::surface::BufferType::Shm(shm) = &buffer.buffer_type else {
+            return None;
+        };
+        let mut read = Some(read);
+        let mapped = buffer.resource.as_ref().and_then(|wlbuf| {
+            let access = smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
+                let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
+                let offset = data.offset as usize;
+                let need = (data.height as usize).saturating_mul(data.stride as usize);
+                if offset.saturating_add(need) > pool_len {
+                    return None;
+                }
+                let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), need) };
+                let read = read.take()?;
+                Some(read(shm_map(
+                    window_id,
+                    surface_id,
+                    buffer_id,
+                    buffer_scale,
+                    is_opaque,
+                    data.width as u32,
+                    data.height as u32,
+                    data.stride as u32,
+                    format,
+                    pixels,
+                )))
+            });
+            match access {
+                Ok(mapped) => mapped,
+                Err(_) => None,
+            }
+        });
+        if mapped.is_some() {
+            return mapped;
+        }
+        let pool = state.shm_pools.get_mut(&(client_id, shm.pool_id))?;
+        let ptr = pool.map()?;
+        let offset = shm.offset as usize;
+        let size = (shm.height * shm.stride) as usize;
+        if offset.saturating_add(size) > pool.size {
+            return None;
+        }
+        let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), size) };
+        let read = read?;
+        Some(read(shm_map(
+            window_id,
+            surface_id,
+            buffer_id,
+            buffer_scale,
+            is_opaque,
+            shm.width as u32,
+            shm.height as u32,
+            shm.stride as u32,
+            shm.format,
+            pixels,
+        )))
+    }
+
     /// Pointer button at the current pointer focus. `Some(window)` is the
     /// platform path: focus is first corrected to that window's root surface.
     /// `None` keeps the focus global motion established (may be a subsurface).
@@ -5699,6 +5723,36 @@ impl WawonaCore {
             .insert(wkey, (width, height, scale_key));
     }
 
+    /// Publish the primary output name and refresh rate.
+    ///
+    /// `set_output_size` updates logical size and scale. Hosts that know the
+    /// real monitor call this afterward so `wl_output` reports that name and
+    /// refresh. Unix hosts that never call it keep the existing defaults.
+    pub fn set_output_details(&self, name: &str, refresh_mhz: u32) {
+        let refresh = if refresh_mhz == 0 { 60_000 } else { refresh_mhz };
+        let output_id;
+        {
+            let mut state = self.state.write_recover();
+            let idx = state.primary_output;
+            let Some(output) = state.outputs.get_mut(idx) else {
+                return;
+            };
+            if output.name == name && output.refresh == refresh {
+                return;
+            }
+            output.name = name.to_string();
+            output.description = format!("{} ({}x{})", name, output.width, output.height);
+            output.model = name.to_string();
+            output.refresh = refresh;
+            if let Some(mode) = output.modes.get_mut(0) {
+                mode.refresh = refresh;
+            }
+            output_id = output.id;
+        }
+        let state = self.state.read_recover();
+        crate::core::wayland::wayland::output::notify_output_change(&state, output_id);
+    }
+
     /// Set platform safe area insets on the primary output.
     /// On iOS these correspond to the notch, home indicator, and rounded corners.
     pub fn set_safe_area_insets(&self, top: i32, right: i32, bottom: i32, left: i32) {
@@ -6433,6 +6487,45 @@ impl WawonaCore {
                 height: 0,
             }
         }
+    }
+}
+
+fn shm_map<'a>(
+    window_id: u32,
+    surface_id: types::SurfaceId,
+    buffer_id: u32,
+    buffer_scale: u32,
+    is_opaque: bool,
+    width: u32,
+    height: u32,
+    stride: u32,
+    format: u32,
+    pixels: &'a [u8],
+) -> types::ShmMap<'a> {
+    let (fmt, mut force_opaque) = match format {
+        0 => (types::BufferFormat::Argb8888, is_opaque),
+        1 => (types::BufferFormat::Xrgb8888, true),
+        _ => (types::BufferFormat::Argb8888, is_opaque),
+    };
+    if !force_opaque && format == 0 && pixels.len() >= 4 {
+        let sample = (stride as usize)
+            .saturating_mul(height as usize)
+            .min(pixels.len());
+        force_opaque = pixels[..sample].chunks_exact(4).all(|px| px[3] == 0);
+    }
+    types::ShmMap {
+        window_id: types::WindowId::new(window_id as u64),
+        surface_id,
+        buffer_id: types::BufferId {
+            id: buffer_id as u64,
+        },
+        buffer_scale,
+        width,
+        height,
+        stride,
+        format: fmt,
+        force_opaque,
+        pixels,
     }
 }
 
