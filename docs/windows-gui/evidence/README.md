@@ -60,3 +60,26 @@ Built from Exact `b93ee58ab6c0590658734afad676aa561c61d3bf` with `bun host/windo
 | `02-gui003-after-tab-focus.png` | 1024x728 | Tab moved focus to All Tags. |
 
 Commands and exit codes: contract build 0, no-tells 0, Windows build 0, `cargo test -p wawona-data` 0 with 7 passed. Ctrl+F did not move focus to Search. UIA Invoke on these painted buttons is unsupported; mouse click works. Tag management, session adapter, crash-safe writes, UI Automation, and DPI above 96 stay open.
+
+## GUI-004 layout
+
+Built from Exact `3757b7e9a7214fd1ba91e2e9f45eeaed5e9406a8` with `bun host/windows/build.mjs wawona --out C:\tmp\wawona-gui-004` (exit 0). Painter stays CPU. Search and Notes borders stay inside the window. No horizontal scrollbar in the 1024 or 740 captures below.
+
+| File | Window | What it shows |
+| --- | --- | --- |
+| `03-gui004-light-1024-local.png` | 1024x728 | Light, Lab shell selected. Down chevrons, trailing tag dots, Start disabled. |
+| `03-gui004-light-1024-remote.png` | 1024x728 | Light, Build box selected. Notes border fully visible. |
+| `03-gui004-light-1024-long.png` | 1024x728 | Long machine name stays on one line. Long notes stay inside the field. |
+| `03-gui004-light-1024-ctrlf.png` | 1024x728 | Ctrl+F focused Search machines. |
+| `03-gui004-light-1024-search.png` | 1024x728 | Search `Build` filters to Build box. |
+| `03-gui004-light-1024-collapsed.png` | 1024x728 | Tags collapsed. Chevron points right. |
+| `03-gui004-light-1024-resized.png` | 1024x728 | After a drag on the divider, the sidebar is wider and the long name shows more characters. |
+| `03-gui004-light-740-local.png` | 740x540 | Light narrow, Lab shell selected. Search border visible. |
+| `03-gui004-light-740-remote.png` | 740x540 | Light narrow, Build box selected. Lower detail starts below the fold. |
+| `03-gui004-light-740-scrolled.png` | 740x540 | Same narrow window after wheel. Notes are reachable and unclipped. |
+| `03-gui004-dark-1024-local.png` | 1024x728 | Dark, Lab shell selected. |
+| `03-gui004-dark-1024-remote.png` | 1024x728 | Dark, Build box selected. |
+| `03-gui004-dark-740-local.png` | 740x540 | Dark narrow, Lab shell selected. |
+| `03-gui004-dark-740-remote.png` | 740x540 | Dark narrow, Build box selected. |
+
+Checks: contract build 0, no-tells 0, Windows build 0, `cargo test -p wawona-data` 0 with 7 passed. Ctrl+F focused the Search machines edit. UIA Invoke selected Build box at 1024x728. Start unavailable is disabled. The divider is visible; UI Automation did not expose a Resize sidebar name. Search and Notes remain Exact-painted fields, not Win32 EDIT controls.

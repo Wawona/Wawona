@@ -76,5 +76,37 @@
       "02-gui003-after-narrow-scrolled.png",
       "02-gui003-after-tab-focus.png"
     ]
+  },
+  "gui004Layout": {
+    "exactCommit": "3757b7e9a7214fd1ba91e2e9f45eeaed5e9406a8",
+    "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-004",
+    "buildExit": 0,
+    "painter": "cpu",
+    "contractBuildExit": 0,
+    "noTellsExit": 0,
+    "dataTestCommand": "cargo test -p wawona-data",
+    "dataTestExit": 0,
+    "dataTestsPassed": 7,
+    "ctrlF": "focused Search machines",
+    "uiaInvokeBuildBox": "Invoke succeeded at 1024x728",
+    "start": "Start unavailable enabled=False",
+    "splitter": "drag widened the sidebar; UIA did not expose a Resize sidebar name",
+    "fields": "Search and Notes are Exact-painted, not Win32 EDIT",
+    "shots": [
+      "03-gui004-light-1024-local.png",
+      "03-gui004-light-1024-remote.png",
+      "03-gui004-light-1024-long.png",
+      "03-gui004-light-1024-ctrlf.png",
+      "03-gui004-light-1024-search.png",
+      "03-gui004-light-1024-collapsed.png",
+      "03-gui004-light-1024-resized.png",
+      "03-gui004-light-740-local.png",
+      "03-gui004-light-740-remote.png",
+      "03-gui004-light-740-scrolled.png",
+      "03-gui004-dark-1024-local.png",
+      "03-gui004-dark-1024-remote.png",
+      "03-gui004-dark-740-local.png",
+      "03-gui004-dark-740-remote.png"
+    ]
   }
 }
