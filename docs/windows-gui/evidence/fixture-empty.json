@@ -1,0 +1,10 @@
+{
+  "schema": "wawona.exact.machines.v1",
+  "machines": [],
+  "tags": [
+    { "id": "tag-work", "name": "Work", "colorHex": "007AFF" },
+    { "id": "tag-personal", "name": "Personal", "colorHex": "34C759" },
+    { "id": "tag-production", "name": "Production", "colorHex": "FF3B30" }
+  ],
+  "assignments": {}
+}

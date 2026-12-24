@@ -1,0 +1,22 @@
+{
+  "os": "Microsoft Windows Server 2022 Datacenter 10.0.20348",
+  "display": "1024x768, 96 DPI, one virtual display",
+  "exactBranch": "cursor/windows-exact-ui-machines",
+  "exactBaseline": "8680cd85f975d834c777f3f5616f5a631320d86d",
+  "wawonaBranch": "cursor/wawona-windows-exact-ui-3-x-machines-gui-96d4",
+  "capture": "PrintWindow of the Wawona HWND",
+  "baseline": {
+    "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-baseline",
+    "exitCode": 0,
+    "painter": "cpu",
+    "coldLaunchMs": [103, 66, 66],
+    "idleCpuDeltaSec": [0, 0, 0],
+    "idleWorkingSetMB": 43.5,
+    "shots": [
+      "00-baseline-machines.png",
+      "00-baseline-default-store.png",
+      "00-baseline-740.png"
+    ],
+    "note": "Fixture machines did not appear. Bake froze the empty catalog because the data source did not mark an external store read."
+  }
+}
