@@ -86,3 +86,36 @@ Built from Exact `5cbf203bcaf7428f954e3c24657fb4a421dc40f1` with `bun host/windo
 | `03-gui004-dark-740-remote.png` | 740x540 | Dark narrow, Build box selected. |
 
 Checks: contract build 0, no-tells 0, Windows build 0, `cargo test -p wawona-data` 0 with 7 passed. Ctrl+F focused the Search machines edit. Start unavailable reports enabled=False. Invoke on that button is unsupported. The divider is visible; UI Automation did not expose a Resize sidebar name. Search and Notes remain Exact-painted fields, not Win32 EDIT controls.
+
+## GUI-005 sidebar rows and UI Automation
+
+Built from Exact `9afdac4784f3aa7cfd8098f2436f61bafcbfed93` with `bun host/windows/build.mjs wawona --out C:\tmp\wawona-gui-005b` (exit 0). Visual checkpoint before the host change is Exact `6e6c0eafe7a510457345447c263f76cbd82bffe4`. Painter stays CPU.
+
+Machine rows, tag rows, and group headers are the same width. At 1024 the rows are 244 px. At 740 they are 184 px. Tag dots share the trailing edge. The selected row is a full-width rounded fill. The long name stays on one line in the sidebar and is the full accessible name.
+
+| File | Window | What it shows |
+| --- | --- | --- |
+| `04-gui005-light-1024-local.png` | 1024x728 | Light, Lab shell selected across the sidebar row. |
+| `04-gui005-light-1024-remote.png` | 1024x728 | Light, Build box selected across the sidebar row. |
+| `04-gui005-light-1024-long.png` | 1024x728 | Long name ellipsized in the row. Detail title shows the full name. |
+| `04-gui005-light-1024-collapsed.png` | 1024x728 | UI Automation Collapse on Machines hid Build box. |
+| `04-gui005-light-1024-ctrlf.png` | 1024x728 | Ctrl+F focused Search. |
+| `04-gui005-light-1024-split.png` | 1024x728 | Resize sidebar focused. |
+| `04-gui005-light-740-local.png` | 740x540 | Light narrow, Lab shell selected. |
+| `04-gui005-light-740-remote.png` | 740x540 | Light narrow, Build box selected. |
+| `04-gui005-dark-1024-local.png` | 1024x728 | Dark, Lab shell selected. |
+| `04-gui005-dark-1024-remote.png` | 1024x728 | Dark, Build box selected. |
+| `04-gui005-dark-1024-long.png` | 1024x728 | Dark, long name selected. |
+| `04-gui005-dark-740-local.png` | 740x540 | Dark narrow, Lab shell selected. |
+| `04-gui005-dark-740-remote.png` | 740x540 | Dark narrow, Build box selected. |
+| `04-gui005-uia-tree.txt` | | Live UI Automation tree from this build. |
+| `04-gui005-uia-actions.txt` | | Selection, splitter arrow, and disabled Start results. |
+| `04-gui005-exits.txt` | | Contract, build, and UI Automation test exits. |
+
+Live tree: Lab shell, Build box, the long name, All Tags, and the tag rows are ListItem controls with SelectionItem. Selected Lab shell is selected=True. Group headers keep ExpandCollapse. Resize sidebar is a Separator with RangeValue 262.08, minimum 180, maximum 282.24. Right arrow moved that value to 270.08. Left arrow returned it to 262.08. Start unavailable stays enabled=False and has no Invoke pattern. Search machines keeps Value and Text.
+
+`cargo test -p exact-windows --lib uia_selects_invokes_collapses_and_reads_the_splitter -- --ignored` exited 0. That test opens a real window and uses UI Automation to Invoke Save, Select Build, Collapse Machines, and step the splitter with Right arrow.
+
+`cargo check -p exact-painted` exited 0. `cargo test -p exact-painted --lib` did not finish: rustc reported out of memory while compiling the painted test binary.
+
+The 740 remote captures still clip the Open in control and show a horizontal scrollbar in the detail pane, the same as the GUI-004 740 remote capture. Detail title size, thumbnail, and label rows stay for a later round. AutomationId is still empty. This VM still cannot prove Windows 11, 150% DPI, or multi-monitor layout.

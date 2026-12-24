@@ -115,5 +115,41 @@
       "03-gui004-dark-740-local.png",
       "03-gui004-dark-740-remote.png"
     ]
+  },
+  "gui005": {
+    "exactCommit": "9afdac4784f3aa7cfd8098f2436f61bafcbfed93",
+    "exactVisualCommit": "6e6c0eafe7a510457345447c263f76cbd82bffe4",
+    "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-005b",
+    "exitCode": 0,
+    "painter": "cpu",
+    "contractExit": 0,
+    "noTellsExit": 0,
+    "paintedCheckExit": 0,
+    "uiaTest": "cargo test -p exact-windows --lib uia_selects_invokes_collapses_and_reads_the_splitter -- --ignored",
+    "uiaTestExit": 0,
+    "paintedLibTest": "cargo test -p exact-painted --lib exited before tests: rustc-LLVM ERROR: out of memory",
+    "rowWidth1024": 244,
+    "rowWidth740": 184,
+    "selection": "SelectionItem.Select on Lab shell and Build box set selected=True",
+    "collapse": "ExpandCollapse.Collapse on Machines hid Build box",
+    "splitter": "RangeValue 262.08; Right arrow 270.08; Left arrow 262.08",
+    "start": "Start unavailable enabled=False; Invoke unsupported",
+    "ctrlF": "focused Search machines",
+    "remaining": "740 detail pane still clips Open in and shows a horizontal scrollbar, as in GUI-004. Detail header, thumbnail, and label rows are a later round. AutomationId is empty.",
+    "shots": [
+      "04-gui005-light-1024-local.png",
+      "04-gui005-light-1024-remote.png",
+      "04-gui005-light-1024-long.png",
+      "04-gui005-light-1024-collapsed.png",
+      "04-gui005-light-1024-ctrlf.png",
+      "04-gui005-light-1024-split.png",
+      "04-gui005-light-740-local.png",
+      "04-gui005-light-740-remote.png",
+      "04-gui005-dark-1024-local.png",
+      "04-gui005-dark-1024-remote.png",
+      "04-gui005-dark-1024-long.png",
+      "04-gui005-dark-740-local.png",
+      "04-gui005-dark-740-remote.png"
+    ]
   }
 }
