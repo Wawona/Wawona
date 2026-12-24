@@ -129,3 +129,7 @@ Exact `24b4d97c4` clips the native search field to the sidebar at 740 and 1024, 
 ## Native sidebar tree
 
 Exact `553021da1` shows the Windows Machines sidebar in a `SysTreeView32` and binds the selected machine by view id. See `07-sidebar-proof.md`. Tree items are missing from UI Automation on this session. System icons, Settings layout, and the other painted controls are still open.
+
+## Tree paint, expand, and filter
+
+Exact `546b4f45e` paints the native tree with icons, subtitles, tag dots, and group expand glyphs. See `08-sidebar-proof.md` and `08-uia-1024.md`. The native tree handle still reports a Pane with zero children on this session. Settings layout and the other painted controls are still open.
