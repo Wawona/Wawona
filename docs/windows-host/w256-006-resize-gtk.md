@@ -29,4 +29,4 @@ cargo test -p wawona-windows-host --bins exited 0, 6 passed.
 cargo xtask --help exited 101, 71 errors, first std::os::unix::fs::PermissionsExt.
 
 GTK 4.24.2 on WAYLAND_DISPLAY=wayland-w256gtk mapped Wawona: GTK Demo (gdi-shm), 828x629, no caption, layered. A pointer click selected Aspect Frame. The search field showed a. The menu became Wawona: Popup (gdi-shm) 206x120, and a click on the parent dismissed it. Running the Clipboard example opened a second window. Closing that window left gtk4-demo and the host running.
-Copy from that GTK example did not change the Windows clipboard, and Paste did not show the Windows string. IME and drag-and-drop were not exercised. The present path was SHM through GDI, not GPU buffer import.
+The Clipboard example mapped. A Copy click did not change the Windows clipboard, and a later capture of the paste target showed the main demo rather than the example window. Bidirectional clipboard was not confirmed. IME and drag-and-drop were not exercised. The present path was SHM through GDI, not GPU buffer import.

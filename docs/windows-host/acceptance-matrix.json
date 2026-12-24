@@ -248,12 +248,12 @@
     },
     {
       "id": "4-gtk-clipboard",
-      "status": "fail",
+      "status": "blocked",
       "revision": "same GTK process",
       "command": "GTK Clipboard demo Copy and Paste against the Windows clipboard",
       "exit_code": null,
       "artifact": "docs/windows-host/windows-gtk4-clipboard-demo.png",
-      "note": "The example window mapped. Copy did not replace the Windows clipboard text, and Paste did not show the Windows string. IME and drag-and-drop were not exercised."
+      "note": "The example window mapped. The Copy click did not change the Windows clipboard, and a later screen capture of the paste target showed the main demo instead of the example. Bidirectional clipboard was not confirmed. IME and drag-and-drop were not exercised."
     },
     {
       "id": "4-gpu-import",
