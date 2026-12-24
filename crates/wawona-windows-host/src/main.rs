@@ -98,6 +98,8 @@ fn run() -> Result<(), String> {
     let output = desktop::primary_output();
     core.set_output_size(output.logical_width, output.logical_height, output.scale);
     core.set_output_details(&output.name, output.refresh_mhz);
+    let (repeat_rate, repeat_delay) = desktop::keyboard_repeat();
+    core.set_keyboard_repeat(repeat_rate, repeat_delay);
     eprintln!(
         "[wawona-windows-host] output {} {}x{} logical {}x{} physical scale {:.2} refresh {} mHz",
         output.name,

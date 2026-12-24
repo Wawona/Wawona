@@ -24,18 +24,26 @@ use windows::Win32::UI::HiDpi::{
     GetDpiForMonitor, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
     MDT_EFFECTIVE_DPI,
 };
+use windows::Win32::Graphics::Gdi::{
+    CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+    DIB_RGB_COLORS, HBITMAP,
+};
+use windows::Win32::UI::Input::Ime::{
+    ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext, GCS_COMPSTR, GCS_RESULTSTR,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN, VK_MENU,
     VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
-    GetClientRect, GetSystemMetrics, LoadCursorW, PeekMessageW, RegisterClassW, SetCursor,
-    SetForegroundWindow, SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW,
-    CS_VREDRAW, CW_USEDEFAULT, HCURSOR, HWND_TOP, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND,
-    IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT,
-    MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, SWP_NOACTIVATE, SWP_NOZORDER, SW_SHOW, WINDOW_EX_STYLE,
-    WM_CLOSE,
+    AdjustWindowRectEx, CreateIconIndirect, CreateWindowExW, DefWindowProcW, DestroyIcon,
+    DestroyWindow, DispatchMessageW, GetClientRect, GetSystemMetrics, LoadCursorW, PeekMessageW,
+    RegisterClassW, SetCursor, SetForegroundWindow, SetWindowPos, SetWindowTextW, ShowWindow,
+    SystemParametersInfoW, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HCURSOR,
+    HWND_TOP, ICONINFO, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO,
+    IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE,
+    SM_CXSCREEN, SM_CYSCREEN, SPI_GETKEYBOARDDELAY, SPI_GETKEYBOARDSPEED, SWP_NOACTIVATE,
+    SWP_NOZORDER, SW_SHOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINDOW_EX_STYLE, WM_CLOSE,
     WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
     WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
     WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_EX_NOACTIVATE,
@@ -44,6 +52,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_DPICHANGED: u32 = 0x02E0;
+const WM_IME_COMPOSITION: u32 = 0x010F;
 
 use crate::frame::{HostEvent, ShmFrame};
 use crate::input::{self, HostInput, InputQueue};
@@ -692,6 +701,7 @@ impl Desktop {
                 }
             }
             deliver_input(&core, &input, &mut self.keyboard_focus);
+            sync_client_cursor(&core);
             sync_clipboard(&core);
             wait_for_host_work();
         }
@@ -1016,8 +1026,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             LRESULT(0)
         }
         WM_KEYDOWN | WM_KEYUP | WM_SYSKEYDOWN | WM_SYSKEYUP => {
-            key_message(hwnd, msg, wparam);
+            key_message(hwnd, msg, wparam, lparam);
             LRESULT(0)
+        }
+        WM_IME_COMPOSITION => {
+            ime_composition(hwnd, lparam);
+            DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_MOUSEWHEEL => {
             wheel_message(hwnd, wparam, false);
@@ -1045,6 +1059,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             LRESULT(0)
         }
         WM_SETCURSOR => {
+            if let Some(cursor) = client_cursor() {
+                // SAFETY: the cursor was created by this process from the client surface.
+                unsafe {
+                    let _ = SetCursor(Some(cursor));
+                }
+                return LRESULT(1);
+            }
             if let Ok(map) = hwnd_cursor().lock() {
                 if let Some(shape) = map.get(&(hwnd.0 as isize)).copied() {
                     // SAFETY: system cursors stay valid for the process lifetime.
@@ -1117,10 +1138,16 @@ fn pointer_message(hwnd: HWND, msg: u32, lparam: LPARAM) {
     }
 }
 
-fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM) {
+fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
     let Some(hit) = surface_hit(hwnd) else {
         return;
     };
+    let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+    // Bit 30 is set when the key was already down. Wayland clients repeat from
+    // wl_keyboard.repeat_info, so a repeated WM_KEYDOWN is not a new press.
+    if pressed && (lparam.0 as u32 & (1 << 30)) != 0 {
+        return;
+    }
     emit(HostInput::Focus {
         surface: hit.surface,
         focused: true,
@@ -1135,8 +1162,71 @@ fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM) {
     emit(HostInput::Key {
         surface: hit.surface,
         key,
-        pressed: msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN,
+        pressed,
     });
+}
+
+fn ime_composition(hwnd: HWND, lparam: LPARAM) {
+    let Some(hit) = surface_hit(hwnd) else {
+        return;
+    };
+    let flags = lparam.0 as u32;
+    let preedit = flags & GCS_COMPSTR.0 != 0;
+    let commit = flags & GCS_RESULTSTR.0 != 0;
+    if !preedit && !commit {
+        return;
+    }
+    // SAFETY: hwnd belongs to this process. The IME context is released before return.
+    let text = unsafe {
+        let himc = ImmGetContext(hwnd);
+        if himc.is_invalid() {
+            return;
+        }
+        let kind = if commit { GCS_RESULTSTR } else { GCS_COMPSTR };
+        let bytes = ImmGetCompositionStringW(himc, kind, None, 0);
+        let text = if bytes > 0 {
+            let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
+            let _ = ImmGetCompositionStringW(
+                himc,
+                kind,
+                Some(buf.as_mut_ptr().cast()),
+                bytes as u32,
+            );
+            String::from_utf16_lossy(&buf)
+        } else {
+            String::new()
+        };
+        let _ = ImmReleaseContext(hwnd, himc);
+        text
+    };
+    emit(HostInput::Text {
+        surface: hit.surface,
+        text,
+        preedit: !commit,
+    });
+}
+
+pub fn keyboard_repeat() -> (i32, i32) {
+    let mut delay = 1u32;
+    let mut speed = 31u32;
+    // SAFETY: the out integers are written by SystemParametersInfoW.
+    unsafe {
+        let _ = SystemParametersInfoW(
+            SPI_GETKEYBOARDDELAY,
+            0,
+            Some((&mut delay as *mut u32).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        );
+        let _ = SystemParametersInfoW(
+            SPI_GETKEYBOARDSPEED,
+            0,
+            Some((&mut speed as *mut u32).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        );
+    }
+    let delay_ms = 250i32.saturating_mul(delay.saturating_add(1) as i32);
+    let rate = 2i32.saturating_add((speed.min(31) as i32 * 28) / 31);
+    (rate, delay_ms)
 }
 
 fn track_mouse(hwnd: HWND) {
@@ -1654,6 +1744,17 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
             HostInput::Close { .. } => {
                 let _ = core.request_window_close(window);
             }
+            HostInput::Text { text, preedit, .. } => {
+                if core.text_input_is_enabled() {
+                    if preedit {
+                        let end = text.len() as i32;
+                        core.text_input_preedit_string(&text, end, end);
+                    } else if !text.is_empty() {
+                        core.text_input_commit_string(&text);
+                        core.text_input_preedit_string("", 0, 0);
+                    }
+                }
+            }
             HostInput::Modifiers { depressed, .. } => {
                 core.inject_modifiers(wawona::KeyboardModifiers {
                     mods_depressed: depressed,
@@ -1876,5 +1977,114 @@ fn set_windows_clipboard(text: &str) -> windows::core::Result<()> {
         let result = SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0)));
         let _ = CloseClipboard();
         result.map(|_| ())
+    }
+}
+
+static CLIENT_CURSOR: AtomicUsize = AtomicUsize::new(0);
+static CLIENT_CURSOR_KEY: AtomicUsize = AtomicUsize::new(0);
+
+fn client_cursor() -> Option<HCURSOR> {
+    let raw = CLIENT_CURSOR.load(Ordering::SeqCst);
+    if raw == 0 {
+        None
+    } else {
+        Some(HCURSOR(raw as *mut c_void))
+    }
+}
+
+fn sync_client_cursor(core: &wawona::WawonaCore) {
+    let info = core.get_cursor_render_info();
+    if !info.has_cursor || info.surface_id == 0 {
+        CLIENT_CURSOR.store(0, Ordering::SeqCst);
+        return;
+    }
+    let key = ((info.surface_id as usize) << 32) ^ info.buffer_id as usize;
+    if CLIENT_CURSOR_KEY.load(Ordering::SeqCst) == key && CLIENT_CURSOR.load(Ordering::SeqCst) != 0 {
+        return;
+    }
+    let Some(cursor) = core.with_surface_shm(wawona::SurfaceId::new(info.surface_id), |map| {
+        cursor_from_map(&map, info.hotspot_x as i32, info.hotspot_y as i32)
+    }) else {
+        return;
+    };
+    let Some(cursor) = cursor else {
+        return;
+    };
+    let previous = CLIENT_CURSOR.swap(cursor.0 as usize, Ordering::SeqCst);
+    CLIENT_CURSOR_KEY.store(key, Ordering::SeqCst);
+    if previous != 0 && previous != cursor.0 as usize {
+        // SAFETY: the previous cursor was created by this process and is no longer current.
+        unsafe {
+            let _ = DestroyIcon(windows::Win32::UI::WindowsAndMessaging::HICON(
+                previous as *mut c_void,
+            ));
+        }
+    }
+}
+
+fn cursor_from_map(map: &wawona::ShmMap<'_>, hotspot_x: i32, hotspot_y: i32) -> Option<HCURSOR> {
+    if map.width == 0 || map.height == 0 || map.width > 256 || map.height > 256 {
+        return None;
+    }
+    // SAFETY: the DIB and mask are created here and released after CreateIconIndirect copies them.
+    unsafe {
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: map.width as i32,
+                biHeight: -(map.height as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits = std::ptr::null_mut();
+        let color = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0).ok()?;
+        if bits.is_null() {
+            let _ = DeleteObject(color.into());
+            return None;
+        }
+        let dst = std::slice::from_raw_parts_mut(bits.cast::<u8>(), (map.width * map.height * 4) as usize);
+        for y in 0..map.height {
+            for x in 0..map.width {
+                let si = (y * map.stride + x * 4) as usize;
+                let di = ((y * map.width + x) * 4) as usize;
+                if si + 3 >= map.pixels.len() || di + 3 >= dst.len() {
+                    continue;
+                }
+                dst[di] = map.pixels[si];
+                dst[di + 1] = map.pixels[si + 1];
+                dst[di + 2] = map.pixels[si + 2];
+                dst[di + 3] = if map.force_opaque { 255 } else { map.pixels[si + 3] };
+            }
+        }
+        let mask: HBITMAP = CreateBitmap(map.width as i32, map.height as i32, 1, 1, None);
+        let icon = ICONINFO {
+            fIcon: false.into(),
+            xHotspot: hotspot_x.max(0) as u32,
+            yHotspot: hotspot_y.max(0) as u32,
+            hbmMask: mask,
+            hbmColor: color,
+        };
+        let cursor = CreateIconIndirect(&icon).ok();
+        let _ = DeleteObject(color.into());
+        let _ = DeleteObject(mask.into());
+        cursor.map(|icon| HCURSOR(icon.0))
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::evdev_key;
+
+    #[test]
+    fn us_layout_letters_and_return_map_to_evdev() {
+        assert_eq!(evdev_key(0x41), Some(30));
+        assert_eq!(evdev_key(0x53), Some(31));
+        assert_eq!(evdev_key(0x0D), Some(28));
+        assert_eq!(evdev_key(0x1B), Some(1));
+        assert_eq!(evdev_key(0x10), Some(42));
     }
 }

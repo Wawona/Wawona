@@ -5793,8 +5793,22 @@ impl WawonaCore {
             let mut state = self.state.write_recover();
             state.keyboard_repeat_rate = rate;
             state.keyboard_repeat_delay = delay;
+            state.seat.keyboard.repeat_rate = rate;
+            state.seat.keyboard.repeat_delay = delay;
+            for keyboard in &state.seat.keyboard.resources {
+                if keyboard.version() >= 4 {
+                    keyboard.repeat_info(rate, delay);
+                }
+            }
+            if let Some(keyboard) = state
+                .smithay_runtime
+                .seat
+                .as_ref()
+                .and_then(|seat| seat.get_keyboard())
+            {
+                keyboard.change_repeat_info(rate, delay);
+            }
         }
-        // TODO: Send wl_keyboard::repeat_info
     }
 
     // =========================================================================

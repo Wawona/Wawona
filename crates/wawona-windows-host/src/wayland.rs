@@ -987,6 +987,7 @@ impl Client {
                 self.send_configure(stream, surface_id, width, height)?;
             }
             HostInput::Wheel { .. } => {}
+            HostInput::Text { .. } => {}
             HostInput::Close { surface } => {
                 let toplevel = self
                     .objects

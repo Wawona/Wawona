@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum HostInput {
     Motion {
         surface: u64,
@@ -45,10 +45,15 @@ pub enum HostInput {
         width: u32,
         height: u32,
     },
+    Text {
+        surface: u64,
+        text: String,
+        preedit: bool,
+    },
 }
 
 impl HostInput {
-    pub fn surface(self) -> u64 {
+    pub fn surface(&self) -> u64 {
         match self {
             HostInput::Motion { surface, .. }
             | HostInput::Button { surface, .. }
@@ -58,7 +63,8 @@ impl HostInput {
             | HostInput::Focus { surface, .. }
             | HostInput::Leave { surface }
             | HostInput::Close { surface }
-            | HostInput::Resize { surface, .. } => surface,
+            | HostInput::Resize { surface, .. }
+            | HostInput::Text { surface, .. } => *surface,
         }
     }
 }
@@ -81,7 +87,7 @@ pub fn take_all(queue: &InputQueue) -> Vec<HostInput> {
 
 pub fn take_matching(
     queue: &InputQueue,
-    mut keep: impl FnMut(HostInput) -> bool,
+    mut keep: impl FnMut(&HostInput) -> bool,
 ) -> Vec<HostInput> {
     let Ok(mut pending) = queue.lock() else {
         return Vec::new();
@@ -89,7 +95,7 @@ pub fn take_matching(
     let mut taken = Vec::new();
     let mut rest = VecDeque::new();
     while let Some(event) = pending.pop_front() {
-        if keep(event) {
+        if keep(&event) {
             taken.push(event);
         } else {
             rest.push_back(event);
