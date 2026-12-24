@@ -1,0 +1,159 @@
+{
+  "directive": "W256-001",
+  "branch": "cursor/windows-native-wayland-present",
+  "base": "development",
+  "recorded_at": "2026-12-23T18:35:00-08:00",
+  "host_os": "Windows Server 2022",
+  "ports": {
+    "repo": "https://github.com/Wawona/Ports",
+    "branch": "development",
+    "revision": "946e67d7f5cc8ea9708951b3b9243fcab14f7eaf",
+    "gtk_pin": "98775b29819c967307feb346c32369ee69d0783b",
+    "windows_recipe": false,
+    "push": {
+      "command": "git push --dry-run origin HEAD:refs/heads/cursor/windows-gtk4-wayland",
+      "exit_code": 128,
+      "result": "blocked",
+      "error": "remote: Permission to Wawona/Ports.git denied to cursor[bot]. HTTP 403"
+    }
+  },
+  "wwn_mcp": {
+    "available": false,
+    "note": "No wwn-mcp namespace was present in this session."
+  },
+  "gates": [
+    {
+      "id": "1-xtask",
+      "status": "fail",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "cargo xtask --help",
+      "exit_code": 101,
+      "artifact": "C:\\Users\\Docker\\.cursor\\projects\\C-agent-repos-Wawona\\terminals\\993329.txt",
+      "note": "xtask failed to compile on Windows with 71 errors. The first error is std::os::unix::fs::PermissionsExt in src/artifact/mod.rs."
+    },
+    {
+      "id": "1-host-rebuild",
+      "status": "pass",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo build -p wawona-windows-host --bins",
+      "exit_code": 0,
+      "artifact": "C:\\tmp\\wawona-prod-rebuild\\debug\\wawona-windows-host.exe",
+      "note": "A rebuild into C:\\tmp\\wawona-prod failed with exit 101 because live host processes lock C:\\tmp\\wawona-prod\\debug\\wawona-windows-host.exe. Those processes were left running. The unlocked target directory finished."
+    },
+    {
+      "id": "1-portable-io-test",
+      "status": "pass",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo test -p wawona-portable-io",
+      "exit_code": 0,
+      "artifact": null,
+      "note": "3 tests passed."
+    },
+    {
+      "id": "1-windows-host-test",
+      "status": "pass",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo test -p wawona-windows-host",
+      "exit_code": 0,
+      "artifact": null,
+      "note": "4 tests passed."
+    },
+    {
+      "id": "1-host-clippy-gate",
+      "status": "pass",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo clippy -p wawona-windows-host --bin wawona-windows-gate --bin wawona-wayland-client --no-deps -- -D warnings",
+      "exit_code": 0,
+      "artifact": null,
+      "note": "This covers the lab gate and lab client binaries only."
+    },
+    {
+      "id": "1-fmt",
+      "status": "fail",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 1,
+      "artifact": null,
+      "note": "Existing files differ from rustfmt, including crates/wawona-windows-host and other workspace files. This run did not reformat them."
+    },
+    {
+      "id": "1-windows-host-ci",
+      "status": "pass",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": "Gate: Windows host / Smithay host gate",
+      "exit_code": 0,
+      "artifact": "https://github.com/Wawona/Wawona/actions/runs/51484431808",
+      "note": "This CI lane is the lab client gate. It is not a GTK client proof."
+    },
+    {
+      "id": "2-gtk4-wayland-connect",
+      "status": "pass",
+      "revision": "local GTK 4.24.2 plus third_party/gtk-windows/gtk-4.24.2-windows-wayland.patch",
+      "command": "gtk4-demo.exe with GDK_BACKEND=wayland GSK_RENDERER=cairo WAYLAND_DISPLAY=wayland-gtk4",
+      "exit_code": null,
+      "artifact": "docs/windows-host/gtk4-demo-wayland-windows.png",
+      "note": "Process gtk4-demo pid 3608 loaded C:\\tmp\\gtk-wl-build\\gtk\\libgtk-4-1.dll and C:\\tmp\\wayland-win-prefix\\bin\\libwayland-client-0.dll. Host pid 700 titled the window Wawona: GTK Demo (d3d11-hardware). Stock MSYS2 GTK4 remains win32-only and is not this client. This build is not a Ports artifact. Ports development has no Windows GTK recipe."
+    },
+    {
+      "id": "2-gtk4-resize-pointer-key",
+      "status": "pass",
+      "revision": "local GTK 4.24.2 Wayland build",
+      "command": "SetWindowPos resize, pointer click on Application Class, WM_KEYDOWN a into the demo search field",
+      "exit_code": null,
+      "artifact": "docs/windows-host/gtk4-demo-wayland-windows-keys.png",
+      "note": "Host log recorded Window resize window=3 884x601 and a later SHM commit 872x610. The search field shows a and the sidebar filtered. The host title later became Wawona: No match (d3d11-hardware)."
+    },
+    {
+      "id": "2-gtk4-second-client-close",
+      "status": "pass",
+      "revision": "local GTK 4.24.2 Wayland build",
+      "command": "examples/window-default.exe, then WM_CLOSE on Wawona: Window",
+      "exit_code": null,
+      "artifact": "C:\\tmp\\wwn-gtk-host.log",
+      "note": "window-default pid 5228 mapped Wawona: Window (d3d11-hardware) beside gtk4-demo. After close, window-default exited, gtk4-demo pid 3608 stayed up, and host pid 700 stayed up."
+    },
+    {
+      "id": "2-gtk4-popup-clipboard-ime-drop-dpi",
+      "status": "blocked",
+      "revision": "local GTK 4.24.2 Wayland build",
+      "command": null,
+      "exit_code": null,
+      "artifact": null,
+      "note": "Not exercised by the GTK client in this run. This VM has one monitor. Multi-monitor DPI is not proven."
+    },
+    {
+      "id": "3-gpu-buffer-import",
+      "status": "blocked",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": null,
+      "exit_code": null,
+      "artifact": null,
+      "note": "The GTK window was presented by D3D11 hardware upload of SHM. That is not GPU buffer import. Linux dmabuf, DRM, and GBM are not advertised as Windows protocols. EGL and Vulkan client interop were not run."
+    },
+    {
+      "id": "4-exact-ui-windows",
+      "status": "blocked",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": null,
+      "exit_code": null,
+      "artifact": null,
+      "note": "Exact UI 3.x native Windows GUI was not built or launched in this run."
+    },
+    {
+      "id": "5-unix-regression",
+      "status": "blocked",
+      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "command": null,
+      "exit_code": null,
+      "artifact": null,
+      "note": "Unix and macOS host tests were not re-run on this Windows VM."
+    }
+  ],
+  "binaries": {
+    "libgtk-4-1.dll": "854A9338C3B9DB1C87ACB6060F8B037E54C473C413F026AC3BCFD4AA666B35A3",
+    "libwayland-client-0.dll": "EEC7B5CFE27D26DBA482F7435FFFEABA9E8595C2262AB66821EE9B2C49D69D73",
+    "gtk4-demo.exe": "8DD4C54C26CA7CF45C6F4553F26785CADFC6479A378313985739BAFFFE143458",
+    "gtk_tarball_sha256": "05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb"
+  },
+  "next": "Land the Windows GTK patch in Wawona/Ports once a token can push that repository, then rebuild GTK from the Ports pin. Popup, clipboard, IME, drop, and DPI remain unproven for the GTK client."
+}
