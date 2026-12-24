@@ -1,8 +1,8 @@
 {
-  "directive": "W256-002",
+  "directive": "W256-003",
   "branch": "cursor/windows-native-wayland-present",
   "base": "development",
-  "recorded_at": "2026-12-23T19:38:00-08:00",
+  "recorded_at": "2026-12-23T20:16:00-08:00",
   "host_os": "Windows Server 2022",
   "ports": {
     "repo": "https://github.com/Wawona/Ports",
@@ -148,6 +148,42 @@
       "note": "Exact UI 3.x native Windows GUI was not built or launched in this run."
     },
     {
+      "id": "3-csd-ssd-negotiation",
+      "status": "pass",
+      "revision": "working tree after a405c739, host rebuilt in C:\\tmp\\wawona-w256-003",
+      "command": "wawona-wayland-decoration-client --mode client --frames 8; wawona-wayland-decoration-client --mode server --frames 6; --mode unset; --mode none; --mode client --switch-after 3 --frames 8; WWN_FORCE_SSD=1 with --mode client",
+      "exit_code": 0,
+      "artifact": "docs/windows-host/windows-csd-decoration.png",
+      "note": "Auto policy honored set_mode client and set_mode server. unset_mode configured client. A client with no decoration object stayed client-side. Runtime switch committed SSD. Force SSD configured server after the client requested client. CSD HWND had no caption and was layered, buffer 512x352, geometry 480x320. SSD HWND had a caption, client rect 480x320. Logs: C:\\tmp\\w256-003-logs."
+    },
+    {
+      "id": "3-gtk4-csd",
+      "status": "pass",
+      "revision": "local GTK 4.24.2 Wayland build C:\\tmp\\gtk-wl-build-124b",
+      "command": "gtk4-demo.exe with GDK_BACKEND=wayland GSK_RENDERER=cairo WAYLAND_DISPLAY=wayland-0",
+      "exit_code": null,
+      "artifact": "docs/windows-host/windows-gtk4-csd-decoration.png",
+      "note": "Host logged decoration=csd and window 828x629. The HWND had no native caption. Expected toplevel size was 800x600. This GTK build did not print WAYLAND_DEBUG protocol lines."
+    },
+    {
+      "id": "3-decoration-interaction",
+      "status": "pass",
+      "revision": "same host process as the live CSD and SSD clients",
+      "command": "drag CSD title, drag SSD caption, SetWindowPos SSD resize, minimize, maximize, restore, WM_CLOSE on SSD",
+      "exit_code": null,
+      "artifact": "docs/windows-host/windows-ssd-decoration.png",
+      "note": "CSD window moved from 40,80 to 100,122. SSD caption drag moved 580,80 to 640,108. A synthetic edge drag did not hit the resize border. SetWindowPos resized the SSD client rect from 480x320 to 528x344 and the client committed that geometry. Minimize, maximize to configure 1024x705, and restore succeeded. Closing SSD left the CSD client committing. Single monitor DISPLAY2 at scale 1.00. Multi-monitor DPI was not tested."
+    },
+    {
+      "id": "3-windows-build",
+      "status": "pass",
+      "revision": "narrow host build, not cargo xtask",
+      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-w256-003 cargo build -p wawona-windows-host --bins; cargo test -p wawona-windows-host --bins; cargo xtask --help",
+      "exit_code": 0,
+      "artifact": null,
+      "note": "Host build and bin tests exited 0. cargo xtask --help exited 101 with 71 errors, first std::os::unix::fs::PermissionsExt. cargo test -p wawona --lib still fails on the stub fb-contract crate."
+    },
+    {
       "id": "5-unix-regression",
       "status": "blocked",
       "revision": "dd1f225f067a95aef4df709119c9bd5443b67503",
@@ -157,5 +193,5 @@
       "note": "Unix and macOS host tests were not re-run on this Windows VM."
     }
   ],
-  "next": "Ben can apply docs/windows-host/ports-handoff/ on a Windows Ports branch. Ports repeatability, popup, clipboard, IME, drop, DPI, xtask, and GPU import remain open."
+  "next": "Decoration negotiation is in the Windows host. Popup, clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open. Ports repeatability is still Ben's separate draft."
 }

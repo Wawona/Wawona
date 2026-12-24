@@ -18,6 +18,10 @@ name = "wawona-wayland-client"
 path = "src/bin/wawona-wayland-client.rs"
 
 [[bin]]
+name = "wawona-wayland-decoration-client"
+path = "src/bin/wawona-wayland-decoration-client.rs"
+
+[[bin]]
 name = "wawona-windows-gate"
 path = "src/bin/wawona-windows-gate.rs"
 
@@ -26,7 +30,7 @@ wawona = { path = "../.." }
 wawona-bridge = { path = "../wawona-bridge" }
 wawona-portable-io = { path = "../wawona-portable-io" }
 wayland-client = "0.31"
-wayland-protocols = { version = "0.32", features = ["client"] }
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 tempfile = "3.15"
 socket2 = "0.5"
 windows-core = "0.62"

@@ -469,6 +469,20 @@ impl CompositorState {
                                     target_geometry_x = inter_x1;
                                     target_geometry_y = inter_y1;
                                 }
+                            } else if window.decoration_mode
+                                == crate::core::window::DecorationMode::ClientSide
+                            {
+                                // Logical size stays the window geometry. The
+                                // buffer may be larger because of CSD shadows.
+                                // Presentation still shows the full surface.
+                                if let Some((gx, gy, gw, gh)) = xdg_geometry {
+                                    if gw > 0 && gh > 0 {
+                                        target_width = gw;
+                                        target_height = gh;
+                                        target_geometry_x = gx;
+                                        target_geometry_y = gy;
+                                    }
+                                }
                             }
 
                             // Permanent size-authority state machine. See

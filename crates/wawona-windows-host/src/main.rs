@@ -21,6 +21,8 @@ fn main() {
 #[cfg(windows)]
 mod bridge;
 #[cfg(windows)]
+mod decoration;
+#[cfg(windows)]
 mod demo;
 #[cfg(windows)]
 mod desktop;
@@ -96,7 +98,15 @@ fn run() -> Result<(), String> {
 
     eprintln!("[wawona-windows-host] starting smithay");
     let core = wawona::WawonaCore::new();
-    core.set_force_ssd(true);
+    let decoration_policy = decoration::HostDecorationPolicy::from_env();
+    if decoration_policy == decoration::HostDecorationPolicy::ForceServer {
+        // Shared machine contract: forceSSD. An explicit client request cannot override this.
+        core.set_force_ssd(true);
+    }
+    eprintln!(
+        "[wawona-windows-host] decoration policy {}",
+        decoration_policy.label()
+    );
     let output = desktop::primary_output();
     core.set_output_size(output.logical_width, output.logical_height, output.scale);
     core.set_output_details(&output.name, output.refresh_mhz);
@@ -114,6 +124,11 @@ fn run() -> Result<(), String> {
     );
     core.start(Some(socket_name.clone()))
         .map_err(|err| format!("smithay start: {err:?}"))?;
+    if decoration_policy == decoration::HostDecorationPolicy::PreferServer {
+        // start() restores PreferClient unless forceSSD is set. Prefer-server
+        // still lets an explicit client set_mode win.
+        core.set_prefer_server_decorations(true);
+    }
     let socket = core.get_socket_path();
     eprintln!("[wawona-windows-host] smithay display {socket}");
     eprintln!(

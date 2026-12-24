@@ -677,6 +677,28 @@ impl WawonaCore {
         Ok(())
     }
 
+    /// Prefer server decorations when the client has no preference.
+    ///
+    /// Unlike [`set_force_ssd`], an explicit client `set_mode` still wins.
+    /// Call after [`start`]: start copies `force_ssd` and otherwise restores
+    /// the default client preference.
+    pub fn set_prefer_server_decorations(&self, enabled: bool) {
+        if *self.force_ssd.read_recover() {
+            return;
+        }
+        let mut state = self.state.write_recover();
+        state.decoration_policy = if enabled {
+            crate::core::state::DecorationPolicy::PreferServer
+        } else {
+            crate::core::state::DecorationPolicy::PreferClient
+        };
+        crate::wlog!(
+            crate::util::logging::FFI,
+            "FFI: set_prefer_server_decorations({})",
+            enabled
+        );
+    }
+
     /// Set whether server-side decorations (SSD) should be forced
     pub fn set_force_ssd(&self, enabled: bool) {
         if *self.force_ssd.read_recover() == enabled {

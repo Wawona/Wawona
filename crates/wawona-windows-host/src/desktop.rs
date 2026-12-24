@@ -9,45 +9,46 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
 };
 use windows::Win32::Graphics::Gdi::{
     BeginPaint, ClientToScreen, EndPaint, EnumDisplaySettingsW, GetMonitorInfoW, InvalidateRect,
-    MonitorFromPoint, MonitorFromWindow, DEVMODEW,
-    ENUM_CURRENT_SETTINGS, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST,
-    PAINTSTRUCT,
+    MonitorFromPoint, MonitorFromWindow, ScreenToClient, DEVMODEW, ENUM_CURRENT_SETTINGS, HMONITOR,
+    MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST, PAINTSTRUCT,
+};
+use windows::Win32::Graphics::Gdi::{
+    CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+    DIB_RGB_COLORS, HBITMAP,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
     GetDpiForMonitor, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
     MDT_EFFECTIVE_DPI,
 };
-use windows::Win32::Graphics::Gdi::{
-    CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
-    DIB_RGB_COLORS, HBITMAP,
-};
 use windows::Win32::UI::Input::Ime::{
     ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext, GCS_COMPSTR, GCS_RESULTSTR,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN, VK_MENU,
-    VK_RWIN, VK_SHIFT,
+    GetKeyState, ReleaseCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN,
+    VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateIconIndirect, CreateWindowExW, DefWindowProcW, DestroyIcon,
-    DestroyWindow, DispatchMessageW, GetClientRect, GetSystemMetrics, LoadCursorW, PeekMessageW,
-    RegisterClassW, SetCursor, SetForegroundWindow, SetWindowPos, SetWindowTextW, ShowWindow,
-    SystemParametersInfoW, TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, HCURSOR,
-    HWND_TOP, ICONINFO, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO,
-    IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE,
-    SM_CXSCREEN, SM_CYSCREEN, SPI_GETKEYBOARDDELAY, SPI_GETKEYBOARDSPEED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_SHOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-    WINDOW_EX_STYLE, WM_CLOSE,
-    WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
-    WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
-    WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_EX_NOACTIVATE,
+    DestroyWindow, DispatchMessageW, GetClientRect, GetCursorPos, GetSystemMetrics, GetWindowRect,
+    LoadCursorW, PeekMessageW, RegisterClassW, SendMessageW, SetCursor, SetForegroundWindow,
+    SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, SystemParametersInfoW,
+    TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, GWL_EXSTYLE, GWL_STYLE, HCURSOR,
+    HTCAPTION, HWND_TOP, ICONINFO, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM,
+    IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG,
+    PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, SPI_GETKEYBOARDDELAY, SPI_GETKEYBOARDSPEED,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW,
+    SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, SW_SHOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST,
+    WM_NCLBUTTONDOWN, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE,
+    WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
@@ -57,15 +58,30 @@ const WM_IME_COMPOSITION: u32 = 0x010F;
 const WM_ACTIVATE: u32 = 0x0006;
 const WA_INACTIVE: u32 = 0;
 
+use crate::decoration::{self, HostDecorationPolicy};
 use crate::frame::{HostEvent, ShmFrame};
 use crate::input::{self, HostInput, InputQueue};
-use crate::present::{present_cpu, GpuDevice, GpuWindow, PresentKind};
+use crate::present::{present_cpu, present_layered, GpuDevice, GpuWindow, PresentKind};
+use wawona::DecorationMode;
 
 static LAST_CPU: OnceLock<Mutex<HashMap<isize, ShmFrame>>> = OnceLock::new();
 static OPEN_WINDOWS: AtomicUsize = AtomicUsize::new(0);
 static INPUT: OnceLock<InputQueue> = OnceLock::new();
 static HWND_SURFACE: OnceLock<Mutex<HashMap<isize, SurfaceHit>>> = OnceLock::new();
 static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
+static HWND_CSD: OnceLock<Mutex<HashMap<isize, bool>>> = OnceLock::new();
+static SIZE_SYNC: AtomicUsize = AtomicUsize::new(0);
+static CSD_RESIZE: OnceLock<Mutex<Option<CsdResize>>> = OnceLock::new();
+
+#[derive(Clone, Copy)]
+struct CsdResize {
+    hwnd: isize,
+    surface: u64,
+    edge: wawona::ResizeEdge,
+    origin_x: i32,
+    origin_y: i32,
+    start: RECT,
+}
 
 #[derive(Clone, Copy)]
 struct SurfaceHit {
@@ -117,6 +133,7 @@ struct HostWindow {
     presented: u64,
     scale: f32,
     monitor: String,
+    decoration: DecorationMode,
 }
 
 #[derive(Clone, Debug)]
@@ -141,6 +158,9 @@ pub struct Desktop {
     smithay_windows: bool,
     keyboard_focus: Option<u64>,
     popups: HashMap<u64, PopupPlace>,
+    /// Mode from the last decoration event. Applied to the HWND on the next commit.
+    pending_decoration: HashMap<u64, DecorationMode>,
+    decoration_policy: HostDecorationPolicy,
 }
 
 impl Desktop {
@@ -180,6 +200,8 @@ impl Desktop {
             smithay_windows: false,
             keyboard_focus: None,
             popups: HashMap::new(),
+            pending_decoration: HashMap::new(),
+            decoration_policy: HostDecorationPolicy::from_env(),
         }
     }
 
@@ -224,13 +246,28 @@ impl Desktop {
         self.present_frame(frame, false)
     }
 
+    fn committed_decoration(&self, id: u64) -> DecorationMode {
+        if !self.smithay_windows {
+            return DecorationMode::ServerSide;
+        }
+        self.pending_decoration
+            .get(&id)
+            .copied()
+            .unwrap_or_else(|| decoration::initial_mode(self.decoration_policy))
+    }
+
     fn present_frame(&mut self, frame: ShmFrame, rebuilt: bool) -> windows::core::Result<()> {
         let id = frame.surface_id;
+        let mode = self.committed_decoration(id);
         if !self.windows.contains_key(&id) {
             let use_cpu = self.force_cpu
                 || (self.prefer_cpu && id != 1)
                 || (!self.smithay_windows && id == 2 && self.gpu.is_none());
-            let kind = if use_cpu || self.gpu.is_none() {
+            let kind = if use_cpu
+                || self.gpu.is_none()
+                || (self.smithay_windows && mode == DecorationMode::ClientSide)
+            {
+                // CSD keeps the layered SHM path so shadow alpha survives.
                 PresentKind::Cpu
             } else if !self.smithay_windows && id == 2 {
                 // Second demo toplevel proves the CPU SHM path beside the GPU window.
@@ -246,7 +283,7 @@ impl Desktop {
                 return Ok(());
             }
             // SAFETY: the window class is registered and this runs on the UI thread.
-            let hwnd = unsafe { create_window(&frame, &kind, owner)? };
+            let hwnd = unsafe { create_window(&frame, &kind, owner, mode)? };
             if let (Some(place), Some(parent)) = (popup, owner) {
                 // SAFETY: both windows belong to this process.
                 unsafe {
@@ -266,11 +303,12 @@ impl Desktop {
                 PresentKind::Cpu
             };
             eprintln!(
-                "[wawona-windows-host] window surface={} {}x{} backend={}",
+                "[wawona-windows-host] window surface={} {}x{} backend={} decoration={}",
                 id,
                 frame.width,
                 frame.height,
-                kind.label()
+                kind.label(),
+                decoration::mode_label(mode)
             );
             // SAFETY: hwnd is the window just created for this surface.
             unsafe {
@@ -288,9 +326,18 @@ impl Desktop {
                     presented: 0,
                     scale: monitor.scale,
                     monitor: monitor.name,
+                    decoration: mode,
                 },
             );
+        } else if self
+            .windows
+            .get(&id)
+            .is_some_and(|window| window.decoration != mode)
+            && !self.popups.contains_key(&id)
+        {
+            self.apply_committed_decoration(id, mode, frame.width, frame.height)?;
         }
+        self.sync_client_size(id, frame.width, frame.height);
         let popup_parent = self.popups.get(&id).and_then(|place| {
             self.windows
                 .get(&place.parent_id)
@@ -301,8 +348,10 @@ impl Desktop {
             let Some(window) = self.windows.get_mut(&id) else {
                 return Ok(());
             };
-            let gpu_result = if let (Some(device), Some(gpu_window)) = (gpu_device, window.gpu.as_mut())
-            {
+            let csd = window.decoration == DecorationMode::ClientSide && self.smithay_windows;
+            let gpu_result = if csd {
+                None
+            } else if let (Some(device), Some(gpu_window)) = (gpu_device, window.gpu.as_mut()) {
                 Some(gpu_window.present(device, &frame))
             } else {
                 None
@@ -315,10 +364,18 @@ impl Desktop {
             let ok = match gpu_result {
                 Some(Ok(())) => true,
                 Some(Err(_)) if lost => false,
+                _ if csd && !frame.pixels.is_empty() => {
+                    present_layered(window.hwnd, &frame).is_ok()
+                }
                 _ => present_cpu(window.hwnd, &frame).is_ok(),
             };
             if !ok && !lost {
-                if present_cpu(window.hwnd, &frame).is_err() {
+                let fallback = if csd && !frame.pixels.is_empty() {
+                    present_layered(window.hwnd, &frame)
+                } else {
+                    present_cpu(window.hwnd, &frame)
+                };
+                if fallback.is_err() {
                     return Err(windows::core::Error::from_thread());
                 }
                 window.kind = PresentKind::Cpu;
@@ -351,7 +408,7 @@ impl Desktop {
                         },
                     );
                 }
-                if window.gpu.is_none() {
+                if window.gpu.is_none() || csd {
                     remember_cpu(window.hwnd, &frame);
                 }
                 // SAFETY: hwnd belongs to this process and stays valid while the surface is mapped.
@@ -388,7 +445,12 @@ impl Desktop {
         scale: f32,
         scene_damage: &[wawona::Rect],
     ) -> windows::core::Result<Option<Vec<SceneLayer>>> {
-        if nodes.len() != 1 || self.capture.is_some() || self.gpu.is_none() || self.force_cpu {
+        if nodes.len() != 1
+            || self.capture.is_some()
+            || self.gpu.is_none()
+            || self.force_cpu
+            || self.committed_decoration(window_id) == DecorationMode::ClientSide
+        {
             return Ok(None);
         }
         let node = &nodes[0];
@@ -452,7 +514,9 @@ impl Desktop {
             return Ok(None);
         };
         let uploaded = core.with_surface_shm(surface_id, |map| {
-            gpu_window.present_pixels(device, map.width, map.height, map.stride, map.pixels, &damage)
+            gpu_window.present_pixels(
+                device, map.width, map.height, map.stride, map.pixels, &damage,
+            )
         });
         match uploaded {
             Some(Ok(())) => {}
@@ -493,6 +557,71 @@ impl Desktop {
         Ok(Some(vec![(surface_id, buffer_id)]))
     }
 
+    fn apply_committed_decoration(
+        &mut self,
+        id: u64,
+        mode: DecorationMode,
+        width: u32,
+        height: u32,
+    ) -> windows::core::Result<()> {
+        let Some(window) = self.windows.get_mut(&id) else {
+            return Ok(());
+        };
+        let hwnd = window.hwnd;
+        // SAFETY: hwnd belongs to this process and the UI thread owns the style change.
+        unsafe {
+            apply_decoration_style(hwnd, mode, width, height)?;
+        }
+        window.decoration = mode;
+        window.gpu = None;
+        if mode == DecorationMode::ServerSide && !self.force_cpu && !self.prefer_cpu {
+            window.gpu = self
+                .gpu
+                .as_ref()
+                .and_then(|device| device.window(hwnd, width, height).ok());
+            window.kind = if window.gpu.is_some() {
+                PresentKind::Gpu {
+                    warp: self.gpu.as_ref().map(|device| device.warp).unwrap_or(true),
+                }
+            } else {
+                PresentKind::Cpu
+            };
+        } else {
+            window.kind = PresentKind::Cpu;
+        }
+        if let Ok(mut map) = hwnd_csd().lock() {
+            map.insert(hwnd.0 as isize, mode == DecorationMode::ClientSide);
+        }
+        eprintln!(
+            "[wawona-windows-host] decoration surface={} committed {}",
+            id,
+            decoration::mode_label(mode)
+        );
+        Ok(())
+    }
+
+    fn sync_client_size(&self, id: u64, width: u32, height: u32) {
+        let Some(window) = self.windows.get(&id) else {
+            return;
+        };
+        if self.popups.contains_key(&id) || width == 0 || height == 0 {
+            return;
+        }
+        // SAFETY: hwnd belongs to this process.
+        unsafe {
+            let mut client = RECT::default();
+            let _ = GetClientRect(window.hwnd, &mut client);
+            let client_w = (client.right - client.left).max(0) as u32;
+            let client_h = (client.bottom - client.top).max(0) as u32;
+            if client_w == width && client_h == height {
+                return;
+            }
+            SIZE_SYNC.store(1, Ordering::SeqCst);
+            let _ = resize_hwnd_client(window.hwnd, window.decoration, width, height);
+            SIZE_SYNC.store(0, Ordering::SeqCst);
+        }
+    }
+
     fn activate_surface(&self, surface_id: u64) {
         let Some(window) = self.windows.get(&surface_id) else {
             return;
@@ -509,6 +638,68 @@ impl Desktop {
                 0,
                 SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
             );
+        }
+    }
+
+    fn show_window(
+        &self,
+        surface_id: u64,
+        command: windows::Win32::UI::WindowsAndMessaging::SHOW_WINDOW_CMD,
+    ) {
+        let Some(window) = self.windows.get(&surface_id) else {
+            return;
+        };
+        // SAFETY: hwnd belongs to this process.
+        unsafe {
+            let _ = ShowWindow(window.hwnd, command);
+        }
+    }
+
+    fn begin_csd_move(&self, surface_id: u64) {
+        let Some(window) = self.windows.get(&surface_id) else {
+            return;
+        };
+        if window.decoration != DecorationMode::ClientSide {
+            return;
+        }
+        // SAFETY: the client requested a move from a button serial the compositor already accepted.
+        unsafe {
+            let _ = ReleaseCapture();
+            let mut point = POINT::default();
+            let _ = GetCursorPos(&mut point);
+            let packed = ((point.y as u32) << 16) | (point.x as u32 & 0xffff);
+            let _ = SendMessageW(
+                window.hwnd,
+                WM_NCLBUTTONDOWN,
+                Some(WPARAM(HTCAPTION as usize)),
+                Some(LPARAM(packed as isize)),
+            );
+        }
+    }
+
+    fn begin_csd_resize(&self, surface_id: u64, edge: wawona::ResizeEdge) {
+        let Some(window) = self.windows.get(&surface_id) else {
+            return;
+        };
+        if window.decoration != DecorationMode::ClientSide {
+            return;
+        }
+        // SAFETY: cursor and window rect are read on the UI thread.
+        unsafe {
+            let mut point = POINT::default();
+            let _ = GetCursorPos(&mut point);
+            let mut start = RECT::default();
+            let _ = GetWindowRect(window.hwnd, &mut start);
+            if let Ok(mut drag) = csd_resize().lock() {
+                *drag = Some(CsdResize {
+                    hwnd: window.hwnd.0 as isize,
+                    surface: surface_id,
+                    edge,
+                    origin_x: point.x,
+                    origin_y: point.y,
+                    start,
+                });
+            }
         }
     }
 
@@ -550,6 +741,39 @@ impl Desktop {
                 match event {
                     wawona::WindowEvent::Created { window_id, config } => {
                         titles.insert(window_id.id, config.title);
+                        self.pending_decoration
+                            .insert(window_id.id, config.decoration_mode);
+                        eprintln!(
+                            "[wawona-windows-host] decoration surface={} created {}",
+                            window_id.id,
+                            decoration::mode_label(config.decoration_mode)
+                        );
+                    }
+                    wawona::WindowEvent::DecorationModeChanged { window_id, mode } => {
+                        // HWND chrome follows the next committed buffer, after the client acks.
+                        self.pending_decoration.insert(window_id.id, mode);
+                        eprintln!(
+                            "[wawona-windows-host] decoration surface={} pending {}",
+                            window_id.id,
+                            decoration::mode_label(mode)
+                        );
+                    }
+                    wawona::WindowEvent::MoveRequested { window_id, .. } => {
+                        self.begin_csd_move(window_id.id);
+                    }
+                    wawona::WindowEvent::ResizeRequested {
+                        window_id, edge, ..
+                    } => {
+                        self.begin_csd_resize(window_id.id, edge);
+                    }
+                    wawona::WindowEvent::MinimizeRequested { window_id } => {
+                        self.show_window(window_id.id, SW_MINIMIZE);
+                    }
+                    wawona::WindowEvent::MaximizeRequested { window_id } => {
+                        self.show_window(window_id.id, SW_MAXIMIZE);
+                    }
+                    wawona::WindowEvent::UnmaximizeRequested { window_id } => {
+                        self.show_window(window_id.id, SW_RESTORE);
                     }
                     wawona::WindowEvent::TitleChanged { window_id, title } => {
                         titles.insert(window_id.id, title);
@@ -591,6 +815,7 @@ impl Desktop {
                     wawona::WindowEvent::Destroyed { window_id } => {
                         titles.remove(&window_id.id);
                         self.popups.remove(&window_id.id);
+                        self.pending_decoration.remove(&window_id.id);
                         self.close_surface(window_id.id);
                     }
                     wawona::WindowEvent::Activated { window_id } => {
@@ -704,10 +929,11 @@ impl Desktop {
             let mut released = Vec::new();
             for buf in pending {
                 core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer_id), stamp);
-                if presented
-                    .values()
-                    .any(|surfaces| surfaces.iter().any(|(surface, _)| surface.id == buf.surface_id.id))
-                {
+                if presented.values().any(|surfaces| {
+                    surfaces
+                        .iter()
+                        .any(|(surface, _)| surface.id == buf.surface_id.id)
+                }) {
                     core.notify_frame_paced(buf.surface_id, stamp);
                 }
                 released.push(buf.surface_id.id);
@@ -860,17 +1086,21 @@ unsafe fn create_window(
     frame: &ShmFrame,
     kind: &PresentKind,
     owner: Option<HWND>,
+    mode: DecorationMode,
 ) -> windows::core::Result<HWND> {
     let title = format!("Wawona: {} ({})", frame.title, kind.label());
     let wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
     let popup = owner.is_some();
-    let style = if popup {
+    let csd = !popup && mode == DecorationMode::ClientSide;
+    let style = if popup || csd {
         WS_POPUP | WS_VISIBLE
     } else {
         WS_OVERLAPPEDWINDOW | WS_VISIBLE
     };
     let ex_style = if popup {
         WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+    } else if csd {
+        WS_EX_LAYERED | WS_EX_APPWINDOW
     } else {
         WINDOW_EX_STYLE::default()
     };
@@ -880,7 +1110,7 @@ unsafe fn create_window(
         right: frame.width.max(1) as i32,
         bottom: frame.height.max(1) as i32,
     };
-    if !popup {
+    if !popup && !csd {
         let _ = AdjustWindowRectEx(
             &mut rect,
             WS_OVERLAPPEDWINDOW,
@@ -903,9 +1133,84 @@ unsafe fn create_window(
         None,
     )?;
     apply_dwm(hwnd);
+    if let Ok(mut map) = hwnd_csd().lock() {
+        map.insert(hwnd.0 as isize, csd);
+    }
     OPEN_WINDOWS.fetch_add(1, Ordering::SeqCst);
     let _ = ShowWindow(hwnd, SW_SHOW);
     Ok(hwnd)
+}
+
+fn hwnd_csd() -> &'static Mutex<HashMap<isize, bool>> {
+    HWND_CSD.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn csd_resize() -> &'static Mutex<Option<CsdResize>> {
+    CSD_RESIZE.get_or_init(|| Mutex::new(None))
+}
+
+unsafe fn apply_decoration_style(
+    hwnd: HWND,
+    mode: DecorationMode,
+    width: u32,
+    height: u32,
+) -> windows::core::Result<()> {
+    let csd = mode == DecorationMode::ClientSide;
+    let style = if csd {
+        (WS_POPUP | WS_VISIBLE).0 as isize
+    } else {
+        (WS_OVERLAPPEDWINDOW | WS_VISIBLE).0 as isize
+    };
+    let ex_style = if csd {
+        (WS_EX_LAYERED | WS_EX_APPWINDOW).0 as isize
+    } else {
+        0
+    };
+    SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style);
+    let _ = SetWindowPos(
+        hwnd,
+        None,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+    );
+    resize_hwnd_client(hwnd, mode, width, height)
+}
+
+unsafe fn resize_hwnd_client(
+    hwnd: HWND,
+    mode: DecorationMode,
+    width: u32,
+    height: u32,
+) -> windows::core::Result<()> {
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: width.max(1) as i32,
+        bottom: height.max(1) as i32,
+    };
+    if mode == DecorationMode::ServerSide {
+        let _ = AdjustWindowRectEx(
+            &mut rect,
+            WS_OVERLAPPEDWINDOW,
+            false,
+            WINDOW_EX_STYLE::default(),
+        );
+    }
+    let mut current = RECT::default();
+    let _ = GetWindowRect(hwnd, &mut current);
+    SetWindowPos(
+        hwnd,
+        None,
+        current.left,
+        current.top,
+        (rect.right - rect.left).max(1),
+        (rect.bottom - rect.top).max(1),
+        SWP_NOZORDER | SWP_NOACTIVATE,
+    )
 }
 
 unsafe fn place_popup(hwnd: HWND, parent: HWND, place: PopupPlace) {
@@ -957,12 +1262,24 @@ fn pump_messages() -> bool {
 
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
+        WM_NCHITTEST => {
+            if hwnd_is_csd(hwnd) {
+                if csd_shadow_pixel(hwnd, lparam) {
+                    return LRESULT(-1); // HTTRANSPARENT
+                }
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
         WM_PAINT => {
             let mut ps = PAINTSTRUCT::default();
             let hdc = BeginPaint(hwnd, &mut ps);
             if let Ok(map) = last_cpu().lock() {
                 if let Some(frame) = map.get(&(hwnd.0 as isize)) {
-                    let _ = present_cpu(hwnd, frame);
+                    if hwnd_is_csd(hwnd) {
+                        let _ = present_layered(hwnd, frame);
+                    } else {
+                        let _ = present_cpu(hwnd, frame);
+                    }
                 }
             }
             let _ = hdc;
@@ -1000,7 +1317,14 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             let _ = GetClientRect(hwnd, &mut rect);
             let width = (rect.right - rect.left).max(0) as u32;
             let height = (rect.bottom - rect.top).max(0) as u32;
-            if width > 0 && height > 0 {
+            // CSD client area is the full buffer, including shadows. The xdg
+            // configure size is the window geometry, which the client owns.
+            // Forwarding the buffer size would grow the shadow inset on every map.
+            if width > 0
+                && height > 0
+                && SIZE_SYNC.load(Ordering::SeqCst) == 0
+                && !hwnd_is_csd(hwnd)
+            {
                 if let Some(hit) = surface_hit(hwnd) {
                     if !hit.popup {
                         emit(HostInput::Resize {
@@ -1021,6 +1345,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP
         | WM_MBUTTONDOWN | WM_MBUTTONUP => {
             track_mouse(hwnd);
+            if msg == WM_MOUSEMOVE && drive_csd_resize(hwnd) {
+                return LRESULT(0);
+            }
+            if msg == WM_LBUTTONUP {
+                end_csd_resize();
+            }
             pointer_message(hwnd, msg, lparam);
             LRESULT(0)
         }
@@ -1083,6 +1413,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             if let Ok(mut map) = hwnd_cursor().lock() {
                 map.remove(&(hwnd.0 as isize));
             }
+            if let Ok(mut map) = hwnd_csd().lock() {
+                map.remove(&(hwnd.0 as isize));
+            }
             // The compositor stays up after the last client window closes so a
             // later Wayland client can open a new DWM window.
             let _ = OPEN_WINDOWS.fetch_sub(1, Ordering::SeqCst);
@@ -1108,6 +1441,109 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+fn hwnd_is_csd(hwnd: HWND) -> bool {
+    hwnd_csd()
+        .lock()
+        .ok()
+        .and_then(|map| map.get(&(hwnd.0 as isize)).copied())
+        .unwrap_or(false)
+}
+
+fn csd_shadow_pixel(hwnd: HWND, lparam: LPARAM) -> bool {
+    let screen_x = (lparam.0 as u32 & 0xffff) as i16 as i32;
+    let screen_y = ((lparam.0 as u32 >> 16) & 0xffff) as i16 as i32;
+    let mut origin = POINT {
+        x: screen_x,
+        y: screen_y,
+    };
+    // SAFETY: hwnd is the window receiving the hit test.
+    unsafe {
+        let _ = ScreenToClient(hwnd, &mut origin);
+    }
+    let Ok(map) = last_cpu().lock() else {
+        return false;
+    };
+    let Some(frame) = map.get(&(hwnd.0 as isize)) else {
+        return false;
+    };
+    if origin.x < 0
+        || origin.y < 0
+        || origin.x >= frame.width as i32
+        || origin.y >= frame.height as i32
+    {
+        return true;
+    }
+    let index = ((origin.y as u32 * frame.stride) + (origin.x as u32 * 4) + 3) as usize;
+    frame.pixels.get(index).copied().unwrap_or(255) == 0
+}
+
+fn drive_csd_resize(hwnd: HWND) -> bool {
+    let drag = csd_resize().lock().ok().and_then(|guard| *guard);
+    let Some(drag) = drag else {
+        return false;
+    };
+    if drag.hwnd != hwnd.0 as isize {
+        return false;
+    }
+    // SAFETY: cursor position is read on the UI thread that owns the drag.
+    unsafe {
+        let mut point = POINT::default();
+        let _ = GetCursorPos(&mut point);
+        let dx = point.x - drag.origin_x;
+        let dy = point.y - drag.origin_y;
+        let mut left = drag.start.left;
+        let mut top = drag.start.top;
+        let mut right = drag.start.right;
+        let mut bottom = drag.start.bottom;
+        match drag.edge {
+            wawona::ResizeEdge::Left
+            | wawona::ResizeEdge::TopLeft
+            | wawona::ResizeEdge::BottomLeft => {
+                left += dx;
+            }
+            wawona::ResizeEdge::Right
+            | wawona::ResizeEdge::TopRight
+            | wawona::ResizeEdge::BottomRight => {
+                right += dx;
+            }
+            _ => {}
+        }
+        match drag.edge {
+            wawona::ResizeEdge::Top
+            | wawona::ResizeEdge::TopLeft
+            | wawona::ResizeEdge::TopRight => {
+                top += dy;
+            }
+            wawona::ResizeEdge::Bottom
+            | wawona::ResizeEdge::BottomLeft
+            | wawona::ResizeEdge::BottomRight => {
+                bottom += dy;
+            }
+            _ => {}
+        }
+        let width = (right - left).max(1);
+        let height = (bottom - top).max(1);
+        // The client already received xdg_toplevel.resize. It chooses the new
+        // geometry and commits a buffer; the host follows that buffer size.
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            left,
+            top,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+    true
+}
+
+fn end_csd_resize() {
+    if let Ok(mut drag) = csd_resize().lock() {
+        *drag = None;
     }
 }
 
@@ -1216,12 +1652,8 @@ fn ime_composition(hwnd: HWND, lparam: LPARAM) {
         let bytes = ImmGetCompositionStringW(himc, kind, None, 0);
         let text = if bytes > 0 {
             let mut buf = vec![0u16; (bytes as usize).div_ceil(2)];
-            let _ = ImmGetCompositionStringW(
-                himc,
-                kind,
-                Some(buf.as_mut_ptr().cast()),
-                bytes as u32,
-            );
+            let _ =
+                ImmGetCompositionStringW(himc, kind, Some(buf.as_mut_ptr().cast()), bytes as u32);
             String::from_utf16_lossy(&buf)
         } else {
             String::new()
@@ -1488,16 +1920,20 @@ fn composite_window(
     window_scale: f32,
     scene_damage: &[wawona::Rect],
 ) -> Result<Option<(ShmFrame, Vec<SceneLayer>)>, &'static str> {
-    let scale = if window_scale < 1.0 { 1.0 } else { window_scale };
+    let scale = if window_scale < 1.0 {
+        1.0
+    } else {
+        window_scale
+    };
     if let Some(direct) = direct_window(core, window_id, nodes, &title, seq, scale, scene_damage)? {
         return Ok(Some(direct));
     }
     let mut layers = Vec::new();
     let mut root_size = None;
     for node in nodes {
-        let Some(layer) = core.with_surface_shm(node.surface_id, |map| {
-            layer_from_node(node, &map, scale)
-        }) else {
+        let Some(layer) =
+            core.with_surface_shm(node.surface_id, |map| layer_from_node(node, &map, scale))
+        else {
             continue;
         };
         if node.x == node.anchor_output_x && node.y == node.anchor_output_y {
@@ -1521,7 +1957,14 @@ fn composite_window(
         }
         surfaces.push((layer.surface_id, layer.buffer_id));
     }
-    let damage = window_damage(scene_damage, root.anchor_x, root.anchor_y, scale, width, height);
+    let damage = window_damage(
+        scene_damage,
+        root.anchor_x,
+        root.anchor_y,
+        scale,
+        width,
+        height,
+    );
     Ok(Some((
         ShmFrame {
             surface_id: window_id,
@@ -2030,7 +2473,8 @@ fn sync_client_cursor(core: &wawona::WawonaCore) {
         return;
     }
     let key = ((info.surface_id as usize) << 32) ^ info.buffer_id as usize;
-    if CLIENT_CURSOR_KEY.load(Ordering::SeqCst) == key && CLIENT_CURSOR.load(Ordering::SeqCst) != 0 {
+    if CLIENT_CURSOR_KEY.load(Ordering::SeqCst) == key && CLIENT_CURSOR.load(Ordering::SeqCst) != 0
+    {
         return;
     }
     let Some(cursor) = core.with_surface_shm(wawona::SurfaceId::new(info.surface_id), |map| {
@@ -2077,7 +2521,10 @@ fn cursor_from_map(map: &wawona::ShmMap<'_>, hotspot_x: i32, hotspot_y: i32) -> 
             let _ = DeleteObject(color.into());
             return None;
         }
-        let dst = std::slice::from_raw_parts_mut(bits.cast::<u8>(), (map.width * map.height * 4) as usize);
+        let dst = std::slice::from_raw_parts_mut(
+            bits.cast::<u8>(),
+            (map.width * map.height * 4) as usize,
+        );
         for y in 0..map.height {
             for x in 0..map.width {
                 let si = (y * map.stride + x * 4) as usize;
@@ -2088,7 +2535,11 @@ fn cursor_from_map(map: &wawona::ShmMap<'_>, hotspot_x: i32, hotspot_y: i32) -> 
                 dst[di] = map.pixels[si];
                 dst[di + 1] = map.pixels[si + 1];
                 dst[di + 2] = map.pixels[si + 2];
-                dst[di + 3] = if map.force_opaque { 255 } else { map.pixels[si + 3] };
+                dst[di + 3] = if map.force_opaque {
+                    255
+                } else {
+                    map.pixels[si + 3]
+                };
             }
         }
         let mask: HBITMAP = CreateBitmap(map.width as i32, map.height as i32, 1, 1, None);

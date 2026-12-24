@@ -56,7 +56,10 @@ impl XdgDecorationHandler for CompositorState {
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(actual_mode);
         });
-        toplevel.send_pending_configure();
+        // set_mode always needs a configure response, even when the mode is unchanged.
+        // Smithay omits a second zxdg_toplevel_decoration_v1.configure when the mode
+        // did not change, which avoids a redundant decoration event.
+        let _ = toplevel.send_configure();
         self.apply_decoration_mode_for_window(window_id, actual_mode);
     }
 
@@ -69,7 +72,7 @@ impl XdgDecorationHandler for CompositorState {
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(preferred);
         });
-        toplevel.send_pending_configure();
+        let _ = toplevel.send_configure();
         self.apply_decoration_mode_for_window(window_id, preferred);
     }
 }

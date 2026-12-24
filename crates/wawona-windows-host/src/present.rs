@@ -28,8 +28,10 @@ use windows::Win32::Graphics::Dxgi::{
     DXGI_USAGE_RENDER_TARGET_OUTPUT, IDXGIFactory2, IDXGISwapChain1,
 };
 use windows::Win32::Graphics::Gdi::{
-    GetDC, ReleaseDC, StretchDIBits, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, SRCCOPY,
+    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDC, ReleaseDC, SelectObject,
+    StretchDIBits, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, SRCCOPY,
 };
+use windows::Win32::UI::WindowsAndMessaging::{UpdateLayeredWindow, ULW_ALPHA};
 
 use crate::frame::ShmFrame;
 
@@ -499,6 +501,88 @@ fn upload(
         }
         context.Unmap(&texture, 0);
         Ok(texture)
+    }
+}
+
+/// Client-side present. The HWND is layered so transparent shadow pixels stay
+/// transparent and the desktop shows through. Pixels are treated as
+/// premultiplied BGRA, matching `wl_shm` ARGB8888.
+pub fn present_layered(hwnd: HWND, frame: &ShmFrame) -> windows::core::Result<()> {
+    if frame.width == 0 || frame.height == 0 || frame.pixels.is_empty() {
+        return Ok(());
+    }
+    // SAFETY: hwnd is a live layered window. The DIB is selected only for the UpdateLayeredWindow call.
+    unsafe {
+        let screen = GetDC(None);
+        if screen.is_invalid() {
+            return Err(windows::core::Error::from_thread());
+        }
+        let memory = CreateCompatibleDC(Some(screen));
+        if memory.is_invalid() {
+            let _ = ReleaseDC(None, screen);
+            return Err(windows::core::Error::from_thread());
+        }
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: frame.width as i32,
+                biHeight: -(frame.height as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits = std::ptr::null_mut();
+        let bitmap = CreateDIBSection(Some(memory), &info, DIB_RGB_COLORS, &mut bits, None, 0);
+        let bitmap = match bitmap {
+            Ok(bitmap) if !bits.is_null() => bitmap,
+            _ => {
+                let _ = DeleteDC(memory);
+                let _ = ReleaseDC(None, screen);
+                return Err(windows::core::Error::from_thread());
+            }
+        };
+        let stride = frame.width as usize * 4;
+        let dst = std::slice::from_raw_parts_mut(bits.cast::<u8>(), stride * frame.height as usize);
+        for y in 0..frame.height as usize {
+            let src_off = y.saturating_mul(frame.stride as usize);
+            let dst_off = y.saturating_mul(stride);
+            if src_off >= frame.pixels.len() {
+                break;
+            }
+            let copy = stride.min(frame.pixels.len() - src_off);
+            dst[dst_off..dst_off + copy].copy_from_slice(&frame.pixels[src_off..src_off + copy]);
+        }
+        let previous = SelectObject(memory, bitmap.into());
+        let size = windows::Win32::Foundation::SIZE {
+            cx: frame.width as i32,
+            cy: frame.height as i32,
+        };
+        let source = windows::Win32::Foundation::POINT { x: 0, y: 0 };
+        let blend = windows::Win32::Graphics::Gdi::BLENDFUNCTION {
+            BlendOp: windows::Win32::Graphics::Gdi::AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: windows::Win32::Graphics::Gdi::AC_SRC_ALPHA as u8,
+        };
+        let updated = UpdateLayeredWindow(
+            hwnd,
+            Some(screen),
+            None,
+            Some(&size),
+            Some(memory),
+            Some(&source),
+            windows::Win32::Foundation::COLORREF(0),
+            Some(&blend),
+            ULW_ALPHA,
+        );
+        let _ = SelectObject(memory, previous);
+        let _ = DeleteObject(HBITMAP(bitmap.0).into());
+        let _ = DeleteDC(memory);
+        let _ = ReleaseDC(None, screen);
+        updated
     }
 }
 

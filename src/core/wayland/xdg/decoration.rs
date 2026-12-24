@@ -370,8 +370,8 @@ impl CompositorState {
                     mode: new_mode,
                 },
             );
+            self.reconfigure_window_decorations(window_id);
         }
-        self.reconfigure_window_decorations(window_id);
     }
 }
 
