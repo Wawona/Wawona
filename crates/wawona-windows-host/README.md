@@ -18,7 +18,8 @@ path is the product path. The hand-rolled `wayland.rs` host is not started.
 
 Windows support stays experimental until the host gate, real-client matrix,
 clipboard, IME, multi-monitor DPI, and soak all pass. Current limits: SHM
-present only, no GPU buffer import, no IME, no drag-and-drop, and no signed
+present only, no GPU buffer import, no IME, experimental Windows-to-Wayland
+OLE text and file URI drops, no Wayland-to-Windows drag, and no signed
 installer.
 
 The fail-closed gate is `wawona-windows-gate`. It starts the Smithay host and
