@@ -1,6 +1,6 @@
 # Windows machine session
 
-This is the compositor-side boundary for Start, Focus, and Stop. It launches a real `wawona-windows-host` process. It reports `running` only after that process is the recorded process and the Wayland socket accepts a connection.
+This is the compositor-side boundary for Start, Focus, and Stop. It launches a real `wawona-windows-host` process inside a private session directory. It reports `running` only after that process is the recorded process and the Wayland socket accepts a connection.
 
 The Exact GUI branch is not edited here. A GUI can call the command below and read one JSON object from stdout.
 
@@ -27,22 +27,26 @@ Each session file is one JSON object:
 | `pid` | number | Host process id |
 | `created` | number | Process creation `FILETIME`, 100 ns units |
 | `decoration` | string | `default`, `csd`, or `ssd` |
-| `runtime` | string | Canonical runtime directory |
+| `runtime` | string | Canonical parent runtime directory |
+| `session` | string | Private session directory created for this start |
+| `volume` | number | Volume serial of the session directory |
+| `index` | number | File index of the session directory |
 | `display` | string | Wayland display basename |
-| `stop` | string | Stop file, `runtime/id.stop` |
-| `ready` | string | Readiness file, `runtime/id.ready` |
-| `nonce` | string | Start nonce echoed by the host |
-| `lock` | string | Session lock file, `runtime/id.owner.lock` |
+| `stop` | string | Stop file inside the session directory |
+| `ready` | string | Readiness file inside the session directory |
+| `nonce` | string | Secure random nonce echoed by the host |
+| `lock` | string | Session lock file inside the session directory |
+| `log` | string | Host log inside the session directory |
 
 `--display` must be one basename: letters, digits, dot, underscore, or hyphen. A path, `..`, or an absolute name is rejected before any runtime file is touched.
 
-The runtime path is canonicalized. A junction or directory symlink is rejected. Two names that resolve to the same directory are the same runtime.
+`--runtime` is a parent directory. Start creates one child directory with exclusive create, a secure random name, and an `owner` marker. Session files are created with `create_new`. Start does not delete, truncate, or replace files already in the parent. A junction or directory symlink on the parent path is rejected.
 
-The store lock is `store.lock`. The CLI opens it with no sharing and keeps that handle until the command ends. The lock file is not deleted, and a stale pid is not used to remove it. The host holds `runtime/id.owner.lock` the same way for the life of the process.
+The store lock is `store.lock`. The CLI opens it with no sharing and keeps that handle until the command ends. The lock file is not deleted, and a stale pid is not used to remove it. The host creates `owner.lock` inside the session directory with no sharing and holds it for the life of the process.
 
-Start refuses an existing Wayland socket or `display.lock`. It does not delete them. A machine-session host also refuses to bind over an existing socket or lock.
+A machine-session host refuses to bind over an existing socket or lock, and it creates the readiness file with `create_new`.
 
-Records are written to a temp file and replaced with `MoveFileExW`.
+Records are written to a unique temp file and replaced with `MoveFileExW`.
 
 A live process is the same session only when `OpenProcess`, `GetExitCodeProcess`, and `GetProcessTimes` match both the recorded pid and the recorded creation time. `tasklist` is not used.
 
@@ -70,7 +74,7 @@ The host is launched with the CLI standard handles marked non-inheritable, so a 
 
 ## Stop
 
-Stop writes `runtime/id.stop` only when the record path matches that file and the live process creation time matches the record. The host asks its UI thread to quit. Stop returns success only after that owned process is gone. If the pid is alive but the creation time does not match, stop returns an error and leaves the process and the record alone. Stop does not kill the process when the wait expires. It returns exit code 6.
+Stop writes the session stop file only after the session directory identity and owner marker match the record and the live process creation time matches the record. The host asks its UI thread to quit. Stop returns success only after that owned process is gone. If the pid is alive but the creation time does not match, stop returns an error and leaves the process and the record alone. Stop does not kill an established session when the wait expires. It returns exit code 6. Cleanup removes only files inside the verified session directory. A failed start that already spawned a host ends that spawned process if it ignores the stop file, then removes only the directory created for that start.
 
 ## Focus
 

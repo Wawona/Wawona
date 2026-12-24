@@ -1,8 +1,8 @@
 //! Machine session boundary for a local Windows Wayland host.
 //!
-//! Start launches `wawona-windows-host` and reports running only after the
-//! owned process publishes a readiness handshake. SSH and other machine kinds
-//! are rejected.
+//! Start launches `wawona-windows-host` inside a private session directory and
+//! reports running only after the owned process publishes a readiness handshake.
+//! SSH and other machine kinds are rejected.
 
 #[cfg(not(windows))]
 fn main() {
@@ -25,12 +25,13 @@ fn main() {
 #[cfg(windows)]
 mod session {
     use std::fs::{self, File};
+    use std::io::Write;
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     use std::os::windows::io::AsRawHandle;
     use std::path::{Path, PathBuf};
     use std::process::{Child, Command, Stdio};
-    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+    use std::time::{Duration, Instant};
 
     use serde::{Deserialize, Serialize};
     use socket2::{Domain, SockAddr, Socket, Type};
@@ -38,7 +39,10 @@ mod session {
     use windows::Win32::Foundation::{
         CloseHandle, SetHandleInformation, FILETIME, HANDLE, HANDLE_FLAG_INHERIT, HWND, LPARAM,
     };
-    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING};
+    use windows::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, MoveFileExW, BY_HANDLE_FILE_INFORMATION,
+        MOVEFILE_REPLACE_EXISTING,
+    };
     use windows::Win32::System::Threading::{
         GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
     };
@@ -50,6 +54,20 @@ mod session {
     const STILL_ACTIVE: u32 = 259;
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
     const ERROR_SHARING_VIOLATION: i32 = 32;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const OWNER_NAME: &str = "owner";
+    const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
+
+    #[link(name = "bcrypt")]
+    extern "system" {
+        fn BCryptGenRandom(
+            algorithm: *mut core::ffi::c_void,
+            buffer: *mut u8,
+            length: u32,
+            flags: u32,
+        ) -> i32;
+    }
 
     pub fn run() -> Result<i32, String> {
         let mut args = std::env::args().skip(1);
@@ -156,11 +174,21 @@ mod session {
         created: u64,
         decoration: String,
         runtime: String,
+        session: String,
+        volume: u32,
+        index: u64,
         display: String,
         stop: String,
         ready: String,
         nonce: String,
         lock: String,
+        log: String,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    struct Owner {
+        id: String,
+        nonce: String,
     }
 
     #[derive(Deserialize)]
@@ -174,9 +202,20 @@ mod session {
         _file: File,
     }
 
+    struct OwnedSession {
+        parent: PathBuf,
+        dir: PathBuf,
+        volume: u32,
+        index: u64,
+        nonce: String,
+    }
+
     fn lock_store() -> Result<StoreLock, String> {
-        fs::create_dir_all(store_dir()).map_err(|err| err.to_string())?;
-        let path = store_dir().join("store.lock");
+        let store = store_dir();
+        deny_reparse_chain(&store)?;
+        fs::create_dir_all(&store).map_err(|err| err.to_string())?;
+        deny_reparse_chain(&store)?;
+        let path = store.join("store.lock");
         reject_reparse(&path)?;
         let deadline = Instant::now() + Duration::from_secs(5);
         loop {
@@ -200,31 +239,51 @@ mod session {
     }
 
     fn write_record(record: &Record) -> Result<(), String> {
-        fs::create_dir_all(store_dir()).map_err(|err| err.to_string())?;
+        let store = store_dir();
+        deny_reparse_chain(&store)?;
+        fs::create_dir_all(&store).map_err(|err| err.to_string())?;
         let body = serde_json::to_string(record).map_err(|err| err.to_string())?;
         let dest = record_path(&record.id);
-        let tmp = store_dir().join(format!("{}.session.tmp", record.id));
-        fs::write(&tmp, format!("{body}\n")).map_err(|err| err.to_string())?;
-        let tmp_wide: Vec<u16> = tmp
-            .as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect();
-        let dest_wide: Vec<u16> = dest
-            .as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect();
-        // SAFETY: both paths are NUL-terminated UTF-16 and the temp file is complete.
-        unsafe {
-            MoveFileExW(
-                PCWSTR(tmp_wide.as_ptr()),
-                PCWSTR(dest_wide.as_ptr()),
-                MOVEFILE_REPLACE_EXISTING,
-            )
+        reject_reparse(&dest)?;
+        if dest.exists() {
+            let existing = read_record(&record.id)?;
+            if existing.is_none() {
+                return Err("session record path exists and is not a session record".into());
+            }
+        }
+        let tmp = store.join(format!("{}.{}.tmp", record.id, random_hex(8)?));
+        reject_reparse(&tmp)?;
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
             .map_err(|err| err.to_string())?;
+        file.write_all(format!("{body}\n").as_bytes())
+            .map_err(|err| err.to_string())?;
+        file.sync_all().map_err(|err| err.to_string())?;
+        drop(file);
+        let tmp_wide = wide(&tmp);
+        let dest_wide = wide(&dest);
+        let flags = if dest.exists() {
+            MOVEFILE_REPLACE_EXISTING
+        } else {
+            Default::default()
+        };
+        // SAFETY: both paths are NUL-terminated UTF-16 and the temp file is complete.
+        let moved =
+            unsafe { MoveFileExW(PCWSTR(tmp_wide.as_ptr()), PCWSTR(dest_wide.as_ptr()), flags) };
+        if moved.is_err() {
+            let _ = fs::remove_file(&tmp);
+            return Err(moved.unwrap_err().to_string());
         }
         Ok(())
+    }
+
+    fn wide(path: &Path) -> Vec<u16> {
+        path.as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
     }
 
     fn read_record(id: &str) -> Result<Option<Record>, String> {
@@ -233,6 +292,9 @@ mod session {
             return Ok(None);
         }
         reject_reparse(&path)?;
+        if path.is_dir() {
+            return Err("session record path is a directory".into());
+        }
         let body = fs::read_to_string(&path).map_err(|err| err.to_string())?;
         let record: Record = serde_json::from_str(&body)
             .map_err(|err| format!("session record is invalid: {err}"))?;
@@ -241,7 +303,9 @@ mod session {
             || record.created == 0
             || record.nonce.is_empty()
             || record.runtime.is_empty()
+            || record.session.is_empty()
             || record.display.is_empty()
+            || record.index == 0
         {
             return Err("session record is incomplete".into());
         }
@@ -287,12 +351,12 @@ mod session {
         }
     }
 
-    fn runtime_path(record: &Record) -> PathBuf {
-        PathBuf::from(&record.runtime)
+    fn session_path(record: &Record) -> PathBuf {
+        PathBuf::from(&record.session)
     }
 
     fn socket_path(record: &Record) -> PathBuf {
-        runtime_path(record).join(&record.display)
+        session_path(record).join(&record.display)
     }
 
     fn handshake_ready(record: &Record) -> bool {
@@ -362,10 +426,13 @@ mod session {
             "ok": true,
             "id": record.id,
             "state": state,
+            "host": state,
+            "app": "none",
             "pid": record.pid,
             "created": record.created,
             "decoration": record.decoration,
             "runtime": record.runtime,
+            "session": record.session,
             "display": record.display,
         }));
     }
@@ -386,110 +453,158 @@ mod session {
         }
     }
 
-    fn canonical_runtime(path: &Path) -> Result<PathBuf, String> {
+    fn deny_reparse_chain(path: &Path) -> Result<(), String> {
+        for ancestor in path.ancestors() {
+            if ancestor.as_os_str().is_empty() {
+                continue;
+            }
+            // `\\?\C:` is a prefix, not a directory. Metadata on it fails.
+            if ancestor
+                .components()
+                .all(|component| matches!(component, std::path::Component::Prefix(_)))
+            {
+                continue;
+            }
+            reject_reparse(ancestor)?;
+        }
+        Ok(())
+    }
+
+    fn canonical_parent(path: &Path) -> Result<PathBuf, String> {
         if path.as_os_str().is_empty() {
             return Err("runtime path is empty".into());
         }
-        reject_reparse(path)?;
+        deny_reparse_chain(path)?;
         if path.exists() && !path.is_dir() {
             return Err("runtime is not a directory".into());
         }
         fs::create_dir_all(path).map_err(|err| err.to_string())?;
-        reject_reparse(path)?;
+        deny_reparse_chain(path)?;
         let canonical = fs::canonicalize(path).map_err(|err| err.to_string())?;
-        reject_reparse(&canonical)?;
-        if canonical.as_os_str().len() > 180 {
+        deny_reparse_chain(&canonical)?;
+        if canonical.as_os_str().len() > 140 {
             return Err("runtime path is too long".into());
         }
         Ok(canonical)
     }
 
-    fn same_runtime(left: &str, right: &Path) -> bool {
-        let left = PathBuf::from(left);
-        let left = fs::canonicalize(&left).unwrap_or(left);
-        let right = fs::canonicalize(right).unwrap_or_else(|_| right.to_path_buf());
-        left.to_string_lossy()
-            .eq_ignore_ascii_case(&right.to_string_lossy())
-    }
-
-    fn inside_runtime(runtime: &Path, path: &Path) -> bool {
-        let Ok(runtime) = fs::canonicalize(runtime) else {
-            return false;
-        };
-        let parent = path.parent().unwrap_or(path);
-        let Ok(parent) = fs::canonicalize(parent) else {
-            return false;
-        };
-        parent
-            .to_string_lossy()
-            .eq_ignore_ascii_case(&runtime.to_string_lossy())
-    }
-
-    fn scan_records() -> Result<Vec<Record>, String> {
-        let mut records = Vec::new();
-        let entries = match fs::read_dir(store_dir()) {
-            Ok(entries) => entries,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(records),
-            Err(err) => return Err(err.to_string()),
-        };
-        for entry in entries {
-            let entry = entry.map_err(|err| err.to_string())?;
-            let path = entry.path();
-            if path.extension().and_then(|ext| ext.to_str()) != Some("session") {
-                continue;
-            }
-            let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
-                return Err("session record name is invalid".into());
-            };
-            if let Some(record) = read_record(stem)? {
-                records.push(record);
-            }
-        }
-        Ok(records)
-    }
-
-    fn runtime_owned_elsewhere(id: &str, runtime: &Path) -> Result<bool, String> {
-        Ok(scan_records()?.into_iter().any(|other| {
-            other.id != id && same_runtime(&other.runtime, runtime) && owns_process(&other)
-        }))
-    }
-
-    fn refuse_existing(path: &Path, label: &str) -> Result<(), String> {
-        reject_reparse(path)?;
-        if path.exists() {
-            return Err(format!("{label} already exists"));
-        }
-        Ok(())
-    }
-
-    fn lock_available(path: &Path) -> Result<(), String> {
-        reject_reparse(path)?;
-        if !path.exists() {
-            return Ok(());
-        }
-        match fs::OpenOptions::new()
+    fn file_identity(path: &Path) -> Result<(u32, u64), String> {
+        let file = fs::OpenOptions::new()
             .read(true)
-            .write(true)
-            .share_mode(0)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
             .open(path)
-        {
-            Ok(file) => {
-                drop(file);
-                Ok(())
-            }
-            Err(err) if err.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
-                Err("session lock is held".into())
-            }
-            Err(err) => Err(err.to_string()),
+            .map_err(|err| err.to_string())?;
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        // SAFETY: the handle stays open for the call, and info is a local out parameter.
+        unsafe {
+            GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info)
+                .map_err(|err| err.to_string())?;
         }
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 && path.is_dir() {
+            return Err(format!("reparse path is not allowed: {}", path.display()));
+        }
+        let index = ((info.nFileIndexHigh as u64) << 32) | info.nFileIndexLow as u64;
+        if index == 0 {
+            return Err("file identity is unavailable".into());
+        }
+        Ok((info.dwVolumeSerialNumber, index))
     }
 
-    fn clear_own_marker(path: &Path) -> Result<(), String> {
-        reject_reparse(path)?;
-        if path.exists() {
-            fs::remove_file(path).map_err(|err| err.to_string())?;
+    fn random_hex(bytes: usize) -> Result<String, String> {
+        let mut buffer = vec![0u8; bytes];
+        // SAFETY: buffer is writable for `bytes` and the system RNG does not retain it.
+        let status = unsafe {
+            BCryptGenRandom(
+                std::ptr::null_mut(),
+                buffer.as_mut_ptr(),
+                bytes as u32,
+                BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+            )
+        };
+        if status != 0 {
+            return Err("secure random generation failed".into());
         }
-        Ok(())
+        Ok(buffer.iter().map(|byte| format!("{byte:02x}")).collect())
+    }
+
+    fn create_owned_session(parent: &Path, id: &str) -> Result<OwnedSession, String> {
+        for _ in 0..8 {
+            let token = random_hex(16)?;
+            let dir = parent.join(format!("{id}-{token}"));
+            if dir.as_os_str().len() > 160 {
+                return Err("session path is too long".into());
+            }
+            match fs::create_dir(&dir) {
+                Ok(()) => {}
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(err) => return Err(err.to_string()),
+            }
+            deny_reparse_chain(&dir)?;
+            let (volume, index) = file_identity(&dir)?;
+            let nonce = random_hex(16)?;
+            let owner = Owner {
+                id: id.to_string(),
+                nonce: nonce.clone(),
+            };
+            let body = serde_json::to_string(&owner).map_err(|err| err.to_string())?;
+            let owner_path = dir.join(OWNER_NAME);
+            let mut file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&owner_path)
+                .map_err(|err| err.to_string())?;
+            file.write_all(body.as_bytes())
+                .map_err(|err| err.to_string())?;
+            file.sync_all().map_err(|err| err.to_string())?;
+            return Ok(OwnedSession {
+                parent: parent.to_path_buf(),
+                dir,
+                volume,
+                index,
+                nonce,
+            });
+        }
+        Err("could not allocate a private session directory".into())
+    }
+
+    fn verify_owned_session(record: &Record) -> Result<PathBuf, String> {
+        let parent = PathBuf::from(&record.runtime);
+        let session = PathBuf::from(&record.session);
+        deny_reparse_chain(&parent)?;
+        deny_reparse_chain(&session)?;
+        let parent = fs::canonicalize(&parent).map_err(|err| err.to_string())?;
+        let session = fs::canonicalize(&session).map_err(|err| err.to_string())?;
+        let parent_text = parent.to_string_lossy();
+        let session_text = session.to_string_lossy();
+        let prefix = format!("{}\\", parent_text.trim_end_matches('\\'));
+        if !session_text
+            .to_ascii_lowercase()
+            .starts_with(&prefix.to_ascii_lowercase())
+        {
+            return Err("session directory is outside the recorded runtime".into());
+        }
+        let (volume, index) = file_identity(&session)?;
+        if volume != record.volume || index != record.index {
+            return Err("session directory identity does not match the record".into());
+        }
+        let owner_path = session.join(OWNER_NAME);
+        reject_reparse(&owner_path)?;
+        let body = fs::read_to_string(&owner_path).map_err(|err| err.to_string())?;
+        let owner: Owner = serde_json::from_str(&body)
+            .map_err(|err| format!("session owner marker is invalid: {err}"))?;
+        if owner.id != record.id || owner.nonce != record.nonce {
+            return Err("session owner marker does not match the record".into());
+        }
+        Ok(session)
+    }
+
+    fn create_new_file(path: &Path) -> Result<File, String> {
+        reject_reparse(path)?;
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .map_err(|err| format!("{}: {err}", path.display()))
     }
 
     fn start(
@@ -499,49 +614,72 @@ mod session {
         host: Option<PathBuf>,
         display: &str,
     ) -> Result<i32, String> {
-        if let Some(existing) = read_record(id)? {
+        if record_path(id).is_dir() {
+            // Persistence will fail after spawn. The spawned process is cleaned up then.
+        } else if let Some(existing) = read_record(id)? {
             let state = reconcile(&existing);
             if state == "running" || state == "starting" {
                 print_state(&existing, state);
                 return Ok(4);
             }
+            if process_alive(existing.pid) {
+                return Err("session process identity does not match the record".into());
+            }
+            let session = verify_owned_session(&existing)?;
+            remove_recorded_session(&existing, &session)?;
+            let _ = fs::remove_file(record_path(id));
         }
-        let runtime = canonical_runtime(&runtime.ok_or("start needs --runtime")?)?;
+        let parent = canonical_parent(&runtime.ok_or("start needs --runtime")?)?;
         let host = host.unwrap_or_else(default_host);
+        reject_reparse(&host)?;
         if !host.is_file() {
             return Err(format!("host binary not found: {}", host.display()));
         }
-        if runtime_owned_elsewhere(id, &runtime)? {
-            return Err("runtime is already owned by another session".into());
+        let owned = create_owned_session(&parent, id)?;
+        let result = start_in_session(id, decoration, &host, display, &owned);
+        if result.is_err() {
+            let _ = remove_owned_dir(&owned, display);
         }
-        let socket = runtime.join(display);
-        let wayland_lock = runtime.join(format!("{display}.lock"));
-        let owner_lock = runtime.join(format!("{id}.owner.lock"));
-        let stop = runtime.join(format!("{id}.stop"));
-        let ready = runtime.join(format!("{id}.ready"));
-        refuse_existing(&socket, "wayland socket")?;
-        refuse_existing(&wayland_lock, "wayland lock")?;
-        lock_available(&owner_lock)?;
-        clear_own_marker(&stop)?;
-        clear_own_marker(&ready)?;
-        let nonce = new_nonce();
+        result
+    }
+
+    fn start_in_session(
+        id: &str,
+        decoration: &str,
+        host: &Path,
+        display: &str,
+        owned: &OwnedSession,
+    ) -> Result<i32, String> {
+        let session = &owned.dir;
+        let socket = session.join(display);
+        let wayland_lock = session.join(format!("{display}.lock"));
+        let owner_lock = session.join("owner.lock");
+        let stop = session.join("stop");
+        let ready = session.join("ready");
+        let log = session.join("host.log");
+        for path in [&socket, &wayland_lock, &owner_lock, &stop, &ready, &log] {
+            if path.exists() {
+                return Err(format!("session path already exists: {}", path.display()));
+            }
+        }
         let policy = match decoration {
             "ssd" => "force-ssd",
             "csd" => "csd",
             _ => "auto",
         };
-        let log = runtime.join(format!("{id}.host.log"));
-        let log_file = File::create(&log).map_err(|err| err.to_string())?;
+        let log_file = create_new_file(&log)?;
         let mut child = without_parent_stdio(|| {
-            Command::new(&host)
-                .env("WWN_SMITHAY_RUNTIME", &runtime)
-                .env("XDG_RUNTIME_DIR", &runtime)
+            Command::new(host)
+                .env("WWN_SMITHAY_RUNTIME", session)
+                .env("XDG_RUNTIME_DIR", session)
                 .env("WAYLAND_DISPLAY", display)
                 .env("WWN_DECORATION_POLICY", policy)
                 .env("WWN_MACHINE_STOP", &stop)
                 .env("WWN_MACHINE_READY", &ready)
-                .env("WWN_MACHINE_NONCE", &nonce)
+                .env("WWN_MACHINE_NONCE", &owned.nonce)
                 .env("WWN_MACHINE_LOCK", &owner_lock)
+                .env("WWN_BRIDGE_CONTROL", session.join("bridge.sock"))
+                .env("WWN_BRIDGE_POOL", session.join("bridge.pool"))
                 .env_remove("WWN_FORCE_SSD")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -551,7 +689,7 @@ mod session {
         })?;
         let pid = child.id();
         let Some(created) = process_created(pid) else {
-            cleanup_child(&mut child, &stop)?;
+            cleanup_spawned(&mut child, &stop)?;
             return Err("host process identity was not available".into());
         };
         let record = Record {
@@ -559,15 +697,19 @@ mod session {
             pid,
             created,
             decoration: decoration.to_string(),
-            runtime: runtime.display().to_string(),
+            runtime: owned.parent.display().to_string(),
+            session: session.display().to_string(),
+            volume: owned.volume,
+            index: owned.index,
             display: display.to_string(),
             stop: stop.display().to_string(),
             ready: ready.display().to_string(),
-            nonce,
+            nonce: owned.nonce.clone(),
             lock: owner_lock.display().to_string(),
+            log: log.display().to_string(),
         };
         if let Err(err) = write_record(&record) {
-            cleanup_child(&mut child, &stop)?;
+            cleanup_spawned(&mut child, &stop)?;
             return Err(err);
         }
         let deadline = Instant::now() + Duration::from_secs(8);
@@ -587,8 +729,14 @@ mod session {
         Ok(5)
     }
 
-    fn cleanup_child(child: &mut Child, stop: &Path) -> Result<(), String> {
-        fs::write(stop, b"stop").map_err(|err| format!("stop file: {err}"))?;
+    fn cleanup_spawned(child: &mut Child, stop: &Path) -> Result<(), String> {
+        if let Ok(mut file) = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(stop)
+        {
+            let _ = file.write_all(b"stop");
+        }
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             match child.try_wait() {
@@ -597,20 +745,65 @@ mod session {
                 Err(err) => return Err(err.to_string()),
             }
         }
-        Err("host did not exit after failed session persistence".into())
+        // This handle is the process start just spawned. Stop was ignored.
+        child
+            .kill()
+            .map_err(|err| format!("spawned host did not exit: {err}"))?;
+        child
+            .wait()
+            .map_err(|err| format!("spawned host did not exit: {err}"))?;
+        Ok(())
     }
 
-    fn new_nonce() -> String {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_nanos())
-            .unwrap_or(0);
-        format!(
-            "{:x}{:x}{:x}",
-            std::process::id(),
-            process_created(std::process::id()).unwrap_or(0),
-            nanos
-        )
+    fn remove_owned_dir(owned: &OwnedSession, display: &str) -> Result<(), String> {
+        let (volume, index) = file_identity(&owned.dir)?;
+        if volume != owned.volume || index != owned.index {
+            return Err("session directory identity changed".into());
+        }
+        let owner_path = owned.dir.join(OWNER_NAME);
+        let body = fs::read_to_string(&owner_path).unwrap_or_default();
+        let owner: Owner = serde_json::from_str(&body).unwrap_or(Owner {
+            id: String::new(),
+            nonce: String::new(),
+        });
+        if owner.nonce != owned.nonce {
+            return Err("session owner marker does not match".into());
+        }
+        for name in [
+            "stop".to_string(),
+            "ready".to_string(),
+            "host.log".to_string(),
+            "owner.lock".to_string(),
+            "wwn.sock".to_string(),
+            "bridge.sock".to_string(),
+            "bridge.pool".to_string(),
+            display.to_string(),
+            format!("{display}.lock"),
+            OWNER_NAME.to_string(),
+        ] {
+            let path = owned.dir.join(&name);
+            if !path.exists() {
+                continue;
+            }
+            reject_reparse(&path)?;
+            if name == display && connect_path(&path) {
+                return Err("session socket is still accepting connections".into());
+            }
+            if name.ends_with(".lock") || name == "owner.lock" {
+                if fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .share_mode(0)
+                    .open(&path)
+                    .is_err()
+                {
+                    continue;
+                }
+            }
+            let _ = fs::remove_file(&path);
+        }
+        let _ = fs::remove_dir(&owned.dir);
+        Ok(())
     }
 
     fn without_parent_stdio<T>(spawn: impl FnOnce() -> T) -> T {
@@ -655,7 +848,13 @@ mod session {
 
     fn status(id: &str) -> Result<i32, String> {
         let Some(record) = read_record(id)? else {
-            print_json(&serde_json::json!({ "ok": true, "id": id, "state": "stopped" }));
+            print_json(&serde_json::json!({
+                "ok": true,
+                "id": id,
+                "state": "stopped",
+                "host": "stopped",
+                "app": "none",
+            }));
             return Ok(0);
         };
         let state = reconcile(&record);
@@ -681,6 +880,8 @@ mod session {
                 "ok": false,
                 "id": id,
                 "state": "running",
+                "host": "running",
+                "app": "none",
                 "pid": record.pid,
                 "error": "no window",
             }));
@@ -711,13 +912,10 @@ mod session {
         }
         let foreground = unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };
         let mut foreground_pid = 0u32;
-        let foreground_thread = unsafe {
-            GetWindowThreadProcessId(foreground, Some(&mut foreground_pid))
-        };
+        let foreground_thread =
+            unsafe { GetWindowThreadProcessId(foreground, Some(&mut foreground_pid)) };
         let mut target_pid = 0u32;
-        let target_thread = unsafe {
-            GetWindowThreadProcessId(hwnd, Some(&mut target_pid))
-        };
+        let target_thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut target_pid)) };
         let current_thread = unsafe { windows::Win32::System::Threading::GetCurrentThreadId() };
         // SAFETY: thread input is detached before return.
         unsafe {
@@ -752,6 +950,8 @@ mod session {
             "ok": focused,
             "id": id,
             "state": "running",
+            "host": "running",
+            "app": "none",
             "pid": record.pid,
             "hwnd": hwnd.0 as isize,
             "foreground": unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow().0 as isize },
@@ -798,41 +998,43 @@ mod session {
         BOOL(1)
     }
 
-    fn owned_session_path(record: &Record, path: &str, name: &str) -> Result<PathBuf, String> {
-        let runtime = runtime_path(record);
-        let expected = runtime.join(name);
-        let actual = PathBuf::from(path);
-        if actual != expected || !inside_runtime(&runtime, &actual) {
-            return Err("session path does not belong to this machine".into());
-        }
-        reject_reparse(&actual)?;
-        Ok(actual)
-    }
-
     fn stop(id: &str) -> Result<i32, String> {
         let Some(record) = read_record(id)? else {
-            print_json(&serde_json::json!({ "ok": true, "id": id, "state": "stopped" }));
+            print_json(&serde_json::json!({
+                "ok": true,
+                "id": id,
+                "state": "stopped",
+                "host": "stopped",
+                "app": "none",
+            }));
             return Ok(0);
         };
-        let runtime = canonical_existing(&runtime_path(&record))?;
-        if !same_runtime(&record.runtime, &runtime) {
-            return Err("session runtime identity does not match the record".into());
-        }
-        let stop = owned_session_path(&record, &record.stop, &format!("{id}.stop"))?;
+        let session = verify_owned_session(&record)?;
         if !owns_process(&record) {
             if process_alive(record.pid) {
                 return Err("session process identity does not match the record".into());
             }
-            remove_owned_session_files(&record)?;
+            remove_recorded_session(&record, &session)?;
             let _ = fs::remove_file(record_path(id));
             print_state(&record, "exited");
             return Ok(0);
         }
-        fs::write(&stop, b"stop").map_err(|err| err.to_string())?;
+        let stop = session.join("stop");
+        reject_reparse(&stop)?;
+        // The session directory is exclusively owned. A previous stop attempt
+        // may have left this marker. Do not create or replace a path outside it.
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&stop)
+            .map_err(|err| err.to_string())?;
+        file.write_all(b"stop").map_err(|err| err.to_string())?;
+        drop(file);
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if !owns_process(&record) {
-                remove_owned_session_files(&record)?;
+                remove_recorded_session(&record, &session)?;
                 let _ = fs::remove_file(record_path(id));
                 print_state(&record, "stopped");
                 return Ok(0);
@@ -843,47 +1045,65 @@ mod session {
         Ok(6)
     }
 
-    fn canonical_existing(path: &Path) -> Result<PathBuf, String> {
-        reject_reparse(path)?;
-        fs::canonicalize(path).map_err(|err| err.to_string())
+    fn wait_unlocked(path: &Path) -> Result<(), String> {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            match fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .share_mode(0)
+                .open(path)
+            {
+                Ok(_) => return Ok(()),
+                Err(err) if err.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
+                    if Instant::now() >= deadline {
+                        return Err("session lock is still held".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(err) => return Err(err.to_string()),
+            }
+        }
     }
 
-    fn remove_owned_session_files(record: &Record) -> Result<(), String> {
-        let runtime = runtime_path(record);
-        for (path, name) in [
-            (&record.stop, format!("{}.stop", record.id)),
-            (&record.ready, format!("{}.ready", record.id)),
+    fn remove_recorded_session(record: &Record, session: &Path) -> Result<(), String> {
+        verify_owned_session(record)?;
+        for name in [
+            "stop",
+            "ready",
+            "host.log",
+            "owner.lock",
+            "wwn.sock",
+            "bridge.sock",
+            "bridge.pool",
+            record.display.as_str(),
         ] {
-            let path = owned_session_path(record, path, &name)?;
+            let path = session.join(name);
             if path.exists() {
+                reject_reparse(&path)?;
+                if (name == record.display || name == "wwn.sock" || name == "bridge.sock")
+                    && connect_path(&path)
+                {
+                    return Err("session socket is still accepting connections".into());
+                }
+                if name == "owner.lock" || name.ends_with(".lock") {
+                    wait_unlocked(&path)?;
+                }
                 fs::remove_file(&path).map_err(|err| err.to_string())?;
             }
         }
-        let socket = runtime.join(&record.display);
-        let wayland_lock = runtime.join(format!("{}.lock", record.display));
-        let owner_lock =
-            owned_session_path(record, &record.lock, &format!("{}.owner.lock", record.id))?;
-        // Leave a socket that still accepts a connection. It is not ours to remove.
-        if socket.exists() && !connect_path(&socket) && inside_runtime(&runtime, &socket) {
-            reject_reparse(&socket)?;
-            fs::remove_file(&socket).map_err(|err| err.to_string())?;
+        let wayland_lock = session.join(format!("{}.lock", record.display));
+        if wayland_lock.exists() {
+            reject_reparse(&wayland_lock)?;
+            wait_unlocked(&wayland_lock)?;
+            fs::remove_file(&wayland_lock).map_err(|err| err.to_string())?;
         }
-        for path in [wayland_lock, owner_lock] {
-            if path.exists() && inside_runtime(&runtime, &path) {
-                reject_reparse(&path)?;
-                // The host releases the kernel lock when it exits. A sharing
-                // violation means another process still holds the file.
-                if fs::OpenOptions::new()
-                    .read(true)
-                    .write(true)
-                    .share_mode(0)
-                    .open(&path)
-                    .is_ok()
-                {
-                    let _ = fs::remove_file(&path);
-                }
-            }
+        let owner = session.join(OWNER_NAME);
+        if owner.exists() {
+            reject_reparse(&owner)?;
+            fs::remove_file(&owner).map_err(|err| err.to_string())?;
         }
+        fs::remove_dir(session).map_err(|err| err.to_string())?;
         Ok(())
     }
 

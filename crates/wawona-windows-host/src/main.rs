@@ -79,7 +79,11 @@ fn run() -> Result<(), String> {
     let runtime = std::env::var_os("WWN_SMITHAY_RUNTIME")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| root.join("smithay"));
-    std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
+    if std::env::var_os("WWN_MACHINE_LOCK").is_some() {
+        require_machine_runtime(&runtime)?;
+    } else {
+        std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
+    }
     std::env::set_var("XDG_RUNTIME_DIR", &runtime);
     let socket_name = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
     if std::env::var_os("WWN_MACHINE_LOCK").is_some() && !display_basename(&socket_name) {
@@ -166,19 +170,29 @@ fn display_basename(name: &str) -> bool {
 }
 
 #[cfg(windows)]
+fn require_machine_runtime(runtime: &std::path::Path) -> Result<(), String> {
+    use std::os::windows::fs::MetadataExt;
+    let meta = std::fs::symlink_metadata(runtime).map_err(|err| err.to_string())?;
+    if !meta.is_dir() {
+        return Err("machine runtime is not a directory".into());
+    }
+    if meta.file_attributes() & 0x400 != 0 {
+        return Err("machine runtime is a reparse point".into());
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
 fn hold_machine_lock(runtime: &std::path::Path) -> Result<(), String> {
     let Some(path) = std::env::var_os("WWN_MACHINE_LOCK") else {
         return Ok(());
     };
-    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-    let meta = std::fs::symlink_metadata(runtime).map_err(|err| err.to_string())?;
-    if meta.file_attributes() & 0x400 != 0 {
-        return Err("machine runtime is a reparse point".into());
-    }
+    use std::os::windows::fs::OpenOptionsExt;
+    require_machine_runtime(runtime)?;
     let file = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .create(true)
+        .create_new(true)
         .share_mode(0)
         .open(&path)
         .map_err(|err| {
@@ -210,7 +224,14 @@ fn publish_machine_ready() -> Result<(), String> {
         "nonce": nonce,
     });
     let text = serde_json::to_string(&body).map_err(|err| err.to_string())?;
-    std::fs::write(&path, text).map_err(|err| format!("machine ready: {err}"))?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|err| format!("machine ready: {err}"))?;
+    use std::io::Write;
+    file.write_all(text.as_bytes())
+        .map_err(|err| format!("machine ready: {err}"))?;
     Ok(())
 }
 
