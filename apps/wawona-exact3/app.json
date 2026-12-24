@@ -1,0 +1,115 @@
+{
+  "name": "Wawona",
+  "short_name": "Wawona",
+  "id": "com.aspauldingcode.wawona.exact",
+  "start_url": "/",
+  "display": "standalone",
+  "web_mounted_references": true,
+  "icons": [
+    {
+      "src": "assets/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-mono.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "monochrome"
+    },
+    {
+      "src": "assets/icon-tv.png",
+      "sizes": "1280x1280",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "app": {
+    "id": "com.aspauldingcode.wawona.exact",
+    "name": "Wawona"
+  },
+  "host": {
+    "ios": {
+      "icon": "art/Wawona.icon",
+      "minimumOS": "15.0",
+      "deviceFamily": [
+        "iphone",
+        "ipad"
+      ]
+    },
+    "macos": {
+      "icon": "art/Wawona.icon",
+      "minimumOS": "26.0",
+      "window": {
+        "width": 1100,
+        "height": 760,
+        "minWidth": 720,
+        "minHeight": 520
+      },
+      "link": [
+        "-L<WAWONA_DEPS_MACOSX>/libxkbcommon/lib",
+        "-L<WAWONA_BUILD_BACKEND_MACOSX>/lib",
+        "-lwawona",
+        "-Xlinker",
+        "-u",
+        "-Xlinker",
+        "_WWNCoreNew",
+        "-Xlinker",
+        "-u",
+        "-Xlinker",
+        "_WWNCoreStart",
+        "-Xlinker",
+        "-u",
+        "-Xlinker",
+        "_WWNCoreProcessEvents",
+        "-Xlinker",
+        "-u",
+        "-Xlinker",
+        "_WWNCoreSetOutputSize",
+        "-Xlinker",
+        "-u",
+        "-Xlinker",
+        "_WWNBridgePopPendingBuffer",
+        "-framework",
+        "Metal",
+        "-framework",
+        "QuartzCore",
+        "-framework",
+        "IOSurface",
+        "-lxkbcommon"
+      ]
+    },
+    "windows": {
+      "window": {
+        "width": 1100,
+        "height": 760,
+        "minWidth": 720,
+        "minHeight": 520
+      },
+      "painter": "cpu"
+    },
+    "web": {},
+    "linux": {},
+    "asteroid": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0",
+      "macos": "0",
+      "ios": "0",
+      "windows": "0",
+      "linux": "0",
+      "asteroid": "0"
+    }
+  },
+  "packages": [
+    "local/wawona-present"
+  ]
+}

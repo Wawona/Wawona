@@ -13,12 +13,12 @@ xcrun swiftc -O -framework AppKit main.swift -o /tmp/native-ref-appkit
 
 ## Paired Screenshots
 
-| Screen | Native AppKit Reference | Exact 3 macOS Wawona (`631871873f`) |
+| Screen | Native AppKit Reference | Exact 3 macOS Wawona |
 | --- | --- | --- |
 | Display Settings | `ref_settings_display.png` | `exact3_macos_settings_display.png` |
-| Machines | `ref_machines.png` | `exact3_macos_machines.png` |
+| Machines (2-pane split) | `ref_machines.png` | `exact3_macos_machines.png` |
 
-## Observed Differences
+## Observed Comparison
 
-- **Display Settings (`exact3_macos_settings_display.png` vs `ref_settings_display.png`):** Row height, `NSSwitch`, `NSPopUpButton` (`Ask`, `Auto`), grouped separators, and footer descender rendering (`Display Backend chooses how a nested compositor presents.`) match AppKit after the `host/macos/swift/Text.swift` descender fix in Exact PR #2 (`631871873f`).
-- **Machines (`exact3_macos_machines.png` vs `ref_machines.png`):** Exact 3 macOS currently lands directly on the `Apple Container` detail screen behind a `< Wawona` back button rather than showing the 2-pane vibrant `NSSplitView` sidebar (`ref_machines.png`). Aligning the launch split view remains an open follow-up (`F09`).
+- **Display Settings (`exact3_macos_settings_display.png` vs `ref_settings_display.png`):** Row height, `NSSwitch`, `NSPopUpButton` (`Ask`, `Auto`), grouped separators, and footer descender rendering (`Display Backend chooses how a nested compositor presents.`) match AppKit after `host/macos/swift/Text.swift` in Exact PR #2 (`631871873f353abc675e2cfb777c5581b8ad5524`).
+- **Machines 2-pane split (`exact3_macos_machines.png` vs `ref_machines.png`):** Both render the persistent 2-pane layout in Aqua mode on launch with `Wawona` toolbar (Settings gear, Add `+`), `Search machines`, `Pinned` (`Apple Container`, `Desktop Linux`), `Machines` (`Travel laptop`, `Lab box`), `Tags` (`Local`, `Home`, `Work`, `Remote`), and the live `Apple Container` detail inspector (`Local container`, `Unpin`, `Edit...`, `Tags...`, `Connection`, `Session`, `Notes`). Follow-up polish: colored dot fill vs stroke in Exact sidebar tag dots and selected-row accent fill.

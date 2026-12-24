@@ -1,7 +1,17 @@
 #!/bin/sh
-# Native wwn-mcp setup lives in the external wwn-mcp repository so Wawona stays
-# free of Python build/install scripts (enforced by `cargo xtask verify no-python`).
+# Verify an externally installed wwn-mcp venv without running pip from Wawona
+# (keeps `cargo xtask verify no-python` green). External setup docs:
+# https://wawona.io/docs/contributor/wwn-mcp/
 set -eu
-echo "Wawona does not install Python packages from repository scripts." >&2
-echo "Follow https://wawona.io/docs/contributor/wwn-mcp/ from your external wwn-mcp checkout." >&2
+VENV="${WWN_MCP_VENV:-$HOME/.local/venvs/wwn-mcp}"
+BIN="$VENV/bin/wwn-mcp"
+
+if [ -x "$BIN" ]; then
+  "$BIN" search --help >/dev/null
+  echo "ok wwn-mcp=$BIN"
+  exit 0
+fi
+
+echo "wwn-mcp not found at $BIN." >&2
+echo "Install externally per https://wawona.io/docs/contributor/wwn-mcp/ and re-run this check." >&2
 exit 1
