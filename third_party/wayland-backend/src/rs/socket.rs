@@ -61,10 +61,18 @@ struct WindowsSocketState {
     /// may close its fd when send returns. The copy stays open until the peer
     /// acknowledges that it duplicated the handle.
     held: Vec<(u32, OwnedFd)>,
+    /// Sequences whose handle frame has been fully written, with the time
+    /// that write completed.
+    outstanding: Vec<(u32, std::time::Instant)>,
     /// Index in `held` where the frame still being written began.
     frame_hold: usize,
     next_seq: u32,
-    hold_since: Option<std::time::Instant>,
+    frame_queued: bool,
+    queued_fds: usize,
+    queued_seq: u32,
+    queued_len: usize,
+    peer: Option<u32>,
+    poisoned: bool,
 }
 
 #[cfg(windows)]
@@ -74,9 +82,15 @@ impl Default for WindowsSocketState {
             rx: Vec::new(),
             tx: Vec::new(),
             held: Vec::new(),
+            outstanding: Vec::new(),
             frame_hold: 0,
             next_seq: 1,
-            hold_since: None,
+            frame_queued: false,
+            queued_fds: 0,
+            queued_seq: 0,
+            queued_len: 0,
+            peer: None,
+            poisoned: false,
         }
     }
 }
@@ -171,90 +185,70 @@ impl Socket {
         let mut state = self.windows.lock().map_err(|_| {
             std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
         })?;
-        if state.tx.is_empty() {
-            if bytes.is_empty() || bytes.len() > WINDOWS_MAX_PAYLOAD || fds.len() > MAX_FDS_OUT {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    "wayland frame exceeds payload or fd limit",
-                ));
-            }
-            if state.held.len() + fds.len() > WINDOWS_HELD_MAX {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::WouldBlock,
-                    "wayland handle acknowledgements are outstanding",
-                ));
-            }
-            if ack_overdue(&state) {
-                state.held.clear();
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
-                    "wayland handle acknowledgement timed out",
-                ));
-            }
-            // Windows AF_UNIX has no SCM_RIGHTS. Keep a local duplicate so the
-            // caller may close its fd when send returns. The frame names that
-            // duplicate. The peer copies it with DuplicateHandle from this
-            // process and never adopts the raw value. The duplicate is closed
-            // only after the peer acknowledges that copy.
-            let _peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
-            let seq = state.next_seq;
-            state.next_seq = state.next_seq.wrapping_add(1).max(1);
-            state.frame_hold = state.held.len();
-            state
-                .tx
-                .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
-            state
-                .tx
-                .extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
-            state
-                .tx
-                .extend_from_slice(&(fds.len() as u32).to_ne_bytes());
-            state
-                .tx
-                .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
-            state.tx.extend_from_slice(&seq.to_ne_bytes());
-            state.tx.extend_from_slice(bytes);
-            for fd in fds {
-                match fd.try_clone() {
-                    Ok(held) => {
-                        let raw = held.as_raw_fd() as u64;
-                        state.held.push((seq, held));
-                        state.tx.extend_from_slice(&raw.to_ne_bytes());
-                    }
-                    Err(err) => {
-                        let hold = state.frame_hold;
-                        state.held.truncate(hold);
-                        state.tx.clear();
-                        return Err(err);
-                    }
-                }
-            }
+        if state.poisoned {
+            return Err(poisoned_error());
         }
-        while !state.tx.is_empty() {
-            match self.stream.send(&state.tx) {
-                Ok(0) => {
-                    let hold = state.frame_hold;
-                    state.held.truncate(hold);
-                    state.tx.clear();
-                    return Err(std::io::Error::new(
-                        std::io::ErrorKind::WriteZero,
-                        "wayland socket closed",
-                    ));
-                }
-                Ok(n) => {
-                    state.tx.drain(..n);
-                    if state.tx.is_empty() && !state.held.is_empty() && state.hold_since.is_none() {
-                        state.hold_since = Some(std::time::Instant::now());
-                    }
-                }
-                Err(err)
-                    if err.kind() == ErrorKind::WouldBlock
-                        || err.kind() == ErrorKind::Interrupted =>
-                {
-                    if state.tx.is_empty() {
-                        break;
-                    }
-                    return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        if ack_overdue(&state) {
+            poison_socket(&mut state, &self.stream);
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "wayland handle acknowledgement timed out",
+            ));
+        }
+        flush_tx(&mut state, &self.stream)?;
+        if state.frame_queued {
+            if !state.tx.is_empty() {
+                return Err(std::io::Error::from(ErrorKind::WouldBlock));
+            }
+            let sent = state.queued_len;
+            finish_queued_frame(&mut state);
+            return Ok(sent);
+        }
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        if bytes.is_empty() || bytes.len() > WINDOWS_MAX_PAYLOAD || fds.len() > MAX_FDS_OUT {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "wayland frame exceeds payload or fd limit",
+            ));
+        }
+        if state.held.len() + fds.len() > WINDOWS_HELD_MAX {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "wayland handle acknowledgements are outstanding",
+            ));
+        }
+        // Windows AF_UNIX has no SCM_RIGHTS. Keep a local duplicate so the
+        // caller may close its fd when send returns. The frame names that
+        // duplicate. The peer copies it with DuplicateHandle from this
+        // process and never adopts the raw value. The duplicate is closed
+        // only after the peer acknowledges that copy.
+        let peer = recorded_peer(&mut state, self.stream.as_raw_fd())?;
+        let _ = peer;
+        let seq = state.next_seq;
+        state.next_seq = state.next_seq.wrapping_add(1).max(1);
+        state.frame_hold = state.held.len();
+        state
+            .tx
+            .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&(fds.len() as u32).to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+        state.tx.extend_from_slice(&seq.to_ne_bytes());
+        state.tx.extend_from_slice(bytes);
+        for fd in fds {
+            match fd.try_clone() {
+                Ok(held) => {
+                    let raw = held.as_raw_fd() as u64;
+                    state.held.push((seq, held));
+                    state.tx.extend_from_slice(&raw.to_ne_bytes());
                 }
                 Err(err) => {
                     let hold = state.frame_hold;
@@ -264,6 +258,15 @@ impl Socket {
                 }
             }
         }
+        state.frame_queued = true;
+        state.queued_fds = fds.len();
+        state.queued_seq = seq;
+        state.queued_len = bytes.len();
+        flush_tx(&mut state, &self.stream)?;
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        finish_queued_frame(&mut state);
         Ok(bytes.len())
     }
 
@@ -274,16 +277,26 @@ impl Socket {
         })?;
         let mut tmp = [0u8; 8192];
         loop {
+            if state.poisoned {
+                return Err(poisoned_error());
+            }
             if ack_overdue(&state) {
-                state.held.clear();
+                poison_socket(&mut state, &self.stream);
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
                     "wayland handle acknowledgement timed out",
                 ));
             }
-            if let Some(consumed) = take_acks(&mut state, self.stream.as_raw_fd())? {
-                if consumed {
-                    continue;
+            let _ = flush_tx(&mut state, &self.stream);
+            if state.frame_queued && state.tx.is_empty() {
+                note_frame_written(&mut state);
+            }
+            match take_acks(&mut state, &self.stream) {
+                Ok(true) => continue,
+                Ok(false) => {}
+                Err(err) => {
+                    poison_socket(&mut state, &self.stream);
+                    return Err(err);
                 }
             }
             if state.rx.len() >= WINDOWS_HEADER {
@@ -297,6 +310,7 @@ impl Socket {
                     || payload_len > WINDOWS_MAX_PAYLOAD
                     || fd_count > MAX_FDS_OUT
                 {
+                    poison_socket(&mut state, &self.stream);
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::InvalidData,
                         "bad wayland frame",
@@ -305,8 +319,15 @@ impl Socket {
                 let frame_len = WINDOWS_HEADER + payload_len + fd_count * 8;
                 if state.rx.len() >= frame_len {
                     let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
-                    let peer = wawona_portable_io::peer_pid(self.stream.as_raw_fd())?;
+                    let peer = match recorded_peer(&mut state, self.stream.as_raw_fd()) {
+                        Ok(peer) => peer,
+                        Err(err) => {
+                            poison_socket(&mut state, &self.stream);
+                            return Err(err);
+                        }
+                    };
                     if pid != peer {
+                        poison_socket(&mut state, &self.stream);
                         return Err(std::io::Error::new(
                             std::io::ErrorKind::PermissionDenied,
                             "wayland frame pid is not the connected peer",
@@ -319,12 +340,11 @@ impl Socket {
                     for i in 0..fd_count {
                         let at = handles_at + i * 8;
                         let raw = u64::from_ne_bytes(state.rx[at..at + 8].try_into().unwrap());
-                        // The frame names a handle in the peer. Copy it here.
-                        // A raw value is not a capability in this process.
                         match wawona_portable_io::duplicate_from_pid(peer, raw, false) {
                             Ok(fd) => taken.push(wawona_portable_io::classify_received_handle(fd)),
                             Err(_) => {
                                 drop(taken);
+                                poison_socket(&mut state, &self.stream);
                                 return Err(std::io::Error::new(
                                     std::io::ErrorKind::PermissionDenied,
                                     "wayland frame handle is not a transfer from the peer",
@@ -334,13 +354,15 @@ impl Socket {
                     }
                     if copy < payload_len {
                         drop(taken);
+                        poison_socket(&mut state, &self.stream);
                         return Err(std::io::Error::new(
                             std::io::ErrorKind::InvalidData,
                             "wayland payload larger than receive buffer",
                         ));
                     }
                     if fd_count > 0 {
-                        send_ack(&self.stream, seq)?;
+                        queue_ack(&mut state, seq);
+                        let _ = flush_tx(&mut state, &self.stream);
                     }
                     state.rx.drain(..frame_len);
                     fds.extend(taken);
@@ -348,6 +370,7 @@ impl Socket {
                 }
             }
             if state.rx.len() > WINDOWS_MAX_RX {
+                poison_socket(&mut state, &self.stream);
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     "wayland frame buffer overflow",
@@ -355,7 +378,7 @@ impl Socket {
             }
             match self.stream.recv(&mut tmp) {
                 Ok(0) => {
-                    state.held.clear();
+                    poison_socket(&mut state, &self.stream);
                     return Ok(0);
                 }
                 Ok(n) => state.rx.extend_from_slice(&tmp[..n]),
@@ -364,8 +387,49 @@ impl Socket {
                 {
                     return Err(std::io::Error::from(ErrorKind::WouldBlock));
                 }
-                Err(err) => return Err(err),
+                Err(err) => {
+                    poison_socket(&mut state, &self.stream);
+                    return Err(err);
+                }
             }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn poisoned_error() -> std::io::Error {
+    std::io::Error::new(
+        std::io::ErrorKind::NotConnected,
+        "wayland socket is shut down",
+    )
+}
+
+#[cfg(windows)]
+fn poison_socket(state: &mut WindowsSocketState, stream: &UnixStream) {
+    if state.poisoned {
+        return;
+    }
+    state.poisoned = true;
+    wawona_portable_io::shutdown_socket(stream.as_raw_fd());
+    state.held.clear();
+    state.outstanding.clear();
+    state.tx.clear();
+    state.frame_queued = false;
+    state.queued_len = 0;
+}
+
+#[cfg(windows)]
+fn recorded_peer(state: &mut WindowsSocketState, socket: RawFd) -> IoResult<u32> {
+    let peer = wawona_portable_io::peer_pid(socket)?;
+    match state.peer {
+        Some(recorded) if recorded != peer => Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "wayland peer pid changed",
+        )),
+        Some(recorded) => Ok(recorded),
+        None => {
+            state.peer = Some(peer);
+            Ok(peer)
         }
     }
 }
@@ -373,88 +437,137 @@ impl Socket {
 #[cfg(windows)]
 fn ack_overdue(state: &WindowsSocketState) -> bool {
     state
-        .hold_since
-        .is_some_and(|since| !state.held.is_empty() && since.elapsed() >= WINDOWS_ACK_WAIT)
+        .outstanding
+        .iter()
+        .any(|(_, since)| since.elapsed() >= WINDOWS_ACK_WAIT)
 }
 
 #[cfg(windows)]
-fn take_acks(state: &mut WindowsSocketState, socket: RawFd) -> IoResult<Option<bool>> {
-    let mut consumed = false;
-    loop {
-        if state.rx.len() < WINDOWS_HEADER {
-            return Ok(Some(consumed));
-        }
-        let magic = u32::from_ne_bytes(state.rx[0..4].try_into().unwrap());
-        let payload_len = u32::from_ne_bytes(state.rx[4..8].try_into().unwrap()) as usize;
-        let fd_count = u32::from_ne_bytes(state.rx[8..12].try_into().unwrap()) as usize;
-        let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
-        let seq = u32::from_ne_bytes(state.rx[16..20].try_into().unwrap());
-        if magic != WINDOWS_FRAME_MAGIC || seq == 0 || payload_len > WINDOWS_MAX_PAYLOAD || fd_count > MAX_FDS_OUT
-        {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "bad wayland frame",
-            ));
-        }
-        if payload_len != 0 {
-            return Ok(Some(consumed));
-        }
-        if fd_count != 0 || state.rx.len() < WINDOWS_HEADER {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "bad wayland acknowledgement",
-            ));
-        }
-        let peer = wawona_portable_io::peer_pid(socket)?;
-        if pid != peer {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::PermissionDenied,
-                "wayland acknowledgement pid is not the connected peer",
-            ));
-        }
-        state.held.retain(|(held_seq, _)| *held_seq != seq);
-        if state.held.is_empty() {
-            state.hold_since = None;
-        }
-        state.rx.drain(..WINDOWS_HEADER);
-        consumed = true;
+fn note_frame_written(state: &mut WindowsSocketState) {
+    if state.frame_queued
+        && state.queued_fds > 0
+        && !state
+            .outstanding
+            .iter()
+            .any(|(seq, _)| *seq == state.queued_seq)
+    {
+        state
+            .outstanding
+            .push((state.queued_seq, std::time::Instant::now()));
     }
 }
 
 #[cfg(windows)]
-fn send_ack(stream: &UnixStream, seq: u32) -> IoResult<()> {
-    let mut frame = Vec::with_capacity(WINDOWS_HEADER);
-    frame.extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
-    frame.extend_from_slice(&0u32.to_ne_bytes());
-    frame.extend_from_slice(&0u32.to_ne_bytes());
-    frame.extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
-    frame.extend_from_slice(&seq.to_ne_bytes());
-    let mut off = 0;
-    while off < frame.len() {
-        match stream.send(&frame[off..]) {
+fn finish_queued_frame(state: &mut WindowsSocketState) {
+    note_frame_written(state);
+    state.frame_queued = false;
+    state.queued_fds = 0;
+    state.queued_seq = 0;
+    state.queued_len = 0;
+}
+
+#[cfg(windows)]
+fn flush_tx(state: &mut WindowsSocketState, stream: &UnixStream) -> IoResult<()> {
+    while !state.tx.is_empty() {
+        match stream.send(&state.tx) {
             Ok(0) => {
+                poison_socket(state, stream);
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::WriteZero,
                     "wayland socket closed",
                 ));
             }
-            Ok(n) => off += n,
-            Err(err)
-                if err.kind() == ErrorKind::WouldBlock || err.raw_os_error() == Some(10035) =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(1));
+            Ok(n) => {
+                state.tx.drain(..n);
             }
-            Err(err) => return Err(err),
+            Err(err)
+                if err.kind() == ErrorKind::WouldBlock
+                    || err.kind() == ErrorKind::Interrupted
+                    || err.raw_os_error() == Some(10035) =>
+            {
+                return Ok(());
+            }
+            Err(err) => {
+                poison_socket(state, stream);
+                return Err(err);
+            }
         }
     }
     Ok(())
 }
 
 #[cfg(windows)]
+fn queue_ack(state: &mut WindowsSocketState, seq: u32) {
+    state
+        .tx
+        .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
+    state.tx.extend_from_slice(&0u32.to_ne_bytes());
+    state.tx.extend_from_slice(&0u32.to_ne_bytes());
+    state
+        .tx
+        .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+    state.tx.extend_from_slice(&seq.to_ne_bytes());
+}
+
+#[cfg(windows)]
+fn take_acks(state: &mut WindowsSocketState, stream: &UnixStream) -> IoResult<bool> {
+    let mut consumed = false;
+    let mut off = 0;
+    while state.rx.len().saturating_sub(off) >= WINDOWS_HEADER {
+        let magic = u32::from_ne_bytes(state.rx[off..off + 4].try_into().unwrap());
+        let payload_len = u32::from_ne_bytes(state.rx[off + 4..off + 8].try_into().unwrap()) as usize;
+        let fd_count = u32::from_ne_bytes(state.rx[off + 8..off + 12].try_into().unwrap()) as usize;
+        let pid = u32::from_ne_bytes(state.rx[off + 12..off + 16].try_into().unwrap());
+        let seq = u32::from_ne_bytes(state.rx[off + 16..off + 20].try_into().unwrap());
+        if magic != WINDOWS_FRAME_MAGIC
+            || seq == 0
+            || payload_len > WINDOWS_MAX_PAYLOAD
+            || fd_count > MAX_FDS_OUT
+            || (payload_len == 0 && fd_count != 0)
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "bad wayland frame",
+            ));
+        }
+        let frame_len = if payload_len == 0 {
+            WINDOWS_HEADER
+        } else {
+            WINDOWS_HEADER + payload_len + fd_count * 8
+        };
+        if state.rx.len() - off < frame_len {
+            break;
+        }
+        if payload_len != 0 {
+            off += frame_len;
+            continue;
+        }
+        let peer = recorded_peer(state, stream.as_raw_fd())?;
+        if pid != peer {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "wayland acknowledgement pid is not the connected peer",
+            ));
+        }
+        if !state.outstanding.iter().any(|(held_seq, _)| *held_seq == seq) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "wayland acknowledgement sequence is not outstanding",
+            ));
+        }
+        state.held.retain(|(held_seq, _)| *held_seq != seq);
+        state.outstanding.retain(|(held_seq, _)| *held_seq != seq);
+        state.rx.drain(off..off + frame_len);
+        consumed = true;
+    }
+    Ok(consumed)
+}
+
+#[cfg(windows)]
 impl Drop for Socket {
     fn drop(&mut self) {
         if let Ok(mut state) = self.windows.lock() {
-            state.held.clear();
+            poison_socket(&mut state, &self.stream);
         }
     }
 }

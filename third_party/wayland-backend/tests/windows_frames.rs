@@ -429,3 +429,642 @@ fn delayed_receiver_still_duplicates_the_held_handle() {
     drop(transferred);
     let _ = std::fs::remove_file(path);
 }
+
+fn ack_frame(pid: u32, seq: u32) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.extend_from_slice(&MAGIC.to_ne_bytes());
+    out.extend_from_slice(&0u32.to_ne_bytes());
+    out.extend_from_slice(&0u32.to_ne_bytes());
+    out.extend_from_slice(&pid.to_ne_bytes());
+    out.extend_from_slice(&seq.to_ne_bytes());
+    out
+}
+
+fn read_some(peer: &mut UnixStream, want: usize) -> Vec<u8> {
+    use std::io::Read;
+    let mut got = Vec::new();
+    let start = std::time::Instant::now();
+    while got.len() < want && start.elapsed() < std::time::Duration::from_secs(2) {
+        let mut buf = [0u8; 512];
+        match peer.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => got.extend_from_slice(&buf[..n]),
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("peer read failed: {err}"),
+        }
+    }
+    got
+}
+
+fn handle_count() -> u32 {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn GetProcessHandleCount(process: isize, count: *mut u32) -> i32;
+    }
+    let mut count = 0u32;
+    let ok = unsafe { GetProcessHandleCount(GetCurrentProcess(), &mut count) };
+    assert_ne!(ok, 0);
+    count
+}
+
+fn open_payload(name: &str, body: &[u8]) -> (std::path::PathBuf, wawona_portable_io::OwnedFd, isize) {
+    use std::io::Write;
+    use std::os::windows::io::AsRawHandle;
+    use wawona_portable_io::{FromRawFd, OwnedFd};
+    let path = std::env::temp_dir().join(format!(
+        "wawona-{name}-{}.tmp",
+        wawona_portable_io::current_pid()
+    ));
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    file.write_all(body).unwrap();
+    let original = file.as_raw_handle() as isize;
+    let fd = unsafe { OwnedFd::from_raw_fd(original) };
+    std::mem::forget(file);
+    (path, fd, original)
+}
+
+#[test]
+fn wrong_ack_sequence_shuts_the_socket_down() {
+    use std::io::Write;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let (path, fd, _) = open_payload("wrong-ack", b"ack");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let frame = read_some(&mut peer, 20);
+    assert!(frame.len() >= 20);
+    let seq = u32::from_ne_bytes(frame[16..20].try_into().unwrap());
+    peer.write_all(&ack_frame(wawona_portable_io::current_pid(), seq.wrapping_add(9)))
+        .unwrap();
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut failed = false;
+    for _ in 0..40 {
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(_) => {
+                failed = true;
+                break;
+            }
+            Ok(_) => panic!("wrong acknowledgement was accepted"),
+        }
+    }
+    assert!(failed, "wrong acknowledgement left the socket open");
+    assert!(sender.send_msg(b"again", &[]).is_err());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn duplicate_ack_shuts_the_socket_down() {
+    use std::io::Write;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let (path, fd, _) = open_payload("dup-ack", b"dup");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let frame = read_some(&mut peer, 20);
+    let seq = u32::from_ne_bytes(frame[16..20].try_into().unwrap());
+    let ack = ack_frame(wawona_portable_io::current_pid(), seq);
+    peer.write_all(&ack).unwrap();
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut saw_first = false;
+    for _ in 0..40 {
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                saw_first = true;
+                break;
+            }
+            Err(err) => panic!("first acknowledgement failed: {err}"),
+            Ok(_) => panic!("unexpected payload"),
+        }
+    }
+    assert!(saw_first);
+    peer.write_all(&ack).unwrap();
+    let mut failed = false;
+    for _ in 0..40 {
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(_) => {
+                failed = true;
+                break;
+            }
+            Ok(_) => panic!("duplicate acknowledgement was accepted"),
+        }
+    }
+    assert!(failed, "duplicate acknowledgement left the socket open");
+    assert!(sender.send_msg(b"again", &[]).is_err());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn missing_ack_shuts_the_socket_down() {
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let (path, fd, _) = open_payload("missing-ack", b"miss");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let frame = read_some(&mut peer, 20);
+    assert!(frame.len() >= 20);
+    std::thread::sleep(std::time::Duration::from_millis(5200));
+    let err = sender.send_msg(b"later", &[]).unwrap_err();
+    assert!(
+        err.kind() == ErrorKind::TimedOut || err.kind() == ErrorKind::NotConnected,
+        "missing acknowledgement returned {err}"
+    );
+    assert!(sender.send_msg(b"again", &[]).is_err());
+    let mut buf = [0u8; 8];
+    let mut fds = VecDeque::new();
+    assert!(sender.rcv_msg(&mut buf, &mut fds).is_err());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn stalled_peer_returns_would_block_without_waiting() {
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let _peer = right;
+    let payload = [b'x'; 4096];
+    let mut blocked = false;
+    let start = std::time::Instant::now();
+    for _ in 0..4096 {
+        match sender.send_msg(&payload, &[]) {
+            Ok(_) => {}
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                blocked = true;
+                break;
+            }
+            Err(err) => panic!("stalled send failed: {err}"),
+        }
+    }
+    assert!(blocked, "peer that never reads did not apply backpressure");
+    assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    let again = std::time::Instant::now();
+    let err = sender.send_msg(&payload, &[]).unwrap_err();
+    assert_eq!(err.kind(), ErrorKind::WouldBlock);
+    assert!(again.elapsed() < std::time::Duration::from_millis(200));
+}
+
+#[test]
+fn acknowledgement_follows_a_partial_frame() {
+    use std::io::{Read, Write};
+    use wawona_portable_io::AsRawFd;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let payload = [b'p'; 4096];
+    let mut blocked = false;
+    for _ in 0..4096 {
+        match sender.send_msg(&payload, &[]) {
+            Ok(_) => {}
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                blocked = true;
+                break;
+            }
+            Err(err) => panic!("fill failed: {err}"),
+        }
+    }
+    assert!(blocked);
+    let (path, fd, _) = open_payload("partial-ack", b"part");
+    let handle_frame = frame(wawona_portable_io::current_pid(), b"fd", &[fd.as_raw_fd() as u64]);
+    peer.write_all(&handle_frame).unwrap();
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut received = false;
+    for _ in 0..40 {
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"fd");
+                received = true;
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("handle receive failed: {err}"),
+        }
+    }
+    assert!(received);
+    let mut raw = Vec::new();
+    let start = std::time::Instant::now();
+    while start.elapsed() < std::time::Duration::from_secs(2) {
+        let mut chunk = [0u8; 8192];
+        match peer.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => raw.extend_from_slice(&chunk[..n]),
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                if raw.len() > 20 && start.elapsed() > std::time::Duration::from_millis(200) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("drain failed: {err}"),
+        }
+        let _ = sender.send_msg(&payload, &[]);
+    }
+    let mut off = 0usize;
+    let mut saw_ack = false;
+    while off + 20 <= raw.len() {
+        let magic = u32::from_ne_bytes(raw[off..off + 4].try_into().unwrap());
+        let payload_len = u32::from_ne_bytes(raw[off + 4..off + 8].try_into().unwrap()) as usize;
+        let fd_count = u32::from_ne_bytes(raw[off + 8..off + 12].try_into().unwrap()) as usize;
+        assert_eq!(magic, MAGIC, "acknowledgement split a data frame");
+        let frame_len = if payload_len == 0 {
+            20
+        } else {
+            20 + payload_len + fd_count * 8
+        };
+        if off + frame_len > raw.len() {
+            break;
+        }
+        if payload_len == 0 {
+            saw_ack = true;
+        }
+        off += frame_len;
+    }
+    assert!(saw_ack, "acknowledgement was not delivered after the partial frame");
+    drop(fd);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn handle_count_returns_after_acknowledgement() {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::os::windows::io::FromRawHandle;
+    use wawona_portable_io::AsRawFd;
+    let before = handle_count();
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let receiver = Socket::from(right);
+    let (path, fd, _) = open_payload("handle-count", b"count");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got = None;
+    for _ in 0..40 {
+        match receiver.rcv_msg(&mut buf, &mut fds) {
+            Ok(_) => {
+                got = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("receive failed: {err}"),
+        }
+    }
+    let received = got.expect("handle");
+    let mut file = unsafe { std::fs::File::from_raw_handle(received.as_raw_fd() as _) };
+    std::mem::forget(received);
+    file.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 5];
+    file.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"count");
+    drop(file);
+    for _ in 0..20 {
+        let mut ack_buf = [0u8; 8];
+        let mut ack_fds = VecDeque::new();
+        match sender.rcv_msg(&mut ack_buf, &mut ack_fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => break,
+            Err(err) => panic!("ack receive failed: {err}"),
+            Ok(_) => {}
+        }
+    }
+    drop(sender);
+    drop(receiver);
+    let after = handle_count();
+    assert!(
+        after <= before + 2,
+        "handle count grew from {before} to {after}"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+fn compile_c_peer() -> std::path::PathBuf {
+    let out = std::env::temp_dir().join(format!(
+        "wawona-c-peer-{}.exe",
+        wawona_portable_io::current_pid()
+    ));
+    let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let peer = manifest.join("tests/windows_c_peer.c");
+    let transport = manifest.join("../wayland/src/wayland-win32.c");
+    let include = manifest.join("../wayland/src");
+    let stub = std::env::temp_dir().join("wawona-msvc-timespec.h");
+    std::fs::write(
+        &stub,
+        "#ifndef _TIMESPEC_DEFINED\n#define _TIMESPEC_DEFINED\nstruct timespec { long long tv_sec; long tv_nsec; };\n#endif\n",
+    )
+    .unwrap();
+    let candidates = [
+        r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat",
+        r"C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat",
+        r"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
+    ];
+    let mut vcvars = candidates
+        .iter()
+        .find(|path| std::path::Path::new(path).exists())
+        .map(|path| path.to_string());
+    if vcvars.is_none() {
+        let vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe";
+        if std::path::Path::new(vswhere).exists() {
+            if let Ok(output) = std::process::Command::new(vswhere)
+                .args([
+                    "-latest",
+                    "-products",
+                    "*",
+                    "-requires",
+                    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                    "-property",
+                    "installationPath",
+                ])
+                .output()
+            {
+                let root = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                let found = format!(r"{root}\VC\Auxiliary\Build\vcvars64.bat");
+                if std::path::Path::new(&found).exists() {
+                    vcvars = Some(found);
+                }
+            }
+        }
+    }
+    let vcvars = vcvars.expect("MSVC vcvars64.bat");
+    let script = std::env::temp_dir().join(format!(
+        "wawona-c-peer-{}.cmd",
+        wawona_portable_io::current_pid()
+    ));
+    let command = format!(
+        "@echo off\r\ncall \"{vcvars}\"\r\nif errorlevel 1 exit /b 1\r\ncl /nologo /W3 /I \"{}\" /FI \"{}\" \"{}\" \"{}\" /Fe\"{}\" ws2_32.lib\r\n",
+        include.display(),
+        stub.display(),
+        peer.display(),
+        transport.display(),
+        out.display()
+    );
+    std::fs::write(&script, command).unwrap();
+    let status = std::process::Command::new("cmd")
+        .args(["/c", script.to_str().unwrap()])
+        .status()
+        .expect("cl");
+    assert!(status.success(), "C peer compile failed");
+    out
+}
+
+fn accept_peer(listener: &wawona_portable_io::UnixListener) -> UnixStream {
+    for _ in 0..100 {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                stream.set_nonblocking(true).unwrap();
+                return stream;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("accept failed: {err}"),
+        }
+    }
+    panic!("C peer did not connect");
+}
+
+#[test]
+fn c_peer_receives_a_handle_after_delay() {
+    use std::io::Read;
+    use wawona_portable_io::UnixListener;
+    let exe = compile_c_peer();
+    let dir = std::env::temp_dir().join(format!(
+        "wawona-c-recv-{}",
+        wawona_portable_io::current_pid()
+    ));
+    let _ = std::fs::create_dir_all(&dir);
+    let socket_path = dir.join("peer.sock");
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut child = std::process::Command::new(&exe)
+        .arg("recv-delay")
+        .arg(&socket_path)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let stream = accept_peer(&listener);
+    let sender = Socket::from(stream);
+    let (path, fd, _) = open_payload("c-recv", b"from-rust");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let started = std::time::Instant::now();
+    let status = child.wait().unwrap();
+    assert!(status.success(), "C receiver failed");
+    assert!(started.elapsed() >= std::time::Duration::from_millis(400));
+    let mut body = String::new();
+    child.stdout.take().unwrap().read_to_string(&mut body).unwrap();
+    assert_eq!(body, "from-rust");
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn c_peer_sends_a_handle_after_delay() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::io::FromRawHandle;
+    use wawona_portable_io::{AsRawFd, UnixListener};
+    let exe = compile_c_peer();
+    let dir = std::env::temp_dir().join(format!(
+        "wawona-c-send-{}",
+        wawona_portable_io::current_pid()
+    ));
+    let _ = std::fs::create_dir_all(&dir);
+    let socket_path = dir.join("peer.sock");
+    let file_path = dir.join("payload.tmp");
+    let mut file = std::fs::File::create(&file_path).unwrap();
+    file.write_all(b"from-c").unwrap();
+    drop(file);
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut child = std::process::Command::new(&exe)
+        .arg("send-delay")
+        .arg(&socket_path)
+        .arg(&file_path)
+        .spawn()
+        .unwrap();
+    let stream = accept_peer(&listener);
+    let receiver = Socket::from(stream);
+    let started = std::time::Instant::now();
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got = None;
+    for _ in 0..200 {
+        match receiver.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"cfd");
+                got = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("C send receive failed: {err}"),
+        }
+    }
+    assert!(started.elapsed() >= std::time::Duration::from_millis(400));
+    let received = got.expect("C handle was not received");
+    let mut transferred = unsafe { std::fs::File::from_raw_handle(received.as_raw_fd() as _) };
+    std::mem::forget(received);
+    transferred.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 6];
+    transferred.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"from-c");
+    assert!(child.wait().unwrap().success());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn both_sides_send_handles_at_the_same_time() {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::os::windows::io::FromRawHandle;
+    use wawona_portable_io::AsRawFd;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let a = Socket::from(left);
+    let b = Socket::from(right);
+    let (path_a, fd_a, _) = open_payload("bidir-a", b"side-a");
+    let (path_b, fd_b, _) = open_payload("bidir-b", b"side-b");
+    a.send_msg(b"aaa", std::slice::from_ref(&fd_a)).unwrap();
+    b.send_msg(b"bbb", std::slice::from_ref(&fd_b)).unwrap();
+    drop(fd_a);
+    drop(fd_b);
+
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got_b = None;
+    for _ in 0..40 {
+        match b.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"aaa");
+                got_b = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("b receive failed: {err}"),
+        }
+    }
+    let mut got_a = None;
+    for _ in 0..40 {
+        match a.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"bbb");
+                got_a = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("a receive failed: {err}"),
+        }
+    }
+    let recv_a = got_a.expect("a did not receive");
+    let recv_b = got_b.expect("b did not receive");
+    let mut file_a = unsafe { std::fs::File::from_raw_handle(recv_a.as_raw_fd() as _) };
+    let mut file_b = unsafe { std::fs::File::from_raw_handle(recv_b.as_raw_fd() as _) };
+    std::mem::forget(recv_a);
+    std::mem::forget(recv_b);
+    file_a.seek(SeekFrom::Start(0)).unwrap();
+    file_b.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 6];
+    file_a.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"side-b");
+    file_b.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"side-a");
+    let _ = std::fs::remove_file(path_a);
+    let _ = std::fs::remove_file(path_b);
+}
+
+#[test]
+fn c_and_rust_exchange_handles_together() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::io::FromRawHandle;
+    use wawona_portable_io::{AsRawFd, UnixListener};
+    let exe = compile_c_peer();
+    let dir = std::env::temp_dir().join(format!(
+        "wawona-c-bidir-{}",
+        wawona_portable_io::current_pid()
+    ));
+    let _ = std::fs::create_dir_all(&dir);
+    let socket_path = dir.join("peer.sock");
+    let file_path = dir.join("payload.tmp");
+    let mut file = std::fs::File::create(&file_path).unwrap();
+    file.write_all(b"from-c").unwrap();
+    drop(file);
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut child = std::process::Command::new(&exe)
+        .arg("bidir")
+        .arg(&socket_path)
+        .arg(&file_path)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let stream = accept_peer(&listener);
+    let host = Socket::from(stream);
+    let (path, fd, _) = open_payload("c-bidir", b"from-rust");
+    host.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got = None;
+    for _ in 0..200 {
+        match host.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"cfd");
+                got = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("bidir receive failed: {err}"),
+        }
+    }
+    let received = got.expect("C handle was not received");
+    let mut transferred = unsafe { std::fs::File::from_raw_handle(received.as_raw_fd() as _) };
+    std::mem::forget(received);
+    transferred.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 6];
+    transferred.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"from-c");
+    assert!(child.wait().unwrap().success());
+    let mut text = String::new();
+    child.stdout.take().unwrap().read_to_string(&mut text).unwrap();
+    assert_eq!(text, "from-rust");
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_dir_all(dir);
+}

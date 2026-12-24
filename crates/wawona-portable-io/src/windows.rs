@@ -355,6 +355,17 @@ pub fn current_pid() -> u32 {
     unsafe { GetCurrentProcessId() }
 }
 
+/// Shut down both directions of a connected socket. Used to poison a
+/// transport before unacknowledged handle duplicates are released.
+pub fn shutdown_socket(socket: RawFd) {
+    use windows_sys::Win32::Networking::WinSock::shutdown;
+    init_winsock();
+    // SAFETY: socket is a connected SOCKET owned by the caller. SD_BOTH is 2.
+    unsafe {
+        shutdown(socket as SOCKET, 2);
+    }
+}
+
 /// PID of the process on the other end of a connected AF_UNIX socket.
 pub fn peer_pid(socket: RawFd) -> io::Result<u32> {
     // SIO_AF_UNIX_GETPEERPID from afunix.h: IOC_OUT | IOC_VENDOR | 256.
@@ -693,6 +704,12 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut buf = Vec::new();
     loop {
+        if Instant::now() >= deadline {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "selection transfer timed out",
+            ));
+        }
         let mut avail = 0u32;
         // SAFETY: handle is the live read end owned by fd for this call.
         let peeked = unsafe {
@@ -743,6 +760,12 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     "selection transfer exceeds the size limit",
+                ));
+            }
+            if Instant::now() >= deadline {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "selection transfer timed out",
                 ));
             }
             continue;

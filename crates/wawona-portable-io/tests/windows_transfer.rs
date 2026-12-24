@@ -61,6 +61,32 @@ fn open_writer_does_not_complete_a_partial_transfer() {
 }
 
 #[test]
+fn continuous_data_still_hits_the_deadline() {
+    let (reader, writer) = pipe().expect("pipe");
+    let reader_handle = reader.into_raw_fd();
+    let reader_thread = std::thread::spawn(move || {
+        let reader = owned_file(reader_handle as _);
+        read_transfer(reader, 1024 * 1024)
+    });
+    let mut writer_file = unsafe { std::fs::File::from_raw_handle(writer.into_raw_fd() as _) };
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(12) && !reader_thread.is_finished() {
+        if writer_file.write_all(b"x").is_err() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let err = reader_thread
+        .join()
+        .expect("reader")
+        .expect_err("continuous data completed without EOF");
+    assert_eq!(err.kind(), ErrorKind::TimedOut);
+    assert!(started.elapsed() >= Duration::from_secs(10));
+    assert!(started.elapsed() < Duration::from_secs(12));
+    drop(writer_file);
+}
+
+#[test]
 fn oversized_transfer_fails_closed() {
     let (reader, writer) = pipe().expect("pipe");
     let mut writer_file = unsafe { std::fs::File::from_raw_handle(writer.into_raw_fd() as _) };
