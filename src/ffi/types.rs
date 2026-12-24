@@ -916,6 +916,35 @@ impl Buffer {
     }
 }
 
+/// One committed buffer, without a pixel copy.
+///
+/// Hosts that only need to release the buffer use this instead of
+/// [`WindowBuffer`].
+#[derive(Debug, Clone, Copy)]
+pub struct PendingCommit {
+    pub window_id: WindowId,
+    pub surface_id: SurfaceId,
+    pub buffer_id: BufferId,
+}
+
+/// Borrowed `wl_shm` pixels for one surface.
+///
+/// The slice is valid only while the compositor holds the mapping. Hosts that
+/// can upload from mapped memory read this instead of cloning the buffer.
+pub struct ShmMap<'a> {
+    pub window_id: WindowId,
+    pub surface_id: SurfaceId,
+    pub buffer_id: BufferId,
+    pub buffer_scale: u32,
+    pub width: u32,
+    pub height: u32,
+    pub stride: u32,
+    pub format: BufferFormat,
+    /// True when the unused X byte must be presented as opaque.
+    pub force_opaque: bool,
+    pub pixels: &'a [u8],
+}
+
 /// Buffer update for a specific window
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct WindowBuffer {

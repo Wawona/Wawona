@@ -1,6 +1,6 @@
 use crate::core::state::{ClientState, CompositorState};
-use std::os::unix::net::UnixStream;
 use std::sync::Arc;
+use wawona_portable_io::UnixStream;
 use wayland_client::Connection;
 use wayland_server::{Client, Display};
 

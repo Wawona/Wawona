@@ -6,9 +6,9 @@ pub mod color_representation;
 pub mod commit_timing;
 pub mod content_type;
 pub mod cursor_shape;
-pub mod data_control;
 #[cfg(target_os = "macos")]
 pub mod darwin_ipc;
+pub mod data_control;
 pub mod fifo;
 pub mod foreign_toplevel_list;
 pub mod fractional_scale;

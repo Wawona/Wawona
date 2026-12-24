@@ -1,4 +1,4 @@
-use std::os::unix::net::UnixStream;
+use wawona_portable_io::UnixStream;
 use wayland_backend::protocol::Message;
 
 #[test]

@@ -1,5 +1,5 @@
 use crate::tests::harness::TestEnv;
-use std::os::fd::AsFd;
+use wawona_portable_io::AsFd;
 use wayland_client::Proxy;
 use wayland_client::{
     protocol::{
@@ -405,7 +405,7 @@ fn test_shm_protocol() {
     temp.write_all(&[0u8; 4096]).unwrap();
 
     // Convert to BorrowedFd for bind
-    use std::os::unix::io::AsFd;
+    use wawona_portable_io::AsFd;
     let pool = shm.create_pool(temp.as_fd(), 4096, &qh, ());
 
     // Create buffer from pool

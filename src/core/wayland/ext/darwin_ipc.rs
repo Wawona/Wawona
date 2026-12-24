@@ -13,8 +13,8 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use wayland_server;
-use wayland_server::protocol::wl_buffer;
 use wayland_server::backend::ClientId;
+use wayland_server::protocol::wl_buffer;
 use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
 
 use crate::core::state::CompositorState;
@@ -98,9 +98,7 @@ pub fn client_gone(client: &ClientId) {
     if let Ok(mut objects) = OBJECTS.lock() {
         objects.retain(|(id, _)| id != client);
     }
-    eprintln!(
-        "R6-TXN site=darwin-assoc result=cleanup dropped={dropped}"
-    );
+    eprintln!("R6-TXN site=darwin-assoc result=cleanup dropped={dropped}");
     if let Ok(mut held) = IMPORTS.lock() {
         let before = held.len();
         held.retain(|(id, _)| id != client);
@@ -110,7 +108,7 @@ pub fn client_gone(client: &ClientId) {
     }
 }
 
-pub fn peer_pid(fd: std::os::unix::io::RawFd) -> Option<u32> {
+pub fn peer_pid(fd: wawona_portable_io::RawFd) -> Option<u32> {
     let mut pid: libc::pid_t = -1;
     let mut len = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
     let rc = unsafe {
@@ -251,7 +249,11 @@ fn recv_one(port: u32) {
     if !slot.associated {
         if complex || msg_size != 24 || Instant::now() > slot.expires {
             let client = slot.client.clone();
-            let reason = if Instant::now() > slot.expires { REASON_EXPIRED } else { REASON_BAD_MSG };
+            let reason = if Instant::now() > slot.expires {
+                REASON_EXPIRED
+            } else {
+                REASON_BAD_MSG
+            };
             if Instant::now() > slot.expires {
                 release_slot(slot);
                 slot.associated = true;
@@ -288,7 +290,14 @@ fn recv_one(port: u32) {
             unsafe { mach_port_deallocate(mach_task_self(), name) };
         }
         drop(slots);
-        push_reject(client, if already { REASON_REPLAY } else { REASON_BAD_MSG });
+        push_reject(
+            client,
+            if already {
+                REASON_REPLAY
+            } else {
+                REASON_BAD_MSG
+            },
+        );
         return;
     }
     let name = u32::from_ne_bytes(buf[28..32].try_into().unwrap());
@@ -443,16 +452,19 @@ impl Dispatch<ZwpDarwinIpcV1, ()> for CompositorState {
                     eprintln!("R6-TXN site=darwin-assoc result=rejected reason={reason}");
                 }
             },
-            zwp_darwin_ipc_v1::Request::CreateBuffer { id, width, height, stride } => {
+            zwp_darwin_ipc_v1::Request::CreateBuffer {
+                id,
+                width,
+                height,
+                stride,
+            } => {
                 let imported = IMPORTS.lock().ok().and_then(|mut held| {
                     let pos = held.iter().position(|(cid, _)| cid == &client.id());
                     pos.map(|pos| held.remove(pos).1)
                 });
                 let Some(imported) = imported else {
-                    resource.post_error(
-                        zwp_darwin_ipc_v1::Error::NoSurface,
-                        "no imported IOSurface",
-                    );
+                    resource
+                        .post_error(zwp_darwin_ipc_v1::Error::NoSurface, "no imported IOSurface");
                     drop(id);
                     eprintln!("R6-TXN site=darwin-buffer state=NO_SURFACE");
                     return;

@@ -1,10 +1,8 @@
 //! Debugging helpers to handle `WAYLAND_DEBUG` env variable.
 
-use std::{
-    fmt::Display,
-    os::unix::io::AsRawFd,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::{fmt::Display,
+    time::{SystemTime, UNIX_EPOCH}};
+use wawona_portable_io::AsRawFd;
 
 use crate::protocol::Argument;
 

@@ -1,6 +1,6 @@
 #![allow(dead_code, non_snake_case)]
 
-use std::os::fd::OwnedFd;
+use wawona_portable_io::OwnedFd;
 use std::sync::Arc;
 
 use crate::protocol::{Argument, Message};

@@ -10,8 +10,9 @@
 
 use std::collections::HashMap;
 use std::fs::OpenOptions;
-use std::os::fd::{AsFd, OwnedFd};
+#[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
+use wawona_portable_io::{AsFd, OwnedFd};
 
 use wayland_protocols::wp::drm_lease::v1::server::{
     wp_drm_lease_connector_v1::{self, WpDrmLeaseConnectorV1},

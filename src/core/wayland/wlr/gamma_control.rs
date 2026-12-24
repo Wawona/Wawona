@@ -1,7 +1,7 @@
 //! zwlr_gamma_control_manager_v1. Gamma table adjustment (night light, redshift).
 //! Platform applies via CGSetDisplayTransferByTable on macOS.
 
-use std::os::unix::io::AsRawFd;
+use wawona_portable_io::AsRawFd;
 
 use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource};
 
@@ -95,15 +95,11 @@ impl Dispatch<zwlr_gamma_control_v1::ZwlrGammaControlV1, u32> for CompositorStat
                 let size = GAMMA_SIZE as usize;
                 let expected_len = size * 3 * 2;
                 let mut bytes = vec![0u8; expected_len];
-                let raw_fd = fd.as_raw_fd();
-                let n = unsafe {
-                    libc::read(
-                        raw_fd,
-                        bytes.as_mut_ptr() as *mut libc::c_void,
-                        expected_len,
-                    )
+                let nbytes = {
+                    use std::io::Read;
+                    let mut file = std::fs::File::from(fd);
+                    file.read(&mut bytes).unwrap_or(0)
                 };
-                let nbytes = if n < 0 { 0 } else { n as usize };
                 if !gamma_ramp_byte_len_matches(GAMMA_SIZE, nbytes) {
                     tracing::warn!(
                         "Gamma control SetGamma: read failed (got {} expected {})",

@@ -1,8 +1,8 @@
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 use std::thread;
+use wawona_portable_io::UnixListener;
 
 use crate::core::state::CompositorState;
 

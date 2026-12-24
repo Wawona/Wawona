@@ -59,7 +59,7 @@ pub fn ui_quit_stops_compositor() -> bool {
 /// dir. Binding must never `unlink` a live host socket: that orphans the
 /// host listen fd and waypipe/SSH clients get `ENOENT` (#223).
 pub fn wayland_socket_is_live(path: &std::path::Path) -> bool {
-    std::os::unix::net::UnixStream::connect(path).is_ok()
+    wawona_portable_io::UnixStream::connect(path).is_ok()
 }
 
 /// Whether `bind_primary` may remove an existing socket path before bind.
@@ -77,7 +77,7 @@ pub fn may_unlink_wayland_socket(path: &std::path::Path) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
-    use std::os::unix::net::UnixListener;
+    use wawona_portable_io::UnixListener;
 
     #[test]
     fn socket_agents_stay_up_and_login_open_does_not() {

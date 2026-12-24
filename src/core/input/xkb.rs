@@ -1,6 +1,6 @@
 use smithay::input::keyboard::xkb;
-use std::os::unix::io::{AsRawFd, RawFd};
 use std::sync::Arc;
+use wawona_portable_io::{AsRawFd, RawFd};
 
 /// Wrapper around xkb_context to ensure it's shared properly
 pub struct XkbContext {
@@ -366,12 +366,56 @@ pub fn choose_xkb_database(
     let ignored_override = override_root
         .filter(|path| *path != bundle)
         .map(std::path::Path::to_path_buf);
-    Ok(XkbChoice { root: bundle.to_path_buf(), ignored_override })
+    Ok(XkbChoice {
+        root: bundle.to_path_buf(),
+        ignored_override,
+    })
+}
+
+/// Publish a variable that libxkbcommon will read with the C runtime.
+///
+/// Rust `set_var` on Windows calls `SetEnvironmentVariableW`. The UCRT
+/// `getenv` used by the vendored libxkbcommon keeps the environment copy
+/// from process start, so a later `SetEnvironmentVariableW` is invisible
+/// and the library falls back to its compiled include path.
+fn set_xkb_env(key: &str, value: Option<&std::ffi::OsStr>) {
+    match value {
+        Some(value) => std::env::set_var(key, value),
+        None => std::env::remove_var(key),
+    }
+    #[cfg(windows)]
+    publish_crt_env(key, value);
+}
+
+#[cfg(windows)]
+fn publish_crt_env(key: &str, value: Option<&std::ffi::OsStr>) {
+    use std::os::windows::ffi::OsStrExt;
+    extern "C" {
+        fn _wputenv_s(varname: *const u16, value_string: *const u16) -> i32;
+    }
+    let key: Vec<u16> = std::ffi::OsStr::new(key)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let value: Vec<u16> = value
+        .unwrap_or_else(|| std::ffi::OsStr::new(""))
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: both buffers are NUL-terminated and live for the call.
+    unsafe {
+        let _ = _wputenv_s(key.as_ptr(), value.as_ptr());
+    }
+}
+
+/// Make `XKB_CONFIG_ROOT` visible to libxkbcommon before the seat keymap is built.
+pub fn publish_xkb_config_root(path: &std::path::Path) {
+    set_xkb_env("XKB_CONFIG_ROOT", Some(path.as_os_str()));
 }
 
 fn apply_xkb_root(path: &std::path::Path) {
     let _ = XKB_ACTIVE_ROOT.set(path.to_path_buf());
-    std::env::set_var("XKB_CONFIG_ROOT", path);
+    publish_xkb_config_root(path);
     XKB_ROOT_READY.store(true, std::sync::atomic::Ordering::Release);
     tracing::info!("xkb: using keymap database {}", path.display());
 }
@@ -382,8 +426,8 @@ pub fn ensure_xkb_data_root() {
     ONCE.call_once(|| {
         let bundled = resolve_primary_xkb_database();
         let override_root = std::env::var_os("XKB_CONFIG_ROOT").map(std::path::PathBuf::from);
-        std::env::remove_var("XKB_CONFIG_ROOT");
-        std::env::remove_var("WAWONA_XKB_CONFIG_ROOT");
+        set_xkb_env("XKB_CONFIG_ROOT", None);
+        set_xkb_env("WAWONA_XKB_CONFIG_ROOT", None);
         match choose_xkb_database(bundled.as_deref(), override_root.as_deref()) {
             Ok(choice) => {
                 if let Some(ignored) = &choice.ignored_override {
@@ -443,7 +487,7 @@ fn ensure_xkb_locale_root() {
         for candidate in candidates {
             if candidate.join("compose.dir").is_file() {
                 if let Ok(canonical) = candidate.canonicalize() {
-                    std::env::set_var("XLOCALEDIR", &canonical);
+                    set_xkb_env("XLOCALEDIR", Some(canonical.as_os_str()));
                     tracing::info!("xkb: using bundled compose locale {}", canonical.display());
                     return;
                 }
@@ -637,8 +681,8 @@ pub const MINIMAL_KEYMAP: &str = concat!(
 #[cfg(test)]
 mod xkb_root_tests {
     use super::{
-        XkbDatabaseFault, bundle_xkb_dir, choose_xkb_database, classify_xkb_database,
-        compile_bundled_keymap, keysym_for_keycode,
+        bundle_xkb_dir, choose_xkb_database, classify_xkb_database, compile_bundled_keymap,
+        keysym_for_keycode, XkbDatabaseFault,
     };
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -666,14 +710,20 @@ mod xkb_root_tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("rules")).unwrap();
         fs::write(dir.join("rules/evdev"), "! model = pc\n").unwrap();
-        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Incomplete));
+        assert_eq!(
+            classify_xkb_database(&dir),
+            Err(XkbDatabaseFault::Incomplete)
+        );
     }
 
     #[test]
     fn malformed_rules_are_rejected() {
         let dir = tree("wawona-xkb-malformed");
         fs::write(dir.join("rules/evdev"), "this is not a rules file\n").unwrap();
-        assert_eq!(classify_xkb_database(&dir), Err(XkbDatabaseFault::Malformed));
+        assert_eq!(
+            classify_xkb_database(&dir),
+            Err(XkbDatabaseFault::Malformed)
+        );
     }
 
     #[test]
@@ -685,7 +735,10 @@ mod xkb_root_tests {
 
     fn ports_db() -> PathBuf {
         let path = PathBuf::from("/tmp/ports-xkb-1.13.2/share/X11/xkb");
-        assert!(path.join("rules/evdev").is_file(), "ports xkb database missing");
+        assert!(
+            path.join("rules/evdev").is_file(),
+            "ports xkb database missing"
+        );
         path
     }
 
@@ -729,10 +782,16 @@ mod xkb_root_tests {
         let missing = std::env::temp_dir().join("wawona-xkb-compile-missing");
         let _ = fs::remove_dir_all(&missing);
         fs::create_dir_all(&missing).unwrap();
-        assert_eq!(compile_bundled_keymap(&missing, "us", ""), Err(XkbDatabaseFault::Missing));
+        assert_eq!(
+            compile_bundled_keymap(&missing, "us", ""),
+            Err(XkbDatabaseFault::Missing)
+        );
         let bad = copy_db("wawona-xkb-compile-bad");
         fs::write(bad.join("rules/evdev"), "not rules\n").unwrap();
-        assert_eq!(compile_bundled_keymap(&bad, "us", ""), Err(XkbDatabaseFault::Malformed));
+        assert_eq!(
+            compile_bundled_keymap(&bad, "us", ""),
+            Err(XkbDatabaseFault::Malformed)
+        );
         let nosym = copy_db("wawona-xkb-compile-nosym");
         fs::remove_file(nosym.join("symbols/us")).unwrap();
         assert!(compile_bundled_keymap(&nosym, "us", "").is_err());
@@ -746,7 +805,11 @@ mod xkb_root_tests {
         let text = fs::read_to_string(&path).unwrap();
         let needle = "key <AD01>\t{[	 q,	 Q		]};";
         assert!(text.contains(needle), "expected basic us AD01 line");
-        fs::write(&path, text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1)).unwrap();
+        fs::write(
+            &path,
+            text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1),
+        )
+        .unwrap();
         let after = compile_bundled_keymap(&db, "us", "").unwrap();
         assert_eq!(keysym_for_keycode(&before, 24).unwrap(), 0x71);
         assert_eq!(keysym_for_keycode(&after, 24).unwrap(), 0x77);
@@ -756,7 +819,10 @@ mod xkb_root_tests {
     fn bundle_path_is_resources_xkb_not_a_parent_checkout() {
         let exe = Path::new("/tmp/relocated app/Wawona.app/Contents/MacOS/Wawona");
         let dir = bundle_xkb_dir(exe).unwrap();
-        assert_eq!(dir, Path::new("/tmp/relocated app/Wawona.app/Contents/Resources/xkb"));
+        assert_eq!(
+            dir,
+            Path::new("/tmp/relocated app/Wawona.app/Contents/Resources/xkb")
+        );
         assert!(bundle_xkb_dir(Path::new("/opt/checkout/target/debug/wawona")).is_none());
     }
 

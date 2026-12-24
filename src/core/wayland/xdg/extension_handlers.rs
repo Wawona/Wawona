@@ -29,8 +29,10 @@ impl XdgDecorationHandler for CompositorState {
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(preferred);
         });
+        // The configure is not the applied mode. Smithay copies the acked
+        // state into current on the next wl_surface.commit.
         toplevel.send_pending_configure();
-        self.apply_decoration_mode_for_window(window_id, preferred);
+        self.clear_decoration_destroy_pending(window_id);
 
         crate::wlog!(
             crate::util::logging::COMPOSITOR,
@@ -56,8 +58,10 @@ impl XdgDecorationHandler for CompositorState {
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(actual_mode);
         });
-        toplevel.send_pending_configure();
-        self.apply_decoration_mode_for_window(window_id, actual_mode);
+        // set_mode always needs a configure response, even when the mode is unchanged.
+        // Smithay omits a second zxdg_toplevel_decoration_v1.configure when the mode
+        // did not change, which avoids a redundant decoration event.
+        let _ = toplevel.send_configure();
     }
 
     fn unset_mode(&mut self, toplevel: ToplevelSurface) {
@@ -69,8 +73,7 @@ impl XdgDecorationHandler for CompositorState {
         toplevel.with_pending_state(|state| {
             state.decoration_mode = Some(preferred);
         });
-        toplevel.send_pending_configure();
-        self.apply_decoration_mode_for_window(window_id, preferred);
+        let _ = toplevel.send_configure();
     }
 }
 

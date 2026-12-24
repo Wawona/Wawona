@@ -233,7 +233,7 @@ fn store_safe_does_not_advertise_im_or_virtual_keyboard() {
     crate::core::wayland::wlr::register(&mut state, &handle);
     crate::core::wayland::host_im::attach(&mut display, &mut state);
 
-    let (server_sock, client_sock) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (server_sock, client_sock) = wawona_portable_io::UnixStream::pair().unwrap();
     let client_data = crate::core::state::ClientState { id: Some(2) };
     let server_client = handle
         .insert_client(server_sock, std::sync::Arc::new(client_data))
@@ -413,7 +413,7 @@ fn im_serial_mismatch_discards_commit_string() {
 fn trusted_filter_rejects_store_client() {
     let mut env = TestEnv::new();
     env.state.protocol_profile = ProtocolProfile::StoreSafe;
-    let (server_sock, _client_sock) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (server_sock, _client_sock) = wawona_portable_io::UnixStream::pair().unwrap();
     let client = env
         .display
         .handle()

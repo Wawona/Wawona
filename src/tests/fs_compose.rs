@@ -2,8 +2,7 @@
 //! The in-process socket-pair test is a different gate.
 
 use std::io::{Seek, SeekFrom, Write};
-use std::os::fd::AsFd;
-use std::os::unix::net::UnixStream;
+use wawona_portable_io::{AsFd, UnixStream};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Arc;

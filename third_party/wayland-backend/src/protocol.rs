@@ -1,6 +1,7 @@
 //! Types and utilities for manipulating the Wayland protocol
 
-use std::{ffi::CString, os::unix::io::AsRawFd};
+use std::{ffi::CString};
+use wawona_portable_io::AsRawFd;
 
 pub use wayland_sys::common::{wl_argument, wl_interface, wl_message};
 
@@ -32,7 +33,7 @@ pub enum ArgumentType {
     Array,
     /// A file descriptor argument. Represented by a [`RawFd`].
     ///
-    /// [`RawFd`]: std::os::fd::RawFd
+    /// [`RawFd`]: wawona_portable_io::RawFd
     Fd,
 }
 
@@ -69,7 +70,7 @@ pub enum Argument<Id, Fd> {
     Array(Box<Vec<u8>>),
     /// A file descriptor argument. Represented by a [`RawFd`].
     ///
-    /// [`RawFd`]: std::os::fd::RawFd
+    /// [`RawFd`]: wawona_portable_io::RawFd
     Fd(Fd),
 }
 

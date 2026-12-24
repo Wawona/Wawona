@@ -27,8 +27,16 @@ pub fn ensure_runtime_dir() -> Result<PathBuf> {
         return Ok(path);
     }
 
-    let uid = unsafe { libc::getuid() };
-    let fallback = PathBuf::from(format!("/tmp/wawona-{uid}"));
+    #[cfg(unix)]
+    let fallback = {
+        let uid = unsafe { libc::getuid() };
+        PathBuf::from(format!("/tmp/wawona-{uid}"))
+    };
+    #[cfg(not(unix))]
+    let fallback = {
+        let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
+        PathBuf::from(base).join("Wawona")
+    };
     fs::create_dir_all(&fallback)
         .with_context(|| format!("failed creating {}", fallback.display()))?;
     std::env::set_var("XDG_RUNTIME_DIR", &fallback);

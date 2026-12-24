@@ -25,7 +25,7 @@ Contract.
 ### What can you do with Wawona?
 
 - **Host Wayland surfaces natively.** Smithay compositor + platform present
-  (IOSurface / Metal on Apple, and the documented Android / Linux paths).
+  (IOSurface / Metal on Apple, D3D11 / GDI SHM on Windows, and the documented Android / Linux paths).
 - **Launch apps through ExactUI.** Chrome comes from the Exact Contract
   (`../exact/apps/wawona`), not a second handwritten Machines tree.
 - **Attach external guests.** Apple Container, UTM, or Colima via

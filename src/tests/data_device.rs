@@ -7,7 +7,7 @@
 //! full lifecycle: get_data_device -> release -> client disconnect.
 
 use crate::tests::harness::TestEnv;
-use std::os::fd::AsFd;
+use wawona_portable_io::AsFd;
 use wayland_client::{
     protocol::{
         wl_callback, wl_compositor, wl_data_device, wl_data_device_manager, wl_data_offer,
@@ -367,7 +367,7 @@ fn test_data_device_client_disconnect_cleanup() {
         &mut env.client,
         Connection::from_socket({
             // Replace with a dummy pair so TestEnv teardown stays valid.
-            let (_s, c) = std::os::unix::net::UnixStream::pair().unwrap();
+            let (_s, c) = wawona_portable_io::UnixStream::pair().unwrap();
             c
         })
         .unwrap(),
@@ -442,7 +442,7 @@ fn test_data_device_copy_a_paste_b() {
         b.selection_events
     );
     let offer = b.offer.clone().expect("B data offer");
-    let (reader, writer) = rustix::pipe::pipe().expect("pipe");
+    let (reader, writer) = wawona_portable_io::pipe().expect("pipe");
     offer.receive("text/plain;charset=utf-8".into(), writer.as_fd());
     env.wait_roundtrip_on(&conn_b, &mut queue_b, &mut b);
     env.wait_roundtrip(&mut queue_a, &mut a);
@@ -502,7 +502,7 @@ fn unfocused_set_selection_should_reach_focused_client_and_cancel_on_replace() {
         "focused client B must see unfocused A's selection"
     );
     let offer = b.offer.clone().expect("B data offer");
-    let (reader, writer) = rustix::pipe::pipe().expect("pipe");
+    let (reader, writer) = wawona_portable_io::pipe().expect("pipe");
     offer.receive("text/plain;charset=utf-8".into(), writer.as_fd());
     env.wait_roundtrip_on(&conn_b, &mut queue_b, &mut b);
     env.wait_roundtrip(&mut queue_a, &mut a);

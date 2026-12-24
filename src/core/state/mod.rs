@@ -171,7 +171,7 @@ pub struct SubsurfaceState {
 // SHM Pool State (for buffer pixel access)
 // ============================================================================
 
-use std::os::unix::io::{AsRawFd, OwnedFd};
+use wawona_portable_io::{AsFd, AsRawFd, OwnedFd};
 
 /// Shared memory pool for SHM buffer pixel data
 pub struct ShmPool {
@@ -199,28 +199,22 @@ impl ShmPool {
             return self.data;
         }
 
-        // SAFETY: mmap the file descriptor (read+write for compositor read and screencopy write)
+        // SAFETY: map the pool descriptor (read+write for compositor read and screencopy write)
         unsafe {
-            let ptr = libc::mmap(
-                std::ptr::null_mut(),
-                self.size,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_SHARED,
-                self.fd.as_raw_fd(),
-                0,
-            );
-
-            if ptr == libc::MAP_FAILED {
-                tracing::error!(
-                    "Failed to mmap SHM pool (fd={}, size={})",
-                    self.fd.as_raw_fd(),
-                    self.size
-                );
-                return None;
+            match wawona_portable_io::map_shared(self.fd.as_fd(), self.size, 0) {
+                Ok(ptr) => {
+                    self.data = Some(ptr);
+                    self.data
+                }
+                Err(_) => {
+                    tracing::error!(
+                        "Failed to mmap SHM pool (fd={}, size={})",
+                        self.fd.as_raw_fd(),
+                        self.size
+                    );
+                    None
+                }
             }
-
-            self.data = Some(ptr as *mut u8);
-            self.data
         }
     }
 
@@ -234,7 +228,7 @@ impl ShmPool {
         // If already mapped, we need to unmap and remap at the new size
         if let Some(ptr) = self.data {
             unsafe {
-                libc::munmap(ptr as *mut libc::c_void, self.size);
+                let _ = wawona_portable_io::unmap_shared(ptr, self.size);
             }
             self.data = None;
         }
@@ -251,7 +245,7 @@ impl Drop for ShmPool {
     fn drop(&mut self) {
         if let Some(ptr) = self.data {
             unsafe {
-                libc::munmap(ptr as *mut libc::c_void, self.size);
+                let _ = wawona_portable_io::unmap_shared(ptr, self.size);
             }
         }
     }
@@ -433,6 +427,14 @@ pub struct XdgToplevelData {
     /// Interactive resize in progress (host SSD live-resize or CSD `xdg_toplevel.resize`
     /// grab). Mirrored into `xdg_toplevel.state.resizing` on every configure.
     pub interactive_resize: bool,
+    /// `zxdg_toplevel_decoration_v1.destroy` was received and no replacement
+    /// decoration has been created. The next surface commit switches to
+    /// client-side decorations.
+    pub decoration_destroy_pending: bool,
+    /// The decoration object was destroyed and no replacement exists.
+    /// Later commits must stay client-side instead of restoring the last
+    /// Smithay decoration mode.
+    pub decoration_object_gone: bool,
 }
 
 impl XdgToplevelData {
@@ -463,6 +465,8 @@ impl XdgToplevelData {
             toplevel_surface: None,
             deferred_configure_size: None,
             interactive_resize: false,
+            decoration_destroy_pending: false,
+            decoration_object_gone: false,
         }
     }
 
@@ -875,18 +879,92 @@ pub struct ClipboardBridge {
     pub outgoing_to_client: Option<String>,
 }
 
+/// How the host produced the bytes stored on one offer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DndPayloadKind {
+    /// Original `text/plain` bytes. Send them unchanged.
+    Text,
+    /// A `text/uri-list`. `text/plain` may be derived from those URIs.
+    UriList,
+}
+
+/// Immutable payload and MIME list for one server drag offer.
+#[derive(Debug, Clone)]
+pub struct DndOffer {
+    pub generation: u64,
+    pub window: u64,
+    pub client: Option<String>,
+    pub seat: String,
+    pub enter_serial: u32,
+    pub offer_id: Option<u32>,
+    pub mime_types: Vec<String>,
+    pub payload: Option<std::sync::Arc<str>>,
+    pub payload_kind: Option<DndPayloadKind>,
+    /// `None` until the client accepts or rejects. `Some(false)` is a reject.
+    pub accepted: Option<bool>,
+    pub accepted_mime: Option<String>,
+    pub action_copy: bool,
+    pub created: Instant,
+}
+
 /// Bridges Drag and Drop (DnD) state from the host OS into Wayland.
+/// Each offer keeps its own generation, window, client, seat, MIME list, and payload.
 #[derive(Debug, Default)]
 pub struct DndBridge {
-    /// If an active drag from the host is hovering over a Wayland window, this
-    /// stores the data (e.g. file URIs as `text/uri-list`) dropped from the
-    /// host OS.
-    pub pending_drop_data: Option<String>,
-    /// The MIME types offered for the current drag session (e.g.
-    /// `["text/uri-list", "text/plain;charset=utf-8"]`).
-    pub active_mime_types: Vec<String>,
-    /// Whether a server-initiated DnD grab is currently active.
-    pub active: bool,
+    pub next_generation: u64,
+    pub active_generation: Option<u64>,
+    pub offers: HashMap<u64, DndOffer>,
+}
+
+/// Drop offers that were abandoned, and offers whose window or client is gone.
+pub fn expire_dnd_offers(bridge: &mut DndBridge, now: Instant, max_age: std::time::Duration) {
+    bridge.offers.retain(|_, offer| now.saturating_duration_since(offer.created) < max_age);
+    if let Some(generation) = bridge.active_generation {
+        if !bridge.offers.contains_key(&generation) {
+            bridge.active_generation = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod dnd_bridge_tests {
+    use super::{expire_dnd_offers, DndBridge, DndOffer};
+    use std::time::{Duration, Instant};
+
+    fn offer(generation: u64, created: Instant) -> DndOffer {
+        DndOffer {
+            generation,
+            window: 1,
+            client: Some("client".into()),
+            seat: "seat0".into(),
+            enter_serial: 7,
+            offer_id: Some(3),
+            mime_types: vec!["text/plain".into()],
+            payload: None,
+            payload_kind: None,
+            accepted: None,
+            accepted_mime: None,
+            action_copy: false,
+            created,
+        }
+    }
+
+    #[test]
+    fn expired_offers_free_the_cap() {
+        let mut bridge = DndBridge::default();
+        let created = Instant::now();
+        for generation in 1..=8 {
+            bridge.offers.insert(generation, offer(generation, created));
+        }
+        bridge.active_generation = Some(8);
+        expire_dnd_offers(
+            &mut bridge,
+            created + Duration::from_secs(40),
+            Duration::from_secs(30),
+        );
+        assert!(bridge.offers.is_empty());
+        assert!(bridge.active_generation.is_none());
+    }
 }
 
 /// Collection of seat resources bound by clients.
@@ -2627,6 +2705,16 @@ impl ProtocolState for CompositorState {
                 client
             );
         });
+
+        if let Ok(mut bridge) = self.dnd_bridge.write() {
+            let key = format!("{:?}", client);
+            bridge.offers.retain(|_, offer| offer.client.as_deref() != Some(key.as_str()));
+            if let Some(generation) = bridge.active_generation {
+                if !bridge.offers.contains_key(&generation) {
+                    bridge.active_generation = None;
+                }
+            }
+        }
 
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.cleanup_disconnected_client(client.clone());

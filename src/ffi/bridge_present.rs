@@ -7,11 +7,11 @@
 
 use std::fs;
 use std::io::BufRead;
-use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
+use wawona_portable_io::UnixListener;
 
 use wawona_bridge::{BufferKind, ControlMessage, PresentHint, SharedPool, PROTOCOL_VERSION};
 

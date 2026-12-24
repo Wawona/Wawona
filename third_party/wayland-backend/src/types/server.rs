@@ -66,9 +66,21 @@ pub enum DisconnectReason {
 #[derive(Debug, Clone, Copy)]
 pub struct Credentials {
     /// pid of the client
+    #[cfg(unix)]
     pub pid: rustix::process::RawPid,
+    /// pid of the client
+    #[cfg(not(unix))]
+    pub pid: u32,
     /// uid of the client
+    #[cfg(unix)]
     pub uid: rustix::process::RawUid,
+    /// uid of the client
+    #[cfg(not(unix))]
+    pub uid: u32,
     /// gid of the client
+    #[cfg(unix)]
     pub gid: rustix::process::RawGid,
+    /// gid of the client
+    #[cfg(not(unix))]
+    pub gid: u32,
 }

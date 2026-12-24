@@ -1,11 +1,6 @@
-use std::{
-    ffi::CString,
-    os::unix::{
-        io::{OwnedFd, RawFd},
-        net::UnixStream,
-    },
-    sync::{Arc, Mutex, Weak},
-};
+use std::{ffi::CString,
+    sync::{Arc, Mutex, Weak}};
+use wawona_portable_io::{OwnedFd, RawFd, UnixStream};
 
 use crate::{
     protocol::{same_interface, Interface, Message, ObjectInfo, ANONYMOUS_INTERFACE},
@@ -381,7 +376,7 @@ impl<D> ErasedState for State<D> {
         ))]
         let ret = {
             use rustix::event::kqueue::*;
-            use std::os::unix::io::{AsFd, AsRawFd};
+            use wawona_portable_io::{AsFd, AsRawFd};
 
             let evt = Event::new(
                 EventFilter::Read(client.as_fd().as_raw_fd()),
@@ -392,6 +387,9 @@ impl<D> ErasedState for State<D> {
             let events: &mut [Event] = &mut [];
             unsafe { kevent(&self.poll_fd, &[evt], events, None).map(|_| ()) }
         };
+
+        #[cfg(windows)]
+        let ret: Result<(), std::io::Error> = Ok(());
 
         match ret {
             Ok(()) => Ok(id),

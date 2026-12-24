@@ -218,7 +218,7 @@ mod app {
         for i in 0..4 {
             let sock = runtime_dir.join(format!("wawona-{i}"));
             let lock = runtime_dir.join(format!("wawona-{i}.lock"));
-            let is_alive = std::os::unix::net::UnixStream::connect(&sock).is_ok();
+            let is_alive = wawona_portable_io::UnixStream::connect(&sock).is_ok();
             if !is_alive {
                 if sock.exists() {
                     let _ = std::fs::remove_file(&sock);

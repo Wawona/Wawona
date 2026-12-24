@@ -3,10 +3,10 @@
 use std::cell::{Cell, RefCell};
 use std::fs::File;
 use std::io::Read;
-use std::os::unix::io::{AsRawFd, FromRawFd};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
+use wawona_portable_io::{AsRawFd, FromRawFd};
 
 use adw::prelude::*;
 use gtk::prelude::*;
