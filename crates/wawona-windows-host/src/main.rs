@@ -21,6 +21,8 @@ fn main() {
 #[cfg(windows)]
 mod bridge;
 #[cfg(windows)]
+mod clipboard;
+#[cfg(windows)]
 mod decoration;
 #[cfg(windows)]
 mod demo;

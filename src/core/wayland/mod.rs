@@ -496,7 +496,7 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
         &mut self,
         ty: smithay::wayland::selection::SelectionTarget,
         source: Option<smithay::wayland::selection::SelectionSource>,
-        seat: smithay::input::Seat<Self>,
+        _seat: smithay::input::Seat<Self>,
     ) {
         self.cancel_proxied_selection(ty);
         // The native pasteboard has one slot: only the clipboard feeds it.
@@ -509,11 +509,13 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
             // Selection cleared client-side; nothing to push natively.
             return;
         };
+        // Smithay calls new_selection before the seat selection is replaced.
+        // Reading the seat here would see the previous owner, often the host
+        // selection, and fail with ServerSideSelection.
+        let source = source.clone();
         self.bridge_client_clipboard(&source.mime_types(), |mime, writer| {
-            smithay::wayland::selection::data_device::request_data_device_client_selection(
-                &seat, mime, writer,
-            )
-            .map_err(|err| format!("{err:?}"))
+            source.send(mime, writer);
+            Ok(())
         });
     }
 
@@ -573,6 +575,7 @@ impl crate::core::state::CompositorState {
         .find(|candidate| mimes.iter().any(|m| m == candidate))
         .map(str::to_string);
         let Some(mime) = mime else {
+            tracing::warn!("Clipboard bridge: client offered no text mime");
             return;
         };
 
@@ -592,12 +595,9 @@ impl crate::core::state::CompositorState {
         std::thread::Builder::new()
             .name("wwn-clipboard-read".into())
             .spawn(move || {
-                use std::io::Read;
-                let mut file = std::fs::File::from(reader);
-                let mut buf = Vec::new();
-                if file.read_to_end(&mut buf).is_err() {
+                let Ok(buf) = wawona_portable_io::read_transfer(reader, 8 * 1024 * 1024) else {
                     return;
-                }
+                };
                 if let Ok(text) = String::from_utf8(buf) {
                     if let Ok(mut bridge) = bridge.write() {
                         bridge.pending_from_client = Some(text);

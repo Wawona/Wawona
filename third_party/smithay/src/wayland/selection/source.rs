@@ -26,6 +26,14 @@ impl SelectionSource {
     pub fn mime_types(&self) -> Vec<String> {
         self.provider.mime_types()
     }
+
+    /// Ask this source to write `mime_type` into `fd`.
+    ///
+    /// `new_selection` runs before the seat selection is replaced, so callers
+    /// must use the source passed to that callback rather than the seat.
+    pub fn send(&self, mime_type: String, fd: OwnedFd) {
+        self.provider.send(mime_type, fd);
+    }
 }
 
 /// Provider of the selection data.

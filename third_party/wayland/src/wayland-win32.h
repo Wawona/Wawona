@@ -57,14 +57,17 @@ int wl_win_socket(void);
 int wl_win_close(int fd);
 int wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout);
 #define poll(fds, nfds, timeout) wl_win_poll((fds), (nfds), (timeout))
+struct timespec;
+int wl_win_ppoll(struct pollfd *fds, unsigned long nfds, const struct timespec *timeout, const void *sigmask);
+#define ppoll(fds, nfds, timeout, sigmask) wl_win_ppoll((fds), (nfds), (timeout), (sigmask))
 #define close wl_win_close
 int wl_win_set_nonblock(int fd);
 int wl_win_handle_fits(uintptr_t handle);
 /* Widen a Wayland fd to a Windows HANDLE or SOCKET. Negative fds return 0. */
 uintptr_t wl_win_raw_fd(int fd);
 
-/* Send one Wayland frame. Holds duplicates of fds until the socket closes,
- * because the peer copies those handles from this process after the send.
+/* Send one Wayland frame. Holds duplicates of fds until the peer has had
+ * time to copy them, then closes those duplicates so a pipe reader sees EOF.
  * Returns the payload length, or -1 with errno set.
  */
 int wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_count);

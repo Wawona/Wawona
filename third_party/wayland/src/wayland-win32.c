@@ -30,6 +30,7 @@ struct wl_win_conn {
 	size_t tx_len;
 	size_t tx_off;
 	HANDLE held[WL_WIN_HELD_MAX];
+	DWORD held_tick[WL_WIN_HELD_MAX];
 	int held_count;
 	unsigned char pending[WL_WIN_MAX_PAYLOAD];
 	size_t pending_len;
@@ -42,6 +43,38 @@ struct wl_win_conn {
 
 static struct wl_win_conn conns[WL_WIN_MAX_CONNS];
 static int winsock_ready;
+static CRITICAL_SECTION held_lock;
+static INIT_ONCE held_once = INIT_ONCE_STATIC_INIT;
+
+/* The peer duplicates a sent handle when it reads the frame. Keep the
+ * local copy until then, then close it so a pipe reader can see EOF.
+ * 400 ms is long enough for the compositor to read the frame and short
+ * enough that a clipboard paste does not stall.
+ */
+#define WL_WIN_HELD_MS 400
+
+static BOOL CALLBACK
+init_held_lock(PINIT_ONCE once, PVOID param, PVOID *ctx)
+{
+	(void)once;
+	(void)param;
+	(void)ctx;
+	InitializeCriticalSection(&held_lock);
+	return TRUE;
+}
+
+static void
+lock_held(void)
+{
+	InitOnceExecuteOnce(&held_once, init_held_lock, NULL, NULL);
+	EnterCriticalSection(&held_lock);
+}
+
+static void
+unlock_held(void)
+{
+	LeaveCriticalSection(&held_lock);
+}
 
 static void
 set_errno_from_wsa(void)
@@ -114,14 +147,91 @@ conn_for(int fd, int create)
 }
 
 static void
-release_held(struct wl_win_conn *conn)
+release_held_locked(struct wl_win_conn *conn)
 {
 	int i;
 	for (i = 0; i < conn->held_count; i++) {
 		if (conn->held[i])
 			CloseHandle(conn->held[i]);
+		conn->held[i] = NULL;
+		conn->held_tick[i] = 0;
 	}
 	conn->held_count = 0;
+}
+
+static void
+release_held(struct wl_win_conn *conn)
+{
+	lock_held();
+	release_held_locked(conn);
+	unlock_held();
+}
+
+static void
+release_expired_held(void)
+{
+	DWORD now = GetTickCount();
+	int c;
+	lock_held();
+	for (c = 0; c < WL_WIN_MAX_CONNS; c++) {
+		struct wl_win_conn *conn = &conns[c];
+		int i = 0;
+		while (i < conn->held_count) {
+			DWORD age;
+			if (conn->held_tick[i] == 0) {
+				i++;
+				continue;
+			}
+			age = now - conn->held_tick[i];
+			if (age < WL_WIN_HELD_MS) {
+				i++;
+				continue;
+			}
+			if (conn->held[i])
+				CloseHandle(conn->held[i]);
+			conn->held_count--;
+			conn->held[i] = conn->held[conn->held_count];
+			conn->held_tick[i] = conn->held_tick[conn->held_count];
+			conn->held[conn->held_count] = NULL;
+			conn->held_tick[conn->held_count] = 0;
+		}
+	}
+	unlock_held();
+}
+
+static DWORD WINAPI
+held_reaper(LPVOID unused)
+{
+	(void)unused;
+	for (;;) {
+		Sleep(50);
+		release_expired_held();
+	}
+	return 0;
+}
+
+static void
+stamp_held(struct wl_win_conn *conn)
+{
+	DWORD now = GetTickCount();
+	int i;
+	lock_held();
+	for (i = 0; i < conn->held_count; i++) {
+		if (conn->held[i] && conn->held_tick[i] == 0)
+			conn->held_tick[i] = now ? now : 1;
+	}
+	unlock_held();
+}
+
+static void
+start_reaper(void)
+{
+	static LONG started;
+	if (InterlockedCompareExchange(&started, 1, 0) == 0) {
+		HANDLE thread = CreateThread(NULL, 0, held_reaper, NULL, 0, NULL);
+		if (thread)
+			CloseHandle(thread);
+	}
 }
 
 int
@@ -234,6 +344,27 @@ wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout)
 	return rc;
 }
 
+int
+wl_win_ppoll(struct pollfd *fds, unsigned long nfds, const struct timespec *timeout, const void *sigmask)
+{
+	int ms = -1;
+	if (sigmask != NULL) {
+		errno = ENOSYS;
+		return -1;
+	}
+	if (timeout) {
+		long long total = (long long)timeout->tv_sec * 1000LL + timeout->tv_nsec / 1000000L;
+		if (timeout->tv_nsec % 1000000L)
+			total += 1;
+		if (total < 0)
+			total = 0;
+		if (total > 2147483647LL)
+			total = 2147483647LL;
+		ms = (int)total;
+	}
+	return wl_win_poll(fds, nfds, ms);
+}
+
 static uint32_t
 peer_pid(int fd)
 {
@@ -317,6 +448,8 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 		int payload_done = conn->tx_payload;
 		if (flush_tx(conn) < 0)
 			return -1;
+		stamp_held(conn);
+		start_reaper();
 		return payload_done;
 	}
 	if (!bytes || len == 0 || len > 4096 || fd_count < 0 || fd_count > WL_WIN_MAX_FDS) {
@@ -344,7 +477,11 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 			errno = EBADF;
 			return -1;
 		}
-		conn->held[conn->held_count++] = held;
+		lock_held();
+		conn->held[conn->held_count] = held;
+		conn->held_tick[conn->held_count] = 0;
+		conn->held_count++;
+		unlock_held();
 		raw = (uint64_t)(uintptr_t)held;
 		memcpy(conn->tx + off, &raw, 8);
 		off += 8;
@@ -354,6 +491,10 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 	conn->tx_payload = (int)len;
 	if (flush_tx(conn) < 0)
 		return -1;
+	if (fd_count > 0) {
+		stamp_held(conn);
+		start_reaper();
+	}
 	return (int)len;
 }
 

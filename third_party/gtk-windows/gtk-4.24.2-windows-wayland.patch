@@ -359,16 +359,39 @@ new file mode 100644
 index 0000000..c669d6c
 --- /dev/null
 +++ "b/gdk/wayland/win32-shims/glib-unix.h"
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,58 @@
 +/* Windows stand-in for the GLib Unix pipe helper used by the Wayland backend. */
 +#pragma once
 +
++#include <errno.h>
 +#include <glib.h>
 +#include <windows.h>
++
++#include "wawona-win-handle.h"
 +
 +#ifndef O_CLOEXEC
 +#define O_CLOEXEC 0
 +#endif
++
++/* Wayland fds on this port are HANDLEs, not CRT descriptors. */
++static inline int
++wawona_win_close_fd (int fd)
++{
++  HANDLE handle = wawona_win_handle_from_fd (fd);
++  if (handle == INVALID_HANDLE_VALUE)
++    {
++      errno = EBADF;
++      return -1;
++    }
++  if (!CloseHandle (handle))
++    {
++      errno = EBADF;
++      return -1;
++    }
++  return 0;
++}
++
++#define close wawona_win_close_fd
 +
 +static inline gboolean
 +g_unix_open_pipe (int     *fds,

@@ -5,6 +5,23 @@ pub fn socket_pair() -> std::io::Result<(UnixStream, UnixStream)> {
     UnixStream::pair()
 }
 
+/// Read a Wayland selection transfer. Unix pipes reach EOF when the writer closes.
+pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut file = std::fs::File::from(fd);
+    let mut buf = Vec::new();
+    file.by_ref()
+        .take(max_bytes as u64 + 1)
+        .read_to_end(&mut buf)?;
+    if buf.len() > max_bytes {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "selection transfer exceeds the size limit",
+        ));
+    }
+    Ok(buf)
+}
+
 pub fn pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
     rustix_pipe()
 }

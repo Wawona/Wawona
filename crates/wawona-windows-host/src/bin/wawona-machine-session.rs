@@ -23,15 +23,26 @@ fn main() {
 #[cfg(windows)]
 mod session {
     use std::fs;
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::io::AsRawHandle;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use windows::Win32::Foundation::{HWND, LPARAM};
-    use windows::core::BOOL;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow,
+    use socket2::{Domain, SockAddr, Socket, Type};
+    use windows::core::{BOOL, PCWSTR};
+    use windows::Win32::Foundation::{
+        CloseHandle, SetHandleInformation, FILETIME, HANDLE, HANDLE_FLAG_INHERIT, HWND, LPARAM,
     };
+    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING};
+    use windows::Win32::System::Threading::{
+        GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow,
+    };
+
+    const STILL_ACTIVE: u32 = 259;
 
     pub fn json_string(text: &str) -> String {
         let mut out = String::from("\"");
@@ -40,6 +51,7 @@ mod session {
                 '"' => out.push_str("\\\""),
                 '\\' => out.push_str("\\\\"),
                 '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
                 _ => out.push(ch),
             }
         }
@@ -62,7 +74,9 @@ mod session {
                 "--decoration" => {
                     decoration = args.next().ok_or("--decoration needs a value")?;
                 }
-                "--runtime" => runtime = Some(PathBuf::from(args.next().ok_or("--runtime needs a path")?)),
+                "--runtime" => {
+                    runtime = Some(PathBuf::from(args.next().ok_or("--runtime needs a path")?))
+                }
                 "--host" => host = Some(PathBuf::from(args.next().ok_or("--host needs a path")?)),
                 "--kind" => kind = args.next().ok_or("--kind needs a value")?,
                 "--display" => display = args.next().ok_or("--display needs a value")?,
@@ -80,6 +94,7 @@ mod session {
             return Ok(3);
         }
         let decoration = parse_decoration(&decoration)?;
+        let _lock = lock_store()?;
         match command.as_str() {
             "start" => start(&id, decoration, runtime, host, &display),
             "status" => status(&id),
@@ -97,7 +112,9 @@ mod session {
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'))
         {
-            return Err("machine id may contain only letters, digits, dot, underscore, and hyphen".into());
+            return Err(
+                "machine id may contain only letters, digits, dot, underscore, and hyphen".into(),
+            );
         }
         Ok(())
     }
@@ -107,7 +124,9 @@ mod session {
             "default" => Ok("default"),
             "csd" => Ok("csd"),
             "ssd" => Ok("ssd"),
-            other => Err(format!("decoration must be default, csd, or ssd, not {other}")),
+            other => Err(format!(
+                "decoration must be default, csd, or ssd, not {other}"
+            )),
         }
     }
 
@@ -125,24 +144,127 @@ mod session {
     struct Record {
         id: String,
         pid: u32,
+        created: u64,
         decoration: String,
         runtime: PathBuf,
         display: String,
         stop: PathBuf,
     }
 
+    struct StoreLock {
+        path: PathBuf,
+    }
+
+    impl Drop for StoreLock {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
+
+    fn lock_store() -> Result<StoreLock, String> {
+        fs::create_dir_all(store_dir()).map_err(|err| err.to_string())?;
+        let path = store_dir().join("store.lock");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            match fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
+                Ok(mut file) => {
+                    use std::io::Write;
+                    let pid = std::process::id();
+                    let created = process_created(pid).unwrap_or(0);
+                    let _ = writeln!(file, "{pid} {created}");
+                    return Ok(StoreLock { path });
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+                    if stale_lock(&path) {
+                        let _ = fs::remove_file(&path);
+                        continue;
+                    }
+                    if Instant::now() >= deadline {
+                        return Err("machine store is locked".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(err) => return Err(err.to_string()),
+            }
+        }
+    }
+
     fn write_record(record: &Record) -> Result<(), String> {
         fs::create_dir_all(store_dir()).map_err(|err| err.to_string())?;
         let body = format!(
-            "id={}\npid={}\ndecoration={}\nruntime={}\ndisplay={}\nstop={}\n",
-            record.id,
+            "{{\"id\":{},\"pid\":{},\"created\":{},\"decoration\":{},\"runtime\":{},\"display\":{},\"stop\":{}}}\n",
+            json_string(&record.id),
             record.pid,
-            record.decoration,
-            record.runtime.display(),
-            record.display,
-            record.stop.display()
+            record.created,
+            json_string(&record.decoration),
+            json_string(&record.runtime.display().to_string()),
+            json_string(&record.display),
+            json_string(&record.stop.display().to_string())
         );
-        fs::write(record_path(&record.id), body).map_err(|err| err.to_string())
+        let dest = record_path(&record.id);
+        let tmp = store_dir().join(format!("{}.session.tmp", record.id));
+        fs::write(&tmp, body).map_err(|err| err.to_string())?;
+        let tmp_wide: Vec<u16> = tmp
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let dest_wide: Vec<u16> = dest
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        // SAFETY: both paths are NUL-terminated UTF-16 and the temp file is complete.
+        unsafe {
+            MoveFileExW(
+                PCWSTR(tmp_wide.as_ptr()),
+                PCWSTR(dest_wide.as_ptr()),
+                MOVEFILE_REPLACE_EXISTING,
+            )
+            .map_err(|err| err.to_string())?;
+        }
+        Ok(())
+    }
+
+    fn json_string_field(body: &str, key: &str) -> Option<String> {
+        let needle = format!("\"{key}\":");
+        let start = body.find(&needle)? + needle.len();
+        let rest = body[start..].trim_start();
+        let stripped = rest.strip_prefix('"')?;
+        let mut out = String::new();
+        let mut chars = stripped.chars();
+        while let Some(ch) = chars.next() {
+            match ch {
+                '"' => return Some(out),
+                '\\' => match chars.next()? {
+                    '"' => out.push('"'),
+                    '\\' => out.push('\\'),
+                    'n' => out.push('\n'),
+                    'r' => out.push('\r'),
+                    other => out.push(other),
+                },
+                other => out.push(other),
+            }
+        }
+        None
+    }
+
+    fn json_field<'a>(body: &'a str, key: &str) -> Option<&'a str> {
+        let needle = format!("\"{key}\":");
+        let start = body.find(&needle)? + needle.len();
+        let rest = body[start..].trim_start();
+        if rest.starts_with('"') {
+            None
+        } else {
+            let end = rest
+                .find(|ch: char| ch == ',' || ch == '}')
+                .unwrap_or(rest.len());
+            Some(rest[..end].trim())
+        }
     }
 
     fn read_record(id: &str) -> Result<Option<Record>, String> {
@@ -151,32 +273,26 @@ mod session {
             return Ok(None);
         }
         let body = fs::read_to_string(&path).map_err(|err| err.to_string())?;
-        let mut id_value = String::new();
-        let mut pid = 0u32;
-        let mut decoration = String::new();
-        let mut runtime = PathBuf::new();
-        let mut display = String::new();
-        let mut stop = PathBuf::new();
-        for line in body.lines() {
-            let Some((key, value)) = line.split_once('=') else {
-                continue;
-            };
-            match key {
-                "id" => id_value = value.to_string(),
-                "pid" => pid = value.parse().map_err(|err| format!("pid: {err}"))?,
-                "decoration" => decoration = value.to_string(),
-                "runtime" => runtime = PathBuf::from(value),
-                "display" => display = value.to_string(),
-                "stop" => stop = PathBuf::from(value),
-                _ => {}
-            }
-        }
-        if id_value != id || pid == 0 {
+        let id_value = json_string_field(&body, "id").unwrap_or_default();
+        let pid = json_field(&body, "pid")
+            .ok_or("session record is incomplete")?
+            .parse()
+            .map_err(|err| format!("pid: {err}"))?;
+        let created = json_field(&body, "created")
+            .ok_or("session record is incomplete")?
+            .parse()
+            .map_err(|err| format!("created: {err}"))?;
+        let decoration = json_string_field(&body, "decoration").unwrap_or_default();
+        let runtime = PathBuf::from(json_string_field(&body, "runtime").unwrap_or_default());
+        let display = json_string_field(&body, "display").unwrap_or_default();
+        let stop = PathBuf::from(json_string_field(&body, "stop").unwrap_or_default());
+        if id_value != id || pid == 0 || created == 0 {
             return Err("session record is incomplete".into());
         }
         Ok(Some(Record {
             id: id_value,
             pid,
+            created,
             decoration,
             runtime,
             display,
@@ -184,19 +300,70 @@ mod session {
         }))
     }
 
-    fn pid_alive(pid: u32) -> bool {
-        Command::new("tasklist")
-            .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
-            .output()
-            .ok()
-            .and_then(|output| String::from_utf8(output.stdout).ok())
-            .is_some_and(|text| {
-                text.lines().any(|line| {
-                    line.split(',')
-                        .nth(1)
-                        .is_some_and(|field| field.trim_matches('"') == pid.to_string())
-                })
-            })
+    fn stale_lock(path: &PathBuf) -> bool {
+        let Ok(body) = fs::read_to_string(path) else {
+            return false;
+        };
+        let mut parts = body.split_whitespace();
+        let Some(pid) = parts.next().and_then(|value| value.parse::<u32>().ok()) else {
+            // A lock that was just created may not have its identity written yet.
+            return lock_is_old(path);
+        };
+        let Some(created) = parts.next().and_then(|value| value.parse::<u64>().ok()) else {
+            return process_created(pid).is_none() && lock_is_old(path);
+        };
+        process_created(pid) != Some(created)
+    }
+
+    fn lock_is_old(path: &PathBuf) -> bool {
+        let Ok(meta) = fs::metadata(path) else {
+            return false;
+        };
+        let Ok(modified) = meta.modified() else {
+            return false;
+        };
+        modified
+            .elapsed()
+            .map(|age| age > Duration::from_secs(2))
+            .unwrap_or(false)
+    }
+
+    fn process_created(pid: u32) -> Option<u64> {
+        // SAFETY: the handle is closed before return, and the FILETIME outputs are local.
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let mut exit_code = 0u32;
+            let alive =
+                GetExitCodeProcess(handle, &mut exit_code).is_ok() && exit_code == STILL_ACTIVE;
+            let mut created = FILETIME::default();
+            let mut exit = FILETIME::default();
+            let mut kernel = FILETIME::default();
+            let mut user = FILETIME::default();
+            let times = GetProcessTimes(handle, &mut created, &mut exit, &mut kernel, &mut user);
+            let _ = CloseHandle(handle);
+            if !alive || times.is_err() {
+                return None;
+            }
+            Some(((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64)
+        }
+    }
+
+    fn owns_process(record: &Record) -> bool {
+        process_created(record.pid) == Some(record.created)
+    }
+
+    fn process_alive(pid: u32) -> bool {
+        // SAFETY: the handle is closed before return.
+        unsafe {
+            let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+                return false;
+            };
+            let mut exit_code = 0u32;
+            let alive =
+                GetExitCodeProcess(handle, &mut exit_code).is_ok() && exit_code == STILL_ACTIVE;
+            let _ = CloseHandle(handle);
+            alive
+        }
     }
 
     fn socket_path(record: &Record) -> PathBuf {
@@ -204,25 +371,104 @@ mod session {
     }
 
     fn reconcile(record: &Record) -> &'static str {
-        if pid_alive(record.pid) && socket_path(record).exists() {
+        if owns_process(record) && socket_ready(record) && socket_connects(record) {
             "running"
-        } else if pid_alive(record.pid) {
+        } else if owns_process(record) {
             "starting"
         } else {
             "exited"
         }
     }
 
+    fn socket_connects(record: &Record) -> bool {
+        let Ok(socket) = Socket::new(Domain::UNIX, Type::STREAM, None) else {
+            return false;
+        };
+        let Ok(addr) = SockAddr::unix(socket_path(record)) else {
+            return false;
+        };
+        // A blocking connect on a leftover socket can stall the session command.
+        if socket.set_nonblocking(true).is_err() {
+            return false;
+        }
+        match socket.connect(&addr) {
+            Ok(()) => true,
+            Err(err)
+                if err.kind() == std::io::ErrorKind::WouldBlock
+                    || err.raw_os_error() == Some(10035) =>
+            {
+                let deadline = Instant::now() + Duration::from_millis(200);
+                while Instant::now() < deadline {
+                    match socket.take_error() {
+                        Ok(None) => {
+                            // A completed nonblocking connect reports no pending error
+                            // once the socket is writable.
+                            if socket.peer_addr().is_ok() {
+                                return true;
+                            }
+                        }
+                        Ok(Some(_)) | Err(_) => return false,
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                false
+            }
+            Err(_) => false,
+        }
+    }
+
+    fn socket_ready(record: &Record) -> bool {
+        let socket = socket_path(record);
+        let Ok(meta) = fs::metadata(&socket) else {
+            return false;
+        };
+        let Ok(modified) = meta.modified() else {
+            return false;
+        };
+        let Some(started) = filetime_to_system(record.created) else {
+            return false;
+        };
+        // A leftover socket from an earlier process is not readiness for this pid.
+        modified >= started
+    }
+
+    fn filetime_to_system(created: u64) -> Option<std::time::SystemTime> {
+        const UNIX_EPOCH_FILETIME: u64 = 116_444_736_000_000_000;
+        let unix_100ns = created.checked_sub(UNIX_EPOCH_FILETIME)?;
+        std::time::UNIX_EPOCH.checked_add(Duration::from_nanos(unix_100ns.saturating_mul(100)))
+    }
+
     fn print_state(record: &Record, state: &str) {
         println!(
-            "{{\"ok\":true,\"id\":{},\"state\":{},\"pid\":{},\"decoration\":{},\"runtime\":{},\"display\":{}}}",
+            "{{\"ok\":true,\"id\":{},\"state\":{},\"pid\":{},\"created\":{},\"decoration\":{},\"runtime\":{},\"display\":{}}}",
             json_string(&record.id),
             json_string(state),
             record.pid,
+            record.created,
             json_string(&record.decoration),
             json_string(&record.runtime.display().to_string()),
             json_string(&record.display)
         );
+    }
+
+    fn runtime_owned_elsewhere(id: &str, runtime: &std::path::Path) -> bool {
+        fs::read_dir(store_dir())
+            .ok()
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|entry| {
+                let path = entry.path();
+                if path.extension().and_then(|ext| ext.to_str()) != Some("session") {
+                    return false;
+                }
+                let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+                    return false;
+                };
+                read_record(stem).ok().flatten().is_some_and(|other| {
+                    other.id != id && other.runtime == runtime && owns_process(&other)
+                })
+            })
     }
 
     fn start(
@@ -244,7 +490,35 @@ mod session {
         if !host.is_file() {
             return Err(format!("host binary not found: {}", host.display()));
         }
+        if runtime_owned_elsewhere(id, &runtime) {
+            return Err("runtime is already owned by another session".into());
+        }
         fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
+        let socket = runtime.join(display);
+        if socket.exists() {
+            let owned_elsewhere = fs::read_dir(store_dir())
+                .ok()
+                .into_iter()
+                .flatten()
+                .flatten()
+                .any(|entry| {
+                    let path = entry.path();
+                    if path.extension().and_then(|ext| ext.to_str()) != Some("session") {
+                        return false;
+                    }
+                    let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+                        return false;
+                    };
+                    read_record(stem).ok().flatten().is_some_and(|other| {
+                        other.id != id && other.runtime == runtime && owns_process(&other)
+                    })
+                });
+            if owned_elsewhere {
+                return Err("runtime is already owned by another session".into());
+            }
+            let _ = fs::remove_file(&socket);
+            let _ = fs::remove_file(runtime.join(format!("{display}.lock")));
+        }
         let stop = runtime.join(format!("{id}.stop"));
         let _ = fs::remove_file(&stop);
         let policy = match decoration {
@@ -254,34 +528,46 @@ mod session {
         };
         let log = runtime.join(format!("{id}.host.log"));
         let log_file = fs::File::create(&log).map_err(|err| err.to_string())?;
-        let child = Command::new(&host)
-            .env("WWN_SMITHAY_RUNTIME", &runtime)
-            .env("XDG_RUNTIME_DIR", &runtime)
-            .env("WAYLAND_DISPLAY", display)
-            .env("WWN_DECORATION_POLICY", policy)
-            .env("WWN_MACHINE_STOP", &stop)
-            .env_remove("WWN_FORCE_SSD")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::from(log_file))
-            .spawn()
-            .map_err(|err| format!("launch host: {err}"))?;
+        let child = without_parent_stdio(|| {
+            Command::new(&host)
+                .env("WWN_SMITHAY_RUNTIME", &runtime)
+                .env("XDG_RUNTIME_DIR", &runtime)
+                .env("WAYLAND_DISPLAY", display)
+                .env("WWN_DECORATION_POLICY", policy)
+                .env("WWN_MACHINE_STOP", &stop)
+                .env_remove("WWN_FORCE_SSD")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::from(log_file))
+                .spawn()
+                .map_err(|err| format!("launch host: {err}"))
+        })?;
+        let pid = child.id();
+        drop(child);
+        let Some(created) = process_created(pid) else {
+            let _ = fs::write(&stop, b"stop");
+            return Err("host process identity was not available".into());
+        };
         let record = Record {
             id: id.to_string(),
-            pid: child.id(),
+            pid,
+            created,
             decoration: decoration.to_string(),
             runtime,
             display: display.to_string(),
             stop,
         };
-        write_record(&record)?;
+        if let Err(err) = write_record(&record) {
+            let _ = fs::write(&record.stop, b"stop");
+            return Err(err);
+        }
         let deadline = Instant::now() + Duration::from_secs(8);
         while Instant::now() < deadline {
-            if !pid_alive(record.pid) {
+            if !owns_process(&record) {
                 print_state(&record, "exited");
                 return Ok(5);
             }
-            if socket_path(&record).exists() {
+            if socket_ready(&record) && socket_connects(&record) {
                 print_state(&record, "running");
                 return Ok(0);
             }
@@ -289,6 +575,39 @@ mod session {
         }
         print_state(&record, "starting");
         Ok(5)
+    }
+
+    fn without_parent_stdio<T>(spawn: impl FnOnce() -> T) -> T {
+        fn set_inherit(handle: HANDLE, inherit: bool) {
+            let flags = if inherit {
+                HANDLE_FLAG_INHERIT
+            } else {
+                windows::Win32::Foundation::HANDLE_FLAGS(0)
+            };
+            // SAFETY: the standard handles belong to this process for the duration of spawn.
+            unsafe {
+                let _ = SetHandleInformation(handle, HANDLE_FLAG_INHERIT.0, flags);
+            }
+        }
+        let stdin = std::io::stdin();
+        let stdout = std::io::stdout();
+        let stderr = std::io::stderr();
+        let stdin = stdin.lock();
+        let stdout = stdout.lock();
+        let stderr = stderr.lock();
+        let handles = [
+            HANDLE(stdin.as_raw_handle()),
+            HANDLE(stdout.as_raw_handle()),
+            HANDLE(stderr.as_raw_handle()),
+        ];
+        for handle in handles {
+            set_inherit(handle, false);
+        }
+        let result = spawn();
+        for handle in handles {
+            set_inherit(handle, true);
+        }
+        result
     }
 
     fn default_host() -> PathBuf {
@@ -317,6 +636,10 @@ mod session {
         };
         if reconcile(&record) != "running" {
             print_state(&record, reconcile(&record));
+            return Ok(4);
+        }
+        if !owns_process(&record) {
+            print_state(&record, "exited");
             return Ok(4);
         }
         let hwnd = find_window(record.pid);
@@ -358,18 +681,37 @@ mod session {
         };
         let mut target_pid = 0u32;
         let target_thread = unsafe {
-            windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(hwnd, Some(&mut target_pid))
+            windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(
+                hwnd,
+                Some(&mut target_pid),
+            )
         };
         let current_thread = unsafe { windows::Win32::System::Threading::GetCurrentThreadId() };
         unsafe {
-            let _ = windows::Win32::System::Threading::AttachThreadInput(current_thread, foreground_thread, true);
-            let _ = windows::Win32::System::Threading::AttachThreadInput(current_thread, target_thread, true);
+            let _ = windows::Win32::System::Threading::AttachThreadInput(
+                current_thread,
+                foreground_thread,
+                true,
+            );
+            let _ = windows::Win32::System::Threading::AttachThreadInput(
+                current_thread,
+                target_thread,
+                true,
+            );
         }
         let focused = unsafe { SetForegroundWindow(hwnd).as_bool() }
             || unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() == hwnd };
         unsafe {
-            let _ = windows::Win32::System::Threading::AttachThreadInput(current_thread, target_thread, false);
-            let _ = windows::Win32::System::Threading::AttachThreadInput(current_thread, foreground_thread, false);
+            let _ = windows::Win32::System::Threading::AttachThreadInput(
+                current_thread,
+                target_thread,
+                false,
+            );
+            let _ = windows::Win32::System::Threading::AttachThreadInput(
+                current_thread,
+                foreground_thread,
+                false,
+            );
         }
         println!(
             "{{\"ok\":{},\"id\":{},\"state\":\"running\",\"pid\":{},\"hwnd\":{},\"foreground\":{},\"focused\":{}}}",
@@ -403,8 +745,17 @@ mod session {
             GetWindowThreadProcessId(hwnd, Some(&mut pid));
         }
         if pid == TARGET_PID.with(|slot| slot.get()) && unsafe { IsWindowVisible(hwnd).as_bool() } {
-            WINDOW.with(|slot| *slot.borrow_mut() = Some(hwnd));
-            return BOOL(0);
+            let mut title = [0u16; 128];
+            let len = unsafe { GetWindowTextW(hwnd, &mut title) };
+            let title = String::from_utf16_lossy(&title[..len.max(0) as usize]);
+            let preferred = title.starts_with("Wawona");
+            let empty = WINDOW.with(|slot| slot.borrow().is_none());
+            if preferred || empty {
+                WINDOW.with(|slot| *slot.borrow_mut() = Some(hwnd));
+            }
+            if preferred {
+                return BOOL(0);
+            }
         }
         BOOL(1)
     }
@@ -417,15 +768,22 @@ mod session {
             );
             return Ok(0);
         };
-        if !pid_alive(record.pid) {
+        if !owns_process(&record) {
+            if process_alive(record.pid) {
+                return Err("session process identity does not match the record".into());
+            }
             let _ = fs::remove_file(record_path(id));
             print_state(&record, "exited");
             return Ok(0);
         }
+        let expected_stop = record.runtime.join(format!("{id}.stop"));
+        if record.stop != expected_stop {
+            return Err("session stop path does not belong to this machine".into());
+        }
         fs::write(&record.stop, b"stop").map_err(|err| err.to_string())?;
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
-            if !pid_alive(record.pid) {
+            if !owns_process(&record) {
                 let _ = fs::remove_file(record_path(id));
                 let _ = fs::remove_file(&record.stop);
                 print_state(&record, "stopped");

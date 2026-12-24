@@ -31,8 +31,8 @@ use windows::Win32::UI::Input::Ime::{
     ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext, GCS_COMPSTR, GCS_RESULTSTR,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetCapture, GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN,
-    VK_MENU, VK_RWIN, VK_SHIFT,
+    GetCapture, GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE,
+    TRACKMOUSEEVENT, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateIconIndirect, CreateWindowExW, DefWindowProcW, DestroyIcon,
@@ -768,6 +768,7 @@ impl Desktop {
         }
         self.smithay_windows = true;
         crate::drop::bind_core(core.clone());
+        crate::clipboard::start();
         let mut titles = HashMap::<u64, String>::new();
         let mut seq = 0u64;
         loop {
@@ -992,9 +993,10 @@ impl Desktop {
             }
             deliver_input(&core, &input, &mut self.keyboard_focus);
             sync_client_cursor(&core);
-            sync_clipboard(&core);
+            crate::clipboard::sync(&core, self.keyboard_focus.is_some());
             wait_for_host_work();
         }
+        crate::clipboard::stop();
         Ok(())
     }
 
@@ -1198,7 +1200,8 @@ fn csd_geometry() -> &'static Mutex<HashMap<u64, CsdGeometry>> {
 }
 
 fn remember_csd_geometry(core: &wawona::WawonaCore, surface: u64, buffer_w: u32, buffer_h: u32) {
-    let Some((_, _, geom_w, geom_h)) = core.window_committed_geometry(wawona::WindowId::new(surface))
+    let Some((_, _, geom_w, geom_h)) =
+        core.window_committed_geometry(wawona::WindowId::new(surface))
     else {
         return;
     };
@@ -2601,88 +2604,6 @@ fn wait_for_host_work() {
             8,
             windows::Win32::UI::WindowsAndMessaging::QS_ALLINPUT,
         );
-    }
-}
-
-fn sync_clipboard(core: &wawona::WawonaCore) {
-    use std::sync::Mutex;
-    static LAST: OnceLock<Mutex<String>> = OnceLock::new();
-    let last = LAST.get_or_init(|| Mutex::new(String::new()));
-    if let Some(text) = core.poll_clipboard_text() {
-        if set_windows_clipboard(&text).is_ok() {
-            if let Ok(mut slot) = last.lock() {
-                *slot = text;
-            }
-        }
-    }
-    if let Some(text) = windows_clipboard_text() {
-        if let Ok(mut slot) = last.lock() {
-            if *slot != text {
-                slot.clone_from(&text);
-                core.set_clipboard_text(text);
-            }
-        }
-    }
-}
-
-fn windows_clipboard_text() -> Option<String> {
-    use windows::Win32::Foundation::HGLOBAL;
-    use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
-    use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
-    use windows::Win32::System::Ole::CF_UNICODETEXT;
-    // SAFETY: clipboard open/close are paired, and the lock is released before close.
-    unsafe {
-        if OpenClipboard(None).is_err() {
-            return None;
-        }
-        let handle = GetClipboardData(CF_UNICODETEXT.0 as u32).ok();
-        let text = handle.and_then(|handle| {
-            let global = HGLOBAL(handle.0);
-            let ptr = GlobalLock(global) as *const u16;
-            if ptr.is_null() {
-                return None;
-            }
-            let mut len = 0usize;
-            while *ptr.add(len) != 0 {
-                len += 1;
-                if len > 1_000_000 {
-                    break;
-                }
-            }
-            let slice = std::slice::from_raw_parts(ptr, len);
-            let text = String::from_utf16_lossy(slice);
-            let _ = GlobalUnlock(global);
-            Some(text)
-        });
-        let _ = CloseClipboard();
-        text
-    }
-}
-
-fn set_windows_clipboard(text: &str) -> windows::core::Result<()> {
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
-    };
-    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
-    use windows::Win32::System::Ole::CF_UNICODETEXT;
-    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-    // SAFETY: the allocated global is either handed to the clipboard or left owned here.
-    unsafe {
-        OpenClipboard(None)?;
-        EmptyClipboard()?;
-        let bytes = wide.len() * 2;
-        let global = GlobalAlloc(GMEM_MOVEABLE, bytes)?;
-        let ptr = GlobalLock(global) as *mut u16;
-        if ptr.is_null() {
-            let _ = CloseClipboard();
-            return Err(windows::core::Error::from_thread());
-        }
-        std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
-        let _ = GlobalUnlock(global);
-        let result = SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(global.0)));
-        let _ = CloseClipboard();
-        result.map(|_| ())
     }
 }
 

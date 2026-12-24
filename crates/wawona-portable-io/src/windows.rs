@@ -680,6 +680,87 @@ impl_as_socket!(BorrowedFd<'_>);
 impl_as_socket!(UnixStream);
 impl_as_socket!(UnixListener);
 
+/// Read a Wayland selection transfer.
+///
+/// The Windows transport keeps a duplicate of every sent handle until the
+/// connection closes, so a pipe does not reach EOF when the client closes its
+/// copy. Finish after the writer goes idle, and bound both time and size.
+pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
+    use std::time::{Duration, Instant};
+    use windows_sys::Win32::Storage::FileSystem::ReadFile;
+    use windows_sys::Win32::System::Pipes::PeekNamedPipe;
+
+    let handle = fd.as_raw_fd() as HANDLE;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let mut idle_since: Option<Instant> = None;
+    let mut buf = Vec::new();
+    loop {
+        let mut avail = 0u32;
+        // SAFETY: handle is the live read end owned by fd for this call.
+        let peeked = unsafe {
+            PeekNamedPipe(
+                handle,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                &mut avail,
+                std::ptr::null_mut(),
+            )
+        };
+        if peeked == 0 {
+            let err = last_error();
+            // ERROR_BROKEN_PIPE
+            if err.raw_os_error() == Some(109) {
+                break;
+            }
+            return Err(err);
+        }
+        if avail > 0 {
+            let want = (avail as usize).min(max_bytes.saturating_sub(buf.len()).saturating_add(1));
+            let mut chunk = vec![0u8; want.max(1)];
+            let mut read = 0u32;
+            // SAFETY: chunk is writable for `want` bytes and handle is the pipe read end.
+            let ok = unsafe {
+                ReadFile(
+                    handle,
+                    chunk.as_mut_ptr(),
+                    want as u32,
+                    &mut read,
+                    std::ptr::null_mut(),
+                )
+            };
+            if ok == 0 {
+                return Err(last_error());
+            }
+            chunk.truncate(read as usize);
+            buf.extend_from_slice(&chunk);
+            if buf.len() > max_bytes {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "selection transfer exceeds the size limit",
+                ));
+            }
+            idle_since = Some(Instant::now());
+            continue;
+        }
+        if idle_since.is_some_and(|since| since.elapsed() >= Duration::from_millis(200)) {
+            break;
+        }
+        if Instant::now() >= deadline {
+            if buf.is_empty() {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "selection transfer timed out",
+                ));
+            }
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    drop(fd);
+    Ok(buf)
+}
+
 /// Anonymous pipe. The read end is returned first.
 pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     use windows_sys::Win32::System::Pipes::CreatePipe;
