@@ -37,17 +37,7 @@ if get_option('scanner')
 		scanner_args += '-DHAVE_LIBXML=1'
 	endif
 
-	prog_embed = find_program('embed.py', native: true)
-
-	embed_dtd = custom_target(
-		'wayland.dtd.h',
-		input: '../protocol/wayland.dtd',
-		output: 'wayland.dtd.h',
-		command: [ prog_embed, '@INPUT@', 'wayland_dtd' ],
-		capture: true
-	)
-
-	wayland_scanner_sources = [ 'scanner.c', embed_dtd ]
+	wayland_scanner_sources = [ 'scanner.c' ]
 	wayland_scanner_includes = [ root_inc, protocol_inc ]
 
 	wayland_scanner = executable(

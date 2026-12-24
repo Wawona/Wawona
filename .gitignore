@@ -41,6 +41,7 @@ logs/
 *.err
 *.txt
 !android/app/src/main/cpp/CMakeLists.txt
+!third_party/wayland/meson_options.txt
 
 # Build/test artifacts
 check_output.json
