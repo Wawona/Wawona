@@ -133,3 +133,7 @@ Exact `553021da1` shows the Windows Machines sidebar in a `SysTreeView32` and bi
 ## Tree paint, expand, and filter
 
 Exact `546b4f45e` paints the native tree with icons, subtitles, tag dots, and group expand glyphs. See `08-sidebar-proof.md` and `08-uia-1024.md`. The native tree handle still reports a Pane with zero children on this session. Settings layout and the other painted controls are still open.
+
+## Native Settings
+
+Exact `066c45e31` shows Windows Settings as a native section tree with a Display checkbox and combo. See `09-settings-proof.md` and `09-uia-1024.md`. The native Settings handles still report Pane with zero children. Display Backend did not survive relaunch on this development build. Other section controls are still painted.
