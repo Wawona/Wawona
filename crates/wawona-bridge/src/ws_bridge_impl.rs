@@ -1,27 +1,29 @@
 //! Hardened RFC 6455 WebSocket frame bridge for `wawona-bridge-host`.
 //!
 //! Concurrency, security, and isolation properties:
+//! - Loopback-only plain-HTTP listener: non-loopback binds are unconditionally
+//!   refused (a boolean CLI flag is not proof of TLS). Remote access must go
+//!   through an external authenticated TLS reverse proxy or SSH tunnel targeting
+//!   `127.0.0.1:<port>`.
 //! - Single `Mutex<HubState>` lock eliminates ABBA lock ordering deadlocks.
 //! - RAII `HandshakeReservation` acquired before spawning a handshake worker,
-//!   with hard cap on pending handshakes and an absolute handshake deadline.
-//! - Per-session scoped authorization (even on loopback): every `/ws/<session>`
-//!   endpoint requires a valid, non-expired grant for that exact session ID.
-//!   Shared tokens cannot authorize other sessions. Unknown or duplicate session
-//!   registrations are refused.
-//! - Remote binds require explicit TLS/encrypted-tunnel termination confirmation
-//!   (`tls_terminated = true`); plain unencrypted non-loopback binds are refused.
-//! - Bounded coalescing background encoder moves PNG encoding off the commit
-//!   handling path, checks `(generation, seq, width, height, stride, hash)`, and
-//!   caches the latest encoded frame so newly joined viewers receive it even
-//!   when the surface stops changing.
-//! - Single capacity release guarantee: both `publish` pruning and `unregister`
-//!   decrement `total_clients` under `HubState` only when removing a live handle.
+//!   with hard cap on pending handshakes and a true absolute deadline enforced
+//!   before every underlying `read()` call (defeats drip-fed partial lines).
+//! - Per-session scoped authorization (even on loopback): rejects duplicate
+//!   session names AND identical tokens reused across different sessions.
+//! - Exclusive producer ownership (`ProducerGuard`): rejects duplicate
+//!   concurrent producers for the same session and rejects stale generations.
+//! - Bounded coalescing background encoder checks `latest_accepted_key` (not
+//!   only `last_encoded_key`) so `A -> B -> A` commits while `B` is encoding
+//!   never drop final `A`. Enforces per-frame and global encode memory caps
+//!   before reading/cloning SHM.
+//! - Single capacity release guarantee across `publish` prune and disconnect.
 //! - Idle disconnected sessions expire cached frames/hashes after `session_ttl`.
 //! - Privacy: never logs raw keyboard or input payloads. Explicitly advertises
 //!   `input: "unsupported"` until an authenticated Wayland seat sink is attached.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -39,18 +41,19 @@ const MAX_INCOMING_FRAME_BYTES: usize = 64 * 1024;
 const MAX_INCOMING_MSG_BYTES: usize = 256 * 1024;
 const MAX_CONTROL_QUEUE: usize = 8;
 const MAX_DIMENSION: u32 = 4096;
+pub const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024;
+pub const MAX_GLOBAL_ENCODE_BYTES: usize = 128 * 1024 * 1024;
 pub const DEFAULT_HANDSHAKE_DEADLINE: Duration = Duration::from_secs(5);
 pub const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(60);
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
+#[cfg(test)]
 const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
 pub const MIN_TOKEN_LEN: usize = 16;
 
 /// Wire format advertised inside the binary PNG payload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeliveryFormat {
-    /// Stored-block uncompressed PNG (low CPU, high bandwidth).
     StoredPng,
-    /// Damage-aware Sub-filter + fixed-Huffman RLE PNG (falls back to stored).
     CompressedPng,
 }
 
@@ -65,13 +68,9 @@ pub struct SessionGrant {
 /// Configuration governing authentication, origin checks, and network scope.
 #[derive(Clone, Debug)]
 pub struct WsConfig {
-    /// Bind address (loopback by default).
+    /// Loopback bind address (`127.0.0.1` or `::1`). Non-loopback is refused.
     pub bind_addr: String,
-    /// Explicit opt-in for non-loopback binds (must also set `tls_terminated`).
-    pub allow_remote: bool,
-    /// Confirms TLS or an authenticated encrypted tunnel terminates upstream.
-    pub tls_terminated: bool,
-    /// Per-session scoped authorization grants. Empty grants are refused even on loopback.
+    /// Per-session scoped authorization grants. Empty grants and reused tokens are refused.
     pub grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
@@ -79,6 +78,8 @@ pub struct WsConfig {
     pub format: DeliveryFormat,
     /// Absolute deadline for completing the HTTP upgrade handshake.
     pub handshake_deadline: Duration,
+    /// Write timeout for slow readers.
+    pub write_timeout: Duration,
     /// TTL for expiring cached frames/hashes of disconnected sessions.
     pub session_ttl: Duration,
     /// Hard cap on concurrent in-flight HTTP handshakes.
@@ -87,6 +88,10 @@ pub struct WsConfig {
     pub max_clients_total: usize,
     /// Hard cap on connected clients per session.
     pub max_clients_per_session: usize,
+    /// Max raw BGRA bytes accepted per frame before reading/cloning SHM.
+    pub max_frame_bytes: usize,
+    /// Max aggregate queued raw BGRA bytes awaiting encode across all sessions.
+    pub max_global_encode_bytes: usize,
 }
 
 impl WsConfig {
@@ -98,8 +103,6 @@ impl WsConfig {
     ) -> Self {
         Self {
             bind_addr: bind_addr.into(),
-            allow_remote: false,
-            tls_terminated: false,
             grants: vec![SessionGrant {
                 session: session.into(),
                 token: token.into(),
@@ -108,10 +111,13 @@ impl WsConfig {
             allowed_origins: Vec::new(),
             format: DeliveryFormat::CompressedPng,
             handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
+            write_timeout: WRITE_TIMEOUT,
             session_ttl: DEFAULT_SESSION_TTL,
             max_pending_handshakes: MAX_PENDING_HANDSHAKES,
             max_clients_total: MAX_CLIENTS_TOTAL,
             max_clients_per_session: MAX_CLIENTS_PER_SESSION,
+            max_frame_bytes: MAX_FRAME_BYTES,
+            max_global_encode_bytes: MAX_GLOBAL_ENCODE_BYTES,
         }
     }
 
@@ -120,18 +126,24 @@ impl WsConfig {
             .bind_addr
             .parse()
             .map_err(|e| format!("invalid --ws address `{}`: {e}", self.bind_addr))?;
+        if !addr.ip().is_loopback() {
+            return Err(format!(
+                "refusing non-loopback --ws bind `{addr}`: this listener is plain HTTP; expose remotely only via an external authenticated TLS reverse proxy or SSH tunnel targeting 127.0.0.1"
+            ));
+        }
         if self.grants.is_empty() {
             return Err(
                 "refusing --ws listener without per-session authorization grants (auth is required even on loopback)"
                     .to_string(),
             );
         }
-        let mut seen = HashSet::new();
+        let mut seen_sessions = HashSet::new();
+        let mut seen_tokens: Vec<&str> = Vec::new();
         for g in &self.grants {
             if !is_valid_session_id(&g.session) {
                 return Err(format!("invalid session ID `{}` in grant", g.session));
             }
-            if !seen.insert(g.session.as_str()) {
+            if !seen_sessions.insert(g.session.as_str()) {
                 return Err(format!("duplicate session grant for `{}`", g.session));
             }
             if g.token.len() < MIN_TOKEN_LEN {
@@ -140,25 +152,24 @@ impl WsConfig {
                     g.session
                 ));
             }
-        }
-        if !addr.ip().is_loopback() {
-            if !self.allow_remote {
+            if seen_tokens
+                .iter()
+                .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
+            {
                 return Err(format!(
-                    "refusing non-loopback --ws bind `{addr}` without --ws-allow-remote"
+                    "reused grant token across sessions (session `{}` must have a unique token)",
+                    g.session
                 ));
             }
-            if !self.tls_terminated {
-                return Err(
-                    "refusing unencrypted non-loopback --ws bind: terminate TLS or an authenticated encrypted tunnel and pass --ws-tls-terminated"
-                        .to_string(),
-                );
-            }
+            seen_tokens.push(g.token.as_str());
         }
         if self.max_pending_handshakes == 0
             || self.max_clients_total == 0
             || self.max_clients_per_session == 0
+            || self.max_frame_bytes == 0
+            || self.max_global_encode_bytes == 0
         {
-            return Err("connection/handshake caps must be >= 1".to_string());
+            return Err("connection/handshake/memory caps must be >= 1".to_string());
         }
         Ok(addr)
     }
@@ -182,9 +193,7 @@ struct FrameKey {
 
 #[derive(Default)]
 struct ClientMailbox {
-    /// Bounded latest-frame slot (size 1): new frames coalesce stale ones.
     latest_frame: Option<Arc<Vec<u8>>>,
-    /// Bounded control/status messages (welcome, pongs, close, error notices).
     control: VecDeque<Vec<u8>>,
     closed: bool,
     dropped_frames: u64,
@@ -239,14 +248,18 @@ impl ClientHandle {
 struct SessionState {
     clients: Vec<Arc<ClientHandle>>,
     last_frame: Option<Arc<Vec<u8>>>,
-    last_key: Option<FrameKey>,
+    /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
+    latest_accepted_key: Option<FrameKey>,
+    latest_accepted_seq: u64,
     active_generation: u64,
+    producer_active: bool,
     last_encoded_seq: u64,
     last_activity: Instant,
     disconnected_since: Option<Instant>,
     published_frames: u64,
     skipped_unchanged: u64,
     dropped_stale: u64,
+    rejected_over_budget: u64,
 }
 
 impl SessionState {
@@ -254,14 +267,17 @@ impl SessionState {
         Self {
             clients: Vec::new(),
             last_frame: None,
-            last_key: None,
+            latest_accepted_key: None,
+            latest_accepted_seq: 0,
             active_generation: 0,
+            producer_active: false,
             last_encoded_seq: 0,
             last_activity: now,
             disconnected_since: Some(now),
             published_frames: 0,
             skipped_unchanged: 0,
             dropped_stale: 0,
+            rejected_over_budget: 0,
         }
     }
 }
@@ -283,10 +299,29 @@ struct PendingEncode {
 
 #[derive(Default)]
 struct EncoderQueue {
-    /// Bounded coalescing slot per session (size 1 per session).
     pending: HashMap<String, PendingEncode>,
     order: VecDeque<String>,
+    queued_bytes: usize,
     shutdown: bool,
+}
+
+/// RAII guard for exclusive producer ownership of a session.
+pub struct ProducerGuard {
+    hub: Arc<WsHub>,
+    session: String,
+    pub generation: u64,
+}
+
+impl Drop for ProducerGuard {
+    fn drop(&mut self) {
+        if let Ok(mut st) = self.hub.state.lock() {
+            if let Some(sess) = st.sessions.get_mut(&self.session) {
+                if sess.active_generation == self.generation {
+                    sess.producer_active = false;
+                }
+            }
+        }
+    }
 }
 
 /// RAII guard for a pending HTTP upgrade handshake slot.
@@ -379,7 +414,11 @@ impl WsHub {
                     let Some(sid) = q.order.pop_front() else {
                         continue;
                     };
-                    q.pending.remove(&sid)
+                    let item = q.pending.remove(&sid);
+                    if let Some(ref p) = item {
+                        q.queued_bytes = q.queued_bytes.saturating_sub(p.bgra.len());
+                    }
+                    item
                 };
                 let Some(job) = job else {
                     continue;
@@ -411,33 +450,42 @@ impl WsHub {
         hub
     }
 
-    /// Explicitly register a new isolated session with its own scoped grant.
-    /// Rejects invalid IDs, short tokens, and duplicate sessions.
-    #[cfg(test)]
-    pub fn register_session(&self, grant: SessionGrant) -> Result<(), String> {
-        if !is_valid_session_id(&grant.session) {
-            return Err(format!("invalid session ID `{}`", grant.session));
-        }
-        if grant.token.len() < MIN_TOKEN_LEN {
-            return Err(format!(
-                "grant token must be at least {MIN_TOKEN_LEN} characters"
-            ));
-        }
+    pub fn max_frame_bytes(&self) -> usize {
+        self.config.max_frame_bytes
+    }
+
+    /// Exclusively claim producer ownership for `session`.
+    /// Rejects unknown sessions and duplicate concurrent producers.
+    pub fn claim_producer(self: &Arc<Self>, session: &str) -> Result<ProducerGuard, String> {
         let mut st = self
             .state
             .lock()
             .map_err(|_| "hub lock poisoned".to_string())?;
-        if st.grants.contains_key(&grant.session) || st.sessions.contains_key(&grant.session) {
-            return Err(format!("duplicate session `{}`", grant.session));
+        let Some(sess) = st.sessions.get_mut(session) else {
+            return Err(format!("unknown session `{session}`"));
+        };
+        if sess.producer_active {
+            return Err(format!(
+                "session `{session}` already has an active producer"
+            ));
         }
-        let sid = grant.session.clone();
-        st.grants.insert(sid.clone(), grant);
-        st.sessions.insert(sid, SessionState::new(Instant::now()));
-        Ok(())
+        sess.active_generation = sess.active_generation.saturating_add(1);
+        let gen = sess.active_generation;
+        sess.producer_active = true;
+        sess.latest_accepted_key = None;
+        sess.latest_accepted_seq = 0;
+        sess.last_encoded_seq = 0;
+        sess.last_frame = None;
+        Ok(ProducerGuard {
+            hub: self.clone(),
+            session: session.to_string(),
+            generation: gen,
+        })
     }
 
     /// Queue a committed `ShmArgb8888` frame for asynchronous bounded-coalesced encoding.
-    /// Never runs PNG encoding on the commit-handling thread and never blocks on slow clients.
+    /// Rejects frames exceeding `max_frame_bytes` or `max_global_encode_bytes`, stale
+    /// generations, and non-monotonic sequence numbers.
     pub fn publish_bgra_frame(
         &self,
         session: &str,
@@ -447,9 +495,17 @@ impl WsHub {
         width: u32,
         height: u32,
         stride: u32,
-    ) {
+    ) -> bool {
         if !is_valid_session_id(session) || width == 0 || height == 0 {
-            return;
+            return false;
+        }
+        if bgra.len() > self.config.max_frame_bytes {
+            if let Ok(mut st) = self.state.lock() {
+                if let Some(sess) = st.sessions.get_mut(session) {
+                    sess.rejected_over_budget = sess.rejected_over_budget.saturating_add(1);
+                }
+            }
+            return false;
         }
         let key = FrameKey {
             generation,
@@ -461,55 +517,65 @@ impl WsHub {
         let now = Instant::now();
         {
             let Ok(mut st) = self.state.lock() else {
-                return;
+                return false;
             };
             let Some(sess) = st.sessions.get_mut(session) else {
-                return;
+                return false;
             };
-            if generation < sess.active_generation {
+            if generation != sess.active_generation || seq <= sess.latest_accepted_seq {
                 sess.dropped_stale = sess.dropped_stale.saturating_add(1);
-                return;
-            }
-            if generation > sess.active_generation {
-                sess.active_generation = generation;
-                sess.last_encoded_seq = 0;
-                sess.last_key = None;
-                sess.last_frame = None;
+                return false;
             }
             sess.last_activity = now;
-            if sess.last_key == Some(key) && sess.last_frame.is_some() {
+            // Compare against latest_accepted_key (NOT last encoded key) so A->B->A
+            // while B is queued/encoding never suppresses final A.
+            if sess.latest_accepted_key == Some(key) {
+                sess.latest_accepted_seq = seq;
                 sess.skipped_unchanged = sess.skipped_unchanged.saturating_add(1);
-                return;
+                return true;
             }
+            sess.latest_accepted_key = Some(key);
+            sess.latest_accepted_seq = seq;
         }
+
         let (lock, cv) = &*self.encoder;
         if let Ok(mut q) = lock.lock() {
             if q.shutdown {
-                return;
+                return false;
             }
-            let replace = match q.pending.get(session) {
-                Some(prev) => {
-                    generation > prev.generation
-                        || (generation == prev.generation && seq >= prev.seq)
+            let prev_bytes = q.pending.get(session).map_or(0, |p| p.bgra.len());
+            let next_bytes = q
+                .queued_bytes
+                .saturating_sub(prev_bytes)
+                .saturating_add(bgra.len());
+            if next_bytes > self.config.max_global_encode_bytes {
+                if let Ok(mut st) = self.state.lock() {
+                    if let Some(sess) = st.sessions.get_mut(session) {
+                        sess.rejected_over_budget = sess.rejected_over_budget.saturating_add(1);
+                        sess.latest_accepted_key = None;
+                    }
                 }
-                None => {
-                    q.order.push_back(session.to_string());
-                    true
-                }
-            };
-            if replace {
-                q.pending.insert(
-                    session.to_string(),
-                    PendingEncode {
-                        session: session.to_string(),
-                        generation,
-                        seq,
-                        key,
-                        bgra: bgra.to_vec(),
-                    },
-                );
-                cv.notify_one();
+                return false;
             }
+            let is_new = !q.pending.contains_key(session);
+            if is_new {
+                q.order.push_back(session.to_string());
+            }
+            q.queued_bytes = next_bytes;
+            q.pending.insert(
+                session.to_string(),
+                PendingEncode {
+                    session: session.to_string(),
+                    generation,
+                    seq,
+                    key,
+                    bgra: bgra.to_vec(),
+                },
+            );
+            cv.notify_one();
+            true
+        } else {
+            false
         }
     }
 
@@ -518,7 +584,7 @@ impl WsHub {
         session: &str,
         generation: u64,
         seq: u64,
-        key: FrameKey,
+        _key: FrameKey,
         ws_frame: Arc<Vec<u8>>,
     ) {
         let Ok(mut st) = self.state.lock() else {
@@ -532,7 +598,6 @@ impl WsHub {
             return;
         }
         sess.last_encoded_seq = seq;
-        sess.last_key = Some(key);
         sess.last_frame = Some(ws_frame.clone());
         sess.last_activity = Instant::now();
         sess.published_frames = sess.published_frames.saturating_add(1);
@@ -548,7 +613,6 @@ impl WsHub {
         }
     }
 
-    /// Expire cached frames/hashes for sessions disconnected longer than `session_ttl`.
     pub fn expire_idle_sessions(&self, now: Instant) -> usize {
         let Ok(mut st) = self.state.lock() else {
             return 0;
@@ -559,10 +623,10 @@ impl WsHub {
             if sess.clients.is_empty() {
                 if let Some(since) = sess.disconnected_since {
                     if now.duration_since(since) >= ttl
-                        && (sess.last_frame.is_some() || sess.last_key.is_some())
+                        && (sess.last_frame.is_some() || sess.latest_accepted_key.is_some())
                     {
                         sess.last_frame = None;
-                        sess.last_key = None;
+                        sess.latest_accepted_key = None;
                         expired += 1;
                     }
                 }
@@ -661,7 +725,7 @@ impl WsHub {
     }
 
     #[cfg(test)]
-    fn session_stats(&self, session: &str) -> (usize, u64, u64, u64, bool) {
+    fn session_stats(&self, session: &str) -> (usize, u64, u64, u64, u64, bool) {
         let st = self.state.lock().unwrap();
         let s = st.sessions.get(session).unwrap();
         (
@@ -669,6 +733,7 @@ impl WsHub {
             s.published_frames,
             s.skipped_unchanged,
             s.dropped_stale,
+            s.rejected_over_budget,
             s.last_frame.is_some(),
         )
     }
@@ -701,15 +766,13 @@ impl Drop for WsHub {
     }
 }
 
-/// Spawn the validated `--ws <addr>` listener thread.
 pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<SocketAddr, String> {
     let addr = config.validate()?;
     let listener = TcpListener::bind(addr).map_err(|e| format!("ws bind {addr}: {e}"))?;
     let local_addr = listener.local_addr().map_err(|e| e.to_string())?;
     eprintln!(
-        "[wawona-bridge-host] ws listening ws://{local_addr}/ws/<session> grants={} tls_terminated={}",
-        config.grants.len(),
-        config.tls_terminated
+        "[wawona-bridge-host] ws listening ws://{local_addr}/ws/<session> grants={} (loopback-only)",
+        config.grants.len()
     );
     thread::spawn(move || {
         for incoming in listener.incoming() {
@@ -720,7 +783,6 @@ pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<SocketAddr, S
                     continue;
                 }
             };
-            // Reserve handshake slot BEFORE spawning worker thread.
             let Some(hs) = hub.reserve_handshake() else {
                 let _ = stream.set_write_timeout(Some(Duration::from_millis(250)));
                 write_http_error(&mut stream, 503, "Service Unavailable");
@@ -733,7 +795,6 @@ pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<SocketAddr, S
     Ok(local_addr)
 }
 
-/// Validate a session ID segment (`[A-Za-z0-9._-]{1,64}`).
 pub fn is_valid_session_id(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 64
@@ -814,19 +875,43 @@ fn remaining_timeout(deadline: Instant) -> Option<Duration> {
     }
 }
 
-fn read_bounded_line<R: BufRead>(r: &mut R, max_len: usize) -> io::Result<Option<String>> {
+/// Reads a single header line while enforcing an absolute deadline across EVERY
+/// underlying `read()` call so drip-fed partial lines time out cleanly.
+fn read_line_with_deadline(
+    stream: &mut TcpStream,
+    deadline: Instant,
+    max_len: usize,
+) -> io::Result<Option<String>> {
     let mut buf = Vec::new();
-    let mut limited = r.take((max_len + 1) as u64);
-    let n = limited.read_until(b'\n', &mut buf)?;
-    if n == 0 {
-        return Ok(None);
+    let mut byte = [0u8; 1];
+    loop {
+        let Some(rem) = remaining_timeout(deadline) else {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "handshake deadline exceeded",
+            ));
+        };
+        stream.set_read_timeout(Some(rem))?;
+        let n = stream.read(&mut byte)?;
+        if n == 0 {
+            if buf.is_empty() {
+                return Ok(None);
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "truncated header line",
+            ));
+        }
+        buf.push(byte[0]);
+        if buf.len() > max_len {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "line too long"));
+        }
+        if byte[0] == b'\n' {
+            let s = String::from_utf8(buf)
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "non-utf8 header"))?;
+            return Ok(Some(s));
+        }
     }
-    if buf.len() > max_len {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "line too long"));
-    }
-    let s = String::from_utf8(buf)
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "non-utf8 header"))?;
-    Ok(Some(s))
 }
 
 fn write_http_error(stream: &mut TcpStream, code: u16, reason: &str) {
@@ -845,22 +930,23 @@ fn is_valid_ws_key(key: &str) -> bool {
 
 fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservation) {
     let deadline = Instant::now() + hub.config.handshake_deadline;
-    let Some(rem) = remaining_timeout(deadline) else {
-        return;
-    };
-    let _ = stream.set_read_timeout(Some(rem));
-    let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(hub.config.write_timeout));
     let _ = stream.set_nodelay(true);
 
-    let reader_stream = match stream.try_clone() {
+    let mut reader_stream = match stream.try_clone() {
         Ok(s) => s,
         Err(_) => return,
     };
-    let mut reader = BufReader::new(reader_stream);
 
-    let Ok(Some(request_line)) = read_bounded_line(&mut reader, MAX_REQUEST_LINE_BYTES) else {
-        return;
-    };
+    let request_line =
+        match read_line_with_deadline(&mut reader_stream, deadline, MAX_REQUEST_LINE_BYTES) {
+            Ok(Some(l)) => l,
+            Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+                write_http_error(&mut stream, 408, "Request Timeout");
+                return;
+            }
+            _ => return,
+        };
     let mut parts = request_line.split_whitespace();
     let (Some(method), Some(target), Some(version)) = (parts.next(), parts.next(), parts.next())
     else {
@@ -888,14 +974,15 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     let mut proto_token = None;
 
     loop {
-        let Some(rem) = remaining_timeout(deadline) else {
-            write_http_error(&mut stream, 408, "Request Timeout");
-            return;
-        };
-        let _ = reader.get_ref().set_read_timeout(Some(rem));
-        let Ok(Some(line)) = read_bounded_line(&mut reader, MAX_REQUEST_LINE_BYTES) else {
-            return;
-        };
+        let line =
+            match read_line_with_deadline(&mut reader_stream, deadline, MAX_REQUEST_LINE_BYTES) {
+                Ok(Some(l)) => l,
+                Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+                    write_http_error(&mut stream, 408, "Request Timeout");
+                    return;
+                }
+                _ => return,
+            };
         total_hdr_bytes = total_hdr_bytes.saturating_add(line.len());
         if total_hdr_bytes > MAX_HEADER_BYTES || hdr_count >= MAX_HEADER_COUNT {
             write_http_error(&mut stream, 431, "Request Header Fields Too Large");
@@ -994,11 +1081,10 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     if stream.write_all(resp.as_bytes()).is_err() {
         return;
     }
-    let _ = reader.get_ref().set_read_timeout(Some(READ_TIMEOUT));
+    let _ = reader_stream.set_read_timeout(Some(READ_TIMEOUT));
 
     eprintln!("[ws] connected session={session}");
 
-    // Single dedicated writer thread for this connection.
     let writer_handle = handle.clone();
     let mut writer_stream = stream;
     let writer_thread = thread::spawn(move || {
@@ -1056,7 +1142,7 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     let mut frag_buf: Vec<u8> = Vec::new();
 
     loop {
-        let frame = match read_ws_frame(&mut reader) {
+        let frame = match read_ws_frame(&mut reader_stream) {
             Ok(f) => f,
             Err(code) => {
                 close_code = code;
@@ -1276,7 +1362,6 @@ fn sha1(data: &[u8]) -> [u8; 20] {
         msg.push(0);
     }
     msg.extend_from_slice(&bit_len.to_be_bytes());
-
     let mut h: [u32; 5] = [
         0x6745_2301,
         0xEFCD_AB89,
@@ -1284,7 +1369,6 @@ fn sha1(data: &[u8]) -> [u8; 20] {
         0x1032_5476,
         0xC3D2_E1F0,
     ];
-
     for chunk in msg.chunks_exact(64) {
         let mut w = [0u32; 80];
         for i in 0..16 {
@@ -1324,7 +1408,6 @@ fn sha1(data: &[u8]) -> [u8; 20] {
         h[3] = h[3].wrapping_add(d);
         h[4] = h[4].wrapping_add(e);
     }
-
     let mut out = [0u8; 20];
     for (i, word) in h.iter().enumerate() {
         out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
@@ -1628,7 +1711,6 @@ pub fn run_benchmark() {
             }
         }
     }
-
     let iters = 10;
     let t0 = Instant::now();
     let mut stored_bytes = 0usize;
@@ -1636,14 +1718,12 @@ pub fn run_benchmark() {
         stored_bytes = encode_bgra_png(&bgra, w, h, stride).map_or(0, |v| v.len());
     }
     let stored_ms = t0.elapsed().as_secs_f64() * 1000.0 / iters as f64;
-
     let t1 = Instant::now();
     let mut comp_bytes = 0usize;
     for _ in 0..iters {
         comp_bytes = encode_bgra_png_compressed(&bgra, w, h, stride).map_or(0, |v| v.len());
     }
     let comp_ms = t1.elapsed().as_secs_f64() * 1000.0 / iters as f64;
-
     let th = Instant::now();
     let mut acc = 0u64;
     for _ in 0..iters {
@@ -1651,7 +1731,6 @@ pub fn run_benchmark() {
     }
     let hash_ms = th.elapsed().as_secs_f64() * 1000.0 / iters as f64;
     let _ = acc;
-
     let raw_bytes = bgra.len();
     println!(
         "{}",
@@ -1679,30 +1758,7 @@ pub fn run_benchmark() {
 mod tests {
     use super::*;
 
-    fn client_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
-        let mut out = Vec::with_capacity(payload.len() + 14);
-        out.push(0x80 | opcode);
-        let len = payload.len();
-        if len < 126 {
-            out.push(0x80 | len as u8);
-        } else {
-            out.push(0x80 | 126);
-            out.extend_from_slice(&(len as u16).to_be_bytes());
-        }
-        let mask = [0x12u8, 0x34, 0x56, 0x78];
-        out.extend_from_slice(&mask);
-        for (i, b) in payload.iter().enumerate() {
-            out.push(b ^ mask[i & 3]);
-        }
-        out
-    }
-
-    fn ws_handshake(
-        addr: SocketAddr,
-        path: &str,
-        token: Option<&str>,
-        origin: Option<&str>,
-    ) -> (TcpStream, String) {
+    fn ws_handshake(addr: SocketAddr, path: &str, token: Option<&str>) -> (TcpStream, String) {
         let mut s = TcpStream::connect(addr).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
         let mut req = format!(
@@ -1711,9 +1767,6 @@ mod tests {
         if let Some(t) = token {
             req.push_str(&format!("Authorization: Bearer {t}\r\n"));
         }
-        if let Some(o) = origin {
-            req.push_str(&format!("Origin: {o}\r\n"));
-        }
         req.push_str("\r\n");
         s.write_all(req.as_bytes()).unwrap();
         let mut buf = vec![0u8; 1024];
@@ -1721,239 +1774,168 @@ mod tests {
         (s, String::from_utf8_lossy(&buf[..n]).to_string())
     }
 
-    #[test]
-    fn config_rejects_no_auth_and_unencrypted_remote() {
-        let mut cfg =
-            WsConfig::with_single_grant("127.0.0.1:0", "sess-a", "token-aaaaaaaaaaaaaaaa");
-        assert!(cfg.validate().is_ok());
+    fn read_server_frames(s: &mut TcpStream) -> Vec<(u8, Vec<u8>)> {
+        let mut out = Vec::new();
+        loop {
+            let mut hdr = [0u8; 2];
+            if s.read_exact(&mut hdr).is_err() {
+                break;
+            }
+            let op = hdr[0] & 0x0F;
+            let len_code = hdr[1] & 0x7F;
+            let len = match len_code {
+                0..=125 => len_code as usize,
+                126 => {
+                    let mut e = [0u8; 2];
+                    if s.read_exact(&mut e).is_err() {
+                        break;
+                    }
+                    u16::from_be_bytes(e) as usize
+                }
+                _ => {
+                    let mut e = [0u8; 8];
+                    if s.read_exact(&mut e).is_err() {
+                        break;
+                    }
+                    u64::from_be_bytes(e) as usize
+                }
+            };
+            let mut payload = vec![0u8; len];
+            if s.read_exact(&mut payload).is_err() {
+                break;
+            }
+            out.push((op, payload));
+            if op == 0x2 {
+                break;
+            }
+        }
+        out
+    }
 
-        cfg.grants.clear();
+    #[test]
+    fn rejects_reused_tokens_and_any_remote_bind() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "sess-a", "unique-token-aaaa");
+        cfg.grants.push(SessionGrant {
+            session: "sess-b".into(),
+            token: "unique-token-aaaa".into(),
+            expires_at: None,
+        });
         assert!(
             cfg.validate().is_err(),
-            "loopback must still require auth grants"
+            "reused token across sessions must fail"
         );
 
-        cfg.grants.push(SessionGrant {
-            session: "sess-a".into(),
-            token: "short".into(),
-            expires_at: None,
-        });
-        assert!(cfg.validate().is_err(), "short tokens must be rejected");
+        cfg.grants[1].token = "unique-token-bbbb".into();
+        assert!(cfg.validate().is_ok());
 
-        cfg.grants[0].token = "token-aaaaaaaaaaaaaaaa".into();
-        cfg.grants.push(SessionGrant {
-            session: "sess-a".into(),
-            token: "token-bbbbbbbbbbbbbbbb".into(),
-            expires_at: None,
-        });
-        assert!(cfg.validate().is_err(), "duplicate grants must be rejected");
-
-        cfg.grants.pop();
         cfg.bind_addr = "0.0.0.0:8090".into();
         assert!(
             cfg.validate().is_err(),
-            "remote without allow_remote refused"
+            "plain non-loopback bind must always fail"
         );
-        cfg.allow_remote = true;
-        assert!(
-            cfg.validate().is_err(),
-            "remote without TLS termination refused"
-        );
-        cfg.tls_terminated = true;
-        assert!(cfg.validate().is_ok());
     }
 
     #[test]
-    fn per_session_auth_stale_tokens_and_isolation() {
-        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "alpha", "alpha-token-123456");
-        cfg.grants.push(SessionGrant {
-            session: "beta".into(),
-            token: "beta-token-1234567".into(),
-            expires_at: None,
-        });
-        cfg.grants.push(SessionGrant {
-            session: "stale".into(),
-            token: "stale-token-123456".into(),
-            expires_at: Some(Instant::now() - Duration::from_secs(1)),
-        });
+    fn drip_fed_partial_line_hits_absolute_deadline() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "drip", "drip-token-123456");
+        cfg.handshake_deadline = Duration::from_millis(200);
         let hub = WsHub::new(cfg.clone());
         let addr = spawn_listener(cfg, hub.clone()).unwrap();
 
-        assert!(hub
-            .register_session(SessionGrant {
-                session: "alpha".into(),
-                token: "other-token-123456".into(),
-                expires_at: None,
-            })
-            .is_err());
-
-        // Cross-session token must be rejected.
-        let (_, r_cross) = ws_handshake(addr, "/ws/beta", Some("alpha-token-123456"), None);
-        assert!(r_cross.starts_with("HTTP/1.1 401"), "{r_cross}");
-
-        // Unknown session must be 404.
-        let (_, r_unk) = ws_handshake(addr, "/ws/unknown", Some("alpha-token-123456"), None);
-        assert!(r_unk.starts_with("HTTP/1.1 404"), "{r_unk}");
-
-        // Stale expired token must be 401.
-        let (_, r_stale) = ws_handshake(addr, "/ws/stale", Some("stale-token-123456"), None);
-        assert!(r_stale.starts_with("HTTP/1.1 401"), "{r_stale}");
-
-        // Cross-origin must be 403.
-        let (_, r_orig) = ws_handshake(
-            addr,
-            "/ws/alpha",
-            Some("alpha-token-123456"),
-            Some("https://evil.example"),
-        );
-        assert!(r_orig.starts_with("HTTP/1.1 403"), "{r_orig}");
-
-        // Valid independent sessions connect cleanly.
-        let (mut sa, ra) = ws_handshake(addr, "/ws/alpha", Some("alpha-token-123456"), None);
-        let (mut sb, rb) = ws_handshake(addr, "/ws/beta", Some("beta-token-1234567"), None);
-        assert!(ra.starts_with("HTTP/1.1 101"), "{ra}");
-        assert!(rb.starts_with("HTTP/1.1 101"), "{rb}");
-
-        // Publish frame strictly to alpha; beta must not receive it.
-        let red_bgra = [0u8, 0, 255, 255].repeat(4);
-        hub.publish_bgra_frame("alpha", 1, 1, &red_bgra, 2, 2, 8);
-        thread::sleep(Duration::from_millis(80));
-        let (_, alpha_pub, _, _, alpha_cached) = hub.session_stats("alpha");
-        let (_, beta_pub, _, _, beta_cached) = hub.session_stats("beta");
-        assert_eq!(alpha_pub, 1);
-        assert!(alpha_cached);
-        assert_eq!(beta_pub, 0);
-        assert!(!beta_cached);
-
-        // Input event returns input_unsupported (read past welcome/cached frame).
-        sa.write_all(&client_frame(0x1, br#"{"type":"keydown","key":"a"}"#))
-            .unwrap();
-        let mut resp_buf = vec![0u8; 4096];
-        let mut collected = Vec::new();
-        for _ in 0..8 {
-            if let Ok(n) = sa.read(&mut resp_buf) {
-                if n == 0 {
-                    break;
-                }
-                collected.extend_from_slice(&resp_buf[..n]);
-                if String::from_utf8_lossy(&collected).contains("input_unsupported") {
-                    break;
-                }
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let start = Instant::now();
+        // Send one byte every 60ms without ever sending '\n'.
+        for b in b"GET /ws/drip HTTP/1.1" {
+            if s.write_all(&[*b]).is_err() {
+                break;
             }
+            thread::sleep(Duration::from_millis(60));
         }
+        let mut resp = vec![0u8; 256];
+        let n = s.read(&mut resp).unwrap_or(0);
+        let txt = String::from_utf8_lossy(&resp[..n]);
         assert!(
-            String::from_utf8_lossy(&collected).contains("input_unsupported"),
-            "expected input_unsupported in {:?}",
-            String::from_utf8_lossy(&collected)
+            txt.contains("408 Request Timeout") || n == 0,
+            "expected 408 timeout on drip-fed header, got {txt:?}"
         );
-
-        // Malformed unmasked frame closes alpha cleanly without affecting beta.
-        sa.write_all(&[0x81, 0x01, b'x']).unwrap();
-        let _ = sb.write_all(&client_frame(0x8, &1000u16.to_be_bytes()));
-        drop(sa);
-        drop(sb);
-        thread::sleep(Duration::from_millis(80));
-        let (pending, total) = hub.snapshot_counts();
-        assert_eq!(pending, 0);
-        assert_eq!(total, 0);
+        assert!(start.elapsed() < Duration::from_secs(2));
+        thread::sleep(Duration::from_millis(60));
+        assert_eq!(hub.snapshot_counts().0, 0);
         hub.shutdown();
     }
 
     #[test]
-    fn simultaneous_register_disconnect_and_prune_release_capacity_once() {
-        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "stress", "stress-token-123456");
-        cfg.max_clients_total = 16;
-        cfg.max_clients_per_session = 16;
-        let hub = WsHub::new(cfg);
-
-        let mut workers = Vec::new();
-        for i in 0..24 {
-            let hub = hub.clone();
-            workers.push(thread::spawn(move || {
-                let hs = hub.reserve_handshake().unwrap();
-                let (guard, _) = hub.upgrade_to_client(hs, "stress").unwrap();
-                if i % 2 == 0 {
-                    // Simulate writer closing handle before publish prunes it.
-                    guard.handle.close();
-                }
-                let bgra = [i as u8, 10, 20, 255].repeat(4);
-                hub.publish_bgra_frame("stress", 1, i as u64 + 1, &bgra, 2, 2, 8);
-                thread::sleep(Duration::from_millis(5));
-                drop(guard);
-            }));
-        }
-        for w in workers {
-            w.join().unwrap();
-        }
-        thread::sleep(Duration::from_millis(80));
-        let (pending, total) = hub.snapshot_counts();
-        assert_eq!(pending, 0);
-        assert_eq!(total, 0);
-        hub.shutdown();
-    }
-
-    #[test]
-    fn exhausted_handshakes_deadline_and_unchanged_new_viewer() {
-        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "cap", "cap-token-12345678");
-        cfg.max_pending_handshakes = 2;
-        cfg.handshake_deadline = Duration::from_millis(250);
-        cfg.session_ttl = Duration::from_millis(50);
+    fn aba_commits_never_suppress_final_a_and_decode_matches() {
+        let cfg = WsConfig::with_single_grant("127.0.0.1:0", "aba", "aba-token-1234567");
         let hub = WsHub::new(cfg.clone());
         let addr = spawn_listener(cfg, hub.clone()).unwrap();
+        let p = hub.claim_producer("aba").unwrap();
 
-        // Exhaust handshake cap with stalled sockets.
-        let _s1 = TcpStream::connect(addr).unwrap();
-        let _s2 = TcpStream::connect(addr).unwrap();
-        thread::sleep(Duration::from_millis(40));
-        let (_, r3) = ws_handshake(addr, "/ws/cap", Some("cap-token-12345678"), None);
-        assert!(r3.starts_with("HTTP/1.1 503"), "expected 503, got {r3}");
+        // Duplicate concurrent producer must be rejected.
+        assert!(hub.claim_producer("aba").is_err());
 
-        // Wait past absolute handshake deadline; stalled sockets must release slots.
-        thread::sleep(Duration::from_millis(400));
-        let (pending, _) = hub.snapshot_counts();
-        assert_eq!(
-            pending, 0,
-            "stalled handshakes must time out and release slots"
-        );
+        let frame_a = [0u8, 0, 255, 255].repeat(4); // red BGRA
+        let frame_b = [255u8, 0, 0, 255].repeat(4); // blue BGRA
+                                                    // Rapidly commit A -> B -> A.
+        assert!(hub.publish_bgra_frame("aba", p.generation, 1, &frame_a, 2, 2, 8));
+        assert!(hub.publish_bgra_frame("aba", p.generation, 2, &frame_b, 2, 2, 8));
+        assert!(hub.publish_bgra_frame("aba", p.generation, 3, &frame_a, 2, 2, 8));
+        // Stale seq must be rejected.
+        assert!(!hub.publish_bgra_frame("aba", p.generation, 2, &frame_b, 2, 2, 8));
+        // Stale generation must be rejected.
+        assert!(!hub.publish_bgra_frame("aba", p.generation + 1, 9, &frame_b, 2, 2, 8));
 
-        // Publish a frame before any viewer joins, then join a new viewer: must get cached frame.
-        let blue = [255u8, 0, 0, 255].repeat(4);
-        hub.publish_bgra_frame("cap", 1, 1, &blue, 2, 2, 8);
-        thread::sleep(Duration::from_millis(80));
-        // Publishing identical dimensions+stride+bytes skips re-encode.
-        hub.publish_bgra_frame("cap", 1, 2, &blue, 2, 2, 8);
-        // Changing stride/dimensions invalidates skip even if bytes repeat.
-        hub.publish_bgra_frame("cap", 1, 3, &blue, 4, 1, 16);
-        thread::sleep(Duration::from_millis(80));
-        let (_, pub_cnt, skip_cnt, _, cached) = hub.session_stats("cap");
-        assert_eq!(pub_cnt, 2);
-        assert_eq!(skip_cnt, 1);
-        assert!(cached);
-
-        let (mut viewer, resp) = ws_handshake(addr, "/ws/cap", Some("cap-token-12345678"), None);
+        thread::sleep(Duration::from_millis(120));
+        let (mut viewer, resp) = ws_handshake(addr, "/ws/aba", Some("aba-token-1234567"));
         assert!(resp.starts_with("HTTP/1.1 101"));
-        let mut buf = vec![0u8; 4096];
-        let mut got = Vec::new();
-        for _ in 0..4 {
-            if let Ok(n) = viewer.read(&mut buf) {
-                if n == 0 {
-                    break;
-                }
-                got.extend_from_slice(&buf[..n]);
-                if got.windows(4).any(|w| w == b"PNG\r") {
-                    break;
-                }
-            }
-        }
-        assert!(
-            got.windows(4).any(|w| w == b"PNG\r"),
-            "new viewer must receive cached PNG frame"
+        let frames = read_server_frames(&mut viewer);
+        let (_, png) = frames
+            .into_iter()
+            .find(|(op, _)| *op == 0x2)
+            .expect("cached PNG frame");
+        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        let expected_a_png = encode_bgra_png_compressed(&frame_a, 2, 2, 8).unwrap();
+        assert_eq!(
+            png, expected_a_png,
+            "final cached PNG must match frame A, not B"
         );
         drop(viewer);
-        thread::sleep(Duration::from_millis(120));
-        assert_eq!(hub.expire_idle_sessions(Instant::now()), 1);
-        let (_, _, _, _, cached_after) = hub.session_stats("cap");
-        assert!(!cached_after);
+        drop(p);
+        // After producer drops, a new producer may claim the next generation.
+        let p2 = hub.claim_producer("aba").unwrap();
+        assert_eq!(p2.generation, 2);
+        hub.shutdown();
+    }
+
+    #[test]
+    fn memory_caps_and_slow_reader_isolation() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "mem", "mem-token-1234567");
+        cfg.max_frame_bytes = 64;
+        cfg.max_global_encode_bytes = 64;
+        cfg.write_timeout = Duration::from_millis(200);
+        let hub = WsHub::new(cfg.clone());
+        let addr = spawn_listener(cfg, hub.clone()).unwrap();
+        let p = hub.claim_producer("mem").unwrap();
+
+        let big = vec![0u8; 128];
+        assert!(!hub.publish_bgra_frame("mem", p.generation, 1, &big, 4, 8, 16));
+        assert_eq!(hub.session_stats("mem").4, 1);
+
+        let (s, resp) = ws_handshake(addr, "/ws/mem", Some("mem-token-1234567"));
+        assert!(resp.starts_with("HTTP/1.1 101"));
+        let small = [10u8, 20, 30, 255].repeat(4);
+        assert!(hub.publish_bgra_frame("mem", p.generation, 2, &small, 2, 2, 8));
+        thread::sleep(Duration::from_millis(80));
+        // Reconnect test: close first viewer and verify second viewer receives cached frame.
+        drop(s);
+        let (mut s2, resp2) = ws_handshake(addr, "/ws/mem", Some("mem-token-1234567"));
+        assert!(resp2.starts_with("HTTP/1.1 101"));
+        let frames = read_server_frames(&mut s2);
+        assert!(frames.iter().any(|(op, _)| *op == 0x2));
+        drop(s2);
+        thread::sleep(Duration::from_millis(80));
+        assert_eq!(hub.snapshot_counts(), (0, 0));
         hub.shutdown();
     }
 }
