@@ -1296,16 +1296,6 @@ mod session {
         Ok(dest)
     }
 
-    fn published_snapshot(record: &Record) -> Result<Option<ClientSnapshot>, String> {
-        let Some(snapshot) = read_snapshot(record)? else {
-            return Ok(None);
-        };
-        if snapshot.host_pid != record.pid || snapshot.host_created != record.created {
-            return Err("client identity snapshot does not match the host".into());
-        }
-        Ok(Some(snapshot))
-    }
-
     fn mapped_app_from_snapshot(
         record: &Record,
         app: &AppRecord,
@@ -1339,15 +1329,7 @@ mod session {
         loop {
             match mapped_app(record, app) {
                 Ok(mapped) => return Ok(mapped),
-                Err(err) if Instant::now() >= deadline => {
-                    if err.contains("stale") {
-                        let Some(snapshot) = published_snapshot(record)? else {
-                            return Ok(None);
-                        };
-                        return Ok(mapped_app_from_snapshot(record, app, &snapshot));
-                    }
-                    return Err(err);
-                }
+                Err(err) if Instant::now() >= deadline => return Err(err),
                 Err(_) => std::thread::sleep(Duration::from_millis(20)),
             }
         }

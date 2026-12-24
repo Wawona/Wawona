@@ -30,9 +30,9 @@ CPU interval values sit on the 15.6 ms accounting tick. Lifetime CPU at the end 
 
 `cargo test -p wawona-windows-host --bin wawona-windows-host -- --test-threads=1` exited 0 with 18 tests. Those tests cover one write for an unchanged snapshot, a newer generation replacing a failed publication, bounded publication failure visible in `clients.status`, shutdown without a lost stop wake, scoped close requests, malformed and unscoped close rejection, watcher start failure fallback, and rearm failure that still delivers the next request.
 
-`wawona-windows-gate` exited 0. The lab client committed `784x561`, pointer 14, and key 30.
+`wawona-windows-gate` exited 0. The lab client committed `784x561`, pointer 17, and key 30.
 
-Machine-session start, launch, focus, stop, and relaunch of `wawona-wayland-client` each exited 0. Status stayed `app: running` for the launched peer while an unrelated mapped client and a nonmapping sleeper were alive. Stop left those unrelated processes running.
+Machine-session start, launch, focus, stop, and relaunch of `wawona-wayland-client` each exited 0. Status stayed `app: running` for the launched peer while an unrelated mapped client and a nonmapping sleeper were alive. Stop left those unrelated processes running. Stop waits for a fresh published generation and does not close from a stale snapshot. During that mapped idle window, `clients.json` changed because this VM still accepted short-lived extra Wayland peers. The launched window and peer stayed the same.
 
 CSD client: `decoration-client: done frames=8 mode=client`, exit 0, buffer `512x352`.
 SSD client: `decoration-client: done frames=8 mode=server`, exit 0, buffer `480x320`.
