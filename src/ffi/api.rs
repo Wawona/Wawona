@@ -339,10 +339,7 @@ impl WawonaCore {
             .unwrap_or((0, 0, 0, 0))
     }
 
-    pub fn window_committed_geometry(
-        &self,
-        window_id: WindowId,
-    ) -> Option<(i32, i32, i32, i32)> {
+    pub fn window_committed_geometry(&self, window_id: WindowId) -> Option<(i32, i32, i32, i32)> {
         let state = self.state.read_recover();
         state.get_window(window_id.id as u32).and_then(|window| {
             window.read().ok().map(|window| {
@@ -3223,12 +3220,7 @@ fn dispatch_pointer_motion_at_seat(state: &mut CompositorState, timestamp_ms: u3
     }
     let (lx, ly) = if state.seat.pointer.global_position.is_some() {
         let focus_sid = state.seat.pointer.focus;
-        pointer_surface_local_coords(
-            state,
-            state.seat.pointer.x,
-            state.seat.pointer.y,
-            focus_sid,
-        )
+        pointer_surface_local_coords(state, state.seat.pointer.x, state.seat.pointer.y, focus_sid)
     } else {
         (state.seat.pointer.focus_x, state.seat.pointer.focus_y)
     };
@@ -3645,6 +3637,18 @@ impl WawonaCore {
     /// and sends `wl_data_device.enter/motion/leave/drop` to the focused
     /// Wayland client.
     pub fn inject_drag_enter(&self, window_id: WindowId, x: f64, y: f64, mime_types: String) {
+        self.inject_drag_enter_action(window_id, x, y, mime_types, true);
+    }
+
+    /// Start a host drag and record whether the source offered copy.
+    pub fn inject_drag_enter_action(
+        &self,
+        window_id: WindowId,
+        x: f64,
+        y: f64,
+        mime_types: String,
+        copy: bool,
+    ) {
         if let Ok(mut state) = self.state.write() {
             // Store the offered MIME types so `ServerDndGrabHandler::send` can
             // serve the right content when the client calls `wl_data_offer.receive`.
@@ -3655,6 +3659,8 @@ impl WawonaCore {
                     .collect();
                 bridge.active = true;
                 bridge.pending_drop_data = None;
+                bridge.target_window = Some(window_id.id);
+                bridge.offer_copy = copy;
                 tracing::debug!(
                     "DnD enter: window={}, pos=({}, {}), mimes={:?}",
                     window_id.id,
@@ -3688,7 +3694,11 @@ impl WawonaCore {
 
                     let metadata = SourceMetadata {
                         mime_types: parsed_mimes,
-                        dnd_action: DndAction::Copy,
+                        dnd_action: if copy {
+                            DndAction::Copy
+                        } else {
+                            DndAction::Move
+                        },
                     };
 
                     let serial = smithay::utils::SERIAL_COUNTER.next_serial();
@@ -3774,10 +3784,23 @@ impl WawonaCore {
     /// `ServerDndGrabHandler::send` can write it into the client's fd when
     /// the client calls `wl_data_offer.receive`.  Then releases the virtual
     /// button to trigger Smithay's `ServerDnDGrab::unset` → `drop()`.
-    pub fn inject_drag_drop(&self, _window_id: WindowId, data: String) {
+    pub fn inject_drag_drop(&self, window_id: WindowId, data: String) {
         tracing::debug!("DnD drop: data len={}", data.len());
+        if data.len() > 8 * 1024 * 1024 {
+            self.inject_drag_leave(window_id);
+            return;
+        }
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
+            if !bridge.active {
+                return;
+            }
+            if bridge
+                .target_window
+                .is_some_and(|target| target != window_id.id)
+            {
+                return;
+            }
             bridge.pending_drop_data = Some(data);
         }
         if let Some(seat) = state.smithay_runtime.seat.clone() {
@@ -3804,10 +3827,21 @@ impl WawonaCore {
     }
 
     /// Cancel/leave a host DnD drag without dropping.
-    pub fn inject_drag_leave(&self, _window_id: WindowId) {
+    pub fn inject_drag_leave(&self, window_id: WindowId) {
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
+            if !bridge.active {
+                return;
+            }
+            if bridge
+                .target_window
+                .is_some_and(|target| target != window_id.id)
+            {
+                return;
+            }
             bridge.active = false;
+            bridge.pending_drop_data = None;
+            bridge.target_window = None;
         }
 
         let seat = state.smithay_runtime.seat.clone().unwrap();
@@ -4504,28 +4538,30 @@ impl WawonaCore {
         };
         let mut read = Some(read);
         let mapped = buffer.resource.as_ref().and_then(|wlbuf| {
-            let access = smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
-                let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
-                let offset = data.offset as usize;
-                let need = (data.height as usize).saturating_mul(data.stride as usize);
-                if offset.saturating_add(need) > pool_len {
-                    return None;
-                }
-                let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), need) };
-                let read = read.take()?;
-                Some(read(shm_map(
-                    window_id,
-                    surface_id,
-                    buffer_id,
-                    buffer_scale,
-                    is_opaque,
-                    data.width as u32,
-                    data.height as u32,
-                    data.stride as u32,
-                    format,
-                    pixels,
-                )))
-            });
+            let access =
+                smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
+                    let format =
+                        crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
+                    let offset = data.offset as usize;
+                    let need = (data.height as usize).saturating_mul(data.stride as usize);
+                    if offset.saturating_add(need) > pool_len {
+                        return None;
+                    }
+                    let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), need) };
+                    let read = read.take()?;
+                    Some(read(shm_map(
+                        window_id,
+                        surface_id,
+                        buffer_id,
+                        buffer_scale,
+                        is_opaque,
+                        data.width as u32,
+                        data.height as u32,
+                        data.stride as u32,
+                        format,
+                        pixels,
+                    )))
+                });
             match access {
                 Ok(mapped) => mapped,
                 Err(_) => None,
@@ -5839,7 +5875,11 @@ impl WawonaCore {
     /// real monitor call this afterward so `wl_output` reports that name and
     /// refresh. Unix hosts that never call it keep the existing defaults.
     pub fn set_output_details(&self, name: &str, refresh_mhz: u32) {
-        let refresh = if refresh_mhz == 0 { 60_000 } else { refresh_mhz };
+        let refresh = if refresh_mhz == 0 {
+            60_000
+        } else {
+            refresh_mhz
+        };
         let output_id;
         {
             let mut state = self.state.write_recover();

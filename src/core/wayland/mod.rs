@@ -673,6 +673,7 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
             bridge.active = false;
             bridge.pending_drop_data = None;
             bridge.active_mime_types.clear();
+            bridge.target_window = None;
         }
     }
 
@@ -684,14 +685,30 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
     ) {
         tracing::debug!("DnD server: send requested for mime_type={}", mime_type);
 
-        let bridge_data = self
+        let (bridge_data, offered) = self
             .dnd_bridge
             .read()
             .ok()
-            .and_then(|bridge| bridge.pending_drop_data.clone());
+            .map(|bridge| {
+                (
+                    bridge.pending_drop_data.clone(),
+                    bridge.active_mime_types.clone(),
+                )
+            })
+            .unwrap_or((None, Vec::new()));
+
+        if !mime_was_offered(&offered, &mime_type) {
+            tracing::warn!("DnD send: refused unoffered mime");
+            return;
+        }
 
         if let Some(data) = bridge_data {
+            if data.len() > 8 * 1024 * 1024 {
+                tracing::warn!("DnD send: refused oversized drop payload");
+                return;
+            }
             let requested_mime = mime_type.clone();
+            let allow_file_read = offered.iter().any(|mime| mime == "image/png");
             // Write to the file descriptor in a background thread to avoid
             // blocking the compositor.
             std::thread::Builder::new()
@@ -720,13 +737,14 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
                             })
                             .collect();
                         lines.join("\n").into_bytes()
-                    } else if requested_mime == "image/png" {
+                    } else if requested_mime == "image/png" && allow_file_read {
                         // If the data is a file:// URI pointing to a PNG, read it
                         let uri = data.lines().next().unwrap_or("").trim();
                         if let Some(path) = uri.strip_prefix("file://") {
                             let decoded_path = percent_decode(path);
                             match std::fs::read(&decoded_path) {
-                                Ok(bytes) => bytes,
+                                Ok(bytes) if bytes.len() <= 8 * 1024 * 1024 => bytes,
+                                Ok(_) => return,
                                 Err(e) => {
                                     tracing::warn!(
                                         "DnD send: failed to read image at {}: {}",
@@ -739,15 +757,16 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
                         } else {
                             data.into_bytes()
                         }
+                    } else if requested_mime == "image/png" {
+                        tracing::warn!("DnD send: refused file read for unoffered image");
+                        return;
                     } else {
-                        // Unknown MIME type: send raw data
-                        tracing::debug!(
-                            "DnD send: unknown mime '{}', sending raw data",
-                            requested_mime
-                        );
                         data.into_bytes()
                     };
 
+                    if payload.len() > 8 * 1024 * 1024 {
+                        return;
+                    }
                     if let Err(e) = file.write_all(&payload) {
                         tracing::warn!("DnD send: failed to write to fd: {}", e);
                     }
@@ -768,8 +787,13 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
             bridge.active = false;
             bridge.pending_drop_data = None;
             bridge.active_mime_types.clear();
+            bridge.target_window = None;
         }
     }
+}
+
+fn mime_was_offered(offered: &[String], requested: &str) -> bool {
+    offered.iter().any(|mime| mime == requested)
 }
 
 impl smithay::wayland::selection::data_device::DataDeviceHandler

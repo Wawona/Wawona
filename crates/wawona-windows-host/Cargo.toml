@@ -26,6 +26,14 @@ name = "wawona-wayland-text-client"
 path = "src/bin/wawona-wayland-text-client.rs"
 
 [[bin]]
+name = "wawona-wayland-dnd-client"
+path = "src/bin/wawona-wayland-dnd-client.rs"
+
+[[bin]]
+name = "wawona-ole-drag-source"
+path = "src/bin/wawona-ole-drag-source.rs"
+
+[[bin]]
 name = "wawona-windows-gate"
 path = "src/bin/wawona-windows-gate.rs"
 

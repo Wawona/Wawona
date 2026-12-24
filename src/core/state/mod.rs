@@ -891,6 +891,10 @@ pub struct DndBridge {
     pub active_mime_types: Vec<String>,
     /// Whether a server-initiated DnD grab is currently active.
     pub active: bool,
+    /// Host window that owns the current server drag, when the platform set one.
+    pub target_window: Option<u64>,
+    /// True when the host drag offered copy. False means move.
+    pub offer_copy: bool,
 }
 
 /// Collection of seat resources bound by clients.

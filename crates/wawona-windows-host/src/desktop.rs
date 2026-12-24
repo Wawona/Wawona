@@ -342,7 +342,9 @@ impl Desktop {
                 set_window_title(hwnd, &frame.title, kind.label());
             }
             let monitor = monitor_for_window(hwnd);
-            crate::drop::register(hwnd, id);
+            if popup.is_none() {
+                crate::drop::register(hwnd, id);
+            }
             IDENTITY_DIRTY.store(true, Ordering::SeqCst);
             self.windows.insert(
                 id,
@@ -1689,6 +1691,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_DESTROY => {
+            crate::drop::revoke(hwnd);
             if let Some(event) = crate::ime::cancel(hwnd) {
                 emit(event);
             }
@@ -2014,6 +2017,30 @@ fn emit(event: HostInput) {
     if let Some(queue) = INPUT.get() {
         input::push(queue, event);
     }
+}
+
+pub(crate) fn input_queue() -> Option<input::InputQueue> {
+    INPUT.get().cloned()
+}
+
+pub(crate) fn drop_point(hwnd: HWND, raw_x: i32, raw_y: i32) -> Option<(i32, i32)> {
+    let hit = surface_hit(hwnd)?;
+    if hit.popup {
+        return None;
+    }
+    let mut rect = RECT::default();
+    // SAFETY: hwnd is the window that received the OLE drop callback.
+    unsafe {
+        let _ = GetClientRect(hwnd, &mut rect);
+    }
+    let client_w = (rect.right - rect.left).max(1);
+    let client_h = (rect.bottom - rect.top).max(1);
+    let x = raw_x.saturating_mul(hit.width as i32) / client_w;
+    let y = raw_y.saturating_mul(hit.height as i32) / client_h;
+    Some((
+        x.clamp(0, hit.width.saturating_sub(1) as i32),
+        y.clamp(0, hit.height.saturating_sub(1) as i32),
+    ))
 }
 
 fn client_point(hwnd: HWND, lparam: LPARAM, hit: SurfaceHit) -> (i32, i32) {
@@ -2707,6 +2734,30 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                     mods_locked: 0,
                     group: 0,
                 });
+            }
+            HostInput::DragEnter {
+                x, y, mimes, copy, ..
+            } => {
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.set_window_activated(window, true, false);
+                core.inject_drag_enter_action(window, sx, sy, mimes, copy);
+                core.inject_drag_motion(window, sx, sy);
+                continue;
+            }
+            HostInput::DragMotion { x, y, .. } => {
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.inject_drag_motion(window, sx, sy);
+                continue;
+            }
+            HostInput::DragLeave { .. } => {
+                core.inject_drag_leave(window);
+                continue;
+            }
+            HostInput::DragDrop { x, y, data, .. } => {
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.inject_drag_motion(window, sx, sy);
+                core.inject_drag_drop(window, data);
+                continue;
             }
             HostInput::Wheel {
                 delta, horizontal, ..

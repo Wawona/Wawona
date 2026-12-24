@@ -988,6 +988,10 @@ impl Client {
             }
             HostInput::Wheel { .. } => {}
             HostInput::Text { .. } => {}
+            HostInput::DragEnter { .. }
+            | HostInput::DragMotion { .. }
+            | HostInput::DragLeave { .. }
+            | HostInput::DragDrop { .. } => {}
             HostInput::Close { surface } => {
                 let toplevel = self
                     .objects

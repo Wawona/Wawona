@@ -54,6 +54,27 @@ pub enum HostInput {
         cursor_begin: i32,
         cursor_end: i32,
     },
+    DragEnter {
+        surface: u64,
+        x: i32,
+        y: i32,
+        mimes: String,
+        copy: bool,
+    },
+    DragMotion {
+        surface: u64,
+        x: i32,
+        y: i32,
+    },
+    DragLeave {
+        surface: u64,
+    },
+    DragDrop {
+        surface: u64,
+        x: i32,
+        y: i32,
+        data: String,
+    },
 }
 
 impl HostInput {
@@ -68,7 +89,11 @@ impl HostInput {
             | HostInput::Leave { surface }
             | HostInput::Close { surface }
             | HostInput::Resize { surface, .. }
-            | HostInput::Text { surface, .. } => *surface,
+            | HostInput::Text { surface, .. }
+            | HostInput::DragEnter { surface, .. }
+            | HostInput::DragMotion { surface, .. }
+            | HostInput::DragLeave { surface }
+            | HostInput::DragDrop { surface, .. } => *surface,
         }
     }
 }
