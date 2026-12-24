@@ -82,6 +82,10 @@ fn run() -> Result<(), String> {
     std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
     std::env::set_var("XDG_RUNTIME_DIR", &runtime);
     let socket_name = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
+    if std::env::var_os("WWN_MACHINE_LOCK").is_some() && !display_basename(&socket_name) {
+        return Err("Wayland display must be a single path basename".into());
+    }
+    hold_machine_lock(&runtime)?;
     let xkb = find_xkb_root().ok_or("xkb data not found beside the host or in third_party/xkb")?;
     // Smithay creates the seat keymap with libxkbcommon default includes.
     // The C runtime must see this path; SetEnvironmentVariable alone is not enough.
@@ -143,10 +147,96 @@ fn run() -> Result<(), String> {
         "[wawona-windows-host] WAYLAND_DISPLAY={socket_name} XDG_RUNTIME_DIR={}",
         runtime.display()
     );
+    publish_machine_ready()?;
 
     watch_machine_stop();
     let mut desktop = desktop::Desktop::new(&present, probe, capture, input.clone());
     desktop.run_core(core, input).map_err(|err| err.to_string())
+}
+
+#[cfg(windows)]
+fn display_basename(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name != "."
+        && name != ".."
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'))
+}
+
+#[cfg(windows)]
+fn hold_machine_lock(runtime: &std::path::Path) -> Result<(), String> {
+    let Some(path) = std::env::var_os("WWN_MACHINE_LOCK") else {
+        return Ok(());
+    };
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    let meta = std::fs::symlink_metadata(runtime).map_err(|err| err.to_string())?;
+    if meta.file_attributes() & 0x400 != 0 {
+        return Err("machine runtime is a reparse point".into());
+    }
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .share_mode(0)
+        .open(&path)
+        .map_err(|err| {
+            format!(
+                "machine lock {}: {err}",
+                std::path::Path::new(&path).display()
+            )
+        })?;
+    MACHINE_LOCK
+        .set(file)
+        .map_err(|_| "machine lock was already held".to_string())?;
+    Ok(())
+}
+
+#[cfg(windows)]
+static MACHINE_LOCK: std::sync::OnceLock<std::fs::File> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+fn publish_machine_ready() -> Result<(), String> {
+    let Some(path) = std::env::var_os("WWN_MACHINE_READY") else {
+        return Ok(());
+    };
+    let nonce = std::env::var("WWN_MACHINE_NONCE").map_err(|_| "machine nonce missing")?;
+    let pid = std::process::id();
+    let created = process_created(pid).ok_or("machine process identity unavailable")?;
+    let body = serde_json::json!({
+        "pid": pid,
+        "created": created,
+        "nonce": nonce,
+    });
+    let text = serde_json::to_string(&body).map_err(|err| err.to_string())?;
+    std::fs::write(&path, text).map_err(|err| format!("machine ready: {err}"))?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn process_created(pid: u32) -> Option<u64> {
+    use windows::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows::Win32::System::Threading::{
+        GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    const STILL_ACTIVE: u32 = 259;
+    // SAFETY: the handle is closed before return, and the FILETIME outputs are local.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut exit_code = 0u32;
+        let alive = GetExitCodeProcess(handle, &mut exit_code).is_ok() && exit_code == STILL_ACTIVE;
+        let mut created = FILETIME::default();
+        let mut exit = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        let times = GetProcessTimes(handle, &mut created, &mut exit, &mut kernel, &mut user);
+        let _ = CloseHandle(handle);
+        if !alive || times.is_err() {
+            return None;
+        }
+        Some(((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64)
+    }
 }
 
 #[cfg(windows)]

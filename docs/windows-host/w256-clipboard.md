@@ -49,3 +49,5 @@ The Clipboard example was opened from the demo list. Fixture writes used a real 
 ![Second GTK client paste](windows-gtk4-clipboard-second-client.png)
 
 The same rebuilt host mapped a CSD client at `512x352` and an SSD client at `480x320`. `wawona-windows-gate` exited 0. Sequential CSD edge drags were not re-driven in this pass. IME, drop, and GPU buffer import were not proven here.
+
+A later safety pass kept a pending client write from replacing a newer external selection, including after focus changed. An unsupported external format clears the compositor offer. The record is `docs/windows-host/w256-009-safety.md`.

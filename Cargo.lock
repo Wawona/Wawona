@@ -2550,6 +2550,8 @@ dependencies = [
 name = "wawona-windows-host"
 version = "26.12.7"
 dependencies = [
+ "serde",
+ "serde_json",
  "socket2",
  "tempfile",
  "wawona",

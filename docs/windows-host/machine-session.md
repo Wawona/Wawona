@@ -27,11 +27,20 @@ Each session file is one JSON object:
 | `pid` | number | Host process id |
 | `created` | number | Process creation `FILETIME`, 100 ns units |
 | `decoration` | string | `default`, `csd`, or `ssd` |
-| `runtime` | string | Runtime directory |
-| `display` | string | Wayland display name |
+| `runtime` | string | Canonical runtime directory |
+| `display` | string | Wayland display basename |
 | `stop` | string | Stop file, `runtime/id.stop` |
+| `ready` | string | Readiness file, `runtime/id.ready` |
+| `nonce` | string | Start nonce echoed by the host |
+| `lock` | string | Session lock file, `runtime/id.owner.lock` |
 
-The store lock is `store.lock`. It records the CLI pid and that process creation time. A lock whose owner is gone, or whose pid was reused, can be replaced. An empty lock is not treated as stale until it is older than 2 seconds.
+`--display` must be one basename: letters, digits, dot, underscore, or hyphen. A path, `..`, or an absolute name is rejected before any runtime file is touched.
+
+The runtime path is canonicalized. A junction or directory symlink is rejected. Two names that resolve to the same directory are the same runtime.
+
+The store lock is `store.lock`. The CLI opens it with no sharing and keeps that handle until the command ends. The lock file is not deleted, and a stale pid is not used to remove it. The host holds `runtime/id.owner.lock` the same way for the life of the process.
+
+Start refuses an existing Wayland socket or `display.lock`. It does not delete them. A machine-session host also refuses to bind over an existing socket or lock.
 
 Records are written to a temp file and replaced with `MoveFileExW`.
 
@@ -49,7 +58,7 @@ A live process is the same session only when `OpenProcess`, `GetExitCodeProcess`
 
 ## States
 
-- `running`: the recorded pid is alive, the creation time matches, the socket is not older than that process, and an AF_UNIX connect succeeds.
+- `running`: the recorded pid is alive, the creation time matches, `runtime/id.ready` names that pid, creation time, and nonce, and an AF_UNIX connect succeeds.
 - `starting`: the owned process is alive but the socket is not ready. Start returns this only after the wait expires, with exit code 5.
 - `exited`: the record exists but the owned process is gone.
 - `stopped`: no record, or stop completed and removed the record.
@@ -65,7 +74,7 @@ Stop writes `runtime/id.stop` only when the record path matches that file and th
 
 ## Focus
 
-Focus requires a running owned session. It prefers a visible window whose title starts with `Wawona`, attaches to that window thread, and checks `GetForegroundWindow`.
+Focus requires a running owned session. It prefers a visible window whose title starts with `Wawona`, attaches to that window thread, and checks `GetForegroundWindow`. A minimized window is restored. A maximized window is left maximized. Focus does not call `SW_RESTORE` on a window that is already maximized.
 
 ## Exit codes
 

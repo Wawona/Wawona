@@ -67,6 +67,22 @@ impl SocketManager {
     pub fn bind_primary(&mut self, socket_name: &str) -> Result<()> {
         let socket_path = self.runtime_dir.join(socket_name);
 
+        // A machine session must not replace a socket or lock it did not create.
+        // Windows AF_UNIX bind removes an existing path, so refuse before bind.
+        #[cfg(windows)]
+        if std::env::var_os("WWN_MACHINE_LOCK").is_some() {
+            if !display_basename(socket_name) {
+                anyhow::bail!("Wayland display must be a single path basename");
+            }
+            let lock_path = PathBuf::from(format!("{}.lock", socket_path.display()));
+            if socket_path.exists() || lock_path.exists() {
+                anyhow::bail!(
+                    "refusing to replace existing Wayland socket or lock {}",
+                    socket_path.display()
+                );
+            }
+        }
+
         // #223: the compositor-host LaunchAgent may already own this path.
         // Never unlink a live peer (orphans the host listen fd → ENOENT).
         if crate::domain::quit_policy::wayland_socket_is_live(&socket_path) {
@@ -339,4 +355,15 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(runtime_dir);
     }
+}
+
+#[cfg(windows)]
+fn display_basename(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name != "."
+        && name != ".."
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'))
 }

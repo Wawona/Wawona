@@ -30,10 +30,16 @@ static LISTENER: AtomicIsize = AtomicIsize::new(0);
 static UPDATE_PENDING: AtomicBool = AtomicBool::new(false);
 static STATE: Mutex<BridgeState> = Mutex::new(BridgeState::new());
 
+#[derive(Clone)]
+struct PendingWrite {
+    text: String,
+    sequence: u32,
+}
+
 struct BridgeState {
     started: bool,
     seen_sequence: u32,
-    pending_write: Option<String>,
+    pending_write: Option<PendingWrite>,
     offer_on_focus: bool,
     was_focused: bool,
 }
@@ -94,12 +100,38 @@ pub fn sync(core: &wawona::WawonaCore, client_focused: bool) {
     }
 
     if let Some(text) = core.poll_clipboard_text() {
-        state.pending_write = Some(text);
+        if text_within_bound(&text) {
+            state.pending_write = Some(PendingWrite {
+                text,
+                sequence: unsafe { GetClipboardSequenceNumber() },
+            });
+        }
+    }
+
+    // A newer external selection wins over a client copy that is still waiting
+    // for the clipboard, including after focus or ownership changed.
+    if let Some(pending) = state.pending_write.as_ref() {
+        let sequence = unsafe { GetClipboardSequenceNumber() };
+        if sequence != pending.sequence && !owner_is(hwnd) {
+            state.pending_write = None;
+        }
+    }
+
+    let gained_focus = client_focused && !state.was_focused;
+    state.was_focused = client_focused;
+    let notified = UPDATE_PENDING.swap(false, Ordering::SeqCst);
+    let external_changed = notified || state.offer_on_focus || gained_focus;
+
+    if external_changed {
+        let sequence = unsafe { GetClipboardSequenceNumber() };
+        if !owner_is(hwnd) && client_focused && sequence != state.seen_sequence {
+            state.pending_write = None;
+        }
     }
 
     if client_focused {
-        if let Some(text) = state.pending_write.clone() {
-            match write_text(hwnd, &text) {
+        if let Some(pending) = state.pending_write.clone() {
+            match write_text(hwnd, &pending.text) {
                 WriteResult::Written => {
                     state.pending_write = None;
                     state.seen_sequence = unsafe { GetClipboardSequenceNumber() };
@@ -114,11 +146,7 @@ pub fn sync(core: &wawona::WawonaCore, client_focused: bool) {
         }
     }
 
-    let gained_focus = client_focused && !state.was_focused;
-    state.was_focused = client_focused;
-
-    let notified = UPDATE_PENDING.swap(false, Ordering::SeqCst);
-    if !(notified || state.offer_on_focus || gained_focus) {
+    if !external_changed {
         return;
     }
     let sequence = unsafe { GetClipboardSequenceNumber() };
@@ -144,11 +172,22 @@ pub fn sync(core: &wawona::WawonaCore, client_focused: bool) {
         ReadResult::Unsupported => {
             state.seen_sequence = sequence;
             state.offer_on_focus = false;
+            drop(state);
+            core.clear_clipboard_text();
         }
         ReadResult::Busy => {
             UPDATE_PENDING.store(true, Ordering::SeqCst);
         }
     }
+}
+
+fn text_within_bound(text: &str) -> bool {
+    let bytes = text
+        .encode_utf16()
+        .count()
+        .saturating_add(1)
+        .saturating_mul(2);
+    bytes > 0 && bytes <= MAX_CLIPBOARD_BYTES
 }
 
 fn listener_hwnd() -> Option<HWND> {
@@ -321,7 +360,10 @@ unsafe fn create_listener() -> windows::core::Result<()> {
         Some(instance.into()),
         None,
     )?;
-    AddClipboardFormatListener(hwnd)?;
+    if let Err(err) = AddClipboardFormatListener(hwnd) {
+        let _ = DestroyWindow(hwnd);
+        return Err(err);
+    }
     LISTENER.store(hwnd.0 as isize, Ordering::SeqCst);
     Ok(())
 }
@@ -362,5 +404,12 @@ mod tests {
         let mut units: Vec<u16> = "cafe\u{0301}".encode_utf16().collect();
         units.push(0);
         assert_eq!(decode_utf16_units(&units).as_deref(), Some("cafe\u{0301}"));
+    }
+
+    #[test]
+    fn pending_text_stays_inside_the_clipboard_bound() {
+        assert!(super::text_within_bound("fixture"));
+        let huge = "a".repeat(super::MAX_CLIPBOARD_BYTES);
+        assert!(!super::text_within_bound(&huge));
     }
 }

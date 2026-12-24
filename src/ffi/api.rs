@@ -4824,6 +4824,26 @@ impl WawonaCore {
         );
     }
 
+    /// Drop the compositor clipboard offer after the host clipboard no longer
+    /// has a supported text format. Clients must not keep a stale selection.
+    pub fn clear_clipboard_text(&self) {
+        if !self.is_running() {
+            return;
+        }
+        let mut state = self.state.write_recover();
+        if let Ok(mut bridge) = state.clipboard_bridge.write() {
+            bridge.outgoing_to_client = None;
+        }
+        let Some(dh) = state.smithay_runtime.display_handle.clone() else {
+            return;
+        };
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return;
+        };
+        state.cancel_proxied_selection(smithay::wayland::selection::SelectionTarget::Clipboard);
+        smithay::wayland::selection::data_device::clear_data_device_selection(&dh, &seat);
+    }
+
     /// Pop the most recent text a Wayland client copied to the clipboard
     /// (queued by `SelectionHandler::new_selection`), clearing it. Returns
     /// `None` if nothing new has been copied since the last poll. The
