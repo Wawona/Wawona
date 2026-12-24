@@ -78,12 +78,20 @@ wl_win_handle_fits(uintptr_t handle)
 	       handle <= 0x7fffffffu;
 }
 
+uintptr_t
+wl_win_raw_fd(int fd)
+{
+	if (fd < 0)
+		return 0;
+	return (uintptr_t)(uint32_t)fd;
+}
+
 static int
 socket_type_ok(int fd)
 {
 	int kind = 0;
 	int len = sizeof kind;
-	return getsockopt((SOCKET)(uintptr_t)(uint32_t)fd, SOL_SOCKET, SO_TYPE,
+	return getsockopt((SOCKET)wl_win_raw_fd(fd), SOL_SOCKET, SO_TYPE,
 			  (char *)&kind, &len) == 0;
 }
 
@@ -144,7 +152,7 @@ int
 wl_win_set_nonblock(int fd)
 {
 	u_long mode = 1;
-	if (ioctlsocket((SOCKET)(uintptr_t)(uint32_t)fd, FIONBIO, &mode) != 0) {
+	if (ioctlsocket((SOCKET)wl_win_raw_fd(fd), FIONBIO, &mode) != 0) {
 		set_errno_from_wsa();
 		return -1;
 	}
@@ -165,13 +173,13 @@ wl_win_close(int fd)
 			release_held(conn);
 			memset(conn, 0, sizeof *conn);
 		}
-		if (closesocket((SOCKET)(uintptr_t)(uint32_t)fd) != 0) {
+		if (closesocket((SOCKET)wl_win_raw_fd(fd)) != 0) {
 			set_errno_from_wsa();
 			return -1;
 		}
 		return 0;
 	}
-	if (!CloseHandle((HANDLE)(uintptr_t)(uint32_t)fd)) {
+	if (!CloseHandle((HANDLE)wl_win_raw_fd(fd))) {
 		errno = EBADF;
 		return -1;
 	}
@@ -193,7 +201,7 @@ wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout)
 		}
 	}
 	for (i = 0; i < nfds; i++) {
-		pfds[i].fd = fds[i].fd;
+		pfds[i].fd = (SOCKET)wl_win_raw_fd((int)fds[i].fd);
 		pfds[i].events = 0;
 		pfds[i].revents = 0;
 		if (fds[i].events & POLLIN)
@@ -232,7 +240,7 @@ peer_pid(int fd)
 	DWORD pid = 0;
 	DWORD returned = 0;
 	/* SIO_AF_UNIX_GETPEERPID */
-	if (WSAIoctl((SOCKET)(uintptr_t)(uint32_t)fd, SIO_AF_UNIX_GETPEERPID,
+	if (WSAIoctl((SOCKET)wl_win_raw_fd(fd), SIO_AF_UNIX_GETPEERPID,
 		     NULL, 0, &pid, sizeof pid, &returned, NULL, NULL) != 0)
 		return 0;
 	return pid;
@@ -272,7 +280,7 @@ static int
 flush_tx(struct wl_win_conn *conn)
 {
 	while (conn->tx_off < conn->tx_len) {
-		int n = send((SOCKET)(uintptr_t)(uint32_t)conn->fd,
+		int n = send((SOCKET)wl_win_raw_fd(conn->fd),
 			     (const char *)conn->tx + conn->tx_off,
 			     (int)(conn->tx_len - conn->tx_off), 0);
 		if (n == SOCKET_ERROR) {
@@ -330,7 +338,7 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 		HANDLE held = NULL;
 		uint64_t raw;
 		if (!DuplicateHandle(GetCurrentProcess(),
-				     (HANDLE)(uintptr_t)(uint32_t)fds[i],
+				     (HANDLE)wl_win_raw_fd(fds[i]),
 				     GetCurrentProcess(), &held, 0, FALSE,
 				     DUPLICATE_SAME_ACCESS)) {
 			errno = EBADF;
@@ -357,7 +365,7 @@ fill_rx(struct wl_win_conn *conn)
 		errno = EOVERFLOW;
 		return -1;
 	}
-	n = recv((SOCKET)(uintptr_t)(uint32_t)conn->fd,
+	n = recv((SOCKET)wl_win_raw_fd(conn->fd),
 		 (char *)conn->rx + conn->rx_len,
 		 (int)(sizeof conn->rx - conn->rx_len), 0);
 	if (n == 0)

@@ -60,6 +60,8 @@ int wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout);
 #define close wl_win_close
 int wl_win_set_nonblock(int fd);
 int wl_win_handle_fits(uintptr_t handle);
+/* Widen a Wayland fd to a Windows HANDLE or SOCKET. Negative fds return 0. */
+uintptr_t wl_win_raw_fd(int fd);
 
 /* Send one Wayland frame. Holds duplicates of fds until the socket closes,
  * because the peer copies those handles from this process after the send.

@@ -1,0 +1,775 @@
+diff --git "a/gdk/meson.build" "b/gdk/meson.build"
+index 1391f7d..b48614a 100644
+--- "a/gdk/meson.build"
++++ "b/gdk/meson.build"
+@@ -297,7 +297,7 @@ libgdk = static_library('gdk',
+   sources: [gdk_sources, gdk_backends_gen_headers, gdk_gen_headers],
+   dependencies: gdk_deps + [libgtk_css_dep],
+   link_with: [libgtk_css],
+-  include_directories: [confinc, gdkx11_inc, wlinc],
++  include_directories: [confinc, gdkx11_inc, wlinc] + (os_win32 ? [include_directories('wayland/win32-shims')] : []),
+   c_args: libgdk_c_args + common_cflags,
+   link_whole: gdk_backends,
+   gnu_symbol_visibility: symbol_visibility,
+@@ -308,6 +308,6 @@ libgdk = static_library('gdk',
+ # "public" libgtk_dep used by internal executables.
+ libgdk_dep = declare_dependency(
+   sources: ['gdk.h', gdk_gen_headers],
+-  include_directories: [confinc, gdkx11_inc, wlinc],
++  include_directories: [confinc, gdkx11_inc, wlinc] + (os_win32 ? [include_directories('wayland/win32-shims')] : []),
+   dependencies: gdk_deps + [libgtk_css_dep],
+ )
+diff --git "a/gdk/wayland/gdkdisplay-wayland.h" "b/gdk/wayland/gdkdisplay-wayland.h"
+index b755f68..a26422a 100644
+--- "a/gdk/wayland/gdkdisplay-wayland.h"
++++ "b/gdk/wayland/gdkdisplay-wayland.h"
+@@ -60,6 +60,10 @@
+ 
+ #include <epoxy/egl.h>
+ 
++#if defined(_WIN32) && defined(interface)
++#undef interface
++#endif
++
+ G_BEGIN_DECLS
+ 
+ typedef struct _GdkWaylandColor GdkWaylandColor;
+diff --git "a/gdk/wayland/gdkdmabuf-wayland-private.h" "b/gdk/wayland/gdkdmabuf-wayland-private.h"
+index fef7d15..8c3ba73 100644
+--- "a/gdk/wayland/gdkdmabuf-wayland-private.h"
++++ "b/gdk/wayland/gdkdmabuf-wayland-private.h"
+@@ -22,6 +22,9 @@
+ #include "config.h"
+ 
+ #include <stdint.h>
++#ifdef _WIN32
++#include <sys/sysmacros.h>
++#endif
+ #include <wayland-client.h>
+ #include <wayland-egl.h>
+ 
+diff --git "a/gdk/wayland/gdkeventsource.c" "b/gdk/wayland/gdkeventsource.c"
+index 37cf7fb..129c5ef 100644
+--- "a/gdk/wayland/gdkeventsource.c"
++++ "b/gdk/wayland/gdkeventsource.c"
+@@ -23,6 +23,11 @@
+ #include <unistd.h>
+ #include <errno.h>
+ 
++#ifdef _WIN32
++#include <winsock2.h>
++#include "win32-shims/wawona-win-handle.h"
++#endif
++
+ typedef struct _GdkWaylandEventSource GdkWaylandEventSource;
+ typedef struct _GdkWaylandPollSource GdkWaylandPollSource;
+ 
+@@ -37,6 +42,10 @@ struct _GdkWaylandPollSource
+   GSource source;
+   GPollFD pfd;
+   GdkWaylandDisplay *display;
++#ifdef _WIN32
++  SOCKET socket_fd;
++  HANDLE socket_event;
++#endif
+ 
+   uint32_t reading      : 1;
+   uint32_t can_dispatch : 1;
+@@ -182,6 +191,19 @@ gdk_wayland_poll_source_check (GSource *base)
+           g_message ("Lost connection to Wayland compositor.");
+           _exit (1);
+         }
++#ifdef _WIN32
++      if (source->socket_event)
++        {
++          WSANETWORKEVENTS events;
++          if (WSAEnumNetworkEvents (source->socket_fd, source->socket_event, &events) == 0)
++            {
++              if (events.lNetworkEvents & FD_CLOSE)
++                source->pfd.revents |= G_IO_HUP;
++              if (events.lNetworkEvents & (FD_READ | FD_CLOSE))
++                source->pfd.revents |= G_IO_IN;
++            }
++        }
++#endif
+       if (source->pfd.revents & G_IO_IN)
+         {
+           if (wl_display_read_events (display_wayland->wl_display) < 0)
+@@ -216,6 +238,14 @@ gdk_wayland_poll_source_finalize (GSource *base)
+   if (source->reading)
+     wl_display_cancel_read (source->display->wl_display);
+   source->reading = FALSE;
++#ifdef _WIN32
++  if (source->socket_event)
++    {
++      WSAEventSelect (source->socket_fd, source->socket_event, 0);
++      WSACloseEvent (source->socket_event);
++      source->socket_event = NULL;
++    }
++#endif
+ }
+ 
+ static GSourceFuncs gdk_wayland_poll_source_funcs = {
+@@ -272,7 +302,22 @@ gdk_wayland_display_install_gsources (GdkWaylandDisplay *display_wayland)
+   g_free (name);
+ 
+   poll_source->display = display_wayland;
++#ifdef _WIN32
++  /* GLib on Windows waits on HANDLEs. A Wayland SOCKET is not waitable
++   * until WSAEventSelect publishes readability on an event object.
++   */
++  poll_source->socket_fd = wawona_win_socket_from_fd (wl_display_get_fd (display_wayland->wl_display));
++  poll_source->socket_event = WSACreateEvent ();
++  if (poll_source->socket_fd == INVALID_SOCKET ||
++      poll_source->socket_event == WSA_INVALID_EVENT ||
++      WSAEventSelect (poll_source->socket_fd, poll_source->socket_event, FD_READ | FD_CLOSE) != 0)
++    {
++      g_error ("Could not watch the Wayland socket");
++    }
++  poll_source->pfd.fd = (gint64) (intptr_t) poll_source->socket_event;
++#else
+   poll_source->pfd.fd = wl_display_get_fd (display_wayland->wl_display);
++#endif
+   poll_source->pfd.events = G_IO_IN | G_IO_ERR | G_IO_HUP;
+   g_source_add_poll (source, &poll_source->pfd);
+ 
+diff --git "a/gdk/wayland/gdkseat-wayland.c" "b/gdk/wayland/gdkseat-wayland.c"
+index f61cdb6..087c426 100644
+--- "a/gdk/wayland/gdkseat-wayland.c"
++++ "b/gdk/wayland/gdkseat-wayland.c"
+@@ -49,7 +49,7 @@
+ 
+ #if defined(HAVE_DEV_EVDEV_INPUT_H)
+ #include <dev/evdev/input.h>
+-#elif defined(HAVE_LINUX_INPUT_H)
++#elif defined(HAVE_LINUX_INPUT_H) || defined(_WIN32)
+ #include <linux/input.h>
+ #endif
+ 
+diff --git "a/gdk/wayland/gdkshm.c" "b/gdk/wayland/gdkshm.c"
+index 3a081eb..4589f59 100644
+--- "a/gdk/wayland/gdkshm.c"
++++ "b/gdk/wayland/gdkshm.c"
+@@ -25,6 +25,9 @@
+ 
+ #ifdef HAVE_SYS_MMAN_H
+ #include <sys/mman.h>
++#elif defined(_WIN32)
++#include <sys/mman.h>
++#include "win32-shims/wawona-win-handle.h"
+ #endif
+ 
+ #include "gdkshm-private.h"
+@@ -41,6 +44,31 @@ typedef struct _GdkWaylandCairoSurfaceData {
+   GdkWaylandDisplay *display;
+ } GdkWaylandCairoSurfaceData;
+ 
++#ifdef _WIN32
++static int
++open_shared_memory (void)
++{
++  char dir[MAX_PATH];
++  char path[MAX_PATH];
++  HANDLE file;
++  if (GetTempPathA (MAX_PATH, dir) == 0)
++    return -1;
++  if (GetTempFileNameA (dir, "gdk", 0, path) == 0)
++    return -1;
++  file = CreateFileA (path, GENERIC_READ | GENERIC_WRITE,
++                      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
++                      NULL, OPEN_EXISTING,
++                      FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
++  if (file == INVALID_HANDLE_VALUE)
++    return -1;
++  if ((uintptr_t) file > 0x7fffffffu)
++    {
++      CloseHandle (file);
++      return -1;
++    }
++  return (int) (uintptr_t) file;
++}
++#else
+ static int
+ open_shared_memory (void)
+ {
+@@ -100,6 +128,7 @@ open_shared_memory (void)
+ 
+   return ret;
+ }
++#endif
+ 
+ static struct wl_shm_pool *
+ create_shm_pool (struct wl_shm  *shm,
+@@ -116,25 +145,43 @@ create_shm_pool (struct wl_shm  *shm,
+   if (fd < 0)
+     goto fail;
+ 
++#ifdef _WIN32
++  if (SetFilePointer (wawona_win_handle_from_fd (fd), size, NULL, FILE_BEGIN) == INVALID_SET_FILE_POINTER ||
++      !SetEndOfFile (wawona_win_handle_from_fd (fd)))
++    {
++      g_critical (G_STRLOC ": Truncating shared memory file failed");
++      CloseHandle (wawona_win_handle_from_fd (fd));
++      goto fail;
++    }
++#else
+   if (ftruncate (fd, size) < 0)
+     {
+       g_critical (G_STRLOC ": Truncating shared memory file failed: %m");
+       close (fd);
+       goto fail;
+     }
++#endif
+ 
+   data = mmap (NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+ 
+   if (data == MAP_FAILED)
+     {
+       g_critical (G_STRLOC ": mmap'ping shared memory file failed: %m");
++#ifdef _WIN32
++      CloseHandle (wawona_win_handle_from_fd (fd));
++#else
+       close (fd);
++#endif
+       goto fail;
+     }
+ 
+   pool = wl_shm_create_pool (shm, fd, size);
+ 
++#ifdef _WIN32
++  CloseHandle (wawona_win_handle_from_fd (fd));
++#else
+   close (fd);
++#endif
+ 
+   *data_out = data;
+   *buf_length = size;
+diff --git "a/gdk/wayland/gdkwaylandcolor.c" "b/gdk/wayland/gdkwaylandcolor.c"
+index 9c39f48..ed56df5 100644
+--- "a/gdk/wayland/gdkwaylandcolor.c"
++++ "b/gdk/wayland/gdkwaylandcolor.c"
+@@ -1,5 +1,9 @@
+ 
+ #include "gdkwaylandcolor-private.h"
++
++#ifndef uint
++typedef unsigned int uint;
++#endif
+ #include "gdksurface-wayland-private.h"
+ #include <gdk/wayland/color-management-v1-client-protocol.h>
+ #include <gdk/wayland/color-representation-v1-client-protocol.h>
+diff --git "a/gdk/wayland/meson.build" "b/gdk/wayland/meson.build"
+index 7e89f4b..75cc03c 100644
+--- "a/gdk/wayland/meson.build"
++++ "b/gdk/wayland/meson.build"
+@@ -48,6 +48,11 @@ gdk_wayland_deps = [
+   wlegldep,
+ ]
+ 
++if host_machine.system() == 'windows'
++  gdk_wayland_sources += files(['win32-shims/wawona-gtk-win32.c'])
++  gdk_wayland_deps += cc.find_library('ws2_32')
++endif
++
+ # Fields:
+ #  - name: protocol name
+ #  - stability: protocol stability ('private', 'stable' or 'unstable')
+@@ -220,7 +225,7 @@ endforeach
+ 
+ libgdk_wayland = static_library('gdk-wayland',
+   sources: [ gdk_wayland_sources, gdk_wayland_gen_headers, gdk_gen_headers ],
+-  include_directories: [ confinc, gdkinc, ],
++  include_directories: [ confinc, gdkinc ] + (host_machine.system() == 'windows' ? [include_directories('win32-shims')] : []),
+   c_args: [
+     '-DGTK_COMPILATION',
+     '-DG_LOG_DOMAIN="Gdk"',
+diff --git "a/gdk/wayland/win32-shims/gio/gdesktopappinfo.h" "b/gdk/wayland/win32-shims/gio/gdesktopappinfo.h"
+new file mode 100644
+index 0000000..3088d6a
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/gio/gdesktopappinfo.h"
+@@ -0,0 +1,17 @@
++#pragma once
++
++#include <gio/gio.h>
++
++typedef struct _GDesktopAppInfo {
++  GObject parent;
++} GDesktopAppInfo;
++
++typedef struct {
++  GObjectClass parent_class;
++} GDesktopAppInfoClass;
++#define G_TYPE_DESKTOP_APP_INFO (g_desktop_app_info_get_type ())
++#define G_DESKTOP_APP_INFO(obj) ((GDesktopAppInfo *) (obj))
++#define G_IS_DESKTOP_APP_INFO(obj) (G_IS_OBJECT (obj))
++
++GType g_desktop_app_info_get_type (void);
++char *g_desktop_app_info_get_string (GDesktopAppInfo *info, const char *key);
+diff --git "a/gdk/wayland/win32-shims/gio/gunixinputstream.h" "b/gdk/wayland/win32-shims/gio/gunixinputstream.h"
+new file mode 100644
+index 0000000..ec309d9
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/gio/gunixinputstream.h"
+@@ -0,0 +1,18 @@
++#pragma once
++
++#include <gio/gio.h>
++#include <windows.h>
++
++typedef struct {
++  GInputStream parent;
++  HANDLE handle;
++  gboolean close_fd;
++} GUnixInputStream;
++
++typedef struct {
++  GInputStreamClass parent_class;
++} GUnixInputStreamClass;
++
++#define G_TYPE_UNIX_INPUT_STREAM (g_unix_input_stream_get_type ())
++GType g_unix_input_stream_get_type (void);
++GInputStream *g_unix_input_stream_new (int fd, gboolean close_fd);
+diff --git "a/gdk/wayland/win32-shims/gio/gunixoutputstream.h" "b/gdk/wayland/win32-shims/gio/gunixoutputstream.h"
+new file mode 100644
+index 0000000..d515d1e
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/gio/gunixoutputstream.h"
+@@ -0,0 +1,18 @@
++#pragma once
++
++#include <gio/gio.h>
++#include <windows.h>
++
++typedef struct {
++  GOutputStream parent;
++  HANDLE handle;
++  gboolean close_fd;
++} GUnixOutputStream;
++
++typedef struct {
++  GOutputStreamClass parent_class;
++} GUnixOutputStreamClass;
++
++#define G_TYPE_UNIX_OUTPUT_STREAM (g_unix_output_stream_get_type ())
++GType g_unix_output_stream_get_type (void);
++GOutputStream *g_unix_output_stream_new (int fd, gboolean close_fd);
+diff --git "a/gdk/wayland/win32-shims/glib-unix.h" "b/gdk/wayland/win32-shims/glib-unix.h"
+new file mode 100644
+index 0000000..c669d6c
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/glib-unix.h"
+@@ -0,0 +1,34 @@
++/* Windows stand-in for the GLib Unix pipe helper used by the Wayland backend. */
++#pragma once
++
++#include <glib.h>
++#include <windows.h>
++
++#ifndef O_CLOEXEC
++#define O_CLOEXEC 0
++#endif
++
++static inline gboolean
++g_unix_open_pipe (int     *fds,
++                  int      flags,
++                  GError **error)
++{
++  HANDLE read_handle = NULL;
++  HANDLE write_handle = NULL;
++  (void) flags;
++  if (!CreatePipe (&read_handle, &write_handle, NULL, 0))
++    {
++      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED, "CreatePipe failed");
++      return FALSE;
++    }
++  if ((uintptr_t) read_handle > 0x7fffffffu || (uintptr_t) write_handle > 0x7fffffffu)
++    {
++      CloseHandle (read_handle);
++      CloseHandle (write_handle);
++      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED, "pipe handle does not fit in a Wayland fd");
++      return FALSE;
++    }
++  fds[0] = (int) (uintptr_t) read_handle;
++  fds[1] = (int) (uintptr_t) write_handle;
++  return TRUE;
++}
+diff --git "a/gdk/wayland/win32-shims/linux/input.h" "b/gdk/wayland/win32-shims/linux/input.h"
+new file mode 100644
+index 0000000..d8421d6
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/linux/input.h"
+@@ -0,0 +1,13 @@
++#pragma once
++
++#define BTN_LEFT    0x110
++#define BTN_RIGHT   0x111
++#define BTN_MIDDLE  0x112
++#define BTN_SIDE    0x113
++#define BTN_EXTRA   0x114
++#define BTN_FORWARD 0x115
++#define BTN_BACK    0x116
++#define BTN_TASK    0x117
++#define BTN_STYLUS  0x14b
++#define BTN_STYLUS2 0x14c
++#define BTN_STYLUS3 0x149
+diff --git "a/gdk/wayland/win32-shims/netinet/in.h" "b/gdk/wayland/win32-shims/netinet/in.h"
+new file mode 100644
+index 0000000..e6faf3a
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/netinet/in.h"
+@@ -0,0 +1,2 @@
++#pragma once
++#include <winsock2.h>
+diff --git "a/gdk/wayland/win32-shims/sys/mman.h" "b/gdk/wayland/win32-shims/sys/mman.h"
+new file mode 100644
+index 0000000..7c632b4
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/sys/mman.h"
+@@ -0,0 +1,34 @@
++#pragma once
++
++#include <windows.h>
++#include <stdint.h>
++#include "wawona-win-handle.h"
++
++#define PROT_READ  1
++#define PROT_WRITE 2
++#define MAP_SHARED 1
++#define MAP_PRIVATE 2
++#define MAP_FAILED ((void *) (intptr_t) -1)
++
++static inline void *
++mmap (void *addr, size_t length, int prot, int flags, int fd, long offset)
++{
++  HANDLE mapping;
++  void *view;
++  (void) addr;
++  (void) prot;
++  (void) flags;
++  mapping = CreateFileMappingW (wawona_win_handle_from_fd (fd), NULL, PAGE_READWRITE, 0, (DWORD) (length + offset), NULL);
++  if (!mapping)
++    return MAP_FAILED;
++  view = MapViewOfFile (mapping, FILE_MAP_READ | FILE_MAP_WRITE, 0, (DWORD) offset, length);
++  CloseHandle (mapping);
++  return view ? view : MAP_FAILED;
++}
++
++static inline int
++munmap (void *addr, size_t length)
++{
++  (void) length;
++  return UnmapViewOfFile (addr) ? 0 : -1;
++}
+diff --git "a/gdk/wayland/win32-shims/sys/sysmacros.h" "b/gdk/wayland/win32-shims/sys/sysmacros.h"
+new file mode 100644
+index 0000000..c1fae68
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/sys/sysmacros.h"
+@@ -0,0 +1,5 @@
++#pragma once
++#include <stdint.h>
++typedef uint32_t dev_t;
++static inline unsigned int major (dev_t dev) { return dev >> 8; }
++static inline unsigned int minor (dev_t dev) { return dev & 0xff; }
+diff --git "a/gdk/wayland/win32-shims/wawona-gtk-win32.c" "b/gdk/wayland/win32-shims/wawona-gtk-win32.c"
+new file mode 100644
+index 0000000..b0f317b
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/wawona-gtk-win32.c"
+@@ -0,0 +1,146 @@
++#include "glib-unix.h"
++#include "wawona-win-handle.h"
++#include "gio/gunixinputstream.h"
++#include "gio/gunixoutputstream.h"
++#include "gio/gdesktopappinfo.h"
++
++G_DEFINE_TYPE (GUnixInputStream, g_unix_input_stream, G_TYPE_INPUT_STREAM)
++G_DEFINE_TYPE (GUnixOutputStream, g_unix_output_stream, G_TYPE_OUTPUT_STREAM)
++
++static gssize
++unix_input_read (GInputStream  *stream,
++                 void          *buffer,
++                 gsize          count,
++                 GCancellable  *cancellable,
++                 GError       **error)
++{
++  GUnixInputStream *self = (GUnixInputStream *) stream;
++  DWORD got = 0;
++  (void) cancellable;
++  if (!ReadFile (self->handle, buffer, (DWORD) count, &got, NULL))
++    {
++      if (GetLastError () == ERROR_BROKEN_PIPE)
++        return 0;
++      g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED, "ReadFile failed");
++      return -1;
++    }
++  return (gssize) got;
++}
++
++static gboolean
++unix_input_close (GInputStream *stream, GCancellable *cancellable, GError **error)
++{
++  GUnixInputStream *self = (GUnixInputStream *) stream;
++  (void) cancellable;
++  (void) error;
++  if (self->close_fd && self->handle)
++    {
++      CloseHandle (self->handle);
++      self->handle = NULL;
++    }
++  return TRUE;
++}
++
++static void
++g_unix_input_stream_class_init (GUnixInputStreamClass *klass)
++{
++  GInputStreamClass *input = G_INPUT_STREAM_CLASS (klass);
++  input->read_fn = unix_input_read;
++  input->close_fn = unix_input_close;
++}
++
++static void
++g_unix_input_stream_init (GUnixInputStream *self)
++{
++  (void) self;
++}
++
++GInputStream *
++g_unix_input_stream_new (int fd, gboolean close_fd)
++{
++  GUnixInputStream *self = g_object_new (G_TYPE_UNIX_INPUT_STREAM, NULL);
++  self->handle = wawona_win_handle_from_fd (fd);
++  self->close_fd = close_fd;
++  return G_INPUT_STREAM (self);
++}
++
++static gssize
++unix_output_write (GOutputStream  *stream,
++                   const void     *buffer,
++                   gsize           count,
++                   GCancellable   *cancellable,
++                   GError        **error)
++{
++  GUnixOutputStream *self = (GUnixOutputStream *) stream;
++  DWORD wrote = 0;
++  (void) cancellable;
++  if (!WriteFile (self->handle, buffer, (DWORD) count, &wrote, NULL))
++    {
++      g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED, "WriteFile failed");
++      return -1;
++    }
++  return (gssize) wrote;
++}
++
++static gboolean
++unix_output_close (GOutputStream *stream, GCancellable *cancellable, GError **error)
++{
++  GUnixOutputStream *self = (GUnixOutputStream *) stream;
++  (void) cancellable;
++  (void) error;
++  if (self->close_fd && self->handle)
++    {
++      CloseHandle (self->handle);
++      self->handle = NULL;
++    }
++  return TRUE;
++}
++
++static void
++g_unix_output_stream_class_init (GUnixOutputStreamClass *klass)
++{
++  GOutputStreamClass *output = G_OUTPUT_STREAM_CLASS (klass);
++  output->write_fn = unix_output_write;
++  output->close_fn = unix_output_close;
++}
++
++static void
++g_unix_output_stream_init (GUnixOutputStream *self)
++{
++  (void) self;
++}
++
++GOutputStream *
++g_unix_output_stream_new (int fd, gboolean close_fd)
++{
++  GUnixOutputStream *self = g_object_new (G_TYPE_UNIX_OUTPUT_STREAM, NULL);
++  self->handle = wawona_win_handle_from_fd (fd);
++  self->close_fd = close_fd;
++  return G_OUTPUT_STREAM (self);
++}
++
++G_DEFINE_TYPE (GDesktopAppInfo, g_desktop_app_info, G_TYPE_OBJECT)
++
++static void
++g_desktop_app_info_class_init (GDesktopAppInfoClass *klass)
++{
++  (void) klass;
++}
++
++static void
++g_desktop_app_info_init (GDesktopAppInfo *self)
++{
++  (void) self;
++}
++
++/* Desktop application lookup is not implemented on this Windows Wayland
++ * build. The symbol exists only so the Wayland backend can link. Callers
++ * must treat a NULL result as "no desktop application info".
++ */
++char *
++g_desktop_app_info_get_string (GDesktopAppInfo *info, const char *key)
++{
++  (void) info;
++  (void) key;
++  return NULL;
++}
+diff --git "a/gdk/wayland/win32-shims/wawona-win-handle.h" "b/gdk/wayland/win32-shims/wawona-win-handle.h"
+new file mode 100644
+index 0000000..343abb7
+--- /dev/null
++++ "b/gdk/wayland/win32-shims/wawona-win-handle.h"
+@@ -0,0 +1,35 @@
++/* Convert a Wayland fd to a Windows HANDLE or SOCKET.
++ * The Wayland C ABI stores the descriptor in a signed int. A negative fd is
++ * rejected. The value is widened, never truncated.
++ */
++#pragma once
++
++#include <stdint.h>
++#include <winsock2.h>
++#include <windows.h>
++
++static inline uintptr_t
++wawona_win_raw_fd (int fd)
++{
++  if (fd < 0)
++    return 0;
++  return (uintptr_t) (uint32_t) fd;
++}
++
++static inline HANDLE
++wawona_win_handle_from_fd (int fd)
++{
++  uintptr_t raw = wawona_win_raw_fd (fd);
++  if (raw == 0)
++    return INVALID_HANDLE_VALUE;
++  return (HANDLE) raw;
++}
++
++static inline SOCKET
++wawona_win_socket_from_fd (int fd)
++{
++  uintptr_t raw = wawona_win_raw_fd (fd);
++  if (raw == 0)
++    return INVALID_SOCKET;
++  return (SOCKET) raw;
++}
+diff --git "a/gtk/gtkapplication-wayland.c" "b/gtk/gtkapplication-wayland.c"
+index b106239..b21e918 100644
+--- "a/gtk/gtkapplication-wayland.c"
++++ "b/gtk/gtkapplication-wayland.c"
+@@ -30,7 +30,9 @@
+ #include <gdk/wayland/gdktoplevel-wayland-private.h>
+ #include <gdk/wayland/gdkdisplay-wayland.h>
+ 
++#ifndef G_OS_WIN32
+ #include "a11y/gtkatspicontextprivate.h"
++#endif
+ #include "gtkatcontextprivate.h"
+ 
+ typedef struct
+@@ -88,6 +90,7 @@ restore_wayland_fallback_state (GtkWindow *window,
+ static void
+ set_a11y_properties (GtkWindow *window)
+ {
++#ifndef G_OS_WIN32
+   GdkSurface *gdk_surface;
+   GtkATContext *at_context;
+ 
+@@ -112,6 +115,9 @@ set_a11y_properties (GtkWindow *window)
+     }
+ 
+   g_clear_object (&at_context);
++#else
++  (void) window;
++#endif
+ }
+ 
+ static void
+diff --git "a/gtk/gtkatcontext.c" "b/gtk/gtkatcontext.c"
+index 89ba975..cb5f94d 100644
+--- "a/gtk/gtkatcontext.c"
++++ "b/gtk/gtkatcontext.c"
+@@ -51,7 +51,7 @@
+ #ifdef HAVE_ACCESSKIT
+ #include "a11y/gtkaccesskitcontextprivate.h"
+ #endif
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND)
++#if defined(GDK_WINDOWING_X11) || (defined(GDK_WINDOWING_WAYLAND) && !defined(G_OS_WIN32))
+ #include "a11y/gtkatspicontextprivate.h"
+ #endif
+ 
+@@ -685,7 +685,7 @@ static const struct {
+                                      GtkAccessible    *accessible,
+                                      GdkDisplay       *display);
+ } a11y_backends[] = {
+-#if defined(GDK_WINDOWING_WAYLAND) || defined(GDK_WINDOWING_X11)
++#if defined(GDK_WINDOWING_X11) || (defined(GDK_WINDOWING_WAYLAND) && !defined(G_OS_WIN32))
+   { "AT-SPI", "atspi", gtk_at_spi_create_context },
+ #endif
+ #ifdef HAVE_ACCESSKIT
+@@ -730,7 +730,7 @@ gtk_at_context_create (GtkAccessibleRole  accessible_role,
+ #else
+           g_print ("   accesskit - Disabled during GTK build\n");
+ #endif
+-#if defined(GDK_WINDOWING_X11) || defined(GDK_WINDOWING_WAYLAND)
++#if defined(GDK_WINDOWING_X11) || (defined(GDK_WINDOWING_WAYLAND) && !defined(G_OS_WIN32))
+           g_print ("       atspi - Use the AT-SPI accessibility backend\n");
+ #else
+           g_print ("       atspi - Not available on this platform\n");
+diff --git "a/gtk/gtkimcontextwayland.c" "b/gtk/gtkimcontextwayland.c"
+index a507cf7..434f022 100644
+--- "a/gtk/gtkimcontextwayland.c"
++++ "b/gtk/gtkimcontextwayland.c"
+@@ -31,6 +31,10 @@
+ #include "gdk/wayland/gdkwayland.h"
+ #include "text-input-unstable-v3-client-protocol.h"
+ 
++#if defined(_WIN32) && defined(interface)
++#undef interface
++#endif
++
+ #define TEXT_INPUT_SUPPORTED_PROTOCOL_VERSION 2
+ 
+ typedef struct _GtkIMContextWaylandGlobal GtkIMContextWaylandGlobal;
+diff --git "a/gtk/gtkmain.c" "b/gtk/gtkmain.c"
+index 966b8bd..fa1e6a2 100644
+--- "a/gtk/gtkmain.c"
++++ "b/gtk/gtkmain.c"
+@@ -414,7 +414,11 @@ prepare_wayland_socket (void)
+           return;
+         }
+ 
++#ifdef _WIN32
++      g_unsetenv ("WAYLAND_SOCKET");
++#else
+       unsetenv ("WAYLAND_SOCKET");
++#endif
+       gdk_wayland_set_wayland_socket (wayland_socket_fd);
+     }
+ }
+diff --git "a/meson.build" "b/meson.build"
+index 7d862ba..bb0022f 100644
+--- "a/meson.build"
++++ "b/meson.build"
+@@ -163,7 +163,8 @@ else
+ endif
+ 
+ if os_win32
+-  wayland_enabled = false
++  # Wawona: keep the Wayland backend available on Windows so a GTK client
++  # can connect to the Smithay host. The Win32 backend stays enabled.
+   x11_enabled = false
+ else
+   win32_enabled = false

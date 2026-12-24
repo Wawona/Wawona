@@ -1,15 +1,18 @@
 {
-  "directive": "W256-001",
+  "directive": "W256-002",
   "branch": "cursor/windows-native-wayland-present",
   "base": "development",
-  "recorded_at": "2026-12-23T18:35:00-08:00",
+  "recorded_at": "2026-12-23T19:38:00-08:00",
   "host_os": "Windows Server 2022",
   "ports": {
     "repo": "https://github.com/Wawona/Ports",
     "branch": "development",
     "revision": "946e67d7f5cc8ea9708951b3b9243fcab14f7eaf",
-    "gtk_pin": "98775b29819c967307feb346c32369ee69d0783b",
-    "windows_recipe": false,
+    "darwin_wayland_pin": "1.24.0",
+    "darwin_wayland_sha256": "82892487a01ad67b334eca83b54317a7c86a03a89cfadacfef5211f11a5d0536",
+    "darwin_gtk_pin": "98775b29819c967307feb346c32369ee69d0783b",
+    "windows_recipe_in_ports": false,
+    "handoff": "docs/windows-host/ports-handoff/",
     "push": {
       "command": "git push --dry-run origin HEAD:refs/heads/cursor/windows-gtk4-wayland",
       "exit_code": 128,
@@ -17,82 +20,15 @@
       "error": "remote: Permission to Wawona/Ports.git denied to cursor[bot]. HTTP 403"
     }
   },
-  "wwn_mcp": {
-    "available": false,
-    "note": "No wwn-mcp namespace was present in this session."
-  },
   "gates": [
-    {
-      "id": "1-xtask",
-      "status": "fail",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "cargo xtask --help",
-      "exit_code": 101,
-      "artifact": "C:\\Users\\Docker\\.cursor\\projects\\C-agent-repos-Wawona\\terminals\\993329.txt",
-      "note": "xtask failed to compile on Windows with 71 errors. The first error is std::os::unix::fs::PermissionsExt in src/artifact/mod.rs."
-    },
-    {
-      "id": "1-host-rebuild",
-      "status": "pass",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo build -p wawona-windows-host --bins",
-      "exit_code": 0,
-      "artifact": "C:\\tmp\\wawona-prod-rebuild\\debug\\wawona-windows-host.exe",
-      "note": "A rebuild into C:\\tmp\\wawona-prod failed with exit 101 because live host processes lock C:\\tmp\\wawona-prod\\debug\\wawona-windows-host.exe. Those processes were left running. The unlocked target directory finished."
-    },
-    {
-      "id": "1-portable-io-test",
-      "status": "pass",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo test -p wawona-portable-io",
-      "exit_code": 0,
-      "artifact": null,
-      "note": "3 tests passed."
-    },
-    {
-      "id": "1-windows-host-test",
-      "status": "pass",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo test -p wawona-windows-host",
-      "exit_code": 0,
-      "artifact": null,
-      "note": "4 tests passed."
-    },
-    {
-      "id": "1-host-clippy-gate",
-      "status": "pass",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "CARGO_TARGET_DIR=C:\\tmp\\wawona-prod-rebuild cargo clippy -p wawona-windows-host --bin wawona-windows-gate --bin wawona-wayland-client --no-deps -- -D warnings",
-      "exit_code": 0,
-      "artifact": null,
-      "note": "This covers the lab gate and lab client binaries only."
-    },
-    {
-      "id": "1-fmt",
-      "status": "fail",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "cargo fmt --all -- --check",
-      "exit_code": 1,
-      "artifact": null,
-      "note": "Existing files differ from rustfmt, including crates/wawona-windows-host and other workspace files. This run did not reformat them."
-    },
-    {
-      "id": "1-windows-host-ci",
-      "status": "pass",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
-      "command": "Gate: Windows host / Smithay host gate",
-      "exit_code": 0,
-      "artifact": "https://github.com/Wawona/Wawona/actions/runs/51484431808",
-      "note": "This CI lane is the lab client gate. It is not a GTK client proof."
-    },
     {
       "id": "2-gtk4-wayland-connect",
       "status": "pass",
-      "revision": "local GTK 4.24.2 plus third_party/gtk-windows/gtk-4.24.2-windows-wayland.patch",
+      "revision": "local GTK 4.24.2 plus the earlier Windows patch, Wayland 1.23.1",
       "command": "gtk4-demo.exe with GDK_BACKEND=wayland GSK_RENDERER=cairo WAYLAND_DISPLAY=wayland-gtk4",
       "exit_code": null,
       "artifact": "docs/windows-host/gtk4-demo-wayland-windows.png",
-      "note": "Process gtk4-demo pid 3608 loaded C:\\tmp\\gtk-wl-build\\gtk\\libgtk-4-1.dll and C:\\tmp\\wayland-win-prefix\\bin\\libwayland-client-0.dll. Host pid 700 titled the window Wawona: GTK Demo (d3d11-hardware). Stock MSYS2 GTK4 remains win32-only and is not this client. This build is not a Ports artifact. Ports development has no Windows GTK recipe."
+      "note": "Earlier local proof. Host pid 700 and gtk4-demo pid 3608 were left running. This is not a Ports artifact."
     },
     {
       "id": "2-gtk4-resize-pointer-key",
@@ -101,7 +37,7 @@
       "command": "SetWindowPos resize, pointer click on Application Class, WM_KEYDOWN a into the demo search field",
       "exit_code": null,
       "artifact": "docs/windows-host/gtk4-demo-wayland-windows-keys.png",
-      "note": "Host log recorded Window resize window=3 884x601 and a later SHM commit 872x610. The search field shows a and the sidebar filtered. The host title later became Wawona: No match (d3d11-hardware)."
+      "note": "Recorded on the earlier local build. Not re-run on the 1.24.0 rebuild."
     },
     {
       "id": "2-gtk4-second-client-close",
@@ -110,30 +46,102 @@
       "command": "examples/window-default.exe, then WM_CLOSE on Wawona: Window",
       "exit_code": null,
       "artifact": "C:\\tmp\\wwn-gtk-host.log",
-      "note": "window-default pid 5228 mapped Wawona: Window (d3d11-hardware) beside gtk4-demo. After close, window-default exited, gtk4-demo pid 3608 stayed up, and host pid 700 stayed up."
+      "note": "Recorded on the earlier local build. Not re-run on the 1.24.0 rebuild."
+    },
+    {
+      "id": "handoff-wayland-apply",
+      "status": "pass",
+      "revision": "wayland-1.24.0.tar.xz sha256 82892487a01ad67b334eca83b54317a7c86a03a89cfadacfef5211f11a5d0536",
+      "command": "git apply --check -p1 docs/windows-host/ports-handoff/wayland-1.24.0-windows-client-transport.patch",
+      "exit_code": 0,
+      "artifact": "docs/windows-host/ports-handoff/wayland-1.24.0-windows-client-transport.patch",
+      "note": "Applied on a fresh extract. Darwin Wayland 1.24.0 pin is unchanged."
+    },
+    {
+      "id": "handoff-gtk-apply",
+      "status": "pass",
+      "revision": "gtk-4.24.2.tar.xz sha256 05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb",
+      "command": "git apply --check -p1 docs/windows-host/ports-handoff/gtk-4.24.2-windows-wayland.patch",
+      "exit_code": 0,
+      "artifact": "docs/windows-host/ports-handoff/gtk-4.24.2-windows-wayland.patch",
+      "note": "Applied on a fresh extract. NULL literals stayed intact. wayland_req stayed >= 1.24.0. Darwin GTK pin 98775b is unchanged."
+    },
+    {
+      "id": "handoff-wayland-build",
+      "status": "pass",
+      "revision": "patched Wayland 1.24.0",
+      "command": "meson setup C:\\tmp\\wayland-1.24.0-win-build C:\\tmp\\wayland-1.24.0-win --prefix=C:\\tmp\\wayland-1.24.0-win-prefix -Dtests=false -Ddocumentation=false -Ddtd_validation=false && ninja -C C:\\tmp\\wayland-1.24.0-win-build && ninja -C C:\\tmp\\wayland-1.24.0-win-build install",
+      "exit_code": 0,
+      "artifact": "C:\\tmp\\wayland-1.24.0-win-prefix\\bin\\libwayland-client-0.dll",
+      "note": "wayland-client.pc reports 1.24.0. DLL sha256 810f38214560dc4158532d3e84d6157b03c66fd9d9c5aaad03b2b5c72da22e94."
+    },
+    {
+      "id": "handoff-handle-test",
+      "status": "pass",
+      "revision": "patched Wayland 1.24.0",
+      "command": "C:\\tmp\\win-handle-test.exe",
+      "exit_code": 0,
+      "artifact": "docs/windows-host/ports-handoff/win-handle-test.c",
+      "note": "Negative fds, handles 0x80000000 and 0x100000001, close, and dup error paths passed."
+    },
+    {
+      "id": "handoff-c-rust-interop",
+      "status": "pass",
+      "revision": "patched Wayland 1.24.0 client and C:\\tmp\\wawona-prod-rebuild\\debug\\wawona-windows-host.exe",
+      "command": "libwayland-shm-client.exe with XDG_RUNTIME_DIR=C:\\tmp\\wwn-handoff-rt WAYLAND_DISPLAY=wayland-handoff",
+      "exit_code": 0,
+      "artifact": "libwayland-shm-client: configured=1 frames=200",
+      "note": "Host title was Wawona: libwayland client (d3d11-hardware). The host presented 640x480 SHM."
+    },
+    {
+      "id": "handoff-gtk-build",
+      "status": "pass",
+      "revision": "patched GTK 4.24.2 against wayland-client 1.24.0",
+      "command": "ninja -C C:\\tmp\\gtk-wl-build-124b",
+      "exit_code": 0,
+      "artifact": "C:\\tmp\\gtk-wl-build-124b\\gtk\\libgtk-4-1.dll",
+      "note": "Meson reported backends wayland and win32. The Wayland compile printed a winsock include-order warning. libgtk-4-1.dll sha256 9354f1375ffbfa969a32b6b966a0491a27082729347ea6f22430c4f11a8c5d8d. gtk4-demo.exe sha256 41ce866f70e6a974776456558f292a9583766916b4850d3c233dd1730fb98693."
+    },
+    {
+      "id": "handoff-gtk-map",
+      "status": "pass",
+      "revision": "patched GTK 4.24.2 against wayland-client 1.24.0",
+      "command": "gtk4-demo.exe with GDK_BACKEND=wayland GSK_RENDERER=cairo XKB_CONFIG_ROOT=C:\\agent\\repos\\Wawona\\third_party\\xkb WAYLAND_DISPLAY=wayland-gtk124",
+      "exit_code": null,
+      "artifact": "C:\\tmp\\wwn-gtk-124-host.err",
+      "note": "Host title was Wawona: GTK Demo (d3d11-hardware). The host presented 828x629 SHM. Without XKB_CONFIG_ROOT the demo exited on the xkb include path. This is a local rebuild, not Ports."
     },
     {
       "id": "2-gtk4-popup-clipboard-ime-drop-dpi",
       "status": "blocked",
-      "revision": "local GTK 4.24.2 Wayland build",
+      "revision": "patched GTK 4.24.2 against wayland-client 1.24.0",
       "command": null,
       "exit_code": null,
       "artifact": null,
-      "note": "Not exercised by the GTK client in this run. This VM has one monitor. Multi-monitor DPI is not proven."
+      "note": "Not exercised on the 1.24.0 rebuild. This VM has one monitor. Multi-monitor DPI is not proven."
+    },
+    {
+      "id": "1-xtask",
+      "status": "fail",
+      "revision": "working tree after the handoff edits, parent dd1f225f067a95aef4df709119c9bd5443b67503",
+      "command": "cargo xtask --help",
+      "exit_code": 101,
+      "artifact": null,
+      "note": "71 errors. The first error is std::os::unix::fs::PermissionsExt in xtask/src/artifact/mod.rs."
     },
     {
       "id": "3-gpu-buffer-import",
       "status": "blocked",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "revision": "handoff rebuild",
       "command": null,
       "exit_code": null,
       "artifact": null,
-      "note": "The GTK window was presented by D3D11 hardware upload of SHM. That is not GPU buffer import. Linux dmabuf, DRM, and GBM are not advertised as Windows protocols. EGL and Vulkan client interop were not run."
+      "note": "Mapped windows were D3D11 uploads of SHM. That is not GPU buffer import. EGL and Vulkan client interop were not run. WARP was not used as hardware proof."
     },
     {
       "id": "4-exact-ui-windows",
       "status": "blocked",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "revision": "dd1f225f067a95aef4df709119c9bd5443b67503",
       "command": null,
       "exit_code": null,
       "artifact": null,
@@ -142,18 +150,12 @@
     {
       "id": "5-unix-regression",
       "status": "blocked",
-      "revision": "83ad2b0c64b116e836f1ac35fcd2f455add938c3",
+      "revision": "dd1f225f067a95aef4df709119c9bd5443b67503",
       "command": null,
       "exit_code": null,
       "artifact": null,
       "note": "Unix and macOS host tests were not re-run on this Windows VM."
     }
   ],
-  "binaries": {
-    "libgtk-4-1.dll": "854A9338C3B9DB1C87ACB6060F8B037E54C473C413F026AC3BCFD4AA666B35A3",
-    "libwayland-client-0.dll": "EEC7B5CFE27D26DBA482F7435FFFEABA9E8595C2262AB66821EE9B2C49D69D73",
-    "gtk4-demo.exe": "8DD4C54C26CA7CF45C6F4553F26785CADFC6479A378313985739BAFFFE143458",
-    "gtk_tarball_sha256": "05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb"
-  },
-  "next": "Land the Windows GTK patch in Wawona/Ports once a token can push that repository, then rebuild GTK from the Ports pin. Popup, clipboard, IME, drop, and DPI remain unproven for the GTK client."
+  "next": "Ben can apply docs/windows-host/ports-handoff/ on a Windows Ports branch. Ports repeatability, popup, clipboard, IME, drop, DPI, xtask, and GPU import remain open."
 }

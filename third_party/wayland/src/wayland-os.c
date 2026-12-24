@@ -31,6 +31,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include "wayland-os.h"
+#include "wayland-win32.h"
 
 int (*wl_fcntl)(int fildes, int cmd, ...) = 0;
 int (*wl_socket)(int domain, int type, int protocol) = 0;
@@ -69,7 +70,7 @@ wl_os_dupfd_cloexec(int fd, int minfd)
 		return -1;
 	}
 	if (!DuplicateHandle(GetCurrentProcess(),
-			     (HANDLE)(uintptr_t)(uint32_t)fd,
+			     (HANDLE)wl_win_raw_fd(fd),
 			     GetCurrentProcess(), &copied, 0, FALSE,
 			     DUPLICATE_SAME_ACCESS)) {
 		errno = EBADF;
