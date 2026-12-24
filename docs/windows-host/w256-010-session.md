@@ -5,7 +5,7 @@ Base commit: `f7cf569b9401ff6244d5e385b898cbc80672764c`.
 Binaries: `C:\tmp\wawona-w256-003\debug`.
 Fixture root: `C:\tmp\w256-010`.
 
-Start now allocates a private child directory under `--runtime`. Parent files are left alone. This note is the safety checkpoint. Native app launch is recorded separately after this commit.
+Start now allocates a private child directory under `--runtime`. Parent files are left alone. This note is the safety checkpoint. Native app launch is recorded in `docs/windows-host/w256-010-launch.md`.
 
 ## Commands
 

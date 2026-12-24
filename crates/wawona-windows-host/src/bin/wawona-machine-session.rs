@@ -44,7 +44,8 @@ mod session {
         MOVEFILE_REPLACE_EXISTING,
     };
     use windows::Win32::System::Threading::{
-        GetExitCodeProcess, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        GetExitCodeProcess, GetProcessTimes, OpenProcess, TerminateProcess,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
@@ -71,15 +72,23 @@ mod session {
 
     pub fn run() -> Result<i32, String> {
         let mut args = std::env::args().skip(1);
-        let command = args.next().ok_or("usage: start|status|focus|stop")?;
+        let command = args.next().ok_or("usage: start|launch|status|focus|stop")?;
         let mut id = None;
         let mut decoration = "default".to_string();
         let mut runtime = None;
         let mut host = None;
         let mut kind = "wayland".to_string();
         let mut display = "wayland-0".to_string();
+        let mut exe = None;
+        let mut app_args = Vec::new();
+        let mut rest = false;
         while let Some(arg) = args.next() {
+            if rest {
+                app_args.push(arg);
+                continue;
+            }
             match arg.as_str() {
+                "--" => rest = true,
                 "--id" => id = Some(args.next().ok_or("--id needs a value")?),
                 "--decoration" => {
                     decoration = args.next().ok_or("--decoration needs a value")?;
@@ -90,6 +99,7 @@ mod session {
                 "--host" => host = Some(PathBuf::from(args.next().ok_or("--host needs a path")?)),
                 "--kind" => kind = args.next().ok_or("--kind needs a value")?,
                 "--display" => display = args.next().ok_or("--display needs a value")?,
+                "--exe" => exe = Some(PathBuf::from(args.next().ok_or("--exe needs a path")?)),
                 other => return Err(format!("unknown argument {other}")),
             }
         }
@@ -111,6 +121,7 @@ mod session {
                 validate_display(&display)?;
                 start(&id, decoration, runtime, host, &display)
             }
+            "launch" => launch(&id, exe, &app_args),
             "status" => status(&id),
             "focus" => focus(&id),
             "stop" => stop(&id),
@@ -196,6 +207,13 @@ mod session {
         pid: u32,
         created: u64,
         nonce: String,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    struct AppRecord {
+        pid: u32,
+        created: u64,
+        exe: String,
     }
 
     struct StoreLock {
@@ -422,19 +440,59 @@ mod session {
     }
 
     fn print_state(record: &Record, state: &str) {
+        let (app, app_pid, app_created) = app_status(record);
         print_json(&serde_json::json!({
             "ok": true,
             "id": record.id,
             "state": state,
             "host": state,
-            "app": "none",
+            "app": app,
             "pid": record.pid,
             "created": record.created,
+            "app_pid": app_pid,
+            "app_created": app_created,
             "decoration": record.decoration,
             "runtime": record.runtime,
             "session": record.session,
             "display": record.display,
         }));
+    }
+
+    fn app_path(record: &Record) -> PathBuf {
+        session_path(record).join("app.json")
+    }
+
+    fn read_app(record: &Record) -> Option<AppRecord> {
+        let body = fs::read_to_string(app_path(record)).ok()?;
+        serde_json::from_str(&body).ok()
+    }
+
+    fn app_alive(app: &AppRecord) -> bool {
+        process_created(app.pid) == Some(app.created)
+    }
+
+    fn client_window_mapped(host_pid: u32) -> bool {
+        find_window(host_pid).is_some_and(|hwnd| {
+            let mut title = [0u16; 128];
+            // SAFETY: hwnd came from EnumWindows for the owned host process.
+            let len = unsafe { GetWindowTextW(hwnd, &mut title) };
+            let title = String::from_utf16_lossy(&title[..len.max(0) as usize]);
+            title.starts_with("Wawona: ")
+        })
+    }
+
+    fn app_status(record: &Record) -> (&'static str, Option<u32>, Option<u64>) {
+        let Some(app) = read_app(record) else {
+            return ("none", None, None);
+        };
+        if !app_alive(&app) {
+            return ("exited", Some(app.pid), Some(app.created));
+        }
+        if reconcile(record) == "running" && client_window_mapped(record.pid) {
+            ("running", Some(app.pid), Some(app.created))
+        } else {
+            ("starting", Some(app.pid), Some(app.created))
+        }
     }
 
     fn reject_reparse(path: &Path) -> Result<(), String> {
@@ -482,10 +540,22 @@ mod session {
         deny_reparse_chain(path)?;
         let canonical = fs::canonicalize(path).map_err(|err| err.to_string())?;
         deny_reparse_chain(&canonical)?;
+        let canonical = display_path(&canonical);
         if canonical.as_os_str().len() > 140 {
             return Err("runtime path is too long".into());
         }
         Ok(canonical)
+    }
+
+    fn display_path(path: &Path) -> PathBuf {
+        let text = path.to_string_lossy();
+        if let Some(stripped) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{stripped}"));
+        }
+        match text.strip_prefix(r"\\?\") {
+            Some(stripped) => PathBuf::from(stripped),
+            None => path.to_path_buf(),
+        }
     }
 
     fn file_identity(path: &Path) -> Result<(u32, u64), String> {
@@ -557,8 +627,8 @@ mod session {
                 .map_err(|err| err.to_string())?;
             file.sync_all().map_err(|err| err.to_string())?;
             return Ok(OwnedSession {
-                parent: parent.to_path_buf(),
-                dir,
+                parent: display_path(parent),
+                dir: display_path(&dir),
                 volume,
                 index,
                 nonce,
@@ -595,7 +665,7 @@ mod session {
         if owner.id != record.id || owner.nonce != record.nonce {
             return Err("session owner marker does not match the record".into());
         }
-        Ok(session)
+        Ok(display_path(&session))
     }
 
     fn create_new_file(path: &Path) -> Result<File, String> {
@@ -846,6 +916,138 @@ mod session {
             .unwrap_or_else(|| PathBuf::from("wawona-windows-host.exe"))
     }
 
+    fn launch(id: &str, exe: Option<PathBuf>, args: &[String]) -> Result<i32, String> {
+        let Some(record) = read_record(id)? else {
+            return Err("machine is not running".into());
+        };
+        let session = verify_owned_session(&record)?;
+        if reconcile(&record) != "running" {
+            print_state(&record, reconcile(&record));
+            return Ok(4);
+        }
+        if let Some(app) = read_app(&record) {
+            if app_alive(&app) {
+                print_state(&record, "running");
+                return Ok(4);
+            }
+        }
+        let exe = exe.ok_or("launch needs --exe")?;
+        reject_reparse(&exe)?;
+        if !exe.is_file() {
+            return Err(format!("application not found: {}", exe.display()));
+        }
+        let log = session.join("app.log");
+        if log.exists() {
+            reject_reparse(&log)?;
+            fs::remove_file(&log).map_err(|err| err.to_string())?;
+        }
+        let log_file = create_new_file(&log)?;
+        let mut child = without_parent_stdio(|| {
+            Command::new(&exe)
+                .args(args)
+                .env("WAYLAND_DISPLAY", &record.display)
+                .env("XDG_RUNTIME_DIR", &session)
+                .env("WWN_SMITHAY_RUNTIME", &session)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::from(log_file))
+                .spawn()
+                .map_err(|err| format!("launch application: {err}"))
+        })?;
+        let pid = child.id();
+        let Some(created) = process_created(pid) else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("application process identity was not available".into());
+        };
+        let app = AppRecord {
+            pid,
+            created,
+            exe: exe.display().to_string(),
+        };
+        if let Err(err) = write_app(&session, &app) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(err);
+        }
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while Instant::now() < deadline {
+            if !owns_process(&record) {
+                print_state(&record, "exited");
+                return Ok(5);
+            }
+            if !app_alive(&app) {
+                let _ = child.wait();
+                print_state(&record, "running");
+                return Ok(5);
+            }
+            if client_window_mapped(record.pid) {
+                print_state(&record, "running");
+                return Ok(0);
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        print_state(&record, "running");
+        Ok(5)
+    }
+
+    fn write_app(session: &Path, app: &AppRecord) -> Result<(), String> {
+        let dest = session.join("app.json");
+        reject_reparse(&dest)?;
+        let body = serde_json::to_string(app).map_err(|err| err.to_string())?;
+        let tmp = session.join(format!("app.{}.tmp", random_hex(8)?));
+        let mut file = create_new_file(&tmp)?;
+        file.write_all(body.as_bytes())
+            .map_err(|err| err.to_string())?;
+        file.sync_all().map_err(|err| err.to_string())?;
+        drop(file);
+        let tmp_wide = wide(&tmp);
+        let dest_wide = wide(&dest);
+        let flags = if dest.exists() {
+            MOVEFILE_REPLACE_EXISTING
+        } else {
+            Default::default()
+        };
+        // SAFETY: both paths are NUL-terminated UTF-16 and the temp file is complete.
+        let moved =
+            unsafe { MoveFileExW(PCWSTR(tmp_wide.as_ptr()), PCWSTR(dest_wide.as_ptr()), flags) };
+        if moved.is_err() {
+            let _ = fs::remove_file(&tmp);
+            return Err(moved.unwrap_err().to_string());
+        }
+        Ok(())
+    }
+
+    fn end_owned_app(record: &Record) {
+        let Some(app) = read_app(record) else {
+            return;
+        };
+        if !app_alive(&app) {
+            return;
+        }
+        // SAFETY: the handle is closed before return. The process is ended only
+        // when pid and creation time still match the recorded application.
+        unsafe {
+            let Ok(handle) = OpenProcess(
+                PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE,
+                false,
+                app.pid,
+            ) else {
+                return;
+            };
+            let mut created = FILETIME::default();
+            let mut exit = FILETIME::default();
+            let mut kernel = FILETIME::default();
+            let mut user = FILETIME::default();
+            let times = GetProcessTimes(handle, &mut created, &mut exit, &mut kernel, &mut user);
+            let stamp = ((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64;
+            if times.is_ok() && stamp == app.created {
+                let _ = TerminateProcess(handle, 1);
+            }
+            let _ = CloseHandle(handle);
+        }
+    }
+
     fn status(id: &str) -> Result<i32, String> {
         let Some(record) = read_record(id)? else {
             print_json(&serde_json::json!({
@@ -881,7 +1083,7 @@ mod session {
                 "id": id,
                 "state": "running",
                 "host": "running",
-                "app": "none",
+                "app": app_status(&record).0,
                 "pid": record.pid,
                 "error": "no window",
             }));
@@ -951,7 +1153,7 @@ mod session {
             "id": id,
             "state": "running",
             "host": "running",
-            "app": "none",
+            "app": app_status(&record).0,
             "pid": record.pid,
             "hwnd": hwnd.0 as isize,
             "foreground": unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow().0 as isize },
@@ -1014,6 +1216,7 @@ mod session {
             if process_alive(record.pid) {
                 return Err("session process identity does not match the record".into());
             }
+            end_owned_app(&record);
             remove_recorded_session(&record, &session)?;
             let _ = fs::remove_file(record_path(id));
             print_state(&record, "exited");
@@ -1034,6 +1237,7 @@ mod session {
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if !owns_process(&record) {
+                end_owned_app(&record);
                 remove_recorded_session(&record, &session)?;
                 let _ = fs::remove_file(record_path(id));
                 print_state(&record, "stopped");
@@ -1076,6 +1280,8 @@ mod session {
             "wwn.sock",
             "bridge.sock",
             "bridge.pool",
+            "app.json",
+            "app.log",
             record.display.as_str(),
         ] {
             let path = session.join(name);

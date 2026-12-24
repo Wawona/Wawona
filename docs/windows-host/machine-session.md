@@ -8,6 +8,7 @@ The Exact GUI branch is not edited here. A GUI can call the command below and re
 
 ```text
 wawona-machine-session start --id ID --decoration default|csd|ssd --runtime DIR [--host PATH] [--display wayland-0] [--kind wayland]
+wawona-machine-session launch --id ID --exe PATH [-- ARG...]
 wawona-machine-session status --id ID
 wawona-machine-session focus --id ID
 wawona-machine-session stop --id ID
@@ -62,7 +63,10 @@ A live process is the same session only when `OpenProcess`, `GetExitCodeProcess`
 
 ## States
 
-- `running`: the recorded pid is alive, the creation time matches, `runtime/id.ready` names that pid, creation time, and nonce, and an AF_UNIX connect succeeds.
+- `running`: the recorded host pid is alive, the creation time matches, the session readiness file names that pid, creation time, and nonce, and an AF_UNIX connect succeeds. This host state is separate from the application state.
+- `app`: `none` until launch, `starting` while the recorded application pid is alive but no host client window is mapped, `running` only when that application identity matches and the host has a visible `Wawona: ` client window, and `exited` when the recorded application process is gone.
+
+Launch takes an explicit executable and argument vector. It does not pass the command through a shell. The application is started with the session `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`. Launch returns exit 0 only after the application identity matches and the host client window is mapped.
 - `starting`: the owned process is alive but the socket is not ready. Start returns this only after the wait expires, with exit code 5.
 - `exited`: the record exists but the owned process is gone.
 - `stopped`: no record, or stop completed and removed the record.
