@@ -1,0 +1,122 @@
+{
+  "task": "GUI-001",
+  "os": "Microsoft Windows Server 2022 Datacenter 10.0.20348",
+  "display": "1024x768, 96 DPI, one virtual display",
+  "wawonaBranch": "cursor/wawona-windows-exact-ui-3-x-machines-gui-96d4",
+  "wawonaBase": "cursor/windows-native-wayland-present",
+  "wawonaHeadAtStart": "dd1f225f067a95aef4df709119c9bd5443b67503",
+  "wawonaBaseHead": "e88e8498778378fddf85ba828f21d43bf50a0af0",
+  "exactBranch": "cursor/windows-exact-ui-machines",
+  "exactBase": "platforms/matrix",
+  "exactHeadAtStart": "ca79a375356318afcd7a8e3ceeb7db81085aa9e0",
+  "gates": [
+    {
+      "id": "os-head",
+      "result": "pass",
+      "evidence": "Windows Server 2022; Wawona GUI branch reset to PR #256 head e88e8498"
+    },
+    {
+      "id": "cargo-xtask-windows",
+      "result": "fail",
+      "command": "cargo xtask build windows",
+      "exitCode": 101,
+      "evidence": "xtask failed with 71 errors, including std::os::unix::fs::PermissionsExt"
+    },
+    {
+      "id": "baseline-launch",
+      "result": "pass",
+      "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-baseline",
+      "exitCode": 0,
+      "evidence": "C:\\tmp\\wawona-gui-shots\\00-baseline-windows-machines.png. Seeded remotes, clipped rows, no detail pane."
+    },
+    {
+      "id": "exact-windows-build",
+      "result": "pass",
+      "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-after",
+      "exitCode": 0,
+      "evidence": "C:\\tmp\\wawona-gui-after\\Wawona.exe"
+    },
+    {
+      "id": "data-tests",
+      "result": "pass",
+      "command": "cargo test -p wawona-data --offline --locked --target x86_64-pc-windows-msvc",
+      "exitCode": 0,
+      "evidence": "7 passed"
+    },
+    {
+      "id": "select-two-types",
+      "result": "pass",
+      "evidence": "Lab shell Native Shell and Build box SSH detail panes. C:\\tmp\\wawona-gui-shots\\23-icons-native.png and 24-icons-ssh.png."
+    },
+    {
+      "id": "search-pin-edit-tag-settings",
+      "result": "pass",
+      "evidence": "Search Build, Pin, Edit sheet, Production tag filter, Settings Display. Screenshots 08, 10, 11, 12, 16, 26, 28."
+    },
+    {
+      "id": "start-honest",
+      "result": "pass",
+      "evidence": "Start notice: compositor host not wired. Status stayed Stopped. Screenshot 25-start-honest.png."
+    },
+    {
+      "id": "keyboard-focus",
+      "result": "pass",
+      "evidence": "Tab moved a visible focus ring to Tags. Screenshot 15."
+    },
+    {
+      "id": "resize",
+      "result": "pass",
+      "evidence": "Window resized from 1024x728 to 740x540. Small window clips some detail rows. Screenshot 18."
+    },
+    {
+      "id": "dark-theme",
+      "result": "pass",
+      "evidence": "AppsUseLightTheme=0 relaunch painted dark Machines chrome. Screenshot 19. This is Server 2022, not Windows 11."
+    },
+    {
+      "id": "idle-cpu-memory",
+      "result": "pass",
+      "evidence": "Idle CPU delta 0 s over 5 s. Working set 46.3 MB."
+    },
+    {
+      "id": "dpi-150",
+      "result": "blocked",
+      "evidence": "VM reports 96 DPI only."
+    },
+    {
+      "id": "high-contrast",
+      "result": "pass",
+      "evidence": "SPI_SETHIGHCONTRAST relaunch painted black Machines chrome with white text. Screenshot 29-high-contrast.png. Theme restored after the shot. This is Server 2022, not Windows 11."
+    },
+    {
+      "id": "windows-11",
+      "result": "blocked",
+      "evidence": "Host is Windows Server 2022."
+    },
+    {
+      "id": "multi-monitor",
+      "result": "blocked",
+      "evidence": "One virtual display."
+    },
+    {
+      "id": "native-win32-controls",
+      "result": "blocked",
+      "evidence": "Exact Windows painter is CPU painted, same as Linux. Native RichEdit stays opt-in on Ink/D3D11. Titlebar and caption buttons are native Win32/DWM."
+    },
+    {
+      "id": "compositor-start",
+      "result": "blocked",
+      "evidence": "Start/Focus/Stop are honest stubs until the compositor adapter exists."
+    },
+    {
+      "id": "macos-regression",
+      "result": "blocked",
+      "evidence": "This VM cannot build or launch the macOS Exact host."
+    },
+    {
+      "id": "screen-recording",
+      "result": "pass",
+      "evidence": "/opt/cursor/artifacts/windows-machines-gui-verification.mp4 from the running Wawona.exe."
+    }
+  ]
+}
