@@ -1590,6 +1590,19 @@ mod session {
                 fs::remove_file(&path).map_err(|err| err.to_string())?;
             }
         }
+        if let Ok(entries) = fs::read_dir(session) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if (name.starts_with("clients.") && name.ends_with(".tmp"))
+                    || name == "app.close.taken"
+                {
+                    let path = entry.path();
+                    reject_reparse(&path)?;
+                    fs::remove_file(&path).map_err(|err| err.to_string())?;
+                }
+            }
+        }
         let wayland_lock = session.join(format!("{}.lock", record.display));
         if wayland_lock.exists() {
             reject_reparse(&wayland_lock)?;

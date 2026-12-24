@@ -1,9 +1,9 @@
 //! Native Win32 windows, one per Wayland toplevel, with DWM chrome.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::mem::size_of;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -73,6 +73,7 @@ static HWND_SURFACE: OnceLock<Mutex<HashMap<isize, SurfaceHit>>> = OnceLock::new
 static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
 static HWND_CSD: OnceLock<Mutex<HashMap<isize, bool>>> = OnceLock::new();
 static SIZE_SYNC: AtomicUsize = AtomicUsize::new(0);
+static EXTERNAL_RESIZE: OnceLock<Mutex<HashSet<u64>>> = OnceLock::new();
 static PRESS_SURFACE: AtomicU64 = AtomicU64::new(0);
 static CSD_RESIZE: OnceLock<Mutex<Option<CsdResize>>> = OnceLock::new();
 static CSD_GEOMETRY: OnceLock<Mutex<HashMap<u64, CsdGeometry>>> = OnceLock::new();
@@ -337,6 +338,7 @@ impl Desktop {
             }
             let monitor = monitor_for_window(hwnd);
             crate::drop::register(hwnd, id);
+            IDENTITY_DIRTY.store(true, Ordering::SeqCst);
             self.windows.insert(
                 id,
                 HostWindow {
@@ -640,6 +642,13 @@ impl Desktop {
             let client_w = (client.right - client.left).max(0) as u32;
             let client_h = (client.bottom - client.top).max(0) as u32;
             if client_w == width && client_h == height {
+                clear_external_resize(id);
+                return;
+            }
+            // A gate or user resize changes the HWND before the client commits
+            // the matching buffer. Snapping back to the previous buffer makes
+            // WM_SIZE report the old size and the resize is lost.
+            if external_resize_pending(id, window.last.as_ref(), width, height) {
                 return;
             }
             SIZE_SYNC.store(1, Ordering::SeqCst);
@@ -679,6 +688,7 @@ impl Desktop {
         unsafe {
             let _ = ShowWindow(window.hwnd, command);
         }
+        IDENTITY_DIRTY.store(true, Ordering::SeqCst);
     }
 
     fn begin_csd_move(&self, surface_id: u64) {
@@ -775,7 +785,19 @@ impl Desktop {
         crate::clipboard::start();
         let mut titles = HashMap::<u64, String>::new();
         let mut seq = 0u64;
+        let stats = std::env::var_os("WWN_IDENTITY_STATS").is_some();
+        let mut frame_us = Vec::new();
+        let session = crate::session_identity::session_dir();
+        let close_watch = session
+            .as_ref()
+            .and_then(|dir| crate::session_identity::CloseWatch::start(dir));
+        if let Some(dir) = session.as_ref() {
+            crate::session_identity::start(dir);
+        }
+        let mut close_pending = session.is_some();
+        IDENTITY_DIRTY.store(session.is_some(), Ordering::SeqCst);
         loop {
+            let frame_started = Instant::now();
             if !pump_messages() {
                 break;
             }
@@ -800,10 +822,24 @@ impl Desktop {
                         self.clients.remove(&client_id.id);
                     }
                 }
+                IDENTITY_DIRTY.store(true, Ordering::SeqCst);
             }
-            if let Some(dir) = crate::session_identity::session_dir() {
-                for window_id in crate::session_identity::take_close_request(&dir) {
-                    let _ = core.request_window_close(wawona::WindowId::new(window_id));
+            if let Some(watch) = close_watch.as_ref() {
+                if close_pending {
+                    let _ = watch.rearm();
+                    close_pending = false;
+                    if let Some(dir) = session.as_ref() {
+                        for window_id in crate::session_identity::take_close_request(dir) {
+                            let _ = core.request_window_close(wawona::WindowId::new(window_id));
+                        }
+                    }
+                }
+            } else if close_pending {
+                close_pending = false;
+                if let Some(dir) = session.as_ref() {
+                    for window_id in crate::session_identity::take_close_request(dir) {
+                        let _ = core.request_window_close(wawona::WindowId::new(window_id));
+                    }
                 }
             }
             for event in core.poll_window_events() {
@@ -812,6 +848,7 @@ impl Desktop {
                         titles.insert(window_id.id, config.title);
                         self.window_owner
                             .insert(window_id.id, config.owner_client_internal_id);
+                        IDENTITY_DIRTY.store(true, Ordering::SeqCst);
                         self.pending_decoration
                             .insert(window_id.id, config.decoration_mode);
                         eprintln!(
@@ -889,6 +926,7 @@ impl Desktop {
                         self.pending_decoration.remove(&window_id.id);
                         self.window_owner.remove(&window_id.id);
                         self.close_surface(window_id.id);
+                        IDENTITY_DIRTY.store(true, Ordering::SeqCst);
                     }
                     wawona::WindowEvent::Activated { window_id } => {
                         self.activate_surface(window_id.id);
@@ -1022,16 +1060,46 @@ impl Desktop {
             deliver_input(&core, &input, &mut self.keyboard_focus);
             sync_client_cursor(&core);
             crate::clipboard::sync(&core, self.keyboard_focus.is_some());
-            if let Some(dir) = crate::session_identity::session_dir() {
-                let hwnds = self
-                    .windows
-                    .iter()
-                    .map(|(id, window)| (*id, window.hwnd))
-                    .collect();
-                crate::session_identity::publish(&dir, &self.clients, &self.window_owner, &hwnds);
+            if IDENTITY_DIRTY.swap(false, Ordering::SeqCst) {
+                if let Some(dir) = session.as_ref() {
+                    let hwnds = self
+                        .windows
+                        .iter()
+                        .map(|(id, window)| (*id, window.hwnd))
+                        .collect();
+                    crate::session_identity::publish(
+                        dir,
+                        &self.clients,
+                        &self.window_owner,
+                        &hwnds,
+                    );
+                }
             }
-            wait_for_host_work();
+            if stats {
+                frame_us.push(frame_started.elapsed().as_micros() as u64);
+            }
+            wait_for_host_work(close_watch.as_ref().map(|watch| watch.handle()));
+            if let Some(watch) = close_watch.as_ref() {
+                // SAFETY: the handle stays valid until the watch is dropped.
+                let signaled = unsafe {
+                    windows::Win32::System::Threading::WaitForSingleObject(watch.handle(), 0)
+                };
+                if signaled == windows::Win32::Foundation::WAIT_OBJECT_0 {
+                    close_pending = true;
+                }
+            }
         }
+        if stats && !frame_us.is_empty() {
+            frame_us.sort_unstable();
+            let idx = ((frame_us.len() - 1) as f64 * 0.99).round() as usize;
+            eprintln!(
+                "[wawona-windows-host] identity frames={} p99_us={} writes={}",
+                frame_us.len(),
+                frame_us[idx],
+                crate::session_identity::write_count()
+            );
+        }
+        crate::session_identity::stop();
         crate::clipboard::stop();
         Ok(())
     }
@@ -1099,6 +1167,8 @@ impl Desktop {
         let Some(window) = self.windows.remove(&surface_id) else {
             return;
         };
+        IDENTITY_DIRTY.store(true, Ordering::SeqCst);
+        clear_external_resize(surface_id);
         // SAFETY: hwnd belongs to this process. DestroyWindow posts WM_DESTROY.
         unsafe {
             let _ = DestroyWindow(window.hwnd);
@@ -1445,6 +1515,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             LRESULT(0)
         }
+        0x0046 => {
+            // WM_WINDOWPOSCHANGING. Record an external size change before the
+            // next present can snap the HWND back to the previous buffer.
+            note_external_resize(hwnd, lparam);
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
         WM_SIZE => {
             let mut rect = RECT::default();
             let _ = GetClientRect(hwnd, &mut rect);
@@ -1563,6 +1639,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             LRESULT(0)
         }
+        0x0018 => {
+            // WM_SHOWWINDOW. Mapped state is part of the identity snapshot.
+            IDENTITY_DIRTY.store(true, Ordering::SeqCst);
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
         WM_DESTROY => {
             if let Ok(mut map) = hwnd_surface().lock() {
                 map.remove(&(hwnd.0 as isize));
@@ -1599,6 +1680,79 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
+}
+
+fn external_resizes() -> &'static Mutex<HashSet<u64>> {
+    EXTERNAL_RESIZE.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn clear_external_resize(surface_id: u64) {
+    if let Ok(mut pending) = external_resizes().lock() {
+        pending.remove(&surface_id);
+    }
+}
+
+fn external_resize_pending(
+    surface_id: u64,
+    last: Option<&ShmFrame>,
+    width: u32,
+    height: u32,
+) -> bool {
+    let Ok(mut pending) = external_resizes().lock() else {
+        return false;
+    };
+    if !pending.contains(&surface_id) {
+        return false;
+    }
+    let buffer_changed = last.is_some_and(|frame| frame.width != width || frame.height != height);
+    if buffer_changed {
+        pending.remove(&surface_id);
+        return false;
+    }
+    true
+}
+
+fn note_external_resize(hwnd: HWND, lparam: LPARAM) {
+    if SIZE_SYNC.load(Ordering::SeqCst) != 0 || hwnd_is_csd(hwnd) {
+        return;
+    }
+    #[repr(C)]
+    struct WindowPos {
+        hwnd: HWND,
+        insert_after: HWND,
+        x: i32,
+        y: i32,
+        cx: i32,
+        cy: i32,
+        flags: u32,
+    }
+    let pos = lparam.0 as *const WindowPos;
+    if pos.is_null() {
+        return;
+    }
+    // SAFETY: WM_WINDOWPOSCHANGING passes a WINDOWPOS in lparam.
+    let pos = unsafe { &*pos };
+    const SWP_NOSIZE: u32 = 0x0001;
+    if pos.flags & SWP_NOSIZE != 0 {
+        return;
+    }
+    let mut rect = RECT::default();
+    // SAFETY: hwnd is the window whose position is changing.
+    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() {
+        return;
+    }
+    if pos.cx == rect.right - rect.left && pos.cy == rect.bottom - rect.top {
+        return;
+    }
+    let Some(hit) = surface_hit(hwnd) else {
+        return;
+    };
+    if hit.popup {
+        return;
+    }
+    if let Ok(mut pending) = external_resizes().lock() {
+        pending.insert(hit.surface);
     }
 }
 
@@ -2631,17 +2785,21 @@ fn wheel_message(hwnd: HWND, wparam: WPARAM, horizontal: bool) {
     });
 }
 
-fn wait_for_host_work() {
-    // SAFETY: this runs on the window thread and only waits for queued messages.
+fn wait_for_host_work(change: Option<windows::Win32::Foundation::HANDLE>) {
+    // SAFETY: this runs on the window thread and only waits for queued messages
+    // or a session-directory change notification.
     unsafe {
+        let handles = change.map(|handle| [handle]);
         let _ = windows::Win32::UI::WindowsAndMessaging::MsgWaitForMultipleObjects(
-            None,
+            handles.as_ref().map(|handles| handles.as_slice()),
             false,
             8,
             windows::Win32::UI::WindowsAndMessaging::QS_ALLINPUT,
         );
     }
 }
+
+static IDENTITY_DIRTY: AtomicBool = AtomicBool::new(false);
 
 static CLIENT_CURSOR: AtomicUsize = AtomicUsize::new(0);
 static CLIENT_CURSOR_KEY: AtomicUsize = AtomicUsize::new(0);
