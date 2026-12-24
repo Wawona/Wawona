@@ -216,7 +216,7 @@
       "revision": "working tree after 7b29772c, host rebuilt in C:\\tmp\\wawona-w256-003",
       "command": "On one CSD window, drag right, bottom, left, top, and all four corners, then alternate shrink drags and rapid drags. Repeat with inset 8,12,28,20 and origin -4,12.",
       "exit_code": 0,
-      "artifact": "docs/windows-host/w256-005-csd-resize.txt",
+      "artifact": "docs/windows-host/w256-005-csd-resize.md",
       "note": "Before the fix, HWND bottom click 275,334 was re-hit as 19,126 and the client selected Left. After the fix, 20 sequential drags on the same window each changed only the dragged edges, and the client kept a 16px inset. Asymmetric insets, negative origin, pointer leaving the window, WM_CANCELMODE, focus change, and a second CSD client also passed. Min/max, superseded serial, and invalid decoration requests were not exercised. Scale was 1.00 on one monitor."
     },
     {
@@ -225,8 +225,17 @@
       "revision": "same rebuilt host, separate Force SSD process",
       "command": "WWN_FORCE_SSD=1 with decoration client --mode client; then one auto host with --mode client and --mode server together",
       "exit_code": 0,
-      "artifact": "docs/windows-host/w256-005-csd-resize.txt",
+      "artifact": "docs/windows-host/w256-005-csd-resize.md",
       "note": "Force SSD kept caption true, layered false, 496x359, and the client committed server geometry 480x320. Mixed clients stayed CSD 512x352 layered and SSD 496x359 captioned. Destroying the CSD client left the SSD window. A new CSD client mapped again. Delayed ack and commit still kept SSD until the matching commit."
+    },
+    {
+      "id": "5-machine-session",
+      "status": "pass",
+      "revision": "working tree after 8064d5c6",
+      "command": "wawona-machine-session start/status/focus/stop --id local-csd --decoration csd; start --kind ssh; start --id local-ssd --decoration ssd",
+      "exit_code": 0,
+      "artifact": "docs/windows-host/machine-session.md",
+      "note": "SSH returned unsupported with exit 3. A CSD session reached running only after the socket existed, a decoration client mapped 512x352, focus returned focused true, and stop removed the pid. An SSD session logged force-ssd and the client committed server geometry 480x320. Other live host processes were not stopped."
     },
     {
       "id": "4-gtk-popup-clipboard",
@@ -256,5 +265,5 @@
       "note": "Unix and macOS host tests were not re-run on this Windows VM."
     }
   ],
-  "next": "CSD sequential edge resize passed on this host. Machine-session Start/Focus/Stop, GTK popup and clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
+  "next": "CSD sequential edge resize and the local machine-session Start/Focus/Stop boundary passed. GTK popup and clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
 }

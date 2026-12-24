@@ -771,6 +771,10 @@ impl Desktop {
             if !pump_messages() {
                 break;
             }
+            if machine_stop_requested() {
+                eprintln!("[wawona-windows-host] machine stop requested");
+                break;
+            }
             let _ = core.dispatch_events(8);
             self.sync_window_outputs(&core);
             for event in core.poll_window_events() {
@@ -1319,6 +1323,13 @@ unsafe fn apply_dwm(hwnd: HWND) {
         &corner as *const i32 as *const c_void,
         size_of::<i32>() as u32,
     );
+}
+
+fn machine_stop_requested() -> bool {
+    let Some(path) = std::env::var_os("WWN_MACHINE_STOP") else {
+        return false;
+    };
+    std::path::Path::new(&path).exists()
 }
 
 fn pump_messages() -> bool {

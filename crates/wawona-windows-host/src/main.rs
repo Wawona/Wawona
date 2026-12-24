@@ -96,6 +96,12 @@ fn run() -> Result<(), String> {
         return desktop.run(rx).map_err(|err| err.to_string());
     }
 
+    if let Some(stop) = std::env::var_os("WWN_MACHINE_STOP") {
+        eprintln!(
+            "[wawona-windows-host] machine stop file {}",
+            std::path::Path::new(&stop).display()
+        );
+    }
     eprintln!("[wawona-windows-host] starting smithay");
     let core = wawona::WawonaCore::new();
     let decoration_policy = decoration::HostDecorationPolicy::from_env();
@@ -136,8 +142,33 @@ fn run() -> Result<(), String> {
         runtime.display()
     );
 
+    watch_machine_stop();
     let mut desktop = desktop::Desktop::new(&present, probe, capture, input.clone());
     desktop.run_core(core, input).map_err(|err| err.to_string())
+}
+
+#[cfg(windows)]
+fn watch_machine_stop() {
+    let Some(path) = std::env::var_os("WWN_MACHINE_STOP") else {
+        return;
+    };
+    let thread_id = unsafe { windows::Win32::System::Threading::GetCurrentThreadId() };
+    std::thread::spawn(move || loop {
+        if std::path::Path::new(&path).exists() {
+            eprintln!("[wawona-windows-host] machine stop requested");
+            unsafe {
+                let _ = windows::Win32::UI::WindowsAndMessaging::PostThreadMessageW(
+                    thread_id,
+                    windows::Win32::UI::WindowsAndMessaging::WM_QUIT,
+                    windows::Win32::Foundation::WPARAM(0),
+                    windows::Win32::Foundation::LPARAM(0),
+                );
+            }
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            std::process::exit(0);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    });
 }
 
 #[cfg(windows)]
