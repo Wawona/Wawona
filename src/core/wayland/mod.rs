@@ -397,6 +397,7 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
         }
 
         self.sync_xdg_window_geometry_from_surface(surface, surface_id);
+        self.sync_xdg_size_limits_from_surface(surface, surface_id);
         self.handle_surface_commit(surface_id);
         // Smithay's xdg post-commit hook has already copied the acked
         // decoration mode into current state.

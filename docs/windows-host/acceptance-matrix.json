@@ -238,13 +238,22 @@
       "note": "SSH returned unsupported with exit 3. A CSD session reached running only after the socket existed, a decoration client mapped 512x352, focus returned focused true, and stop removed the pid. An SSD session logged force-ssd and the client committed server geometry 480x320. Other live host processes were not stopped."
     },
     {
-      "id": "4-gtk-popup-clipboard",
-      "status": "blocked",
-      "revision": "not started",
-      "command": null,
+      "id": "4-gtk-pointer-popup",
+      "status": "pass",
+      "revision": "patched GTK 4.24.2 against wayland-client 1.24.0, host rebuilt in C:\\tmp\\wawona-w256-003",
+      "command": "gtk4-demo.exe GDK_BACKEND=wayland GSK_RENDERER=cairo WAYLAND_DISPLAY=wayland-w256gtk",
       "exit_code": null,
-      "artifact": null,
-      "note": "GTK pointer, popup, clipboard, IME, and drag and drop were not re-run in this turn. The local GTK build still uses the earlier xkbcommon, not the Ports 1.8.1 pin."
+      "artifact": "docs/windows-host/windows-gtk4-search-a.png",
+      "note": "Mapped 828x629 CSD. Pointer selected Aspect Frame. Search showed a. Menu created Wawona: Popup 206x120 and a parent click dismissed it. Closing the Clipboard example left gtk4-demo and the host running. Present was gdi-shm, not GPU import. xkbcommon is still local 1.7.0."
+    },
+    {
+      "id": "4-gtk-clipboard",
+      "status": "fail",
+      "revision": "same GTK process",
+      "command": "GTK Clipboard demo Copy and Paste against the Windows clipboard",
+      "exit_code": null,
+      "artifact": "docs/windows-host/windows-gtk4-clipboard-demo.png",
+      "note": "The example window mapped. Copy did not replace the Windows clipboard text, and Paste did not show the Windows string. IME and drag-and-drop were not exercised."
     },
     {
       "id": "4-gpu-import",
@@ -265,5 +274,5 @@
       "note": "Unix and macOS host tests were not re-run on this Windows VM."
     }
   ],
-  "next": "CSD sequential edge resize and the local machine-session Start/Focus/Stop boundary passed. GTK popup and clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
+  "next": "CSD min/max, sequential edges, invalid decoration mode, destroy timing, and GTK pointer, keyboard, popup, and independent close passed on the rebuilt host. GTK clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
 }

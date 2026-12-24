@@ -88,6 +88,7 @@ struct CsdResize {
     geom_w: i32,
     geom_h: i32,
     scale: f32,
+    limits: (i32, i32, i32, i32),
 }
 
 #[derive(Clone, Copy)]
@@ -96,6 +97,7 @@ struct CsdGeometry {
     geom_h: i32,
     buffer_w: u32,
     buffer_h: u32,
+    limits: (i32, i32, i32, i32),
 }
 
 #[derive(Clone, Copy)]
@@ -733,6 +735,7 @@ impl Desktop {
                     geom_w: geometry.geom_w,
                     geom_h: geometry.geom_h,
                     scale: window.scale,
+                    limits: geometry.limits,
                 });
             }
             let _ = SetCapture(window.hwnd);
@@ -1213,6 +1216,9 @@ fn remember_csd_geometry(core: &wawona::WawonaCore, surface: u64, buffer_w: u32,
                 if previous.buffer_w as i32 - previous.geom_w != 0
                     || previous.buffer_h as i32 - previous.geom_h != 0
                 {
+                    if let Some(previous) = map.get_mut(&surface) {
+                        previous.limits = core.window_size_limits(wawona::WindowId::new(surface));
+                    }
                     return;
                 }
             }
@@ -1224,6 +1230,7 @@ fn remember_csd_geometry(core: &wawona::WawonaCore, surface: u64, buffer_w: u32,
                 geom_h,
                 buffer_w,
                 buffer_h,
+                limits: core.window_size_limits(wawona::WindowId::new(surface)),
             },
         );
     }
@@ -1647,26 +1654,66 @@ fn drive_csd_resize(hwnd: HWND, lparam: LPARAM) -> bool {
         let height = (bottom - top).max(1);
         let start_w = (drag.start.right - drag.start.left).max(1);
         let start_h = (drag.start.bottom - drag.start.top).max(1);
-        let content_w = drag.geom_w
+        let mut content_w = drag.geom_w
             + (logical_extent(width as u32, drag.scale) as i32
                 - logical_extent(start_w as u32, drag.scale) as i32);
-        let content_h = drag.geom_h
+        let mut content_h = drag.geom_h
             + (logical_extent(height as u32, drag.scale) as i32
                 - logical_extent(start_h as u32, drag.scale) as i32);
+        let (min_w, min_h, max_w, max_h) = drag.limits;
+        if min_w > 0 {
+            content_w = content_w.max(min_w);
+        }
+        if min_h > 0 {
+            content_h = content_h.max(min_h);
+        }
+        if max_w > 0 {
+            content_w = content_w.min(max_w);
+        }
+        if max_h > 0 {
+            content_h = content_h.min(max_h);
+        }
+        content_w = content_w.max(1);
+        content_h = content_h.max(1);
+        // Keep the undragged edge fixed after the committed min/max clamp.
+        let hwnd_w = start_w + (content_w - drag.geom_w);
+        let hwnd_h = start_h + (content_h - drag.geom_h);
+        match drag.edge {
+            wawona::ResizeEdge::Left
+            | wawona::ResizeEdge::TopLeft
+            | wawona::ResizeEdge::BottomLeft => {
+                left = drag.start.right - hwnd_w;
+            }
+            _ => {
+                right = drag.start.left + hwnd_w;
+                left = drag.start.left;
+            }
+        }
+        match drag.edge {
+            wawona::ResizeEdge::Top
+            | wawona::ResizeEdge::TopLeft
+            | wawona::ResizeEdge::TopRight => {
+                top = drag.start.bottom - hwnd_h;
+            }
+            _ => {
+                bottom = drag.start.top + hwnd_h;
+                top = drag.start.top;
+            }
+        }
         // The HWND delta applies to the committed geometry. The shadow inset
         // stays whatever the last stable commit established.
         emit(HostInput::Resize {
             surface: drag.surface,
-            width: content_w.max(1) as u32,
-            height: content_h.max(1) as u32,
+            width: content_w as u32,
+            height: content_h as u32,
         });
         let _ = SetWindowPos(
             hwnd,
             None,
             left,
             top,
-            width,
-            height,
+            hwnd_w.max(1),
+            hwnd_h.max(1),
             SWP_NOZORDER | SWP_NOACTIVATE,
         );
     }

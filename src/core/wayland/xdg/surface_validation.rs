@@ -22,7 +22,7 @@ use smithay::reexports::wayland_protocols::xdg::shell::server::{
 use smithay::reexports::wayland_server::{
     backend::ClientId,
     protocol::wl_surface::{self, WlSurface},
-    Client, DataInit, Dispatch, DisplayHandle, Resource,
+    Client, DataInit, Dispatch, DisplayHandle, Resource, WEnum,
 };
 use smithay::wayland::compositor::{self, BufferAssignment, SurfaceAttributes, SurfaceUserData};
 use smithay::wayland::shell::xdg::decoration::XdgDecorationState;
@@ -419,6 +419,15 @@ impl Dispatch<ZxdgToplevelDecorationV1, smithay::wayland::shell::xdg::ToplevelSu
         dhandle: &DisplayHandle,
         data_init: &mut DataInit<'_, Self>,
     ) {
+        if let zxdg_toplevel_decoration_v1::Request::SetMode { mode } = &request {
+            if !matches!(mode, WEnum::Value(_)) {
+                resource.post_error(
+                    zxdg_toplevel_decoration_v1::Error::InvalidMode,
+                    "invalid decoration mode",
+                );
+                return;
+            }
+        }
         let destroyed = matches!(request, zxdg_toplevel_decoration_v1::Request::Destroy);
         let toplevel_id = data.xdg_toplevel().id();
         <XdgDecorationState as Dispatch<
@@ -434,6 +443,7 @@ impl Dispatch<ZxdgToplevelDecorationV1, smithay::wayland::shell::xdg::ToplevelSu
                 for toplevel in state.xdg.toplevels.values_mut() {
                     if toplevel.window_id == window_id {
                         toplevel.decoration_destroy_pending = true;
+                        toplevel.decoration_object_gone = true;
                     }
                 }
             }

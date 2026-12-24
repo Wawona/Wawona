@@ -70,6 +70,14 @@ mod client {
         let mut frames_limit = 0u32;
         let mut timing_dir: Option<std::path::PathBuf> = None;
         let mut insets = Insets::symmetric();
+        let mut min_size = (0, 0);
+        let mut max_size = (0, 0);
+        let mut destroy_after = 0u32;
+        let mut recreate_decoration = false;
+        let mut stale_resize = false;
+        let mut invalid_mode = false;
+        let mut hold_dir: Option<std::path::PathBuf> = None;
+        let mut ack_superseded = false;
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
             match arg.as_str() {
@@ -122,6 +130,28 @@ mod client {
                     insets.origin_x = parts[0];
                     insets.origin_y = parts[1];
                 }
+                "--min" => {
+                    min_size = parse_pair(args.next().ok_or("--min needs width,height")?, "min")?;
+                }
+                "--max" => {
+                    max_size = parse_pair(args.next().ok_or("--max needs width,height")?, "max")?;
+                }
+                "--destroy-after" => {
+                    destroy_after = args
+                        .next()
+                        .ok_or("--destroy-after needs a frame count")?
+                        .parse()
+                        .map_err(|err| format!("destroy-after: {err}"))?;
+                }
+                "--recreate-decoration" => recreate_decoration = true,
+                "--stale-resize" => stale_resize = true,
+                "--invalid-mode" => invalid_mode = true,
+                "--ack-superseded" => ack_superseded = true,
+                "--hold" => {
+                    hold_dir = Some(std::path::PathBuf::from(
+                        args.next().ok_or("--hold needs a directory")?,
+                    ));
+                }
                 "--frames" => {
                     frames_limit = args
                         .next()
@@ -146,6 +176,15 @@ mod client {
             width: 480,
             height: 320,
             insets,
+            min_size,
+            max_size,
+            destroy_after,
+            recreate_decoration,
+            stale_resize,
+            invalid_mode,
+            hold_dir,
+            ack_superseded,
+            destroyed_decoration: false,
             request,
             switch_after,
             frames_limit,
@@ -170,11 +209,12 @@ mod client {
         };
 
         while state.running {
-            if state.timing_dir.is_some() {
+            if state.timing_dir.is_some() || state.hold_dir.is_some() {
                 event_queue
                     .dispatch_pending(&mut state)
                     .map_err(|err| format!("dispatch: {err}"))?;
                 conn.flush().map_err(|err| format!("flush: {err}"))?;
+                state.wait_destroy_hold();
                 if let Some(guard) = event_queue.prepare_read() {
                     let _ = guard.read();
                 }
@@ -210,6 +250,15 @@ mod client {
         width: u32,
         height: u32,
         insets: Insets,
+        min_size: (i32, i32),
+        max_size: (i32, i32),
+        destroy_after: u32,
+        recreate_decoration: bool,
+        stale_resize: bool,
+        invalid_mode: bool,
+        hold_dir: Option<std::path::PathBuf>,
+        ack_superseded: bool,
+        destroyed_decoration: bool,
         request: Request,
         switch_after: u32,
         frames_limit: u32,
@@ -236,6 +285,20 @@ mod client {
     impl Client {
         fn client_side(&self) -> bool {
             self.committed_mode != "server"
+        }
+
+        fn wait_destroy_hold(&self) {
+            let Some(dir) = &self.hold_dir else {
+                return;
+            };
+            if !self.destroyed_decoration || dir.join("commit").exists() {
+                return;
+            }
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(dir.join("stage"), "destroyed");
+            while !dir.join("commit").exists() {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
         }
 
         fn write_timing_stage(&self, stage: &str) {
@@ -294,6 +357,20 @@ mod client {
             let toplevel = xdg.get_toplevel(qh, ());
             toplevel.set_title("Decoration client".into());
             toplevel.set_app_id("wawona.decoration.client".into());
+            if self.min_size != (0, 0) {
+                eprintln!(
+                    "decoration-client: set_min_size {},{}",
+                    self.min_size.0, self.min_size.1
+                );
+                toplevel.set_min_size(self.min_size.0, self.min_size.1);
+            }
+            if self.max_size != (0, 0) {
+                eprintln!(
+                    "decoration-client: set_max_size {},{}",
+                    self.max_size.0, self.max_size.1
+                );
+                toplevel.set_max_size(self.max_size.0, self.max_size.1);
+            }
             surface.commit();
             self.xdg = Some((xdg, toplevel));
             self.ensure_decoration(qh);
@@ -303,6 +380,9 @@ mod client {
             if self.request == Request::None || self.decoration.is_some() {
                 return;
             }
+            if self.destroyed_decoration && !self.recreate_decoration {
+                return;
+            }
             let (Some(manager), Some((_, toplevel))) =
                 (self.decorations.as_ref(), self.xdg.as_ref())
             else {
@@ -310,6 +390,15 @@ mod client {
             };
             let decoration = manager.get_toplevel_decoration(toplevel, qh, ());
             match self.request {
+                Request::Client if self.invalid_mode => {
+                    eprintln!("decoration-client: request set_mode invalid");
+                    use wayland_client::Proxy;
+                    decoration
+                        .send_request(zxdg_toplevel_decoration_v1::Request::SetMode {
+                            mode: WEnum::Unknown(99),
+                        })
+                        .expect("send invalid set_mode");
+                }
                 Request::Client => {
                     eprintln!("decoration-client: request set_mode client");
                     decoration.set_mode(zxdg_toplevel_decoration_v1::Mode::ClientSide);
@@ -335,6 +424,19 @@ mod client {
                     self.switched = true;
                     self.timing_hold = true;
                     self.configured = false;
+                    return Ok(());
+                }
+            }
+            if self.destroy_after > 0 && !self.destroyed_decoration && self.seq >= self.destroy_after
+            {
+                if let Some(decoration) = self.decoration.take() {
+                    eprintln!("decoration-client: destroy decoration");
+                    decoration.destroy();
+                    self.destroyed_decoration = true;
+                    if self.recreate_decoration {
+                        self.ensure_decoration(qh);
+                        eprintln!("decoration-client: recreate decoration");
+                    }
                     return Ok(());
                 }
             }
@@ -614,10 +716,17 @@ mod client {
                     let y = state.pointer_y;
                     let (buf_w, buf_h) = state.buffer_size();
                     let edge = resize_edge(x, y, buf_w as i32, buf_h as i32, state.insets);
-                    eprintln!("decoration-client: button {x},{y} edge={edge:?}");
+                    eprintln!("decoration-client: button {x},{y} edge={edge:?} serial={serial}");
                     if let Some(edge) = edge {
-                        eprintln!("decoration-client: request resize {edge:?}");
-                        toplevel.resize(seat, serial, edge);
+                        let request_serial = if state.stale_resize {
+                            serial.wrapping_sub(1)
+                        } else {
+                            serial
+                        };
+                        eprintln!(
+                            "decoration-client: request resize {edge:?} serial={request_serial}"
+                        );
+                        toplevel.resize(seat, request_serial, edge);
                     } else if y >= state.insets.top && y < state.insets.top + TITLE {
                         eprintln!("decoration-client: request move");
                         toplevel._move(seat, serial);
@@ -638,6 +747,17 @@ mod client {
             _: &QueueHandle<Self>,
         ) {
         }
+    }
+
+    fn parse_pair(spec: String, label: &str) -> Result<(i32, i32), String> {
+        let parts: Vec<i32> = spec
+            .split(',')
+            .map(|part| part.parse().map_err(|err| format!("{label}: {err}")))
+            .collect::<Result<_, _>>()?;
+        if parts.len() != 2 || parts.iter().any(|part| *part < 0) {
+            return Err(format!("--{label} needs two non-negative integers"));
+        }
+        Ok((parts[0], parts[1]))
     }
 
     fn resize_edge(
@@ -690,6 +810,14 @@ mod client {
         ) {
             if let xdg_surface::Event::Configure { serial, .. } = event {
                 if state.timing_hold {
+                    if state.ack_superseded && state.held_serial.is_some() {
+                        eprintln!(
+                            "decoration-client: superseded configure serial={serial} held={}",
+                            state.held_serial.unwrap_or(0)
+                        );
+                        state.write_timing_stage("superseded");
+                        return;
+                    }
                     eprintln!("decoration-client: hold configure serial={serial}");
                     state.held_serial = Some(serial);
                     state.write_timing_stage("configured");

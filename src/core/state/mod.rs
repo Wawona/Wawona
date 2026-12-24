@@ -431,6 +431,10 @@ pub struct XdgToplevelData {
     /// decoration has been created. The next surface commit switches to
     /// client-side decorations.
     pub decoration_destroy_pending: bool,
+    /// The decoration object was destroyed and no replacement exists.
+    /// Later commits must stay client-side instead of restoring the last
+    /// Smithay decoration mode.
+    pub decoration_object_gone: bool,
 }
 
 impl XdgToplevelData {
@@ -462,6 +466,7 @@ impl XdgToplevelData {
             deferred_configure_size: None,
             interactive_resize: false,
             decoration_destroy_pending: false,
+            decoration_object_gone: false,
         }
     }
 

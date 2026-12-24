@@ -327,6 +327,18 @@ impl WawonaCore {
     ///
     /// The origin may be negative. The size is the geometry the client
     /// committed, not the buffer size and not twice the origin.
+    /// Committed xdg min and max size. Zero means that axis is unconstrained.
+    pub fn window_size_limits(&self, window_id: WindowId) -> (i32, i32, i32, i32) {
+        let state = self.state.read_recover();
+        state
+            .xdg
+            .toplevels
+            .values()
+            .find(|tl| tl.window_id == window_id.id as u32)
+            .map(|tl| (tl.min_width, tl.min_height, tl.max_width, tl.max_height))
+            .unwrap_or((0, 0, 0, 0))
+    }
+
     pub fn window_committed_geometry(
         &self,
         window_id: WindowId,
@@ -3898,6 +3910,15 @@ impl WawonaCore {
                     .map(|w| w.read_recover().app_id.clone())
                     .unwrap_or_default();
                 nested_compositor_output_scale(&app_id, global)
+            };
+            let (width, height) = {
+                let state = self.state.read_recover();
+                state
+                    .xdg
+                    .toplevels
+                    .get(&tid)
+                    .map(|tl| tl.clamp_size(width, height))
+                    .unwrap_or((width, height))
             };
             self.set_output_geometry_for_window(window_id, width, height, scale);
 

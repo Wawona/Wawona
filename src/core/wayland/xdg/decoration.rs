@@ -382,6 +382,7 @@ impl CompositorState {
         for toplevel in self.xdg.toplevels.values_mut() {
             if toplevel.window_id == window_id {
                 toplevel.decoration_destroy_pending = false;
+                toplevel.decoration_object_gone = false;
             }
         }
     }
@@ -399,11 +400,21 @@ impl CompositorState {
         };
         let window_id = toplevel.window_id;
         let destroy_pending = toplevel.decoration_destroy_pending;
+        let decoration_gone = toplevel.decoration_object_gone;
         let surface = toplevel.toplevel_surface.clone();
-        if destroy_pending {
+        if destroy_pending || decoration_gone {
             // Destroy switches to client-side decorations at the next commit,
-            // unless a new decoration object was created first.
-            self.clear_decoration_destroy_pending(window_id);
+            // unless a new decoration object was created first. Smithay keeps
+            // the previous mode in current state, so later commits must not
+            // restore it while no decoration object exists.
+            if destroy_pending {
+                for toplevel in self.xdg.toplevels.values_mut() {
+                    if toplevel.window_id == window_id {
+                        toplevel.decoration_destroy_pending = false;
+                        toplevel.decoration_object_gone = true;
+                    }
+                }
+            }
             self.publish_committed_decoration_mode(window_id, Mode::ClientSide);
             return;
         }
