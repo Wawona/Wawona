@@ -26,6 +26,7 @@ fn main() {
 mod session {
     use std::fs::{self, File};
     use std::io::Write;
+    use std::mem::size_of;
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     use std::os::windows::io::AsRawHandle;
@@ -43,13 +44,17 @@ mod session {
         GetFileInformationByHandle, MoveFileExW, BY_HANDLE_FILE_INFORMATION,
         MOVEFILE_REPLACE_EXISTING,
     };
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
     use windows::Win32::System::Threading::{
-        GetExitCodeProcess, GetProcessTimes, OpenProcess, TerminateProcess,
-        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+        GetExitCodeProcess, GetProcessTimes, OpenProcess, TerminateProcess, WaitForSingleObject,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
-        SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+        IsZoomed, PostMessageW, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW, WM_CLOSE,
     };
 
     const STILL_ACTIVE: u32 = 259;
@@ -439,60 +444,239 @@ mod session {
         println!("{value}");
     }
 
-    fn print_state(record: &Record, state: &str) {
-        let (app, app_pid, app_created) = app_status(record);
+    fn print_state(record: &Record, state: &str) -> Result<(), String> {
+        let app = app_status(record)?;
         print_json(&serde_json::json!({
             "ok": true,
             "id": record.id,
             "state": state,
             "host": state,
-            "app": app,
+            "app": app.state,
             "pid": record.pid,
             "created": record.created,
-            "app_pid": app_pid,
-            "app_created": app_created,
+            "app_pid": app.pid,
+            "app_created": app.created,
+            "app_client_id": app.client_id,
+            "app_peer_pid": app.peer_pid,
+            "app_window_id": app.window_id,
+            "app_hwnd": app.hwnd,
             "decoration": record.decoration,
             "runtime": record.runtime,
             "session": record.session,
             "display": record.display,
         }));
+        Ok(())
     }
 
     fn app_path(record: &Record) -> PathBuf {
         session_path(record).join("app.json")
     }
 
-    fn read_app(record: &Record) -> Option<AppRecord> {
-        let body = fs::read_to_string(app_path(record)).ok()?;
-        serde_json::from_str(&body).ok()
+    fn read_app(record: &Record) -> Result<Option<AppRecord>, String> {
+        match fs::read_to_string(app_path(record)) {
+            Ok(body) => serde_json::from_str(&body)
+                .map(Some)
+                .map_err(|_| "application record is corrupt".to_string()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(format!("application record: {err}")),
+        }
     }
 
     fn app_alive(app: &AppRecord) -> bool {
         process_created(app.pid) == Some(app.created)
     }
 
-    fn client_window_mapped(host_pid: u32) -> bool {
-        find_window(host_pid).is_some_and(|hwnd| {
-            let mut title = [0u16; 128];
-            // SAFETY: hwnd came from EnumWindows for the owned host process.
-            let len = unsafe { GetWindowTextW(hwnd, &mut title) };
-            let title = String::from_utf16_lossy(&title[..len.max(0) as usize]);
-            title.starts_with("Wawona: ")
-        })
+    struct AppStatus {
+        state: &'static str,
+        pid: Option<u32>,
+        created: Option<u64>,
+        client_id: Option<u32>,
+        peer_pid: Option<u32>,
+        window_id: Option<u64>,
+        hwnd: Option<isize>,
     }
 
-    fn app_status(record: &Record) -> (&'static str, Option<u32>, Option<u64>) {
-        let Some(app) = read_app(record) else {
-            return ("none", None, None);
+    #[derive(Deserialize)]
+    struct ClientSnapshot {
+        host_pid: u32,
+        host_created: u64,
+        clients: Vec<SnapshotClient>,
+        windows: Vec<SnapshotWindow>,
+    }
+
+    #[derive(Deserialize)]
+    struct SnapshotClient {
+        id: u32,
+        peer_pid: u32,
+        peer_created: u64,
+    }
+
+    #[derive(Deserialize)]
+    struct SnapshotWindow {
+        window_id: u64,
+        client_id: u64,
+        hwnd: isize,
+        mapped: bool,
+    }
+
+    struct MappedApp {
+        client_id: u32,
+        peer_pid: u32,
+        window_id: u64,
+        hwnd: HWND,
+    }
+
+    fn read_snapshot(record: &Record) -> Result<Option<ClientSnapshot>, String> {
+        let path = session_path(record).join("clients.json");
+        match fs::read_to_string(&path) {
+            Ok(body) => serde_json::from_str(&body)
+                .map(Some)
+                .map_err(|_| "client identity snapshot is corrupt".to_string()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(format!("client identity snapshot: {err}")),
+        }
+    }
+
+    fn parent_pid(pid: u32) -> Option<u32> {
+        // SAFETY: the snapshot handle is closed before return.
+        unsafe {
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+            let mut entry = PROCESSENTRY32W {
+                dwSize: size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            let mut found = None;
+            if Process32FirstW(snapshot, &mut entry).is_ok() {
+                loop {
+                    if entry.th32ProcessID == pid {
+                        found = Some(entry.th32ParentProcessID);
+                        break;
+                    }
+                    if Process32NextW(snapshot, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snapshot);
+            found
+        }
+    }
+
+    fn owned_peer(app: &AppRecord, peer_pid: u32, peer_created: u64) -> bool {
+        if peer_pid == 0 || peer_created == 0 || !app_alive(app) {
+            return false;
+        }
+        if process_created(peer_pid) != Some(peer_created) {
+            return false;
+        }
+        if peer_pid == app.pid {
+            return peer_created == app.created;
+        }
+        if peer_created < app.created {
+            return false;
+        }
+        let mut current = peer_pid;
+        for _ in 0..16 {
+            let Some(parent) = parent_pid(current) else {
+                return false;
+            };
+            if parent == 0 || parent == current {
+                return false;
+            }
+            if parent == app.pid {
+                return app_alive(app);
+            }
+            current = parent;
+        }
+        false
+    }
+
+    fn hwnd_owned_by_host(hwnd: HWND, host_pid: u32) -> bool {
+        if hwnd.0.is_null() {
+            return false;
+        }
+        let mut pid = 0u32;
+        // SAFETY: hwnd came from the host identity snapshot.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() || !IsWindowVisible(hwnd).as_bool() {
+                return false;
+            }
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        }
+        pid == host_pid
+    }
+
+    fn mapped_app(record: &Record, app: &AppRecord) -> Result<Option<MappedApp>, String> {
+        let Some(snapshot) = read_snapshot(record)? else {
+            return Ok(None);
+        };
+        if snapshot.host_pid != record.pid || snapshot.host_created != record.created {
+            return Err("client identity snapshot does not match the host".into());
+        }
+        for client in &snapshot.clients {
+            if !owned_peer(app, client.peer_pid, client.peer_created) {
+                continue;
+            }
+            for window in &snapshot.windows {
+                if window.client_id != u64::from(client.id) || !window.mapped {
+                    continue;
+                }
+                let hwnd = HWND(window.hwnd as *mut _);
+                if !hwnd_owned_by_host(hwnd, record.pid) {
+                    continue;
+                }
+                return Ok(Some(MappedApp {
+                    client_id: client.id,
+                    peer_pid: client.peer_pid,
+                    window_id: window.window_id,
+                    hwnd,
+                }));
+            }
+        }
+        Ok(None)
+    }
+
+    fn app_status(record: &Record) -> Result<AppStatus, String> {
+        let Some(app) = read_app(record)? else {
+            return Ok(AppStatus {
+                state: "none",
+                pid: None,
+                created: None,
+                client_id: None,
+                peer_pid: None,
+                window_id: None,
+                hwnd: None,
+            });
         };
         if !app_alive(&app) {
-            return ("exited", Some(app.pid), Some(app.created));
+            return Ok(AppStatus {
+                state: "exited",
+                pid: Some(app.pid),
+                created: Some(app.created),
+                client_id: None,
+                peer_pid: None,
+                window_id: None,
+                hwnd: None,
+            });
         }
-        if reconcile(record) == "running" && client_window_mapped(record.pid) {
-            ("running", Some(app.pid), Some(app.created))
+        let mapped = if reconcile(record) == "running" {
+            mapped_app(record, &app)?
         } else {
-            ("starting", Some(app.pid), Some(app.created))
-        }
+            None
+        };
+        Ok(AppStatus {
+            state: if mapped.is_some() {
+                "running"
+            } else {
+                "starting"
+            },
+            pid: Some(app.pid),
+            created: Some(app.created),
+            client_id: mapped.as_ref().map(|item| item.client_id),
+            peer_pid: mapped.as_ref().map(|item| item.peer_pid),
+            window_id: mapped.as_ref().map(|item| item.window_id),
+            hwnd: mapped.as_ref().map(|item| item.hwnd.0 as isize),
+        })
     }
 
     fn reject_reparse(path: &Path) -> Result<(), String> {
@@ -689,7 +873,7 @@ mod session {
         } else if let Some(existing) = read_record(id)? {
             let state = reconcile(&existing);
             if state == "running" || state == "starting" {
-                print_state(&existing, state);
+                print_state(&existing, state)?;
                 return Ok(4);
             }
             if process_alive(existing.pid) {
@@ -786,16 +970,16 @@ mod session {
         while Instant::now() < deadline {
             if !owns_process(&record) {
                 let _ = child.wait();
-                print_state(&record, "exited");
+                print_state(&record, "exited")?;
                 return Ok(5);
             }
             if handshake_ready(&record) && socket_connects(&record) {
-                print_state(&record, "running");
+                print_state(&record, "running")?;
                 return Ok(0);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        print_state(&record, "starting");
+        print_state(&record, "starting")?;
         Ok(5)
     }
 
@@ -922,12 +1106,12 @@ mod session {
         };
         let session = verify_owned_session(&record)?;
         if reconcile(&record) != "running" {
-            print_state(&record, reconcile(&record));
+            print_state(&record, reconcile(&record))?;
             return Ok(4);
         }
-        if let Some(app) = read_app(&record) {
+        if let Some(app) = read_app(&record)? {
             if app_alive(&app) {
-                print_state(&record, "running");
+                print_state(&record, "running")?;
                 return Ok(4);
             }
         }
@@ -973,21 +1157,21 @@ mod session {
         let deadline = Instant::now() + Duration::from_secs(8);
         while Instant::now() < deadline {
             if !owns_process(&record) {
-                print_state(&record, "exited");
+                print_state(&record, "exited")?;
                 return Ok(5);
             }
             if !app_alive(&app) {
                 let _ = child.wait();
-                print_state(&record, "running");
+                print_state(&record, "running")?;
                 return Ok(5);
             }
-            if client_window_mapped(record.pid) {
-                print_state(&record, "running");
+            if mapped_app(&record, &app)?.is_some() {
+                print_state(&record, "running")?;
                 return Ok(0);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        print_state(&record, "running");
+        print_state(&record, "running")?;
         Ok(5)
     }
 
@@ -1018,34 +1202,132 @@ mod session {
         Ok(())
     }
 
-    fn end_owned_app(record: &Record) {
-        let Some(app) = read_app(record) else {
-            return;
+    fn request_app_close(record: &Record, app: &AppRecord) -> Result<(), String> {
+        let Some(mapped) = mapped_app(record, app)? else {
+            return Ok(());
         };
-        if !app_alive(&app) {
-            return;
-        }
-        // SAFETY: the handle is closed before return. The process is ended only
-        // when pid and creation time still match the recorded application.
+        let body = serde_json::json!({ "windows": [mapped.window_id] }).to_string();
+        let path = session_path(record).join("app.close");
+        reject_reparse(&path)?;
+        fs::write(&path, body).map_err(|err| err.to_string())?;
+        // The host also honors WM_CLOSE as xdg_toplevel.close for this HWND.
+        // SAFETY: hwnd was verified to belong to the owned host process.
         unsafe {
-            let Ok(handle) = OpenProcess(
-                PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE,
-                false,
-                app.pid,
-            ) else {
-                return;
+            let _ = PostMessageW(
+                Some(mapped.hwnd),
+                WM_CLOSE,
+                Default::default(),
+                Default::default(),
+            );
+        }
+        Ok(())
+    }
+
+    fn owned_tree(app: &AppRecord) -> Vec<(u32, u64)> {
+        let mut owned = vec![(app.pid, app.created)];
+        // SAFETY: the snapshot handle is closed before return.
+        unsafe {
+            let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+                return owned;
             };
-            let mut created = FILETIME::default();
+            let mut entry = PROCESSENTRY32W {
+                dwSize: size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            let mut rows = Vec::new();
+            if Process32FirstW(snapshot, &mut entry).is_ok() {
+                loop {
+                    rows.push((entry.th32ProcessID, entry.th32ParentProcessID));
+                    if Process32NextW(snapshot, &mut entry).is_err() {
+                        break;
+                    }
+                }
+            }
+            let _ = CloseHandle(snapshot);
+            for (pid, _) in rows {
+                if pid == app.pid {
+                    continue;
+                }
+                let Some(created) = process_created(pid) else {
+                    continue;
+                };
+                if owned_peer(app, pid, created) {
+                    owned.push((pid, created));
+                }
+            }
+        }
+        owned
+    }
+
+    fn terminate_verified(pid: u32, created: u64) -> Result<(), String> {
+        if process_created(pid) != Some(created) {
+            return Ok(());
+        }
+        // SAFETY: the handle is closed before return. Terminate only after the
+        // pid and creation time still match the verified process.
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | PROCESS_SYNCHRONIZE,
+                false,
+                pid,
+            )
+            .map_err(|err| format!("open owned process {pid}: {err}"))?;
+            let mut stamp_created = FILETIME::default();
             let mut exit = FILETIME::default();
             let mut kernel = FILETIME::default();
             let mut user = FILETIME::default();
-            let times = GetProcessTimes(handle, &mut created, &mut exit, &mut kernel, &mut user);
-            let stamp = ((created.dwHighDateTime as u64) << 32) | created.dwLowDateTime as u64;
-            if times.is_ok() && stamp == app.created {
-                let _ = TerminateProcess(handle, 1);
+            let times = GetProcessTimes(
+                handle,
+                &mut stamp_created,
+                &mut exit,
+                &mut kernel,
+                &mut user,
+            );
+            let stamp =
+                ((stamp_created.dwHighDateTime as u64) << 32) | stamp_created.dwLowDateTime as u64;
+            if times.is_err() || stamp != created {
+                let _ = CloseHandle(handle);
+                return Err(format!("owned process {pid} identity changed"));
             }
+            let terminated = TerminateProcess(handle, 1);
+            if terminated.is_err() && process_created(pid) == Some(created) {
+                let _ = CloseHandle(handle);
+                return Err(format!("terminate owned process {pid} failed"));
+            }
+            let waited = WaitForSingleObject(handle, 3000);
             let _ = CloseHandle(handle);
+            if waited.0 != 0 || process_created(pid) == Some(created) {
+                return Err(format!("owned process {pid} did not exit"));
+            }
         }
+        Ok(())
+    }
+
+    fn end_owned_app(record: &Record) -> Result<(), String> {
+        let Some(app) = read_app(record)? else {
+            return Ok(());
+        };
+        if !app_alive(&app) {
+            return Ok(());
+        }
+        request_app_close(record, &app)?;
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            if !app_alive(&app) {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        if !app_alive(&app) {
+            return Ok(());
+        }
+        for (pid, created) in owned_tree(&app) {
+            terminate_verified(pid, created)?;
+        }
+        if app_alive(&app) {
+            return Err("owned application is still running".into());
+        }
+        Ok(())
     }
 
     fn status(id: &str) -> Result<i32, String> {
@@ -1060,7 +1342,7 @@ mod session {
             return Ok(0);
         };
         let state = reconcile(&record);
-        print_state(&record, state);
+        print_state(&record, state)?;
         Ok(if state == "exited" { 5 } else { 0 })
     }
 
@@ -1069,21 +1351,28 @@ mod session {
             return Err("machine is not running".into());
         };
         if reconcile(&record) != "running" {
-            print_state(&record, reconcile(&record));
+            print_state(&record, reconcile(&record))?;
             return Ok(4);
         }
         if !owns_process(&record) {
-            print_state(&record, "exited");
+            print_state(&record, "exited")?;
             return Ok(4);
         }
-        let hwnd = find_window(record.pid);
+        let app = app_status(&record)?;
+        let hwnd = if app.state == "running" {
+            app.hwnd.map(|raw| HWND(raw as *mut _))
+        } else if app.state == "starting" {
+            None
+        } else {
+            find_window(record.pid)
+        };
         let Some(hwnd) = hwnd else {
             print_json(&serde_json::json!({
                 "ok": false,
                 "id": id,
                 "state": "running",
                 "host": "running",
-                "app": app_status(&record).0,
+                "app": app.state,
                 "pid": record.pid,
                 "error": "no window",
             }));
@@ -1153,7 +1442,7 @@ mod session {
             "id": id,
             "state": "running",
             "host": "running",
-            "app": app_status(&record).0,
+            "app": app.state,
             "pid": record.pid,
             "hwnd": hwnd.0 as isize,
             "foreground": unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow().0 as isize },
@@ -1216,12 +1505,13 @@ mod session {
             if process_alive(record.pid) {
                 return Err("session process identity does not match the record".into());
             }
-            end_owned_app(&record);
+            end_owned_app(&record)?;
             remove_recorded_session(&record, &session)?;
             let _ = fs::remove_file(record_path(id));
-            print_state(&record, "exited");
+            print_state(&record, "exited")?;
             return Ok(0);
         }
+        end_owned_app(&record)?;
         let stop = session.join("stop");
         reject_reparse(&stop)?;
         // The session directory is exclusively owned. A previous stop attempt
@@ -1237,15 +1527,14 @@ mod session {
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline {
             if !owns_process(&record) {
-                end_owned_app(&record);
                 remove_recorded_session(&record, &session)?;
                 let _ = fs::remove_file(record_path(id));
-                print_state(&record, "stopped");
+                print_state(&record, "stopped")?;
                 return Ok(0);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        print_state(&record, "running");
+        print_state(&record, "running")?;
         Ok(6)
     }
 
@@ -1282,6 +1571,9 @@ mod session {
             "bridge.pool",
             "app.json",
             "app.log",
+            "app.close",
+            "clients.json",
+            "clients.json.tmp",
             record.display.as_str(),
         ] {
             let path = session.join(name);

@@ -64,9 +64,9 @@ A live process is the same session only when `OpenProcess`, `GetExitCodeProcess`
 ## States
 
 - `running`: the recorded host pid is alive, the creation time matches, the session readiness file names that pid, creation time, and nonce, and an AF_UNIX connect succeeds. This host state is separate from the application state.
-- `app`: `none` until launch, `starting` while the recorded application pid is alive but no host client window is mapped, `running` only when that application identity matches and the host has a visible `Wawona: ` client window, and `exited` when the recorded application process is gone.
+- `app`: `none` until launch, `starting` while the recorded application pid and creation time are alive but that process has not mapped a toplevel, `running` only when the host snapshot names a mapped toplevel whose Wayland client peer pid is the launched process or a verified descendant, and `exited` when the recorded application process is gone. A visible host window title is not application identity. Host state stays separate, and another connected client does not make the launched application `running`.
 
-Launch takes an explicit executable and argument vector. It does not pass the command through a shell. The application is started with the session `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`. Launch returns exit 0 only after the application identity matches and the host client window is mapped.
+Launch takes an explicit executable and argument vector. It does not pass the command through a shell. The application is started with the session `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`. Launch returns exit 0 only after the launched process identity matches and that client's mapped toplevel is published. A corrupt `app.json` is an error. It is not treated as no application.
 - `starting`: the owned process is alive but the socket is not ready. Start returns this only after the wait expires, with exit code 5.
 - `exited`: the record exists but the owned process is gone.
 - `stopped`: no record, or stop completed and removed the record.
@@ -78,11 +78,11 @@ The host is launched with the CLI standard handles marked non-inheritable, so a 
 
 ## Stop
 
-Stop writes the session stop file only after the session directory identity and owner marker match the record and the live process creation time matches the record. The host asks its UI thread to quit. Stop returns success only after that owned process is gone. If the pid is alive but the creation time does not match, stop returns an error and leaves the process and the record alone. Stop does not kill an established session when the wait expires. It returns exit code 6. Cleanup removes only files inside the verified session directory. A failed start that already spawned a host ends that spawned process if it ignores the stop file, then removes only the directory created for that start.
+Stop first asks the launched application to close. If that application has a mapped toplevel, the host receives the published window id and sends `xdg_toplevel.close`. Stop waits up to 3 seconds for the recorded pid and creation time to exit. If the process is still alive, stop ends only that verified process and verified descendants, checks `TerminateProcess`, and waits for exit. A failed cleanup returns an error and leaves the tracking record. Stop then writes the session stop file only after the session directory identity and owner marker match the record and the live process creation time matches the record. The host asks its UI thread to quit. Stop returns success only after that owned process is gone. If the pid is alive but the creation time does not match, stop returns an error and leaves the process and the record alone. Stop does not kill an established session when the wait expires. It returns exit code 6. Cleanup removes only files inside the verified session directory. A failed start that already spawned a host ends that spawned process if it ignores the stop file, then removes only the directory created for that start. A process that is not the launched application or a verified descendant is left running.
 
 ## Focus
 
-Focus requires a running owned session. It prefers a visible window whose title starts with `Wawona`, attaches to that window thread, and checks `GetForegroundWindow`. A minimized window is restored. A maximized window is left maximized. Focus does not call `SW_RESTORE` on a window that is already maximized.
+Focus requires a running owned session. When the launched application is `running`, focus uses the HWND published for that client's mapped toplevel. It does not search by window title. When no application is launched, focus may use a visible window of the owned host process. Focus attaches to that window thread and checks `GetForegroundWindow`. A minimized window is restored. A maximized window is left maximized. Focus does not call `SW_RESTORE` on a window that is already maximized.
 
 ## Exit codes
 

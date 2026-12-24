@@ -178,6 +178,8 @@ pub struct Desktop {
     /// Mode from the last decoration event. Applied to the HWND on the next commit.
     pending_decoration: HashMap<u64, DecorationMode>,
     decoration_policy: HostDecorationPolicy,
+    clients: HashMap<u32, crate::session_identity::ClientIdentity>,
+    window_owner: HashMap<u64, u64>,
 }
 
 impl Desktop {
@@ -219,6 +221,8 @@ impl Desktop {
             popups: HashMap::new(),
             pending_decoration: HashMap::new(),
             decoration_policy: HostDecorationPolicy::from_env(),
+            clients: HashMap::new(),
+            window_owner: HashMap::new(),
         }
     }
 
@@ -781,10 +785,33 @@ impl Desktop {
             }
             let _ = core.dispatch_events(8);
             self.sync_window_outputs(&core);
+            for event in core.poll_client_events() {
+                match event {
+                    wawona::ClientEvent::Connected { client_id, pid } => {
+                        self.clients.insert(
+                            client_id.id,
+                            crate::session_identity::ClientIdentity {
+                                peer_pid: pid,
+                                peer_created: crate::session_identity::peer_created(pid),
+                            },
+                        );
+                    }
+                    wawona::ClientEvent::Disconnected { client_id } => {
+                        self.clients.remove(&client_id.id);
+                    }
+                }
+            }
+            if let Some(dir) = crate::session_identity::session_dir() {
+                for window_id in crate::session_identity::take_close_request(&dir) {
+                    let _ = core.request_window_close(wawona::WindowId::new(window_id));
+                }
+            }
             for event in core.poll_window_events() {
                 match event {
                     wawona::WindowEvent::Created { window_id, config } => {
                         titles.insert(window_id.id, config.title);
+                        self.window_owner
+                            .insert(window_id.id, config.owner_client_internal_id);
                         self.pending_decoration
                             .insert(window_id.id, config.decoration_mode);
                         eprintln!(
@@ -860,6 +887,7 @@ impl Desktop {
                         titles.remove(&window_id.id);
                         self.popups.remove(&window_id.id);
                         self.pending_decoration.remove(&window_id.id);
+                        self.window_owner.remove(&window_id.id);
                         self.close_surface(window_id.id);
                     }
                     wawona::WindowEvent::Activated { window_id } => {
@@ -994,6 +1022,14 @@ impl Desktop {
             deliver_input(&core, &input, &mut self.keyboard_focus);
             sync_client_cursor(&core);
             crate::clipboard::sync(&core, self.keyboard_focus.is_some());
+            if let Some(dir) = crate::session_identity::session_dir() {
+                let hwnds = self
+                    .windows
+                    .iter()
+                    .map(|(id, window)| (*id, window.hwnd))
+                    .collect();
+                crate::session_identity::publish(&dir, &self.clients, &self.window_owner, &hwnds);
+            }
             wait_for_host_work();
         }
         crate::clipboard::stop();

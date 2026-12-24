@@ -39,6 +39,8 @@ mod ipc;
 #[cfg(windows)]
 mod present;
 #[cfg(windows)]
+mod session_identity;
+#[cfg(windows)]
 mod wayland;
 
 #[cfg(windows)]

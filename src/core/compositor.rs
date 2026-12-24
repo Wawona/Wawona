@@ -614,7 +614,12 @@ impl Compositor {
                     use wawona_portable_io::AsRawFd;
                     crate::core::wayland::ext::darwin_ipc::peer_pid(stream.as_raw_fd())
                 }
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(windows)]
+                {
+                    // OS-backed AF_UNIX peer pid. A client-supplied pid is not used.
+                    wawona_portable_io::peer_pid(stream.as_raw_fd()).ok()
+                }
+                #[cfg(not(any(target_os = "macos", windows)))]
                 {
                     None
                 }
@@ -630,11 +635,12 @@ impl Compositor {
                         backend_id
                     );
 
-                    let client_data = WawonaClientData::new(
+                    let mut client_data = WawonaClientData::new(
                         next_id,
                         backend_id.clone(),
                         self.disconnected_clients.clone(),
                     );
+                    client_data.pid = peer;
 
                     // Track the client
                     self.clients.insert(next_id, client_data.clone());
