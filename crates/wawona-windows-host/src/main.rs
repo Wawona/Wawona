@@ -33,6 +33,8 @@ mod drop;
 #[cfg(windows)]
 mod frame;
 #[cfg(windows)]
+mod gpu_capability;
+#[cfg(windows)]
 mod ime;
 #[cfg(windows)]
 mod input;
@@ -100,6 +102,10 @@ fn run() -> Result<(), String> {
     std::env::set_var("WAWONA_XKB_DATAROOT", &xkb);
     wawona::core::input::xkb::publish_xkb_config_root(&xkb);
     eprintln!("[wawona-windows-host] xkb {}", xkb.display());
+    eprintln!(
+        "[wawona-windows-host] {}",
+        gpu_capability::probe().summary()
+    );
 
     let (tx, rx) = std::sync::mpsc::channel::<frame::HostEvent>();
     let input = input::queue();

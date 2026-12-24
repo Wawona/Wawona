@@ -293,7 +293,11 @@ impl GlobalDispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorSta
     ) {
         let dmabuf = data_init.init(resource, ());
 
-        #[cfg(not(target_os = "watchos"))]
+        #[cfg(target_os = "windows")]
+        tracing::info!(
+            "linux-dmabuf bound without formats: Windows GPU buffer import is unavailable"
+        );
+        #[cfg(all(not(target_os = "watchos"), not(target_os = "windows")))]
         {
             // Advertise the IOSurface-modifier convention (#86 / iLand + waypipe).
             // High bit set = IOSurface id in low 63 bits. Do NOT advertise LINEAR
@@ -340,11 +344,11 @@ impl Dispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorState {
             }
             zwp_linux_dmabuf_v1::Request::GetDefaultFeedback { id } => {
                 let feedback = data_init.init(id, ());
-                send_iosurface_dmabuf_feedback(&feedback);
+                send_dmabuf_feedback(&feedback);
             }
             zwp_linux_dmabuf_v1::Request::GetSurfaceFeedback { id, surface: _ } => {
                 let feedback = data_init.init(id, ());
-                send_iosurface_dmabuf_feedback(&feedback);
+                send_dmabuf_feedback(&feedback);
             }
             zwp_linux_dmabuf_v1::Request::Destroy => {}
             _ => {}
@@ -354,9 +358,22 @@ impl Dispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorState {
 
 use wayland_protocols::wp::linux_dmabuf::zv1::server::zwp_linux_dmabuf_feedback_v1;
 
+fn send_dmabuf_feedback(feedback: &zwp_linux_dmabuf_feedback_v1::ZwpLinuxDmabufFeedbackV1) {
+    #[cfg(target_os = "windows")]
+    {
+        // No Windows GPU buffer import is implemented. An empty table lets the
+        // client continue, and it does not name a format this host cannot import.
+        feedback.main_device(Vec::new());
+        feedback.done();
+    }
+    #[cfg(not(target_os = "windows"))]
+    send_iosurface_dmabuf_feedback(feedback);
+}
+
 /// Advertise IOSurface-modifier dmabuf formats (v4 feedback). Clients waiting
 /// on `done` proceed immediately. Do not advertise LINEAR (raw dmabuf): that
 /// path is unsupported and caused client failures.
+#[cfg(not(target_os = "windows"))]
 fn send_iosurface_dmabuf_feedback(
     feedback: &zwp_linux_dmabuf_feedback_v1::ZwpLinuxDmabufFeedbackV1,
 ) {
