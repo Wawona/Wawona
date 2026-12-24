@@ -439,13 +439,18 @@ fn format_etc(format: u16) -> FORMATETC {
 }
 
 fn read_payload_bounded(data: &IDataObject, kind: OfferKind) -> Option<String> {
-    if GETDATA_WORKERS.load(Ordering::SeqCst) >= MAX_GETDATA_WORKERS {
+    if !reserve_getdata_worker() {
         return None;
     }
     // SAFETY: the data object is marshaled so GetData does not run unbounded on the STA.
-    let stream = unsafe { CoMarshalInterThreadInterfaceInStream(&IDataObject::IID, data) }.ok()?;
+    let stream = match unsafe { CoMarshalInterThreadInterfaceInStream(&IDataObject::IID, data) } {
+        Ok(stream) => stream,
+        Err(_) => {
+            GETDATA_WORKERS.fetch_sub(1, Ordering::SeqCst);
+            return None;
+        }
+    };
     let (tx, rx) = mpsc::channel();
-    GETDATA_WORKERS.fetch_add(1, Ordering::SeqCst);
     let stream = SendStream(Some(stream));
     let spawned = std::thread::Builder::new()
         .name("wwn-dnd-getdata".into())
@@ -540,6 +545,21 @@ fn read_hglobal(data: &IDataObject, format: u16) -> Option<Vec<u8>> {
         };
         ReleaseStgMedium(&mut medium);
         bytes
+    }
+}
+
+fn reserve_getdata_worker() -> bool {
+    loop {
+        let current = GETDATA_WORKERS.load(Ordering::SeqCst);
+        if current >= MAX_GETDATA_WORKERS {
+            return false;
+        }
+        if GETDATA_WORKERS
+            .compare_exchange(current, current + 1, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            return true;
+        }
     }
 }
 
@@ -665,6 +685,13 @@ mod tests {
         assert_eq!(decode_utf16_hglobal(&bytes).as_deref(), Some("drop-α"));
         assert!(decode_utf16_hglobal(&[b'a', 0]).is_none());
         assert!(decode_utf16_hglobal(&vec![b'a', 0, b'b', 0]).is_none());
+        let preserved = "  keep\nlines  \nfile://literal\nα";
+        let mut wide = Vec::new();
+        for unit in preserved.encode_utf16() {
+            wide.extend_from_slice(&unit.to_le_bytes());
+        }
+        wide.extend_from_slice(&0u16.to_le_bytes());
+        assert_eq!(decode_utf16_hglobal(&wide).as_deref(), Some(preserved));
     }
 
     #[test]

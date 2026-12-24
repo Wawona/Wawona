@@ -22,6 +22,65 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> std::io::Result<Vec<u8>> 
     Ok(buf)
 }
 
+/// Write every byte, or stop when `timeout` expires. The descriptor is closed on return.
+pub fn write_all_deadline(
+    fd: OwnedFd,
+    payload: &[u8],
+    timeout: std::time::Duration,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::fd::AsRawFd;
+    let raw = fd.as_raw_fd();
+    // SAFETY: raw stays open until fd is dropped at the end of this function.
+    let flags = unsafe { libc::fcntl(raw, libc::F_GETFL) };
+    if flags < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    if unsafe { libc::fcntl(raw, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let mut file = std::fs::File::from(fd);
+    let deadline = std::time::Instant::now() + timeout;
+    let mut written = 0usize;
+    while written < payload.len() {
+        if std::time::Instant::now() >= deadline {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "drop transfer write timed out",
+            ));
+        }
+        match file.write(&payload[written..]) {
+            Ok(0) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::WriteZero,
+                    "drop transfer wrote zero bytes",
+                ));
+            }
+            Ok(n) => written += n,
+            Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                let remain = deadline.saturating_duration_since(std::time::Instant::now());
+                let millis = remain.as_millis().min(50) as i32;
+                let mut pollfd = libc::pollfd {
+                    fd: raw,
+                    events: libc::POLLOUT,
+                    revents: 0,
+                };
+                // SAFETY: pollfd names the descriptor owned by file for this wait.
+                let ready = unsafe { libc::poll(&mut pollfd, 1, millis.max(1)) };
+                if ready < 0 {
+                    let err = std::io::Error::last_os_error();
+                    if err.kind() != std::io::ErrorKind::Interrupted {
+                        return Err(err);
+                    }
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(())
+}
+
 pub fn pipe() -> std::io::Result<(OwnedFd, OwnedFd)> {
     rustix_pipe()
 }

@@ -879,6 +879,15 @@ pub struct ClipboardBridge {
     pub outgoing_to_client: Option<String>,
 }
 
+/// How the host produced the bytes stored on one offer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DndPayloadKind {
+    /// Original `text/plain` bytes. Send them unchanged.
+    Text,
+    /// A `text/uri-list`. `text/plain` may be derived from those URIs.
+    UriList,
+}
+
 /// Immutable payload and MIME list for one server drag offer.
 #[derive(Debug, Clone)]
 pub struct DndOffer {
@@ -886,20 +895,76 @@ pub struct DndOffer {
     pub window: u64,
     pub client: Option<String>,
     pub seat: String,
+    pub enter_serial: u32,
+    pub offer_id: Option<u32>,
     pub mime_types: Vec<String>,
     pub payload: Option<std::sync::Arc<str>>,
+    pub payload_kind: Option<DndPayloadKind>,
     /// `None` until the client accepts or rejects. `Some(false)` is a reject.
     pub accepted: Option<bool>,
+    pub accepted_mime: Option<String>,
     pub action_copy: bool,
+    pub created: Instant,
 }
 
 /// Bridges Drag and Drop (DnD) state from the host OS into Wayland.
-/// Each offer keeps its own generation, window, MIME list, and payload.
+/// Each offer keeps its own generation, window, client, seat, MIME list, and payload.
 #[derive(Debug, Default)]
 pub struct DndBridge {
     pub next_generation: u64,
     pub active_generation: Option<u64>,
     pub offers: HashMap<u64, DndOffer>,
+}
+
+/// Drop offers that were abandoned, and offers whose window or client is gone.
+pub fn expire_dnd_offers(bridge: &mut DndBridge, now: Instant, max_age: std::time::Duration) {
+    bridge.offers.retain(|_, offer| now.saturating_duration_since(offer.created) < max_age);
+    if let Some(generation) = bridge.active_generation {
+        if !bridge.offers.contains_key(&generation) {
+            bridge.active_generation = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod dnd_bridge_tests {
+    use super::{expire_dnd_offers, DndBridge, DndOffer};
+    use std::time::{Duration, Instant};
+
+    fn offer(generation: u64, created: Instant) -> DndOffer {
+        DndOffer {
+            generation,
+            window: 1,
+            client: Some("client".into()),
+            seat: "seat0".into(),
+            enter_serial: 7,
+            offer_id: Some(3),
+            mime_types: vec!["text/plain".into()],
+            payload: None,
+            payload_kind: None,
+            accepted: None,
+            accepted_mime: None,
+            action_copy: false,
+            created,
+        }
+    }
+
+    #[test]
+    fn expired_offers_free_the_cap() {
+        let mut bridge = DndBridge::default();
+        let created = Instant::now();
+        for generation in 1..=8 {
+            bridge.offers.insert(generation, offer(generation, created));
+        }
+        bridge.active_generation = Some(8);
+        expire_dnd_offers(
+            &mut bridge,
+            created + Duration::from_secs(40),
+            Duration::from_secs(30),
+        );
+        assert!(bridge.offers.is_empty());
+        assert!(bridge.active_generation.is_none());
+    }
 }
 
 /// Collection of seat resources bound by clients.
@@ -2640,6 +2705,16 @@ impl ProtocolState for CompositorState {
                 client
             );
         });
+
+        if let Ok(mut bridge) = self.dnd_bridge.write() {
+            let key = format!("{:?}", client);
+            bridge.offers.retain(|_, offer| offer.client.as_deref() != Some(key.as_str()));
+            if let Some(generation) = bridge.active_generation {
+                if !bridge.offers.contains_key(&generation) {
+                    bridge.active_generation = None;
+                }
+            }
+        }
 
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             self.cleanup_disconnected_client(client.clone());

@@ -3656,6 +3656,11 @@ impl WawonaCore {
                 return;
             }
             let generation = if let Ok(mut bridge) = state.dnd_bridge.write() {
+                crate::core::state::expire_dnd_offers(
+                    &mut bridge,
+                    std::time::Instant::now(),
+                    std::time::Duration::from_secs(30),
+                );
                 if bridge.offers.len() >= 8 {
                     return;
                 }
@@ -3673,10 +3678,15 @@ impl WawonaCore {
                         window: window_id.id,
                         client: None,
                         seat: String::new(),
+                        enter_serial: 0,
+                        offer_id: None,
                         mime_types: mimes,
                         payload: None,
+                        payload_kind: None,
                         accepted: None,
+                        accepted_mime: None,
                         action_copy: false,
+                        created: std::time::Instant::now(),
                     },
                 );
                 bridge.active_generation = Some(generation);
@@ -3684,76 +3694,79 @@ impl WawonaCore {
             } else {
                 return;
             };
-            let dh = if let Some(ref d) = state.smithay_runtime.display_handle {
-                d.clone()
-            } else {
-                return;
-            };
-            if let Some(ref seat) = state.smithay_runtime.seat.clone() {
-                let focus = state
-                    .get_window(window_id.id.try_into().unwrap())
-                    .and_then(|w| state.get_surface(w.read().unwrap().surface_id))
-                    .and_then(|s| s.read().unwrap().resource.clone());
-
-                if let Some(surface) = focus {
-                    if let Ok(mut bridge) = state.dnd_bridge.write() {
-                        if let Some(offer) = bridge.offers.get_mut(&generation) {
-                            offer.client =
-                                surface.client().map(|client| format!("{:?}", client.id()));
-                            offer.seat = seat.name().to_string();
-                        }
-                    }
-                    use smithay::input::pointer::GrabStartData as PointerGrabStartData;
-                    use smithay::wayland::selection::data_device::{start_dnd, SourceMetadata};
-                    use wayland_server::protocol::wl_data_device_manager::DndAction;
-
-                    let parsed_mimes: Vec<String> = mime_types
-                        .split(',')
-                        .map(|s| s.trim().to_string())
-                        .filter(|s| !s.is_empty())
-                        .collect();
-
-                    let metadata = SourceMetadata {
-                        mime_types: parsed_mimes,
-                        dnd_action: DndAction::Copy,
-                        generation,
-                    };
-
-                    let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-                    let time_ms = {
-                        use std::time::{SystemTime, UNIX_EPOCH};
-                        SystemTime::now()
-                            .duration_since(UNIX_EPOCH)
-                            .map(|d| d.as_millis() as u32)
-                            .unwrap_or(0)
-                    };
-                    let (sx, sy) = platform_pointer_surface_local(&state, window_id, x, y);
-
-                    let start_data = PointerGrabStartData {
-                        // The coordinate system is relative to (0.0, 0.0) for this window's surface
-                        focus: Some((surface, (0.0, 0.0).into())),
-                        button: 0x110, // BTN_LEFT: matches the button the grab tracks
-                        location: (sx, sy).into(),
-                    };
-
-                    start_dnd(
-                        &dh,
-                        seat,
-                        &mut *state,
-                        serial,
-                        Some(start_data),
-                        None,
-                        metadata,
-                    );
-                } else {
-                    tracing::warn!("DnD enter: no surface found for window {}", window_id.id);
-                    if let Ok(mut bridge) = state.dnd_bridge.write() {
-                        bridge.offers.remove(&generation);
-                        if bridge.active_generation == Some(generation) {
-                            bridge.active_generation = None;
-                        }
+            let abandon = |state: &mut crate::core::state::CompositorState, generation: u64| {
+                if let Ok(mut bridge) = state.dnd_bridge.write() {
+                    bridge.offers.remove(&generation);
+                    if bridge.active_generation == Some(generation) {
+                        bridge.active_generation = None;
                     }
                 }
+            };
+            let Some(dh) = state.smithay_runtime.display_handle.clone() else {
+                abandon(&mut state, generation);
+                return;
+            };
+            let Some(seat) = state.smithay_runtime.seat.clone() else {
+                abandon(&mut state, generation);
+                return;
+            };
+            if seat.get_pointer().is_none() {
+                abandon(&mut state, generation);
+                return;
+            }
+            let focus = state
+                .get_window(window_id.id.try_into().unwrap_or(u32::MAX))
+                .and_then(|w| state.get_surface(w.read().unwrap().surface_id))
+                .and_then(|s| s.read().unwrap().resource.clone());
+
+            if let Some(surface) = focus {
+                let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+                if let Ok(mut bridge) = state.dnd_bridge.write() {
+                    if let Some(offer) = bridge.offers.get_mut(&generation) {
+                        offer.client = surface
+                            .client()
+                            .map(|client| format!("{:?}", client.id()));
+                        offer.seat = seat.name().to_string();
+                        offer.enter_serial = serial.into();
+                    }
+                }
+                use smithay::input::pointer::GrabStartData as PointerGrabStartData;
+                use smithay::wayland::selection::data_device::{start_dnd, SourceMetadata};
+                use wayland_server::protocol::wl_data_device_manager::DndAction;
+
+                let parsed_mimes: Vec<String> = mime_types
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+
+                let metadata = SourceMetadata {
+                    mime_types: parsed_mimes,
+                    dnd_action: DndAction::Copy,
+                    generation,
+                };
+
+                let (sx, sy) = platform_pointer_surface_local(&state, window_id, x, y);
+
+                let start_data = PointerGrabStartData {
+                    // The coordinate system is relative to (0.0, 0.0) for this window's surface
+                    focus: Some((surface, (0.0, 0.0).into())),
+                    button: 0x110, // BTN_LEFT: matches the button the grab tracks
+                    location: (sx, sy).into(),
+                };
+
+                start_dnd(
+                    &dh,
+                    &seat,
+                    &mut *state,
+                    serial,
+                    Some(start_data),
+                    None,
+                    metadata,
+                );
+            } else {
+                tracing::warn!("DnD enter: no surface found for window {}", window_id.id);
+                abandon(&mut state, generation);
             }
         }
         // Flush so the client receives the enter event + data offer immediately,
@@ -3825,32 +3838,53 @@ impl WawonaCore {
             if offer.window != window_id.id || offer.payload.is_some() {
                 return false;
             }
-            if offer.accepted != Some(true) || !offer.action_copy {
+            let mime_ok = offer.accepted_mime.as_ref().is_some_and(|mime| {
+                offer.mime_types.iter().any(|offered| offered == mime)
+            });
+            if offer.accepted != Some(true)
+                || !offer.action_copy
+                || !mime_ok
+                || offer.offer_id.is_none()
+                || offer.client.is_none()
+            {
                 return false;
             }
+            let kind = if offer.mime_types.iter().any(|mime| mime == "text/uri-list")
+                && !offer
+                    .mime_types
+                    .iter()
+                    .any(|mime| mime.starts_with("text/plain"))
+            {
+                crate::core::state::DndPayloadKind::UriList
+            } else {
+                crate::core::state::DndPayloadKind::Text
+            };
+            offer.payload_kind = Some(kind);
             offer.payload = Some(std::sync::Arc::from(data));
         } else {
             return false;
         }
-        if let Some(seat) = state.smithay_runtime.seat.clone() {
-            if let Some(pointer) = seat.get_pointer() {
-                let time_ms = {
-                    use std::time::{SystemTime, UNIX_EPOCH};
-                    SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map(|d| d.as_millis() as u32)
-                        .unwrap_or(0)
-                };
-                let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-                let event = smithay::input::pointer::ButtonEvent {
-                    button: 0x110, // BTN_LEFT: must match start_data.button
-                    state: smithay::backend::input::ButtonState::Released,
-                    serial,
-                    time: time_ms,
-                };
-                pointer.button(&mut *state, &event);
-            }
-        }
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return false;
+        };
+        let Some(pointer) = seat.get_pointer() else {
+            return false;
+        };
+        let time_ms = {
+            use std::time::{SystemTime, UNIX_EPOCH};
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis() as u32)
+                .unwrap_or(0)
+        };
+        let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+        let event = smithay::input::pointer::ButtonEvent {
+            button: 0x110, // BTN_LEFT: must match start_data.button
+            state: smithay::backend::input::ButtonState::Released,
+            serial,
+            time: time_ms,
+        };
+        pointer.button(&mut *state, &event);
         drop(state);
         self.flush_clients();
         true
@@ -3874,10 +3908,20 @@ impl WawonaCore {
         {
             return 2;
         }
+        let mime_ok = offer.accepted_mime.as_ref().is_some_and(|mime| {
+            offer.mime_types.iter().any(|offered| offered == mime)
+        });
         match offer.accepted {
             None => 0,
             Some(false) => 2,
-            Some(true) if offer.action_copy => 1,
+            Some(true)
+                if offer.action_copy
+                    && mime_ok
+                    && offer.offer_id.is_some()
+                    && offer.client.is_some() =>
+            {
+                1
+            }
             Some(true) => 0,
         }
     }
@@ -3901,8 +3945,12 @@ impl WawonaCore {
             bridge.active_generation = None;
         }
 
-        let seat = state.smithay_runtime.seat.clone().unwrap();
-        let pointer = seat.get_pointer().unwrap();
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return;
+        };
+        let Some(pointer) = seat.get_pointer() else {
+            return;
+        };
         let time_ms = {
             use std::time::{SystemTime, UNIX_EPOCH};
             SystemTime::now()

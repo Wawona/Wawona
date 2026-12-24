@@ -783,6 +783,93 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
 }
 
 /// Anonymous pipe. The read end is returned first.
+/// Write every byte, or stop when `timeout` expires. The descriptor is closed on return.
+pub fn write_all_deadline(fd: OwnedFd, payload: &[u8], timeout: std::time::Duration) -> io::Result<()> {
+    use windows_sys::Win32::Storage::FileSystem::WriteFile;
+    use windows_sys::Win32::System::Pipes::{SetNamedPipeHandleState, PIPE_NOWAIT};
+
+    let socket = fd.socket || handle_is_socket(fd.raw);
+    if socket {
+        let raw = fd.into_raw_fd();
+        mark_socket(raw);
+        // SAFETY: raw is a SOCKET owned by this function until the stream drops.
+        let mut stream = UnixStream::from(unsafe { OwnedFd::from_raw_fd(raw) });
+        stream.set_nonblocking(true)?;
+        let deadline = std::time::Instant::now() + timeout;
+        let mut written = 0usize;
+        while written < payload.len() {
+            if std::time::Instant::now() >= deadline {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "drop transfer write timed out",
+                ));
+            }
+            match stream.write(&payload[written..]) {
+                Ok(0) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WriteZero,
+                        "drop transfer wrote zero bytes",
+                    ));
+                }
+                Ok(n) => written += n,
+                Err(err)
+                    if err.kind() == io::ErrorKind::WouldBlock
+                        || err.kind() == io::ErrorKind::Interrupted =>
+                {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        return Ok(());
+    }
+
+    let mode = PIPE_NOWAIT;
+    // SAFETY: fd owns this pipe handle for the duration of the write.
+    let ok = unsafe {
+        SetNamedPipeHandleState(
+            fd.as_raw_fd() as HANDLE,
+            &mode,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 {
+        return Err(last_error());
+    }
+    let deadline = std::time::Instant::now() + timeout;
+    let mut written = 0usize;
+    while written < payload.len() {
+        if std::time::Instant::now() >= deadline {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "drop transfer write timed out",
+            ));
+        }
+        let chunk = (payload.len() - written).min(u32::MAX as usize) as u32;
+        let mut wrote = 0u32;
+        // SAFETY: the handle stays open and the payload slice is valid for this call.
+        let ok = unsafe {
+            WriteFile(
+                fd.as_raw_fd() as HANDLE,
+                payload[written..].as_ptr(),
+                chunk,
+                &mut wrote,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Err(last_error());
+        }
+        if wrote == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            continue;
+        }
+        written += wrote as usize;
+    }
+    Ok(())
+}
+
 pub fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     use windows_sys::Win32::System::Pipes::CreatePipe;
     let mut read: HANDLE = INVALID_HANDLE_VALUE;

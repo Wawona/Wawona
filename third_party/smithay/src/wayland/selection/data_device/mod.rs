@@ -156,18 +156,63 @@ pub trait ServerDndGrabHandler: SeatHandler {
     /// callback is informational only.
     /// * `mime_type` - The accepted mime type
     /// * `seat` - The seat on which the DnD action was chosen.
-    fn accept(&mut self, mime_type: Option<String>, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    /// * `client` - The client that owns the offer resource.
+    /// * `offer_id` - The protocol id of the offer resource that replied.
+    /// * `serial` - The serial from the client's accept request.
+    fn accept(
+        &mut self,
+        mime_type: Option<String>,
+        seat: Seat<Self>,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
+        serial: u32,
+    ) {
+        let _ = (mime_type, seat, generation, client, offer_id, serial);
+    }
 
     /// The client chose an action
     /// * `action` - The chosen action
     /// * `seat` - The seat on which the DnD action was chosen.
-    fn action(&mut self, action: DndAction, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    /// * `client` - The client that owns the offer resource.
+    /// * `offer_id` - The protocol id of the offer resource that replied.
+    fn action(
+        &mut self,
+        action: DndAction,
+        seat: Seat<Self>,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
+    ) {
+        let _ = (action, seat, generation, client, offer_id);
+    }
 
     /// The DnD resource was dropped by the user
     ///
     /// After that, the client can still interact with your resource
     /// * `seat` - The seat on which the DnD was dropped.
-    fn dropped(&mut self, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    fn dropped(&mut self, seat: Seat<Self>, generation: u64) {
+        let _ = (seat, generation);
+    }
+
+    /// The offer resource was destroyed.
+    ///
+    /// This runs when the client destroys the offer, including destruction
+    /// without `finish` and destruction caused by client disconnect.
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    /// * `client` - The client that owned the offer resource.
+    /// * `offer_id` - The protocol id of the destroyed offer.
+    fn offer_destroyed(
+        &mut self,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
+    ) {
+        let _ = (generation, client, offer_id);
+    }
 
     /// The Dnd was cancelled
     ///

@@ -227,7 +227,7 @@ where
             }
         }
 
-        ServerDndGrabHandler::dropped(data, self.seat.clone());
+        ServerDndGrabHandler::dropped(data, self.seat.clone(), self.metadata.generation);
         if !validated {
             data.cancelled(self.seat.clone(), self.metadata.generation);
         }
@@ -495,12 +495,12 @@ where
         self: Arc<Self>,
         dh: &Handle,
         handler: &mut D,
-        _client_id: ClientId,
+        client_id: ClientId,
         msg: Message<ObjectId, OwnedFd>,
     ) -> Option<Arc<dyn ObjectData<D>>> {
         let dh = DisplayHandle::from(dh.clone());
         if let Ok((resource, request)) = WlDataOffer::parse_request(&dh, msg) {
-            handle_server_dnd(handler, &resource, request, &self);
+            handle_server_dnd(handler, &resource, request, &self, client_id);
         }
 
         None
@@ -509,10 +509,15 @@ where
     fn destroyed(
         self: Arc<Self>,
         _handle: &Handle,
-        _data: &mut D,
-        _client_id: ClientId,
-        _object_id: ObjectId,
+        data: &mut D,
+        client_id: ClientId,
+        object_id: ObjectId,
     ) {
+        data.offer_destroyed(
+            self.metadata.generation,
+            client_id,
+            object_id.protocol_id(),
+        );
     }
 }
 
@@ -521,6 +526,7 @@ fn handle_server_dnd<D>(
     offer: &WlDataOffer,
     request: wl_data_offer::Request,
     data: &ServerDndData,
+    client_id: ClientId,
 ) where
     D: DataDeviceHandler + SeatHandler + 'static,
 {
@@ -540,13 +546,20 @@ fn handle_server_dnd<D>(
 
     let mut data = offer_data.lock().unwrap();
     match request {
-        Request::Accept { mime_type, .. } => {
+        Request::Accept { serial, mime_type } => {
             if let Some(mtype) = &mime_type {
                 data.accepted = metadata.mime_types.contains(mtype);
             } else {
                 data.accepted = false;
             }
-            handler.accept(mime_type, seat)
+            handler.accept(
+                mime_type,
+                seat,
+                metadata.generation,
+                client_id,
+                offer.id().protocol_id(),
+                serial,
+            )
         }
         Request::Receive { mime_type, fd } => {
             // check if the source and associated mime type is still valid
@@ -612,7 +625,13 @@ fn handle_server_dnd<D>(
             if chosen_action != data.chosen_action {
                 data.chosen_action = chosen_action;
                 offer.action(chosen_action);
-                handler.action(chosen_action, seat);
+                handler.action(
+                    chosen_action,
+                    seat,
+                    metadata.generation,
+                    client_id,
+                    offer.id().protocol_id(),
+                );
             }
         }
         _ => unreachable!(),

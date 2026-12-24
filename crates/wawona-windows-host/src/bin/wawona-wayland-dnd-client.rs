@@ -56,7 +56,9 @@ mod client {
             last_y: 0.0,
             mimes: Vec::new(),
             received: String::new(),
+            received_bytes: Vec::new(),
             received_mime: String::new(),
+            stall_reader: None,
             events: Vec::new(),
             compositor: None,
             shm: None,
@@ -74,6 +76,7 @@ mod client {
             held_offer: None,
             held_mime: String::new(),
             held_received: String::new(),
+            held_serial: 0,
             enter_serial: 0,
             pending_receive: None,
         };
@@ -95,6 +98,8 @@ mod client {
                 state.finish_receive(&conn, request)?;
             }
             state.release_held(&conn)?;
+            state.replay_held(&conn)?;
+            state.release_stall()?;
             wait_for_events(&event_queue)?;
         }
         state.write_status();
@@ -157,7 +162,9 @@ mod client {
         last_y: f64,
         mimes: Vec<String>,
         received: String,
+        received_bytes: Vec<u8>,
         received_mime: String,
+        stall_reader: Option<wawona_portable_io::OwnedFd>,
         events: Vec<String>,
         compositor: Option<wl_compositor::WlCompositor>,
         shm: Option<wl_shm::WlShm>,
@@ -175,6 +182,7 @@ mod client {
         held_offer: Option<wl_data_offer::WlDataOffer>,
         held_mime: String,
         held_received: String,
+        held_serial: u32,
         enter_serial: u32,
         pending_receive: Option<Receive>,
     }
@@ -208,6 +216,7 @@ mod client {
                 self.events.join("|")
             );
             let _ = std::fs::write(dir.join("status"), body);
+            let _ = std::fs::write(dir.join("received.bin"), &self.received_bytes);
             if let Ok(mut log) = OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -291,9 +300,20 @@ mod client {
             // before this thread blocks on the pipe.
             conn.roundtrip().map_err(|err| err.to_string())?;
             drop(writer);
+            if std::env::var_os("WWN_DND_STALL").is_some() {
+                self.stall_reader = Some(reader);
+                self.record("stalled");
+                return Ok(());
+            }
             let bytes = read_transfer(reader, MAX_BYTES).map_err(|err| err.to_string())?;
             self.received_mime = request.mime;
+            self.received_bytes = bytes.clone();
             self.received = String::from_utf8_lossy(&bytes).into_owned();
+            if std::env::var_os("WWN_DND_ABANDON").is_some() {
+                request.offer.destroy();
+                self.record(&format!("abandoned bytes={}", bytes.len()));
+                return Ok(());
+            }
             request.offer.finish();
             request.offer.destroy();
             self.record(&format!(
@@ -301,6 +321,52 @@ mod client {
                 self.received_mime,
                 bytes.len()
             ));
+            Ok(())
+        }
+
+        fn replay_held(&mut self, conn: &Connection) -> Result<(), String> {
+            let Some(path) = std::env::var_os("WWN_DND_REPLAY") else {
+                return Ok(());
+            };
+            if !std::path::Path::new(&path).exists() {
+                return Ok(());
+            }
+            let Some(offer) = self.held_offer.as_ref() else {
+                return Ok(());
+            };
+            let mime = if self.held_mime.is_empty() {
+                None
+            } else {
+                Some(self.held_mime.clone())
+            };
+            offer.accept(self.held_serial, mime);
+            offer.set_actions(
+                wl_data_device_manager::DndAction::None,
+                wl_data_device_manager::DndAction::None,
+            );
+            conn.flush().map_err(|err| err.to_string())?;
+            let _ = std::fs::remove_file(&path);
+            self.record("replayed-old-offer");
+            Ok(())
+        }
+
+        fn release_stall(&mut self) -> Result<(), String> {
+            let Some(path) = std::env::var_os("WWN_DND_STALL") else {
+                return Ok(());
+            };
+            if !std::path::Path::new(&path).exists() {
+                return Ok(());
+            }
+            let Some(reader) = self.stall_reader.take() else {
+                return Ok(());
+            };
+            let bytes = read_transfer(reader, MAX_BYTES).unwrap_or_default();
+            self.received_bytes = bytes.clone();
+            self.received = String::from_utf8_lossy(&bytes).into_owned();
+            if let Some(offer) = self.offer.take() {
+                offer.destroy();
+            }
+            self.record(&format!("stall-released bytes={}", bytes.len()));
             Ok(())
         }
 
@@ -528,11 +594,17 @@ mod client {
                     state.record("drop");
                     if std::env::var_os("WWN_DND_REJECT").is_some() {
                         state.record("rejected");
+                    } else if std::env::var_os("WWN_DND_ABANDON").is_some() {
+                        if let Some(offer) = state.offer.take() {
+                            offer.destroy();
+                        }
+                        state.record("abandoned");
                     } else if std::env::var_os("WWN_DND_HOLD").is_some()
                         && state.held_offer.is_none()
                     {
                         state.held_offer = state.offer.clone();
                         state.held_mime = state.preferred_mime().unwrap_or_default();
+                        state.held_serial = state.enter_serial;
                         state.record("held");
                     } else if let (Some(offer), Some(mime)) =
                         (state.offer.clone(), state.preferred_mime())
