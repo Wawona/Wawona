@@ -26,6 +26,9 @@ mod client {
         },
         Connection, Dispatch, QueueHandle, WEnum,
     };
+    use wayland_protocols::xdg::decoration::zv1::client::{
+        zxdg_decoration_manager_v1, zxdg_toplevel_decoration_v1,
+    };
     use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 
     const INITIAL_WIDTH: u32 = 640;
@@ -56,6 +59,8 @@ mod client {
             buffer: None,
             file: None,
             wm_base: None,
+            decorations: None,
+            decoration: None,
             xdg: None,
             subcompositor: None,
             subsurface: None,
@@ -91,6 +96,8 @@ mod client {
         buffer: Option<wl_buffer::WlBuffer>,
         file: Option<std::fs::File>,
         wm_base: Option<xdg_wm_base::XdgWmBase>,
+        decorations: Option<zxdg_decoration_manager_v1::ZxdgDecorationManagerV1>,
+        decoration: Option<zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1>,
         xdg: Option<(xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel)>,
         subcompositor: Option<wl_subcompositor::WlSubcompositor>,
         subsurface: Option<wl_subsurface::WlSubsurface>,
@@ -175,6 +182,26 @@ mod client {
             toplevel.set_app_id("wawona.smithay.client".into());
             surface.commit();
             self.xdg = Some((xdg, toplevel));
+            self.request_server_decoration(qh);
+        }
+
+        fn request_server_decoration(&mut self, qh: &QueueHandle<Self>) {
+            if self.decoration.is_some() {
+                return;
+            }
+            let (Some(manager), Some((_, toplevel)), Some(surface)) = (
+                self.decorations.as_ref(),
+                self.xdg.as_ref(),
+                self.surface.as_ref(),
+            ) else {
+                return;
+            };
+            // The host gate resizes this window with SetWindowPos. That path
+            // configures the client only while the HWND is server-decorated.
+            let decoration = manager.get_toplevel_decoration(toplevel, qh, ());
+            decoration.set_mode(zxdg_toplevel_decoration_v1::Mode::ServerSide);
+            surface.commit();
+            self.decoration = Some(decoration);
         }
 
         fn draw_and_commit(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
@@ -369,6 +396,18 @@ mod client {
                         Some(registry.bind::<xdg_wm_base::XdgWmBase, _, _>(name, 1, qh, ()));
                     state.maybe_init_xdg(qh);
                 }
+                "zxdg_decoration_manager_v1" => {
+                    state.decorations = Some(
+                        registry.bind::<zxdg_decoration_manager_v1::ZxdgDecorationManagerV1, _, _>(
+                            name,
+                            1,
+                            qh,
+                            (),
+                        ),
+                    );
+                    state.maybe_init_xdg(qh);
+                    state.request_server_decoration(qh);
+                }
                 "wl_seat" => {
                     registry.bind::<wl_seat::WlSeat, _, _>(name, 1, qh, ());
                 }
@@ -384,6 +423,8 @@ mod client {
     wayland_client::delegate_noop!(Client: ignore wl_buffer::WlBuffer);
     wayland_client::delegate_noop!(Client: ignore wl_subcompositor::WlSubcompositor);
     wayland_client::delegate_noop!(Client: ignore wl_subsurface::WlSubsurface);
+    wayland_client::delegate_noop!(Client: ignore zxdg_decoration_manager_v1::ZxdgDecorationManagerV1);
+    wayland_client::delegate_noop!(Client: ignore zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1);
 
     impl Dispatch<xdg_wm_base::XdgWmBase, ()> for Client {
         fn event(

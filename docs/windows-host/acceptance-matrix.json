@@ -274,5 +274,5 @@
       "note": "Unix and macOS host tests were not re-run on this Windows VM."
     }
   ],
-  "next": "CSD min/max, sequential edges, invalid decoration mode, destroy timing, and GTK pointer, keyboard, popup, and independent close passed on the rebuilt host. GTK clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
+  "next": "The Windows host gate passes after the lab client requests server decorations. CSD sequential edges, delayed ACK, stale serial, invalid mode, destroy, recreate, Force SSD, and mixed clients were rechecked on the rebuilt host. GTK clipboard, IME, drop, multi-monitor DPI, xtask, and GPU import remain open."
 }
