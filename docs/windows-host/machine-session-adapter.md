@@ -38,8 +38,10 @@ The command is `wawona-machine-session`. Each call prints one JSON object.
 | `app_peer_pid` | number or null | OS peer pid from the accepted AF_UNIX socket. |
 | `app_window_id` | number or null | Mapped toplevel owned by that client. |
 | `app_hwnd` | number or null | Host HWND for that mapped toplevel. |
+| `identity_generation` | number or null | Published `clients.json` generation used for the match. |
+| `identity_error` | string or null | Snapshot freshness or publication error, if identity could not be trusted. |
 
-`app` is `running` only when `app_client_id`, `app_peer_pid`, `app_window_id`, and `app_hwnd` are present. The peer pid comes from `SIO_AF_UNIX_GETPEERPID`. A client-supplied pid is not used. The peer must be the launched pid with the recorded creation time, or a descendant whose parent chain reaches that live process and whose creation time is not older than the launch.
+`app` is `running` only when `app_client_id`, `app_peer_pid`, `app_window_id`, and `app_hwnd` are present. The peer pid comes from `SIO_AF_UNIX_GETPEERPID`. A client-supplied pid is not used. The peer must be the launched pid with the recorded creation time, or a descendant whose parent chain reaches that live process and whose creation time is not older than the launch. The snapshot generation must match the published status, and the HWND must still belong to the recorded host. A stale snapshot or publication error does not report `app: running`.
 
 ## Starting fixture
 

@@ -667,27 +667,7 @@ mod session {
         let Some(snapshot) = fresh_snapshot(record)? else {
             return Ok(None);
         };
-        for client in &snapshot.clients {
-            if !owned_peer(app, client.peer_pid, client.peer_created) {
-                continue;
-            }
-            for window in &snapshot.windows {
-                if window.client_id != u64::from(client.id) || !window.mapped {
-                    continue;
-                }
-                let hwnd = HWND(window.hwnd as *mut _);
-                if !hwnd_owned_by_host(hwnd, record.pid) {
-                    continue;
-                }
-                return Ok(Some(MappedApp {
-                    client_id: client.id,
-                    peer_pid: client.peer_pid,
-                    window_id: window.window_id,
-                    hwnd,
-                }));
-            }
-        }
-        Ok(None)
+        Ok(mapped_app_from_snapshot(record, app, &snapshot))
     }
 
     fn app_status(record: &Record) -> Result<AppStatus, String> {
@@ -1316,8 +1296,65 @@ mod session {
         Ok(dest)
     }
 
+    fn published_snapshot(record: &Record) -> Result<Option<ClientSnapshot>, String> {
+        let Some(snapshot) = read_snapshot(record)? else {
+            return Ok(None);
+        };
+        if snapshot.host_pid != record.pid || snapshot.host_created != record.created {
+            return Err("client identity snapshot does not match the host".into());
+        }
+        Ok(Some(snapshot))
+    }
+
+    fn mapped_app_from_snapshot(
+        record: &Record,
+        app: &AppRecord,
+        snapshot: &ClientSnapshot,
+    ) -> Option<MappedApp> {
+        for client in &snapshot.clients {
+            if !owned_peer(app, client.peer_pid, client.peer_created) {
+                continue;
+            }
+            for window in &snapshot.windows {
+                if window.client_id != u64::from(client.id) || !window.mapped {
+                    continue;
+                }
+                let hwnd = HWND(window.hwnd as *mut _);
+                if !hwnd_owned_by_host(hwnd, record.pid) {
+                    continue;
+                }
+                return Some(MappedApp {
+                    client_id: client.id,
+                    peer_pid: client.peer_pid,
+                    window_id: window.window_id,
+                    hwnd,
+                });
+            }
+        }
+        None
+    }
+
+    fn mapped_app_for_close(record: &Record, app: &AppRecord) -> Result<Option<MappedApp>, String> {
+        let deadline = Instant::now() + Duration::from_secs(1);
+        loop {
+            match mapped_app(record, app) {
+                Ok(mapped) => return Ok(mapped),
+                Err(err) if Instant::now() >= deadline => {
+                    if err.contains("stale") {
+                        let Some(snapshot) = published_snapshot(record)? else {
+                            return Ok(None);
+                        };
+                        return Ok(mapped_app_from_snapshot(record, app, &snapshot));
+                    }
+                    return Err(err);
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(20)),
+            }
+        }
+    }
+
     fn request_app_close(record: &Record, app: &AppRecord) -> Result<(), String> {
-        let Some(mapped) = mapped_app(record, app)? else {
+        let Some(mapped) = mapped_app_for_close(record, app)? else {
             return Ok(());
         };
         let request = write_close_request(record, mapped.window_id)?;
