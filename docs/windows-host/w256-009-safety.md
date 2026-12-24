@@ -2,6 +2,7 @@
 
 Host: Windows Server 2022, `\\.\DISPLAY2` 1024x768, scale 1.00.
 Base commit: `00d8848805fb837cf32dabf6e9f033ebf39fc986`.
+Verified tree: `d2238e22ebe0213cc67dbe3a19224dcce2b67bac`.
 Binaries: `C:\tmp\wawona-w256-003\debug`.
 Fixture root: `C:\tmp\w256-009b`.
 
