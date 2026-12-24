@@ -2,6 +2,7 @@
 
 Host: Windows Server 2022, `\\.\DISPLAY2` 1024x768, scale 1.00.
 Safety commit: `445959196edea9a737c7a04550b6a37189322666`.
+Launch commit: `ed95a68f767e2335a463e0e278a4c59262f30c0e`.
 GTK 4.24.2 Wayland build: `C:\tmp\gtk-wl-build-124b\demos\gtk-demo\gtk4-demo.exe`.
 GTK SHA-256: `41ce866f70e6a974776456558f292a9583766916b4850d3c233dd1730fb98693`.
 Binaries: `C:\tmp\wawona-w256-003\debug`.
