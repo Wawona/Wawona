@@ -644,7 +644,12 @@ impl Desktop {
         let (_hint, purpose) = core.text_input_get_content_type();
         let hidden = purpose == 8 || purpose == 9;
         let cursor = core.text_input_get_cursor_rect();
-        crate::ime::sync_focus(window.hwnd, enabled, hidden, cursor);
+        let origin = if hwnd_is_csd(window.hwnd) {
+            core.window_geometry_origin(wawona::WindowId::new(id))
+        } else {
+            (0, 0)
+        };
+        crate::ime::sync_focus(window.hwnd, enabled, hidden, cursor, window.scale, origin);
     }
 
     fn sync_client_size(&self, id: u64, width: u32, height: u32) {
@@ -1616,12 +1621,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             // Let the IME see focus loss so it can commit or cancel first.
             let result = DefWindowProcW(hwnd, msg, wparam, lparam);
-            if msg == WM_KILLFOCUS {
-                if let Some(event) = crate::ime::cancel(hwnd) {
+            if let Some(hit) = surface_hit(hwnd) {
+                if msg == WM_SETFOCUS {
+                    crate::ime::focus(hwnd, hit.surface);
+                } else if let Some(event) = crate::ime::blur(hwnd) {
                     emit(event);
                 }
-            }
-            if let Some(hit) = surface_hit(hwnd) {
                 emit(HostInput::Focus {
                     surface: hit.surface,
                     focused: msg == WM_SETFOCUS,
@@ -1638,18 +1643,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             // path so Escape, Enter, and Backspace can cancel or commit, but
             // do not also send that IME key as a Wayland key.
             let released = msg == WM_KEYUP || msg == WM_SYSKEYUP;
-            if crate::ime::process_key(wparam.0 as u32) || crate::ime::consumed_key(released) {
+            if crate::ime::route_key(hwnd, wparam.0 as u32, released) {
                 return DefWindowProcW(hwnd, msg, wparam, lparam);
             }
             key_message(hwnd, msg, wparam, lparam);
             LRESULT(0)
         }
         WM_IME_STARTCOMPOSITION => {
-            crate::ime::start();
+            crate::ime::start(hwnd);
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_IME_COMPOSITION => {
-            if let Some(event) = crate::ime::composition(hwnd, lparam) {
+            for event in crate::ime::composition(hwnd, lparam) {
                 emit(event);
             }
             DefWindowProcW(hwnd, msg, wparam, lparam)
@@ -1661,7 +1666,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_IME_CHAR | WM_CHAR => {
-            if let Some(event) = crate::ime::take_char_commit(hwnd, wparam.0 as u16) {
+            if let Some(event) = crate::ime::on_char(hwnd, msg == WM_IME_CHAR, wparam.0 as u16) {
                 emit(event);
             }
             LRESULT(0)
@@ -1687,6 +1692,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             if let Some(event) = crate::ime::cancel(hwnd) {
                 emit(event);
             }
+            crate::ime::forget(hwnd);
             if let Ok(mut map) = hwnd_surface().lock() {
                 map.remove(&(hwnd.0 as isize));
             }
@@ -1995,6 +2001,13 @@ fn cancel_csd_press(hwnd: HWND) {
 
 fn surface_hit(hwnd: HWND) -> Option<SurfaceHit> {
     hwnd_surface().lock().ok()?.get(&(hwnd.0 as isize)).copied()
+}
+
+fn hwnd_for_surface(surface: u64) -> Option<HWND> {
+    let map = hwnd_surface().lock().ok()?;
+    map.iter()
+        .find(|(_, hit)| hit.surface == surface && !hit.popup)
+        .map(|(hwnd, _)| HWND(*hwnd as *mut _))
 }
 
 fn emit(event: HostInput) {
@@ -2631,10 +2644,22 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                         core.inject_keyboard_enter(window, Vec::new());
                         *keyboard_focus = Some(window.id);
                     }
+                    // SETFOCUS can arrive before the first present records the
+                    // HWND. Bind IME focus here so composition is not dropped.
+                    if let Some(hwnd) = hwnd_for_surface(window.id) {
+                        crate::ime::focus(hwnd, window.id);
+                    }
                     // Pointer enter uses the motion that accompanies the click.
                     // Entering at 0,0 would replace that position with the
                     // window-geometry origin before the button is delivered.
                 } else {
+                    if let Some(hwnd) = hwnd_for_surface(window.id) {
+                        if let Some(HostInput::Text { cancel: true, .. }) = crate::ime::blur(hwnd) {
+                            if core.text_input_is_enabled() {
+                                core.text_input_preedit_string("", 0, 0);
+                            }
+                        }
+                    }
                     core.inject_keyboard_leave(window);
                     core.inject_pointer_leave(window, now);
                     if *keyboard_focus == Some(window.id) {
@@ -2650,14 +2675,21 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                 let _ = core.request_window_close(window);
             }
             HostInput::Text {
+                surface,
+                generation,
                 text,
                 preedit,
                 cancel,
                 cursor_begin,
                 cursor_end,
-                ..
             } => {
-                if core.text_input_is_enabled() {
+                let focused = *keyboard_focus == Some(surface);
+                let current = crate::ime::accepts(surface, generation);
+                // A cancel may arrive after blur bumped the generation. It may
+                // clear the surface that just lost focus, never a different one.
+                let cancel_ok =
+                    cancel && (*keyboard_focus == Some(surface) || keyboard_focus.is_none());
+                if (current && focused || cancel_ok) && core.text_input_is_enabled() {
                     if cancel {
                         core.text_input_preedit_string("", 0, 0);
                     } else if preedit {

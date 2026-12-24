@@ -47,6 +47,7 @@ pub enum HostInput {
     },
     Text {
         surface: u64,
+        generation: u64,
         text: String,
         preedit: bool,
         cancel: bool,

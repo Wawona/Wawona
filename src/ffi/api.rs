@@ -5404,7 +5404,11 @@ impl WawonaCore {
         if !self.is_running() {
             return;
         }
-        crate::wlog!(crate::util::logging::INPUT, "text_input commit: {:?}", text);
+        crate::wlog!(
+            crate::util::logging::INPUT,
+            "text_input commit chars={}",
+            text.chars().count()
+        );
         let mut state = self.state.write_recover();
         state.ext.text_input.commit_string(text);
         if let Some(im) = &state.host_im {
@@ -5422,8 +5426,8 @@ impl WawonaCore {
         }
         crate::wlog!(
             crate::util::logging::INPUT,
-            "text_input preedit: {:?}",
-            text
+            "text_input preedit chars={}",
+            text.chars().count()
         );
         let mut state = self.state.write_recover();
         state

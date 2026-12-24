@@ -300,36 +300,41 @@ pub fn pump(display: &mut Display<CompositorState>, state: &mut CompositorState)
 }
 
 fn flush_outgoing(relay: &mut HostImRelay) {
-    let commands: Vec<HostImCommand> = relay.shared.outgoing.lock().unwrap().drain(..).collect();
-    let Some(im) = relay.inner.im.as_ref() else {
-        if !commands.is_empty() {
-            tracing::debug!("host IM commit dropped: IM not bound yet");
+    // One IM commit per prepare. Smithay advances the serial on done, and that
+    // done is only visible after the compositor dispatches the previous commit.
+    let cmd = {
+        let mut outgoing = relay.shared.outgoing.lock().unwrap();
+        if outgoing.is_empty() {
+            return;
         }
+        outgoing.remove(0)
+    };
+    let Some(im) = relay.inner.im.as_ref() else {
+        tracing::debug!("host IM commit dropped: IM not bound yet");
+        relay.shared.outgoing.lock().unwrap().clear();
         return;
     };
     let serial = relay.shared.mirror.lock().unwrap().serial;
-    for cmd in commands {
-        match cmd {
-            HostImCommand::CommitString(text) => {
-                im.commit_string(text);
-                im.commit(serial);
-            }
-            HostImCommand::CommitStringWrongSerial(text) => {
-                im.commit_string(text);
-                im.commit(serial.wrapping_add(99));
-            }
-            HostImCommand::Preedit {
-                text,
-                cursor_begin,
-                cursor_end,
-            } => {
-                im.set_preedit_string(text, cursor_begin, cursor_end);
-                im.commit(serial);
-            }
-            HostImCommand::DeleteSurrounding { before, after } => {
-                im.delete_surrounding_text(before, after);
-                im.commit(serial);
-            }
+    match cmd {
+        HostImCommand::CommitString(text) => {
+            im.commit_string(text);
+            im.commit(serial);
+        }
+        HostImCommand::CommitStringWrongSerial(text) => {
+            im.commit_string(text);
+            im.commit(serial.wrapping_add(99));
+        }
+        HostImCommand::Preedit {
+            text,
+            cursor_begin,
+            cursor_end,
+        } => {
+            im.set_preedit_string(text, cursor_begin, cursor_end);
+            im.commit(serial);
+        }
+        HostImCommand::DeleteSurrounding { before, after } => {
+            im.delete_surrounding_text(before, after);
+            im.commit(serial);
         }
     }
 }

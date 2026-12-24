@@ -50,9 +50,15 @@ mod client {
             frame_ready: true,
             seq: 0,
             keys: 0,
+            key_downs: 0,
+            key_ups: 0,
             last_key: 0,
+            last_key_state: 0,
+            mods: 0,
             entered: false,
             enabled: false,
+            allow_enable: std::env::var_os("WWN_TEXT_NO_ENABLE").is_none(),
+            title: std::env::var("WWN_TEXT_TITLE").unwrap_or_else(|_| "Text input client".into()),
             preedit: String::new(),
             committed: String::new(),
             events: Vec::new(),
@@ -100,9 +106,15 @@ mod client {
         frame_ready: bool,
         seq: u32,
         keys: u32,
+        key_downs: u32,
+        key_ups: u32,
         last_key: u32,
+        last_key_state: u32,
+        mods: u32,
         entered: bool,
         enabled: bool,
+        allow_enable: bool,
+        title: String,
         preedit: String,
         committed: String,
         events: Vec<String>,
@@ -135,10 +147,14 @@ mod client {
             let dir = std::path::PathBuf::from(dir);
             let _ = std::fs::create_dir_all(&dir);
             let body = format!(
-                "frames={}\nkeys={}\nlast_key={}\nentered={}\nenabled={}\npreedit={}\ncommitted={}\nevents={}\n",
+                "frames={}\nkeys={}\nkey_downs={}\nkey_ups={}\nlast_key={}\nlast_key_state={}\nmods={}\nentered={}\nenabled={}\npreedit={}\ncommitted={}\nevents={}\n",
                 self.seq,
                 self.keys,
+                self.key_downs,
+                self.key_ups,
                 self.last_key,
+                self.last_key_state,
+                self.mods,
                 self.entered as u8,
                 self.enabled as u8,
                 self.preedit,
@@ -160,6 +176,9 @@ mod client {
         }
 
         fn enable_text(&mut self) {
+            if !self.allow_enable {
+                return;
+            }
             let Some(text) = self.text_input.as_ref() else {
                 return;
             };
@@ -205,7 +224,7 @@ mod client {
             };
             let xdg = wm.get_xdg_surface(surface, qh, ());
             let toplevel = xdg.get_toplevel(qh, ());
-            toplevel.set_title("Text input client".into());
+            toplevel.set_title(self.title.clone());
             toplevel.set_app_id("wawona.text.client".into());
             surface.commit();
             self.xdg = Some((xdg, toplevel));
@@ -378,10 +397,29 @@ mod client {
                     state.record("keyboard-leave");
                     state.disable_text();
                 }
-                wl_keyboard::Event::Key { key, .. } => {
+                wl_keyboard::Event::Key {
+                    key,
+                    state: key_state,
+                    ..
+                } => {
+                    let pressed = matches!(key_state, WEnum::Value(wl_keyboard::KeyState::Pressed));
                     state.keys = state.keys.saturating_add(1);
+                    if pressed {
+                        state.key_downs = state.key_downs.saturating_add(1);
+                        state.last_key_state = 1;
+                    } else {
+                        state.key_ups = state.key_ups.saturating_add(1);
+                        state.last_key_state = 0;
+                    }
                     state.last_key = key;
-                    state.record(&format!("key {key}"));
+                    state.record(&format!(
+                        "key {key} {}",
+                        if pressed { "down" } else { "up" }
+                    ));
+                }
+                wl_keyboard::Event::Modifiers { mods_depressed, .. } => {
+                    state.mods = mods_depressed;
+                    state.record(&format!("mods {mods_depressed}"));
                 }
                 _ => {}
             }
