@@ -217,6 +217,10 @@ mod client {
             let (reader, writer) = pipe().map_err(|err| err.to_string())?;
             request.offer.receive(request.mime.clone(), writer.as_fd());
             conn.flush().map_err(|err| err.to_string())?;
+            // Windows handle transfer keeps the sender duplicate until the host
+            // acknowledges the copy. Roundtrip so that acknowledgement arrives
+            // before this thread blocks on the pipe.
+            conn.roundtrip().map_err(|err| err.to_string())?;
             drop(writer);
             let bytes = read_transfer(reader, MAX_BYTES).map_err(|err| err.to_string())?;
             self.received_mime = request.mime;
@@ -439,8 +443,13 @@ mod client {
                 wl_data_device::Event::Leave => {
                     state.entered = false;
                     state.left = true;
-                    if let Some(offer) = state.offer.take() {
-                        offer.destroy();
+                    // Smithay sends leave after a validated drop. Keep the offer
+                    // until receive/finish; destroy it only when the drag left
+                    // without a drop.
+                    if !state.dropped {
+                        if let Some(offer) = state.offer.take() {
+                            offer.destroy();
+                        }
                     }
                     state.record("leave");
                 }
