@@ -879,22 +879,27 @@ pub struct ClipboardBridge {
     pub outgoing_to_client: Option<String>,
 }
 
+/// Immutable payload and MIME list for one server drag offer.
+#[derive(Debug, Clone)]
+pub struct DndOffer {
+    pub generation: u64,
+    pub window: u64,
+    pub client: Option<String>,
+    pub seat: String,
+    pub mime_types: Vec<String>,
+    pub payload: Option<std::sync::Arc<str>>,
+    /// `None` until the client accepts or rejects. `Some(false)` is a reject.
+    pub accepted: Option<bool>,
+    pub action_copy: bool,
+}
+
 /// Bridges Drag and Drop (DnD) state from the host OS into Wayland.
+/// Each offer keeps its own generation, window, MIME list, and payload.
 #[derive(Debug, Default)]
 pub struct DndBridge {
-    /// If an active drag from the host is hovering over a Wayland window, this
-    /// stores the data (e.g. file URIs as `text/uri-list`) dropped from the
-    /// host OS.
-    pub pending_drop_data: Option<String>,
-    /// The MIME types offered for the current drag session (e.g.
-    /// `["text/uri-list", "text/plain;charset=utf-8"]`).
-    pub active_mime_types: Vec<String>,
-    /// Whether a server-initiated DnD grab is currently active.
-    pub active: bool,
-    /// Host window that owns the current server drag, when the platform set one.
-    pub target_window: Option<u64>,
-    /// True when the host drag offered copy. False means move.
-    pub offer_copy: bool,
+    pub next_generation: u64,
+    pub active_generation: Option<u64>,
+    pub offers: HashMap<u64, DndOffer>,
 }
 
 /// Collection of seat resources bound by clients.

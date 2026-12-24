@@ -3652,24 +3652,38 @@ impl WawonaCore {
         if let Ok(mut state) = self.state.write() {
             // Store the offered MIME types so `ServerDndGrabHandler::send` can
             // serve the right content when the client calls `wl_data_offer.receive`.
-            if let Ok(mut bridge) = state.dnd_bridge.write() {
-                bridge.active_mime_types = mime_types
+            if !copy {
+                return;
+            }
+            let generation = if let Ok(mut bridge) = state.dnd_bridge.write() {
+                if bridge.offers.len() >= 8 {
+                    return;
+                }
+                bridge.next_generation = bridge.next_generation.saturating_add(1).max(1);
+                let generation = bridge.next_generation;
+                let mimes = mime_types
                     .split(',')
                     .map(|s| s.trim().to_string())
-                    .collect();
-                bridge.active = true;
-                bridge.pending_drop_data = None;
-                bridge.target_window = Some(window_id.id);
-                bridge.offer_copy = copy;
-                tracing::debug!(
-                    "DnD enter: window={}, pos=({}, {}), mimes={:?}",
-                    window_id.id,
-                    x,
-                    y,
-                    bridge.active_mime_types
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>();
+                bridge.offers.insert(
+                    generation,
+                    crate::core::state::DndOffer {
+                        generation,
+                        window: window_id.id,
+                        client: None,
+                        seat: String::new(),
+                        mime_types: mimes,
+                        payload: None,
+                        accepted: None,
+                        action_copy: false,
+                    },
                 );
-            }
-
+                bridge.active_generation = Some(generation);
+                generation
+            } else {
+                return;
+            };
             let dh = if let Some(ref d) = state.smithay_runtime.display_handle {
                 d.clone()
             } else {
@@ -3682,6 +3696,13 @@ impl WawonaCore {
                     .and_then(|s| s.read().unwrap().resource.clone());
 
                 if let Some(surface) = focus {
+                    if let Ok(mut bridge) = state.dnd_bridge.write() {
+                        if let Some(offer) = bridge.offers.get_mut(&generation) {
+                            offer.client =
+                                surface.client().map(|client| format!("{:?}", client.id()));
+                            offer.seat = seat.name().to_string();
+                        }
+                    }
                     use smithay::input::pointer::GrabStartData as PointerGrabStartData;
                     use smithay::wayland::selection::data_device::{start_dnd, SourceMetadata};
                     use wayland_server::protocol::wl_data_device_manager::DndAction;
@@ -3694,11 +3715,8 @@ impl WawonaCore {
 
                     let metadata = SourceMetadata {
                         mime_types: parsed_mimes,
-                        dnd_action: if copy {
-                            DndAction::Copy
-                        } else {
-                            DndAction::Move
-                        },
+                        dnd_action: DndAction::Copy,
+                        generation,
                     };
 
                     let serial = smithay::utils::SERIAL_COUNTER.next_serial();
@@ -3729,6 +3747,12 @@ impl WawonaCore {
                     );
                 } else {
                     tracing::warn!("DnD enter: no surface found for window {}", window_id.id);
+                    if let Ok(mut bridge) = state.dnd_bridge.write() {
+                        bridge.offers.remove(&generation);
+                        if bridge.active_generation == Some(generation) {
+                            bridge.active_generation = None;
+                        }
+                    }
                 }
             }
         }
@@ -3784,24 +3808,29 @@ impl WawonaCore {
     /// `ServerDndGrabHandler::send` can write it into the client's fd when
     /// the client calls `wl_data_offer.receive`.  Then releases the virtual
     /// button to trigger Smithay's `ServerDnDGrab::unset` → `drop()`.
-    pub fn inject_drag_drop(&self, window_id: WindowId, data: String) {
+    pub fn inject_drag_drop(&self, window_id: WindowId, data: String) -> bool {
         tracing::debug!("DnD drop: data len={}", data.len());
-        if data.len() > 8 * 1024 * 1024 {
+        if data.len() > 1024 * 1024 {
             self.inject_drag_leave(window_id);
-            return;
+            return false;
         }
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
-            if !bridge.active {
-                return;
+            let Some(generation) = bridge.active_generation else {
+                return false;
+            };
+            let Some(offer) = bridge.offers.get_mut(&generation) else {
+                return false;
+            };
+            if offer.window != window_id.id || offer.payload.is_some() {
+                return false;
             }
-            if bridge
-                .target_window
-                .is_some_and(|target| target != window_id.id)
-            {
-                return;
+            if offer.accepted != Some(true) || !offer.action_copy {
+                return false;
             }
-            bridge.pending_drop_data = Some(data);
+            offer.payload = Some(std::sync::Arc::from(data));
+        } else {
+            return false;
         }
         if let Some(seat) = state.smithay_runtime.seat.clone() {
             if let Some(pointer) = seat.get_pointer() {
@@ -3824,24 +3853,52 @@ impl WawonaCore {
         }
         drop(state);
         self.flush_clients();
+        true
+    }
+
+    /// Accept state of the active host drag. 0 pending, 1 copy accepted, 2 rejected.
+    pub fn dnd_accept_state(&self) -> u8 {
+        let state = self.state.read_recover();
+        let Ok(bridge) = state.dnd_bridge.read() else {
+            return 2;
+        };
+        let Some(generation) = bridge.active_generation else {
+            return 2;
+        };
+        let Some(offer) = bridge.offers.get(&generation) else {
+            return 2;
+        };
+        if state
+            .get_window(offer.window.try_into().unwrap_or(u32::MAX))
+            .is_none()
+        {
+            return 2;
+        }
+        match offer.accepted {
+            None => 0,
+            Some(false) => 2,
+            Some(true) if offer.action_copy => 1,
+            Some(true) => 0,
+        }
     }
 
     /// Cancel/leave a host DnD drag without dropping.
     pub fn inject_drag_leave(&self, window_id: WindowId) {
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
-            if !bridge.active {
+            let Some(generation) = bridge.active_generation else {
+                return;
+            };
+            let Some(offer) = bridge.offers.get(&generation) else {
+                return;
+            };
+            if offer.window != window_id.id {
                 return;
             }
-            if bridge
-                .target_window
-                .is_some_and(|target| target != window_id.id)
-            {
-                return;
+            if offer.payload.is_none() {
+                bridge.offers.remove(&generation);
             }
-            bridge.active = false;
-            bridge.pending_drop_data = None;
-            bridge.target_window = None;
+            bridge.active_generation = None;
         }
 
         let seat = state.smithay_runtime.seat.clone().unwrap();

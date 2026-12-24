@@ -68,7 +68,7 @@
 //! // You're now ready to go!
 //! ```
 
-use std::{cell::{Ref, RefCell}};
+use std::cell::{Ref, RefCell};
 use wawona_portable_io::OwnedFd;
 
 use tracing::instrument;
@@ -173,20 +173,29 @@ pub trait ServerDndGrabHandler: SeatHandler {
     ///
     /// The client can no longer interact
     /// * `seat` - The seat on which the DnD action was cancelled.
-    fn cancelled(&mut self, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    fn cancelled(&mut self, seat: Seat<Self>, generation: u64) {
+        let _ = generation;
+    }
 
     /// The client requested for data to be sent
     ///
     /// * `mime_type` - The requested mime type
     /// * `fd` - The FD to write into
     /// * `seat` - The seat on which the DnD data is to be sent.
-    fn send(&mut self, mime_type: String, fd: OwnedFd, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    fn send(&mut self, mime_type: String, fd: OwnedFd, seat: Seat<Self>, generation: u64) {
+        let _ = (mime_type, fd, seat, generation);
+    }
 
     /// The client has finished interacting with the resource
     ///
     /// This can only happen after the resource was dropped.
     /// * `seat` - The seat on which the DnD action was finished.
-    fn finished(&mut self, seat: Seat<Self>) {}
+    /// * `generation` - The server offer generation from [`SourceMetadata`].
+    fn finished(&mut self, seat: Seat<Self>, generation: u64) {
+        let _ = generation;
+    }
 }
 
 /// State of data device

@@ -19,6 +19,8 @@ pub struct SourceMetadata {
     pub mime_types: Vec<String>,
     /// The Drag'n'Drop actions supported by this source
     pub dnd_action: DndAction,
+    /// Compositor generation for this server offer. Zero means unset.
+    pub generation: u64,
 }
 
 impl Default for SourceMetadata {
@@ -26,6 +28,7 @@ impl Default for SourceMetadata {
         Self {
             mime_types: Vec::new(),
             dnd_action: DndAction::None,
+            generation: 0,
         }
     }
 }

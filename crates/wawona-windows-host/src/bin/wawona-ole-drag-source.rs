@@ -117,19 +117,17 @@ mod source {
 
     fn start_drag() -> Result<(), String> {
         let format = std::env::var("WWN_OLE_FORMAT").unwrap_or_else(|_| "text".into());
+        let effects = match std::env::var("WWN_OLE_EFFECTS").as_deref() {
+            Ok("move") => DROPEFFECT_MOVE,
+            Ok("copy") => DROPEFFECT_COPY,
+            _ => DROPEFFECT_COPY | DROPEFFECT_MOVE,
+        };
         let data: IDataObject = Offer { format }.into();
         let source: IDropSource = DragSource.into();
         let mut effect = DROPEFFECT(0);
         write_status("dragging");
         // SAFETY: DoDragDrop runs on the source window thread with a live data object.
-        let hr = unsafe {
-            DoDragDrop(
-                &data,
-                &source,
-                DROPEFFECT_COPY | DROPEFFECT_MOVE,
-                &mut effect,
-            )
-        };
+        let hr = unsafe { DoDragDrop(&data, &source, effects, &mut effect) };
         LAST_EFFECT.store(effect.0, Ordering::SeqCst);
         write_status(&format!("done hr={hr:?} effect={}", effect.0));
         Ok(())
@@ -178,10 +176,14 @@ mod source {
                     let text = std::env::var("WWN_OLE_TEXT").unwrap_or_else(|_| "w256-dnd".into());
                     medium_from_utf16(&text)
                 }
+                "oversize" if requested.cfFormat == CF_UNICODETEXT.0 => {
+                    medium_from_utf16(&"x".repeat(1024 * 1024 + 8))
+                }
                 "hdrop" if requested.cfFormat == CF_HDROP.0 => {
                     let path = std::env::var("WWN_OLE_FILE").unwrap_or_default();
                     medium_from_hdrop(&path)
                 }
+                "bad-hdrop" if requested.cfFormat == CF_HDROP.0 => medium_from_bytes(&[0u8; 8]),
                 _ => Err(windows::core::Error::from(
                     windows::Win32::Foundation::DV_E_FORMATETC,
                 )),
@@ -201,8 +203,8 @@ mod source {
                 return windows::Win32::Foundation::DV_E_FORMATETC;
             };
             let ok = match self.format.as_str() {
-                "text" => requested.cfFormat == CF_UNICODETEXT.0,
-                "hdrop" => requested.cfFormat == CF_HDROP.0,
+                "text" | "oversize" => requested.cfFormat == CF_UNICODETEXT.0,
+                "hdrop" | "bad-hdrop" => requested.cfFormat == CF_HDROP.0,
                 _ => false,
             };
             if ok {

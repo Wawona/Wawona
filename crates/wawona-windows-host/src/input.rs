@@ -104,10 +104,17 @@ pub fn queue() -> InputQueue {
     Arc::new(Mutex::new(VecDeque::new()))
 }
 
-pub fn push(queue: &InputQueue, event: HostInput) {
-    if let Ok(mut pending) = queue.lock() {
-        pending.push_back(event);
+const MAX_QUEUED_INPUT: usize = 256;
+
+pub fn push(queue: &InputQueue, event: HostInput) -> bool {
+    let Ok(mut pending) = queue.lock() else {
+        return false;
+    };
+    if pending.len() >= MAX_QUEUED_INPUT {
+        return false;
     }
+    pending.push_back(event);
+    true
 }
 
 pub fn take_all(queue: &InputQueue) -> Vec<HostInput> {

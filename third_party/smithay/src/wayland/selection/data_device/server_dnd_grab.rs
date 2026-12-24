@@ -1,6 +1,8 @@
-use std::{cell::RefCell,
+use std::{
+    cell::RefCell,
     fmt,
-    sync::{Arc, Mutex}};
+    sync::{Arc, Mutex},
+};
 use wawona_portable_io::OwnedFd;
 
 use wayland_server::{
@@ -227,7 +229,7 @@ where
 
         ServerDndGrabHandler::dropped(data, self.seat.clone());
         if !validated {
-            data.cancelled(self.seat.clone());
+            data.cancelled(self.seat.clone(), self.metadata.generation);
         }
         // in all cases abandon the drop
         // no more buttons are pressed, release the grab
@@ -549,7 +551,7 @@ fn handle_server_dnd<D>(
         Request::Receive { mime_type, fd } => {
             // check if the source and associated mime type is still valid
             if metadata.mime_types.contains(&mime_type) && data.active {
-                handler.send(mime_type, fd, seat);
+                handler.send(mime_type, fd, seat, metadata.generation);
             }
         }
         Request::Destroy => {}
@@ -583,7 +585,7 @@ fn handle_server_dnd<D>(
                 return;
             }
 
-            handler.finished(seat);
+            handler.finished(seat, metadata.generation);
             data.active = false;
         }
         Request::SetActions {

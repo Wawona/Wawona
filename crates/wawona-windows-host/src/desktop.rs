@@ -70,6 +70,8 @@ use wawona::DecorationMode;
 static LAST_CPU: OnceLock<Mutex<HashMap<isize, ShmFrame>>> = OnceLock::new();
 static OPEN_WINDOWS: AtomicUsize = AtomicUsize::new(0);
 static INPUT: OnceLock<InputQueue> = OnceLock::new();
+static DRAG_CORE: OnceLock<std::sync::Arc<wawona::WawonaCore>> = OnceLock::new();
+static LAST_DROP_OK: AtomicBool = AtomicBool::new(false);
 static HWND_SURFACE: OnceLock<Mutex<HashMap<isize, SurfaceHit>>> = OnceLock::new();
 static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
 static HWND_CSD: OnceLock<Mutex<HashMap<isize, bool>>> = OnceLock::new();
@@ -807,6 +809,7 @@ impl Desktop {
             register_class()?;
         }
         self.smithay_windows = true;
+        let _ = DRAG_CORE.set(core.clone());
         crate::drop::bind_core(core.clone());
         crate::clipboard::start();
         let mut titles = HashMap::<u64, String>::new();
@@ -2023,6 +2026,58 @@ pub(crate) fn input_queue() -> Option<input::InputQueue> {
     INPUT.get().cloned()
 }
 
+/// OLE callbacks block the host loop, so drag events are applied here.
+pub(crate) fn flush_drag_queue() {
+    let Some(core) = DRAG_CORE.get() else {
+        return;
+    };
+    let Some(queue) = INPUT.get() else {
+        return;
+    };
+    let events = input::take_matching(queue, |event| {
+        matches!(
+            event,
+            HostInput::DragEnter { .. }
+                | HostInput::DragMotion { .. }
+                | HostInput::DragLeave { .. }
+                | HostInput::DragDrop { .. }
+        )
+    });
+    for event in events {
+        let window = wawona::WindowId::new(event.surface());
+        match event {
+            HostInput::DragEnter {
+                x, y, mimes, copy, ..
+            } => {
+                if !copy {
+                    continue;
+                }
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.set_window_activated(window, true, false);
+                core.inject_drag_enter_action(window, sx, sy, mimes, copy);
+                core.inject_drag_motion(window, sx, sy);
+            }
+            HostInput::DragMotion { x, y, .. } => {
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.inject_drag_motion(window, sx, sy);
+            }
+            HostInput::DragLeave { .. } => {
+                core.inject_drag_leave(window);
+            }
+            HostInput::DragDrop { x, y, data, .. } => {
+                let (sx, sy) = buffer_pointer(core, window, x, y);
+                core.inject_drag_motion(window, sx, sy);
+                LAST_DROP_OK.store(core.inject_drag_drop(window, data), Ordering::SeqCst);
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(crate) fn last_drop_ok() -> bool {
+    LAST_DROP_OK.load(Ordering::SeqCst)
+}
+
 pub(crate) fn drop_point(hwnd: HWND, raw_x: i32, raw_y: i32) -> Option<(i32, i32)> {
     let hit = surface_hit(hwnd)?;
     if hit.popup {
@@ -2035,6 +2090,9 @@ pub(crate) fn drop_point(hwnd: HWND, raw_x: i32, raw_y: i32) -> Option<(i32, i32
     }
     let client_w = (rect.right - rect.left).max(1);
     let client_h = (rect.bottom - rect.top).max(1);
+    if raw_x < 0 || raw_y < 0 || raw_x >= client_w || raw_y >= client_h {
+        return None;
+    }
     let x = raw_x.saturating_mul(hit.width as i32) / client_w;
     let y = raw_y.saturating_mul(hit.height as i32) / client_h;
     Some((
@@ -2738,6 +2796,9 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
             HostInput::DragEnter {
                 x, y, mimes, copy, ..
             } => {
+                if !copy {
+                    continue;
+                }
                 let (sx, sy) = buffer_pointer(core, window, x, y);
                 core.set_window_activated(window, true, false);
                 core.inject_drag_enter_action(window, sx, sy, mimes, copy);
@@ -2756,7 +2817,7 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
             HostInput::DragDrop { x, y, data, .. } => {
                 let (sx, sy) = buffer_pointer(core, window, x, y);
                 core.inject_drag_motion(window, sx, sy);
-                core.inject_drag_drop(window, data);
+                LAST_DROP_OK.store(core.inject_drag_drop(window, data), Ordering::SeqCst);
                 continue;
             }
             HostInput::Wheel {

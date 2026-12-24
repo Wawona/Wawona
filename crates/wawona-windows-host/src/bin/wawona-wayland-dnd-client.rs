@@ -71,6 +71,9 @@ mod client {
             manager: None,
             device: None,
             offer: None,
+            held_offer: None,
+            held_mime: String::new(),
+            held_received: String::new(),
             enter_serial: 0,
             pending_receive: None,
         };
@@ -84,15 +87,49 @@ mod client {
             if state.configured && state.frame_ready {
                 state.draw_and_commit(&qh)?;
             }
+            conn.flush().map_err(|err| err.to_string())?;
             event_queue
-                .blocking_dispatch(&mut state)
+                .dispatch_pending(&mut state)
                 .map_err(|err| format!("dispatch: {err}"))?;
             if let Some(request) = state.take_receive() {
                 state.finish_receive(&conn, request)?;
             }
+            state.release_held(&conn)?;
+            wait_for_events(&event_queue)?;
         }
         state.write_status();
         Ok(())
+    }
+
+    fn wait_for_events(event_queue: &wayland_client::EventQueue<Client>) -> Result<(), String> {
+        let Some(guard) = event_queue.prepare_read() else {
+            return Ok(());
+        };
+        use wawona_portable_io::AsRawFd;
+        let socket = guard.connection_fd().as_raw_fd() as usize;
+        let mut fds = [WsaPollFd {
+            fd: socket,
+            events: 0x0300,
+            revents: 0,
+        }];
+        // SAFETY: the poll set holds the live Wayland socket for this wait.
+        let ready = unsafe { WSAPoll(fds.as_mut_ptr(), 1, 50) };
+        if ready > 0 {
+            let _ = guard.read();
+        }
+        Ok(())
+    }
+
+    #[repr(C)]
+    struct WsaPollFd {
+        fd: usize,
+        events: i16,
+        revents: i16,
+    }
+
+    #[link(name = "ws2_32")]
+    extern "system" {
+        fn WSAPoll(fds: *mut WsaPollFd, count: u32, timeout: i32) -> i32;
     }
 
     fn stop_requested() -> bool {
@@ -135,6 +172,9 @@ mod client {
         manager: Option<wl_data_device_manager::WlDataDeviceManager>,
         device: Option<wl_data_device::WlDataDevice>,
         offer: Option<wl_data_offer::WlDataOffer>,
+        held_offer: Option<wl_data_offer::WlDataOffer>,
+        held_mime: String,
+        held_received: String,
         enter_serial: u32,
         pending_receive: Option<Receive>,
     }
@@ -153,7 +193,7 @@ mod client {
             let dir = std::path::PathBuf::from(dir);
             let _ = std::fs::create_dir_all(&dir);
             let body = format!(
-                "frames={}\nentered={}\nmotions={}\ndropped={}\nleft={}\nx={:.1}\ny={:.1}\nmimes={}\nreceived_mime={}\nreceived={}\nevents={}\n",
+                "frames={}\nentered={}\nmotions={}\ndropped={}\nleft={}\nx={:.1}\ny={:.1}\nmimes={}\nreceived_mime={}\nreceived={}\nheld={}\nevents={}\n",
                 self.seq,
                 self.entered as u8,
                 self.motions,
@@ -164,6 +204,7 @@ mod client {
                 self.mimes.join(","),
                 self.received_mime,
                 self.received.replace('\n', "\\n"),
+                self.held_received.replace('\n', "\\n"),
                 self.events.join("|")
             );
             let _ = std::fs::write(dir.join("status"), body);
@@ -211,6 +252,34 @@ mod client {
 
         fn take_receive(&mut self) -> Option<Receive> {
             self.pending_receive.take()
+        }
+
+        fn release_held(&mut self, conn: &Connection) -> Result<(), String> {
+            let Some(path) = std::env::var_os("WWN_DND_HOLD") else {
+                return Ok(());
+            };
+            if !std::path::Path::new(&path).exists() {
+                return Ok(());
+            }
+            let Some(offer) = self.held_offer.take() else {
+                return Ok(());
+            };
+            let mime = if self.held_mime.is_empty() {
+                "text/plain;charset=utf-8".into()
+            } else {
+                self.held_mime.clone()
+            };
+            let (reader, writer) = pipe().map_err(|err| err.to_string())?;
+            offer.receive(mime, writer.as_fd());
+            conn.flush().map_err(|err| err.to_string())?;
+            conn.roundtrip().map_err(|err| err.to_string())?;
+            drop(writer);
+            let bytes = read_transfer(reader, MAX_BYTES).map_err(|err| err.to_string())?;
+            self.held_received = String::from_utf8_lossy(&bytes).into_owned();
+            offer.finish();
+            offer.destroy();
+            self.record(&format!("held-received bytes={}", bytes.len()));
+            Ok(())
         }
 
         fn finish_receive(&mut self, conn: &Connection, request: Receive) -> Result<(), String> {
@@ -412,14 +481,15 @@ mod client {
                     state.last_x = x.into();
                     state.last_y = y.into();
                     if let Some(offer) = id.or_else(|| state.offer.clone()) {
-                        if let Some(mime) = state.preferred_mime() {
+                        if std::env::var_os("WWN_DND_REJECT").is_some() {
+                            offer.accept(serial, None);
+                        } else if let Some(mime) = state.preferred_mime() {
                             offer.accept(serial, Some(mime));
                         } else {
                             offer.accept(serial, None);
                         }
                         offer.set_actions(
-                            wl_data_device_manager::DndAction::Copy
-                                | wl_data_device_manager::DndAction::Move,
+                            wl_data_device_manager::DndAction::Copy,
                             wl_data_device_manager::DndAction::Copy,
                         );
                         state.offer = Some(offer);
@@ -456,7 +526,16 @@ mod client {
                 wl_data_device::Event::Drop => {
                     state.dropped = true;
                     state.record("drop");
-                    if let (Some(offer), Some(mime)) = (state.offer.clone(), state.preferred_mime())
+                    if std::env::var_os("WWN_DND_REJECT").is_some() {
+                        state.record("rejected");
+                    } else if std::env::var_os("WWN_DND_HOLD").is_some()
+                        && state.held_offer.is_none()
+                    {
+                        state.held_offer = state.offer.clone();
+                        state.held_mime = state.preferred_mime().unwrap_or_default();
+                        state.record("held");
+                    } else if let (Some(offer), Some(mime)) =
+                        (state.offer.clone(), state.preferred_mime())
                     {
                         state.pending_receive = Some(Receive { offer, mime });
                     }
