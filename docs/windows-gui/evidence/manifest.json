@@ -1,14 +1,24 @@
 {
   "os": "Microsoft Windows Server 2022 Datacenter 10.0.20348",
+  "osBuild": "20348",
   "display": "1024x768, 96 DPI, one virtual display",
   "exactBranch": "cursor/windows-exact-ui-machines",
   "exactBaseline": "8680cd85f975d834c777f3f5616f5a631320d86d",
   "wawonaBranch": "cursor/wawona-windows-exact-ui-3-x-machines-gui-96d4",
   "capture": "PrintWindow of the Wawona HWND",
+  "gui002Recovery": {
+    "remoteWawonaAtStart": "e04ffd5849e992aa33e6ca94af35980606fa96f4",
+    "localUnpushedWawona": "abaa20a798ba5dd8ff599d551ce92e37a4ef6772",
+    "exactHead": "8680cd85f975d834c777f3f5616f5a631320d86d",
+    "exactDirty": true,
+    "note": "GUI-002 after screenshots and Exact edits were still only on this VM. Remote Wawona had no new evidence. The dirty Exact tree was copied to C:\\tmp\\exact-gui-002-wip before this checkpoint."
+  },
   "baseline": {
     "command": "bun host/windows/build.mjs wawona --out C:\\tmp\\wawona-gui-baseline",
     "exitCode": 0,
     "painter": "cpu",
+    "exe": "C:\\tmp\\wawona-gui-baseline\\Wawona.exe",
+    "exeBytes": 42548736,
     "coldLaunchMs": [103, 66, 66],
     "idleCpuDeltaSec": [0, 0, 0],
     "idleWorkingSetMB": 43.5,
@@ -17,6 +27,26 @@
       "00-baseline-default-store.png",
       "00-baseline-740.png"
     ],
-    "note": "Fixture machines did not appear. Bake froze the empty catalog because the data source did not mark an external store read."
+    "note": "Fixture machines did not appear on first paint. Bake froze the empty catalog because the data source did not mark an external store read."
+  },
+  "gui003Checkpoint": {
+    "launch": "set WAWONA_MACHINES_STORE=C:\\tmp\\wawona-gui-fixture\\round2.json && C:\\tmp\\wawona-gui-baseline\\Wawona.exe",
+    "launchExit": "process started; window captured",
+    "captureExit": 0,
+    "windowLight": "1024x728",
+    "windowNarrow": "740x540",
+    "firstPaint": "empty catalog",
+    "catalogRefresh": "Add saved a marked fixture row named Fixture Lab shell. After that save the isolated store file was read and the fixture machines appeared. The fixture file was restored afterward. The selected screenshots still show that extra marked row because they were taken before the restore.",
+    "saveGate": "Save stayed disabled while the name field showed Fixture Lab shell, until Tab moved focus off the field. After Tab, Save enabled=True.",
+    "theme": "AppsUseLightTheme 1 then 0, WM_SETTINGCHANGE ImmersiveColorSet, then restored to 1",
+    "shots": [
+      "01-gui003-light-empty.png",
+      "01-gui003-light-local.png",
+      "01-gui003-light-remote.png",
+      "01-gui003-dark-local.png",
+      "01-gui003-dark-remote.png",
+      "01-gui003-narrow.png",
+      "01-gui003-add-save-enabled.png"
+    ]
   }
 }
