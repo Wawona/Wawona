@@ -125,3 +125,7 @@ Exact `db99cd91e` places a Win32 `EDIT` on the Machines search field and a Win32
 ## Search layout and binding
 
 Exact `24b4d97c4` clips the native search field to the sidebar at 740 and 1024, removes the Windows Focus search button, and binds search and Settings by node id. See `06-search-proof.md`. Settings navigation is still stacked above the section controls. The rest of the window is still the neutral painter.
+
+## Native sidebar tree
+
+Exact `553021da1` shows the Windows Machines sidebar in a `SysTreeView32` and binds the selected machine by view id. See `07-sidebar-proof.md`. Tree items are missing from UI Automation on this session. System icons, Settings layout, and the other painted controls are still open.
