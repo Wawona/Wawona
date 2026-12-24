@@ -150,6 +150,7 @@ where
                     dropped: false,
                     accepted: true,
                     chosen_action: DndAction::empty(),
+                    enter_serial: 0,
                 }));
                 for device in seat_data
                     .known_data_devices()
@@ -182,6 +183,7 @@ where
                     }
                     offer.source_actions(self.metadata.dnd_action);
                     device.enter(serial.into(), &surface, x, y, Some(&offer));
+                    offer_data.lock().unwrap().enter_serial = serial.into();
                     self.pending_offers.push(offer);
                 }
                 self.offer_data = Some(offer_data);
@@ -479,6 +481,7 @@ struct ServerDndOfferData {
     dropped: bool,
     accepted: bool,
     chosen_action: DndAction,
+    enter_serial: u32,
 }
 
 struct ServerDndData {
@@ -547,6 +550,9 @@ fn handle_server_dnd<D>(
     let mut data = offer_data.lock().unwrap();
     match request {
         Request::Accept { serial, mime_type } => {
+            if data.enter_serial != 0 && serial != data.enter_serial {
+                return;
+            }
             if let Some(mtype) = &mime_type {
                 data.accepted = metadata.mime_types.contains(mtype);
             } else {
@@ -558,7 +564,7 @@ fn handle_server_dnd<D>(
                 metadata.generation,
                 client_id,
                 offer.id().protocol_id(),
-                serial,
+                data.enter_serial,
             )
         }
         Request::Receive { mime_type, fd } => {

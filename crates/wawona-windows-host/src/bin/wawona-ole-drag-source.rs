@@ -173,7 +173,11 @@ mod source {
                 unsafe { format.as_ref() }.ok_or(windows::core::Error::from(E_NOTIMPL))?;
             match self.format.as_str() {
                 "text" if requested.cfFormat == CF_UNICODETEXT.0 => {
-                    let text = std::env::var("WWN_OLE_TEXT").unwrap_or_else(|_| "w256-dnd".into());
+                    let text = if let Ok(path) = std::env::var("WWN_OLE_TEXT_FILE") {
+                        std::fs::read_to_string(path).unwrap_or_default()
+                    } else {
+                        std::env::var("WWN_OLE_TEXT").unwrap_or_else(|_| "w256-dnd".into())
+                    };
                     medium_from_utf16(&text)
                 }
                 "oversize" if requested.cfFormat == CF_UNICODETEXT.0 => {

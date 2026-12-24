@@ -3727,7 +3727,6 @@ impl WawonaCore {
                             .client()
                             .map(|client| format!("{:?}", client.id()));
                         offer.seat = seat.name().to_string();
-                        offer.enter_serial = serial.into();
                     }
                 }
                 use smithay::input::pointer::GrabStartData as PointerGrabStartData;

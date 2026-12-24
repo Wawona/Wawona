@@ -669,9 +669,13 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
             if !reply_matches_offer(offer, seat.name(), &client, offer_id) {
                 return;
             }
+            if serial == 0 {
+                return;
+            }
             if offer.enter_serial != 0 && offer.enter_serial != serial {
                 return;
             }
+            offer.enter_serial = serial;
             offer.offer_id = Some(offer_id);
             let accepted = mime_type.as_ref().is_some_and(|mime| {
                 offer.mime_types.iter().any(|offered| offered == mime)
