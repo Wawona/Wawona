@@ -1,22 +1,26 @@
 //! Hardened RFC 6455 WebSocket frame bridge for `wawona-bridge-host`.
 //!
-//! Security and isolation properties:
-//! - Loopback-only by default; non-loopback binds require both explicit opt-in
-//!   (`allow_remote = true`) and a non-empty bearer token.
-//! - Browser `Origin` validation rejects unexpected cross-origin pages (`403`).
-//! - Strict per-session frame isolation: commits for session `A` are delivered
-//!   only to clients authorized for `/ws/A`. Frames never leak across sessions.
-//! - RFC 6455 validation: `GET` + `HTTP/1.1`, `Upgrade`/`Connection`/version 13,
-//!   valid 16-byte Base64 `Sec-WebSocket-Key`, mandatory client masking, zero
-//!   RSV bits, control-frame `FIN=1` and len <= 125, fragmented message
-//!   reassembly with cap, valid UTF-8 for text/close payloads, valid close codes.
-//! - Bounded headers, connection counts, payloads, timeouts, and per-client
-//!   dedicated writer thread with a bounded latest-frame slot so slow clients
-//!   drop intermediate frames instead of blocking compositor presentation.
+//! Concurrency, security, and isolation properties:
+//! - Single `Mutex<HubState>` lock eliminates ABBA lock ordering deadlocks.
+//! - RAII `HandshakeReservation` acquired before spawning a handshake worker,
+//!   with hard cap on pending handshakes and an absolute handshake deadline.
+//! - Per-session scoped authorization (even on loopback): every `/ws/<session>`
+//!   endpoint requires a valid, non-expired grant for that exact session ID.
+//!   Shared tokens cannot authorize other sessions. Unknown or duplicate session
+//!   registrations are refused.
+//! - Remote binds require explicit TLS/encrypted-tunnel termination confirmation
+//!   (`tls_terminated = true`); plain unencrypted non-loopback binds are refused.
+//! - Bounded coalescing background encoder moves PNG encoding off the commit
+//!   handling path, checks `(generation, seq, width, height, stride, hash)`, and
+//!   caches the latest encoded frame so newly joined viewers receive it even
+//!   when the surface stops changing.
+//! - Single capacity release guarantee: both `publish` pruning and `unregister`
+//!   decrement `total_clients` under `HubState` only when removing a live handle.
+//! - Idle disconnected sessions expire cached frames/hashes after `session_ttl`.
 //! - Privacy: never logs raw keyboard or input payloads. Explicitly advertises
-//!   `input: "unsupported"` when no Wayland seat injection sink is attached.
+//!   `input: "unsupported"` until an authenticated Wayland seat sink is attached.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -28,57 +32,133 @@ const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_REQUEST_LINE_BYTES: usize = 2 * 1024;
 const MAX_HEADER_COUNT: usize = 64;
 const MAX_HEADER_BYTES: usize = 16 * 1024;
-const MAX_CLIENTS_TOTAL: usize = 32;
-const MAX_CLIENTS_PER_SESSION: usize = 8;
+pub const MAX_PENDING_HANDSHAKES: usize = 16;
+pub const MAX_CLIENTS_TOTAL: usize = 32;
+pub const MAX_CLIENTS_PER_SESSION: usize = 8;
 const MAX_INCOMING_FRAME_BYTES: usize = 64 * 1024;
 const MAX_INCOMING_MSG_BYTES: usize = 256 * 1024;
 const MAX_CONTROL_QUEUE: usize = 8;
 const MAX_DIMENSION: u32 = 4096;
+pub const DEFAULT_HANDSHAKE_DEADLINE: Duration = Duration::from_secs(5);
+pub const DEFAULT_SESSION_TTL: Duration = Duration::from_secs(60);
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
+pub const MIN_TOKEN_LEN: usize = 16;
 
-/// Wire format advertised inside the binary header or PNG payload.
+/// Wire format advertised inside the binary PNG payload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeliveryFormat {
     /// Stored-block uncompressed PNG (low CPU, high bandwidth).
     StoredPng,
-    /// Damage-aware zlib-compressed PNG (LZ77 fixed Huffman when smaller).
+    /// Damage-aware Sub-filter + fixed-Huffman RLE PNG (falls back to stored).
     CompressedPng,
+}
+
+/// Scoped authorization grant bound strictly to one session ID.
+#[derive(Clone, Debug)]
+pub struct SessionGrant {
+    pub session: String,
+    pub token: String,
+    pub expires_at: Option<Instant>,
 }
 
 /// Configuration governing authentication, origin checks, and network scope.
 #[derive(Clone, Debug)]
 pub struct WsConfig {
-    /// Bind address (must be loopback unless `allow_remote` is true and `token` is set).
+    /// Bind address (loopback by default).
     pub bind_addr: String,
-    /// Explicit opt-in for non-loopback binds.
+    /// Explicit opt-in for non-loopback binds (must also set `tls_terminated`).
     pub allow_remote: bool,
-    /// Optional shared bearer token required on loopback and mandatory on remote binds.
-    pub token: Option<String>,
+    /// Confirms TLS or an authenticated encrypted tunnel terminates upstream.
+    pub tls_terminated: bool,
+    /// Per-session scoped authorization grants. Empty grants are refused even on loopback.
+    pub grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
     /// Delivery format for committed SHM buffers.
     pub format: DeliveryFormat,
+    /// Absolute deadline for completing the HTTP upgrade handshake.
+    pub handshake_deadline: Duration,
+    /// TTL for expiring cached frames/hashes of disconnected sessions.
+    pub session_ttl: Duration,
+    /// Hard cap on concurrent in-flight HTTP handshakes.
+    pub max_pending_handshakes: usize,
+    /// Hard cap on total connected WebSocket clients.
+    pub max_clients_total: usize,
+    /// Hard cap on connected clients per session.
+    pub max_clients_per_session: usize,
 }
 
 impl WsConfig {
+    #[cfg(test)]
+    pub fn with_single_grant(
+        bind_addr: impl Into<String>,
+        session: impl Into<String>,
+        token: impl Into<String>,
+    ) -> Self {
+        Self {
+            bind_addr: bind_addr.into(),
+            allow_remote: false,
+            tls_terminated: false,
+            grants: vec![SessionGrant {
+                session: session.into(),
+                token: token.into(),
+                expires_at: None,
+            }],
+            allowed_origins: Vec::new(),
+            format: DeliveryFormat::CompressedPng,
+            handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
+            session_ttl: DEFAULT_SESSION_TTL,
+            max_pending_handshakes: MAX_PENDING_HANDSHAKES,
+            max_clients_total: MAX_CLIENTS_TOTAL,
+            max_clients_per_session: MAX_CLIENTS_PER_SESSION,
+        }
+    }
+
     pub fn validate(&self) -> Result<SocketAddr, String> {
         let addr: SocketAddr = self
             .bind_addr
             .parse()
             .map_err(|e| format!("invalid --ws address `{}`: {e}", self.bind_addr))?;
+        if self.grants.is_empty() {
+            return Err(
+                "refusing --ws listener without per-session authorization grants (auth is required even on loopback)"
+                    .to_string(),
+            );
+        }
+        let mut seen = HashSet::new();
+        for g in &self.grants {
+            if !is_valid_session_id(&g.session) {
+                return Err(format!("invalid session ID `{}` in grant", g.session));
+            }
+            if !seen.insert(g.session.as_str()) {
+                return Err(format!("duplicate session grant for `{}`", g.session));
+            }
+            if g.token.len() < MIN_TOKEN_LEN {
+                return Err(format!(
+                    "grant token for session `{}` must be at least {MIN_TOKEN_LEN} characters",
+                    g.session
+                ));
+            }
+        }
         if !addr.ip().is_loopback() {
             if !self.allow_remote {
                 return Err(format!(
                     "refusing non-loopback --ws bind `{addr}` without --ws-allow-remote"
                 ));
             }
-            if self.token.as_deref().unwrap_or("").len() < 16 {
+            if !self.tls_terminated {
                 return Err(
-                    "non-loopback --ws bind requires --ws-token with at least 16 characters"
+                    "refusing unencrypted non-loopback --ws bind: terminate TLS or an authenticated encrypted tunnel and pass --ws-tls-terminated"
                         .to_string(),
                 );
             }
+        }
+        if self.max_pending_handshakes == 0
+            || self.max_clients_total == 0
+            || self.max_clients_per_session == 0
+        {
+            return Err("connection/handshake caps must be >= 1".to_string());
         }
         Ok(addr)
     }
@@ -89,6 +169,15 @@ impl WsConfig {
 pub struct InputStats {
     pub received: AtomicU64,
     pub unsupported_rejected: AtomicU64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FrameKey {
+    generation: u64,
+    width: u32,
+    height: u32,
+    stride: u32,
+    hash: u64,
 }
 
 #[derive(Default)]
@@ -147,157 +236,501 @@ impl ClientHandle {
     }
 }
 
-#[derive(Default)]
 struct SessionState {
     clients: Vec<Arc<ClientHandle>>,
     last_frame: Option<Arc<Vec<u8>>>,
-    /// Previous raw BGRA frame for damage-aware skip checks (same session only).
-    last_hash: Option<u64>,
+    last_key: Option<FrameKey>,
+    active_generation: u64,
+    last_encoded_seq: u64,
+    last_activity: Instant,
+    disconnected_since: Option<Instant>,
     published_frames: u64,
     skipped_unchanged: u64,
+    dropped_stale: u64,
 }
 
-/// Session-isolated WebSocket hub.
-///
-/// Compositor/Unix-socket threads call `publish_bgra_frame(session, ...)` which
-/// encodes once outside any client lock and places an `Arc<Vec<u8>>` into each
-/// client's bounded latest-frame slot. It never performs socket I/O.
+impl SessionState {
+    fn new(now: Instant) -> Self {
+        Self {
+            clients: Vec::new(),
+            last_frame: None,
+            last_key: None,
+            active_generation: 0,
+            last_encoded_seq: 0,
+            last_activity: now,
+            disconnected_since: Some(now),
+            published_frames: 0,
+            skipped_unchanged: 0,
+            dropped_stale: 0,
+        }
+    }
+}
+
+struct HubState {
+    pending_handshakes: usize,
+    total_clients: usize,
+    grants: HashMap<String, SessionGrant>,
+    sessions: HashMap<String, SessionState>,
+}
+
+struct PendingEncode {
+    session: String,
+    generation: u64,
+    seq: u64,
+    key: FrameKey,
+    bgra: Vec<u8>,
+}
+
+#[derive(Default)]
+struct EncoderQueue {
+    /// Bounded coalescing slot per session (size 1 per session).
+    pending: HashMap<String, PendingEncode>,
+    order: VecDeque<String>,
+    shutdown: bool,
+}
+
+/// RAII guard for a pending HTTP upgrade handshake slot.
+struct HandshakeReservation {
+    hub: Arc<WsHub>,
+    active: bool,
+}
+
+impl Drop for HandshakeReservation {
+    fn drop(&mut self) {
+        if self.active {
+            self.active = false;
+            if let Ok(mut st) = self.hub.state.lock() {
+                st.pending_handshakes = st.pending_handshakes.saturating_sub(1);
+            }
+        }
+    }
+}
+
+/// RAII guard guaranteeing a registered client releases capacity exactly once.
+struct ClientGuard {
+    hub: Arc<WsHub>,
+    session: String,
+    handle: Arc<ClientHandle>,
+}
+
+impl Drop for ClientGuard {
+    fn drop(&mut self) {
+        self.hub.unregister(&self.session, &self.handle);
+    }
+}
+
+/// Session-isolated WebSocket hub with single-lock state and async coalescing encoder.
 pub struct WsHub {
-    sessions: Mutex<HashMap<String, SessionState>>,
-    total_clients: Mutex<usize>,
+    state: Mutex<HubState>,
+    encoder: Arc<(Mutex<EncoderQueue>, Condvar)>,
+    encoder_thread: Mutex<Option<thread::JoinHandle<()>>>,
     config: WsConfig,
     input_stats: InputStats,
 }
 
 impl WsHub {
     pub fn new(config: WsConfig) -> Arc<Self> {
-        Arc::new(Self {
-            sessions: Mutex::new(HashMap::new()),
-            total_clients: Mutex::new(0),
+        let mut grants = HashMap::new();
+        let mut sessions = HashMap::new();
+        let now = Instant::now();
+        for g in &config.grants {
+            grants.insert(g.session.clone(), g.clone());
+            sessions.insert(g.session.clone(), SessionState::new(now));
+        }
+        let encoder = Arc::new((Mutex::new(EncoderQueue::default()), Condvar::new()));
+        let hub = Arc::new(Self {
+            state: Mutex::new(HubState {
+                pending_handshakes: 0,
+                total_clients: 0,
+                grants,
+                sessions,
+            }),
+            encoder: encoder.clone(),
+            encoder_thread: Mutex::new(None),
             config,
             input_stats: InputStats::default(),
-        })
+        });
+
+        let hub_weak = Arc::downgrade(&hub);
+        let format = hub.config.format;
+        let handle = thread::spawn(move || {
+            let (lock, cv) = &*encoder;
+            loop {
+                let job = {
+                    let Ok(mut q) = lock.lock() else {
+                        break;
+                    };
+                    while q.order.is_empty() && !q.shutdown {
+                        let Ok((g, _)) = cv.wait_timeout(q, Duration::from_secs(5)) else {
+                            return;
+                        };
+                        q = g;
+                        if q.order.is_empty() && !q.shutdown {
+                            if let Some(hub) = hub_weak.upgrade() {
+                                let _ = hub.expire_idle_sessions(Instant::now());
+                            } else {
+                                return;
+                            }
+                        }
+                    }
+                    if q.shutdown && q.order.is_empty() {
+                        break;
+                    }
+                    let Some(sid) = q.order.pop_front() else {
+                        continue;
+                    };
+                    q.pending.remove(&sid)
+                };
+                let Some(job) = job else {
+                    continue;
+                };
+                let Some(hub) = hub_weak.upgrade() else {
+                    break;
+                };
+                let png = match format {
+                    DeliveryFormat::StoredPng => {
+                        encode_bgra_png(&job.bgra, job.key.width, job.key.height, job.key.stride)
+                    }
+                    DeliveryFormat::CompressedPng => encode_bgra_png_compressed(
+                        &job.bgra,
+                        job.key.width,
+                        job.key.height,
+                        job.key.stride,
+                    ),
+                };
+                let Some(png) = png else {
+                    continue;
+                };
+                let ws_frame = Arc::new(encode_ws_frame(0x2, &png));
+                hub.commit_encoded_frame(&job.session, job.generation, job.seq, job.key, ws_frame);
+            }
+        });
+        if let Ok(mut slot) = hub.encoder_thread.lock() {
+            *slot = Some(handle);
+        }
+        hub
     }
 
-    /// Publish a committed `ShmArgb8888` frame strictly to subscribers of `session`.
-    /// Never blocks on slow clients and never leaks frames across sessions.
+    /// Explicitly register a new isolated session with its own scoped grant.
+    /// Rejects invalid IDs, short tokens, and duplicate sessions.
+    #[cfg(test)]
+    pub fn register_session(&self, grant: SessionGrant) -> Result<(), String> {
+        if !is_valid_session_id(&grant.session) {
+            return Err(format!("invalid session ID `{}`", grant.session));
+        }
+        if grant.token.len() < MIN_TOKEN_LEN {
+            return Err(format!(
+                "grant token must be at least {MIN_TOKEN_LEN} characters"
+            ));
+        }
+        let mut st = self
+            .state
+            .lock()
+            .map_err(|_| "hub lock poisoned".to_string())?;
+        if st.grants.contains_key(&grant.session) || st.sessions.contains_key(&grant.session) {
+            return Err(format!("duplicate session `{}`", grant.session));
+        }
+        let sid = grant.session.clone();
+        st.grants.insert(sid.clone(), grant);
+        st.sessions.insert(sid, SessionState::new(Instant::now()));
+        Ok(())
+    }
+
+    /// Queue a committed `ShmArgb8888` frame for asynchronous bounded-coalesced encoding.
+    /// Never runs PNG encoding on the commit-handling thread and never blocks on slow clients.
     pub fn publish_bgra_frame(
         &self,
         session: &str,
+        generation: u64,
+        seq: u64,
         bgra: &[u8],
         width: u32,
         height: u32,
         stride: u32,
     ) {
-        if !is_valid_session_id(session) {
+        if !is_valid_session_id(session) || width == 0 || height == 0 {
             return;
         }
-        let hash = fnv1a_64(bgra);
-        // Fast skip if the session has identical bytes since its last commit.
+        let key = FrameKey {
+            generation,
+            width,
+            height,
+            stride,
+            hash: fnv1a_64(bgra),
+        };
+        let now = Instant::now();
         {
-            if let Ok(mut sessions) = self.sessions.lock() {
-                if let Some(st) = sessions.get_mut(session) {
-                    if st.last_hash == Some(hash) && st.last_frame.is_some() {
-                        st.skipped_unchanged = st.skipped_unchanged.saturating_add(1);
-                        return;
-                    }
-                    // If nobody is connected, still skip heavy encoding.
-                    if st.clients.is_empty() {
-                        st.last_hash = Some(hash);
-                        st.last_frame = None;
-                        return;
-                    }
-                } else {
-                    return;
-                }
-            } else {
+            let Ok(mut st) = self.state.lock() else {
+                return;
+            };
+            let Some(sess) = st.sessions.get_mut(session) else {
+                return;
+            };
+            if generation < sess.active_generation {
+                sess.dropped_stale = sess.dropped_stale.saturating_add(1);
+                return;
+            }
+            if generation > sess.active_generation {
+                sess.active_generation = generation;
+                sess.last_encoded_seq = 0;
+                sess.last_key = None;
+                sess.last_frame = None;
+            }
+            sess.last_activity = now;
+            if sess.last_key == Some(key) && sess.last_frame.is_some() {
+                sess.skipped_unchanged = sess.skipped_unchanged.saturating_add(1);
                 return;
             }
         }
-
-        let png = match self.config.format {
-            DeliveryFormat::StoredPng => encode_bgra_png(bgra, width, height, stride),
-            DeliveryFormat::CompressedPng => {
-                encode_bgra_png_compressed(bgra, width, height, stride)
+        let (lock, cv) = &*self.encoder;
+        if let Ok(mut q) = lock.lock() {
+            if q.shutdown {
+                return;
             }
-        };
-        let Some(png) = png else {
-            return;
-        };
-        let ws_frame = Arc::new(encode_ws_frame(0x2, &png));
-
-        if let Ok(mut sessions) = self.sessions.lock() {
-            let st = sessions.entry(session.to_string()).or_default();
-            st.last_hash = Some(hash);
-            st.last_frame = Some(ws_frame.clone());
-            st.published_frames = st.published_frames.saturating_add(1);
-            st.clients.retain(|c| c.enqueue_frame(ws_frame.clone()));
+            let replace = match q.pending.get(session) {
+                Some(prev) => {
+                    generation > prev.generation
+                        || (generation == prev.generation && seq >= prev.seq)
+                }
+                None => {
+                    q.order.push_back(session.to_string());
+                    true
+                }
+            };
+            if replace {
+                q.pending.insert(
+                    session.to_string(),
+                    PendingEncode {
+                        session: session.to_string(),
+                        generation,
+                        seq,
+                        key,
+                        bgra: bgra.to_vec(),
+                    },
+                );
+                cv.notify_one();
+            }
         }
     }
 
-    fn try_register(
+    fn commit_encoded_frame(
         &self,
         session: &str,
-    ) -> Result<(Arc<ClientHandle>, Option<Arc<Vec<u8>>>), &'static str> {
-        let mut total = self.total_clients.lock().map_err(|_| "hub lock poisoned")?;
-        if *total >= MAX_CLIENTS_TOTAL {
+        generation: u64,
+        seq: u64,
+        key: FrameKey,
+        ws_frame: Arc<Vec<u8>>,
+    ) {
+        let Ok(mut st) = self.state.lock() else {
+            return;
+        };
+        let Some(sess) = st.sessions.get_mut(session) else {
+            return;
+        };
+        if generation != sess.active_generation || seq < sess.last_encoded_seq {
+            sess.dropped_stale = sess.dropped_stale.saturating_add(1);
+            return;
+        }
+        sess.last_encoded_seq = seq;
+        sess.last_key = Some(key);
+        sess.last_frame = Some(ws_frame.clone());
+        sess.last_activity = Instant::now();
+        sess.published_frames = sess.published_frames.saturating_add(1);
+
+        let before = sess.clients.len();
+        sess.clients.retain(|c| c.enqueue_frame(ws_frame.clone()));
+        let pruned = before.saturating_sub(sess.clients.len());
+        if pruned > 0 {
+            if sess.clients.is_empty() {
+                sess.disconnected_since = Some(Instant::now());
+            }
+            st.total_clients = st.total_clients.saturating_sub(pruned);
+        }
+    }
+
+    /// Expire cached frames/hashes for sessions disconnected longer than `session_ttl`.
+    pub fn expire_idle_sessions(&self, now: Instant) -> usize {
+        let Ok(mut st) = self.state.lock() else {
+            return 0;
+        };
+        let ttl = self.config.session_ttl;
+        let mut expired = 0usize;
+        for sess in st.sessions.values_mut() {
+            if sess.clients.is_empty() {
+                if let Some(since) = sess.disconnected_since {
+                    if now.duration_since(since) >= ttl
+                        && (sess.last_frame.is_some() || sess.last_key.is_some())
+                    {
+                        sess.last_frame = None;
+                        sess.last_key = None;
+                        expired += 1;
+                    }
+                }
+            }
+        }
+        expired
+    }
+
+    fn reserve_handshake(self: &Arc<Self>) -> Option<HandshakeReservation> {
+        let mut st = self.state.lock().ok()?;
+        if st.pending_handshakes >= self.config.max_pending_handshakes {
+            return None;
+        }
+        st.pending_handshakes += 1;
+        Some(HandshakeReservation {
+            hub: self.clone(),
+            active: true,
+        })
+    }
+
+    fn authorize(&self, session: &str, supplied: &str, now: Instant) -> Result<(), u16> {
+        let st = self.state.lock().map_err(|_| 500u16)?;
+        let Some(grant) = st.grants.get(session) else {
+            return Err(404);
+        };
+        if let Some(exp) = grant.expires_at {
+            if now >= exp {
+                return Err(401);
+            }
+        }
+        if !constant_time_eq(grant.token.as_bytes(), supplied.as_bytes()) {
+            return Err(401);
+        }
+        Ok(())
+    }
+
+    fn upgrade_to_client(
+        self: &Arc<Self>,
+        mut hs: HandshakeReservation,
+        session: &str,
+    ) -> Result<(ClientGuard, Option<Arc<Vec<u8>>>), &'static str> {
+        let mut st = self.state.lock().map_err(|_| "hub lock poisoned")?;
+        if hs.active {
+            hs.active = false;
+            st.pending_handshakes = st.pending_handshakes.saturating_sub(1);
+        }
+        if st.total_clients >= self.config.max_clients_total {
             return Err("max total clients reached");
         }
-        let mut sessions = self.sessions.lock().map_err(|_| "session lock poisoned")?;
-        let st = sessions.entry(session.to_string()).or_default();
-        if st.clients.len() >= MAX_CLIENTS_PER_SESSION {
+        let Some(sess) = st.sessions.get_mut(session) else {
+            return Err("unknown session");
+        };
+        if sess.clients.len() >= self.config.max_clients_per_session {
             return Err("max session clients reached");
         }
         let handle = Arc::new(ClientHandle {
             mailbox: Arc::new((Mutex::new(ClientMailbox::default()), Condvar::new())),
         });
-        let cached = st.last_frame.clone();
-        st.clients.push(handle.clone());
-        *total += 1;
-        Ok((handle, cached))
+        let cached = sess.last_frame.clone();
+        sess.clients.push(handle.clone());
+        sess.disconnected_since = None;
+        sess.last_activity = Instant::now();
+        st.total_clients += 1;
+        Ok((
+            ClientGuard {
+                hub: self.clone(),
+                session: session.to_string(),
+                handle,
+            },
+            cached,
+        ))
     }
 
     fn unregister(&self, session: &str, handle: &Arc<ClientHandle>) {
         handle.close();
-        if let Ok(mut sessions) = self.sessions.lock() {
-            if let Some(st) = sessions.get_mut(session) {
-                let before = st.clients.len();
-                st.clients.retain(|c| !Arc::ptr_eq(c, handle));
-                let removed = before.saturating_sub(st.clients.len());
-                if removed > 0 {
-                    if let Ok(mut total) = self.total_clients.lock() {
-                        *total = total.saturating_sub(removed);
-                    }
+        if let Ok(mut st) = self.state.lock() {
+            let mut removed = 0usize;
+            if let Some(sess) = st.sessions.get_mut(session) {
+                let before = sess.clients.len();
+                sess.clients.retain(|c| !Arc::ptr_eq(c, handle));
+                removed = before.saturating_sub(sess.clients.len());
+                if sess.clients.is_empty() && removed > 0 {
+                    sess.disconnected_since = Some(Instant::now());
                 }
+            }
+            if removed > 0 {
+                st.total_clients = st.total_clients.saturating_sub(removed);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn snapshot_counts(&self) -> (usize, usize) {
+        let st = self.state.lock().unwrap();
+        (st.pending_handshakes, st.total_clients)
+    }
+
+    #[cfg(test)]
+    fn session_stats(&self, session: &str) -> (usize, u64, u64, u64, bool) {
+        let st = self.state.lock().unwrap();
+        let s = st.sessions.get(session).unwrap();
+        (
+            s.clients.len(),
+            s.published_frames,
+            s.skipped_unchanged,
+            s.dropped_stale,
+            s.last_frame.is_some(),
+        )
+    }
+
+    #[cfg(test)]
+    pub fn shutdown(&self) {
+        if let Ok(mut q) = self.encoder.0.lock() {
+            q.shutdown = true;
+            self.encoder.1.notify_all();
+        }
+        if let Ok(mut slot) = self.encoder_thread.lock() {
+            if let Some(t) = slot.take() {
+                let _ = t.join();
+            }
+        }
+    }
+}
+
+impl Drop for WsHub {
+    fn drop(&mut self) {
+        if let Ok(mut q) = self.encoder.0.lock() {
+            q.shutdown = true;
+            self.encoder.1.notify_all();
+        }
+        if let Ok(mut slot) = self.encoder_thread.lock() {
+            if let Some(t) = slot.take() {
+                let _ = t.join();
             }
         }
     }
 }
 
 /// Spawn the validated `--ws <addr>` listener thread.
-pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<(), String> {
+pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<SocketAddr, String> {
     let addr = config.validate()?;
     let listener = TcpListener::bind(addr).map_err(|e| format!("ws bind {addr}: {e}"))?;
-    let auth_mode = if config.token.is_some() {
-        "token-required"
-    } else {
-        "loopback-only"
-    };
-    eprintln!("[wawona-bridge-host] ws listening ws://{addr}/ws/<session> auth={auth_mode}");
+    let local_addr = listener.local_addr().map_err(|e| e.to_string())?;
+    eprintln!(
+        "[wawona-bridge-host] ws listening ws://{local_addr}/ws/<session> grants={} tls_terminated={}",
+        config.grants.len(),
+        config.tls_terminated
+    );
     thread::spawn(move || {
         for incoming in listener.incoming() {
-            let stream = match incoming {
+            let mut stream = match incoming {
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("[ws] accept error: {e}");
                     continue;
                 }
             };
+            // Reserve handshake slot BEFORE spawning worker thread.
+            let Some(hs) = hub.reserve_handshake() else {
+                let _ = stream.set_write_timeout(Some(Duration::from_millis(250)));
+                write_http_error(&mut stream, 503, "Service Unavailable");
+                continue;
+            };
             let hub = hub.clone();
-            thread::spawn(move || handle_client(stream, hub));
+            thread::spawn(move || handle_client(stream, hub, hs));
         }
     });
-    Ok(())
+    Ok(local_addr)
 }
 
 /// Validate a session ID segment (`[A-Za-z0-9._-]{1,64}`).
@@ -324,7 +757,6 @@ fn is_origin_allowed(origin: &str, allowed: &[String]) -> bool {
     if allowed.iter().any(|a| a == origin) {
         return true;
     }
-    // Allow loopback browser origins by default (`http(s)://127.0.0.1|localhost|[::1][:port]`).
     let rest = origin
         .strip_prefix("http://")
         .or_else(|| origin.strip_prefix("https://"));
@@ -373,6 +805,15 @@ fn parse_path_and_token(raw_target: &str) -> Option<(String, Option<String>)> {
     Some((session.to_string(), token))
 }
 
+fn remaining_timeout(deadline: Instant) -> Option<Duration> {
+    let now = Instant::now();
+    if now >= deadline {
+        None
+    } else {
+        Some(deadline.duration_since(now))
+    }
+}
+
 fn read_bounded_line<R: BufRead>(r: &mut R, max_len: usize) -> io::Result<Option<String>> {
     let mut buf = Vec::new();
     let mut limited = r.take((max_len + 1) as u64);
@@ -395,7 +836,6 @@ fn write_http_error(stream: &mut TcpStream, code: u16, reason: &str) {
 }
 
 fn is_valid_ws_key(key: &str) -> bool {
-    // RFC 6455 §4.1: base64-encoded 16-byte nonce -> exactly 24 chars ending in "==".
     key.len() == 24
         && key.ends_with("==")
         && key[..22]
@@ -403,8 +843,12 @@ fn is_valid_ws_key(key: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/')
 }
 
-fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
-    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
+fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservation) {
+    let deadline = Instant::now() + hub.config.handshake_deadline;
+    let Some(rem) = remaining_timeout(deadline) else {
+        return;
+    };
+    let _ = stream.set_read_timeout(Some(rem));
     let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
     let _ = stream.set_nodelay(true);
 
@@ -444,6 +888,11 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
     let mut proto_token = None;
 
     loop {
+        let Some(rem) = remaining_timeout(deadline) else {
+            write_http_error(&mut stream, 408, "Request Timeout");
+            return;
+        };
+        let _ = reader.get_ref().set_read_timeout(Some(rem));
         let Ok(Some(line)) = read_bounded_line(&mut reader, MAX_REQUEST_LINE_BYTES) else {
             return;
         };
@@ -494,16 +943,19 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
         }
     }
 
-    if let Some(expected) = hub.config.token.as_deref() {
-        let supplied = auth_bearer
-            .as_deref()
-            .or(proto_token.as_deref())
-            .or(query_token.as_deref())
-            .unwrap_or("");
-        if !constant_time_eq(expected.as_bytes(), supplied.as_bytes()) {
-            write_http_error(&mut stream, 401, "Unauthorized");
-            return;
-        }
+    let supplied = auth_bearer
+        .as_deref()
+        .or(proto_token.as_deref())
+        .or(query_token.as_deref())
+        .unwrap_or("");
+    if let Err(code) = hub.authorize(&session, supplied, Instant::now()) {
+        let reason = match code {
+            404 => "Not Found",
+            401 => "Unauthorized",
+            _ => "Internal Server Error",
+        };
+        write_http_error(&mut stream, code, reason);
+        return;
     }
 
     let Some(key) = ws_key.as_deref() else {
@@ -519,13 +971,14 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
         return;
     }
 
-    let (handle, cached_frame) = match hub.try_register(&session) {
+    let (guard, cached_frame) = match hub.upgrade_to_client(hs, &session) {
         Ok(res) => res,
         Err(_) => {
             write_http_error(&mut stream, 503, "Service Unavailable");
             return;
         }
     };
+    let handle = guard.handle.clone();
 
     let accept = compute_accept_key(key);
     let mut resp = format!(
@@ -539,13 +992,13 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
     }
     resp.push_str("\r\n");
     if stream.write_all(resp.as_bytes()).is_err() {
-        hub.unregister(&session, &handle);
         return;
     }
+    let _ = reader.get_ref().set_read_timeout(Some(READ_TIMEOUT));
 
     eprintln!("[ws] connected session={session}");
 
-    // Spawn the single dedicated writer thread for this connection.
+    // Single dedicated writer thread for this connection.
     let writer_handle = handle.clone();
     let mut writer_stream = stream;
     let writer_thread = thread::spawn(move || {
@@ -587,7 +1040,6 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
         }
     });
 
-    // Explicitly report capability honesty: seat injection is not wired on this standalone WS server.
     let welcome = serde_json::json!({
         "type": "welcome",
         "session": session,
@@ -612,7 +1064,6 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
             }
         };
 
-        // Control frames (opcode >= 0x8) must be FIN=1 and payload <= 125.
         if frame.opcode >= 0x8 {
             if !frame.fin || frame.payload.len() > 125 {
                 close_code = 1002;
@@ -628,7 +1079,7 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
                 0x9 => {
                     let _ = handle.enqueue_control(encode_ws_frame(0xA, &frame.payload));
                 }
-                0xA => {} // pong
+                0xA => {}
                 _ => {
                     close_code = 1002;
                     break;
@@ -637,7 +1088,6 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
             continue;
         }
 
-        // Data frame reassembly (RFC 6455 §5.4).
         let (msg_opcode, msg_payload) = match frame.opcode {
             0x0 => {
                 let Some(op) = frag_opcode else {
@@ -679,11 +1129,10 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
 
         if msg_opcode == 0x1 {
             let Ok(text) = std::str::from_utf8(&msg_payload) else {
-                close_code = 1007; // invalid UTF-8
+                close_code = 1007;
                 break;
             };
             hub.input_stats.received.fetch_add(1, Ordering::Relaxed);
-            // Privacy: never log raw keystrokes or input payload bodies.
             if let Ok(val) = serde_json::from_str::<serde_json::Value>(text) {
                 let ev_type = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 if ev_type != "hello" && ev_type != "resize" {
@@ -702,7 +1151,7 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>) {
     }
 
     let _ = handle.enqueue_control(encode_ws_close(close_code));
-    hub.unregister(&session, &handle);
+    drop(guard);
     let _ = writer_thread.join();
     eprintln!("[ws] disconnected session={session} code={close_code}");
 }
@@ -721,10 +1170,7 @@ fn validate_close_payload(payload: &[u8]) -> bool {
         return false;
     }
     let code = u16::from_be_bytes([payload[0], payload[1]]);
-    let valid_code = matches!(
-        code,
-        1000..=1003 | 1007..=1011 | 3000..=4999
-    );
+    let valid_code = matches!(code, 1000..=1003 | 1007..=1011 | 3000..=4999);
     valid_code && std::str::from_utf8(&payload[2..]).is_ok()
 }
 
@@ -758,7 +1204,6 @@ fn read_ws_frame<R: Read>(r: &mut R) -> Result<WsFrame, u16> {
         return Err(1002);
     }
     let opcode = hdr[0] & 0x0F;
-    // RFC 6455 §5.1: every client-to-server frame must be masked.
     let masked = (hdr[1] & 0x80) != 0;
     if !masked {
         return Err(1002);
@@ -779,7 +1224,6 @@ fn read_ws_frame<R: Read>(r: &mut R) -> Result<WsFrame, u16> {
             let mut ext = [0u8; 8];
             r.read_exact(&mut ext).map_err(|_| 1006u16)?;
             let v = u64::from_be_bytes(ext);
-            // MSB must be 0 per RFC 6455 §5.2, and length must be minimal.
             if (v >> 63) != 0 || v <= u16::MAX as u64 {
                 return Err(1002);
             }
@@ -814,7 +1258,6 @@ fn compute_accept_key(client_key: &str) -> String {
 
 fn fnv1a_64(bytes: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    // Sample stride keeps 4K change detection fast while remaining deterministic.
     let step = (bytes.len() / 65536).max(1);
     let mut i = 0;
     while i < bytes.len() {
@@ -825,7 +1268,6 @@ fn fnv1a_64(bytes: &[u8]) -> u64 {
     h ^ (bytes.len() as u64)
 }
 
-/// Minimal FIPS 180-4 SHA-1 for RFC 6455 Sec-WebSocket-Accept handshake.
 fn sha1(data: &[u8]) -> [u8; 20] {
     let mut msg = data.to_vec();
     let bit_len = (data.len() as u64) * 8;
@@ -931,7 +1373,7 @@ fn bgra_to_rgba_scanlines(bgra: &[u8], width: u32, height: u32, stride: u32) -> 
     }
     let mut raw = Vec::with_capacity((height as usize).checked_mul(row_bytes + 1)?);
     for y in 0..height as usize {
-        raw.push(0); // filter type 0 (None)
+        raw.push(0);
         let row = &bgra[y * stride..y * stride + row_bytes];
         for px in row.chunks_exact(4) {
             raw.push(px[2]);
@@ -943,7 +1385,6 @@ fn bgra_to_rgba_scanlines(bgra: &[u8], width: u32, height: u32, stride: u32) -> 
     Some(raw)
 }
 
-/// Encode `ShmArgb8888` BGRA pixels as uncompressed stored-block PNG.
 pub fn encode_bgra_png(bgra: &[u8], width: u32, height: u32, stride: u32) -> Option<Vec<u8>> {
     let raw = bgra_to_rgba_scanlines(bgra, width, height, stride)?;
     let mut zlib = Vec::with_capacity(raw.len() + (raw.len() / 65535 + 1) * 5 + 6);
@@ -962,8 +1403,6 @@ pub fn encode_bgra_png(bgra: &[u8], width: u32, height: u32, stride: u32) -> Opt
     wrap_png(width, height, &zlib)
 }
 
-/// Encode `ShmArgb8888` BGRA pixels as zlib-compressed PNG using Sub-filter +
-/// fast RLE-aware deflate stream (falls back to stored blocks if incompressible).
 pub fn encode_bgra_png_compressed(
     bgra: &[u8],
     width: u32,
@@ -971,7 +1410,6 @@ pub fn encode_bgra_png_compressed(
     stride: u32,
 ) -> Option<Vec<u8>> {
     let raw = bgra_to_rgba_scanlines(bgra, width, height, stride)?;
-    // Apply Sub filter (type 1) so solid desktop/UI spans become zeros.
     let row_bytes = (width as usize).checked_mul(4)?;
     let stride_raw = row_bytes + 1;
     let mut filtered = Vec::with_capacity(raw.len());
@@ -1006,7 +1444,6 @@ impl BitWriter {
             bits: 0,
         }
     }
-
     fn write_lsb(&mut self, val: u32, n: u8) {
         self.acc |= val << self.bits;
         self.bits += n;
@@ -1016,7 +1453,6 @@ impl BitWriter {
             self.bits -= 8;
         }
     }
-
     fn write_msb(&mut self, val: u32, n: u8) {
         let mut rev = 0u32;
         for i in 0..n {
@@ -1026,9 +1462,7 @@ impl BitWriter {
         }
         self.write_lsb(rev, n);
     }
-
     fn write_lit(&mut self, sym: u16) {
-        // RFC 1951 §3.2.6 fixed Huffman codes.
         if sym <= 143 {
             self.write_msb(0x30 + sym as u32, 8);
         } else if sym <= 255 {
@@ -1039,9 +1473,7 @@ impl BitWriter {
             self.write_msb(0xC0 + (sym - 280) as u32, 8);
         }
     }
-
     fn write_len_dist1(&mut self, len: usize) {
-        // Fixed distance 1 (code 0, 5 bits). Emit length codes in chunks <= 258.
         let mut rem = len;
         while rem >= 3 {
             let chunk = rem.min(258);
@@ -1070,14 +1502,13 @@ impl BitWriter {
                 self.write_lit(281 + (d / 32) as u16);
                 self.write_lsb((d % 32) as u32, 5);
             }
-            self.write_msb(0, 5); // dist code 0 == distance 1
+            self.write_msb(0, 5);
             rem -= chunk;
         }
         for _ in 0..rem {
             self.write_lit(0);
         }
     }
-
     fn finish(mut self) -> Vec<u8> {
         if self.bits > 0 {
             self.bytes.push((self.acc & 0xFF) as u8);
@@ -1088,11 +1519,10 @@ impl BitWriter {
 
 fn deflate_fixed_rle_zlib(data: &[u8]) -> Vec<u8> {
     let mut bw = BitWriter::new(data.len() / 2 + 64);
-    bw.bytes.push(0x78); // CMF: deflate 32K
-    bw.bytes.push(0x01); // FLG: fastest
-    bw.write_lsb(1, 1); // BFINAL = 1
-    bw.write_lsb(1, 2); // BTYPE = 01 (fixed Huffman)
-
+    bw.bytes.push(0x78);
+    bw.bytes.push(0x01);
+    bw.write_lsb(1, 1);
+    bw.write_lsb(1, 2);
     let mut i = 0;
     while i < data.len() {
         let b = data[i];
@@ -1108,7 +1538,7 @@ fn deflate_fixed_rle_zlib(data: &[u8]) -> Vec<u8> {
             i += 1;
         }
     }
-    bw.write_lit(256); // end of block
+    bw.write_lit(256);
     let mut out = bw.finish();
     out.extend_from_slice(&adler32(data).to_be_bytes());
     out
@@ -1120,8 +1550,8 @@ fn wrap_png(width: u32, height: u32, zlib: &[u8]) -> Option<Vec<u8>> {
     let mut ihdr = [0u8; 13];
     ihdr[0..4].copy_from_slice(&width.to_be_bytes());
     ihdr[4..8].copy_from_slice(&height.to_be_bytes());
-    ihdr[8] = 8; // bit depth
-    ihdr[9] = 6; // RGBA
+    ihdr[8] = 8;
+    ihdr[9] = 6;
     push_png_chunk(&mut png, b"IHDR", &ihdr);
     push_png_chunk(&mut png, b"IDAT", zlib);
     push_png_chunk(&mut png, b"IEND", &[]);
@@ -1175,8 +1605,6 @@ fn crc32_update(mut crc: u32, data: &[u8]) -> u32 {
     crc
 }
 
-/// Run an apples-to-apples delivery benchmark on a synthetic Wayland desktop frame
-/// (1280x720 BGRA: gradient wallpaper + solid client window + toolbar).
 pub fn run_benchmark() {
     let (w, h) = (1280u32, 720u32);
     let stride = w * 4;
@@ -1245,4 +1673,287 @@ pub fn run_benchmark() {
             "unchanged_skip_hash_ms": (hash_ms * 1000.0).round() / 1000.0
         })
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client_frame(opcode: u8, payload: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(payload.len() + 14);
+        out.push(0x80 | opcode);
+        let len = payload.len();
+        if len < 126 {
+            out.push(0x80 | len as u8);
+        } else {
+            out.push(0x80 | 126);
+            out.extend_from_slice(&(len as u16).to_be_bytes());
+        }
+        let mask = [0x12u8, 0x34, 0x56, 0x78];
+        out.extend_from_slice(&mask);
+        for (i, b) in payload.iter().enumerate() {
+            out.push(b ^ mask[i & 3]);
+        }
+        out
+    }
+
+    fn ws_handshake(
+        addr: SocketAddr,
+        path: &str,
+        token: Option<&str>,
+        origin: Option<&str>,
+    ) -> (TcpStream, String) {
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        let mut req = format!(
+            "GET {path} HTTP/1.1\r\nHost: {addr}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+        );
+        if let Some(t) = token {
+            req.push_str(&format!("Authorization: Bearer {t}\r\n"));
+        }
+        if let Some(o) = origin {
+            req.push_str(&format!("Origin: {o}\r\n"));
+        }
+        req.push_str("\r\n");
+        s.write_all(req.as_bytes()).unwrap();
+        let mut buf = vec![0u8; 1024];
+        let n = s.read(&mut buf).unwrap();
+        (s, String::from_utf8_lossy(&buf[..n]).to_string())
+    }
+
+    #[test]
+    fn config_rejects_no_auth_and_unencrypted_remote() {
+        let mut cfg =
+            WsConfig::with_single_grant("127.0.0.1:0", "sess-a", "token-aaaaaaaaaaaaaaaa");
+        assert!(cfg.validate().is_ok());
+
+        cfg.grants.clear();
+        assert!(
+            cfg.validate().is_err(),
+            "loopback must still require auth grants"
+        );
+
+        cfg.grants.push(SessionGrant {
+            session: "sess-a".into(),
+            token: "short".into(),
+            expires_at: None,
+        });
+        assert!(cfg.validate().is_err(), "short tokens must be rejected");
+
+        cfg.grants[0].token = "token-aaaaaaaaaaaaaaaa".into();
+        cfg.grants.push(SessionGrant {
+            session: "sess-a".into(),
+            token: "token-bbbbbbbbbbbbbbbb".into(),
+            expires_at: None,
+        });
+        assert!(cfg.validate().is_err(), "duplicate grants must be rejected");
+
+        cfg.grants.pop();
+        cfg.bind_addr = "0.0.0.0:8090".into();
+        assert!(
+            cfg.validate().is_err(),
+            "remote without allow_remote refused"
+        );
+        cfg.allow_remote = true;
+        assert!(
+            cfg.validate().is_err(),
+            "remote without TLS termination refused"
+        );
+        cfg.tls_terminated = true;
+        assert!(cfg.validate().is_ok());
+    }
+
+    #[test]
+    fn per_session_auth_stale_tokens_and_isolation() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "alpha", "alpha-token-123456");
+        cfg.grants.push(SessionGrant {
+            session: "beta".into(),
+            token: "beta-token-1234567".into(),
+            expires_at: None,
+        });
+        cfg.grants.push(SessionGrant {
+            session: "stale".into(),
+            token: "stale-token-123456".into(),
+            expires_at: Some(Instant::now() - Duration::from_secs(1)),
+        });
+        let hub = WsHub::new(cfg.clone());
+        let addr = spawn_listener(cfg, hub.clone()).unwrap();
+
+        assert!(hub
+            .register_session(SessionGrant {
+                session: "alpha".into(),
+                token: "other-token-123456".into(),
+                expires_at: None,
+            })
+            .is_err());
+
+        // Cross-session token must be rejected.
+        let (_, r_cross) = ws_handshake(addr, "/ws/beta", Some("alpha-token-123456"), None);
+        assert!(r_cross.starts_with("HTTP/1.1 401"), "{r_cross}");
+
+        // Unknown session must be 404.
+        let (_, r_unk) = ws_handshake(addr, "/ws/unknown", Some("alpha-token-123456"), None);
+        assert!(r_unk.starts_with("HTTP/1.1 404"), "{r_unk}");
+
+        // Stale expired token must be 401.
+        let (_, r_stale) = ws_handshake(addr, "/ws/stale", Some("stale-token-123456"), None);
+        assert!(r_stale.starts_with("HTTP/1.1 401"), "{r_stale}");
+
+        // Cross-origin must be 403.
+        let (_, r_orig) = ws_handshake(
+            addr,
+            "/ws/alpha",
+            Some("alpha-token-123456"),
+            Some("https://evil.example"),
+        );
+        assert!(r_orig.starts_with("HTTP/1.1 403"), "{r_orig}");
+
+        // Valid independent sessions connect cleanly.
+        let (mut sa, ra) = ws_handshake(addr, "/ws/alpha", Some("alpha-token-123456"), None);
+        let (mut sb, rb) = ws_handshake(addr, "/ws/beta", Some("beta-token-1234567"), None);
+        assert!(ra.starts_with("HTTP/1.1 101"), "{ra}");
+        assert!(rb.starts_with("HTTP/1.1 101"), "{rb}");
+
+        // Publish frame strictly to alpha; beta must not receive it.
+        let red_bgra = [0u8, 0, 255, 255].repeat(4);
+        hub.publish_bgra_frame("alpha", 1, 1, &red_bgra, 2, 2, 8);
+        thread::sleep(Duration::from_millis(80));
+        let (_, alpha_pub, _, _, alpha_cached) = hub.session_stats("alpha");
+        let (_, beta_pub, _, _, beta_cached) = hub.session_stats("beta");
+        assert_eq!(alpha_pub, 1);
+        assert!(alpha_cached);
+        assert_eq!(beta_pub, 0);
+        assert!(!beta_cached);
+
+        // Input event returns input_unsupported (read past welcome/cached frame).
+        sa.write_all(&client_frame(0x1, br#"{"type":"keydown","key":"a"}"#))
+            .unwrap();
+        let mut resp_buf = vec![0u8; 4096];
+        let mut collected = Vec::new();
+        for _ in 0..8 {
+            if let Ok(n) = sa.read(&mut resp_buf) {
+                if n == 0 {
+                    break;
+                }
+                collected.extend_from_slice(&resp_buf[..n]);
+                if String::from_utf8_lossy(&collected).contains("input_unsupported") {
+                    break;
+                }
+            }
+        }
+        assert!(
+            String::from_utf8_lossy(&collected).contains("input_unsupported"),
+            "expected input_unsupported in {:?}",
+            String::from_utf8_lossy(&collected)
+        );
+
+        // Malformed unmasked frame closes alpha cleanly without affecting beta.
+        sa.write_all(&[0x81, 0x01, b'x']).unwrap();
+        let _ = sb.write_all(&client_frame(0x8, &1000u16.to_be_bytes()));
+        drop(sa);
+        drop(sb);
+        thread::sleep(Duration::from_millis(80));
+        let (pending, total) = hub.snapshot_counts();
+        assert_eq!(pending, 0);
+        assert_eq!(total, 0);
+        hub.shutdown();
+    }
+
+    #[test]
+    fn simultaneous_register_disconnect_and_prune_release_capacity_once() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "stress", "stress-token-123456");
+        cfg.max_clients_total = 16;
+        cfg.max_clients_per_session = 16;
+        let hub = WsHub::new(cfg);
+
+        let mut workers = Vec::new();
+        for i in 0..24 {
+            let hub = hub.clone();
+            workers.push(thread::spawn(move || {
+                let hs = hub.reserve_handshake().unwrap();
+                let (guard, _) = hub.upgrade_to_client(hs, "stress").unwrap();
+                if i % 2 == 0 {
+                    // Simulate writer closing handle before publish prunes it.
+                    guard.handle.close();
+                }
+                let bgra = [i as u8, 10, 20, 255].repeat(4);
+                hub.publish_bgra_frame("stress", 1, i as u64 + 1, &bgra, 2, 2, 8);
+                thread::sleep(Duration::from_millis(5));
+                drop(guard);
+            }));
+        }
+        for w in workers {
+            w.join().unwrap();
+        }
+        thread::sleep(Duration::from_millis(80));
+        let (pending, total) = hub.snapshot_counts();
+        assert_eq!(pending, 0);
+        assert_eq!(total, 0);
+        hub.shutdown();
+    }
+
+    #[test]
+    fn exhausted_handshakes_deadline_and_unchanged_new_viewer() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "cap", "cap-token-12345678");
+        cfg.max_pending_handshakes = 2;
+        cfg.handshake_deadline = Duration::from_millis(250);
+        cfg.session_ttl = Duration::from_millis(50);
+        let hub = WsHub::new(cfg.clone());
+        let addr = spawn_listener(cfg, hub.clone()).unwrap();
+
+        // Exhaust handshake cap with stalled sockets.
+        let _s1 = TcpStream::connect(addr).unwrap();
+        let _s2 = TcpStream::connect(addr).unwrap();
+        thread::sleep(Duration::from_millis(40));
+        let (_, r3) = ws_handshake(addr, "/ws/cap", Some("cap-token-12345678"), None);
+        assert!(r3.starts_with("HTTP/1.1 503"), "expected 503, got {r3}");
+
+        // Wait past absolute handshake deadline; stalled sockets must release slots.
+        thread::sleep(Duration::from_millis(400));
+        let (pending, _) = hub.snapshot_counts();
+        assert_eq!(
+            pending, 0,
+            "stalled handshakes must time out and release slots"
+        );
+
+        // Publish a frame before any viewer joins, then join a new viewer: must get cached frame.
+        let blue = [255u8, 0, 0, 255].repeat(4);
+        hub.publish_bgra_frame("cap", 1, 1, &blue, 2, 2, 8);
+        thread::sleep(Duration::from_millis(80));
+        // Publishing identical dimensions+stride+bytes skips re-encode.
+        hub.publish_bgra_frame("cap", 1, 2, &blue, 2, 2, 8);
+        // Changing stride/dimensions invalidates skip even if bytes repeat.
+        hub.publish_bgra_frame("cap", 1, 3, &blue, 4, 1, 16);
+        thread::sleep(Duration::from_millis(80));
+        let (_, pub_cnt, skip_cnt, _, cached) = hub.session_stats("cap");
+        assert_eq!(pub_cnt, 2);
+        assert_eq!(skip_cnt, 1);
+        assert!(cached);
+
+        let (mut viewer, resp) = ws_handshake(addr, "/ws/cap", Some("cap-token-12345678"), None);
+        assert!(resp.starts_with("HTTP/1.1 101"));
+        let mut buf = vec![0u8; 4096];
+        let mut got = Vec::new();
+        for _ in 0..4 {
+            if let Ok(n) = viewer.read(&mut buf) {
+                if n == 0 {
+                    break;
+                }
+                got.extend_from_slice(&buf[..n]);
+                if got.windows(4).any(|w| w == b"PNG\r") {
+                    break;
+                }
+            }
+        }
+        assert!(
+            got.windows(4).any(|w| w == b"PNG\r"),
+            "new viewer must receive cached PNG frame"
+        );
+        drop(viewer);
+        thread::sleep(Duration::from_millis(120));
+        assert_eq!(hub.expire_idle_sessions(Instant::now()), 1);
+        let (_, _, _, _, cached_after) = hub.session_stats("cap");
+        assert!(!cached_after);
+        hub.shutdown();
+    }
 }
