@@ -34,6 +34,10 @@ name = "wawona-ole-drag-source"
 path = "src/bin/wawona-ole-drag-source.rs"
 
 [[bin]]
+name = "wawona-dmabuf-probe"
+path = "src/bin/wawona-dmabuf-probe.rs"
+
+[[bin]]
 name = "wawona-windows-gate"
 path = "src/bin/wawona-windows-gate.rs"
 
