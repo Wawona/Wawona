@@ -1,11 +1,16 @@
 //! Long-running host control endpoint (virland-host shape, SHM phase).
 //!
-//!   wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]
-//!   wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]
+//!   wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws ADDR]
+//!   wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR]
 //!
 //! Default: listen on `--control` (local / Colima shared sock).
 //! `--dial`: connect to guest-published sockets (Apple Container
 //! `--publish-socket`). Repeat `--dial` for several guests.
+//! `--ws`: optional RFC 6455 WebSocket endpoint streaming committed SHM frames
+//! as PNG blobs to browser viewers and logging incoming JSON input events.
+
+#[path = "../ws_bridge_impl.rs"]
+mod ws_bridge;
 
 use std::env;
 use std::io::{BufRead, BufReader};
@@ -16,7 +21,10 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use wawona_bridge::{BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION};
+use wawona_bridge::{
+    BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
+};
+use ws_bridge::WsHub;
 
 fn main() {
     if let Err(e) = run() {
@@ -30,6 +38,7 @@ fn handle_stream(
     pool_path: PathBuf,
     size: u64,
     frames: Arc<AtomicU64>,
+    ws_hub: Option<Arc<WsHub>>,
     label: &str,
 ) {
     let mut pool = match SharedPool::create_or_open(&pool_path, size) {
@@ -75,6 +84,19 @@ fn handle_stream(
                             );
                         }
                     }
+                    if let Some(hub) = ws_hub.as_ref() {
+                        if let Some(byte_len) =
+                            (c.stride as u64).checked_mul(c.height as u64)
+                        {
+                            if let Ok(buf) = pool.read_shm_region(c.pool_offset, byte_len) {
+                                if let Some(png) =
+                                    ws_bridge::encode_bgra_png(&buf, c.width, c.height, c.stride)
+                                {
+                                    hub.broadcast_png(png);
+                                }
+                            }
+                        }
+                    }
                 }
             }
             Ok(ControlMessage::Ping) => {}
@@ -107,6 +129,7 @@ fn run() -> Result<(), String> {
     let mut control = PathBuf::from("/tmp/wawona-bridge.sock");
     let mut pool_path = PathBuf::from("/tmp/wawona-bridge.pool");
     let mut shm_mb = DEFAULT_POOL_BYTES / (1024 * 1024);
+    let mut ws_addr: Option<String> = None;
     let mut dials: Vec<PathBuf> = Vec::new();
     let mut args = env::args().skip(1);
     while let Some(a) = args.next() {
@@ -124,12 +147,15 @@ fn run() -> Result<(), String> {
                     .parse()
                     .map_err(|e| format!("shm-size-mb: {e}"))?;
             }
+            "--ws" => {
+                ws_addr = Some(args.next().ok_or("--ws needs host:port")?);
+            }
             "--dial" => {
                 dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?));
             }
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]"
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws ADDR]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR]"
                 );
                 return Ok(());
             }
@@ -140,6 +166,13 @@ fn run() -> Result<(), String> {
     let size = shm_mb * 1024 * 1024;
     let _pool = SharedPool::create_or_open(&pool_path, size).map_err(|e| e.to_string())?;
     let frames = Arc::new(AtomicU64::new(0));
+    let ws_hub = if let Some(addr) = ws_addr {
+        let hub = WsHub::new();
+        ws_bridge::spawn_listener(addr, hub.clone())?;
+        Some(hub)
+    } else {
+        None
+    };
 
     if !dials.is_empty() {
         eprintln!(
@@ -152,6 +185,7 @@ fn run() -> Result<(), String> {
         for dial in dials {
             let frames = frames.clone();
             let pool_path = pool_path.clone();
+            let ws_hub = ws_hub.clone();
             let label = dial.display().to_string();
             joins.push(thread::spawn(move || {
                 let stream = match dial_with_retry(&dial, 100) {
@@ -161,7 +195,7 @@ fn run() -> Result<(), String> {
                         return;
                     }
                 };
-                handle_stream(stream, pool_path, size, frames, &label);
+                handle_stream(stream, pool_path, size, frames, ws_hub, &label);
             }));
         }
         for j in joins {
@@ -187,7 +221,8 @@ fn run() -> Result<(), String> {
         let stream = stream.map_err(|e| e.to_string())?;
         let frames = frames.clone();
         let pool_path = pool_path.clone();
-        thread::spawn(move || handle_stream(stream, pool_path, size, frames, "listen"));
+        let ws_hub = ws_hub.clone();
+        thread::spawn(move || handle_stream(stream, pool_path, size, frames, ws_hub, "listen"));
     }
     Ok(())
 }
