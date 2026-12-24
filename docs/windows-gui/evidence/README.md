@@ -108,9 +108,7 @@ Machine rows, tag rows, and group headers are the same width. At 1024 the rows a
 | `04-gui005-dark-1024-long.png` | 1024x728 | Dark, long name selected. |
 | `04-gui005-dark-740-local.png` | 740x540 | Dark narrow, Lab shell selected. |
 | `04-gui005-dark-740-remote.png` | 740x540 | Dark narrow, Build box selected. |
-| `04-gui005-uia-tree.txt` | | Live UI Automation tree from this build. |
-| `04-gui005-uia-actions.txt` | | Selection, splitter arrow, and disabled Start results. |
-| `04-gui005-exits.txt` | | Contract, build, and UI Automation test exits. |
+| `04-gui005-uia.md` | | Live UI Automation tree, invocation results, and command exits. |
 
 Live tree: Lab shell, Build box, the long name, All Tags, and the tag rows are ListItem controls with SelectionItem. Selected Lab shell is selected=True. Group headers keep ExpandCollapse. Resize sidebar is a Separator with RangeValue 262.08, minimum 180, maximum 282.24. Right arrow moved that value to 270.08. Left arrow returned it to 262.08. Start unavailable stays enabled=False and has no Invoke pattern. Search machines keeps Value and Text.
 
