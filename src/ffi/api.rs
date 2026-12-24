@@ -3266,6 +3266,120 @@ impl WawonaCore {
         popped
     }
 
+    /// Copy the current `wl_shm` buffer for one surface.
+    ///
+    /// `pop_pending_buffer` keeps one buffer per window, so a subsurface commit
+    /// replaces the toplevel. Hosts that composite the scene read each surface
+    /// here instead of presenting only that pending buffer.
+    pub fn surface_shm_buffer(&self, surface_id: types::SurfaceId) -> Option<types::WindowBuffer> {
+        let mut state = self.state.write_recover();
+        let surface = state.surfaces.get(&surface_id.id)?.clone();
+        let (buffer_id, client_id, buffer_scale, is_opaque) = {
+            let surf = surface.read_recover();
+            let buffer_id = surf.current.buffer_id?;
+            let client_id = surf.client_id.clone()?;
+            let is_opaque = surf
+                .current
+                .opaque_region
+                .as_ref()
+                .map(|region| !region.is_empty())
+                .unwrap_or(false);
+            (
+                buffer_id,
+                client_id,
+                surf.current.scale.max(1) as u32,
+                is_opaque,
+            )
+        };
+        let window_id = state
+            .resolve_window_id_for_surface(surface_id.id)
+            .unwrap_or(0);
+        let auth_buffer = state.buffers.get(&(client_id.clone(), buffer_id))?.clone();
+        let buffer = auth_buffer.read_recover();
+        let crate::core::surface::BufferType::Shm(shm) = &buffer.buffer_type else {
+            return None;
+        };
+        let copied = buffer.resource.as_ref().and_then(|wlbuf| {
+            let access =
+                smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
+                    let format =
+                        crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
+                    let offset = data.offset as usize;
+                    let need = (data.height as usize).saturating_mul(data.stride as usize);
+                    if offset.saturating_add(need) > pool_len {
+                        return None;
+                    }
+                    let raw_pixels =
+                        unsafe { std::slice::from_raw_parts(ptr.add(offset), need) }.to_vec();
+                    Some((
+                        raw_pixels,
+                        data.width as u32,
+                        data.height as u32,
+                        data.stride as u32,
+                        format,
+                    ))
+                });
+            match access {
+                Ok(copied) => copied,
+                Err(_) => None,
+            }
+        });
+        let (mut raw_pixels, width, height, stride, format) = if let Some(copied) = copied {
+            copied
+        } else if let Some(pool) = state.shm_pools.get_mut(&(client_id, shm.pool_id)) {
+            let ptr = pool.map()?;
+            let offset = shm.offset as usize;
+            let size = (shm.height * shm.stride) as usize;
+            if offset.saturating_add(size) > pool.size {
+                return None;
+            }
+            let raw_pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), size) }.to_vec();
+            (
+                raw_pixels,
+                shm.width as u32,
+                shm.height as u32,
+                shm.stride as u32,
+                shm.format,
+            )
+        } else {
+            return None;
+        };
+        drop(buffer);
+        let (fmt, mut needs_alpha_fix) = match format {
+            0 => (types::BufferFormat::Argb8888, is_opaque),
+            1 => (types::BufferFormat::Xrgb8888, true),
+            _ => (types::BufferFormat::Argb8888, is_opaque),
+        };
+        if !needs_alpha_fix && format == 0 && raw_pixels.len() >= 4 {
+            let sample = (stride as usize)
+                .saturating_mul(height as usize)
+                .min(raw_pixels.len());
+            needs_alpha_fix = raw_pixels[..sample].chunks_exact(4).all(|px| px[3] == 0);
+        }
+        if needs_alpha_fix {
+            for chunk in raw_pixels.chunks_exact_mut(4) {
+                chunk[3] = 0xFF;
+            }
+        }
+        Some(types::WindowBuffer {
+            window_id: types::WindowId::new(window_id as u64),
+            surface_id,
+            buffer: types::Buffer {
+                id: types::BufferId {
+                    id: buffer_id as u64,
+                },
+                data: types::BufferData::Shm {
+                    pixels: raw_pixels,
+                    width,
+                    height,
+                    format: fmt,
+                    stride,
+                },
+            },
+            buffer_scale,
+        })
+    }
+
     /// Whether Apple Metal present must apply a V remap (`cpu_y_flip` / shader
     /// `bottomUp` UV).
     ///

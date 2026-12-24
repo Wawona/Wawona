@@ -13,7 +13,9 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
 };
-use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, PAINTSTRUCT};
+use windows::Win32::Graphics::Gdi::{
+    BeginPaint, ClientToScreen, EndPaint, InvalidateRect, PAINTSTRUCT,
+};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
@@ -25,13 +27,14 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     GetClientRect, GetSystemMetrics, LoadCursorW, PeekMessageW, RegisterClassW, SetCursor,
-    SetForegroundWindow, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW, CS_VREDRAW,
-    CW_USEDEFAULT, HCURSOR, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO,
-    IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE,
-    SM_CXSCREEN, SM_CYSCREEN, SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE, WM_DESTROY, WM_KEYDOWN, WM_KEYUP,
-    WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE,
-    WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    SetForegroundWindow, SetWindowPos, SetWindowTextW, ShowWindow, TranslateMessage, CS_HREDRAW,
+    CS_VREDRAW, CW_USEDEFAULT, HCURSOR, HWND_TOP, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND,
+    IDC_IBEAM, IDC_NO, IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT,
+    MSG, PM_REMOVE, SM_CXSCREEN, SM_CYSCREEN, SWP_NOACTIVATE, SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE,
+    WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+    WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
+    WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_OVERLAPPEDWINDOW, WS_POPUP, WS_VISIBLE,
 };
 
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -49,6 +52,16 @@ static HWND_CURSOR: OnceLock<Mutex<HashMap<isize, u32>>> = OnceLock::new();
 #[derive(Clone, Copy)]
 struct SurfaceHit {
     surface: u64,
+    width: u32,
+    height: u32,
+    popup: bool,
+}
+
+#[derive(Clone, Copy)]
+struct PopupPlace {
+    parent_id: u64,
+    x: i32,
+    y: i32,
     width: u32,
     height: u32,
 }
@@ -95,6 +108,7 @@ pub struct Desktop {
     last_seq: u64,
     smithay_windows: bool,
     keyboard_focus: Option<u64>,
+    popups: HashMap<u64, PopupPlace>,
 }
 
 impl Desktop {
@@ -133,6 +147,7 @@ impl Desktop {
             last_seq: 0,
             smithay_windows: false,
             keyboard_focus: None,
+            popups: HashMap::new(),
         }
     }
 
@@ -189,8 +204,19 @@ impl Desktop {
                     warp: self.gpu.as_ref().map(|g| g.warp).unwrap_or(true),
                 }
             };
+            let popup = self.popups.get(&id).copied();
+            let owner = popup.and_then(|place| self.windows.get(&place.parent_id).map(|w| w.hwnd));
+            if popup.is_some() && owner.is_none() {
+                return Ok(());
+            }
             // SAFETY: the window class is registered and this runs on the UI thread.
-            let hwnd = unsafe { create_window(&frame, &kind)? };
+            let hwnd = unsafe { create_window(&frame, &kind, owner)? };
+            if let (Some(place), Some(parent)) = (popup, owner) {
+                // SAFETY: both windows belong to this process.
+                unsafe {
+                    place_popup(hwnd, parent, place);
+                }
+            }
             let gpu = if matches!(kind, PresentKind::Gpu { .. }) {
                 self.gpu
                     .as_ref()
@@ -225,6 +251,11 @@ impl Desktop {
                 },
             );
         }
+        let popup_parent = self.popups.get(&id).and_then(|place| {
+            self.windows
+                .get(&place.parent_id)
+                .map(|parent| (parent.hwnd, *place))
+        });
         let (kind_label, presented) = {
             let gpu_device = self.gpu.as_ref();
             let Some(window) = self.windows.get_mut(&id) else {
@@ -244,6 +275,12 @@ impl Desktop {
             }
             window.presented += 1;
             window.last = Some(frame.clone());
+            if let Some((parent, place)) = popup_parent {
+                // SAFETY: both windows belong to this process.
+                unsafe {
+                    place_popup(window.hwnd, parent, place);
+                }
+            }
             // SAFETY: hwnd belongs to this process and stays valid while the surface is mapped.
             unsafe {
                 set_window_title(window.hwnd, &frame.title, window.kind.label());
@@ -255,6 +292,7 @@ impl Desktop {
                         surface: id,
                         width: frame.width,
                         height: frame.height,
+                        popup: self.popups.contains_key(&id),
                     },
                 );
             }
@@ -271,7 +309,7 @@ impl Desktop {
             self.last_seq = frame.frame_seq;
             self.write_probe(&frame, kind_label, presented);
         }
-        if presented == 1 {
+        if presented >= 1 {
             self.write_capture(&frame);
         }
         Ok(())
@@ -327,23 +365,111 @@ impl Desktop {
                     wawona::WindowEvent::TitleChanged { window_id, title } => {
                         titles.insert(window_id.id, title);
                     }
+                    wawona::WindowEvent::PopupCreated {
+                        window_id,
+                        parent_id,
+                        x,
+                        y,
+                        width,
+                        height,
+                    } => {
+                        titles.entry(window_id.id).or_insert_with(|| "Popup".into());
+                        self.popups.insert(
+                            window_id.id,
+                            PopupPlace {
+                                parent_id: parent_id.id,
+                                x,
+                                y,
+                                width,
+                                height,
+                            },
+                        );
+                    }
+                    wawona::WindowEvent::PopupRepositioned {
+                        window_id,
+                        x,
+                        y,
+                        width,
+                        height,
+                    } => {
+                        if let Some(place) = self.popups.get_mut(&window_id.id) {
+                            place.x = x;
+                            place.y = y;
+                            place.width = width;
+                            place.height = height;
+                        }
+                    }
                     wawona::WindowEvent::Destroyed { window_id } => {
                         titles.remove(&window_id.id);
+                        self.popups.remove(&window_id.id);
                         self.close_surface(window_id.id);
                     }
                     _ => {}
                 }
             }
+            let mut pending = Vec::new();
             while let Some(buf) = core.pop_pending_buffer() {
+                pending.push(buf);
+            }
+            let scene = core.get_render_scene();
+            let mut presented = HashMap::<u64, Vec<(wawona::SurfaceId, wawona::BufferId)>>::new();
+            let mut order = Vec::new();
+            let mut groups: HashMap<u64, Vec<wawona::RenderNode>> = HashMap::new();
+            for node in scene.nodes {
+                if node.window_id.id == 0 {
+                    continue;
+                }
+                if !groups.contains_key(&node.window_id.id) {
+                    order.push(node.window_id.id);
+                }
+                groups.entry(node.window_id.id).or_default().push(node);
+            }
+            for window_id in order {
+                let Some(nodes) = groups.get(&window_id) else {
+                    continue;
+                };
+                seq = seq.saturating_add(1);
+                let title = titles
+                    .get(&window_id)
+                    .cloned()
+                    .unwrap_or_else(|| "Wayland".into());
+                match composite_window(&core, window_id, nodes, title, seq) {
+                    Ok(Some((frame, surfaces))) => {
+                        if let Err(err) = self.present(frame) {
+                            eprintln!("[wawona-windows-host] present: {err}");
+                        } else {
+                            presented.insert(window_id, surfaces);
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(reason) => {
+                        eprintln!(
+                            "[wawona-windows-host] dropped scene window={window_id}: {reason}"
+                        );
+                    }
+                }
+            }
+            for buf in &pending {
+                if presented.contains_key(&buf.window_id.id) {
+                    continue;
+                }
+                if groups.contains_key(&buf.window_id.id) {
+                    continue;
+                }
                 seq = seq.saturating_add(1);
                 let title = titles
                     .get(&buf.window_id.id)
                     .cloned()
                     .unwrap_or_else(|| "Wayland".into());
-                match shm_frame(&buf, title, seq) {
+                match shm_frame(buf, title, seq) {
                     Ok(frame) => {
                         if let Err(err) = self.present(frame) {
                             eprintln!("[wawona-windows-host] present: {err}");
+                        } else {
+                            presented
+                                .entry(buf.window_id.id)
+                                .or_default()
+                                .push((buf.surface_id, buf.buffer.id));
                         }
                     }
                     Err(reason) => {
@@ -353,12 +479,24 @@ impl Desktop {
                         );
                     }
                 }
-                let stamp = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|d| d.as_millis() as u32)
-                    .unwrap_or(0);
+            }
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as u32)
+                .unwrap_or(0);
+            let mut released = Vec::new();
+            for buf in pending {
                 core.notify_buffer_consumed(buf.surface_id, Some(buf.buffer.id), stamp);
                 core.notify_frame_paced(buf.surface_id, stamp);
+                released.push(buf.surface_id.id);
+            }
+            for surfaces in presented.values() {
+                for (surface_id, buffer_id) in surfaces {
+                    if !released.contains(&surface_id.id) {
+                        core.notify_buffer_consumed(*surface_id, Some(*buffer_id), stamp);
+                    }
+                    core.notify_frame_paced(*surface_id, stamp);
+                }
             }
             deliver_input(&core, &input, &mut self.keyboard_focus);
             sync_clipboard(&core);
@@ -368,6 +506,7 @@ impl Desktop {
     }
 
     fn close_surface(&mut self, surface_id: u64) {
+        self.popups.remove(&surface_id);
         let Some(window) = self.windows.remove(&surface_id) else {
             return;
         };
@@ -436,31 +575,48 @@ unsafe fn register_class() -> windows::core::Result<()> {
     Ok(())
 }
 
-unsafe fn create_window(frame: &ShmFrame, kind: &PresentKind) -> windows::core::Result<HWND> {
+unsafe fn create_window(
+    frame: &ShmFrame,
+    kind: &PresentKind,
+    owner: Option<HWND>,
+) -> windows::core::Result<HWND> {
     let title = format!("Wawona: {} ({})", frame.title, kind.label());
     let wide: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+    let popup = owner.is_some();
+    let style = if popup {
+        WS_POPUP | WS_VISIBLE
+    } else {
+        WS_OVERLAPPEDWINDOW | WS_VISIBLE
+    };
+    let ex_style = if popup {
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+    } else {
+        WINDOW_EX_STYLE::default()
+    };
     let mut rect = RECT {
         left: 0,
         top: 0,
         right: frame.width.max(1) as i32,
         bottom: frame.height.max(1) as i32,
     };
-    let _ = AdjustWindowRectEx(
-        &mut rect,
-        WS_OVERLAPPEDWINDOW,
-        false,
-        WINDOW_EX_STYLE::default(),
-    );
+    if !popup {
+        let _ = AdjustWindowRectEx(
+            &mut rect,
+            WS_OVERLAPPEDWINDOW,
+            false,
+            WINDOW_EX_STYLE::default(),
+        );
+    }
     let hwnd = CreateWindowExW(
-        Default::default(),
+        ex_style,
         w!("WawonaWaylandPresent"),
         PCWSTR(wide.as_ptr()),
-        WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+        style,
         CW_USEDEFAULT,
         CW_USEDEFAULT,
         (rect.right - rect.left).max(1),
         (rect.bottom - rect.top).max(1),
-        None,
+        owner,
         None,
         Some(GetModuleHandleW(None)?.into()),
         None,
@@ -469,6 +625,20 @@ unsafe fn create_window(frame: &ShmFrame, kind: &PresentKind) -> windows::core::
     OPEN_WINDOWS.fetch_add(1, Ordering::SeqCst);
     let _ = ShowWindow(hwnd, SW_SHOW);
     Ok(hwnd)
+}
+
+unsafe fn place_popup(hwnd: HWND, parent: HWND, place: PopupPlace) {
+    let mut origin = windows::Win32::Foundation::POINT { x: 0, y: 0 };
+    let _ = ClientToScreen(parent, &mut origin);
+    let _ = SetWindowPos(
+        hwnd,
+        Some(HWND_TOP),
+        origin.x + place.x,
+        origin.y + place.y,
+        place.width.max(1) as i32,
+        place.height.max(1) as i32,
+        SWP_NOACTIVATE,
+    );
 }
 
 unsafe fn apply_dwm(hwnd: HWND) {
@@ -525,11 +695,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             let height = (rect.bottom - rect.top).max(0) as u32;
             if width > 0 && height > 0 {
                 if let Some(hit) = surface_hit(hwnd) {
-                    emit(HostInput::Resize {
-                        surface: hit.surface,
-                        width,
-                        height,
-                    });
+                    if !hit.popup {
+                        emit(HostInput::Resize {
+                            surface: hit.surface,
+                            width,
+                            height,
+                        });
+                    }
                 }
             }
             if let Ok(map) = last_cpu().lock() {
@@ -821,7 +993,11 @@ fn evdev_key(vk: u32) -> Option<u32> {
     })
 }
 
-fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Result<ShmFrame, &'static str> {
+fn shm_frame(
+    buf: &wawona::WindowBuffer,
+    title: String,
+    seq: u64,
+) -> Result<ShmFrame, &'static str> {
     let wawona::BufferData::Shm {
         pixels,
         width,
@@ -876,6 +1052,103 @@ fn shm_frame(buf: &wawona::WindowBuffer, title: String, seq: u64) -> Result<ShmF
         frame_seq: seq,
         pixels: out,
     })
+}
+
+type SceneLayer = (wawona::SurfaceId, wawona::BufferId);
+
+fn composite_window(
+    core: &wawona::WawonaCore,
+    window_id: u64,
+    nodes: &[wawona::RenderNode],
+    title: String,
+    seq: u64,
+) -> Result<Option<(ShmFrame, Vec<SceneLayer>)>, &'static str> {
+    let mut layers = Vec::new();
+    let mut root_size = None;
+    for node in nodes {
+        let Some(buf) = core.surface_shm_buffer(node.surface_id) else {
+            continue;
+        };
+        let frame = shm_frame(&buf, title.clone(), seq)?;
+        let scale = buf.buffer_scale.max(1) as i32;
+        let local_x = node
+            .x
+            .saturating_sub(node.anchor_output_x)
+            .saturating_mul(scale);
+        let local_y = node
+            .y
+            .saturating_sub(node.anchor_output_y)
+            .saturating_mul(scale);
+        if node.x == node.anchor_output_x && node.y == node.anchor_output_y {
+            root_size = Some((frame.width, frame.height));
+        }
+        layers.push((frame, local_x, local_y, buf.surface_id, buf.buffer.id));
+    }
+    let Some((root, _, _, _, _)) = layers.first() else {
+        return Ok(None);
+    };
+    let (width, height) = root_size.unwrap_or((root.width, root.height));
+    let stride = width.saturating_mul(4);
+    let mut pixels = vec![0u8; stride as usize * height as usize];
+    let mut surfaces = Vec::new();
+    for (layer, x, y, surface_id, buffer_id) in &layers {
+        blit_layer(&mut pixels, width, height, stride, layer, *x, *y);
+        surfaces.push((*surface_id, *buffer_id));
+    }
+    Ok(Some((
+        ShmFrame {
+            surface_id: window_id,
+            title,
+            width,
+            height,
+            stride,
+            frame_seq: seq,
+            pixels,
+        },
+        surfaces,
+    )))
+}
+
+fn blit_layer(
+    dst: &mut [u8],
+    dst_w: u32,
+    dst_h: u32,
+    dst_stride: u32,
+    src: &ShmFrame,
+    origin_x: i32,
+    origin_y: i32,
+) {
+    for y in 0..src.height {
+        let dy = origin_y + y as i32;
+        if dy < 0 || dy >= dst_h as i32 {
+            continue;
+        }
+        for x in 0..src.width {
+            let dx = origin_x + x as i32;
+            if dx < 0 || dx >= dst_w as i32 {
+                continue;
+            }
+            let si = (y * src.stride + x * 4) as usize;
+            let di = (dy as u32 * dst_stride + dx as u32 * 4) as usize;
+            if si + 3 >= src.pixels.len() || di + 3 >= dst.len() {
+                continue;
+            }
+            let alpha = src.pixels[si + 3] as u32;
+            if alpha == 0 {
+                continue;
+            }
+            if alpha == 255 {
+                dst[di..di + 4].copy_from_slice(&src.pixels[si..si + 4]);
+                continue;
+            }
+            for channel in 0..3 {
+                let src_c = src.pixels[si + channel] as u32;
+                let dst_c = dst[di + channel] as u32;
+                dst[di + channel] = ((src_c * alpha + dst_c * (255 - alpha)) / 255) as u8;
+            }
+            dst[di + 3] = 255;
+        }
+    }
 }
 
 fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: &mut Option<u64>) {

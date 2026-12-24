@@ -22,9 +22,10 @@ present only, no GPU buffer import, no IME, no drag-and-drop, and no signed
 installer.
 
 The fail-closed gate is `wawona-windows-gate`. It starts the Smithay host and
-the lab client, then checks the window title, advancing frames, resize, pointer
-and key delivery, close of only that client, and a second client. It writes the
-host log, client log, and a captured frame. A screenshot alone is not a pass.
+the lab client, then checks the window title, advancing frames, a subsurface
+composited into that window, resize, pointer and key delivery, close of only
+that client, and a second client. It writes the host log, client log, and a
+captured frame. A screenshot alone is not a pass.
 
 ```powershell
 cargo build -p wawona-windows-host --bins
@@ -38,8 +39,10 @@ cargo build -p wawona-windows-host --release
 
 Without `--demo`, the host starts the Smithay core and listens on
 `%LOCALAPPDATA%\Wawona\smithay\wayland-0` unless `WWN_SMITHAY_RUNTIME` or
-`WAYLAND_DISPLAY` is set. `wawona-wayland-client` connects there, creates an
-xdg toplevel, and commits wl_shm frames.
+`WAYLAND_DISPLAY` is set. The host presents the composited scene for each
+window, including subsurfaces, and places xdg popups as owned windows.
+`wawona-wayland-client` connects there, creates an xdg toplevel, attaches a
+subsurface, and commits wl_shm frames.
 
 ```powershell
 .\target\release\wawona-windows-host.exe

@@ -22,7 +22,7 @@ mod client {
     use wayland_client::{
         protocol::{
             wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat,
-            wl_shm, wl_shm_pool, wl_surface,
+            wl_shm, wl_shm_pool, wl_subcompositor, wl_subsurface, wl_surface,
         },
         Connection, Dispatch, QueueHandle, WEnum,
     };
@@ -30,6 +30,10 @@ mod client {
 
     const INITIAL_WIDTH: u32 = 640;
     const INITIAL_HEIGHT: u32 = 480;
+    const SUB_WIDTH: u32 = 96;
+    const SUB_HEIGHT: u32 = 64;
+    const SUB_X: i32 = 80;
+    const SUB_Y: i32 = 140;
 
     pub fn run() -> Result<(), String> {
         let conn = Connection::connect_to_env().map_err(|err| format!("connect: {err}"))?;
@@ -53,6 +57,11 @@ mod client {
             file: None,
             wm_base: None,
             xdg: None,
+            subcompositor: None,
+            subsurface: None,
+            sub_surface: None,
+            sub_buffer: None,
+            sub_file: None,
         };
         state.write_status();
 
@@ -83,6 +92,11 @@ mod client {
         file: Option<std::fs::File>,
         wm_base: Option<xdg_wm_base::XdgWmBase>,
         xdg: Option<(xdg_surface::XdgSurface, xdg_toplevel::XdgToplevel)>,
+        subcompositor: Option<wl_subcompositor::WlSubcompositor>,
+        subsurface: Option<wl_subsurface::WlSubsurface>,
+        sub_surface: Option<wl_surface::WlSurface>,
+        sub_buffer: Option<wl_buffer::WlBuffer>,
+        sub_file: Option<std::fs::File>,
     }
 
     impl Client {
@@ -109,6 +123,45 @@ mod client {
             Ok(())
         }
 
+        fn ensure_subsurface(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
+            if self.sub_buffer.is_some() {
+                return Ok(());
+            }
+            let (Some(compositor), Some(subcompositor), Some(parent), Some(shm)) = (
+                self.compositor.as_ref(),
+                self.subcompositor.as_ref(),
+                self.surface.as_ref(),
+                self.shm.as_ref(),
+            ) else {
+                return Ok(());
+            };
+            let child = compositor.create_surface(qh, ());
+            let subsurface = subcompositor.get_subsurface(&child, parent, qh, ());
+            subsurface.set_position(SUB_X, SUB_Y);
+            subsurface.place_above(parent);
+            let mut file = tempfile::tempfile().map_err(|err| err.to_string())?;
+            paint_subsurface(&mut file)?;
+            let pool = shm.create_pool(file.as_fd(), (SUB_WIDTH * SUB_HEIGHT * 4) as i32, qh, ());
+            let buffer = pool.create_buffer(
+                0,
+                SUB_WIDTH as i32,
+                SUB_HEIGHT as i32,
+                (SUB_WIDTH * 4) as i32,
+                wl_shm::Format::Argb8888,
+                qh,
+                (),
+            );
+            pool.destroy();
+            child.attach(Some(&buffer), 0, 0);
+            child.damage_buffer(0, 0, SUB_WIDTH as i32, SUB_HEIGHT as i32);
+            child.commit();
+            self.sub_surface = Some(child);
+            self.subsurface = Some(subsurface);
+            self.sub_file = Some(file);
+            self.sub_buffer = Some(buffer);
+            Ok(())
+        }
+
         fn maybe_init_xdg(&mut self, qh: &QueueHandle<Self>) {
             if self.xdg.is_some() {
                 return;
@@ -126,6 +179,7 @@ mod client {
 
         fn draw_and_commit(&mut self, qh: &QueueHandle<Self>) -> Result<(), String> {
             self.ensure_buffer(qh)?;
+            self.ensure_subsurface(qh)?;
             self.seq = self.seq.wrapping_add(1);
             if let Some(file) = self.file.as_mut() {
                 paint(file, self.width, self.height)?;
@@ -161,11 +215,32 @@ mod client {
                 return;
             };
             let body = format!(
-                "frames={}\nwidth={}\nheight={}\npointer={}\nkey={}\n",
-                self.seq, self.width, self.height, self.pointer_events, self.last_key
+                "frames={}\nwidth={}\nheight={}\npointer={}\nkey={}\nsubsurface={}\n",
+                self.seq,
+                self.width,
+                self.height,
+                self.pointer_events,
+                self.last_key,
+                u8::from(self.sub_buffer.is_some())
             );
             let _ = std::fs::write(path, body);
         }
+    }
+
+    fn paint_subsurface(file: &mut std::fs::File) -> Result<(), String> {
+        file.set_len((SUB_WIDTH * SUB_HEIGHT * 4) as u64)
+            .map_err(|err| err.to_string())?;
+        file.seek(SeekFrom::Start(0))
+            .map_err(|err| err.to_string())?;
+        let mut pixels = vec![0u8; (SUB_WIDTH * SUB_HEIGHT * 4) as usize];
+        for px in pixels.as_chunks_mut::<4>().0 {
+            px[0] = 0xff;
+            px[1] = 0x00;
+            px[2] = 0xff;
+            px[3] = 0xff;
+        }
+        file.write_all(&pixels).map_err(|err| err.to_string())?;
+        file.flush().map_err(|err| err.to_string())
     }
 
     fn paint(file: &mut std::fs::File, width: u32, height: u32) -> Result<(), String> {
@@ -284,6 +359,11 @@ mod client {
                 "wl_shm" => {
                     state.shm = Some(registry.bind::<wl_shm::WlShm, _, _>(name, 1, qh, ()));
                 }
+                "wl_subcompositor" => {
+                    state.subcompositor = Some(
+                        registry.bind::<wl_subcompositor::WlSubcompositor, _, _>(name, 1, qh, ()),
+                    );
+                }
                 "xdg_wm_base" => {
                     state.wm_base =
                         Some(registry.bind::<xdg_wm_base::XdgWmBase, _, _>(name, 1, qh, ()));
@@ -302,6 +382,8 @@ mod client {
     wayland_client::delegate_noop!(Client: ignore wl_shm::WlShm);
     wayland_client::delegate_noop!(Client: ignore wl_shm_pool::WlShmPool);
     wayland_client::delegate_noop!(Client: ignore wl_buffer::WlBuffer);
+    wayland_client::delegate_noop!(Client: ignore wl_subcompositor::WlSubcompositor);
+    wayland_client::delegate_noop!(Client: ignore wl_subsurface::WlSubsurface);
 
     impl Dispatch<xdg_wm_base::XdgWmBase, ()> for Client {
         fn event(

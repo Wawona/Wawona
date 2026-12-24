@@ -103,6 +103,10 @@ mod gate {
         if later <= first {
             return Err("frames did not advance".into());
         }
+        wait_status(&status, Duration::from_secs(10), |fields| {
+            fields.get("subsurface").map(String::as_str) == Some("1")
+        })?;
+        wait_capture_subsurface(&capture, Duration::from_secs(10))?;
 
         resize(window, 800, 600)?;
         wait_status(&status, Duration::from_secs(10), |fields| {
@@ -195,7 +199,7 @@ mod gate {
             }
         }
         let fallback = PathBuf::from("third_party/xkb");
-        let absolute = std::fs::canonicalize(&fallback).unwrap_or(fallback);
+        let absolute = fs::canonicalize(&fallback).unwrap_or(fallback);
         let text = absolute.to_string_lossy();
         match text.strip_prefix(r"\\?\") {
             Some(stripped) => PathBuf::from(stripped),
@@ -282,6 +286,65 @@ mod gate {
     fn tail(text: &str) -> String {
         let lines: Vec<&str> = text.lines().rev().take(40).collect();
         lines.into_iter().rev().collect::<Vec<_>>().join("\n")
+    }
+
+    fn wait_capture_subsurface(dir: &Path, timeout: Duration) -> Result<(), String> {
+        let start = Instant::now();
+        while start.elapsed() < timeout {
+            if capture_has_magenta(dir) {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        Err("captured frame has no subsurface pixels".into())
+    }
+
+    fn capture_has_magenta(dir: &Path) -> bool {
+        let Ok(entries) = fs::read_dir(dir) else {
+            return false;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("ppm") {
+                continue;
+            }
+            let Ok(bytes) = fs::read(&path) else {
+                continue;
+            };
+            if ppm_has_magenta(&bytes) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn ppm_has_magenta(bytes: &[u8]) -> bool {
+        let Some(header_end) = ppm_header_end(bytes) else {
+            return false;
+        };
+        bytes[header_end..]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .any(|px| px[0] > 240 && px[1] < 16 && px[2] > 240)
+    }
+
+    fn ppm_header_end(bytes: &[u8]) -> Option<usize> {
+        let mut seen = 0;
+        let mut start = 0;
+        for (index, byte) in bytes.iter().enumerate() {
+            if *byte != b'\n' {
+                continue;
+            }
+            if bytes[start] != b'#' {
+                seen += 1;
+                if seen == 3 {
+                    return Some(index + 1);
+                }
+            }
+            start = index + 1;
+        }
+        None
     }
 
     fn wait_probe_advance(path: &Path, previous: u64, timeout: Duration) -> Result<u64, String> {
