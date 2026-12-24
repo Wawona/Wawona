@@ -17,7 +17,7 @@ struct wl_resource;
 /**
  * @page page_empty The empty protocol
  * @section page_ifaces_empty Interfaces
- * - @subpage page_iface_empty - 
+ * - @subpage page_iface_empty -
  */
 struct empty;
 

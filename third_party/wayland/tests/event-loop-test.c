@@ -552,4 +552,3 @@ TEST(event_loop_destroy)
 
 	assert(a.done);
 }
-

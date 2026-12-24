@@ -2,4 +2,3 @@
 #include "wayland-server-protocol.h"
 
 int main() { return 0; }
-

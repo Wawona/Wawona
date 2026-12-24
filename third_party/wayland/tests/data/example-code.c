@@ -505,4 +505,3 @@ WL_EXPORT const struct wl_interface wl_subsurface_interface = {
 	6, wl_subsurface_requests,
 	0, NULL,
 };
-

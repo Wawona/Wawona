@@ -13,3 +13,5 @@
 VERSION text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+# Unified diffs keep a trailing space on blank context lines.
+third_party/gtk-windows/*.patch -whitespace

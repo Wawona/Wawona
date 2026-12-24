@@ -60,4 +60,3 @@ WL_EXPORT const struct wl_interface intf_A_interface = {
 	3, intf_A_requests,
 	2, intf_A_events,
 };
-

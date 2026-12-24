@@ -18,4 +18,3 @@ WL_EXPORT const struct wl_interface empty_interface = {
 	1, empty_requests,
 	0, NULL,
 };
-

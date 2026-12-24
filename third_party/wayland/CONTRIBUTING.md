@@ -179,7 +179,7 @@ my_function(void)
 ```
 
 Conduct
-=======
+-------
 
 As a freedesktop.org project, Wayland follows the Contributor Covenant,
 found at:

@@ -333,7 +333,7 @@ reconstruct_glyph(struct glyph *cursor, struct glyph *mask, char *name,
 	}
 }
 
-/* 
+/*
  * Originally from
  * http://cgit.freedesktop.org/xorg/lib/libXfont/tree/src/builtins/fonts.c
  * Changed to the MIT "Expat" style license for Wayland..
