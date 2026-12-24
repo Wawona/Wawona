@@ -1075,43 +1075,20 @@ fn c_and_rust_exchange_handles_together() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-#[test]
-fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
-    use std::io::Write;
-    let (left, right) = UnixStream::pair().unwrap();
-    left.set_nonblocking(true).unwrap();
-    right.set_nonblocking(true).unwrap();
-    let sender = Socket::from(left);
-    let mut peer = right;
-    let payload = [b'z'; 4096];
-    let mut blocked = false;
-    for _ in 0..4096 {
-        match sender.send_msg(&payload, &[]) {
-            Ok(_) => {}
-            Err(err) if err.kind() == ErrorKind::WouldBlock => {
-                blocked = true;
-                break;
-            }
-            Err(err) => panic!("fill failed: {err}"),
+fn drain_peer(peer: &mut UnixStream, raw: &mut Vec<u8>) {
+    use std::io::Read;
+    loop {
+        let mut chunk = [0u8; 8192];
+        match peer.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => raw.extend_from_slice(&chunk[..n]),
+            Err(err) if err.kind() == ErrorKind::WouldBlock => break,
+            Err(err) => panic!("peer drain failed: {err}"),
         }
     }
-    assert!(blocked);
-    let (path, fd, _) = open_payload("ack-before-retry", b"retry");
-    let err = sender
-        .send_msg(b"fd", std::slice::from_ref(&fd))
-        .unwrap_err();
-    assert_eq!(err.kind(), ErrorKind::WouldBlock);
-    let mut raw = Vec::new();
-    let start = std::time::Instant::now();
-    while start.elapsed() < std::time::Duration::from_secs(2) {
-        let chunk = read_some(&mut peer, 1);
-        raw.extend_from_slice(&chunk);
-        let retry = sender.send_msg(b"fd", std::slice::from_ref(&fd));
-        if retry.is_ok() && raw.windows(2).any(|pair| pair == b"fd") {
-            break;
-        }
-    }
-    let mut seq = None;
+}
+
+fn handle_seq(raw: &[u8]) -> Option<u32> {
     let mut off = 0usize;
     while off + 20 <= raw.len() {
         let payload_len = u32::from_ne_bytes(raw[off + 4..off + 8].try_into().unwrap()) as usize;
@@ -1122,9 +1099,87 @@ fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
             break;
         }
         if fd_count > 0 {
-            seq = Some(frame_seq);
+            return Some(frame_seq);
         }
         off += frame_len;
+    }
+    None
+}
+
+#[test]
+fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
+    use std::io::Write;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let payload = [b'z'; 4096];
+    let (path, fd, _) = open_payload("ack-before-retry", b"retry");
+    let mut raw = Vec::new();
+    let mut blocked = false;
+    for _ in 0..64 {
+        let mut filler_blocked = false;
+        for _ in 0..8192 {
+            match sender.send_msg(&payload, &[]) {
+                Ok(_) => {}
+                Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                    filler_blocked = true;
+                    break;
+                }
+                Err(err) => panic!("fill failed: {err}"),
+            }
+        }
+        assert!(filler_blocked, "filler send did not apply backpressure");
+        let finish = std::time::Instant::now();
+        let mut filler_done = false;
+        while finish.elapsed() < std::time::Duration::from_secs(2) {
+            use std::io::Read;
+            let mut one = [0u8; 1];
+            match peer.read(&mut one) {
+                Ok(1) => raw.push(one[0]),
+                Ok(_) => {}
+                Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
+                Err(err) => panic!("peer drain failed: {err}"),
+            }
+            match sender.send_msg(&payload, &[]) {
+                Ok(_) => {
+                    filler_done = true;
+                    break;
+                }
+                Err(err) if err.kind() == ErrorKind::WouldBlock => {}
+                Err(err) => panic!("filler completion failed: {err}"),
+            }
+        }
+        assert!(filler_done, "queued filler frame did not finish");
+        match sender.send_msg(&[b'h'; 65536], std::slice::from_ref(&fd)) {
+            Ok(_) => {}
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                blocked = true;
+                break;
+            }
+            Err(err) => panic!("handle send failed: {err}"),
+        }
+    }
+    assert!(blocked, "handle frame was not left queued");
+    let start = std::time::Instant::now();
+    let mut seq = None;
+    while start.elapsed() < std::time::Duration::from_secs(2) {
+        drain_peer(&mut peer, &mut raw);
+        seq = handle_seq(&raw);
+        let mut buf = [0u8; 8];
+        let mut fds = VecDeque::new();
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {}
+            Err(err) => panic!("flush receive failed: {err}"),
+            Ok(_) => panic!("sender received an unexpected payload"),
+        }
+        if seq.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let seq = seq.expect("handle frame was not written");
     peer.write_all(&ack_frame(wawona_portable_io::current_pid(), seq))
@@ -1135,7 +1190,7 @@ fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
         match sender.rcv_msg(&mut buf, &mut fds) {
             Err(err) if err.kind() == ErrorKind::WouldBlock => break,
             Err(err) => panic!("ack receive failed: {err}"),
-            Ok(_) => {}
+            Ok(_) => panic!("sender received an unexpected payload"),
         }
     }
     for _ in 0..5 {
@@ -1144,6 +1199,8 @@ fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
             other => panic!("receive after ack failed: {other:?}"),
         }
     }
+    let retry = sender.send_msg(&[b'h'; 65536], std::slice::from_ref(&fd));
+    assert!(retry.is_ok(), "send retry after acknowledgement failed: {retry:?}");
     peer.write_all(&ack_frame(wawona_portable_io::current_pid(), seq))
         .unwrap();
     let mut failed = false;
@@ -1160,6 +1217,52 @@ fn ack_consumed_on_receive_is_not_reopened_before_send_retry() {
         }
     }
     assert!(failed, "duplicate ack after receive was accepted");
+    drop(fd);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn partial_ack_waits_until_the_frame_is_complete() {
+    use std::io::Read;
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let mut peer = right;
+    let (path, fd, _) = open_payload("partial-ack-frame", b"partack");
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    let mut raw = Vec::new();
+    let start = std::time::Instant::now();
+    while raw.len() < 30 && start.elapsed() < std::time::Duration::from_secs(2) {
+        let mut chunk = [0u8; 64];
+        match peer.read(&mut chunk) {
+            Ok(n) if n > 0 => raw.extend_from_slice(&chunk[..n]),
+            Ok(_) => break,
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            Err(err) => panic!("frame read failed: {err}"),
+        }
+    }
+    assert!(raw.len() >= 30, "handle frame was not written");
+    let seq = u32::from_ne_bytes(raw[16..20].try_into().unwrap());
+    let ack = ack_frame(wawona_portable_io::current_pid(), seq);
+    peer.write_all(&ack[..10]).unwrap();
+    let mut buf = [0u8; 8];
+    let mut fds = VecDeque::new();
+    let partial = sender.rcv_msg(&mut buf, &mut fds).unwrap_err();
+    assert_eq!(partial.kind(), ErrorKind::WouldBlock);
+    sender
+        .send_msg(b"still-open", &[])
+        .expect("partial acknowledgement closed the socket");
+    peer.write_all(&ack[10..]).unwrap();
+    for _ in 0..40 {
+        match sender.rcv_msg(&mut buf, &mut fds) {
+            Err(err) if err.kind() == ErrorKind::WouldBlock => break,
+            Err(err) => panic!("completed acknowledgement failed: {err}"),
+            Ok(_) => panic!("sender received an unexpected payload"),
+        }
+    }
     drop(fd);
     let _ = std::fs::remove_file(path);
 }
