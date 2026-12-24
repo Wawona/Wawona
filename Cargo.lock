@@ -2558,6 +2558,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "windows",
+ "windows-core 0.62.2",
 ]
 
 [[package]]

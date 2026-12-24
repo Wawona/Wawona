@@ -25,6 +25,8 @@ mod demo;
 #[cfg(windows)]
 mod desktop;
 #[cfg(windows)]
+mod drop;
+#[cfg(windows)]
 mod frame;
 #[cfg(windows)]
 mod input;

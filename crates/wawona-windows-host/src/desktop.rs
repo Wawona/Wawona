@@ -43,7 +43,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     HWND_TOP, ICONINFO, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO,
     IDC_SIZEALL, IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, MSG, PM_REMOVE,
     SM_CXSCREEN, SM_CYSCREEN, SPI_GETKEYBOARDDELAY, SPI_GETKEYBOARDSPEED, SWP_NOACTIVATE,
-    SWP_NOZORDER, SW_SHOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINDOW_EX_STYLE, WM_CLOSE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_SHOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    WINDOW_EX_STYLE, WM_CLOSE,
     WM_DESTROY, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
     WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP,
     WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_EX_NOACTIVATE,
@@ -53,6 +54,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const WM_DPICHANGED: u32 = 0x02E0;
 const WM_IME_COMPOSITION: u32 = 0x010F;
+const WM_ACTIVATE: u32 = 0x0006;
+const WA_INACTIVE: u32 = 0;
 
 use crate::frame::{HostEvent, ShmFrame};
 use crate::input::{self, HostInput, InputQueue};
@@ -274,6 +277,7 @@ impl Desktop {
                 set_window_title(hwnd, &frame.title, kind.label());
             }
             let monitor = monitor_for_window(hwnd);
+            crate::drop::register(hwnd, id);
             self.windows.insert(
                 id,
                 HostWindow {
@@ -496,6 +500,15 @@ impl Desktop {
         // SAFETY: hwnd belongs to this process.
         unsafe {
             let _ = SetForegroundWindow(window.hwnd);
+            let _ = SetWindowPos(
+                window.hwnd,
+                Some(HWND_TOP),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            );
         }
     }
 
@@ -524,6 +537,7 @@ impl Desktop {
             register_class()?;
         }
         self.smithay_windows = true;
+        crate::drop::bind_core(core.clone());
         let mut titles = HashMap::<u64, String>::new();
         let mut seq = 0u64;
         loop {
@@ -578,6 +592,12 @@ impl Desktop {
                         titles.remove(&window_id.id);
                         self.popups.remove(&window_id.id);
                         self.close_surface(window_id.id);
+                    }
+                    wawona::WindowEvent::Activated { window_id } => {
+                        self.activate_surface(window_id.id);
+                    }
+                    wawona::WindowEvent::Deactivated { window_id } => {
+                        core.set_window_activated(window_id, false, true);
                     }
                     _ => {}
                 }
@@ -1011,6 +1031,16 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 });
             }
             LRESULT(0)
+        }
+        WM_ACTIVATE => {
+            if let Some(hit) = surface_hit(hwnd) {
+                let active = (wparam.0 as u32 & 0xffff) != WA_INACTIVE;
+                emit(HostInput::Focus {
+                    surface: hit.surface,
+                    focused: active,
+                });
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
         }
         WM_SETFOCUS | WM_KILLFOCUS => {
             if let Some(hit) = surface_hit(hwnd) {
@@ -1723,6 +1753,7 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                 core.inject_key(key, state, now);
             }
             HostInput::Focus { focused, .. } => {
+                core.set_window_activated(window, focused, true);
                 if focused {
                     if *keyboard_focus != Some(window.id) {
                         core.inject_keyboard_enter(window, Vec::new());
