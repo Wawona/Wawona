@@ -66,8 +66,9 @@ int wl_win_handle_fits(uintptr_t handle);
 /* Widen a Wayland fd to a Windows HANDLE or SOCKET. Negative fds return 0. */
 uintptr_t wl_win_raw_fd(int fd);
 
-/* Send one Wayland frame. Holds duplicates of fds until the peer has had
- * time to copy them, then closes those duplicates so a pipe reader sees EOF.
+/* Send one Wayland frame. Holds duplicates of fds until the peer
+ * acknowledges that it copied them, then closes those duplicates.
+ * A missing acknowledgement fails the connection.
  * Returns the payload length, or -1 with errno set.
  */
 int wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_count);

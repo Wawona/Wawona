@@ -16,22 +16,27 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define WL_WIN_MAGIC 0x314E4157u
+#define WL_WIN_MAGIC 0x324E4157u
+#define WL_WIN_HEADER 20
 #define WL_WIN_MAX_PAYLOAD (1024u * 1024u)
 #define WL_WIN_MAX_FDS 28
 #define WL_WIN_MAX_CONNS 64
 #define WL_WIN_HELD_MAX 256
+#define WL_WIN_ACK_MS 5000
 
 struct wl_win_conn {
 	int fd;
-	unsigned char rx[16 + WL_WIN_MAX_PAYLOAD + WL_WIN_MAX_FDS * 8];
+	unsigned char rx[WL_WIN_HEADER + WL_WIN_MAX_PAYLOAD + WL_WIN_MAX_FDS * 8];
 	size_t rx_len;
-	unsigned char tx[16 + 4096 + WL_WIN_MAX_FDS * 8];
+	unsigned char tx[WL_WIN_HEADER + 4096 + WL_WIN_MAX_FDS * 8];
 	size_t tx_len;
 	size_t tx_off;
 	HANDLE held[WL_WIN_HELD_MAX];
+	uint32_t held_seq[WL_WIN_HELD_MAX];
 	DWORD held_tick[WL_WIN_HELD_MAX];
 	int held_count;
+	uint32_t next_seq;
+	uint32_t wait_seq;
 	unsigned char pending[WL_WIN_MAX_PAYLOAD];
 	size_t pending_len;
 	size_t pending_off;
@@ -46,12 +51,10 @@ static int winsock_ready;
 static CRITICAL_SECTION held_lock;
 static INIT_ONCE held_once = INIT_ONCE_STATIC_INIT;
 
-/* The peer duplicates a sent handle when it reads the frame. Keep the
- * local copy until then, then close it so a pipe reader can see EOF.
- * 400 ms is long enough for the compositor to read the frame and short
- * enough that a clipboard paste does not stall.
+/* The peer duplicates a sent handle and then acknowledges that frame.
+ * The local copy stays open until that acknowledgement. A missing
+ * acknowledgement fails the connection. It does not close the handle.
  */
-#define WL_WIN_HELD_MS 400
 
 static BOOL CALLBACK
 init_held_lock(PINIT_ONCE once, PVOID param, PVOID *ctx)
@@ -143,6 +146,7 @@ conn_for(int fd, int create)
 		return NULL;
 	memset(&conns[free_at], 0, sizeof conns[free_at]);
 	conns[free_at].fd = fd;
+	conns[free_at].next_seq = 1;
 	return &conns[free_at];
 }
 
@@ -154,9 +158,11 @@ release_held_locked(struct wl_win_conn *conn)
 		if (conn->held[i])
 			CloseHandle(conn->held[i]);
 		conn->held[i] = NULL;
+		conn->held_seq[i] = 0;
 		conn->held_tick[i] = 0;
 	}
 	conn->held_count = 0;
+	conn->wait_seq = 0;
 }
 
 static void
@@ -168,70 +174,51 @@ release_held(struct wl_win_conn *conn)
 }
 
 static void
-release_expired_held(void)
+release_acked_locked(struct wl_win_conn *conn, uint32_t seq)
 {
-	DWORD now = GetTickCount();
-	int c;
-	lock_held();
-	for (c = 0; c < WL_WIN_MAX_CONNS; c++) {
-		struct wl_win_conn *conn = &conns[c];
-		int i = 0;
-		while (i < conn->held_count) {
-			DWORD age;
-			if (conn->held_tick[i] == 0) {
-				i++;
-				continue;
-			}
-			age = now - conn->held_tick[i];
-			if (age < WL_WIN_HELD_MS) {
-				i++;
-				continue;
-			}
-			if (conn->held[i])
-				CloseHandle(conn->held[i]);
-			conn->held_count--;
-			conn->held[i] = conn->held[conn->held_count];
-			conn->held_tick[i] = conn->held_tick[conn->held_count];
-			conn->held[conn->held_count] = NULL;
-			conn->held_tick[conn->held_count] = 0;
+	int i = 0;
+	while (i < conn->held_count) {
+		if (conn->held_seq[i] != seq) {
+			i++;
+			continue;
 		}
+		if (conn->held[i])
+			CloseHandle(conn->held[i]);
+		conn->held_count--;
+		conn->held[i] = conn->held[conn->held_count];
+		conn->held_seq[i] = conn->held_seq[conn->held_count];
+		conn->held_tick[i] = conn->held_tick[conn->held_count];
+		conn->held[conn->held_count] = NULL;
+		conn->held_seq[conn->held_count] = 0;
+		conn->held_tick[conn->held_count] = 0;
 	}
-	unlock_held();
+	if (conn->wait_seq == seq)
+		conn->wait_seq = 0;
 }
 
-static DWORD WINAPI
-held_reaper(LPVOID unused)
+static int
+ack_overdue_locked(struct wl_win_conn *conn)
 {
-	(void)unused;
-	for (;;) {
-		Sleep(50);
-		release_expired_held();
+	DWORD now = GetTickCount();
+	int i;
+	for (i = 0; i < conn->held_count; i++) {
+		if (conn->held_tick[i] != 0 && now - conn->held_tick[i] >= WL_WIN_ACK_MS)
+			return 1;
 	}
 	return 0;
 }
 
 static void
-stamp_held(struct wl_win_conn *conn)
+stamp_held(struct wl_win_conn *conn, uint32_t seq)
 {
 	DWORD now = GetTickCount();
 	int i;
 	lock_held();
 	for (i = 0; i < conn->held_count; i++) {
-		if (conn->held[i] && conn->held_tick[i] == 0)
+		if (conn->held_seq[i] == seq && conn->held_tick[i] == 0)
 			conn->held_tick[i] = now ? now : 1;
 	}
 	unlock_held();
-}
-
-static void
-start_reaper(void)
-{
-	static LONG started;
-	if (InterlockedCompareExchange(&started, 1, 0) == 0) {
-		HANDLE thread = CreateThread(NULL, 0, held_reaper, NULL, 0, NULL);
-		if (thread)
-			CloseHandle(thread);
-	}
 }
 
 int
@@ -280,8 +267,10 @@ wl_win_close(int fd)
 	conn = conn_for(fd, 0);
 	if (conn || socket_type_ok(fd)) {
 		if (conn) {
-			release_held(conn);
+			lock_held();
+			release_held_locked(conn);
 			memset(conn, 0, sizeof *conn);
+			unlock_held();
 		}
 		if (closesocket((SOCKET)wl_win_raw_fd(fd)) != 0) {
 			set_errno_from_wsa();
@@ -429,6 +418,49 @@ flush_tx(struct wl_win_conn *conn)
 	return 0;
 }
 
+static int drain_acks(struct wl_win_conn *conn);
+static int wait_for_ack(struct wl_win_conn *conn, uint32_t seq);
+
+static int
+fail_if_overdue(struct wl_win_conn *conn)
+{
+	int overdue;
+	lock_held();
+	overdue = ack_overdue_locked(conn);
+	unlock_held();
+	if (!overdue)
+		return 0;
+	errno = ETIMEDOUT;
+	return -1;
+}
+
+static int
+send_ack(struct wl_win_conn *conn, uint32_t seq)
+{
+	uint32_t magic = WL_WIN_MAGIC;
+	uint32_t zero = 0;
+	uint32_t pid = GetCurrentProcessId();
+	unsigned char frame[WL_WIN_HEADER];
+	size_t off = 0;
+	memcpy(frame + off, &magic, 4); off += 4;
+	memcpy(frame + off, &zero, 4); off += 4;
+	memcpy(frame + off, &zero, 4); off += 4;
+	memcpy(frame + off, &pid, 4); off += 4;
+	memcpy(frame + off, &seq, 4);
+	if (conn->tx_len > conn->tx_off && flush_tx(conn) < 0)
+		return -1;
+	memcpy(conn->tx, frame, sizeof frame);
+	conn->tx_len = sizeof frame;
+	conn->tx_off = 0;
+	for (;;) {
+		if (flush_tx(conn) == 0)
+			return 0;
+		if (errno != EAGAIN)
+			return -1;
+		Sleep(1);
+	}
+}
+
 int
 wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_count)
 {
@@ -437,19 +469,26 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 	uint32_t payload = (uint32_t)len;
 	uint32_t count = (uint32_t)fd_count;
 	uint32_t pid = GetCurrentProcessId();
+	uint32_t seq;
 	int i;
+	int held_start;
 	size_t off;
 
 	if (!conn) {
 		errno = EMFILE;
 		return -1;
 	}
+	if (fail_if_overdue(conn) < 0)
+		return -1;
 	if (conn->tx_len > conn->tx_off) {
 		int payload_done = conn->tx_payload;
 		if (flush_tx(conn) < 0)
 			return -1;
-		stamp_held(conn);
-		start_reaper();
+		if (conn->wait_seq != 0) {
+			stamp_held(conn, conn->wait_seq);
+			if (wait_for_ack(conn, conn->wait_seq) < 0)
+				return -1;
+		}
 		return payload_done;
 	}
 	if (!bytes || len == 0 || len > 4096 || fd_count < 0 || fd_count > WL_WIN_MAX_FDS) {
@@ -461,11 +500,16 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 		return -1;
 	}
 
+	seq = conn->next_seq++;
+	if (conn->next_seq == 0)
+		conn->next_seq = 1;
+	held_start = conn->held_count;
 	off = 0;
 	memcpy(conn->tx + off, &magic, 4); off += 4;
 	memcpy(conn->tx + off, &payload, 4); off += 4;
 	memcpy(conn->tx + off, &count, 4); off += 4;
 	memcpy(conn->tx + off, &pid, 4); off += 4;
+	memcpy(conn->tx + off, &seq, 4); off += 4;
 	memcpy(conn->tx + off, bytes, len); off += len;
 	for (i = 0; i < fd_count; i++) {
 		HANDLE held = NULL;
@@ -474,11 +518,22 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 				     (HANDLE)wl_win_raw_fd(fds[i]),
 				     GetCurrentProcess(), &held, 0, FALSE,
 				     DUPLICATE_SAME_ACCESS)) {
+			lock_held();
+			while (conn->held_count > held_start) {
+				conn->held_count--;
+				if (conn->held[conn->held_count])
+					CloseHandle(conn->held[conn->held_count]);
+				conn->held[conn->held_count] = NULL;
+				conn->held_seq[conn->held_count] = 0;
+				conn->held_tick[conn->held_count] = 0;
+			}
+			unlock_held();
 			errno = EBADF;
 			return -1;
 		}
 		lock_held();
 		conn->held[conn->held_count] = held;
+		conn->held_seq[conn->held_count] = seq;
 		conn->held_tick[conn->held_count] = 0;
 		conn->held_count++;
 		unlock_held();
@@ -489,11 +544,13 @@ wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_co
 	conn->tx_len = off;
 	conn->tx_off = 0;
 	conn->tx_payload = (int)len;
+	conn->wait_seq = fd_count > 0 ? seq : 0;
 	if (flush_tx(conn) < 0)
 		return -1;
 	if (fd_count > 0) {
-		stamp_held(conn);
-		start_reaper();
+		stamp_held(conn, seq);
+		if (wait_for_ack(conn, seq) < 0)
+			return -1;
 	}
 	return (int)len;
 }
@@ -520,29 +577,145 @@ fill_rx(struct wl_win_conn *conn)
 }
 
 static int
-take_frame(struct wl_win_conn *conn)
+frame_header(struct wl_win_conn *conn, uint32_t *magic, uint32_t *payload,
+	     uint32_t *count, uint32_t *pid, uint32_t *seq, size_t *frame_len)
 {
-	uint32_t magic, payload, count, pid;
-	uint32_t peer;
-	size_t frame_len;
-	size_t handles_at;
-	uint32_t i;
-
-	while (conn->rx_len < 16) {
-		int filled = fill_rx(conn);
-		if (filled <= 0)
-			return filled;
-	}
-	memcpy(&magic, conn->rx + 0, 4);
-	memcpy(&payload, conn->rx + 4, 4);
-	memcpy(&count, conn->rx + 8, 4);
-	memcpy(&pid, conn->rx + 12, 4);
-	if (magic != WL_WIN_MAGIC || payload == 0 || payload > WL_WIN_MAX_PAYLOAD ||
-	    count > WL_WIN_MAX_FDS) {
+	if (conn->rx_len < WL_WIN_HEADER)
+		return 0;
+	memcpy(magic, conn->rx + 0, 4);
+	memcpy(payload, conn->rx + 4, 4);
+	memcpy(count, conn->rx + 8, 4);
+	memcpy(pid, conn->rx + 12, 4);
+	memcpy(seq, conn->rx + 16, 4);
+	if (*magic != WL_WIN_MAGIC || *seq == 0 || *payload > WL_WIN_MAX_PAYLOAD ||
+	    *count > WL_WIN_MAX_FDS) {
 		errno = EPROTO;
 		return -1;
 	}
-	frame_len = 16u + payload + count * 8u;
+	if (*payload == 0) {
+		if (*count != 0) {
+			errno = EPROTO;
+			return -1;
+		}
+		*frame_len = WL_WIN_HEADER;
+		return 1;
+	}
+	*frame_len = WL_WIN_HEADER + *payload + *count * 8u;
+	return 1;
+}
+
+static void
+drop_pending_fds(struct wl_win_conn *conn)
+{
+	int i;
+	for (i = 0; i < conn->pending_fd_count; i++) {
+		if (conn->pending_fds[i] >= 0)
+			CloseHandle((HANDLE)wl_win_raw_fd(conn->pending_fds[i]));
+		conn->pending_fds[i] = -1;
+	}
+	conn->pending_fd_count = 0;
+}
+
+static int
+drain_acks(struct wl_win_conn *conn)
+{
+	size_t off = 0;
+
+	while (conn->rx_len - off >= WL_WIN_HEADER) {
+		uint32_t magic, payload, count, pid, seq;
+		size_t frame_len;
+		memcpy(&magic, conn->rx + off + 0, 4);
+		memcpy(&payload, conn->rx + off + 4, 4);
+		memcpy(&count, conn->rx + off + 8, 4);
+		memcpy(&pid, conn->rx + off + 12, 4);
+		memcpy(&seq, conn->rx + off + 16, 4);
+		if (magic != WL_WIN_MAGIC || seq == 0 || payload > WL_WIN_MAX_PAYLOAD ||
+		    count > WL_WIN_MAX_FDS || (payload == 0 && count != 0)) {
+			errno = EPROTO;
+			return -1;
+		}
+		frame_len = payload == 0 ? WL_WIN_HEADER : WL_WIN_HEADER + payload + count * 8u;
+		if (conn->rx_len - off < frame_len)
+			break;
+		if (payload == 0) {
+			uint32_t peer = peer_pid(conn->fd);
+			if (peer == 0 || pid != peer) {
+				errno = EPERM;
+				return -1;
+			}
+			lock_held();
+			release_acked_locked(conn, seq);
+			unlock_held();
+			memmove(conn->rx + off, conn->rx + off + frame_len,
+				conn->rx_len - off - frame_len);
+			conn->rx_len -= frame_len;
+			continue;
+		}
+		off += frame_len;
+	}
+	return 0;
+}
+
+static int
+wait_for_ack(struct wl_win_conn *conn, uint32_t seq)
+{
+	DWORD start = GetTickCount();
+	while (conn->wait_seq == seq) {
+		int filled;
+		if (drain_acks(conn) < 0)
+			return -1;
+		if (conn->wait_seq != seq)
+			return 0;
+		if (GetTickCount() - start >= WL_WIN_ACK_MS) {
+			errno = ETIMEDOUT;
+			return -1;
+		}
+		filled = fill_rx(conn);
+		if (filled == 0) {
+			errno = ECONNRESET;
+			return -1;
+		}
+		if (filled < 0) {
+			if (errno == EAGAIN) {
+				Sleep(1);
+				continue;
+			}
+			return -1;
+		}
+	}
+	return 0;
+}
+
+static int
+take_frame(struct wl_win_conn *conn)
+{
+	uint32_t magic, payload, count, pid, seq;
+	uint32_t peer;
+	size_t frame_len = 0;
+	size_t handles_at;
+	uint32_t i;
+	int ready;
+
+	if (fail_if_overdue(conn) < 0)
+		return -1;
+	if (drain_acks(conn) < 0)
+		return -1;
+	while (conn->rx_len < WL_WIN_HEADER) {
+		int filled = fill_rx(conn);
+		if (filled <= 0)
+			return filled;
+		if (drain_acks(conn) < 0)
+			return -1;
+	}
+	ready = frame_header(conn, &magic, &payload, &count, &pid, &seq, &frame_len);
+	if (ready < 0)
+		return -1;
+	if (payload == 0) {
+		if (drain_acks(conn) < 0)
+			return -1;
+		errno = EAGAIN;
+		return -1;
+	}
 	while (conn->rx_len < frame_len) {
 		int filled = fill_rx(conn);
 		if (filled <= 0)
@@ -553,16 +726,22 @@ take_frame(struct wl_win_conn *conn)
 		errno = EPERM;
 		return -1;
 	}
-	handles_at = 16u + payload;
-	conn->pending_fd_count = 0;
+	handles_at = WL_WIN_HEADER + payload;
+	drop_pending_fds(conn);
 	for (i = 0; i < count; i++) {
 		uint64_t raw;
 		memcpy(&raw, conn->rx + handles_at + i * 8u, 8);
-		if (dup_from_pid(peer, raw, &conn->pending_fds[i]) < 0)
+		if (dup_from_pid(peer, raw, &conn->pending_fds[i]) < 0) {
+			drop_pending_fds(conn);
 			return -1;
+		}
 		conn->pending_fd_count++;
 	}
-	memcpy(conn->pending, conn->rx + 16, payload);
+	if (count > 0 && send_ack(conn, seq) < 0) {
+		drop_pending_fds(conn);
+		return -1;
+	}
+	memcpy(conn->pending, conn->rx + WL_WIN_HEADER, payload);
 	conn->pending_len = payload;
 	conn->pending_off = 0;
 	conn->pending_fds_delivered = 0;

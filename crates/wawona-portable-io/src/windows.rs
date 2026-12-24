@@ -682,17 +682,15 @@ impl_as_socket!(UnixListener);
 
 /// Read a Wayland selection transfer.
 ///
-/// The Windows transport keeps a duplicate of every sent handle until the
-/// connection closes, so a pipe does not reach EOF when the client closes its
-/// copy. Finish after the writer goes idle, and bound both time and size.
+/// Success requires a real pipe EOF. An idle writer or a deadline does not
+/// turn a partial buffer into a completed transfer.
 pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Storage::FileSystem::ReadFile;
     use windows_sys::Win32::System::Pipes::PeekNamedPipe;
 
     let handle = fd.as_raw_fd() as HANDLE;
-    let deadline = Instant::now() + Duration::from_secs(2);
-    let mut idle_since: Option<Instant> = None;
+    let deadline = Instant::now() + Duration::from_secs(10);
     let mut buf = Vec::new();
     loop {
         let mut avail = 0u32;
@@ -730,7 +728,14 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
                 )
             };
             if ok == 0 {
-                return Err(last_error());
+                let err = last_error();
+                if err.raw_os_error() == Some(109) {
+                    break;
+                }
+                return Err(err);
+            }
+            if read == 0 {
+                break;
             }
             chunk.truncate(read as usize);
             buf.extend_from_slice(&chunk);
@@ -740,20 +745,13 @@ pub fn read_transfer(fd: OwnedFd, max_bytes: usize) -> io::Result<Vec<u8>> {
                     "selection transfer exceeds the size limit",
                 ));
             }
-            idle_since = Some(Instant::now());
             continue;
         }
-        if idle_since.is_some_and(|since| since.elapsed() >= Duration::from_millis(200)) {
-            break;
-        }
         if Instant::now() >= deadline {
-            if buf.is_empty() {
-                return Err(io::Error::new(
-                    io::ErrorKind::TimedOut,
-                    "selection transfer timed out",
-                ));
-            }
-            break;
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "selection transfer timed out",
+            ));
         }
         std::thread::sleep(Duration::from_millis(10));
     }

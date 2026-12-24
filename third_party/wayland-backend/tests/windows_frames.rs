@@ -6,7 +6,7 @@ use std::io::{ErrorKind, Write};
 use wawona_portable_io::UnixStream;
 use wayland_backend::rs::socket::{Socket, MAX_FDS_OUT};
 
-const MAGIC: u32 = 0x314E_4157;
+const MAGIC: u32 = 0x324E_4157;
 
 fn pair() -> (Socket, UnixStream) {
     let (client, server) = UnixStream::pair().unwrap();
@@ -16,11 +16,16 @@ fn pair() -> (Socket, UnixStream) {
 }
 
 fn frame(pid: u32, payload: &[u8], handles: &[u64]) -> Vec<u8> {
+    frame_seq(pid, 1, payload, handles)
+}
+
+fn frame_seq(pid: u32, seq: u32, payload: &[u8], handles: &[u64]) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(&MAGIC.to_ne_bytes());
     out.extend_from_slice(&(payload.len() as u32).to_ne_bytes());
     out.extend_from_slice(&(handles.len() as u32).to_ne_bytes());
     out.extend_from_slice(&pid.to_ne_bytes());
+    out.extend_from_slice(&seq.to_ne_bytes());
     out.extend_from_slice(payload);
     for handle in handles {
         out.extend_from_slice(&handle.to_ne_bytes());
@@ -62,6 +67,7 @@ fn rejects_oversized_fd_count() {
     bytes.extend_from_slice(&4u32.to_ne_bytes());
     bytes.extend_from_slice(&((MAX_FDS_OUT as u32) + 1).to_ne_bytes());
     bytes.extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+    bytes.extend_from_slice(&1u32.to_ne_bytes());
     bytes.extend_from_slice(b"abcd");
     peer.write_all(&bytes).unwrap();
     let mut buf = [0u8; 64];
@@ -362,4 +368,64 @@ fn peer_exit_during_transfer_fails_closed() {
         }
     }
     assert!(failed, "socket stayed usable after the peer exited");
+}
+
+#[test]
+fn delayed_receiver_still_duplicates_the_held_handle() {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::windows::io::{AsRawHandle, FromRawHandle};
+    use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+
+    let (left, right) = UnixStream::pair().unwrap();
+    left.set_nonblocking(true).unwrap();
+    right.set_nonblocking(true).unwrap();
+    let sender = Socket::from(left);
+    let receiver = Socket::from(right);
+
+    let path = std::env::temp_dir().join(format!(
+        "wawona-delayed-handle-{}.tmp",
+        wawona_portable_io::current_pid()
+    ));
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&path)
+        .unwrap();
+    file.write_all(b"late").unwrap();
+    let original = file.as_raw_handle() as isize;
+    let fd = unsafe { OwnedFd::from_raw_fd(original) };
+    std::mem::forget(file);
+    sender.send_msg(b"fd", std::slice::from_ref(&fd)).unwrap();
+    drop(fd);
+
+    std::thread::sleep(std::time::Duration::from_millis(500));
+
+    let mut buf = [0u8; 16];
+    let mut fds = VecDeque::new();
+    let mut got = None;
+    for _ in 0..20 {
+        match receiver.rcv_msg(&mut buf, &mut fds) {
+            Ok(n) => {
+                assert_eq!(&buf[..n], b"fd");
+                got = fds.pop_front();
+                break;
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(err) => panic!("receive failed: {err}"),
+        }
+    }
+    let received = got.expect("delayed handle was not received");
+    assert_ne!(received.as_raw_fd(), original);
+    let mut transferred = unsafe { std::fs::File::from_raw_handle(received.as_raw_fd() as _) };
+    std::mem::forget(received);
+    transferred.seek(SeekFrom::Start(0)).unwrap();
+    let mut body = [0u8; 4];
+    transferred.read_exact(&mut body).unwrap();
+    assert_eq!(&body, b"late");
+    drop(transferred);
+    let _ = std::fs::remove_file(path);
 }

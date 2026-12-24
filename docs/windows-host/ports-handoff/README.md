@@ -42,14 +42,15 @@ patch -p1 < gtk-4.24.2-windows-wayland.patch
 
 Windows AF_UNIX has no `SCM_RIGHTS`. The C client and the Rust Smithay host use the same frame:
 
-- magic `0x314E4157`
+- magic `0x324E4157`
 - payload length, little-endian `u32`
 - fd count, little-endian `u32`
 - sender pid, little-endian `u32`
+- frame sequence, little-endian `u32`
 - payload bytes
 - one little-endian `u64` handle per fd
 
-The receiver reads the peer pid with `SIO_AF_UNIX_GETPEERPID` and duplicates each handle with `DuplicateHandle` from that process. It never adopts the raw handle value. The payload must be non-empty.
+The receiver reads the peer pid with `SIO_AF_UNIX_GETPEERPID` and duplicates each handle with `DuplicateHandle` from that process. It never adopts the raw handle value. A data payload must be non-empty. After every named handle is duplicated, the receiver sends an acknowledgement with payload length 0, fd count 0, and the same sequence. The sender keeps its duplicate open until that acknowledgement. A missing acknowledgement fails the connection. It does not close the handle on a timer.
 
 A Wayland fd in the C ABI stays a signed 32-bit `int`. Creation rejects a `HANDLE` or `SOCKET` above `0x7fffffff` instead of truncating it. `wl_win_raw_fd` rejects a negative fd and widens a non-negative fd. The wire handle remains a `u64`. The Rust side stores the local descriptor as `RawFd = isize` in `wawona-portable-io` and also sends the duplicated handle as `u64`.
 
