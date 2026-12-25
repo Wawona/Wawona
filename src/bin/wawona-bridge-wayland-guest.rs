@@ -29,6 +29,13 @@ mod guest {
         runtime_dir: PathBuf,
         #[arg(long, default_value = "wawona-web-0")]
         wayland_display: String,
+        /// Linux host's real XKB data tree, validated by WawonaCore.
+        #[arg(
+            long,
+            env = "WAWONA_XKB_DATAROOT",
+            default_value = "/usr/share/X11/xkb"
+        )]
+        xkb_dataroot: PathBuf,
     }
 
     #[derive(Default)]
@@ -241,6 +248,7 @@ mod guest {
             "dedicated Wayland socket already exists"
         );
         std::env::set_var("XDG_RUNTIME_DIR", &args.runtime_dir);
+        std::env::set_var("WAWONA_XKB_DATAROOT", &args.xkb_dataroot);
         let pool = SharedPool::create_or_open(&args.pool, DEFAULT_POOL_BYTES)?;
         let stream =
             UnixStream::connect(&args.control).context("connect trusted bridge control")?;

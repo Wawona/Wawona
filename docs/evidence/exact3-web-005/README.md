@@ -34,6 +34,9 @@ popups, nonunit buffer scale, unsupported GPU buffer types and malformed
 geometry. It does not expose a network listener or claim compositor display
 feedback. One newest unsent frame plus one in-flight frame bounds its worker.
 The browser remains authenticated read-only; seat input is not implemented.
+The Linux guest supplies the real system XKB data tree through WawonaCore's
+validated lab resource path; use `--xkb-dataroot` for a native nonstandard
+prefix. No built-in fake keymap is admitted.
 
 The hosted test builds the real Wawona application, actual core and actual
 xdg-shell/wl_shm client, not a replacement compositor, and checks both real
@@ -60,6 +63,9 @@ buffer receipts over real Unix IPC. This test and screenshot evidence are
   symlink sources `607f3f12acdc910726e4d852207d034510207cd7`. The shared Linux
   core's pre-existing untyped Darwin peer variable was corrected with
   a platform-only declaration. No stub source was generated.
+- The standalone real WawonaCore guest and actual xdg/wl_shm client also
+  linked locally (`cargo build --locked --bin wawona-bridge-wayland-guest
+  --example web-shm-client`, 5m59s for the initial sources).
 - Actual local Unix listener bind failed `Operation not permitted (os
   error 1)` even in the authorized cloud execution. Browser and actual
   Wayland runtime are a separate hosted acceptance gate.

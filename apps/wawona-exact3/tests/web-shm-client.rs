@@ -138,7 +138,6 @@ mod probe {
         let mut s = State::default();
         q.roundtrip(&mut s)?;
         let compositor = s.compositor.as_ref().context("wl_compositor missing")?;
-        let shm = s.shm.as_ref().context("wl_shm missing")?;
         let shell = s.shell.as_ref().context("xdg_wm_base missing")?;
         let surface = compositor.create_surface(&qh, ());
         let xdg = shell.get_xdg_surface(&surface, &qh, ());
