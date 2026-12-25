@@ -31,6 +31,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          bash docs/gallery/test-private-handoff.sh
+          bash docs/gallery/test-restore-private-state.sh
           cargo +1.100.1 fmt --manifest-path tools/gallery-sync/Cargo.toml -- --check
           cargo +1.100.1 test --locked --manifest-path tools/gallery-sync/Cargo.toml
           cargo +1.100.1 run --locked --manifest-path tools/gallery-sync/Cargo.toml -- check docs/gallery
