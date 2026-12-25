@@ -189,6 +189,17 @@ message locator, and admitted metadata and attachment URL are rechecked.
 The CDN client never receives bot authentication. No redirects, compression,
 proxy, raw logs or request URLs; bounded per-request, aggregate bytes, retries
 and runtime; serial requests respect actual server Retry-After and reset delay.
+A successful CDN response that exceeds the refreshed attachment's declared
+byte size is an attachment-only quarantine, recorded as
+`download-exceeds-declared-size`. The response is discarded without
+decoding and the remaining bounded candidates can proceed. The reader
+checks a declared Content-Length before reading, or reads at most one
+extra probe byte for a lengthless response. Each candidate reserves
+that probe byte within the unchanged 64 MiB aggregate input budget.
+API metadata/page overflow, rate-limit response overflow, malformed
+length, compressed response, transport/permission failures and other
+unproven conditions still abort the full run; they are not mislabeled as
+attachment failures. CDN rejection still respects server bucket pacing.
 Previously sanitized unchanged fingerprints are not downloaded again, and
 invalid decoded images have distinct quarantine receipts with closed, typed
 rejection classes. Legacy receipts without a reason remain readable. An

@@ -13,6 +13,9 @@ const MAX_OUTPUT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_PAGES: usize = 100;
 const MAX_RETRY_DELAY: Duration = Duration::from_secs(30);
 const RUN_BUDGET: Duration = Duration::from_secs(240);
+const CDN_EXCEEDS_DECLARED: &str = "Discord CDN attachment exceeds declared byte size";
+const API_EXCEEDS_LIMIT: &str = "Discord API response exceeds byte limit";
+const RATE_EXCEEDS_LIMIT: &str = "Discord rate-limit response exceeds byte limit";
 
 /// Request paths are built from validated numeric IDs, never from captions.
 #[derive(Clone, Eq, PartialEq)]
@@ -31,6 +34,9 @@ pub struct Response {
     pub reset_after: Option<String>,
     pub remaining: Option<String>,
     pub bytes: Vec<u8>,
+    // A 200 CDN response over its declared attachment byte limit. The
+    // offending bytes are discarded; headers still enforce request pacing.
+    pub oversized: bool,
 }
 
 pub trait Transport {
@@ -74,6 +80,63 @@ impl Https {
             deadline: Instant::now() + RUN_BUDGET,
         })
     }
+}
+
+/// Preserve the strict body cap. Only a successful CDN response can be
+/// returned as an attachment-specific overflow; API and rate-limit overflow
+/// abort the entire operation. No oversized raw body escapes this function.
+fn bounded_body(
+    status: u16,
+    is_api: bool,
+    content_length: Option<&str>,
+    content_encoding: Option<&str>,
+    cap: usize,
+    reader: impl Read,
+) -> Result<(Vec<u8>, bool)> {
+    if status != 200 && status != 429 {
+        return Ok((Vec::new(), false));
+    }
+    let limit = if status == 429 { 16_384 } else { cap };
+    require(
+        content_encoding.is_none_or(|v| v == "identity"),
+        "Discord compressed response refused",
+    )?;
+    let overflow = || {
+        if status == 429 {
+            Err(RATE_EXCEEDS_LIMIT)
+        } else if is_api {
+            Err(API_EXCEEDS_LIMIT)
+        } else {
+            Ok((Vec::new(), true))
+        }
+    };
+    if let Some(value) = content_length {
+        let length = value
+            .parse::<usize>()
+            .map_err(|_| "Discord invalid content length")?;
+        if length > limit {
+            return overflow();
+        }
+    }
+    let mut bytes = Vec::new();
+    let probe = limit.checked_add(1).ok_or("Discord byte limit overflow")?;
+    reader
+        .take(probe as u64)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "Discord body read failed")?;
+    if bytes.len() > limit {
+        return overflow();
+    }
+    Ok((bytes, false))
+}
+
+fn candidate_budget_after(downloaded: usize, declared: usize) -> Option<usize> {
+    // Reserve a single byte of proof for every candidate, including a
+    // lengthless response. The aggregate cap covers actual probe bytes too.
+    downloaded
+        .checked_add(declared)?
+        .checked_add(1)
+        .filter(|&v| v <= MAX_CANDIDATE_BYTES)
 }
 
 impl Transport for Https {
@@ -121,34 +184,24 @@ impl Transport for Https {
         let retry_after = header("retry-after");
         let reset_after = header("x-ratelimit-reset-after");
         let remaining = header("x-ratelimit-remaining");
-        let mut bytes = Vec::new();
         // Never print a response body/error object or request URL.
-        if status == 200 || status == 429 {
-            let limit = if status == 429 { 16_384 } else { max_bytes };
-            if let Some(n) = header("content-length") {
-                require(
-                    n.parse::<usize>().is_ok_and(|v| v <= limit),
-                    "Discord response exceeds byte limit",
-                )?;
-            }
-            require(
-                header("content-encoding").is_none_or(|v| v == "identity"),
-                "Discord compressed response refused",
-            )?;
-            response
-                .body_mut()
-                .as_reader()
-                .take((limit + 1) as u64)
-                .read_to_end(&mut bytes)
-                .map_err(|_| "Discord body read failed")?;
-            require(bytes.len() <= limit, "Discord response exceeds byte limit")?;
-        }
+        let content_length = header("content-length");
+        let content_encoding = header("content-encoding");
+        let (bytes, oversized) = bounded_body(
+            status,
+            is_api,
+            content_length.as_deref(),
+            content_encoding.as_deref(),
+            max_bytes,
+            response.body_mut().as_reader(),
+        )?;
         Ok(Response {
             status,
             retry_after,
             reset_after,
             remaining,
             bytes,
+            oversized,
         })
     }
     fn wait(&mut self, duration: Duration) -> Result<()> {
@@ -174,7 +227,10 @@ fn request(t: &mut impl Transport, req: &Request, cap: usize) -> Result<Vec<u8>>
         let r = t.get(req, cap)?;
         match r.status {
             200 => {
-                require(r.bytes.len() <= cap, "Discord response exceeds byte limit")?;
+                let oversized = r.oversized || r.bytes.len() > cap;
+                if oversized && !matches!(req, Request::Cdn(_)) {
+                    return Err(API_EXCEEDS_LIMIT);
+                }
                 // Conservative serialized pacing, respect an exhausted route bucket.
                 let pause = if r.remaining.as_deref() == Some("0") {
                     delay(
@@ -188,10 +244,14 @@ fn request(t: &mut impl Transport, req: &Request, cap: usize) -> Result<Vec<u8>>
                     Duration::from_millis(250)
                 };
                 t.wait(pause)?;
+                if oversized {
+                    return Err(CDN_EXCEEDS_DECLARED);
+                }
                 return Ok(r.bytes);
             }
             401 | 403 => return Err("Discord permission refused; no reconciliation"),
             429 if attempt < 3 => {
+                require(!r.oversized && r.bytes.len() <= 16_384, RATE_EXCEEDS_LIMIT)?;
                 let body: serde_json::Value =
                     serde_json::from_slice(&r.bytes).map_err(|_| "invalid rate-limit body")?;
                 let b = body.get("retry_after").and_then(|v| v.as_f64());
@@ -425,6 +485,7 @@ pub enum ReceiptState {
 #[serde(rename_all = "kebab-case")]
 pub enum RejectionReason {
     DownloadSizeMismatch,
+    DownloadExceedsDeclaredSize,
     ImageByteLimit,
     UnrecognizedImageFormat,
     UnsupportedImageFormat,
@@ -772,12 +833,22 @@ pub fn ingest(
                 .or_default() += 1;
             continue;
         }
-        if downloaded + a.size > MAX_CANDIDATE_BYTES {
+        let Some(charged) = candidate_budget_after(downloaded, a.size) else {
             deferred_candidates += 1;
             continue;
-        }
-        downloaded += a.size;
-        let raw = request(t, &Request::Cdn(a.url.clone()), a.size)?;
+        };
+        downloaded = charged;
+        let raw = match request(t, &Request::Cdn(a.url.clone()), a.size) {
+            Ok(bytes) => bytes,
+            Err(CDN_EXCEEDS_DECLARED) => {
+                rejected_candidates += 1;
+                let reason = RejectionReason::DownloadExceedsDeclaredSize;
+                *reason_counts.entry(reason).or_default() += 1;
+                quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
         if raw.len() != a.size {
             rejected_candidates += 1;
             let reason = RejectionReason::DownloadSizeMismatch;
@@ -1077,4 +1148,85 @@ pub fn run_from_env() -> Result<()> {
     // Counts only; no public publication side effects.
     println!("gallery private read: complete_history={} observed={} added={} changed={} absent_requires_review={} staged={} rejected={} deferred={}",out.complete,out.observed,report.as_ref().map_or(0,|r|r.added),report.as_ref().map_or(0,|r|r.changed_metadata),report.as_ref().map_or(0,|r|r.absent_requires_review),records.len(),out.rejected_candidates,out.deferred_candidates);
     Ok(())
+}
+
+#[cfg(test)]
+mod bounded_body_tests {
+    use super::*;
+    use std::io::{self, Cursor};
+
+    struct NoRead;
+    impl Read for NoRead {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            panic!("oversized declared body must not be read");
+        }
+    }
+
+    #[test]
+    fn declared_oversized_cdn_is_classified_without_reading_body() {
+        assert_eq!(
+            bounded_body(200, false, Some("6"), Some("identity"), 5, NoRead).unwrap(),
+            (vec![], true)
+        );
+        assert_eq!(
+            bounded_body(200, true, Some("6"), None, 5, NoRead).unwrap_err(),
+            API_EXCEEDS_LIMIT
+        );
+        assert_eq!(
+            bounded_body(429, false, Some("16385"), None, 5, NoRead).unwrap_err(),
+            RATE_EXCEEDS_LIMIT
+        );
+    }
+
+    #[test]
+    fn lengthless_body_reads_only_one_probe_byte_and_discards_overflow() {
+        let mut data = Cursor::new([0u8; 100]);
+        assert_eq!(
+            bounded_body(200, false, None, None, 5, &mut data).unwrap(),
+            (vec![], true)
+        );
+        assert_eq!(data.position(), 6);
+        let mut data = Cursor::new([0u8; 100]);
+        assert_eq!(
+            bounded_body(200, true, None, None, 5, &mut data).unwrap_err(),
+            API_EXCEEDS_LIMIT
+        );
+        assert_eq!(data.position(), 6);
+        let mut data = Cursor::new(vec![0u8; 16_500]);
+        assert_eq!(
+            bounded_body(429, false, None, None, 5, &mut data).unwrap_err(),
+            RATE_EXCEEDS_LIMIT
+        );
+        assert_eq!(data.position(), 16_385);
+        assert_eq!(
+            bounded_body(200, false, None, None, 5, Cursor::new([1u8; 5])).unwrap(),
+            (vec![1; 5], false)
+        );
+    }
+
+    #[test]
+    fn malformed_length_and_compressed_response_fail_closed() {
+        assert_eq!(
+            bounded_body(200, false, Some("invalid"), None, 5, NoRead).unwrap_err(),
+            "Discord invalid content length"
+        );
+        assert_eq!(
+            bounded_body(200, false, Some("100"), Some("gzip"), 5, NoRead).unwrap_err(),
+            "Discord compressed response refused"
+        );
+    }
+
+    #[test]
+    fn aggregate_budget_reserves_one_probe_byte_per_candidate() {
+        assert_eq!(
+            candidate_budget_after(0, MAX_IMAGE_BYTES),
+            Some(MAX_IMAGE_BYTES + 1)
+        );
+        assert_eq!(
+            candidate_budget_after(MAX_CANDIDATE_BYTES - 6, 5),
+            Some(MAX_CANDIDATE_BYTES)
+        );
+        assert_eq!(candidate_budget_after(MAX_CANDIDATE_BYTES - 5, 5), None);
+        assert_eq!(candidate_budget_after(usize::MAX, 5), None);
+    }
 }

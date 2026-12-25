@@ -37,6 +37,7 @@ fn msg(id: &str, attachment: &str, size: usize) -> Value {
 fn api(v: Value) -> Response {
     Response {
         status: 200,
+        oversized: false,
         retry_after: None,
         remaining: None,
         reset_after: None,
@@ -46,6 +47,7 @@ fn api(v: Value) -> Response {
 fn err(status: u16) -> Response {
     Response {
         status,
+        oversized: false,
         retry_after: None,
         remaining: None,
         reset_after: None,
@@ -300,6 +302,7 @@ fn candidate_refresh_sanitizes_and_receipt_skips_unchanged_bytes() {
         Response {
             bytes: raw,
             status: 200,
+            oversized: false,
             retry_after: None,
             remaining: None,
             reset_after: None,
@@ -364,6 +367,7 @@ fn corrupt_candidate_quarantine_is_distinct_from_sanitized() {
         Response {
             bytes: vec![0; png().len()],
             status: 200,
+            oversized: false,
             retry_after: None,
             remaining: None,
             reset_after: None,
@@ -479,6 +483,7 @@ fn diagnostic_retries_only_matching_quarantines_and_never_stages_bytes() {
             ),
             Response {
                 status: 200,
+                oversized: false,
                 retry_after: None,
                 reset_after: None,
                 remaining: None,
@@ -585,6 +590,7 @@ fn targeted_color_retry_stages_only_exact_previously_classified_profiles() {
             Request::Cdn(m["attachments"][0]["url"].as_str().unwrap().into()),
             Response {
                 status: 200,
+                oversized: false,
                 retry_after: None,
                 remaining: None,
                 reset_after: None,
@@ -641,6 +647,7 @@ fn targeted_color_retry_cannot_stage_unprofiled_or_unclassified_images() {
             Request::Cdn(m["attachments"][0]["url"].as_str().unwrap().into()),
             Response {
                 status: 200,
+                oversized: false,
                 retry_after: None,
                 remaining: None,
                 reset_after: None,
@@ -694,6 +701,7 @@ fn twelve_item_backfill_resumes_remaining_without_repeat_downloads() {
             Request::Cdn(m["attachments"][0]["url"].as_str().unwrap().into()),
             Response {
                 status: 200,
+                oversized: false,
                 retry_after: None,
                 remaining: None,
                 reset_after: None,
@@ -736,4 +744,96 @@ fn twelve_item_backfill_resumes_remaining_without_repeat_downloads() {
     assert_eq!(b.candidates.len(), 1);
     assert_eq!(b.deferred_candidates, 0);
     assert!(b.complete && b.checkpoint.is_none());
+}
+
+#[test]
+fn oversized_successful_cdn_quarantines_exact_candidate_and_continues() {
+    let bytes = png();
+    let messages = vec![
+        msg("500", "700", bytes.len()),
+        msg("400", "650", bytes.len()),
+        witness(),
+    ];
+    let (checkpoint, _, _) = diagnostic_fixture();
+    let snapshot = serde_json::to_value(&checkpoint).unwrap();
+    let order: Vec<_> = snapshot["locators"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|v| v["message_id"].as_str().unwrap().to_owned())
+        .collect();
+    let mut t = Mock::new();
+    diagnostic_preflight(&mut t);
+    for (i, id) in order[..2].iter().enumerate() {
+        let m = messages.iter().find(|m| m["id"] == id.as_str()).unwrap();
+        t.push(Request::Witness("200".into(), id.clone()), api(m.clone()));
+        t.push(
+            Request::Cdn(m["attachments"][0]["url"].as_str().unwrap().into()),
+            Response {
+                status: 200,
+                oversized: i == 0,
+                retry_after: None,
+                remaining: (i == 0).then(|| "0".to_owned()),
+                reset_after: (i == 0).then(|| "0.5".to_owned()),
+                bytes: if i == 0 { vec![] } else { bytes.clone() },
+            },
+        );
+    }
+    let out = ingest(
+        &mut t,
+        &config(1, 2, false),
+        &BTreeMap::new(),
+        Some(checkpoint),
+    )
+    .unwrap();
+    t.finish();
+    assert!(out.complete && out.checkpoint.is_some());
+    assert_eq!(out.candidates.len(), 1);
+    assert_eq!(out.rejected_candidates, 1);
+    assert_eq!(out.deferred_candidates, 1);
+    assert_eq!(out.quarantined.len(), 1);
+    assert_eq!(
+        out.quarantined.values().next().unwrap().reason,
+        Some(RejectionReason::DownloadExceedsDeclaredSize)
+    );
+    assert_eq!(
+        out.reason_counts[&RejectionReason::DownloadExceedsDeclaredSize],
+        1
+    );
+    assert!(t.waits.iter().any(|v| *v == Duration::from_millis(500)));
+}
+
+#[test]
+fn oversized_api_history_is_fatal_not_an_attachment_quarantine() {
+    let mut t = Mock::new();
+    t.preflight();
+    let mut overflow = api(json!([]));
+    overflow.oversized = true;
+    t.push(history(None), overflow);
+    let error = ingest(&mut t, &config(2, 2, false), &BTreeMap::new(), None)
+        .err()
+        .unwrap();
+    assert_eq!(error, "Discord API response exceeds byte limit");
+    t.finish();
+}
+
+#[test]
+fn oversized_cdn_rate_limit_body_is_fatal_not_an_attachment_quarantine() {
+    let mut t = Mock::new();
+    t.preflight();
+    t.push(history(None), api(json!([witness()])));
+    t.push(history(Some("300")), api(json!([])));
+    t.push(wreq(), api(witness()));
+    t.push(wreq(), api(witness()));
+    let mut overflow = err(429);
+    overflow.oversized = true;
+    t.push(
+        Request::Cdn(witness()["attachments"][0]["url"].as_str().unwrap().into()),
+        overflow,
+    );
+    let error = ingest(&mut t, &config(2, 1, false), &BTreeMap::new(), None)
+        .err()
+        .unwrap();
+    assert_eq!(error, "Discord rate-limit response exceeds byte limit");
+    t.finish();
 }

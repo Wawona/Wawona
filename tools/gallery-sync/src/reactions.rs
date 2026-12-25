@@ -314,7 +314,10 @@ impl ReactionTransport for HttpsReactionTransport {
                     .call()
             }
             ReactionRequest::PutOwnReaction(c, m, s) => {
-                let url = format!("{API}/channels/{c}/messages/{m}/reactions/{}/@me", s.encoded());
+                let url = format!(
+                    "{API}/channels/{c}/messages/{m}/reactions/{}/@me",
+                    s.encoded()
+                );
                 self.api
                     .put(&url)
                     .header("Authorization", format!("Bot {}", self.token))
@@ -322,7 +325,10 @@ impl ReactionTransport for HttpsReactionTransport {
                     .send_empty()
             }
             ReactionRequest::DeleteOwnReaction(c, m, s) => {
-                let url = format!("{API}/channels/{c}/messages/{m}/reactions/{}/@me", s.encoded());
+                let url = format!(
+                    "{API}/channels/{c}/messages/{m}/reactions/{}/@me",
+                    s.encoded()
+                );
                 self.api
                     .delete(&url)
                     .header("Authorization", format!("Bot {}", self.token))
@@ -338,9 +344,7 @@ impl ReactionTransport for HttpsReactionTransport {
                     !path.contains("..") && path.starts_with('/'),
                     "invalid deployed asset path",
                 )?;
-                self.site
-                    .head(&format!("https://wawona.io{path}"))
-                    .call()
+                self.site.head(&format!("https://wawona.io{path}")).call()
             }
         }
         .map_err(|_| "reaction transport failure")?;
@@ -571,7 +575,10 @@ pub fn reconcile_message(
     now_iso: &str,
 ) -> Result<bool> {
     let prev = state.messages.get(&msg.id).cloned();
-    let had_pending = prev.as_ref().and_then(|p| p.pending_transition.clone()).is_some();
+    let had_pending = prev
+        .as_ref()
+        .and_then(|p| p.pending_transition.clone())
+        .is_some();
     let was_uploading = prev
         .as_ref()
         .is_some_and(|p| p.applied == Some(ReactionStatus::Uploading));
@@ -692,7 +699,10 @@ pub fn sync_reactions(
     if state.namespace.is_empty() {
         state.namespace = expected_ns.clone();
     } else {
-        require(state.namespace == expected_ns, "reaction state scope mismatch")?;
+        require(
+            state.namespace == expected_ns,
+            "reaction state scope mismatch",
+        )?;
     }
 
     let mut summary = ReactionSummary {
@@ -751,10 +761,7 @@ pub fn sync_reactions(
             complete_scan = true;
             break;
         }
-        let mut last_id = before
-            .as_deref()
-            .and_then(snowflake)
-            .unwrap_or(u64::MAX);
+        let mut last_id = before.as_deref().and_then(snowflake).unwrap_or(u64::MAX);
         for m in &api_msgs {
             let id = snowflake(&m.id).ok_or("invalid Discord message id")?;
             require(
