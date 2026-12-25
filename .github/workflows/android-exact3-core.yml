@@ -1,0 +1,77 @@
+name: Android Exact 3 core admission
+
+# Cross-compilation proof only. An ARM64 library is not an Android launch,
+# physical-device result, client frame, or renderer/input verification.
+on:
+  pull_request:
+    branches: [feat/exact3-bridge-matrix-guide]
+    paths:
+      - '.github/workflows/android-exact3-core.yml'
+      - 'xtask/src/backend.rs'
+      - 'xtask/src/deps/build.rs'
+      - 'deps.sources.toml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-exact3-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'ben/android-exact3-native-package'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-10-23
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      ANDROID_NDK_VERSION: '29.0.14206865'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install pinned ARM64 build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ANDROID_NDK_VERSION"
+          git init "$GITHUB_WORKSPACE/../framebuffer-replace"
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
+      - name: Verify actual admission helper tests
+        run: cargo test --manifest-path xtask/Cargo.toml android_
+      - name: Build pinned Android dependency slice
+        run: cargo xtask deps get android --build
+      - name: Build real ARM64 compositor core
+        run: cargo xtask backend android --profile release
+      - name: Audit actual shared object
+        shell: bash
+        run: |
+          set -euo pipefail
+          so=.build/backend/android/jniLibs/arm64-v8a/libwawona.so
+          test -s "$so"
+          ndk="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p dist/android-core
+          "$ndk/llvm-readelf" -h -l -d "$so" > dist/android-core/elf.txt
+          "$ndk/llvm-nm" --dynamic --defined-only "$so" > dist/android-core/symbols.txt
+          grep -Eq 'Machine: +AArch64' dist/android-core/elf.txt
+          grep -Eq 'Type: +DYN' dist/android-core/elf.txt
+          for fn in WWNCoreNew WWNCoreStart WWNCorePopPendingBuffer; do
+            grep -Eq "[[:space:]]$fn$" dist/android-core/symbols.txt
+          done
+          awk '/^[[:space:]]+LOAD[[:space:]]/ { n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1 } END {exit (n == 0 || bad)}' dist/android-core/elf.txt
+          sha256sum "$so" | tee dist/android-core/sha256.txt
+          printf 'product=%s\nndk=%s\nabi=arm64-v8a\nproof=cross-compile-and-elf-only\n' "$GITHUB_SHA" "$ANDROID_NDK_VERSION" > dist/android-core/profile.txt
+          cp "$so" dist/android-core/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-exact3-arm64-core
+          path: dist/android-core/
+          if-no-files-found: error
+          retention-days: 7

@@ -67,6 +67,9 @@ pub fn main(a: Args) -> Result<()> {
             );
         }
     }
+    if s.name == "android" {
+        ensure_android_terminal_abi(&root)?;
+    }
     let j = SliceJson::load(&deps)?;
     let profile = a.profile.unwrap_or_else(|| match std::env::var("CONFIGURATION").as_deref() {
         Ok("Release") => "release".into(),
@@ -450,6 +453,39 @@ pub fn android_ndk(root: &Path) -> Result<PathBuf> {
         bail!("NDK {ver} is missing. Install it from Android Studio (SDK Manager, SDK Tools, NDK) or: sdkmanager \"ndk;{ver}\"");
     }
     Ok(ndk)
+}
+
+/// The compositor no longer ships a terminal, but existing C/UniFFI symbols
+/// still use two ABI files committed as links to the external source slice.
+/// Retrieve only those actual source files by immutable revision and hash;
+/// do not make Android depend on the retired waypipe / terminal engine bundle.
+fn ensure_android_terminal_abi(root: &Path) -> Result<()> {
+    use sha2::{Digest, Sha256};
+    const REV: &str = "607f3f12acdc910726e4d852207d034510207cd7";
+    const FILES: &[(&str, &str)] = &[
+        ("cell.rs", "c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a"),
+        ("ffi_surface.rs", "81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267"),
+    ];
+    let out = root.join(".deps/src/terminal/src");
+    std::fs::create_dir_all(&out)?;
+    for (file, expected) in FILES {
+        let path = out.join(file);
+        if path.exists() {
+            let bytes = std::fs::read(&path)?;
+            if format!("{:x}", Sha256::digest(&bytes)) != *expected {
+                bail!("{} is not the pinned Android ABI source at Terminal {REV}; use a clean build workspace", path.display());
+            }
+            continue;
+        }
+        let url = format!("https://raw.githubusercontent.com/Wawona/Terminal/{REV}/src/{file}");
+        let bytes = ureq::get(&url).call().with_context(|| format!("GET {url}"))?
+            .into_body().read_to_vec()?;
+        if format!("{:x}", Sha256::digest(&bytes)) != *expected {
+            bail!("Android ABI source checksum mismatch for {url}");
+        }
+        std::fs::write(&path, bytes)?;
+    }
+    Ok(())
 }
 
 /// The pinned NDK ships host-specific binaries. A Linux runner must never
