@@ -62,7 +62,11 @@ impl MockTransport {
 }
 
 impl ReactionTransport for MockTransport {
-    fn send(&mut self, req: &ReactionRequest, _max_bytes: usize) -> wawona_gallery_sync::Result<ReactionResponse> {
+    fn send(
+        &mut self,
+        req: &ReactionRequest,
+        _max_bytes: usize,
+    ) -> wawona_gallery_sync::Result<ReactionResponse> {
         let label = match req {
             ReactionRequest::Identity => "GET /users/@me".to_owned(),
             ReactionRequest::Channel(c) => format!("GET /channels/{c}"),
@@ -71,7 +75,10 @@ impl ReactionTransport for MockTransport {
                 format!("PUT /channels/{c}/messages/{m}/reactions/{}/@me", s.emoji())
             }
             ReactionRequest::DeleteOwnReaction(c, m, s) => {
-                format!("DELETE /channels/{c}/messages/{m}/reactions/{}/@me", s.emoji())
+                format!(
+                    "DELETE /channels/{c}/messages/{m}/reactions/{}/@me",
+                    s.emoji()
+                )
             }
             ReactionRequest::DeployedIndex => "GET /gallery/index.json".to_owned(),
             ReactionRequest::DeployedAsset(p) => format!("HEAD {p}"),
@@ -123,7 +130,10 @@ fn lifecycle_seen_to_uploading_to_live_and_delete_before_put() {
     assert_eq!(s1.seen, 1);
     assert!(t.ops.iter().any(|o| o.contains("PUT") && o.contains("👀")));
     // Human reaction 👍 was never deleted.
-    assert!(!t.ops.iter().any(|o| o.contains("DELETE") && o.contains("👍")));
+    assert!(!t
+        .ops
+        .iter()
+        .any(|o| o.contains("DELETE") && o.contains("👍")));
 
     // 2. Duplicate run -> zero writes (idempotent).
     let mut t2 = MockTransport::new(vec![
@@ -146,7 +156,8 @@ fn lifecycle_seen_to_uploading_to_live_and_delete_before_put() {
     map.insert(
         key("500", "700"),
         ImagePipelineState::Uploading {
-            started_at: (now() - ChronoDuration::minutes(10)).to_rfc3339_opts(SecondsFormat::AutoSi, true),
+            started_at: (now() - ChronoDuration::minutes(10))
+                .to_rfc3339_opts(SecondsFormat::AutoSi, true),
         },
     );
     let cfg3 = ReactionSyncConfig {
@@ -173,8 +184,16 @@ fn lifecycle_seen_to_uploading_to_live_and_delete_before_put() {
     let s3 = sync_reactions(&mut t3, &cfg3, &mut state, &deployed, now()).unwrap();
     assert_eq!(s3.transitioned, 1);
     assert_eq!(s3.uploading, 1);
-    let del_idx = t3.ops.iter().position(|o| o.contains("DELETE") && o.contains("👀")).unwrap();
-    let put_idx = t3.ops.iter().position(|o| o.contains("PUT") && o.contains("⏳")).unwrap();
+    let del_idx = t3
+        .ops
+        .iter()
+        .position(|o| o.contains("DELETE") && o.contains("👀"))
+        .unwrap();
+    let put_idx = t3
+        .ops
+        .iter()
+        .position(|o| o.contains("PUT") && o.contains("⏳"))
+        .unwrap();
     assert!(del_idx < put_idx);
 
     // 4. Live -> DELETE ⏳ BEFORE PUT ✅
@@ -201,8 +220,16 @@ fn lifecycle_seen_to_uploading_to_live_and_delete_before_put() {
     let s4 = sync_reactions(&mut t4, &cfg4, &mut state, &deployed, now()).unwrap();
     assert_eq!(s4.transitioned, 1);
     assert_eq!(s4.live, 1);
-    let del_idx = t4.ops.iter().position(|o| o.contains("DELETE") && o.contains("⏳")).unwrap();
-    let put_idx = t4.ops.iter().position(|o| o.contains("PUT") && o.contains("✅")).unwrap();
+    let del_idx = t4
+        .ops
+        .iter()
+        .position(|o| o.contains("DELETE") && o.contains("⏳"))
+        .unwrap();
+    let put_idx = t4
+        .ops
+        .iter()
+        .position(|o| o.contains("PUT") && o.contains("✅"))
+        .unwrap();
     assert!(del_idx < put_idx);
 }
 
@@ -245,10 +272,7 @@ fn multi_image_aggregation_and_stalled_upload_revert() {
         Some((ReactionStatus::Uploading, None))
     );
     assert_eq!(
-        aggregate_status(
-            &[ImagePipelineState::Uploading { started_at: stale }],
-            t
-        ),
+        aggregate_status(&[ImagePipelineState::Uploading { started_at: stale }], t),
         Some((ReactionStatus::Seen, Some("upload-stalled")))
     );
     assert_eq!(
@@ -295,7 +319,10 @@ fn failed_deployment_never_shows_live() {
     let s = sync_reactions(&mut t, &cfg, &mut state, &unverified, now()).unwrap();
     assert_eq!(s.live, 0);
     assert_eq!(s.seen, 1);
-    assert_eq!(state.messages["500"].reason.as_deref(), Some("deploy-not-verified"));
+    assert_eq!(
+        state.messages["500"].reason.as_deref(),
+        Some("deploy-not-verified")
+    );
 }
 
 #[test]
@@ -333,7 +360,10 @@ fn http_429_retries_and_interrupted_duplicate_reactions_reconcile() {
     assert_eq!(s.rate_limit_retries, 1);
     assert_eq!(s.seen, 1);
     assert!(t.waits.iter().any(|d| *d >= Duration::from_millis(1500)));
-    assert!(t.ops.iter().any(|o| o.contains("DELETE") && o.contains("⏳")));
+    assert!(t
+        .ops
+        .iter()
+        .any(|o| o.contains("DELETE") && o.contains("⏳")));
     assert!(!t.ops.iter().any(|o| o.contains("PUT")));
 }
 
