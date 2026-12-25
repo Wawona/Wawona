@@ -1,0 +1,168 @@
+# TEMPLATE ONLY. Never install this in public Wawona repositories.
+# Copy into .github/workflows/gallery-private.yml in the owner-only private worker.
+name: Private gallery intake
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: bootstrap begins a new scan; poll uses recent/weekly full; backfill resumes full; diagnose classifies up to two exact quarantines; retry-profile converts only matching classified ICC receipts; sync-reactions updates bot-owned status reactions
+        type: choice
+        options: [bootstrap, poll, backfill, diagnose, retry-profile, sync-reactions]
+        default: poll
+      backfill_limit:
+        description: Explicit candidate cap; larger batches require verified private review storage and budget
+        type: choice
+        options: ["2", "8", "12", "16"]
+        default: "2"
+  schedule:
+    - cron: '31 9 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: private-gallery-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.event.repository.private == true && github.event.repository.fork == false && github.ref_name == github.event.repository.default_branch && github.repository == vars.GALLERY_PRIVATE_REPOSITORY && vars.GALLERY_WORKER_ENABLED == 'YES_PRIVATE_READ_ONLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TOOL_PIN: ${{ vars.GALLERY_TOOL_SHA }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      PRIVATE_REPO: ${{ vars.GALLERY_PRIVATE_REPOSITORY }}
+      MODE: ${{ inputs.mode || 'poll' }}
+      BACKFILL_LIMIT: ${{ inputs.backfill_limit || '2' }}
+    steps:
+      - name: Verify private repository and immutable source pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == "$PRIVATE_REPO" && "$GITHUB_REF_NAME" == "$DEFAULT_BRANCH" ]]
+          [[ "$TOOL_PIN" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(gh api "repos/$PRIVATE_REPO" --jq '.private and .visibility == "private" and (.fork|not)')" == true ]]
+          # A fresh private repository is required. Never make it public later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Wawona/Wawona
+          ref: ${{ vars.GALLERY_TOOL_SHA }}
+          path: source
+          persist-credentials: false
+      - name: Build locked reader before accessing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git -C source rev-parse HEAD)" == "$TOOL_PIN" ]]
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 build --locked --manifest-path source/tools/gallery-sync/Cargo.toml
+          mkdir -m 700 "$RUNNER_TEMP/gallery-prior" "$RUNNER_TEMP/gallery-stage"
+      - name: Restore prior private state (bounded retention)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ "$MODE" == bootstrap ]]; then exit 0; fi
+          previous=$(gh run list --repo "$PRIVATE_REPO" --workflow gallery-private.yml --branch "$DEFAULT_BRANCH" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [[ "$previous" =~ ^[0-9]+$ ]] || { echo 'No retained state. Use explicit bootstrap once.'; exit 1; }
+          gh run download "$previous" --repo "$PRIVATE_REPO" --name gallery-private-state --dir "$RUNNER_TEMP/gallery-prior" >/dev/null
+          test -f "$RUNNER_TEMP/gallery-prior/complete-run.json"
+      - name: Scope-verified read-only intake
+        env:
+          GALLERY_LIVE_READ: YES_PRIVATE_READ_ONLY
+          GALLERY_BOT_TOKEN: ${{ secrets.GALLERY_BOT_TOKEN }}
+          GALLERY_SOURCE_SALT: ${{ secrets.GALLERY_SOURCE_SALT }}
+          GALLERY_GUILD_ID: ${{ secrets.GALLERY_GUILD_ID }}
+          GALLERY_CHANNEL_ID: ${{ secrets.GALLERY_CHANNEL_ID }}
+          GALLERY_WITNESS_MESSAGE_ID: ${{ secrets.GALLERY_WITNESS_MESSAGE_ID }}
+          GALLERY_WITNESS_ATTACHMENT_ID: ${{ secrets.GALLERY_WITNESS_ATTACHMENT_ID }}
+          STAGE_SCHEDULE: ${{ vars.GALLERY_STAGE_ON_SCHEDULE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # This is intentionally the only step with Discord credentials.
+          export GALLERY_PRIVATE_STAGE="$RUNNER_TEMP/gallery-stage"
+          prior="$RUNNER_TEMP/gallery-prior"
+          export GALLERY_SCAN_MODE=recent GALLERY_MAX_PAGES=4 GALLERY_MAX_CANDIDATES=0
+          if [[ "$MODE" != poll || -f "$prior/checkpoint.json" || "$(date -u +%u)" == 7 ]]; then
+            export GALLERY_SCAN_MODE=full GALLERY_MAX_PAGES=16
+          fi
+          if [[ "$MODE" == backfill ]]; then
+            [[ "$BACKFILL_LIMIT" =~ ^(2|8|12|16)$ ]]
+            export GALLERY_MAX_CANDIDATES="$BACKFILL_LIMIT"
+          fi
+          if [[ "$MODE" == diagnose ]]; then
+            test -f "$prior/inventory.json" && test -f "$prior/checkpoint.json" && test -f "$prior/receipts.json"
+            # Use the exact existing receipt count, never a broad restage.
+            count=$(jq '[.[] | select(.state == "quarantined" and .reason == null)] | length' "$prior/receipts.json")
+            [[ "$count" == 1 || "$count" == 2 ]]
+            export GALLERY_MAX_CANDIDATES="$count" GALLERY_DIAGNOSE_QUARANTINE=MATCH_EXISTING_PRIVATE_RECEIPTS
+          fi
+          if [[ "$MODE" == retry-profile ]]; then
+            test -f "$prior/inventory.json" && test -f "$prior/checkpoint.json" && test -f "$prior/receipts.json"
+            count=$(jq '[.[] | select(.state == "quarantined" and .reason == "embedded-color-profile")] | length' "$prior/receipts.json")
+            [[ "$count" == 1 || "$count" == 2 ]]
+            export GALLERY_MAX_CANDIDATES="$count" GALLERY_RETRY_EMBEDDED_PROFILE=MATCH_CLASSIFIED_PRIVATE_RECEIPTS
+          fi
+          if [[ "$MODE" == poll && "$STAGE_SCHEDULE" == 1 ]]; then export GALLERY_MAX_CANDIDATES=1; fi
+          if [[ -f "$prior/inventory.json" ]]; then export GALLERY_PREVIOUS_INVENTORY="$prior/inventory.json"; fi
+          if [[ -f "$prior/checkpoint.json" && "$GALLERY_SCAN_MODE" == full ]]; then export GALLERY_PREVIOUS_CHECKPOINT="$prior/checkpoint.json"; fi
+          if [[ -f "$prior/receipts.json" ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
+          if [[ "$MODE" == sync-reactions ]]; then
+            export GALLERY_REACTIONS_ENABLED=YES_ADD_OWN_REACTIONS
+            export GALLERY_REACTION_BATCH=40
+            if [[ -f "$prior/reaction-state.json" ]]; then export GALLERY_PREVIOUS_REACTION_STATE="$prior/reaction-state.json"; fi
+            if [[ -f "$prior/receipts.json" ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
+            source/tools/gallery-sync/target/debug/wawona-gallery-sync sync-reactions
+            for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json; do
+              if [[ -f "$prior/$leaf" && ! -L "$prior/$leaf" ]]; then cp "$prior/$leaf" "$GALLERY_PRIVATE_STAGE/$leaf"; fi
+            done
+            if [[ ! -f "$GALLERY_PRIVATE_STAGE/candidates.json" ]]; then printf '[]\n' > "$GALLERY_PRIVATE_STAGE/candidates.json"; fi
+            if [[ ! -f "$GALLERY_PRIVATE_STAGE/rejection-summary.json" ]]; then printf '{}\n' > "$GALLERY_PRIVATE_STAGE/rejection-summary.json"; fi
+            exit 0
+          fi
+          source/tools/gallery-sync/target/debug/wawona-gallery-sync live-read
+          test -f "$GALLERY_PRIVATE_STAGE/complete-run.json"
+      - name: Prepare strict private state and candidate file allowlists
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          stage="$RUNNER_TEMP/gallery-stage"
+          mkdir -m 700 "$RUNNER_TEMP/gallery-state-export" "$RUNNER_TEMP/gallery-candidate-export"
+          for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json reaction-state.json reaction-summary.json; do
+            if [[ -f "$stage/$leaf" && ! -L "$stage/$leaf" ]]; then cp "$stage/$leaf" "$RUNNER_TEMP/gallery-state-export/$leaf"; fi
+          done
+          cp "$stage/candidates.json" "$RUNNER_TEMP/gallery-candidate-export/candidates.json"
+          shopt -s nullglob
+          for png in "$stage"/*.png; do
+            [[ ! -L "$png" && "${png##*/}" =~ ^[0-9a-f]{64}\.png$ ]]
+            cp "$png" "$RUNNER_TEMP/gallery-candidate-export/"
+          done
+          # Raw captions remain ephemeral; no private-hints.json, URLs or raw media.
+      - name: Private candidate bundle (review only, no publication)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gallery-private-review
+          path: ${{ runner.temp }}/gallery-candidate-export/
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+      - name: Rejection classification (aggregate only)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gallery-private-diagnostics
+          path: ${{ runner.temp }}/gallery-stage/rejection-summary.json
+          retention-days: 2
+          if-no-files-found: error
+      - name: Private resumable state
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gallery-private-state
+          path: ${{ runner.temp }}/gallery-state-export/
+          retention-days: 3
+          if-no-files-found: error

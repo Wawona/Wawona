@@ -1,0 +1,60 @@
+name: Gallery archive verification
+
+on:
+  pull_request:
+    paths:
+      - 'docs/gallery/**'
+      - 'tools/gallery-sync/**'
+      - '.github/workflows/gallery-archive.yml'
+  push:
+    branches: [development, master]
+    paths:
+      - 'docs/gallery/**'
+      - 'tools/gallery-sync/**'
+      - '.github/workflows/gallery-archive.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pinned standalone Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt
+      - name: Offline fixture tests and archive check
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fmt --manifest-path tools/gallery-sync/Cargo.toml -- --check
+          cargo +1.100.1 test --locked --manifest-path tools/gallery-sync/Cargo.toml
+          cargo +1.100.1 run --locked --manifest-path tools/gallery-sync/Cargo.toml -- check docs/gallery
+          cargo +1.100.1 run --locked --manifest-path tools/gallery-sync/Cargo.toml -- dry-run \
+            tools/gallery-sync/fixtures/config.json tools/gallery-sync/fixtures/pages.json \
+            - "$RUNNER_TEMP/gallery-inventory.json" > "$RUNNER_TEMP/gallery-counts.json"
+          jq -e '.scanned == 2 and .admitted_metadata == 1 and .quarantined_metadata == 1 and .added == 2' "$RUNNER_TEMP/gallery-counts.json"
+          cargo +1.100.1 run --locked --manifest-path tools/gallery-sync/Cargo.toml -- dry-run \
+            tools/gallery-sync/fixtures/config.json tools/gallery-sync/fixtures/pages.json \
+            "$RUNNER_TEMP/gallery-inventory.json" "$RUNNER_TEMP/gallery-inventory-replay.json" > "$RUNNER_TEMP/gallery-replay-counts.json"
+          cmp "$RUNNER_TEMP/gallery-inventory.json" "$RUNNER_TEMP/gallery-inventory-replay.json"
+          jq -e '.added == 0 and .changed_metadata == 0 and .absent_requires_review == 0 and .unchanged == 2' "$RUNNER_TEMP/gallery-replay-counts.json"
+      - name: Reject unreviewed gallery history removal
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if git cat-file -e "$BASE_SHA:docs/gallery/manifest-v1.json" 2>/dev/null; then
+            git show "$BASE_SHA:docs/gallery/manifest-v1.json" > "$RUNNER_TEMP/previous-manifest.json"
+          else
+            printf '%s\n' '{"schema_version":1,"entries":[],"tombstones":[]}' > "$RUNNER_TEMP/previous-manifest.json"
+          fi
+          cargo +1.100.1 run --locked --manifest-path tools/gallery-sync/Cargo.toml -- transition \
+            "$RUNNER_TEMP/previous-manifest.json" docs/gallery/manifest-v1.json
