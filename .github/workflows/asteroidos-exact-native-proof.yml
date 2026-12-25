@@ -1,0 +1,59 @@
+name: AsteroidOS pinned Exact native reference proof
+on:
+  push:
+    branches: [ben/asteroidos-native-reference-proof]
+    paths:
+      - '.github/workflows/asteroidos-exact-native-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asteroid-native-reference-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  square-desktop-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: exact
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Wawona/exact
+          ref: 4b83c53b78d98fc3c2b45752813b17429ec03e38
+          path: exact
+          persist-credentials: false
+      - name: Prepare genuine desktop SDK tooling and runtime libraries
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libdrm2 libvulkan1 libxkbcommon0 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0
+          rustup toolchain install 1.101.0 --profile minimal
+          python3 -m venv "$RUNNER_TEMP/asteroid-venv"
+          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4'
+          echo "$RUNNER_TEMP/asteroid-venv/bin" >> "$GITHUB_PATH"
+      - name: Download checksum-locked vendor SDK and development packages
+        run: |
+          set -euxo pipefail
+          python3 host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
+      - name: Build original toolkit and Exact reference, execute real native comparison
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/asteroid-sdk/captures"
+          test "$(git rev-parse HEAD)" = 4b83c53b78d98fc3c2b45752813b17429ec03e38
+          git rev-parse HEAD > "$RUNNER_TEMP/asteroid-sdk/captures/head.txt"
+          bash host/asteroid/qt/pairs/native/verify-desktop.sh "$RUNNER_TEMP/asteroid-sdk" 2>&1 | tee "$RUNNER_TEMP/asteroid-sdk/captures/build-and-native.log"
+      - name: Preserve actual native captures and diagnostic receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: asteroid-native-square-reference
+          path: ${{ runner.temp }}/asteroid-sdk/captures/
+          if-no-files-found: warn
+          retention-days: 7
