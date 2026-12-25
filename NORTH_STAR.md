@@ -22,7 +22,10 @@ A device is a capability vector: output count/scale/orientation, window and scen
 | Linux | Stock GTK/libadwaita where appropriate, native desktop/WM integration on both Wayland and X11 where supported. Rootless toplevels, CSD/SSD, input and output capability negotiation; comparable desktop behavior to Windows/macOS without copying their UI. |
 | iOS | Native UIKit system-managed scenes, safe areas, touch, software keyboard, text/IME, suspension and memory pressure. Client-drawn content is distinct from native OS window chrome; never impersonate or override system task switcher/window management. |
 | iPadOS | Native adaptive/resizeable scene experience, optional external displays, keyboard/pointer/touch and system multitasking where permitted; no fabricated control of system chrome. |
+| iPhone Duo | Planned foldable iOS experience. Native adaptive size classes, safe and reserved regions, inner/outer displays, vertical bars and Split View. Preserve active client/session state across fold/unfold, rotation and window resize. |
 | Android | Native Android presentation, system surfaces/window management; actual touch, keyboard/IME, optional pointer and desktop/foldable modes. Wayland client-drawn content must not claim control of SurfaceFlinger or OS window chrome. |
+| Android foldables | Planned native adaptive UI using WindowManager folding features, posture, hinge/occlusion and window metrics. Preserve client session, state, input and render resources across folding, unfolding or recreation. |
+| Android XR | Planned native adaptive 2D panels first; spatial placement/input only when the host supports it and evidence demonstrates it. Respect device-specific headset, glasses, companion-host and permission differences. |
 | Web | Real DOM controls and accessible browser focus/input; bounded client surface rendering and explicitly supported graphics/transport capabilities. Browser tab/window permissions remain authoritative. |
 | visionOS | Native spatial scenes, gaze/gesture/focus and optional paired input. Respect system window placement and spatial constraints; distinguish 2D client surfaces from spatial features. |
 | tvOS | Native focus engine, remote/D-pad and optional accessories; one primary display is the normal use case. Test focus transitions, selection, back, text entry, readability at viewing distance and safe output. |
@@ -31,9 +34,20 @@ A device is a capability vector: output count/scale/orientation, window and scen
 | AsteroidOS | Native platform UI and display/input integration where supported. Prove device-specific touch, shape, focus, rendering and power behavior. |
 | CarPlay | Approved template/category and driver-safe interaction only. Probe input capabilities (touch, rotary, voice, steering controls) rather than assuming single-touch or arbitrary rendering. No arbitrary Wayland session unless explicitly allowed and verified. |
 | Android Auto | Approved automotive templates/categories and driver-safe input; respect projection and host restrictions. No arbitrary client surfaces absent an allowed, verified path. |
-| External display | Treat attached output as a capability, not a new desktop OS. Verify attach/detach, modes/scales, focus routing and system-managed surface placement with the actual host. |
+| External display | Cross-platform device capability, not an Apple-only OS target. Verify mirror versus extended, attach/detach, modes/scales/refresh, focus routing and native window placement per host. |
 
 On Apple mobile and Android, CSD protocol handling and client content may be possible without authority over OS-owned window decoration. Do not advertise desktop-style custom chrome just because a client can draw it. TV and watch inputs, output count, desktop environments and GPU capabilities must be evidenced on the actual hardware and supported OS/API, not assumed from a platform name.
+
+
+### External displays and foldables: host comparisons
+
+- **iPhone** ordinarily mirrors or presents noninteractive secondary UIKit scene content. **Compatible iPads** can present interactive extended-display application scenes, subject to hardware, system window management and peripheral support ([Apple UIKit guidance](https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle)).
+- **Android** supports external desktop sessions on compatible Android 16 QPR3 phones and multi-display desktop extension on eligible tablets. Use the actual window/display metrics, handle activity/scene lifecycle changes and test input focus, not a hardcoded model ([Android connected displays](https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays)).
+- **macOS, Windows, Linux and web** each need separate native output routing, permissions, resize, refresh, scaling and focus proof. The existing `apple/ios` external-display adapter field is not a limit on the product's intended scope.
+- **FOLDABLE_TARGETS** includes iPhone Duo and Android foldables as planned device classes. Apple's [iPhone Duo guidance](https://developer.apple.com/iphone-duo/prepare/) uses adaptive size classes, bounds and safe regions; Android's [fold-aware UI guidance](https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware) provides posture and hinge/occlusion capabilities. Test continuity of the active Wayland client/session, input focus, buffers and layout through open/closed/half-folded states, orientation and split-window changes.
+- **SPATIAL_TARGETS** includes visionOS and planned Android XR. Android XR's [official developer guidance](https://developer.android.com/develop/xr/) distinguishes adaptive 2D apps from spatial experiences and device-specific input; do not infer production support from a compatible base Android app.
+
+These are host capabilities from platform documentation, not Wawona runtime proof. All new targets remain planned until the North Star ledger contains actual device-profile evidence.
 
 ## Native protocol mapping
 

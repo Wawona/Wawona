@@ -8,7 +8,9 @@ Authority: repo-root [`platforms.json`](../../platforms.json) and [Wawona's Nort
 |---|---|
 | `ALL_TARGETS` | Every product platform in `platforms.json` `aliases.ALL_TARGETS` |
 | `APPLE_TARGETS` | iOS, iPadOS, macOS, visionOS, tvOS, watchOS |
-| `MOBILE_TARGETS` | iOS, iPadOS, Android |
+| `MOBILE_TARGETS` | iOS, iPadOS, Android, planned iPhone Duo and Android foldables |
+| `FOLDABLE_TARGETS` | iPhone Duo and Android foldables; test native posture/display APIs and continuity |
+| `SPATIAL_TARGETS` | visionOS and planned Android XR |
 | `DESKTOP_TARGETS` | macOS, Windows, Linux |
 | `WEARABLE_TARGETS` | watchOS, Wear OS, AsteroidOS (Asteroid paint: `wawona-asteroid-native-paint`) |
 | `VEHICLE_TARGETS` | CarPlay, Android Auto (template hosts; entitlement fail-closed) |

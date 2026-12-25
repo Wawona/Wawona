@@ -434,10 +434,10 @@
       ]
     },
     "external_display": {
-      "native_ui": "native host-dependent output experience",
-      "input": "input routed by actual host",
-      "windows": "host-controlled output attachment and surface placement",
-      "constraints": "hotplug, size, scale, lifecycle and supported routing",
+      "native_ui": "Native host-dependent output experience across Apple, Android, desktop and web",
+      "input": "Host capability-specific input and focus negotiation; distinguish noninteractive mirroring and interactive extended displays",
+      "windows": "Host-managed display/session/window placement; no assertion that every platform offers an interactive second display",
+      "constraints": "Validate each host/device/OS combination: attach/detach, mirror vs extended, mode/scale/refresh, per-display input/focus, window relocation, permission and resource behavior",
       "release_gates": [
         "contract",
         "native_host_build",
@@ -460,7 +460,146 @@
       "release_kind": "rootless",
       "conditional_gates": [
         "graphics_gpu"
+      ],
+      "host_profiles": [
+        {
+          "host": "ios",
+          "mode": "mirroring or noninteractive secondary scene",
+          "constraints": "UIKit system chooses scene role; do not assume interactive extended desktop.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle"
+        },
+        {
+          "host": "ipados",
+          "mode": "interactive extended windows on compatible iPads; mirroring otherwise",
+          "constraints": "System-managed scenes and compatible display/peripherals; device-specific proof.",
+          "source": "https://support.apple.com/en-us/105075"
+        },
+        {
+          "host": "android",
+          "mode": "supported Android 16 QPR3 phone desktop on connected display; supported tablet desktop spanning displays",
+          "constraints": "Hardware/OS and host policy dependent; use current Display and Window metrics; test hotplug, input and activity recreation.",
+          "source": "https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays"
+        },
+        {
+          "host": "macos",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-window output relocation, focus, scaling and hotplug."
+        },
+        {
+          "host": "windows",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-monitor DPI, focus, input routing and hotplug."
+        },
+        {
+          "host": "linux",
+          "mode": "native host compositor/window manager multi-output",
+          "constraints": "Verify applicable Wayland/X11 environment and output changes."
+        },
+        {
+          "host": "web",
+          "mode": "browser-permitted screen/window APIs",
+          "constraints": "Do not assume arbitrary external window placement or screen permissions."
+        }
       ]
+    },
+    "iphone_duo": {
+      "native_ui": "UIKit native adaptive foldable iPhone UI",
+      "input": "touch, optional peripherals; native focus and gestures",
+      "windows": "iOS system scenes, adaptive compact/regular layouts and Split View; inner/outer display transitions",
+      "constraints": "Use view size, safe areas and reserved regions where available; preserve active Wayland session and focus across fold/unfold/rotation; actual device proof required",
+      "sources": [
+        "https://developer.apple.com/iphone-duo/prepare/",
+        "https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless"
+    },
+    "android_foldables": {
+      "native_ui": "Native Android adaptive foldable and dual-screen UI",
+      "input": "touch, pointer/keyboard/IME if available; hinge-aware routing",
+      "windows": "System-managed activity/surface, window size classes, WindowManager posture, separating and occluding hinge",
+      "constraints": "Handle hinge bounds and posture, inner/outer displays, configuration changes without losing Wayland session, focus or render buffers; test actual supported devices",
+      "sources": [
+        "https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware",
+        "https://developer.android.com/codelabs/android-window-manager-dual-screen-foldables"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless"
+    },
+    "android_xr": {
+      "native_ui": "Native adaptive Android XR 2D panel first, spatial primitives when proven",
+      "input": "device-supported gaze/gesture/controller/pointer/keyboard and accessible focus",
+      "windows": "System-managed 2D panels/spatial scenes; distinguish headsets, wired glasses and companion-host modes",
+      "constraints": "No universal headset capability assumption. Test resize, focus, spatial placement, session lifecycle, performance and policy per hardware/SDK; no native compositor proof claimed",
+      "sources": [
+        "https://developer.android.com/develop/xr/",
+        "https://developer.android.com/develop/xr/jetpack-xr-sdk"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless"
     }
   }
 }
