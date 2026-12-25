@@ -1,0 +1,304 @@
+name: Wear OS Exact 3 framework proof
+
+on:
+  pull_request:
+    paths: ['.github/workflows/wearos-framework-proof.yml']
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wearos-framework-proof.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wear-framework-proof
+  cancel-in-progress: true
+
+jobs:
+  exact:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'ben/wearos-exact3-proof' || github.ref == 'refs/heads/ben/wearos-exact3-proof'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    defaults:
+      run:
+        working-directory: wear-exact
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Fetch immutable Exact Wear framework revision
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin 8a8d8cc01b86f0bf3774494d80c5629945def157
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = 8a8d8cc01b86f0bf3774494d80c5629945def157
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned native toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 aarch64-linux-android wasm32-unknown-unknown
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install 'ndk;29.0.14206865' 'platforms;android-36' 'build-tools;36.1.0'
+          sdk="$RUNNER_TEMP/wear-exact-sdk"
+          mkdir -p "$sdk/ndk" "$sdk/platforms" "$sdk/build-tools"
+          ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/36.1.0" "$sdk/build-tools/36.1.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk/build-tools/36.1.0/lib/d8.jar" >> "$GITHUB_ENV"
+          curl --fail --location --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.0/kotlin-compiler-2.3.0.zip -o "$RUNNER_TEMP/kotlin.zip"
+          echo "ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+          cargo +1.100.1 fetch --locked --target aarch64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/exact/ts-tools"
+          root="$tools/esbuild-0.28.2-tsc-7.0.2"
+          mkdir -p "$root"
+          printf '{}\n' > "$root/package.json"
+          npm install --prefix "$root" --ignore-scripts --save-exact @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
+          cp -R "$root/node_modules/@esbuild/linux-x64/bin" "$root/bin"
+          cp -R "$root/node_modules/@typescript/typescript-linux-x64/lib" "$root/lib"
+          cargo +1.100.1 install --locked --path js/ts-build --root "$tools" --target-dir "$PWD/target" --profile host-dev
+      - name: Run actual Wear geometry tests
+        run: |
+          set -euo pipefail
+          mkdir -p dist/wear
+          "$KOTLINC" -jvm-target 17 -cp "$ANDROID_HOME/platforms/android-36/android.jar" android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt -d dist/wear/viewport-tests.jar
+          java -cp "dist/wear/viewport-tests.jar:$ANDROID_HOME/platforms/android-36/android.jar:$KOTLIN_STDLIB" exact.android.WearViewportTest | tee dist/wear/viewport.log
+      - name: Build original Hello Contract in real Wear package
+        run: |
+          set -euo pipefail
+          mkdir -p dist/wear
+          # Hello's original Contract declares no data source. Stage only
+          # its manifest and unchanged Contract, avoiding a duplicate Cargo
+          # workspace member. The manifest alone marks Wear deployment.
+          mkdir -p apps/.wear-proof-hello
+          cp apps/hello/{app.contract,app.json} apps/.wear-proof-hello/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("apps/.wear-proof-hello/app.json")
+          a=json.loads(p.read_text())
+          a.setdefault("host", {}).setdefault("android", {})["wear"]=True
+          p.write_text(json.dumps(a, indent=2)+"\n")
+          PY
+          cmp apps/hello/app.contract apps/.wear-proof-hello/app.contract
+          sh android/hybrid/build.sh "$PWD/apps/.wear-proof-hello" --out "$PWD/dist/wear/exact-hello-wear.apk" --profile release --core 2>&1 | tee dist/wear/package.log
+          apk=dist/wear/exact-hello-wear.apk
+          test -s "$apk"
+          bt="$ANDROID_HOME/build-tools/36.1.0"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/apksigner" verify --verbose "$apk"
+          "$bt/aapt2" dump badging "$apk" > dist/wear/badging.txt
+          grep -q 'android.hardware.type.watch' dist/wear/badging.txt
+          sha256sum "$apk" apps/hello/app.contract > dist/wear/sha256.txt
+          git rev-parse HEAD > dist/wear/exact-commit.txt
+      - name: Record every original Contract Android-target admission result
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p dist/wear
+          # This is static Android-target admission, not Wear device runtime.
+          # Keep refusals and timeouts rather than rewriting demos to pass.
+          python3 - <<'PY'
+          import csv, json, pathlib, subprocess, tempfile
+          root=pathlib.Path.cwd()
+          cli=root/"target/host-dev/contract"
+          with open("docs/wearos-exact3/demo-inventory.tsv", newline="") as f:
+              rows=list(csv.DictReader(f, delimiter="\t"))
+          results=[]
+          with tempfile.TemporaryDirectory() as tmp:
+              for row in rows:
+                  path=row["contract"]
+                  result={"contract":path,"source_blob":row["source_blob"],"launch":"not-run","interaction":"not-run"}
+                  actual=subprocess.check_output(["git","hash-object",path], text=True).strip()
+                  if actual != row["source_blob"]:
+                      result["admission"]="source-identity-mismatch"
+                  elif not cli.is_file():
+                      result["admission"]="blocked-no-native-compiler"
+                  else:
+                      try:
+                          p=subprocess.run([str(cli),"build",path,"--target","android","-o",str(pathlib.Path(tmp)/"app.plan"),"--json"], text=True, capture_output=True, timeout=15)
+                          result.update(admission="pass" if p.returncode==0 else "refused",exit_status=p.returncode,stdout=p.stdout,stderr=p.stderr)
+                      except subprocess.TimeoutExpired:
+                          result["admission"]="timeout"
+                  results.append(result)
+              pathlib.Path("dist/wear/android-contract-inventory.json").write_text(json.dumps({"scope":"static Android-target only; no Wear runtime claims","results":results},indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: exact-wear-native-admission
+          path: wear-exact/dist/wear/
+          if-no-files-found: warn
+
+  stock:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'ben/wearos-exact3-proof' || github.ref == 'refs/heads/ben/wearos-exact3-proof'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build unmodified pinned official Wear Material 3 example
+        run: |
+          set -euo pipefail
+          git init stock
+          git -C stock remote add origin https://github.com/android/wear-os-samples.git
+          git -C stock fetch --depth=1 origin 38242717a0b173bf7e1fd562e14277907056da91
+          git -C stock checkout --detach FETCH_HEAD
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.1.0'
+          mkdir -p dist/stock
+          (cd stock/ComposeStarter && ./gradlew :app:assembleDebug --no-daemon) 2>&1 | tee dist/stock/build.log
+          cp stock/ComposeStarter/app/build/outputs/apk/debug/app-debug.apk dist/stock/compose-starter.apk
+          test -z "$(git -C stock status --porcelain --untracked-files=no)"
+          sha256sum dist/stock/compose-starter.apk > dist/stock/sha256.txt
+          git -C stock rev-parse HEAD > dist/stock/source-commit.txt
+      - name: Record stock native captures only on a real Wear emulator
+        run: |
+          set -euo pipefail
+          # Exact's current APK is ARM64, so an x86_64 reference run is
+          # stock-only, never a matched Exact device comparison.
+          test -e /dev/kvm || { echo 'Cannot boot stock emulator: /dev/kvm absent' > dist/stock/capture-blocked.txt; exit 1; }
+          sudo chmod 666 /dev/kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          image='system-images;android-36;android-wear;x86_64'
+          "$sdkmanager" --list > dist/stock/sdk-list.txt
+          grep -F "$image" dist/stock/sdk-list.txt || { echo 'Pinned Wear OS image unavailable' > dist/stock/capture-blocked.txt; exit 1; }
+          "$sdkmanager" --install emulator platform-tools "$image"
+          "$avdmanager" list device > dist/stock/devices.txt
+          mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/stock/devices.txt | sort -u)
+          (("${#devices[@]}" > 0)) || { echo 'No SDK-provided Wear device profile' > dist/stock/capture-blocked.txt; exit 1; }
+          for device in "${devices[@]}"; do
+            case "$device" in *round*|*square*|*rect*) ;; *) continue ;; esac
+            out="dist/stock/$device"
+            mkdir -p "$out"
+            printf 'no\n' | "$avdmanager" create avd --force --name stock-wear --package "$image" --device "$device"
+            "$ANDROID_HOME/emulator/emulator" -avd stock-wear -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
+            emulator_pid=$!
+            export ANDROID_SERIAL=emulator-5554
+            trap 'adb -s emulator-5554 emu kill || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+            timeout 180 adb wait-for-device
+            for n in $(seq 1 120); do
+              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb shell pm list features | grep -q 'android.hardware.type.watch'
+            adb install -r dist/stock/compose-starter.apk
+            adb shell am start -W -n com.example.android.wearable.composestarter/.presentation.MainActivity | tee "$out/launch.txt"
+            grep -q 'Status: ok' "$out/launch.txt"
+            sleep 3
+            adb shell dumpsys activity activities > "$out/activity.txt"
+            grep -E 'ResumedActivity.*com.example.android.wearable.composestarter|topResumedActivity.*com.example.android.wearable.composestarter' "$out/activity.txt"
+            adb exec-out screencap -p > "$out/stock.png"
+            adb shell getprop ro.build.fingerprint > "$out/fingerprint.txt"
+            adb shell wm size > "$out/size.txt"
+            adb shell wm density > "$out/density.txt"
+            adb shell am get-config > "$out/config.txt"
+            adb shell settings get system font_scale > "$out/font-scale.txt"
+            sha256sum "$out/stock.png" >> dist/stock/sha256.txt
+            adb emu kill
+            wait "$emulator_pid" || true
+            trap - EXIT
+            "$avdmanager" delete avd --name stock-wear
+          done
+          test -n "$(find dist/stock -name stock.png -print -quit)" || { echo 'No SDK profile ID matched a known round/square/rectangular shape' > dist/stock/capture-blocked.txt; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: stock-wear-material3-reference
+          path: dist/stock/
+          if-no-files-found: warn
+
+  paired-arm64:
+    # The same ARM64 APK and unmodified stock example on the same ACTUAL
+    # emulator. This runner may lack nested KVM or an ARM64 Wear image; report
+    # that external blocker instead of using an incompatible x86 emulator.
+    needs: [exact, stock]
+    if: always() && needs.exact.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: wear-exact
+    steps:
+      - name: Fetch immutable Exact Wear framework revision
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin 8a8d8cc01b86f0bf3774494d80c5629945def157
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = 8a8d8cc01b86f0bf3774494d80c5629945def157
+      - uses: actions/download-artifact@v8
+        with:
+          name: exact-wear-native-admission
+          path: wear-exact/proof/exact
+      - uses: actions/download-artifact@v8
+        with:
+          name: stock-wear-material3-reference
+          path: wear-exact/proof/stock
+      - name: Require real ARM64 Wear emulator and capture paired originals
+        run: |
+          set -euo pipefail
+          mkdir -p dist/pairs
+          test -e /dev/kvm || { echo 'ARM64 runner has no KVM' > dist/pairs/blocked.txt; exit 1; }
+          sudo chmod 666 /dev/kvm
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk" && test -x "$sdk/cmdline-tools/latest/bin/sdkmanager" || { echo 'ARM64 Android SDK tools unavailable' > dist/pairs/blocked.txt; exit 1; }
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
+          image='system-images;android-36;android-wear;arm64-v8a'
+          "$sdkmanager" --list > dist/pairs/sdk-list.txt
+          grep -F "$image" dist/pairs/sdk-list.txt || { echo 'Pinned ARM64 Wear image unavailable' > dist/pairs/blocked.txt; exit 1; }
+          "$sdkmanager" --install emulator platform-tools "$image"
+          export PATH="$sdk/platform-tools:$PATH"
+          "$sdk/emulator/emulator" -accel-check | tee dist/pairs/acceleration.txt
+          git init stock-pinned
+          git -C stock-pinned remote add origin https://github.com/android/wear-os-samples.git
+          git -C stock-pinned fetch --depth=1 origin 38242717a0b173bf7e1fd562e14277907056da91
+          git -C stock-pinned checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$(cat proof/exact/exact-commit.txt)"
+          "$avdmanager" list device > dist/pairs/devices.txt
+          mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/pairs/devices.txt | sort -u)
+          for device in "${devices[@]}"; do
+            case "$device" in *round*|*square*|*rect*) ;; *) continue ;; esac
+            printf 'no\n' | "$avdmanager" create avd --force --name exact-wear --package "$image" --device "$device"
+            "$sdk/emulator/emulator" -avd exact-wear -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "dist/pairs/$device-emulator.log" 2>&1 &
+            emulator_pid=$!
+            export ANDROID_SERIAL=emulator-5554
+            trap 'adb -s emulator-5554 emu kill || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+            timeout 180 adb wait-for-device
+            for n in $(seq 1 120); do
+              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+            adb shell getprop ro.product.cpu.abilist | grep -q arm64-v8a
+            python3 docs/wearos-exact3/capture_pair.py --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/exact-hello-wear.apk --exact-component com.exact.hello/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/hello/app.contract --out "dist/pairs/$device"
+            adb emu kill
+            wait "$emulator_pid" || true
+            trap - EXIT
+            "$avdmanager" delete avd --name exact-wear
+          done
+          test -n "$(find dist/pairs -name exact.png -print -quit)" || { echo 'No SDK profile ID matched a known watch shape' > dist/pairs/blocked.txt; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: paired-wear-native-emulator
+          path: wear-exact/dist/pairs/
+          if-no-files-found: warn
