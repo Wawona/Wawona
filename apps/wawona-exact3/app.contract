@@ -1616,55 +1616,50 @@ component Wawona:
                         if machinesNotice != "":
                           button press=clearMachinesNotice testId="machines-notice" aria-label="Dismiss notice" padding="6px 12px":
                             text machinesNotice font="-exact-footnote" color="-exact-secondary-label"
-                        list id="wawona-machines-catalog" listStyle="grouped" flex=1 min-height=0 min-width=0 width="100%" overflow-x="hidden" overflow-y="auto" testId="wawona-machines-list" aria-label="Machines":
-                          if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
-                            section aria-label="Status":
-                              if queryNorm != "" && shownMachines.length == 0:
-                                text testId="machines-empty-search" "No matching machines"
-                              if shownMachines.length == 0 && queryNorm == "":
-                                text testId="machines-empty" "Add a machine to get started."
-                          if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
-                            section aria-label="Pinned":
-                              header:
-                                text "Pinned"
+                        scroll id="wawona-machines-catalog" flex=1 min-height=0 min-width=0 width="100%" padding="2px 8px 12px" box-sizing="border-box" testId="wawona-machines-list" aria-label="Machines":
+                          column width="100%" gap=2:
+                            if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
+                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (queryNorm != "" ? "No matching machines" : "Add a machine to get started.")
+                            if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
+                              text "Pinned" font="-exact-caption1" color="-exact-secondary-label" padding="8px 8px 3px"
                               for m in pinnedMachines key=m.id:
                                 MachineSidebarRow(
                                   tag=m.tag,
                                   ink=tagColorFor(m.tag, cappedTags),
                                   id=m.id,
                                   name=m.name,
-                                  status=connectionLabel(machineHasClientTab(m.id, clientTabEncs), m.kind),
-                                  statusColor=connectionColor(machineHasClientTab(m.id, clientTabEncs)),
+                                  status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
+                                  statusColor="-exact-secondary-label",
                                   icon=machineSidebarIcon(m.icon),
                                   selected=(activeWideMachineId == m.id),
                                   open=selectMachine,
                                   aim=openMenu
                                 )
-                          section aria-label="Machines":
-                            header:
-                              text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results")
+                            text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" padding="10px 8px 3px"
                             for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
                               MachineSidebarRow(
                                 tag=m.tag,
                                 ink=tagColorFor(m.tag, cappedTags),
                                 id=m.id,
                                 name=m.name,
-                                status=(queryNorm == "" ? connectionLabel(machineHasClientTab(m.id, clientTabEncs), m.kind) : matchContext(m.id, cappedHits)),
-                                statusColor=connectionColor(machineHasClientTab(m.id, clientTabEncs)),
+                                status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
+                                statusColor="-exact-secondary-label",
                                 icon=machineSidebarIcon(m.icon),
                                 selected=(activeWideMachineId == m.id),
                                 open=selectMachine,
                                 aim=openMenu
                               )
-                          if cappedTags.length > 0:
-                            section aria-label="Tags":
-                              header:
-                                text "Tags"
+                            if cappedTags.length > 0:
+                              text "Tags" font="-exact-caption1" color="-exact-secondary-label" padding="12px 8px 3px"
                               for tagItem in cappedTags key=tagItem.id:
-                                button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name:
-                                    row align-items="center" gap=8 min-height=26 width="100%" padding="2px 6px" box-sizing="border-box":
-                                      column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
-                                      text tagItem.name line-clamp=1 font="-exact-subheadline"
+                                button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
+                                  row align-items="center" gap=8 min-height=20 width="100%":
+                                    column width=10 height=10 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
+                                    text tagItem.name line-clamp=1 font="-exact-subheadline" color="-exact-label"
+                              button appearance="none" width="100%" press=openSettings testId="sidebar-all-tags" aria-label="All Tags" padding="4px 8px" border-radius=6 box-sizing="border-box":
+                                row align-items="center" gap=8 min-height=20 width="100%":
+                                  image "symbol:hashtag" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
+                                  text "All Tags…" line-clamp=1 font="-exact-subheadline" color="-exact-label"
                     scroll id="wide-machine-info" flex=1 min-width=0 min-height=0 height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
                       if e.name == "add":
                         column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
@@ -1783,6 +1778,10 @@ component Wawona:
                           if m.id == activeWideMachineId:
                             column padding="24px 28px" gap=16 box-sizing="border-box" width="100%":
                               let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                              let effLaunch = overrideValue(launchOverrides, m.id, "inherit")
+                              let effLaunchVal = effLaunch == "inherit" ? startBehavior : effLaunch
+                              let effDec = overrideValue(decorationOverrides, m.id, "inherit")
+                              let effSsd = effDec == "inherit" ? forceSsd : (effDec == "server")
                               row align-items="center" gap=14 width="100%":
                                 if m.scope == "CONTAINER":
                                   image "symbol:package" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
@@ -1798,33 +1797,42 @@ component Wawona:
                                 button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine":
                                   text "Edit…"
                               row align-items="center" gap=12:
-                                button buttonStyle="bordered-prominent" press=focusMachine(m.id) testId="inspector-start":
-                                  text (hasTab ? "Focus" : "Start Bridge")
+                                button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
+                                  image "symbol:play" alt="" width=12 height=12 color="AccentColorText" flex-shrink=0
+                                  text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
                                 if hasTab:
                                   button press=stopMachine(m.id) testId="inspector-stop":
                                     text "Stop"
                                 else:
                                   text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
-                              if m.tag != "":
-                                row align-items="center" gap=8:
-                                  column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
-                                  text font="-exact-subheadline" color="-exact-label" m.tag
+                              row align-items="center" gap=8 width="100%":
+                                if m.tag != "":
+                                  row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
+                                    text font="-exact-subheadline" color="-exact-label" m.tag
+                                column flex=1
+                                button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags":
+                                  text "Tags…"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Connection"
-                                row align-items="center" justify-content="space-between" min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
-                                  text "Endpoint" color="-exact-label"
+                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                  image "symbol:link" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Endpoint" color="-exact-label" flex=1
                                   text m.subtitle color="-exact-secondary-label"
-                                row align-items="center" justify-content="space-between" min-height=36:
-                                  text "Method" color="-exact-label"
+                                row align-items="center" gap=8 min-height=36:
+                                  image "symbol:layers" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Method" color="-exact-label" flex=1
                                   text (m.scope == "CONTAINER" ? "Container" : m.scope == "SSH" ? "SSH" : m.scope == "BRIDGE" ? "Bridge" : "Pairing helper") color="-exact-secondary-label"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Session"
-                                row align-items="center" justify-content="space-between" min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
-                                  text "Open in" color="-exact-label"
-                                  text `Default · ${startBehavior == "tab" ? "New Tab" : startBehavior == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
-                                row align-items="center" justify-content="space-between" min-height=36:
-                                  text "Decorations" color="-exact-label"
-                                  text (forceSsd ? "Default · Server" : "Default · Client") color="-exact-secondary-label"
+                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                  image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Open in" color="-exact-label" flex=1
+                                  text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
+                                row align-items="center" gap=8 min-height=36:
+                                  image "symbol:adjust" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Decorations" color="-exact-label" flex=1
+                                  text `${effDec == "inherit" ? "Default · " : ""}${effSsd ? "Server" : "Client"}` color="-exact-secondary-label"
                               if m.summary != "":
                                 column width="100%" gap=6:
                                   text font="-exact-headline" "Notes"
@@ -2674,21 +2682,21 @@ component MachineSidebarRow:
     open: action
     aim: action
   view:
-    button appearance="none" press=open(id) testId=`wwn.machines.row.${id}` aria-label=`${name}, ${status}` aria-current=(selected ? "true" : "false") contextmenu=aim(id) width="100%" min-width=0 padding="5px 8px" border-radius=6 box-sizing="border-box" background-color=(selected ? "AccentColor" : "transparent"):
-      row display="flex" align-items="center" gap=8 width="100%" min-width=0 min-height=30:
+    button appearance="none" press=open(id) testId=`wwn.machines.row.${id}` aria-label=`${name}, ${status}` aria-current=(selected ? "true" : "false") contextmenu=aim(id) width="100%" min-width=0 padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(selected ? "AccentColor" : "transparent"):
+      row display="flex" align-items="center" gap=8 width="100%" min-width=0 min-height=26:
         if icon == "symbol:shippingbox" || icon == "symbol:package":
-          image "symbol:package" width=16 height=16 flex-shrink=0 color=(selected ? "AccentColorText" : ink)
+          image "symbol:package" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
         elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
-          image "symbol:open-app" width=16 height=16 flex-shrink=0 color=(selected ? "AccentColorText" : ink)
+          image "symbol:open-app" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
         elif icon == "symbol:link":
-          image "symbol:link" width=16 height=16 flex-shrink=0 color=(selected ? "AccentColorText" : ink)
+          image "symbol:link" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
         else:
-          image "symbol:layers" width=16 height=16 flex-shrink=0 color=(selected ? "AccentColorText" : ink)
+          image "symbol:layers" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
         column flex=1 min-width=0 gap=0 align-items="flex-start":
           text text-align="left" font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label") line-clamp=1 min-width=0 name
           text text-align="left" font="-exact-caption2" color=(selected ? "AccentColorText" : statusColor) line-clamp=1 min-width=0 status
         if tag != "":
-          column width=8 height=8 border-radius=999 flex-shrink=0 background-color=(selected ? "AccentColorText" : ink)
+          column width=9 height=9 border-radius=999 flex-shrink=0 background-color=(selected ? "AccentColorText" : ink)
 
 // Wear / Asteroid dense row: one tap starts. Matches watch.contract glance rows.
 // Rounded tile (border-radius) + secondary fill under always-dark Wear palette.
