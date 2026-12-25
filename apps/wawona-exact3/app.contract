@@ -340,6 +340,7 @@ component Wawona:
   state collapsedPinned = false persist
   state collapsedMachines = false persist
   state collapsedTags = false persist
+  state settingsQuery = ""
   state lastSettingsSection = "display" persist
   derive machineId = top(nav).params.id
   derive activeWideMachineId = selectedSidebarId != "" ? selectedSidebarId : firstMachine
@@ -510,6 +511,8 @@ component Wawona:
     collapsedMachines = !collapsedMachines
   action toggleTagsGroup:
     collapsedTags = !collapsedTags
+  action searchSettings(v: string):
+    settingsQuery = v
   action openClientTab(machineId: string, clientKey: string, label: string):
     let safeId = machineId.replaceAll("|", "")
     let safeKey = clientKey.replaceAll("|", "")
@@ -803,6 +806,20 @@ component Wawona:
                       text "Done" color="AccentColor"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
                     column testId="wawona-settings-sidebar" overflow="hidden" width=216 min-width=190 flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
+                      column padding="8px 10px 6px" box-sizing="border-box" width="100%":
+                        input type="search"
+                          value=settingsQuery
+                          input=searchSettings
+                          placeholder="Search"
+                          aria-label="Search settings"
+                          testId="settings-search"
+                          width="100%"
+                          min-width=0
+                          min-height=28
+                          border-radius=999
+                          padding="5px 12px"
+                          box-sizing="border-box"
+                          background-color="-exact-fill"
                       SettingsCatalogList(
                         active=sectionId,
                         open=openSection,
@@ -1633,7 +1650,10 @@ component Wawona:
                               button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                  image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  if page.platform == "macos":
+                                    image (collapsedPinned ? "symbol:sf/chevron.right" : "symbol:sf/chevron.down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  else:
+                                    image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedPinned:
                                 for m in pinnedMachines key=m.id:
                                   MachineSidebarRow(
@@ -1651,7 +1671,10 @@ component Wawona:
                             button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
                               row align-items="center" gap=4 width="100%":
                                 text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                if page.platform == "macos":
+                                  image (collapsedMachines ? "symbol:sf/chevron.right" : "symbol:sf/chevron.down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                else:
+                                  image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
                             if !collapsedMachines:
                               for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
                                 MachineSidebarRow(
@@ -1670,7 +1693,10 @@ component Wawona:
                               button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                  image (collapsedTags ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  if page.platform == "macos":
+                                    image (collapsedTags ? "symbol:sf/chevron.right" : "symbol:sf/chevron.down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  else:
+                                    image (collapsedTags ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedTags:
                                 for tagItem in cappedTags key=tagItem.id:
                                   button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
@@ -1813,19 +1839,24 @@ component Wawona:
                                 column flex=1 min-width=0 gap=2:
                                   text role="heading" aria-level=2 font="-exact-title2" m.name
                                   text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
-                                button press=pinMachine(m.id, !m.pinned) testId="inspector-pin":
-                                  text (m.pinned ? "Unpin" : "Pin")
-                                button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5:
-                                  image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
-                                  text "Edit…"
+                                button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  if page.platform == "macos":
+                                    image (m.pinned ? "symbol:sf/pin.slash" : "symbol:sf/pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  if page.platform == "macos":
+                                    image "symbol:sf/pencil" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  else:
+                                    image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" "Edit…"
                               row align-items="center" gap=12:
                                 button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
                                   image "symbol:play-fill" alt="" width=11 height=11 color="AccentColorText" flex-shrink=0
                                   text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
                                 if hasTab:
-                                  button press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5:
-                                    image "symbol:stop-fill" alt="" width=11 height=11 color="-exact-label" flex-shrink=0
-                                    text "Stop"
+                                  button appearance="none" press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                    image "symbol:stop-fill" alt="" width=10 height=10 color="-exact-label" flex-shrink=0
+                                    text font="-exact-subheadline" color="-exact-label" "Stop"
                                 else:
                                   text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
                               row align-items="center" gap=8 width="100%":
@@ -1834,9 +1865,12 @@ component Wawona:
                                     column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
                                     text font="-exact-subheadline" color="-exact-label" m.tag
                                 column flex=1
-                                button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5:
-                                  image "symbol:hashtag" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
-                                  text "Tags…"
+                                button appearance="none" press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  if page.platform == "macos":
+                                    image "symbol:sf/tag" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  else:
+                                    image "symbol:hashtag" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" "Tags…"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Connection"
                                 row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
