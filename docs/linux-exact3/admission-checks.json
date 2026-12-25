@@ -40,5 +40,12 @@
     [
       "unsupported Linux style ControlSize"
     ]
+  ],
+  [
+    "linux-control-size-product-check.json",
+    1,
+    [
+      "unsupported Linux property AccessibilityCurrent"
+    ]
   ]
 ]

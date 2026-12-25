@@ -1,6 +1,6 @@
 # Native Linux Exact 3.x checkpoint
 
-This draft is stacked on Wawona PR #257 (40d6ff42), with Exact PR #3 pinned to f91c09442cf4d04c1f239543ee798b73a06771f3. It does not alter the Windows or macOS presenters. Initial historical local checks used the earlier Exact integration base 63187187 plus the first Linux patch; the newer base includes independently developed macOS/Android changes, so rerun checks before integration.
+This draft is stacked on Wawona PR #257 (40d6ff42), with Exact PR #3 pinned to 92c22d2bab434852765c6ba9c2d3f196e26440c1. It does not alter the Windows or macOS presenters. Initial historical local checks used the earlier Exact integration base 63187187 plus the first Linux patch; the newer base includes independently developed macOS/Android changes, so rerun checks before integration.
 
 ## Verified and pending
 
@@ -9,7 +9,7 @@ This draft is stacked on Wawona PR #257 (40d6ff42), with Exact PR #3 pinned to f
 | GTK host compilation (`cargo check --locked -p exact-linux --features providers,script --lib`) | Passed on historical combined patch |
 | Native GTK host suite | 77 pass, 0 fail, 45 display tests ignored |
 | Local module-schema suite | 61 pass, 0 fail, 1 ignored |
-| Actual `exact check linux apps/wawona-exact3/app.contract --json` | Still rejected: unsupported Linux style `ControlSize` (advanced past NavigationPresentation; Dec 24) |
+| Actual `exact check linux apps/wawona-exact3/app.contract --json` | Still rejected: unsupported Linux property `AccessibilityCurrent` (advanced past ControlSize; Dec 24) |
 | Mixed provider SDK link | Not verified: generate/pin script-Provider.lock |
 | Actual Wawona launch, machine session/native Wayland renderer | Not verified |
 | Actual Wawona Machines/Settings/Add/Edit screenshots and interaction | Not verified |
@@ -29,3 +29,7 @@ Native route sheets use the same retained scene entries as the shared engine, wi
 - `cargo build --locked -p exact-cli --bin exact`: passed. Actual Wawona product check reached ControlSize; recorded in the admission sequence. Do not whitelist without implementing that control behavior.
 
 Remaining: native control sizing, complete SDK linkage, real session adapter and compositor frames, all actual interactive/visual gates, plus other-platform verification. Exact fork CI disabled until maintainer re-enables; normal Wawona org quality check passed on the first draft.
+
+## Dec 24 native switch sizing checkpoint
+
+Exact pin `92c22d2bab434852765c6ba9c2d3f196e26440c1` leaves grouped switches at stock GtkSwitch platform sizing when the compiler supplies the implicit macOS-only metric. Authored unsupported sizes still fail admission. All 119 desktop admission regression tests passed (including positive and negative sizing cases), and the CLI built successfully. The actual product check advanced to `unsupported Linux property AccessibilityCurrent`. This requires real accessibility state projection, not a whitelist. The latest check receipt is retained as `control-size-product-check.json`. No additional native UI launch, Wayland client, or display evidence is claimed.
