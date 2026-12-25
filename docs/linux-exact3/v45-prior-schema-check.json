@@ -1,0 +1,260 @@
+{
+  "envelope": 1,
+  "verb": "check",
+  "verdict": "findings",
+  "exit_code": 1,
+  "result": {
+    "errors": 2,
+    "file": "v45-product/apps/wawona-exact3/app.contract",
+    "grammar": null,
+    "holes": [],
+    "ok": false
+  },
+  "findings": [
+    {
+      "id": "check.finding",
+      "class": "finding",
+      "severity": "error",
+      "message": "[lower-attr-value] symbol `pin-slash` is not a role; `contract vocab symbol` lists the roles; or name any SF Symbol as `symbol:sf/<name>` (`symbol:sf/pin-slash`), drawn on Apple and blank elsewhere, so a tab or button that must show everywhere takes a role or an icon token (`icons` in app.forma)",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 100820,
+        "end": 100826,
+        "line": 1834,
+        "column": 44
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-attr-value]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.finding",
+      "consequences": []
+    },
+    {
+      "id": "check.finding",
+      "class": "finding",
+      "severity": "error",
+      "message": "[lower-attr-value] symbol `tag` is not a role; did you mean `symbol:bag`? `contract vocab symbol` lists the roles; or name any SF Symbol as `symbol:sf/<name>` (`symbol:sf/tag`), drawn on Apple and blank elsewhere, so a tab or button that must show everywhere takes a role or an icon token (`icons` in app.forma)",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 103575,
+        "end": 103587,
+        "line": 1856,
+        "column": 41
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-attr-value]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.finding",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-text-px-width] this box's absolute `width` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `width=\"3rem\"`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 35639,
+        "end": 35645,
+        "line": 808,
+        "column": 21
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-text-px-width]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-text-px-width] this box's absolute `width` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `width=\"3rem\"`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 84220,
+        "end": 84226,
+        "line": 1624,
+        "column": 21
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-text-px-width]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-text-px-width] this box's absolute `max-width` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `max-width=\"3rem\"`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 91917,
+        "end": 91923,
+        "line": 1704,
+        "column": 27
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-text-px-width]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-text-px-width] this box's absolute `max-width` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `max-width=\"3rem\"`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 94814,
+        "end": 94820,
+        "line": 1753,
+        "column": 27
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-text-px-width]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[forma-unreachable] accent-color on macOS, the web, Linux and Windows: the platform's look stands on macOS switches (NSSwitch draws the system accent); macOS selects (NSPopUpButton takes no tint); the web's selects (a browser's select takes no accent-color); Linux and Windows selects (the neutral look, as the web's, draws a closed select without the accent) (the first at line 2638; LLP 1121 D9). The app ships macos (app.json `host.macos`, app.json `deploy.store.macos`), linux (app.json `host.linux`, app.json `deploy.store.linux`) and windows (app.json `host.windows`, app.json `deploy.store.windows`); not shipping one? removing `linux` from `app.json` removes linux; otherwise delete its keys",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 37952,
+        "end": 37964,
+        "line": 838,
+        "column": 37
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[forma-unreachable]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-symbol-alias] symbol `chevron-down` is the role `down-chevron`: write `symbol:down-chevron`",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 87053,
+        "end": 87074,
+        "line": 1653,
+        "column": 87
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-symbol-alias]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-symbol-alias] symbol `chevron-down` is the role `down-chevron`: write `symbol:down-chevron`",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 88583,
+        "end": 88604,
+        "line": 1671,
+        "column": 87
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-symbol-alias]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-symbol-alias] symbol `chevron-down` is the role `down-chevron`: write `symbol:down-chevron`",
+      "range": {
+        "file": "v45-product/apps/wawona-exact3/app.contract",
+        "start": 90177,
+        "end": 90198,
+        "line": 1690,
+        "column": 85
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-symbol-alias]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    }
+  ],
+  "next": [],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "check",
+      "linux",
+      "v45-product/apps/wawona-exact3/app.contract",
+      "--json"
+    ],
+    "input": {
+      "args": {
+        "host-pack": null,
+        "profile": null,
+        "sdk": null,
+        "stdin-as": null
+      },
+      "flags": {
+        "grammar-textmate": false,
+        "grammar-treesitter": false,
+        "help": false,
+        "json": true,
+        "overlays-stdin": false,
+        "release": false,
+        "stdin": false,
+        "strict": false,
+        "unsigned": false
+      },
+      "host": "linux",
+      "target": "v45-product/apps/wawona-exact3/app.contract"
+    },
+    "elapsed_ms": 1008
+  }
+}

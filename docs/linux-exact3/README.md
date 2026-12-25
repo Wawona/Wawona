@@ -61,3 +61,20 @@ Two reversible isolated product admission experiments on v43 using the candidate
 2. The same selection plus replacing the four rotated `forward-chevron` references with existing portable `up-chevron`/`down-chevron` roles advances to `unsupported Linux property ButtonStyle`. The roles have actual GTK `go-up-symbolic`/`go-down-symbolic` and Apple role mappings. [Raw check](v43-script-symbol-policy-check.json).
 
 The isolated staging tree's original manifest and Contract were restored after checking. Neither experiment is a product pass or a recommendation to disable persistence. The Linux product pin and PR #257 remain unchanged. A reusable XDG-backed RootSettings implementation and preservation tests must pass before selecting the script route in the actual migrated product; native GTK button presentation remains the next admission gate.
+
+### Shared v45 convergence and Linux persisted state
+
+Exact candidate `8159030cd04ba38f1c432d2fd25cbeebded700a4` adds generic private XDG root settings for Contract `persist`: app/development scope, typed bounded encoding, private owned file/directory modes, atomic replacement, and refusal of corrupt/shared/link files. Five actual headless persistence tests passed (including a real host mutation and fresh host reopen); GTK and direct Wayland presenter compilation passed. It does not change Wawona business logic. The current candidate `f5ee43dd6dfa7b3cdcdbc7946a1a5d163a7e2621` is a two-parent merge of that Linux revision and Exact PR #2 v45 `18f20985fd8dde5e3111e5fe5e55598e6483236e`, preserving the other revision's AppKit source/lab byte-for-byte. The shared schema and actual Linux API stock/fallback symbol mapping and glyph bake tests passed. Inherited native compile/persistence receipts remain tied to their tested source revisions; no macOS proof from this Linux environment is asserted.
+
+Actual v45 product source `e34ef608664722a14142f451bd5a8aa126389863`, before any isolated edits, with prior then reconciled candidate CLI:
+
+| Admission input | Exit / first observed blocker | Raw diagnostic |
+| --- | --- | --- |
+| Prior Linux registry | 1 / missing portable pin-slash and tag | [Prior check](v45-prior-schema-check.json) |
+| Reconciled v45 registry | 1 / explicit Linux store policy needed | [Original check](v45-reconciled-original-check.json) |
+| Same registry + explicit app.ts provider | 1 / 4 rotate and 4 rotate_axis unsupported properties | [Script selection](v45-reconciled-script-policy-check.json) |
+| Script selection + four stock vertical roles | 1 / unsupported Linux ButtonStyle | [Portable role selection](v45-reconciled-portable-check.json) |
+
+The four v45 rotated chevrons at 969/971 and 1358/1360 can use portable `up-chevron` and `chevron-down`. The earlier `down-chevron` remains a compatibility alias; both spellings map to stock GTK `go-down-symbolic`. Positive pin maps to an observed stock `view-pin-symbolic`; unpin/tag use actual baked portable glyphs rather than wrong icon substitutions. The clean reconciled CLI built in 12m06s; SHA-256 `9fcc6d3b747a6c10c09fe8be0e1cb36c147d56f997337ddc5c6eee3098ce30cb`. The isolated product files were restored after testing.
+
+The product framework pin has not moved because no actual Linux product admission passed. Next native gate: genuine stock GTK ButtonStyle (`filled` and `bordered-prominent` in v45), actual provider SDK link, product launch, client pixels and input. The hosted candidate workflow now uses the immutable merged framework revision, not the product pin. No native product screenshot/physical hardware or North Star support claim is advanced.

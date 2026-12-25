@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 9f6b4a3c98b9657d68ecc862c90c2cfb75ec030e
+          ref: f5ee43dd6dfa7b3cdcdbc7946a1a5d163a7e2621
           path: exact-candidate
           persist-credentials: false
       - name: Install native Linux SDK
@@ -47,6 +47,9 @@ jobs:
           set -euo pipefail
           rustc --version | tee ../evidence/rustc.txt
           cargo test --locked -p exact-linux --test desktop current_item 2>&1 | tee ../evidence/current-item.txt
+          cargo test --locked -p exact-linux --features root-settings --lib root_settings 2>&1 | tee ../evidence/root-settings.txt
+          cargo test --locked -p exact-schema reorder_chevrons_have_distinct_vertical_native_roles 2>&1 | tee ../evidence/symbol-schema.txt
+          cargo test --locked -p exact-linux-api --lib vertical_chevrons_keep_stock_mapping_and_unmatched_roles_use_portable_paths 2>&1 | tee ../evidence/symbol-linux.txt
       - name: Native GTK and direct Wayland host compilation
         working-directory: exact-candidate
         run: |
@@ -79,6 +82,17 @@ jobs:
             EXACT_LINUX_SEARCH_CAPTURE="$(pwd)/../evidence/native-search-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture 2>&1 | tee "../evidence/search-$theme.txt"
             test -s "../evidence/native-search-$theme.png"
           done
+      - name: Install the pinned TypeScript tooling for the actual product check
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/exact-ts-tools"
+          mkdir -p "$tools/bin"
+          npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 typescript@7.0.2
+          ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
+          ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
+          "$tools/bin/esbuild" --version | tee evidence/esbuild.txt
+          "$tools/bin/tsc" --version | tee evidence/typescript.txt
+          echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
       - name: Check actual Wawona Contract against candidate, without repinning
         working-directory: exact-candidate
         run: |
