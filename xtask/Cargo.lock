@@ -1865,6 +1865,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "wawona-north-star"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "webpki-roots"
 version = "1.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2044,6 +2052,7 @@ dependencies = [
  "ureq",
  "walkdir",
  "wawona-bridge",
+ "wawona-north-star",
  "zip",
  "zstd",
 ]
