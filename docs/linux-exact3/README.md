@@ -37,3 +37,16 @@ Exact pin `92c22d2bab434852765c6ba9c2d3f196e26440c1` leaves grouped switches at 
 ### Candidate accessibility gate (not the product pin)
 
 Exact Linux PR #3 candidate `9f6b4a3c98b9657d68ecc862c90c2cfb75ec030e` carries `AccessibilityCurrent` to native GTK/AccessKit descriptions without conflating it with selection or pressed state. The existing checked product pin remains unchanged until the actual Wawona Contract check and native verification pass. The isolated `Exact 3 Linux candidate: native accessibility` workflow checks the current candidate, stock GTK on a Weston virtual Wayland output, and the actual product Contract; its native-search screenshots are lab evidence only, not product screenshots or physical GPU evidence. The local cloud command environment denied `AF_UNIX` before bind, preventing a native Wayland display. No North Star proof is advanced. See the candidate's `host/linux/tests/desktop/current-item-receipt.md` for literal and dynamic regression commands and current limitations.
+
+### Dec 25 current-item candidate verified (next blockers)
+
+The new source candidate `9f6b4a3c98b9657d68ecc862c90c2cfb75ec030e` (Exact PR #3; verification receipts at `522ee2aa92ba4b4ef96654b0b7a4ff0ec66b5178`) has passed 121 Linux desktop admission tests and `cargo check --locked -p exact-linux --features providers,script,wayland-desktop --lib` against actual GTK 4.18.6/libadwaita 1.7.6. This is hostless and compiler evidence, not live native accessibility or GPU proof.
+
+`cargo build --locked -p exact-cli --bin exact` passed in 5m55s. With esbuild 0.28.2 and TypeScript 7.0.2, actual `exact check linux <product>/app.contract --json` results were:
+
+| Product source | Exit / next blocker | Receipt |
+| --- | --- | --- |
+| Existing Linux draft `df9d2e41e20b5c7ab4faf91acb1f756386db583e` | 1 / `unsupported Linux property ButtonStyle` (advances past AccessibilityCurrent) | [current-item-product-check.json](current-item-product-check.json) |
+| Immutable pure Contract v43 `b62f385be385f9d72a99cf50bbeb3f2d21e26611` (tested with candidate, not repinned) | 1 / `Declare host.linux.store to use store.rs. The Linux toolchain must include a matching native adapter. Restore store.rs or install the updated toolchain.` | [v43-candidate-product-check.json](v43-candidate-product-check.json) |
+
+The older draft deliberately declares `host.linux.store=false`; v43 contains `store.rs` but no `host.linux.store` declaration. The next shared-infrastructure step is to implement genuine native GTK button presentation for the Contract styles and the needed Linux storage adapter with behavioral parity, not strip styles or blindly disable persistence. Then rerun product admission on the migrated Contract. The candidate CLI SHA-256 was `3991be62c492feee721b6158ed41907c574d94e93002b162260830bd1b690167`; the two raw diagnostic SHA-256 values are `04f58fdb8f26bed53b39458a073b399e165e0d155f71cfda3c34c50dd1050b04` and `4fd557e3fc0a4b64aa47b307928c6080101508f3b1c5de9834a6fffcbf542e07` respectively. The product framework pin intentionally remains unchanged because neither actual product check passed. No native product launch, pixels, physical-device or North Star proof is claimed.

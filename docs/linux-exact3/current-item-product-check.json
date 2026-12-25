@@ -1,0 +1,128 @@
+{
+  "envelope": 1,
+  "verb": "check",
+  "verdict": "findings",
+  "exit_code": 1,
+  "result": {
+    "errors": 1,
+    "file": "wawona/apps/wawona-exact3/app.contract",
+    "grammar": null,
+    "holes": [],
+    "ok": false
+  },
+  "findings": [
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-header-nested] this `header` is not its route's first child (it is inside the `column` that is), so on iOS it is not the navigation bar: the header is drawn in the page as written, and the bar has no title: a pushed route's holds the system Back button alone, above the header, and a stack's first route has no bar. Make it the route's first child: move the route's `navigationKey`, with its `navigationPresentation`, `navigationScroll` and the rest, onto the box that holds the header (a screen component's root), or move the header up; or, for a site's header, say `appearance=\"none\"` on it; or, if this screen draws its own chrome, say `navigationBar=\"none\"` on the route's element (the one with `navigationKey`, not its line under `routes`) (docs/recipes/navigation-stack.md)",
+      "range": {
+        "file": "wawona/apps/wawona-exact3/app.contract",
+        "start": 80360,
+        "end": 80366,
+        "line": 1598,
+        "column": 21
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-header-nested]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[lower-text-px-width] this box's absolute `width` keeps its width bounded while its text can grow at accessibility sizes and may overrun it: express the width and its bounds in `rem` (for example, `width=\"3rem\"`) so they follow the root font, or let the content determine the width. Native Apple controls use the Apple control font, which can scale with Dynamic Type; web controls inherit, and Linux control defaults are fixed",
+      "range": {
+        "file": "wawona/apps/wawona-exact3/app.contract",
+        "start": 80076,
+        "end": 80082,
+        "line": 1597,
+        "column": 19
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[lower-text-px-width]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.warning",
+      "class": "finding",
+      "severity": "warning",
+      "message": "[forma-unreachable] accent-color on macOS, the web, Linux and Windows: the platform's look stands on macOS switches (NSSwitch draws the system accent); macOS selects (NSPopUpButton takes no tint); the web's selects (a browser's select takes no accent-color); Linux and Windows selects (the neutral look, as the web's, draws a closed select without the accent) (the first at line 2557; LLP 1121 D9). The app ships macos (app.json `host.macos`, app.json `deploy.store.macos`), linux (app.json `host.linux`, app.json `deploy.store.linux`) and windows (app.json `host.windows`, app.json `deploy.store.windows`); not shipping one? removing `linux` from `app.json` removes linux; otherwise delete its keys",
+      "range": {
+        "file": "wawona/apps/wawona-exact3/app.contract",
+        "start": 35680,
+        "end": 35692,
+        "line": 792,
+        "column": 33
+      },
+      "lost": null,
+      "expected": null,
+      "actual": "[forma-unreachable]",
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.warning",
+      "consequences": []
+    },
+    {
+      "id": "check.finding",
+      "class": "finding",
+      "severity": "error",
+      "message": "unsupported Linux property ButtonStyle",
+      "range": null,
+      "lost": null,
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [],
+      "doc": "diag/REFERENCE.md#check.finding",
+      "consequences": []
+    }
+  ],
+  "next": [],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "check",
+      "linux",
+      "wawona/apps/wawona-exact3/app.contract",
+      "--json"
+    ],
+    "input": {
+      "args": {
+        "host-pack": null,
+        "profile": null,
+        "sdk": null,
+        "stdin-as": null
+      },
+      "flags": {
+        "grammar-textmate": false,
+        "grammar-treesitter": false,
+        "help": false,
+        "json": true,
+        "overlays-stdin": false,
+        "release": false,
+        "stdin": false,
+        "strict": false,
+        "unsigned": false
+      },
+      "host": "linux",
+      "target": "wawona/apps/wawona-exact3/app.contract"
+    },
+    "elapsed_ms": 3688
+  }
+}
