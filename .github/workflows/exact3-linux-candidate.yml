@@ -1,0 +1,99 @@
+name: "Exact 3 Linux candidate: native accessibility"
+on:
+  pull_request:
+    branches: [feat/exact3-bridge-matrix-guide]
+    paths:
+      - '.github/workflows/exact3-linux-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: exact3-linux-candidate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  native-accessibility:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/linux-exact3-product'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      GDK_BACKEND: wayland
+      GSK_RENDERER: cairo
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: 9f6b4a3c98b9657d68ecc862c90c2cfb75ec030e
+          path: exact-candidate
+          persist-credentials: false
+      - name: Install native Linux SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev weston adwaita-icon-theme dbus-x11
+          mkdir -p evidence
+          uname -a | tee evidence/kernel.txt
+          pkg-config --modversion gtk4 libadwaita-1 | tee evidence/toolkit.txt
+          git rev-parse HEAD | tee evidence/wawona-sha.txt
+          git -C exact-candidate rev-parse HEAD | tee evidence/exact-sha.txt
+      - name: Contract admission and accessibility metadata regression
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          rustc --version | tee ../evidence/rustc.txt
+          cargo test --locked -p exact-linux --test desktop current_item 2>&1 | tee ../evidence/current-item.txt
+      - name: Native GTK and direct Wayland host compilation
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          cargo check --locked -p exact-linux --features providers,script,wayland-desktop --lib 2>&1 | tee ../evidence/check-native.txt
+          cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_does_not_conflate_selection 2>&1 | tee ../evidence/current-description.txt
+      - name: Native GTK on actual Weston Wayland display (virtual output)
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/exact-wayland"
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          export WAYLAND_DISPLAY=exact-linux-candidate
+          weston --backend=headless-backend.so --use-pixman --shell=kiosk-shell.so --socket="$WAYLAND_DISPLAY" --width=960 --height=640 --idle-time=0 --no-config --log="$(pwd)/../evidence/weston.log" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 100); do
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break
+            kill -0 "$pid"
+            sleep 0.1
+          done
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_clears_the_same_native_control -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-current.txt
+          for theme in light dark; do
+            case "$theme" in
+              light) export GTK_THEME=Adwaita ;;
+              dark) export GTK_THEME=Adwaita:dark ;;
+            esac
+            EXACT_LINUX_SEARCH_CAPTURE="$(pwd)/../evidence/native-search-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture 2>&1 | tee "../evidence/search-$theme.txt"
+            test -s "../evidence/native-search-$theme.png"
+          done
+      - name: Check actual Wawona Contract against candidate, without repinning
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/build-cli.txt
+          target/debug/exact check linux ../apps/wawona-exact3/app.contract --json | tee ../evidence/product-check.json
+      - name: Hash evidence
+        if: always()
+        run: |
+          if test -d evidence; then
+            find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exact-linux-native-accessibility
+          path: evidence/
+          if-no-files-found: warn
