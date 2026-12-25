@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: bootstrap begins a new scan; poll uses recent/weekly full; backfill resumes full
+        description: bootstrap begins a new scan; poll uses recent/weekly full; backfill resumes full; diagnose retries up to two exact quarantines only
         type: choice
-        options: [bootstrap, poll, backfill, restage]
+        options: [bootstrap, poll, backfill, diagnose]
         default: poll
   schedule:
     - cron: '31 9 * * *'
@@ -85,11 +85,18 @@ jobs:
           if [[ "$MODE" != poll || -f "$prior/checkpoint.json" || "$(date -u +%u)" == 7 ]]; then
             export GALLERY_SCAN_MODE=full GALLERY_MAX_PAGES=16
           fi
-          if [[ "$MODE" == backfill || "$MODE" == restage ]]; then export GALLERY_MAX_CANDIDATES=2; fi
+          if [[ "$MODE" == backfill || "$MODE" == diagnose ]]; then export GALLERY_MAX_CANDIDATES=2; fi
+          if [[ "$MODE" == diagnose ]]; then
+            test -f "$prior/inventory.json" && test -f "$prior/checkpoint.json" && test -f "$prior/receipts.json"
+            # Use the exact existing receipt count, never a broad restage.
+            count=$(jq '[.[] | select(.state == "quarantined" and .reason == null)] | length' "$prior/receipts.json")
+            [[ "$count" == 1 || "$count" == 2 ]]
+            export GALLERY_MAX_CANDIDATES="$count" GALLERY_DIAGNOSE_QUARANTINE=MATCH_EXISTING_PRIVATE_RECEIPTS
+          fi
           if [[ "$MODE" == poll && "$STAGE_SCHEDULE" == 1 ]]; then export GALLERY_MAX_CANDIDATES=1; fi
           if [[ -f "$prior/inventory.json" ]]; then export GALLERY_PREVIOUS_INVENTORY="$prior/inventory.json"; fi
           if [[ -f "$prior/checkpoint.json" && "$GALLERY_SCAN_MODE" == full ]]; then export GALLERY_PREVIOUS_CHECKPOINT="$prior/checkpoint.json"; fi
-          if [[ -f "$prior/receipts.json" && "$MODE" != restage ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
+          if [[ -f "$prior/receipts.json" ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
           source/tools/gallery-sync/target/debug/wawona-gallery-sync live-read
           test -f "$GALLERY_PRIVATE_STAGE/complete-run.json"
       - name: Prepare strict private state and candidate file allowlists
@@ -99,7 +106,7 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/gallery-stage"
           mkdir -m 700 "$RUNNER_TEMP/gallery-state-export" "$RUNNER_TEMP/gallery-candidate-export"
-          for leaf in inventory.json checkpoint.json receipts.json complete-run.json; do
+          for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json; do
             if [[ -f "$stage/$leaf" && ! -L "$stage/$leaf" ]]; then cp "$stage/$leaf" "$RUNNER_TEMP/gallery-state-export/$leaf"; fi
           done
           cp "$stage/candidates.json" "$RUNNER_TEMP/gallery-candidate-export/candidates.json"
@@ -116,6 +123,13 @@ jobs:
           path: ${{ runner.temp }}/gallery-candidate-export/
           retention-days: 2
           compression-level: 0
+          if-no-files-found: error
+      - name: Rejection classification (aggregate only)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gallery-private-diagnostics
+          path: ${{ runner.temp }}/gallery-stage/rejection-summary.json
+          retention-days: 2
           if-no-files-found: error
       - name: Private resumable state
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -300,6 +300,7 @@ pub struct LiveConfig {
     pub max_pages: usize,
     pub max_candidates: usize,
     pub recent_only: bool,
+    pub diagnose_quarantine: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -408,13 +409,77 @@ pub struct Hint {
 pub struct Receipt {
     pub fingerprint: String,
     pub state: ReceiptState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<RejectionReason>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ReceiptState {
     Sanitized,
     Quarantined,
 }
+/// Only closed, constant classifications may leave private processing.
+/// Never persist a decoder error string, URL, caption or source identity here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RejectionReason {
+    DownloadSizeMismatch,
+    ImageByteLimit,
+    UnrecognizedImageFormat,
+    UnsupportedImageFormat,
+    AnimatedPng,
+    InvalidPngStructure,
+    InvalidHeaderOrDecoderLimit,
+    ImagePixelLimit,
+    UnsupportedImageDepth,
+    InvalidColorProfile,
+    EmbeddedColorProfile,
+    InvalidOrientation,
+    ImageDecodeFailed,
+    PngEncodeFailed,
+    SanitizedByteLimit,
+    OtherSanitizerRejection,
+    RefreshedAttachmentMissing,
+    RefreshedMetadataChanged,
+    RefreshedMetadataUnsafe,
+    RetrySanitizedStillQuarantined,
+}
+
+pub fn classify_sanitizer_error(error: &'static str) -> RejectionReason {
+    match error {
+        "image byte limit" => RejectionReason::ImageByteLimit,
+        "unrecognized image format" => RejectionReason::UnrecognizedImageFormat,
+        "unsupported image format" => RejectionReason::UnsupportedImageFormat,
+        "animated PNG requires separate review" => RejectionReason::AnimatedPng,
+        "truncated PNG chunk"
+        | "invalid PNG header"
+        | "PNG chunk overflow"
+        | "truncated PNG payload"
+        | "unexpected bytes after PNG end"
+        | "PNG end missing" => RejectionReason::InvalidPngStructure,
+        "invalid image header" => RejectionReason::InvalidHeaderOrDecoderLimit,
+        "image pixel limit" => RejectionReason::ImagePixelLimit,
+        "unsupported image depth" => RejectionReason::UnsupportedImageDepth,
+        "invalid color profile" => RejectionReason::InvalidColorProfile,
+        "embedded color profile requires managed conversion" => {
+            RejectionReason::EmbeddedColorProfile
+        }
+        "invalid orientation" => RejectionReason::InvalidOrientation,
+        "image decode failed" => RejectionReason::ImageDecodeFailed,
+        "PNG encode failed" => RejectionReason::PngEncodeFailed,
+        "sanitized byte limit" => RejectionReason::SanitizedByteLimit,
+        _ => RejectionReason::OtherSanitizerRejection,
+    }
+}
+
+fn quarantine(fingerprint: &str, reason: RejectionReason) -> Receipt {
+    Receipt {
+        fingerprint: fingerprint.to_owned(),
+        state: ReceiptState::Quarantined,
+        reason: Some(reason),
+    }
+}
+
 pub struct LiveResult {
     pub inventory: Option<Inventory>,
     pub checkpoint: Option<Checkpoint>,
@@ -422,6 +487,8 @@ pub struct LiveResult {
     pub hints: Vec<Hint>,
     pub rejected_candidates: usize,
     pub quarantined: BTreeMap<String, Receipt>,
+    pub reason_counts: BTreeMap<RejectionReason, usize>,
+    pub diagnostic_attempted: usize,
     pub deferred_candidates: usize,
     pub observed: usize,
     pub complete: bool,
@@ -449,6 +516,14 @@ pub fn ingest(
         !cfg.recent_only || prior.is_none(),
         "recent scan cannot consume full checkpoint",
     )?;
+    if cfg.diagnose_quarantine {
+        let count = skip
+            .values()
+            .filter(|r| r.state == ReceiptState::Quarantined && r.reason.is_none())
+            .count();
+        require(!cfg.recent_only && prior.is_some() && (1..=2).contains(&count)
+            && cfg.max_candidates == count, "diagnostic mode requires one or two exact unclassified quarantine receipts and full checkpoint")?;
+    }
     let mut state = if let Some(p) = prior {
         p.validate(&cfg.source)?;
         p
@@ -583,6 +658,23 @@ pub fn ingest(
     // Confirm access after history. A permission change never produces absence.
     let w: ApiMessage = decode(&request(t, &witness_req, MAX_PAGE_BYTES)?)?;
     witness(&w, &identity.id, cfg)?;
+    if cfg.diagnose_quarantine {
+        require(
+            finished && state.witness_seen,
+            "diagnostic mode requires complete verified history",
+        )?;
+        require(
+            skip.iter()
+                .filter(|(_, r)| r.state == ReceiptState::Quarantined && r.reason.is_none())
+                .all(|(key, r)| {
+                    state.entries.get(key).is_some_and(|row| {
+                        row.admissible_metadata && row.fingerprint == r.fingerprint
+                    })
+                }),
+            "diagnostic receipt no longer matches exact admitted metadata",
+        )?;
+    }
+    let mut reason_counts = BTreeMap::<RejectionReason, usize>::new();
     let mut candidates = Vec::new();
     let mut private_hints = Vec::new();
     let mut rejected_candidates = 0;
@@ -594,11 +686,20 @@ pub fn ingest(
     // Refresh exact source messages; the checkpoint contains no stale URL.
     for (key, locator) in &state.locators {
         let row = &state.entries[key];
-        if !row.admissible_metadata
-            || skip
-                .get(key)
-                .is_some_and(|r| r.fingerprint == row.fingerprint)
-        {
+        if !row.admissible_metadata {
+            continue;
+        }
+        let receipt = skip.get(key);
+        if cfg.diagnose_quarantine {
+            // Never re-fetch a new, edited or already sanitized source in this mode.
+            if !receipt.is_some_and(|r| {
+                r.state == ReceiptState::Quarantined
+                    && r.reason.is_none()
+                    && r.fingerprint == row.fingerprint
+            }) {
+                continue;
+            }
+        } else if receipt.is_some_and(|r| r.fingerprint == row.fingerprint) {
             continue;
         }
         if attempted >= cfg.max_candidates
@@ -621,6 +722,9 @@ pub fn ingest(
         let m = live.normalized()?;
         let Some(a) = m.attachments.iter().find(|a| a.id == locator.attachment_id) else {
             rejected_candidates += 1;
+            *reason_counts
+                .entry(RejectionReason::RefreshedAttachmentMissing)
+                .or_default() += 1;
             continue;
         };
         // Require the same metadata snapshot reviewed in this scan; edits wait for next poll.
@@ -634,13 +738,22 @@ pub fn ingest(
             ))
             .map_err(|_| "serialize refreshed fingerprint")?,
         );
-        if fingerprint != row.fingerprint
-            || !safe_discord_url(&cfg.source.scope, a)
+        if fingerprint != row.fingerprint {
+            rejected_candidates += 1;
+            *reason_counts
+                .entry(RejectionReason::RefreshedMetadataChanged)
+                .or_default() += 1;
+            continue;
+        }
+        if !safe_discord_url(&cfg.source.scope, a)
             || !matches!(a.content_type.as_str(), "image/png" | "image/jpeg")
             || a.size == 0
             || a.size > MAX_IMAGE_BYTES
         {
             rejected_candidates += 1;
+            *reason_counts
+                .entry(RejectionReason::RefreshedMetadataUnsafe)
+                .or_default() += 1;
             continue;
         }
         if downloaded + a.size > MAX_CANDIDATE_BYTES {
@@ -651,26 +764,29 @@ pub fn ingest(
         let raw = request(t, &Request::Cdn(a.url.clone()), a.size)?;
         if raw.len() != a.size {
             rejected_candidates += 1;
-            quarantined.insert(
-                key.clone(),
-                Receipt {
-                    fingerprint: row.fingerprint.clone(),
-                    state: ReceiptState::Quarantined,
-                },
-            );
+            let reason = RejectionReason::DownloadSizeMismatch;
+            *reason_counts.entry(reason).or_default() += 1;
+            quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
             continue;
         }
-        let Ok((asset, png)) = sanitize(&raw) else {
-            rejected_candidates += 1;
-            quarantined.insert(
-                key.clone(),
-                Receipt {
-                    fingerprint: row.fingerprint.clone(),
-                    state: ReceiptState::Quarantined,
-                },
-            );
-            continue;
+        let (asset, png) = match sanitize(&raw) {
+            Ok(value) => value,
+            Err(error) => {
+                rejected_candidates += 1;
+                let reason = classify_sanitizer_error(error);
+                *reason_counts.entry(reason).or_default() += 1;
+                quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
+                continue;
+            }
         };
+        // Diagnostic mode is classification only. Even now-decodable bytes
+        // stay in memory and the existing quarantine remains in place.
+        if cfg.diagnose_quarantine {
+            let reason = RejectionReason::RetrySanitizedStillQuarantined;
+            *reason_counts.entry(reason).or_default() += 1;
+            quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
+            continue;
+        }
         if output_bytes + png.len() > MAX_OUTPUT_BYTES {
             deferred_candidates += 1;
             continue;
@@ -717,7 +833,11 @@ pub fn ingest(
     }
     // Retain complete locators when a bounded candidate drain remains. No
     // subsequent poll re-downloads a receipt with the same fingerprint.
-    if !cfg.recent_only && (!complete || (cfg.max_candidates > 0 && deferred_candidates > 0)) {
+    if !cfg.recent_only
+        && (!complete
+            || cfg.diagnose_quarantine
+            || (cfg.max_candidates > 0 && deferred_candidates > 0))
+    {
         state.validate(&cfg.source)?;
         checkpoint = Some(state);
     }
@@ -728,6 +848,12 @@ pub fn ingest(
         hints: private_hints,
         rejected_candidates,
         quarantined,
+        reason_counts,
+        diagnostic_attempted: if cfg.diagnose_quarantine {
+            attempted
+        } else {
+            0
+        },
         deferred_candidates,
         observed,
         complete,
@@ -824,6 +950,11 @@ pub fn run_from_env() -> Result<()> {
             Ok("full") | Err(_) => false,
             _ => return Err("invalid scan mode"),
         },
+        diagnose_quarantine: match std::env::var("GALLERY_DIAGNOSE_QUARANTINE").as_deref() {
+            Ok("MATCH_EXISTING_PRIVATE_RECEIPTS") => true,
+            Err(std::env::VarError::NotPresent) => false,
+            _ => return Err("invalid diagnostic opt-in"),
+        },
     };
     let mut old: Option<Inventory> = std::env::var("GALLERY_PREVIOUS_INVENTORY")
         .ok()
@@ -835,9 +966,11 @@ pub fn run_from_env() -> Result<()> {
         .transpose()?
         .unwrap_or_default();
     require(
-        receipts
-            .iter()
-            .all(|(k, v)| opaque(k) && hex(&v.fingerprint, 64)),
+        receipts.iter().all(|(k, v)| {
+            opaque(k)
+                && hex(&v.fingerprint, 64)
+                && (v.state == ReceiptState::Quarantined || v.reason.is_none())
+        }),
         "invalid private receipt index",
     )?;
     // Never log token/config, raw error payloads or signed attachment URLs.
@@ -846,12 +979,30 @@ pub fn run_from_env() -> Result<()> {
         .ok()
         .map(|v| read_json(Path::new(&v)))
         .transpose()?;
+    if cfg.diagnose_quarantine {
+        let prior = checkpoint.as_ref().ok_or("diagnostic checkpoint missing")?;
+        let inventory = old.as_ref().ok_or("diagnostic inventory missing")?;
+        require(
+            prior.namespace == inventory.namespace && prior.entries == inventory.entries,
+            "diagnostic checkpoint and inventory differ",
+        )?;
+        plan(inventory, None)?;
+    }
     let out = ingest(&mut transport, &cfg, &receipts, checkpoint)?;
     let mut report = None;
     if let Some(observed) = out.inventory {
-        let (merged, delta) = reconcile_inventory(observed, old.as_ref(), out.complete)?;
-        report = Some(delta);
-        old = Some(merged);
+        if cfg.diagnose_quarantine {
+            let prior = old.as_ref().ok_or("diagnostic inventory missing")?;
+            require(
+                prior.namespace == observed.namespace && prior.entries == observed.entries,
+                "diagnostic history changed; no reconciliation",
+            )?;
+            report = Some(plan(prior, Some(prior))?);
+        } else {
+            let (merged, delta) = reconcile_inventory(observed, old.as_ref(), out.complete)?;
+            report = Some(delta);
+            old = Some(merged);
+        }
     }
     // Private output only. Completion marker (inventory) is written last.
     let mut records = Vec::new();
@@ -866,6 +1017,7 @@ pub fn run_from_env() -> Result<()> {
             Receipt {
                 fingerprint: candidate.fingerprint.clone(),
                 state: ReceiptState::Sanitized,
+                reason: None,
             },
         );
         records.push(candidate);
@@ -874,6 +1026,13 @@ pub fn run_from_env() -> Result<()> {
     write_json(&stage.join("private-hints.json"), &out.hints)?;
     receipts.extend(out.quarantined);
     write_json(&stage.join("receipts.json"), &receipts)?;
+    let reason_summary = serde_json::json!({"diagnostic_only":cfg.diagnose_quarantine,"diagnostic_attempted":out.diagnostic_attempted,"reasons":out.reason_counts});
+    write_json(&stage.join("rejection-summary.json"), &reason_summary)?;
+    // Safe aggregate only. No keys, fingerprints, paths or original errors.
+    println!(
+        "gallery rejection summary: {}",
+        serde_json::to_string(&reason_summary).map_err(|_| "serialize reason summary")?
+    );
     if let Some(checkpoint) = out.checkpoint {
         write_json(&stage.join("checkpoint.json"), &checkpoint)?;
     }

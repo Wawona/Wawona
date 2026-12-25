@@ -20,6 +20,7 @@ fn config(pages: usize, candidates: usize, recent_only: bool) -> LiveConfig {
         max_pages: pages,
         max_candidates: candidates,
         recent_only,
+        diagnose_quarantine: false,
     }
 }
 fn png() -> Vec<u8> {
@@ -316,6 +317,7 @@ fn candidate_refresh_sanitizes_and_receipt_skips_unchanged_bytes() {
         Receipt {
             fingerprint: candidate.fingerprint.clone(),
             state: ReceiptState::Sanitized,
+            reason: None,
         },
     )]);
     let mut t = Mock::new();
@@ -372,5 +374,177 @@ fn corrupt_candidate_quarantine_is_distinct_from_sanitized() {
         out.quarantined.values().next().unwrap().state,
         ReceiptState::Quarantined
     ));
+    t.finish();
+}
+
+#[test]
+fn rejection_classes_are_closed_and_legacy_receipts_remain_readable() {
+    let old: Receipt =
+        serde_json::from_value(json!({"fingerprint":"a".repeat(64),"state":"quarantined"}))
+            .unwrap();
+    assert!(matches!(old.state, ReceiptState::Quarantined) && old.reason.is_none());
+    assert_eq!(
+        classify_sanitizer_error("embedded color profile requires managed conversion"),
+        RejectionReason::EmbeddedColorProfile
+    );
+    assert_eq!(
+        classify_sanitizer_error("invalid color profile"),
+        RejectionReason::InvalidColorProfile
+    );
+    assert_eq!(
+        classify_sanitizer_error("animated PNG requires separate review"),
+        RejectionReason::AnimatedPng
+    );
+    assert_eq!(
+        classify_sanitizer_error("unsupported image depth"),
+        RejectionReason::UnsupportedImageDepth
+    );
+    assert_eq!(
+        classify_sanitizer_error("image pixel limit"),
+        RejectionReason::ImagePixelLimit
+    );
+    assert_eq!(
+        classify_sanitizer_error("untrusted error text"),
+        RejectionReason::OtherSanitizerRejection
+    );
+    assert_eq!(
+        serde_json::to_string(&RejectionReason::EmbeddedColorProfile).unwrap(),
+        "\"embedded-color-profile\""
+    );
+}
+
+fn diagnostic_fixture() -> (Checkpoint, BTreeMap<String, Receipt>, Vec<Value>) {
+    let messages = vec![
+        msg("500", "700", png().len()),
+        msg("400", "650", png().len()),
+        witness(),
+    ];
+    let mut t = Mock::new();
+    t.preflight();
+    t.push(history(None), api(json!(&messages)));
+    t.push(wreq(), api(witness()));
+    let first = ingest(&mut t, &config(1, 0, false), &BTreeMap::new(), None).unwrap();
+    t.finish();
+    assert!(first.inventory.is_none() && first.checkpoint.is_some());
+    let checkpoint = first.checkpoint.unwrap();
+    let value = serde_json::to_value(&checkpoint).unwrap();
+    let mut receipts = BTreeMap::new();
+    let mut selected = Vec::new();
+    // Choose exactly two opaque locator keys from the synthetic fixture, as an
+    // existing private quarantine index does. The third is never downloaded.
+    for (key, row) in value["entries"].as_object().unwrap().iter().take(2) {
+        receipts.insert(
+            key.clone(),
+            Receipt {
+                fingerprint: row["fingerprint"].as_str().unwrap().to_owned(),
+                state: ReceiptState::Quarantined,
+                reason: None,
+            },
+        );
+        let wanted = value["locators"][key]["message_id"].as_str().unwrap();
+        selected.push(messages.iter().find(|m| m["id"] == wanted).unwrap().clone());
+    }
+    (checkpoint, receipts, selected)
+}
+
+fn diagnostic_preflight(t: &mut Mock) {
+    t.preflight();
+    t.push(history(Some("300")), api(json!([])));
+    t.push(wreq(), api(witness()));
+}
+
+#[test]
+fn diagnostic_retries_only_matching_quarantines_and_never_stages_bytes() {
+    let (checkpoint, receipts, selected) = diagnostic_fixture();
+    let mut t = Mock::new();
+    diagnostic_preflight(&mut t);
+    for (i, message) in selected.iter().enumerate() {
+        t.push(
+            Request::Witness("200".into(), message["id"].as_str().unwrap().to_owned()),
+            api(message.clone()),
+        );
+        let bytes = if i == 0 { vec![0; png().len()] } else { png() };
+        t.push(
+            Request::Cdn(
+                message["attachments"][0]["url"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+            ),
+            Response {
+                status: 200,
+                retry_after: None,
+                reset_after: None,
+                remaining: None,
+                bytes,
+            },
+        );
+    }
+    let mut cfg = config(1, 2, false);
+    cfg.diagnose_quarantine = true;
+    let out = ingest(&mut t, &cfg, &receipts, Some(checkpoint)).unwrap();
+    t.finish();
+    assert_eq!(out.diagnostic_attempted, 2);
+    assert!(out.complete && out.checkpoint.is_some());
+    assert_eq!(out.inventory.as_ref().unwrap().entries.len(), 3);
+    assert!(out.candidates.is_empty() && out.hints.is_empty());
+    assert_eq!(out.quarantined.len(), 2);
+    assert!(out
+        .quarantined
+        .values()
+        .all(|r| matches!(r.state, ReceiptState::Quarantined)));
+    assert_eq!(
+        out.reason_counts[&RejectionReason::UnrecognizedImageFormat],
+        1
+    );
+    assert_eq!(
+        out.reason_counts[&RejectionReason::RetrySanitizedStillQuarantined],
+        1
+    );
+    let summary = serde_json::to_string(&out.reason_counts).unwrap();
+    assert!(
+        !summary.contains("synthetic")
+            && !summary.contains("sha256")
+            && !summary.contains("https://")
+    );
+}
+
+#[test]
+fn diagnostic_mismatched_fingerprint_refuses_before_any_candidate_download() {
+    let (checkpoint, mut receipts, _) = diagnostic_fixture();
+    receipts.values_mut().next().unwrap().fingerprint = "f".repeat(64);
+    let mut t = Mock::new();
+    diagnostic_preflight(&mut t);
+    let mut cfg = config(1, 2, false);
+    cfg.diagnose_quarantine = true;
+    assert!(ingest(&mut t, &cfg, &receipts, Some(checkpoint)).is_err());
+    t.finish();
+}
+
+#[test]
+fn diagnostic_scope_and_budget_are_not_optional() {
+    let (checkpoint, receipts, _) = diagnostic_fixture();
+    let mut no_prior = Mock::new();
+    let mut cfg = config(1, 2, false);
+    cfg.diagnose_quarantine = true;
+    assert!(ingest(&mut no_prior, &cfg, &receipts, None).is_err());
+    no_prior.finish();
+    let mut too_many = Mock::new();
+    let mut cfg = config(1, 3, false);
+    cfg.diagnose_quarantine = true;
+    assert!(ingest(&mut too_many, &cfg, &receipts, Some(checkpoint)).is_err());
+    too_many.finish();
+}
+
+#[test]
+fn diagnostic_never_retries_already_classified_quarantine_or_sanitized_receipt() {
+    let (checkpoint, mut receipts, _) = diagnostic_fixture();
+    for receipt in receipts.values_mut() {
+        receipt.reason = Some(RejectionReason::EmbeddedColorProfile);
+    }
+    let mut t = Mock::new();
+    let mut cfg = config(1, 2, false);
+    cfg.diagnose_quarantine = true;
+    assert!(ingest(&mut t, &cfg, &receipts, Some(checkpoint)).is_err());
     t.finish();
 }

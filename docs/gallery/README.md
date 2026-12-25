@@ -1,4 +1,4 @@
-# Wawona gallery archive, checkpoints 001–002
+# Wawona gallery archive, checkpoints 001–003
 
 This is the reviewed canonical gallery source contract. The empty
 manifest establishes a **zero imported Discord assets** baseline, not a claim
@@ -164,6 +164,7 @@ values, never command-line secrets:
 | `GALLERY_PREVIOUS_INVENTORY` | Optional prior private inventory file |
 | `GALLERY_PREVIOUS_CHECKPOINT` | Optional private in-progress full scan checkpoint |
 | `GALLERY_PREVIOUS_RECEIPTS` | Optional private receipt index of already staged or quarantined fingerprints |
+| `GALLERY_DIAGNOSE_QUARANTINE` | Exact opt-in `MATCH_EXISTING_PRIVATE_RECEIPTS`, only one or two legacy unclassified quarantines, matching complete private checkpoint and inventory; no staging |
 
 The owner can run the compiled binary in a private environment; never run it
 with credentials in a public CI job. A full scan saves bounded resumable
@@ -179,7 +180,26 @@ The CDN client never receives bot authentication. No redirects, compression,
 proxy, raw logs or request URLs; bounded per-request, aggregate bytes, retries
 and runtime; serial requests respect actual server Retry-After and reset delay.
 Previously sanitized unchanged fingerprints are not downloaded again, and
-invalid decoded images have distinct quarantine receipts. Raw captions are
+invalid decoded images have distinct quarantine receipts with closed, typed
+rejection classes. Legacy receipts without a reason remain readable. An
+allowlisted count per reason is logged and written to `rejection-summary.json`;
+no source keys, URLs, captions, fingerprints or raw decoder errors appear
+in that summary. Header/decoder-limit failures remain a combined class
+when the decoder cannot distinguish a malformed header from its limits.
+
+The explicit `diagnose` mode retries only one or two unclassified quarantine
+receipts whose exact opaque key and metadata fingerprint still match the
+retained complete, witness-verified private inventory/checkpoint. It never
+reads new/changed candidates, never discards the checkpoint or replaces
+inventory, preserves each quarantine state and adds a reason only to those
+legacy receipts. Existing sanitizer admission, byte, pixel, animation, color
+profile and depth gates are unchanged. Even if a retry now sanitizes, its
+bytes remain in memory and its receipt stays quarantined with a distinct
+`retry-sanitized-still-quarantined` classification. The diagnostic run has
+no private image or caption output. A source edit, unsafe refreshed metadata
+or missing attachment is reported as a separate category; no unverified
+content proceeds to decode. An already classified receipt is not retried
+by diagnostic mode. Raw captions are
 only private ephemeral hints and never publish automatically. Sanitized
 candidate receipts remain review evidence, not publication consent. A failed
 run cannot substitute for a complete inventory. `complete-run.json` is
@@ -207,20 +227,35 @@ channel and two witness IDs) via GitHub Secrets, and repository variables:
 The first manual `bootstrap` establishes state without downloading images;
 `backfill` performs a short full scan/resume and stages at most two new or
 changed candidates. Scheduled runs use a recent window daily, full
-reconciliation weekly or while a checkpoint is pending. `restage` explicitly
-ignores prior receipts and is for recovery when a review bundle expired.
+reconciliation weekly or while a checkpoint is pending. Manual `diagnose`
+uses the bounded legacy quarantine mode above. Broad `restage` is deliberately
+not offered by this template: disregarding receipts can re-download unrelated
+images and lose the previous receipt index. A future targeted recovery must
+first prove which specific private receipt needs recovery.
 The worker restores only the latest successful private state artifact from
 its default branch, and stops if state is unavailable; manual bootstrap is
 then required. It writes no Git commits. Private state artifacts expire in
 three days; review bundles expire in two days. Only sanitized candidates and
 metadata appear in review bundles, no private captions, raw attachments or
-signed URLs. Artifacts are private but accessible to that repository's
+signed URLs. A small separate diagnostic artifact contains aggregate rejection classes only. Artifacts are private but accessible to that repository's
 authorized readers: verify that scope before enabling. Export candidate
 bundles that need longer review into an owner-controlled private storage
 location before expiry; do not mistake receipts for preserved bytes.
+Do not dispatch repeated image-staging jobs until each nonempty review bundle
+has been exported or durably reviewed in approved private storage. Keep
+scheduled candidate staging off until that handoff is verified. A successful
+metadata receipt alone cannot prove that an expired artifact still exists.
+The daily poll keeps its latest successful state moving within the stated
+retention window; if it lapses, restore a verified private state rather than
+silently bootstrapping over established review receipts.
 
 Use standard Linux-hosted runner only, cap jobs at ten minutes and do not
-purchase runner capacity. Check the private account's existing included
+purchase runner capacity. Each manual backfill stages no more than two
+candidates; one full diagnostic attempts at most two legacy quarantines and
+stages none. A daily ten-minute upper bound is at most 310 runner minutes
+in a 31-day month, plus explicitly dispatched jobs. Actual included minutes
+and storage depend on the owner's account; do not infer an allowance from
+these bounds. Keep image-review batch storage bounded and export before expiry. Check the private account's existing included
 Actions minutes/storage and disable paid overages before enabling; no charge
 or quota allowance is guaranteed here. Stop or reduce cadence if needed.
 Artifact retention is a bounded staging mechanism, not indefinite archival
