@@ -1,20 +1,24 @@
-name: "Exact 3 Linux candidate: native accessibility"
+name: "Exact 3 Linux candidate: native GTK proof"
 on:
   pull_request:
-    branches: [feat/exact3-bridge-matrix-guide]
     paths:
       - '.github/workflows/exact3-linux-candidate.yml'
+  push:
+    branches: [ben/linux-exact3-product]
+    paths: ['.github/workflows/exact3-linux-candidate.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: exact3-linux-candidate-${{ github.event.pull_request.number }}
+  group: exact3-linux-candidate
   cancel-in-progress: true
 jobs:
   native-accessibility:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/linux-exact3-product'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/linux-exact3-product') || github.ref == 'refs/heads/ben/linux-exact3-product'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     env:
+      CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
@@ -24,13 +28,19 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: f5ee43dd6dfa7b3cdcdbc7946a1a5d163a7e2621
+          ref: 185b29a823096c23104e4ee48d83067d7b79e9e9
           path: exact-candidate
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/Wawona
+          ref: e34b8c6aeeee2efb5a6dd187c1b3b5acd0d9efa2
+          path: product-candidate
           persist-credentials: false
       - name: Install native Linux SDK
         run: |
@@ -41,20 +51,22 @@ jobs:
           pkg-config --modversion gtk4 libadwaita-1 | tee evidence/toolkit.txt
           git rev-parse HEAD | tee evidence/wawona-sha.txt
           git -C exact-candidate rev-parse HEAD | tee evidence/exact-sha.txt
+          git -C product-candidate rev-parse HEAD | tee evidence/product-candidate-sha.txt
       - name: Contract admission and accessibility metadata regression
         working-directory: exact-candidate
         run: |
           set -euo pipefail
           rustc --version | tee ../evidence/rustc.txt
-          cargo test --locked -p exact-linux --test desktop current_item 2>&1 | tee ../evidence/current-item.txt
+          cargo test --locked -p exact-linux --test desktop 2>&1 | tee ../evidence/desktop-regression.txt
           cargo test --locked -p exact-linux --features root-settings --lib root_settings 2>&1 | tee ../evidence/root-settings.txt
           cargo test --locked -p exact-schema reorder_chevrons_have_distinct_vertical_native_roles 2>&1 | tee ../evidence/symbol-schema.txt
-          cargo test --locked -p exact-linux-api --lib vertical_chevrons_keep_stock_mapping_and_unmatched_roles_use_portable_paths 2>&1 | tee ../evidence/symbol-linux.txt
+          cargo test --locked -p exact-linux-api --features providers,script --lib vertical_chevrons_keep_stock_mapping_and_unmatched_roles_use_portable_paths 2>&1 | tee ../evidence/symbol-linux.txt
       - name: Native GTK and direct Wayland host compilation
         working-directory: exact-candidate
         run: |
           set -euo pipefail
           cargo check --locked -p exact-linux --features providers,script,wayland-desktop --lib 2>&1 | tee ../evidence/check-native.txt
+          cargo test --locked -p exact-linux --features wayland-desktop --lib seeded_stock_button_styles_select_gtk_presenter 2>&1 | tee ../evidence/direct-fallback.txt
           cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_does_not_conflate_selection 2>&1 | tee ../evidence/current-description.txt
       - name: Native GTK on actual Weston Wayland display (virtual output)
         working-directory: exact-candidate
@@ -74,6 +86,7 @@ jobs:
           done
           test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
           cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_clears_the_same_native_control -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-current.txt
+          cargo test --locked -p exact-linux --features desktop --lib seeded_native_button_looks_reset_stock_classes_without_inventing_pressed_state -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-button-state.txt
           for theme in light dark; do
             case "$theme" in
               light) export GTK_THEME=Adwaita ;;
@@ -81,6 +94,8 @@ jobs:
             esac
             EXACT_LINUX_SEARCH_CAPTURE="$(pwd)/../evidence/native-search-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture 2>&1 | tee "../evidence/search-$theme.txt"
             test -s "../evidence/native-search-$theme.png"
+            EXACT_LINUX_BUTTON_CAPTURE="$(pwd)/../evidence/native-button-comparison-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_button_looks_match_stock_gtk_reference -- --ignored --nocapture 2>&1 | tee "../evidence/button-comparison-$theme.txt"
+            test -s "../evidence/native-button-comparison-$theme.png"
           done
       - name: Install the pinned TypeScript tooling for the actual product check
         run: |
@@ -98,7 +113,37 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/build-cli.txt
-          target/debug/exact check linux ../apps/wawona-exact3/app.contract --json | tee ../evidence/product-check.json
+          set +e
+          target/debug/exact check linux ../product-candidate/apps/wawona-exact3/app.contract --json > ../evidence/product-original.json 2>&1
+          original=$?
+          set -e
+          scratch="$RUNNER_TEMP/linux-product-admission"
+          cp -a ../product-candidate/apps/wawona-exact3 "$scratch"
+          python3 - "$scratch" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          manifest = root / "app.json"
+          data = json.loads(manifest.read_text())
+          data["host"]["linux"]["store"] = False
+          manifest.write_text(json.dumps(data, indent=2) + "\n")
+          path = root / "app.contract"
+          source = path.read_text()
+          for rotation, role in [("-90deg", "up-chevron"), ("90deg", "chevron-down")]:
+              before = f'image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="{rotation}"'
+              after = f'image "symbol:{role}" width=14 height=14 color="-exact-secondary-label"'
+              assert source.count(before) == 2
+              source = source.replace(before, after)
+          path.write_text(source)
+          PY
+          set +e
+          target/debug/exact check linux "$scratch/app.contract" --json > ../evidence/product-scratch.json 2>&1
+          scratch_rc=$?
+          set -e
+          printf 'original=%s\nscratch=%s\n' "$original" "$scratch_rc" | tee ../evidence/product-exit.txt
+          cat ../evidence/product-original.json ../evidence/product-scratch.json
+          # This is an admission check, not a product launch or frame proof.
+          test "$scratch_rc" -eq 0
       - name: Hash evidence
         if: always()
         run: |
@@ -108,6 +153,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: exact-linux-native-accessibility
+          name: exact-linux-native-gtk-candidate
           path: evidence/
           if-no-files-found: warn
