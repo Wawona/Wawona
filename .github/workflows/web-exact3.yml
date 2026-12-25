@@ -10,6 +10,7 @@ on:
       - 'src/core/compositor.rs'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'build.rs'
       - 'exact3-integration.toml'
       - '.github/workflows/web-exact3.yml'
   workflow_dispatch:
@@ -245,6 +246,15 @@ jobs:
         with:
           name: web-product-publication
           path: ${{ runner.temp }}
+      - name: Restore compatible Cargo core cache (manual dispatch is clean)
+        id: core-cache
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/core-target
+          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-fb5ae418a-terminal607f3f1-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-${{ hashFiles('source/wawona/src/**','source/wawona/crates/**','source/wawona/protocols/**','source/wawona/build.rs','source/wawona/native_link.rs','source/wawona/Cargo.toml','source/wawona/apps/wawona-exact3/tests/web-shm-client.rs') }}
+          restore-keys: |
+            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-fb5ae418a-terminal607f3f1-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-
       - name: Build actual WawonaCore guest and real Wayland client
         env:
           CARGO_INCREMENTAL: '0'
@@ -264,10 +274,27 @@ jobs:
             echo "exact=$(git -C ../../exact-web-pin rev-parse HEAD)"
           } > "$RUNNER_TEMP/real-evidence/pins.txt"
           test "$(git -C ../../exact-web-pin rev-parse HEAD)" = "${{ steps.real-pin.outputs.exact }}"
-          cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client
+          set -eo pipefail
+          { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-linked.log"
+          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" > "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
+          { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-noop.log"
+          ! grep -E '^ +Compiling ' "$RUNNER_TEMP/real-evidence/build-noop.log"
+          sha256sum -c "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
           cargo +1.100.1 build --locked -p wawona-bridge --bin wawona-bridge-host
           cargo +1.100.1 build --locked --manifest-path crates/wawona-guest-agent/Cargo.toml
           sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" "$CARGO_TARGET_DIR/debug/wawona-guest-agent" > "$RUNNER_TEMP/real-evidence/binaries.sha256"
+      - name: Measure core target cache size
+        id: cache-size
+        run: |
+          mb=$(du -sm "$RUNNER_TEMP/core-target" | cut -f1)
+          echo "megabytes=$mb" >> "$GITHUB_OUTPUT"
+          if [ "$mb" -le 1800 ]; then echo "bounded=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save bounded Cargo core cache
+        if: github.event_name != 'workflow_dispatch' && steps.core-cache.outputs.cache-hit != 'true' && steps.cache-size.outputs.bounded == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/core-target
+          key: ${{ steps.core-cache.outputs.cache-primary-key }}
       - name: Actual Unix control ownership smoke (synthetic guest)
         run: |
           set -euo pipefail

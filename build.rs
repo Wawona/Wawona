@@ -11,8 +11,10 @@ fn main() {
     // `cargo xtask deps get src`). Does not download slices.
     soft_link_path_crates();
 
-    // Rerun if wlroots protocols change
-    println!("cargo:rerun-if-changed=protocols/wlroots/");
+    // Track the real protocol source directory, including additions/removals.
+    // Watching the retired nonexistent wlroots directory made every Cargo
+    // invocation dirty and forced Wawona and consumers to recompile/relink.
+    println!("cargo:rerun-if-changed=protocols/");
     println!("cargo:rerun-if-env-changed=WAWONA_BUILD_NUMBER");
     println!("cargo:rerun-if-changed=src/core/wayland/catalog.rs");
     println!("cargo:rerun-if-changed=src/core/wayland/protocol_proofs.rs");
@@ -34,6 +36,8 @@ fn main() {
         println!("cargo:rustc-link-lib=xkbcommon");
     }
 
+    println!("cargo:rerun-if-env-changed=WAWONA_NATIVE_SLICE");
+    println!("cargo:rerun-if-env-changed=WAWONA_SLICE_JSON");
     if std::env::var("WAWONA_NATIVE_SLICE").ok().as_deref() != Some("off") {
         emit_slice_link_search();
     }
@@ -61,7 +65,13 @@ fn emit_slice_link_search() {
         .parent()
         .map(|p| p.join("dyld_library_path"));
     if let Some(sidecar) = dyld_sidecar {
-        println!("cargo:rerun-if-changed={}", sidecar.display());
+        // An absent optional file is always dirty in Cargo. Watch the
+        // existing directory to detect creation, then the file once present.
+        if sidecar.exists() {
+            println!("cargo:rerun-if-changed={}", sidecar.display());
+        } else if let Some(parent) = sidecar.parent().filter(|p| p.exists()) {
+            println!("cargo:rerun-if-changed={}", parent.display());
+        }
     }
     let raw = match std::fs::read_to_string(&json_path) {
         Ok(raw) => raw,
