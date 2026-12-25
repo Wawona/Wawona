@@ -1,0 +1,13 @@
+{
+  "schema":"wawona-android-package-checkpoint-v1",
+  "date":"2026-12-25",
+  "prior_checkpoint_commit":"9ada7d6412c335fa80c4dbd0f8cece093740db2a",
+  "exact_framework_commit":"0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "product_core_sha256":"b6c484285eaf5a12cc1ff02ba37cf6ec3e169ad6fc69e11946e2c8a830a510ba",
+  "xtask_tests":{"command":"cargo test --manifest-path xtask/Cargo.toml android_","initial_exit":101,"initial_blocker":"compile-time untracked macOS slice and parser fixture","corrected_exit":0,"passed":3,"failed":0,"filtered":36,"tests":["backend::android_ndk_tests::resolve_only_supported_host_toolchains","exact_host::android_exact3_tests::android_package_refuses_non_arm64_or_non_shared_binaries","lab::clients::tests::android_prefs_rewrites_the_native_machine"]},
+  "sdk":{"platform":"platform-36_r02.zip","platform_archive_sha1":"2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576","platform_archive_sha256":"37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e","build_tools":"build-tools_r36.1_linux.zip","build_tools_archive_sha1":"936a0d6bd5ae3e2118a7567dddbc95ff67ed46e9","build_tools_archive_sha256":"a7b5889e4a79fcf3b0976bef40d401f4240fb1eed891d9d91169da1111e11d78","aapt2":"2.20-14042983","kotlin":"2.3.0","kotlin_archive_sha256":"ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a","java":"21.0.13.1","java_launchers":"actual installed JDK compiler and jar modules through isolated launcher paths","javac_smoke_exit":0,"rust_exact":"1.100.1","arm64_target":true,"wasm_target":true,"exact_fetch_exit":0,"ibex3":"6381469ece305b844ff4eecf5da7595607cf2143"},
+  "canonical_package_attempts":{"command":"cargo xtask build android","exit_statuses":[130,130],"stop_reason":"environment fingerprint initiated redundant core dependency rebuild; protected shared workspace floor"},
+  "direct_package_attempt":{"command":"sh android/hybrid/build.sh <staged app> --out <apk> --profile release --core","staged_core_cmp_exit":0,"staged_core_sha256":"b6c484285eaf5a12cc1ff02ba37cf6ec3e169ad6fc69e11946e2c8a830a510ba","exit_status":130,"stop_reason":"shared free space reached 3.1 GiB during Exact host compiler dependency build","apk_exists":false},
+  "product_gates":{"core_link":"verified-cross-compile-only","package":"interrupted","contract_current":"not-run","kotlin_compile":"not-run","launch":"not-run","interaction":"not-run","frame":"not-run","input":"not-run","hardware_import":"not-run","physical_device":"not-run","screenshot":"not-run"},
+  "next":"Hosted independent core and APK jobs, then actual ARM64 device launch and service/input/presentation proof."
+}

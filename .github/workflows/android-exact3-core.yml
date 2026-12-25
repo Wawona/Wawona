@@ -75,3 +75,80 @@ jobs:
           path: dist/android-core/
           if-no-files-found: error
           retention-days: 7
+
+  apk:
+    # Package only: never equate a signed APK with on-device execution.
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-10-23
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      ANDROID_NDK_VERSION: '29.0.14206865'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Exact and Android build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" aarch64-linux-android
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 aarch64-linux-android wasm32-unknown-unknown
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" 'platforms;android-36' 'build-tools;36.1.0'
+          sdk="$RUNNER_TEMP/wawona-android-sdk"
+          mkdir -p "$sdk/ndk" "$sdk/platforms" "$sdk/build-tools"
+          ln -s "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" "$sdk/ndk/$ANDROID_NDK_VERSION"
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/36.1.0" "$sdk/build-tools/36.1.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk/build-tools/36.1.0/lib/d8.jar" >> "$GITHUB_ENV"
+          curl --fail --location --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.0/kotlin-compiler-2.3.0.zip -o "$RUNNER_TEMP/kotlin.zip"
+          echo "ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+          # Both source siblings are pinned public repos; avoid moving branches.
+          for spec in 'exact 0be9b7aa70e4313a5b7e77402a4897b6b3cb431f' 'framebuffer-replace 5ae418aafcb011153f3fdefa19e8cc741f1918b7'; do
+            read -r repo sha <<< "$spec"
+            git init "$GITHUB_WORKSPACE/../$repo"
+            git -C "$GITHUB_WORKSPACE/../$repo" remote add origin "https://github.com/Wawona/$repo.git"
+            git -C "$GITHUB_WORKSPACE/../$repo" fetch --depth=1 origin "$sha"
+            git -C "$GITHUB_WORKSPACE/../$repo" checkout --detach FETCH_HEAD
+          done
+          echo "EXACT_ROOT=$GITHUB_WORKSPACE/../exact" >> "$GITHUB_ENV"
+          (
+            cd "$GITHUB_WORKSPACE/../exact"
+            cargo +1.100.1 fetch --locked --target aarch64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
+          )
+      - name: Build actual native APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/android-apk
+          cargo xtask build android 2>&1 | tee dist/android-apk/build.log
+          apk=.build/exact3-android/wawona.apk
+          test -s "$apk"
+          build_tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$build_tools/zipalign" -c -P 16 4 "$apk"
+          "$build_tools/apksigner" verify --verbose "$apk"
+          unzip -p "$apk" lib/arm64-v8a/libwawona.so > dist/android-apk/libwawona.so
+          cmp dist/android-apk/libwawona.so .build/backend/android/jniLibs/arm64-v8a/libwawona.so
+          cp "$apk" dist/android-apk/wawona.apk
+          sha256sum dist/android-apk/{wawona.apk,libwawona.so} > dist/android-apk/sha256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-exact3-arm64-apk
+          path: dist/android-apk/
+          if-no-files-found: warn
+          retention-days: 7
