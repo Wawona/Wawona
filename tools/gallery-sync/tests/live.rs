@@ -82,7 +82,7 @@ impl Mock {
         self.push(Request::Identity, api(json!({"id":"900","bot":true})));
         self.push(
             channel(),
-            api(json!({"id":"200","guild_id":"100","name":"gallery","type":0})),
+            api(json!({"id":"200","guild_id":"100","name":"wawona-gallery","type":0})),
         );
         self.push(wreq(), api(witness()));
     }
@@ -192,7 +192,7 @@ fn unverified_bot_wrong_channel_and_missing_witness_fail_closed() {
     t.push(Request::Identity, api(json!({"id":"900","bot":true})));
     t.push(
         channel(),
-        api(json!({"id":"200","guild_id":"100","name":"gallery","type":11})),
+        api(json!({"id":"200","guild_id":"100","name":"wawona-gallery","type":11})),
     );
     assert!(ingest(&mut t, &config(2, 0, false), &BTreeMap::new(), None).is_err());
     t.finish();
@@ -200,7 +200,7 @@ fn unverified_bot_wrong_channel_and_missing_witness_fail_closed() {
     t.push(Request::Identity, api(json!({"id":"900","bot":true})));
     t.push(
         channel(),
-        api(json!({"id":"200","guild_id":"100","name":"gallery","type":0})),
+        api(json!({"id":"200","guild_id":"100","name":"wawona-gallery","type":0})),
     );
     let mut w = witness();
     w["attachments"] = json!([]);
@@ -215,7 +215,7 @@ fn witness_exceptions_and_midscan_permission_loss_fail() {
     t.push(Request::Identity, api(json!({"id":"900","bot":true})));
     t.push(
         channel(),
-        api(json!({"id":"200","guild_id":"100","name":"gallery","type":0})),
+        api(json!({"id":"200","guild_id":"100","name":"wawona-gallery","type":0})),
     );
     let mut w = witness();
     w["mentions"] = json!([{"id":"900","bot":true}]);
@@ -244,7 +244,7 @@ fn server_retry_after_and_exhausted_bucket_waits() {
     t.push(Request::Identity, identity);
     t.push(
         channel(),
-        api(json!({"id":"200","guild_id":"100","name":"gallery","type":0})),
+        api(json!({"id":"200","guild_id":"100","name":"wawona-gallery","type":0})),
     );
     t.push(wreq(), api(witness()));
     t.push(history(None), err(502));

@@ -466,7 +466,7 @@ pub fn ingest(
         channel.id == *c
             && channel.guild_id == cfg.source.scope.guild_id
             && channel.kind == 0
-            && channel.name == "gallery",
+            && channel.name == "wawona-gallery",
         "configured channel identity mismatch",
     )?;
     let witness_req = Request::Witness(c.clone(), cfg.witness_message.clone());
