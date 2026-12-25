@@ -1,0 +1,95 @@
+name: Exact 3 web checkpoint
+on:
+  pull_request:
+    paths:
+      - 'apps/wawona-exact3/**'
+      - 'crates/wawona-bridge/**'
+      - '.github/workflows/web-exact3.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test real Rust bridge source
+        env:
+          CARGO_INCREMENTAL: '0'
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 test --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --bin wawona-bridge-host
+          cargo +1.100.1 build --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --example browser_fixture
+      - name: Verify browser authentication and presentation
+        env:
+          ENGINE: ${{ matrix.engine }}
+          WWN_TEST_KEEPALIVE: '1'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-present.mjs apps/wawona-exact3/tests/bridge-fixture/target/debug/examples/browser_fixture "$RUNNER_TEMP/web-evidence" "$ENGINE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-transport-${{ matrix.engine }}
+          path: ${{ runner.temp }}/web-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+  product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/exact
+          ref: 0be9b7aa70e4313a5b7e77402a4897b6b3cb431f
+          path: exact-web-pin
+          persist-credentials: false
+      - name: Build pinned product
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          npm install --prefix "$RUNNER_TEMP/ts-tools" --no-audit --no-fund @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
+          cp -R "$RUNNER_TEMP/ts-tools/node_modules/@esbuild/linux-x64/bin" "$RUNNER_TEMP/ts-tools/bin"
+          cp -R "$RUNNER_TEMP/ts-tools/node_modules/@typescript/typescript-linux-x64/lib" "$RUNNER_TEMP/ts-tools/lib"
+          export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/ts-tools"
+          cd exact-web-pin
+          cargo +1.100.1 build --locked -p exact-cli --bin exact
+          mkdir -p "$RUNNER_TEMP/web-evidence"
+          target/debug/exact check web "$GITHUB_WORKSPACE/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
+          target/debug/exact --static-web build "$GITHUB_WORKSPACE/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
+      - name: Launch and exercise actual product
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          for engine in chromium firefox webkit; do
+            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-product-evidence
+          path: |
+            ${{ runner.temp }}/web-evidence/
+            ${{ runner.temp }}/web-dist.json
+            ${{ runner.temp }}/server.log
+          if-no-files-found: warn
+          retention-days: 14

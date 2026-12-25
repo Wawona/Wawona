@@ -667,7 +667,7 @@ impl WsHub {
         self: &Arc<Self>,
         mut hs: HandshakeReservation,
         session: &str,
-    ) -> Result<(ClientGuard, Option<Arc<Vec<u8>>>), &'static str> {
+    ) -> Result<ClientGuard, &'static str> {
         let mut st = self.state.lock().map_err(|_| "hub lock poisoned")?;
         if hs.active {
             hs.active = false;
@@ -682,22 +682,33 @@ impl WsHub {
         if sess.clients.len() >= self.config.max_clients_per_session {
             return Err("max session clients reached");
         }
-        let handle = Arc::new(ClientHandle {
-            mailbox: Arc::new((Mutex::new(ClientMailbox::default()), Condvar::new())),
+        let welcome = serde_json::json!({
+            "type": "welcome",
+            "session": session,
+            "input": "unsupported",
+            "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
-        let cached = sess.last_frame.clone();
+        let mut mailbox = ClientMailbox {
+            latest_frame: sess.last_frame.clone(),
+            ..ClientMailbox::default()
+        };
+        mailbox
+            .control
+            .push_back(encode_ws_frame(0x1, welcome.to_string().as_bytes()));
+        let handle = Arc::new(ClientHandle {
+            mailbox: Arc::new((Mutex::new(mailbox), Condvar::new())),
+        });
+        // Seed both before the subscriber becomes visible to the encoder.
+        // A concurrent newer commit can replace the cache, but not vice versa.
         sess.clients.push(handle.clone());
         sess.disconnected_since = None;
         sess.last_activity = Instant::now();
         st.total_clients += 1;
-        Ok((
-            ClientGuard {
-                hub: self.clone(),
-                session: session.to_string(),
-                handle,
-            },
-            cached,
-        ))
+        Ok(ClientGuard {
+            hub: self.clone(),
+            session: session.to_string(),
+            handle,
+        })
     }
 
     fn unregister(&self, session: &str, handle: &Arc<ClientHandle>) {
@@ -1058,7 +1069,7 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
         return;
     }
 
-    let (guard, cached_frame) = match hub.upgrade_to_client(hs, &session) {
+    let guard = match hub.upgrade_to_client(hs, &session) {
         Ok(res) => res,
         Err(_) => {
             write_http_error(&mut stream, 503, "Service Unavailable");
@@ -1089,7 +1100,16 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     let mut writer_stream = stream;
     let writer_thread = thread::spawn(move || {
         let (lock, cv) = &*writer_handle.mailbox;
+        let ping_period = Duration::from_secs(10);
+        let mut next_ping = Instant::now() + ping_period;
         loop {
+            if Instant::now() >= next_ping {
+                if writer_stream.write_all(&encode_ws_frame(0x9, &[])).is_err() {
+                    writer_handle.close();
+                    break;
+                }
+                next_ping = Instant::now() + ping_period;
+            }
             let next_ctrl;
             let next_frame;
             {
@@ -1097,10 +1117,14 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
                     break;
                 };
                 while mb.control.is_empty() && mb.latest_frame.is_none() && !mb.closed {
-                    let Ok((guard, _)) = cv.wait_timeout(mb, Duration::from_secs(5)) else {
+                    let wait = next_ping.saturating_duration_since(Instant::now());
+                    let Ok((guard, timed)) = cv.wait_timeout(mb, wait) else {
                         return;
                     };
                     mb = guard;
+                    if timed.timed_out() {
+                        break;
+                    }
                 }
                 next_ctrl = mb.control.pop_front();
                 next_frame = if next_ctrl.is_none() {
@@ -1125,17 +1149,6 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
             }
         }
     });
-
-    let welcome = serde_json::json!({
-        "type": "welcome",
-        "session": session,
-        "input": "unsupported",
-        "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
-    });
-    let _ = handle.enqueue_control(encode_ws_frame(0x1, welcome.to_string().as_bytes()));
-    if let Some(frame) = cached_frame {
-        let _ = handle.enqueue_frame(frame);
-    }
 
     let mut close_code: u16 = 1000;
     let mut frag_opcode: Option<u8> = None;
@@ -1769,9 +1782,16 @@ mod tests {
         }
         req.push_str("\r\n");
         s.write_all(req.as_bytes()).unwrap();
-        let mut buf = vec![0u8; 1024];
-        let n = s.read(&mut buf).unwrap();
-        (s, String::from_utf8_lossy(&buf[..n]).to_string())
+        // Read only HTTP headers; an immediately queued welcome may share
+        // the TCP packet with the response and must remain for the frame parser.
+        let mut buf = Vec::new();
+        let mut byte = [0u8; 1];
+        while !buf.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut byte).unwrap();
+            buf.push(byte[0]);
+            assert!(buf.len() <= MAX_HEADER_BYTES);
+        }
+        (s, String::from_utf8_lossy(&buf).to_string())
     }
 
     fn read_server_frames(s: &mut TcpStream) -> Vec<(u8, Vec<u8>)> {
@@ -1810,6 +1830,29 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn upgrade_queues_welcome_before_frames_and_does_not_overwrite_new_frame() {
+        let cfg = WsConfig::with_single_grant("127.0.0.1:0", "ordered", "test-token-1234567");
+        let hub = WsHub::new(cfg);
+        let cached = Arc::new(vec![1]);
+        {
+            let mut state = hub.state.lock().unwrap();
+            state.sessions.get_mut("ordered").unwrap().last_frame = Some(cached);
+        }
+        let hs = hub.reserve_handshake().unwrap();
+        let client = hub.upgrade_to_client(hs, "ordered").unwrap();
+        assert!(client.handle.enqueue_frame(Arc::new(vec![2])));
+        let mb = client.handle.mailbox.0.lock().unwrap();
+        assert_eq!(mb.control.len(), 1);
+        let notice = mb.control.front().unwrap();
+        assert_eq!(notice[0], 0x81);
+        assert!(notice.windows(b"welcome".len()).any(|w| w == b"welcome"));
+        assert_eq!(mb.latest_frame.as_deref().unwrap().as_slice(), &[2]);
+        drop(mb);
+        drop(client);
+        hub.shutdown();
     }
 
     #[test]

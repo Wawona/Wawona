@@ -1,338 +1,352 @@
-// Web canvas + WebSocket bridge viewer for `local/wawona-present` (`wayland-present`).
-// Connects to a live `wawona-bridge` WebSocket endpoint to stream real compositor
-// frames (image/png, image/jpeg, image/webp blobs) and forward pointer/wheel/key input.
-// Renders no fake compositor pixels when disconnected.
+// Browser presentation surface for the Exact local/wawona-present module.
+// The current bridge carries authenticated PNG frames only; no Wayland seat
+// is attached. Do not capture keys, pointer events or gestures until there is
+// a separately verified input capability and an explicit control grant.
 export const abi = 1;
-
 export const roster = {
   'wayland-present': {},
   'local-s14-wawona-present-wayland-present': {},
 };
 
-function parseProps(propsRaw) {
+const MAX_DIMENSION = 4096;
+const MAX_PNG_BYTES = 65 * 1024 * 1024;
+const SESSION = /^(?!.*\.\.)[A-Za-z0-9._-]{1,64}$/;
+const TOKEN = /^[A-Za-z0-9._~-]{16,256}$/;
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function machineId(raw) {
   try {
-    const p = typeof propsRaw === 'string' ? JSON.parse(propsRaw) : (propsRaw || {});
-    return {
-      machineId: String(p.machineId || p['machine-id'] || ''),
-      clientKey: String(p.clientKey || p['client-key'] || 'client'),
-      host: String(p.host || ''),
-      user: String(p.user || ''),
-      port: String(p.port || ''),
-      socket: String(p.infoSocket || p['info-socket'] || ''),
-      touch: String(p.touch || 'multi-touch'),
-      graphics: String(p.graphics || 'inherit'),
-    };
+    const p = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    return String(p?.machineId || p?.['machine-id'] || '');
   } catch {
-    return { machineId: '', clientKey: 'client', host: '', user: '', port: '', socket: '', touch: 'multi-touch', graphics: 'inherit' };
+    return '';
   }
 }
 
-function defaultWsUrl(props) {
-  if (props.host) {
-    const port = props.port || '8090';
-    return `ws://${props.host}:${port}/ws/${encodeURIComponent(props.machineId || 'default')}`;
-  }
-  if (typeof location !== 'undefined' && location.hostname) {
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${location.hostname}:8090/ws/${encodeURIComponent(props.machineId || 'default')}`;
-  }
-  return 'ws://127.0.0.1:8090/ws';
+function suggestedUrl(id) {
+  if (!SESSION.test(id)) return '';
+  if (location.protocol === 'https:') return `wss://${location.host}/ws/${id}`;
+  // A machine profile's port is its SSH port, NOT the browser transport port.
+  return `ws://127.0.0.1:8090/ws/${id}`;
 }
 
-function makeEl(tag, styles, text) {
-  const node = document.createElement(tag);
-  if (styles) Object.assign(node.style, styles);
-  if (text !== undefined) node.textContent = text;
-  return node;
+function endpoint(raw, id) {
+  if (!SESSION.test(id)) throw new Error('Invalid machine session.');
+  const url = new URL(raw);
+  if (url.protocol !== 'wss:' && !(url.protocol === 'ws:' && LOOPBACK.has(url.hostname))) {
+    throw new Error('Use wss:// for remote endpoints or ws:// on loopback only.');
+  }
+  if (location.protocol === 'https:' && url.protocol !== 'wss:') {
+    throw new Error('An HTTPS app needs a secure wss:// endpoint.');
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error('Enter credentials in the token field, never in the URL.');
+  }
+  if (url.pathname !== `/ws/${id}`) {
+    throw new Error('The endpoint must match the selected machine session.');
+  }
+  return url.href;
 }
 
-function createSessionViewer(el, propsRaw) {
-  el.textContent = '';
-  Object.assign(el.style, {
+function node(tag, styles, text) {
+  const el = document.createElement(tag);
+  if (styles) Object.assign(el.style, styles);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function field(labelText, type) {
+  const label = node('label', {
     display: 'flex',
     flexDirection: 'column',
-    width: '100%',
-    height: '100%',
-    minHeight: '360px',
-    background: '#0b0d12',
-    color: '#e6e9ef',
-    borderRadius: '14px',
-    overflow: 'hidden',
-    position: 'relative',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
+    flex: '1 1 12rem',
+    gap: '4px',
+    minWidth: '0',
+    fontSize: '0.875rem',
+  }, labelText);
+  const input = node('input', {
+    font: 'inherit', width: '100%', minHeight: '44px', padding: '8px',
     boxSizing: 'border-box',
   });
+  input.type = type;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  label.append(input);
+  return { label, input };
+}
 
-  const bar = makeEl('div', {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '10px 14px',
-    background: '#141821',
-    borderBottom: '1px solid rgba(255,255,255,0.08)',
+async function decodePng(blob) {
+  if (blob.size < 24 || blob.size > MAX_PNG_BYTES) throw new Error('Invalid PNG size');
+  const bytes = new Uint8Array(await blob.slice(0, 24).arrayBuffer());
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (!signature.every((b, i) => bytes[i] === b) ||
+      String.fromCharCode(...bytes.slice(12, 16)) !== 'IHDR') {
+    throw new Error('Not a PNG frame');
+  }
+  const view = new DataView(bytes.buffer);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
+  if (!width || !height || width > MAX_DIMENSION || height > MAX_DIMENSION) {
+    throw new Error('Frame dimensions exceed the bridge budget');
+  }
+  const bitmap = await createImageBitmap(blob.slice(0, blob.size, 'image/png'));
+  if (bitmap.width !== width || bitmap.height !== height) {
+    bitmap.close();
+    throw new Error('Frame dimensions do not match');
+  }
+  return bitmap;
+}
+
+function createSessionViewer(el, raw) {
+  let id = machineId(raw);
+  el.textContent = '';
+  Object.assign(el.style, {
+    display: 'flex', flexDirection: 'column', width: '100%', height: '100%',
+    minWidth: '0', minHeight: '0', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif',
+    background: 'Canvas', color: 'CanvasText', overflow: 'hidden',
   });
 
-  const dot = makeEl('span', {
-    width: '8px',
-    height: '8px',
-    borderRadius: '999px',
-    background: '#9ca3af',
-    flexShrink: '0',
+  const bar = node('form', {
+    display: 'flex', alignItems: 'end', flexWrap: 'wrap', gap: '10px',
+    padding: '12px', borderBottom: '1px solid GrayText',
   });
-
-  const titleEl = makeEl('strong', { fontSize: '13px', fontWeight: '600' }, 'Compositor');
-  const statusEl = makeEl('span', { fontSize: '12px', color: '#9aa4b2', marginRight: 'auto' }, 'Disconnected');
-
-  const urlInput = makeEl('input', {
-    flex: '1 1 200px',
-    minWidth: '140px',
-    padding: '6px 10px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255,255,255,0.16)',
-    background: '#0b0d12',
-    color: '#e6e9ef',
-    fontSize: '12px',
-  });
-  urlInput.type = 'url';
-  urlInput.setAttribute('aria-label', 'Wawona bridge WebSocket URL');
-
-  const connectBtn = makeEl('button', {
-    padding: '6px 14px',
-    borderRadius: '8px',
-    border: '0',
-    background: '#2563eb',
-    color: '#ffffff',
-    fontSize: '12px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    minHeight: '32px',
+  bar.setAttribute('aria-label', 'Connect to Wayland bridge');
+  const title = node('strong', { flexBasis: '100%' }, 'Compositor');
+  const status = node('div', { flexBasis: '100%', fontSize: '0.875rem' }, 'Disconnected');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  const bridge = field('Bridge WebSocket URL', 'url');
+  const token = field('Session token', 'password');
+  const button = node('button', {
+    font: 'inherit', minHeight: '44px', padding: '8px 14px',
   }, 'Connect');
-  connectBtn.type = 'button';
+  button.type = 'submit';
+  bar.append(title, status, bridge.label, token.label, button);
 
-  bar.append(dot, titleEl, statusEl, urlInput, connectBtn);
-
-  const stage = makeEl('div', {
-    flex: '1',
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: '300px',
-    background: 'radial-gradient(circle at 50% 35%, #161c29 0%, #0b0d12 72%)',
+  const stage = node('div', {
+    flex: '1 1 auto', position: 'relative', minWidth: '0', minHeight: '200px',
+    background: 'Canvas', overflow: 'hidden',
   });
-
-  const canvas = document.createElement('canvas');
-  canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', 'Wayland compositor stream canvas');
-  Object.assign(canvas.style, {
-    width: '100%',
-    height: '100%',
-    display: 'block',
-    outline: 'none',
-  });
-
-  const overlay = makeEl('div', {
-    position: 'absolute',
-    inset: '0',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '8px',
-    padding: '24px',
-    textAlign: 'center',
+  const canvas = node('canvas', {
+    position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block',
     pointerEvents: 'none',
   });
-
-  const overlayTitle = makeEl('div', { fontSize: '15px', fontWeight: '600', color: '#e6e9ef' }, 'Wayland Bridge Viewport Ready');
-  const overlayDetail = makeEl('div', { fontSize: '12px', color: '#9aa4b2', maxWidth: '420px', lineHeight: '1.45' }, '');
-  const metaEl = makeEl('div', { fontSize: '11px', color: '#7b8798', fontFamily: 'ui-monospace, SFMono-Regular, monospace' }, '');
-  overlay.append(overlayTitle, overlayDetail, metaEl);
-  stage.append(canvas, overlay);
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Read-only Wayland frame stream');
+  const empty = node('div', {
+    position: 'absolute', inset: '0', display: 'grid', placeContent: 'center',
+    padding: '24px', textAlign: 'center',
+  }, 'Connect to an authenticated Wawona bridge. Remote input is not supported yet.');
+  stage.append(canvas, empty);
   el.append(bar, stage);
-
   const ctx = canvas.getContext('2d');
-  let ws = null;
-  let hasFrame = false;
+
+  let connection = null;
+  let generation = 0;
+  let welcomeTimer = null;
+  let alive = true;
+  let bitmap = null;
+  let pending = null;
+  let decoding = false;
+  let welcomed = false;
   let frameCount = 0;
-  let lastResize = '';
-  let props = parseProps(propsRaw);
-  urlInput.value = defaultWsUrl(props);
 
-  function setStatus(label, color) {
-    statusEl.textContent = label;
-    dot.style.background = color;
+  title.textContent = id || 'Compositor';
+  bridge.input.value = suggestedUrl(id);
+
+  function setStatus(message) {
+    // A stable live region must not announce a counter for every video frame.
+    if (status.textContent !== message) status.textContent = message;
   }
 
-  function applyProps(nextRaw) {
-    props = parseProps(nextRaw);
-    const id = props.machineId || 'session';
-    titleEl.textContent = id;
-    if (!ws && !urlInput.dataset.edited) {
-      urlInput.value = defaultWsUrl(props);
-    }
-    const endpoint = props.socket || (props.host ? `${props.host}:${props.port || '22'}` : 'no endpoint set');
-    overlayDetail.textContent = `Connect this canvas to a running wawona-bridge WebSocket endpoint to stream live Wayland frames and forward pointer/keyboard input.`;
-    metaEl.textContent = `session=${id} · touch=${props.touch} · endpoint=${endpoint}`;
-  }
-
-  function resizeCanvas() {
+  function paint() {
     const rect = stage.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      const key = `${w}x${h}`;
-      if (key !== lastResize) {
-        lastResize = key;
-        sendInput({ type: 'resize', width: w, height: h });
-      }
-    }
+    const width = Math.min(MAX_DIMENSION, Math.max(1, Math.round(rect.width * dpr)));
+    const height = Math.min(MAX_DIMENSION, Math.max(1, Math.round(rect.height * dpr)));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+    if (!bitmap) return;
+    const scale = Math.min(width / bitmap.width, height / bitmap.height);
+    const dw = bitmap.width * scale;
+    const dh = bitmap.height * scale;
+    ctx.drawImage(bitmap, (width - dw) / 2, (height - dh) / 2, dw, dh);
   }
 
-  function sendInput(payload) {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(JSON.stringify(payload));
-      } catch {
-        // ignore transient send errors while closing
-      }
-    }
-  }
-
-  function disconnect(reason) {
-    if (ws) {
-      const old = ws;
-      ws = null;
+  function disconnect(message = 'Disconnected') {
+    generation += 1;
+    const old = connection;
+    connection = null;
+    welcomed = false;
+    clearTimeout(welcomeTimer);
+    pending = null;
+    if (old) {
       try { old.close(); } catch {}
     }
-    connectBtn.textContent = 'Connect';
-    connectBtn.style.background = '#2563eb';
-    hasFrame = false;
+    if (bitmap) bitmap.close();
+    bitmap = null;
     frameCount = 0;
-    overlay.style.display = 'flex';
-    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    setStatus(reason || 'Disconnected', '#9ca3af');
+    canvas.removeAttribute('data-frame-count');
+    empty.style.display = 'grid';
+    bridge.input.disabled = false;
+    token.input.disabled = false;
+    token.input.value = '';
+    button.textContent = 'Connect';
+    paint();
+    setStatus(message);
+  }
+
+  async function drain() {
+    if (decoding) return;
+    decoding = true;
+    try {
+      while (pending && alive) {
+        const next = pending;
+        pending = null;
+        let decoded;
+        try {
+          decoded = await decodePng(next.blob);
+        } catch {
+          if (next.generation === generation && connection) {
+            disconnect('Bridge sent an invalid or oversized PNG.');
+          }
+          continue;
+        }
+        if (next.generation !== generation || !connection || !welcomed || !alive) {
+          decoded.close();
+          continue;
+        }
+        // Only one decode is active and only the newest pending frame is kept.
+        // Paint in decode order even under sustained input, without starving the display.
+        if (bitmap) bitmap.close();
+        bitmap = decoded;
+        frameCount += 1;
+        canvas.dataset.frameCount = String(frameCount);
+        empty.style.display = 'none';
+        setStatus('Live (read-only)');
+        paint();
+      }
+    } finally {
+      decoding = false;
+    }
   }
 
   function connect() {
-    const url = urlInput.value.trim();
-    if (!/^wss?:\/\//.test(url)) {
-      setStatus('Use ws:// or wss:// URL', '#ef4444');
+    let url;
+    const secret = token.input.value;
+    try {
+      url = endpoint(bridge.input.value.trim(), id);
+      if (!TOKEN.test(secret)) {
+        throw new Error('Enter a 16-256 character URL-safe session token.');
+      }
+    } catch (error) {
+      setStatus(error.message);
       return;
     }
     disconnect('Connecting…');
-    setStatus('Connecting…', '#f59e0b');
-    connectBtn.textContent = 'Disconnect';
-    connectBtn.style.background = '#dc2626';
-    try {
-      const socket = new WebSocket(url);
-      socket.binaryType = 'blob';
-      ws = socket;
-      socket.onopen = () => {
-        if (ws !== socket) return;
-        setStatus('Connected (awaiting frames)', '#22c55e');
-        sendInput({ type: 'hello', machineId: props.machineId, clientKey: props.clientKey, width: canvas.width, height: canvas.height });
-      };
-      socket.onmessage = async (ev) => {
-        if (ws !== socket) return;
-        if (ev.data instanceof Blob && ctx) {
-          try {
-            const bmp = await createImageBitmap(ev.data);
-            resizeCanvas();
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const scale = Math.min(canvas.width / bmp.width, canvas.height / bmp.height);
-            const dw = bmp.width * scale;
-            const dh = bmp.height * scale;
-            ctx.drawImage(bmp, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
-            bmp.close();
-            frameCount += 1;
-            if (!hasFrame) {
-              hasFrame = true;
-              overlay.style.display = 'none';
-            }
-            setStatus(`Live · ${frameCount}f`, '#22c55e');
-          } catch {
-            setStatus('Unsupported frame payload', '#f59e0b');
-          }
-        }
-      };
-      socket.onerror = () => {
-        if (ws !== socket) return;
-        disconnect('No bridge stream at endpoint');
-      };
-      socket.onclose = () => {
-        if (ws !== socket) return;
-        disconnect('Stream closed');
-      };
-    } catch {
-      disconnect('WebSocket connection failed');
+    if (!ctx || typeof createImageBitmap !== 'function') {
+      setStatus('This browser cannot decode the bridge PNG stream.');
+      return;
     }
+    bridge.input.disabled = true;
+    token.input.disabled = true;
+    button.textContent = 'Disconnect';
+    const attempt = generation;
+    const selected = id;
+    let socket;
+    try {
+      // The bridge authenticates the subprotocol. Never put the token in a URL,
+      // persistent storage, logs, the app Contract or an HTML attribute.
+      socket = new WebSocket(url, `wawona-token.${secret}`);
+      socket.binaryType = 'blob';
+      connection = socket;
+      welcomeTimer = setTimeout(() => {
+        if (connection === socket) disconnect('Bridge negotiation timed out.');
+      }, 10000);
+    } catch {
+      disconnect('Could not open the bridge connection.');
+      return;
+    }
+    const current = () => alive && connection === socket && generation === attempt;
+    socket.onopen = () => {
+      if (!current()) return;
+      // Browsers permit a server to omit subprotocol selection. This bridge
+      // must explicitly select the requested authenticated subprotocol.
+      if (socket.protocol !== `wawona-token.${secret}`) {
+        disconnect('Bridge did not negotiate the authenticated protocol.');
+      }
+      socket.onopen = null;
+    };
+    socket.onmessage = (event) => {
+      if (!current()) return;
+      if (typeof event.data === 'string') {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch {
+          disconnect('Invalid bridge message.');
+          return;
+        }
+        if (!welcomed) {
+          if (msg.type !== 'welcome' || msg.session !== selected || msg.input !== 'unsupported') {
+            disconnect('Bridge session or capability mismatch.');
+            return;
+          }
+          welcomed = true;
+          clearTimeout(welcomeTimer);
+          setStatus('Authenticated (awaiting frames, read-only)');
+        }
+        return;
+      }
+      if (!welcomed || !(event.data instanceof Blob)) {
+        disconnect('Bridge sent a frame before authentication.');
+        return;
+      }
+      if (event.data.size < 24 || event.data.size > MAX_PNG_BYTES) {
+        disconnect('Bridge sent an invalid or oversized PNG.');
+        return;
+      }
+      pending = { generation: attempt, blob: event.data };
+      void drain();
+    };
+    socket.onerror = () => { if (current()) disconnect('Connection or authentication failed.'); };
+    socket.onclose = () => { if (current()) disconnect('Stream closed.'); };
   }
 
-  urlInput.addEventListener('input', () => { urlInput.dataset.edited = '1'; });
-  connectBtn.addEventListener('click', () => { if (ws) disconnect('Disconnected'); else connect(); });
-
-  const onPointer = (type) => (ev) => {
-    const r = canvas.getBoundingClientRect();
-    sendInput({ type, x: (ev.clientX - r.left) / Math.max(1, r.width), y: (ev.clientY - r.top) / Math.max(1, r.height), button: ev.button });
-  };
-  canvas.addEventListener('pointerdown', onPointer('pointerdown'));
-  canvas.addEventListener('pointermove', onPointer('pointermove'));
-  canvas.addEventListener('pointerup', onPointer('pointerup'));
-  canvas.addEventListener('wheel', (ev) => sendInput({ type: 'wheel', dx: ev.deltaX, dy: ev.deltaY }), { passive: true });
-  canvas.addEventListener('keydown', (ev) => sendInput({ type: 'keydown', key: ev.key, code: ev.code }));
-  canvas.addEventListener('keyup', (ev) => sendInput({ type: 'keyup', key: ev.key, code: ev.code }));
-
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resizeCanvas()) : null;
-  if (ro) ro.observe(stage);
-  resizeCanvas();
-  applyProps(propsRaw);
+  bar.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (connection) disconnect(); else connect();
+  });
+  const resize = new ResizeObserver(paint);
+  resize.observe(stage);
+  paint();
 
   return {
     el,
-    applyProps,
+    applyProps(next) {
+      const nextId = machineId(next);
+      if (nextId !== id) {
+        disconnect('Machine changed. Authenticate the new session.');
+        id = nextId;
+        title.textContent = id || 'Compositor';
+        bridge.input.value = suggestedUrl(id);
+      }
+    },
     destroy() {
-      if (ro) ro.disconnect();
+      alive = false;
+      resize.disconnect();
       disconnect();
       el.textContent = '';
     },
   };
 }
 
-function renderNonPresentNotice(el, machineId) {
-  el.textContent = machineId.startsWith('settings-')
-    ? 'Host settings are configured in this app.'
-    : machineId === 'organization'
-      ? 'Machine organization list.'
-      : 'Profile controls.';
-  el.setAttribute('role', 'status');
-}
-
 export function create(_tag, el, props, _emit) {
-  const parsed = parseProps(props);
-  if (parsed.machineId.startsWith('settings-') || parsed.machineId === 'organization' || parsed.machineId === 'inspector' || parsed.machineId === 'draft-tags') {
-    renderNonPresentNotice(el, parsed.machineId);
-    return { el, nonPresent: true };
-  }
   return createSessionViewer(el, props);
 }
-
 export function setProps(handle, props) {
-  if (handle.nonPresent) {
-    renderNonPresentNotice(handle.el, parseProps(props).machineId);
-  } else {
-    handle.applyProps(props);
-  }
+  handle.applyProps(props);
 }
-
 export function destroy(handle) {
-  if (handle.destroy) {
-    handle.destroy();
-  } else {
-    handle.el.textContent = '';
-  }
+  handle.destroy();
 }
