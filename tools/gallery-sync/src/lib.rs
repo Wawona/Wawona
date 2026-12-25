@@ -1,6 +1,7 @@
 //! Gallery admission, sanitization and bounded opt-in read-only ingestion.
 mod color;
 pub mod live;
+pub mod reactions;
 use chrono::DateTime;
 use image::{
     codecs::png::PngEncoder, ImageDecoder, ImageEncoder, ImageFormat, ImageReader, Limits,

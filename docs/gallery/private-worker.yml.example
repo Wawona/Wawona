@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: bootstrap begins a new scan; poll uses recent/weekly full; backfill resumes full; diagnose classifies up to two exact quarantines; retry-profile converts only matching classified ICC receipts
+        description: bootstrap begins a new scan; poll uses recent/weekly full; backfill resumes full; diagnose classifies up to two exact quarantines; retry-profile converts only matching classified ICC receipts; sync-reactions updates bot-owned status reactions
         type: choice
-        options: [bootstrap, poll, backfill, diagnose, retry-profile]
+        options: [bootstrap, poll, backfill, diagnose, retry-profile, sync-reactions]
         default: poll
       backfill_limit:
         description: Explicit candidate cap; larger batches require verified private review storage and budget
@@ -112,6 +112,19 @@ jobs:
           if [[ -f "$prior/inventory.json" ]]; then export GALLERY_PREVIOUS_INVENTORY="$prior/inventory.json"; fi
           if [[ -f "$prior/checkpoint.json" && "$GALLERY_SCAN_MODE" == full ]]; then export GALLERY_PREVIOUS_CHECKPOINT="$prior/checkpoint.json"; fi
           if [[ -f "$prior/receipts.json" ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
+          if [[ "$MODE" == sync-reactions ]]; then
+            export GALLERY_REACTIONS_ENABLED=YES_ADD_OWN_REACTIONS
+            export GALLERY_REACTION_BATCH=40
+            if [[ -f "$prior/reaction-state.json" ]]; then export GALLERY_PREVIOUS_REACTION_STATE="$prior/reaction-state.json"; fi
+            if [[ -f "$prior/receipts.json" ]]; then export GALLERY_PREVIOUS_RECEIPTS="$prior/receipts.json"; fi
+            source/tools/gallery-sync/target/debug/wawona-gallery-sync sync-reactions
+            for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json; do
+              if [[ -f "$prior/$leaf" && ! -L "$prior/$leaf" ]]; then cp "$prior/$leaf" "$GALLERY_PRIVATE_STAGE/$leaf"; fi
+            done
+            if [[ ! -f "$GALLERY_PRIVATE_STAGE/candidates.json" ]]; then printf '[]\n' > "$GALLERY_PRIVATE_STAGE/candidates.json"; fi
+            if [[ ! -f "$GALLERY_PRIVATE_STAGE/rejection-summary.json" ]]; then printf '{}\n' > "$GALLERY_PRIVATE_STAGE/rejection-summary.json"; fi
+            exit 0
+          fi
           source/tools/gallery-sync/target/debug/wawona-gallery-sync live-read
           test -f "$GALLERY_PRIVATE_STAGE/complete-run.json"
       - name: Prepare strict private state and candidate file allowlists
@@ -121,7 +134,7 @@ jobs:
           umask 077
           stage="$RUNNER_TEMP/gallery-stage"
           mkdir -m 700 "$RUNNER_TEMP/gallery-state-export" "$RUNNER_TEMP/gallery-candidate-export"
-          for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json; do
+          for leaf in inventory.json checkpoint.json receipts.json complete-run.json rejection-summary.json reaction-state.json reaction-summary.json; do
             if [[ -f "$stage/$leaf" && ! -L "$stage/$leaf" ]]; then cp "$stage/$leaf" "$RUNNER_TEMP/gallery-state-export/$leaf"; fi
           done
           cp "$stage/candidates.json" "$RUNNER_TEMP/gallery-candidate-export/candidates.json"
