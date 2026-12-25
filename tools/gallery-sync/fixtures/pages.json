@@ -1,0 +1,47 @@
+{
+  "scope": {"guild_id": "100", "channel_id": "200"},
+  "attachment_access_verified": true,
+  "replies": [
+    {
+      "before": null,
+      "status": 429,
+      "retry_after_ms": 1000,
+      "messages": []
+    },
+    {
+      "before": null,
+      "status": 200,
+      "retry_after_ms": null,
+      "messages": [
+        {
+          "id": "500",
+          "channel_id": "200",
+          "posted_at": "2026-01-01T00:00:00Z",
+          "edited_at": null,
+          "attachments": [
+            {
+              "id": "700",
+              "url": "https://cdn.discordapp.com/attachments/200/700/example.png",
+              "filename": "example.png",
+              "content_type": "image/png",
+              "size": 64
+            },
+            {
+              "id": "701",
+              "url": "https://example.invalid/unsafe.png",
+              "filename": "unsafe.png",
+              "content_type": "image/png",
+              "size": 64
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "before": "500",
+      "status": 200,
+      "retry_after_ms": null,
+      "messages": []
+    }
+  ]
+}
