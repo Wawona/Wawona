@@ -1,0 +1,273 @@
+{
+  "total": 11,
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    {
+      "step": "neutral_tag_create",
+      "script": "press:toolbar-settings;press:settings-section-tags;focus:settings-tag-name;type:settings-tag-name:NeutralTest;select:select-tagHue:Gray;press:settings-tag-save",
+      "pass": true,
+      "expected": {
+        "present": [
+          "NeutralTest",
+          "New Tag",
+          "Create Tag"
+        ],
+        "absent": [
+          "Display Backend"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 6,
+        "launch_ms": 648.31,
+        "median_ms": 2.34,
+        "total_tracking_areas": 10
+      }
+    },
+    {
+      "step": "neutral_tag_persisted_relaunch",
+      "script": "focus:sidebar-toggle-tags;blur:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "NeutralTest",
+          "All Tags\u2026"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 234.82,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "neutral_tag_delete",
+      "script": "press:toolbar-settings;press:settings-section-tags;press:settings-tag-row-tag-5;press:settings-tag-delete",
+      "pass": true,
+      "expected": {
+        "present": [],
+        "absent": [
+          "NeutralTest"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 229.61,
+        "median_ms": 2.11,
+        "total_tracking_areas": 9
+      }
+    },
+    {
+      "step": "neutral_tag_deleted_relaunch",
+      "script": "focus:sidebar-toggle-tags;blur:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "All Tags\u2026"
+        ],
+        "absent": [
+          "NeutralTest"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 223.65,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "settings_display_unique",
+      "script": "press:toolbar-settings;press:settings-section-display",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Display Backend",
+          "Color Operations / HDR"
+        ],
+        "absent": [
+          "Session Thumbnails",
+          "New Tag"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 215.41,
+        "median_ms": 37.4,
+        "total_tracking_areas": 5
+      }
+    },
+    {
+      "step": "settings_graphics_unique",
+      "script": "press:toolbar-settings;press:settings-section-graphics",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Session Thumbnails"
+        ],
+        "absent": [
+          "Display Backend",
+          "New Tag"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 260.24,
+        "median_ms": 55.29,
+        "total_tracking_areas": 5
+      }
+    },
+    {
+      "step": "settings_tags_unique",
+      "script": "press:toolbar-settings;press:settings-section-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "New Tag",
+          "Create Tag"
+        ],
+        "absent": [
+          "Display Backend",
+          "Session Thumbnails"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 287.97,
+        "median_ms": 36.73,
+        "total_tracking_areas": 5
+      }
+    },
+    {
+      "step": "edit_cancel_preserves_original",
+      "script": "press:inspector-edit;focus:input-pair-name;type:input-pair-name:TempShouldDiscard;press:edit-cancel",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Connection"
+        ],
+        "absent": [
+          "TempShouldDiscard",
+          "Edit Machine"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 329.4,
+        "median_ms": 16.68,
+        "total_tracking_areas": 6
+      }
+    },
+    {
+      "step": "session_repeated_2x_cycles",
+      "script": "press:inspector-start;press:client-tab-library;press:inspector-stop;press:inspector-start;press:client-tab-library;press:inspector-stop",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Connection"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 6,
+        "launch_ms": 228.66,
+        "median_ms": 24.61,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "add_save_disposable",
+      "script": "press:machine-add;focus:input-pair-name;type:input-pair-name:DisposableBox;press:add-save",
+      "pass": true,
+      "expected": {
+        "present": [
+          "DisposableBox"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 214.8,
+        "median_ms": 4.5,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "add_save_persisted_relaunch",
+      "script": "focus:sidebar-toggle-machines;blur:sidebar-toggle-machines",
+      "pass": true,
+      "expected": {
+        "present": [
+          "DisposableBox",
+          "Apple Container"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 219.32,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    }
+  ]
+}
