@@ -1,0 +1,29 @@
+{
+  "directive": "EXACT3-INTEGRATION-020",
+  "exact_commit": "c47654f7e91e2bba09ab9d7c6bb86d603cfb4d26",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "build": {
+    "artifact": "/tmp/exact3-wawona-macos-v50/Wawona.app",
+    "exit_code": 0,
+    "codesign": "OK (codesign --verify --deep --strict)",
+    "window_bounds_dark": "1100x812",
+    "window_bounds_light": "1102x812"
+  },
+  "changes": [
+    "host/macos/swift/Images.swift: expose read-only symbolSource on SceneImageView",
+    "host/macos/swift/MacSidebarSplit.swift: MacDisclosureHoverView rebinds glyph/header/collapsed on every layout pass (fixing stale glyph ref after collapse/expand), uses [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect] + cursor refresh, checks keyboard focus on header and descendants, suppresses stretched 12x12 SceneImageView, and paints native AppKit NSImageView with chevron.down/chevron.right at 9.5pt bold template-tinted .secondaryLabelColor"
+  ],
+  "evidence": {
+    "v50_machines_dark.png": "macOS v50 dark mode idle state; Pinned, Machines, and Tags disclosure chevrons hidden with reserved trailing slot",
+    "v50_machines_light.png": "macOS v50 light mode idle state; Pinned, Machines, and Tags disclosure chevrons hidden with reserved trailing slot",
+    "chevron_states_ref.png": "Native AppKit 9.5pt bold chevron.down (expanded) and chevron.right (collapsed) hover/idle state reference",
+    "probe_v48_interactive.json": "In-process --exact-probe receipt (17/17 steps, missed=[], launch_ms=215.52ms, median=3.09ms)"
+  },
+  "known_open_items": [
+    "TCC -1719 still blocks external osascript physical pointer hover-on, divider drag, and 8-edge window resize automation",
+    "Live neutral/hollow tag demo row capture and keyboard-focus chevron reveal capture pending",
+    "Finder-style tag-token creation/removal chips and live failed-save rollback test pending",
+    "Tags group starts collapsed from persisted UserDefaults in v50 captures"
+  ]
+}
