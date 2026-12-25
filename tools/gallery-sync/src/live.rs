@@ -301,6 +301,7 @@ pub struct LiveConfig {
     pub max_candidates: usize,
     pub recent_only: bool,
     pub diagnose_quarantine: bool,
+    pub retry_embedded_profile: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -434,6 +435,9 @@ pub enum RejectionReason {
     UnsupportedImageDepth,
     InvalidColorProfile,
     EmbeddedColorProfile,
+    UnsupportedColorProfile,
+    ColorConversionFailed,
+    RefreshedProfileAbsent,
     InvalidOrientation,
     ImageDecodeFailed,
     PngEncodeFailed,
@@ -461,6 +465,8 @@ pub fn classify_sanitizer_error(error: &'static str) -> RejectionReason {
         "image pixel limit" => RejectionReason::ImagePixelLimit,
         "unsupported image depth" => RejectionReason::UnsupportedImageDepth,
         "invalid color profile" => RejectionReason::InvalidColorProfile,
+        "unsupported color profile" => RejectionReason::UnsupportedColorProfile,
+        "color conversion failed" => RejectionReason::ColorConversionFailed,
         "embedded color profile requires managed conversion" => {
             RejectionReason::EmbeddedColorProfile
         }
@@ -489,9 +495,19 @@ pub struct LiveResult {
     pub quarantined: BTreeMap<String, Receipt>,
     pub reason_counts: BTreeMap<RejectionReason, usize>,
     pub diagnostic_attempted: usize,
+    pub profile_retry_attempted: usize,
     pub deferred_candidates: usize,
     pub observed: usize,
     pub complete: bool,
+}
+
+fn targeted_receipt(cfg: &LiveConfig, r: &Receipt) -> bool {
+    r.state == ReceiptState::Quarantined
+        && if cfg.diagnose_quarantine {
+            r.reason.is_none()
+        } else {
+            cfg.retry_embedded_profile && r.reason == Some(RejectionReason::EmbeddedColorProfile)
+        }
 }
 
 /// Each private checkpoint stores only bounded opaque metadata and exact numeric
@@ -516,13 +532,15 @@ pub fn ingest(
         !cfg.recent_only || prior.is_none(),
         "recent scan cannot consume full checkpoint",
     )?;
-    if cfg.diagnose_quarantine {
-        let count = skip
-            .values()
-            .filter(|r| r.state == ReceiptState::Quarantined && r.reason.is_none())
-            .count();
+    let targeted = cfg.diagnose_quarantine || cfg.retry_embedded_profile;
+    require(
+        !(cfg.diagnose_quarantine && cfg.retry_embedded_profile),
+        "conflicting private retry modes",
+    )?;
+    if targeted {
+        let count = skip.values().filter(|r| targeted_receipt(cfg, r)).count();
         require(!cfg.recent_only && prior.is_some() && (1..=2).contains(&count)
-            && cfg.max_candidates == count, "diagnostic mode requires one or two exact unclassified quarantine receipts and full checkpoint")?;
+            && cfg.max_candidates == count, "targeted retry requires one or two exact matching quarantine receipts and full checkpoint")?;
     }
     let mut state = if let Some(p) = prior {
         p.validate(&cfg.source)?;
@@ -658,14 +676,14 @@ pub fn ingest(
     // Confirm access after history. A permission change never produces absence.
     let w: ApiMessage = decode(&request(t, &witness_req, MAX_PAGE_BYTES)?)?;
     witness(&w, &identity.id, cfg)?;
-    if cfg.diagnose_quarantine {
+    if targeted {
         require(
             finished && state.witness_seen,
             "diagnostic mode requires complete verified history",
         )?;
         require(
             skip.iter()
-                .filter(|(_, r)| r.state == ReceiptState::Quarantined && r.reason.is_none())
+                .filter(|(_, r)| targeted_receipt(cfg, r))
                 .all(|(key, r)| {
                     state.entries.get(key).is_some_and(|row| {
                         row.admissible_metadata && row.fingerprint == r.fingerprint
@@ -690,13 +708,11 @@ pub fn ingest(
             continue;
         }
         let receipt = skip.get(key);
-        if cfg.diagnose_quarantine {
-            // Never re-fetch a new, edited or already sanitized source in this mode.
-            if !receipt.is_some_and(|r| {
-                r.state == ReceiptState::Quarantined
-                    && r.reason.is_none()
-                    && r.fingerprint == row.fingerprint
-            }) {
+        if targeted {
+            // Never re-fetch a new, edited or already sanitized source in either mode.
+            if !receipt
+                .is_some_and(|r| targeted_receipt(cfg, r) && r.fingerprint == row.fingerprint)
+            {
                 continue;
             }
         } else if receipt.is_some_and(|r| r.fingerprint == row.fingerprint) {
@@ -769,7 +785,7 @@ pub fn ingest(
             quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
             continue;
         }
-        let (asset, png) = match sanitize(&raw) {
+        let (asset, png, managed) = match sanitize_with_color(&raw) {
             Ok(value) => value,
             Err(error) => {
                 rejected_candidates += 1;
@@ -783,6 +799,13 @@ pub fn ingest(
         // stay in memory and the existing quarantine remains in place.
         if cfg.diagnose_quarantine {
             let reason = RejectionReason::RetrySanitizedStillQuarantined;
+            *reason_counts.entry(reason).or_default() += 1;
+            quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
+            continue;
+        }
+        if cfg.retry_embedded_profile && !managed {
+            rejected_candidates += 1;
+            let reason = RejectionReason::RefreshedProfileAbsent;
             *reason_counts.entry(reason).or_default() += 1;
             quarantined.insert(key.clone(), quarantine(&row.fingerprint, reason));
             continue;
@@ -834,9 +857,7 @@ pub fn ingest(
     // Retain complete locators when a bounded candidate drain remains. No
     // subsequent poll re-downloads a receipt with the same fingerprint.
     if !cfg.recent_only
-        && (!complete
-            || cfg.diagnose_quarantine
-            || (cfg.max_candidates > 0 && deferred_candidates > 0))
+        && (!complete || targeted || (cfg.max_candidates > 0 && deferred_candidates > 0))
     {
         state.validate(&cfg.source)?;
         checkpoint = Some(state);
@@ -850,6 +871,11 @@ pub fn ingest(
         quarantined,
         reason_counts,
         diagnostic_attempted: if cfg.diagnose_quarantine {
+            attempted
+        } else {
+            0
+        },
+        profile_retry_attempted: if cfg.retry_embedded_profile {
             attempted
         } else {
             0
@@ -955,6 +981,11 @@ pub fn run_from_env() -> Result<()> {
             Err(std::env::VarError::NotPresent) => false,
             _ => return Err("invalid diagnostic opt-in"),
         },
+        retry_embedded_profile: match std::env::var("GALLERY_RETRY_EMBEDDED_PROFILE").as_deref() {
+            Ok("MATCH_CLASSIFIED_PRIVATE_RECEIPTS") => true,
+            Err(std::env::VarError::NotPresent) => false,
+            _ => return Err("invalid profile retry opt-in"),
+        },
     };
     let mut old: Option<Inventory> = std::env::var("GALLERY_PREVIOUS_INVENTORY")
         .ok()
@@ -979,7 +1010,7 @@ pub fn run_from_env() -> Result<()> {
         .ok()
         .map(|v| read_json(Path::new(&v)))
         .transpose()?;
-    if cfg.diagnose_quarantine {
+    if cfg.diagnose_quarantine || cfg.retry_embedded_profile {
         let prior = checkpoint.as_ref().ok_or("diagnostic checkpoint missing")?;
         let inventory = old.as_ref().ok_or("diagnostic inventory missing")?;
         require(
@@ -991,7 +1022,7 @@ pub fn run_from_env() -> Result<()> {
     let out = ingest(&mut transport, &cfg, &receipts, checkpoint)?;
     let mut report = None;
     if let Some(observed) = out.inventory {
-        if cfg.diagnose_quarantine {
+        if cfg.diagnose_quarantine || cfg.retry_embedded_profile {
             let prior = old.as_ref().ok_or("diagnostic inventory missing")?;
             require(
                 prior.namespace == observed.namespace && prior.entries == observed.entries,
@@ -1026,7 +1057,7 @@ pub fn run_from_env() -> Result<()> {
     write_json(&stage.join("private-hints.json"), &out.hints)?;
     receipts.extend(out.quarantined);
     write_json(&stage.join("receipts.json"), &receipts)?;
-    let reason_summary = serde_json::json!({"diagnostic_only":cfg.diagnose_quarantine,"diagnostic_attempted":out.diagnostic_attempted,"reasons":out.reason_counts});
+    let reason_summary = serde_json::json!({"diagnostic_only":cfg.diagnose_quarantine,"diagnostic_attempted":out.diagnostic_attempted,"profile_retry_attempted":out.profile_retry_attempted,"reasons":out.reason_counts});
     write_json(&stage.join("rejection-summary.json"), &reason_summary)?;
     // Safe aggregate only. No keys, fingerprints, paths or original errors.
     println!(

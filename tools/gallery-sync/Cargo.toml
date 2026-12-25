@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 chrono = { version = "=0.4.45", default-features = false, features = ["std"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
+moxcms = "=0.8.2" # Already pinned transitively by image; explicit ICC conversion.
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 sha2 = "=0.10.9"

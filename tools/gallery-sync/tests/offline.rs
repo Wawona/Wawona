@@ -399,3 +399,124 @@ fn valid_encoded_names_and_idempotent_private_output() {
     assert!(write_idempotent(&path, b"changed", 64).is_err());
     assert_eq!(fs::read(&path).unwrap(), b"fixture");
 }
+
+// moxcms 0.8.2 writer aligns matrix tags, but some variable-length
+// text tags are not padded. Produce conformant synthetic test profiles.
+fn aligned_profile(profile: moxcms::ColorProfile) -> Vec<u8> {
+    let data = profile.encode().unwrap();
+    let n = u32::from_be_bytes(data[128..132].try_into().unwrap()) as usize;
+    let mut out = data[..132 + 12 * n].to_vec();
+    for i in 0..n {
+        let d = 132 + 12 * i;
+        let from = u32::from_be_bytes(data[d + 4..d + 8].try_into().unwrap()) as usize;
+        let len = u32::from_be_bytes(data[d + 8..d + 12].try_into().unwrap()) as usize;
+        out.resize(out.len().next_multiple_of(4), 0);
+        let new = out.len() as u32;
+        out[d + 4..d + 8].copy_from_slice(&new.to_be_bytes());
+        out.extend_from_slice(&data[from..from + len]);
+    }
+    out.resize(out.len().next_multiple_of(4), 0);
+    let size = out.len() as u32;
+    out[..4].copy_from_slice(&size.to_be_bytes());
+    out
+}
+
+fn png_with_profile(profile: Vec<u8>, pixels: &[u8]) -> Vec<u8> {
+    let mut png = Vec::new();
+    let mut encoder = PngEncoder::new(&mut png);
+    encoder.set_icc_profile(profile).unwrap();
+    encoder
+        .write_image(
+            pixels,
+            (pixels.len() / 4) as u32,
+            1,
+            image::ExtendedColorType::Rgba8,
+        )
+        .unwrap();
+    png
+}
+
+#[test]
+fn color_managed_srgb_and_display_p3_pixels_match_independent_reference() {
+    // Reference samples use the CSS Color 4 linear Display P3 -> XYZ D65 ->
+    // linear sRGB matrices, with sRGB transfer functions and gamut clipping.
+    // https://www.w3.org/TR/css-color-4/#color-conversion-code
+    let pixels = [
+        128, 64, 32, 255, 30, 130, 180, 200, 200, 130, 100, 111, 118, 118, 118, 0, 255, 64, 0, 88,
+    ];
+    let expected = [
+        138, 59, 21, 255, 0, 132, 185, 200, 212, 126, 94, 111, 118, 118, 118, 0, 255, 28, 0, 88,
+    ];
+    for (profile, want) in [
+        (moxcms::ColorProfile::new_srgb(), pixels),
+        (moxcms::ColorProfile::new_display_p3(), expected),
+    ] {
+        let raw = png_with_profile(aligned_profile(profile), &pixels);
+        let (asset, canonical) = sanitize(&raw).unwrap();
+        let actual = image::load_from_memory(&canonical)
+            .unwrap()
+            .into_rgba8()
+            .into_raw();
+        for (i, (actual, expected)) in actual.iter().zip(want).enumerate() {
+            assert!(
+                actual.abs_diff(expected) <= if i % 4 == 3 { 0 } else { 2 },
+                "channel {i}: {actual} vs {expected}"
+            );
+        }
+        assert_eq!(asset.sha256, digest(&canonical));
+        assert!(!canonical.windows(4).any(|v| v == b"iCCP"));
+        assert_eq!(sanitize(&canonical).unwrap().1, canonical);
+    }
+}
+
+#[test]
+fn color_managed_jpeg_matches_reference_and_omits_profile() {
+    use image::codecs::jpeg::JpegEncoder;
+    let mut raw = Vec::new();
+    let patch = [128, 64, 32].repeat(64);
+    let mut encoder = JpegEncoder::new_with_quality(&mut raw, 100);
+    encoder
+        .set_icc_profile(aligned_profile(moxcms::ColorProfile::new_display_p3()))
+        .unwrap();
+    encoder
+        .write_image(&patch, 8, 8, image::ExtendedColorType::Rgb8)
+        .unwrap();
+    let (_, canonical) = sanitize(&raw).unwrap();
+    let actual = image::load_from_memory(&canonical).unwrap().into_rgba8();
+    for p in actual.pixels() {
+        for (a, b) in p.0.iter().zip([138, 59, 21, 255]) {
+            assert!(a.abs_diff(b) <= 3, "JPEG conversion: {a} vs {b}");
+        }
+    }
+    assert!(!canonical.windows(4).any(|v| v == b"iCCP"));
+    // Break the embedded sequence index; decoder must not treat missing ICC as unprofiled.
+    let pos = raw.windows(12).position(|v| v == b"ICC_PROFILE\0").unwrap();
+    raw[pos + 12] = 0;
+    assert_eq!(sanitize(&raw).unwrap_err(), "invalid color profile");
+}
+
+#[test]
+fn rejects_malformed_oversized_unsupported_and_conflicting_icc_profiles() {
+    let p = aligned_profile(moxcms::ColorProfile::new_display_p3());
+    let pixels = [128, 64, 32, 255];
+    let fail = |v| sanitize(&png_with_profile(v, &pixels)).unwrap_err();
+    let mut bad = p.clone();
+    bad[36..40].copy_from_slice(b"oops");
+    assert_eq!(fail(bad), "invalid color profile");
+    let mut bad = p.clone();
+    bad[0..4].copy_from_slice(&132u32.to_be_bytes());
+    assert_eq!(fail(bad), "invalid color profile");
+    let mut bad = p.clone();
+    bad[136..140].copy_from_slice(&u32::MAX.to_be_bytes());
+    assert_eq!(fail(bad), "invalid color profile");
+    let mut bad = p.clone();
+    bad[16..20].copy_from_slice(b"CMYK");
+    assert_eq!(fail(bad), "unsupported color profile");
+    let mut bad = p.clone();
+    bad[132..136].copy_from_slice(b"A2B0");
+    assert_eq!(fail(bad), "unsupported color profile");
+    assert_eq!(fail(vec![0; 1024 * 1024 + 1]), "invalid color profile");
+    let mut malformed_png = fixture_png();
+    malformed_png.splice(33..33, chunk(b"iCCP", b"bad\0\0not-zlib"));
+    assert!(sanitize(&malformed_png).is_err());
+}

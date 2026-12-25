@@ -104,8 +104,18 @@ This emits an asset descriptor and writes a hash-named PNG to staging.
 The decoder bounds input/pixel size, accepts static PNG/JPEG, applies
 orientation and re-encodes RGBA8 pixels without carried metadata.
 Corrupt, animated, oversized and unsupported files refuse. Embedded
-ICC profiles and high bit depths require color-managed conversion to
-preserve appearance. Permission, visual privacy and factual captions
+ICC RGB matrix/tone reproduction curve profiles (version 2 or 4) are
+converted to sRGB using the already-transitive pinned moxcms 0.8.2,
+then removed. The decoder checks explicit ICC chunk/segment presence,
+profile length, tag bounds/alignment/nonoverlap, required matrix and
+curve tags and valid transfer values, with a 1 MiB/128-tag/16,384-curve-sample
+profile cap and row-sized conversion scratch space. Relative colorimetric
+conversion preserves in-gamut colors and alpha; unsupported HDR, LUT,
+grayscale/CMYK ICC or malformed profiles and high bit depths still refuse.
+Synthetic encoded sRGB/Display P3 PNG and JPEG fixtures compare against
+independent [CSS Color 4 conversion reference](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+The [ICC specification](https://www.color.org/icc_specs2/) governs the
+accepted profile structures. No profile metadata is carried to the archive. Permission, visual privacy and factual captions
 still need verification. Only then may an operator add approved bytes and
 metadata to a focused PR. Neither CLI command edits the public manifest.
 
@@ -199,7 +209,14 @@ bytes remain in memory and its receipt stays quarantined with a distinct
 no private image or caption output. A source edit, unsafe refreshed metadata
 or missing attachment is reported as a separate category; no unverified
 content proceeds to decode. An already classified receipt is not retried
-by diagnostic mode. Raw captions are
+by diagnostic mode. A separate explicit `retry-profile` mode may stage
+only one or two existing receipts classified `embedded-color-profile`,
+after the same exact scope, complete inventory/checkpoint, witness and
+fingerprint checks and only when the refreshed image has an actual ICC
+profile successfully converted to sRGB. An absent profile is separately
+quarantined, not treated as a successful retry. No new/changed/unrelated
+sources are downloaded and successful stage still requires private review.
+Raw captions are
 only private ephemeral hints and never publish automatically. Sanitized
 candidate receipts remain review evidence, not publication consent. A failed
 run cannot substitute for a complete inventory. `complete-run.json` is
@@ -226,9 +243,13 @@ channel and two witness IDs) via GitHub Secrets, and repository variables:
 
 The first manual `bootstrap` establishes state without downloading images;
 `backfill` performs a short full scan/resume and stages at most two new or
-changed candidates. Scheduled runs use a recent window daily, full
+changed candidates by default. A manual 8/12/16 cap is permitted only after
+private review storage and included-run budget are verified; the reader
+retains a 64 MiB input and 64 MiB output cap, 240-second global HTTP
+deadline and 10-minute worker cap independent of count. Scheduled runs use a recent window daily, full
 reconciliation weekly or while a checkpoint is pending. Manual `diagnose`
-uses the bounded legacy quarantine mode above. Broad `restage` is deliberately
+uses the bounded legacy quarantine mode above; `retry-profile` uses
+only matching existing profile classifications. Broad `restage` is deliberately
 not offered by this template: disregarding receipts can re-download unrelated
 images and lose the previous receipt index. A future targeted recovery must
 first prove which specific private receipt needs recovery.
@@ -250,8 +271,8 @@ retention window; if it lapses, restore a verified private state rather than
 silently bootstrapping over established review receipts.
 
 Use standard Linux-hosted runner only, cap jobs at ten minutes and do not
-purchase runner capacity. Each manual backfill stages no more than two
-candidates; one full diagnostic attempts at most two legacy quarantines and
+purchase runner capacity. Each manual backfill stages no more than sixteen
+candidates (two by default); one full diagnostic attempts at most two legacy quarantines and
 stages none. A daily ten-minute upper bound is at most 310 runner minutes
 in a 31-day month, plus explicitly dispatched jobs. Actual included minutes
 and storage depend on the owner's account; do not infer an allowance from

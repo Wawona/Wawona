@@ -1,4 +1,5 @@
 //! Gallery admission, sanitization and bounded opt-in read-only ingestion.
+mod color;
 pub mod live;
 use chrono::DateTime;
 use image::{
@@ -321,8 +322,9 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
 }
 
 // APNG contains multiple frames. Do not silently turn animation into evidence.
-fn static_png(data: &[u8]) -> Result<()> {
+fn static_png(data: &[u8]) -> Result<bool> {
     let mut offset = 8usize;
+    let mut icc = false;
     while offset < data.len() {
         let header = data.get(offset..offset + 8).ok_or("truncated PNG chunk")?;
         let len =
@@ -336,11 +338,16 @@ fn static_png(data: &[u8]) -> Result<()> {
             &header[4..] != b"acTL" && &header[4..] != b"fcTL" && &header[4..] != b"fdAT",
             "animated PNG requires separate review",
         )?;
+        if &header[4..] == b"iCCP" {
+            require(!icc, "invalid color profile")?;
+            icc = true;
+        }
         if &header[4..] == b"IEND" {
-            return require(
+            require(
                 len == 0 && end == data.len(),
                 "unexpected bytes after PNG end",
-            );
+            )?;
+            return Ok(icc);
         }
         offset = end;
     }
@@ -348,8 +355,14 @@ fn static_png(data: &[u8]) -> Result<()> {
 }
 
 /// Decode a bounded PNG/JPEG, apply orientation and encode only RGBA8 pixels
-/// into fresh PNG. ICC profiles and high bit depths require managed conversion.
+/// into fresh PNG. Bounded RGB matrix/TRC ICC profiles are converted to sRGB;
+/// other profiles and high bit depths remain quarantined.
 pub fn sanitize(raw: &[u8]) -> Result<(Asset, Vec<u8>)> {
+    let (asset, bytes, _) = sanitize_with_color(raw)?;
+    Ok((asset, bytes))
+}
+
+fn sanitize_with_color(raw: &[u8]) -> Result<(Asset, Vec<u8>, bool)> {
     require(
         !raw.is_empty() && raw.len() <= MAX_IMAGE_BYTES,
         "image byte limit",
@@ -359,9 +372,11 @@ pub fn sanitize(raw: &[u8]) -> Result<(Asset, Vec<u8>)> {
         matches!(format, ImageFormat::Png | ImageFormat::Jpeg),
         "unsupported image format",
     )?;
-    if format == ImageFormat::Png {
-        static_png(raw)?;
-    }
+    let icc_expected = if format == ImageFormat::Png {
+        static_png(raw)?
+    } else {
+        color::jpeg_icc_expected(raw)?
+    };
     let mut reader = ImageReader::with_format(Cursor::new(raw), format);
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_DIM);
@@ -381,17 +396,23 @@ pub fn sanitize(raw: &[u8]) -> Result<(Asset, Vec<u8>)> {
         ),
         "unsupported image depth",
     )?;
+    let icc = decoder.icc_profile().map_err(|_| "invalid color profile")?;
+    require(icc.is_some() == icc_expected, "invalid color profile")?;
     require(
-        decoder
-            .icc_profile()
-            .map_err(|_| "invalid color profile")?
-            .is_none(),
-        "embedded color profile requires managed conversion",
+        icc.is_none()
+            || matches!(
+                decoder.color_type(),
+                image::ColorType::Rgb8 | image::ColorType::Rgba8
+            ),
+        "unsupported color profile",
     )?;
     let orientation = decoder.orientation().map_err(|_| "invalid orientation")?;
     let mut img = image::DynamicImage::from_decoder(decoder).map_err(|_| "image decode failed")?;
     img.apply_orientation(orientation);
-    let rgba = img.into_rgba8();
+    let mut rgba = img.into_rgba8();
+    if let Some(profile) = icc {
+        color::convert_rgb_to_srgb(&mut rgba, &profile)?;
+    }
     let mut png = Vec::new();
     PngEncoder::new(&mut png)
         .write_image(
@@ -413,6 +434,7 @@ pub fn sanitize(raw: &[u8]) -> Result<(Asset, Vec<u8>)> {
             mime: "image/png".into(),
         },
         png,
+        icc_expected,
     ))
 }
 
