@@ -66,7 +66,8 @@
   }
 
   private func swatch(
-    _ ink: NSColor, checked: Bool = false, hover: Bool = false, diameter: CGFloat = 12.5
+    _ ink: NSColor, checked: Bool = false, hover: Bool = false, diameter: CGFloat = 12.5,
+    ring: Bool = false
   ) -> NSImage {
     NSImage(size: NSSize(width: 20, height: 20), flipped: false) { _ in
       let size: CGFloat = hover ? 20 : diameter
@@ -74,6 +75,11 @@
         ovalIn: NSRect(x: 10 - size / 2, y: 10 - size / 2, width: size, height: size))
       ink.setFill()
       circle.fill()
+      if ring && !hover {
+        NSColor.white.withAlphaComponent(0.75).setStroke()
+        circle.lineWidth = 1.0
+        circle.stroke()
+      }
       if hover {
         let sign = NSBezierPath()
         sign.move(to: .init(x: 5.5, y: 10))
@@ -522,11 +528,7 @@
         let dots = NSStackView()
         dots.spacing = -10
         for t in snapshot.tags.filter({ m.tags.contains($0.id) }).prefix(3) {
-          let dot = NSImageView(image: swatch(t.ink, diameter: 10))
-          dot.wantsLayer = true
-          dot.layer?.cornerRadius = 5
-          dot.layer?.borderWidth = 1
-          dot.layer?.borderColor = NSColor.white.withAlphaComponent(0.75).cgColor
+          let dot = NSImageView(image: swatch(t.ink, diameter: 10, ring: true))
           dot.setAccessibilityLabel(t.name)
           dots.addArrangedSubview(dot)
         }

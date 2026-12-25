@@ -1586,8 +1586,8 @@ component Wawona:
                         section:
                           row padding=16:
                             text "Unknown section"
-              elif e.name == "machines" && isWide && browsingMachines:
-                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+              elif (e.name == "machines" && isWide && browsingMachines) || (page.platform == "macos" && isWide && (e.name == "add" || e.name == "machine")):
+                column navigationKey=(page.platform == "macos" ? "machines-split" : `${e.id}`) navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
                   head title="Wawona"
                   header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
                     text "Wawona" role="heading" aria-level=1 flex=1 min-width=0
@@ -1679,67 +1679,170 @@ component Wawona:
                                         column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
                                         text tagItem.name line-clamp=1 font="-exact-subheadline"
                     scroll id="wide-machine-info" flex=1 min-width=0 min-height=0 height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
-                      for m in cappedMachines key=m.id:
-                        if m.id == activeWideMachineId:
-                          column padding=20 gap=12 box-sizing="border-box" width="100%":
-                            if page.platform == "macos":
-                              wayland-present machineId="inspector"
-                                snapshot=sidebar.payload
-                                selection=m.id
-                                clientKey=m.name
-                                infoScope=m.scope
-                                infoKind=m.kind
-                                infoSubtitle=m.subtitle
-                                infoSummary=m.summary
-                                infoLabels=m.tag
-                                infoPinned=(m.pinned ? "yes" : "no")
-                                infoPreview=(sessionThumbnails ? "yes" : "no")
-                                infoLaunch=overrideValue(launchOverrides, m.id, "inherit")
-                                infoBehavior=startBehavior
-                                infoDecoration=overrideValue(decorationOverrides, m.id, "inherit")
-                                infoSsd=(forceSsd ? "true" : "false")
-                                infoEndpoint=overrideValue(hostOverrides, m.id, "")
-                                infoSocket=overrideValue(socketOverrides, m.id, "")
-                                change=sidebarAction
-                                width="100%"
-                                portCommand=portCommand
-                                infoMode=(overrideValue(launchOverrides, m.id, "inherit") == "inherit" ? startBehavior : overrideValue(launchOverrides, m.id, "inherit"))
-                                touch=(overrideValue(profileTouch, m.id, "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, m.id, "inherit"))
-                                emulate=(overrideValue(profileEmulation, m.id, "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, m.id, "inherit"))
-                                graphics=overrideValue(profileGraphics, m.id, "inherit")
-                                scaleMode=overrideValue(profileScale, m.id, "inherit")
-                                forceSsd=(overrideValue(decorationOverrides, m.id, "inherit") == "inherit" ? (forceSsd ? "true" : "false") : overrideValue(decorationOverrides, m.id, "inherit"))
-                                height=502
-                                aria-label="Machine details"
-                            else:
-                              row align-items="center" gap=12:
-                                text role="heading" aria-level=2 font="-exact-title2" flex=1 min-width=0 m.name
-                                button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                  text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
-                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                  text "Edit" color="AccentColor"
-                              let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                              row align-items="center" gap=8:
-                                row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-                                  image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                  text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind)
-                              column class=GroupedCard:
-                                text font="-exact-headline" "Connection"
-                                text m.subtitle
-                                if m.tag != "":
-                                  row align-items="center" gap=6:
-                                    image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, cappedTags)
-                                    text color="-exact-secondary-label" m.tag
-                              if m.summary != "":
+                      if e.name == "add":
+                        column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
+                          column testId="wawona-add" width="100%" max-width="560px" box-sizing="border-box":
+                            text "Add Machine" font="-exact-title2" padding="4px 4px 12px"
+                            MachineConnectForm(
+                              catalog=sidebar.payload,
+                              advanced=advancedProfile,
+                              expand=toggleAdvancedProfile,
+                              overrideTouch=draftTouch,
+                              setTouch=changeTouchOverride,
+                              overrideEmulation=draftEmulation,
+                              setEmulation=changeEmulationOverride,
+                              overrideGraphics=draftGraphics,
+                              setGraphics=changeGraphicsOverride,
+                              overrideScale=draftScale,
+                              setScale=changeScaleOverride,
+                              decoration=draftDecoration,
+                              setDecoration=setDecoration,
+                              defaultLaunch=startBehavior,
+                              defaultSsd=forceSsd,
+                              isMac=true,
+                              local=editorIsPort,
+                              launch=draftLaunch,
+                              setLaunch=setLaunchOverride,
+                              name=draftName,
+                              connect=draftConnect,
+                              bridgeSock=draftBridgeSock,
+                              host=draftHost,
+                              user=draftUser,
+                              port=draftPort,
+                              summary=draftSummary,
+                              tag=draftTag,
+                              tagColor=tagColor,
+                              setTagColor=setTagColor,
+                              hint=saveHint,
+                              setName=setDraftName,
+                              setConnect=setDraftConnect,
+                              setBridgeSock=setDraftBridgeSock,
+                              setHost=setDraftHost,
+                              setUser=setDraftUser,
+                              setPort=setDraftPort,
+                              setSummary=setDraftSummary,
+                              setTag=setDraftTag
+                            )
+                            row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                              button press=back testId="add-cancel":
+                                text "Cancel"
+                              button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" disabled=(!canSaveProfile):
+                                text "Add Machine"
+                      elif e.name == "machine":
+                        column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
+                          column testId="wawona-machine-detail" width="100%" max-width="560px" box-sizing="border-box":
+                            text "Edit Machine" font="-exact-title2" padding="4px 4px 12px"
+                            MachineConnectForm(
+                              catalog=sidebar.payload,
+                              advanced=advancedProfile,
+                              expand=toggleAdvancedProfile,
+                              overrideTouch=draftTouch,
+                              setTouch=changeTouchOverride,
+                              overrideEmulation=draftEmulation,
+                              setEmulation=changeEmulationOverride,
+                              overrideGraphics=draftGraphics,
+                              setGraphics=changeGraphicsOverride,
+                              overrideScale=draftScale,
+                              setScale=changeScaleOverride,
+                              decoration=draftDecoration,
+                              setDecoration=setDecoration,
+                              defaultLaunch=startBehavior,
+                              defaultSsd=forceSsd,
+                              isMac=true,
+                              local=editorIsPort,
+                              launch=draftLaunch,
+                              setLaunch=setLaunchOverride,
+                              name=draftName,
+                              connect=draftConnect,
+                              bridgeSock=draftBridgeSock,
+                              host=draftHost,
+                              user=draftUser,
+                              port=draftPort,
+                              summary=draftSummary,
+                              tag=draftTag,
+                              tagColor=tagColor,
+                              setTagColor=setTagColor,
+                              hint=saveHint,
+                              setName=setDraftName,
+                              setConnect=setDraftConnect,
+                              setBridgeSock=setDraftBridgeSock,
+                              setHost=setDraftHost,
+                              setUser=setDraftUser,
+                              setPort=setDraftPort,
+                              setSummary=setDraftSummary,
+                              setTag=setDraftTag
+                            )
+                            if !editorIsPort:
+                              column padding="8px 0 8px" width="100%" align-items="stretch":
+                                button appearance="none" press=askDeleteMachine(editorRouteId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
+                                  text "Remove Machine…" color="-exact-system-red" text-align="center"
+                            row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                              button press=back testId="edit-cancel":
+                                text "Cancel"
+                              button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
+                                text "Save"
+                      else:
+                        for m in cappedMachines key=m.id:
+                          if m.id == activeWideMachineId:
+                            column padding=20 gap=12 box-sizing="border-box" width="100%":
+                              if page.platform == "macos":
+                                wayland-present machineId="inspector"
+                                  snapshot=sidebar.payload
+                                  selection=m.id
+                                  clientKey=m.name
+                                  infoScope=m.scope
+                                  infoKind=m.kind
+                                  infoSubtitle=m.subtitle
+                                  infoSummary=m.summary
+                                  infoLabels=m.tag
+                                  infoPinned=(m.pinned ? "yes" : "no")
+                                  infoPreview=(sessionThumbnails ? "yes" : "no")
+                                  infoLaunch=overrideValue(launchOverrides, m.id, "inherit")
+                                  infoBehavior=startBehavior
+                                  infoDecoration=overrideValue(decorationOverrides, m.id, "inherit")
+                                  infoSsd=(forceSsd ? "true" : "false")
+                                  infoEndpoint=overrideValue(hostOverrides, m.id, "")
+                                  infoSocket=overrideValue(socketOverrides, m.id, "")
+                                  change=sidebarAction
+                                  width="100%"
+                                  portCommand=portCommand
+                                  infoMode=(overrideValue(launchOverrides, m.id, "inherit") == "inherit" ? startBehavior : overrideValue(launchOverrides, m.id, "inherit"))
+                                  touch=(overrideValue(profileTouch, m.id, "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, m.id, "inherit"))
+                                  emulate=(overrideValue(profileEmulation, m.id, "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, m.id, "inherit"))
+                                  graphics=overrideValue(profileGraphics, m.id, "inherit")
+                                  scaleMode=overrideValue(profileScale, m.id, "inherit")
+                                  forceSsd=(overrideValue(decorationOverrides, m.id, "inherit") == "inherit" ? (forceSsd ? "true" : "false") : overrideValue(decorationOverrides, m.id, "inherit"))
+                                  height=502
+                                  aria-label="Machine details"
+                              else:
+                                row align-items="center" gap=12:
+                                  text role="heading" aria-level=2 font="-exact-title2" flex=1 min-width=0 m.name
+                                  button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                    text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
+                                  button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                    text "Edit" color="AccentColor"
+                                let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                row align-items="center" gap=8:
+                                  row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                    image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+                                    text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind)
                                 column class=GroupedCard:
-                                  text font="-exact-headline" "Notes"
-                                  text m.summary
-                              row gap=10 padding="4px 0":
-                                button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
-                                  text color="AccentColorText" (hasTab ? "Focus" : "Start")
-                                if hasTab:
-                                  button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
-                                    text color="-exact-label" "Stop"
+                                  text font="-exact-headline" "Connection"
+                                  text m.subtitle
+                                  if m.tag != "":
+                                    row align-items="center" gap=6:
+                                      image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, cappedTags)
+                                      text color="-exact-secondary-label" m.tag
+                                if m.summary != "":
+                                  column class=GroupedCard:
+                                    text font="-exact-headline" "Notes"
+                                    text m.summary
+                                row gap=10 padding="4px 0":
+                                  button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
+                                    text color="AccentColorText" (hasTab ? "Focus" : "Start")
+                                  if hasTab:
+                                    button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
+                                      text color="-exact-label" "Stop"
               elif e.name == "detail":
                 column navigationKey=`${e.id}` navigationScroll="machine-info" position="absolute" inset=0 display="flex" flex-direction="column" min-height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
                   if page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
