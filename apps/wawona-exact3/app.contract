@@ -954,11 +954,8 @@ component Wawona:
                             section accent-color="-exact-system-red":
                               header:
                                 text "Graphics"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-graphics"
-                                  width="100%"
-                                  height=92
-                                  aria-label="graphics"
+                              row padding=16:
+                                text color="-exact-secondary-label" "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan."
                               PrefSwitch(
                                 id="sessionThumbnails",
                                 title="Session Thumbnails",
@@ -975,13 +972,8 @@ component Wawona:
                             section accent-color="-exact-system-teal":
                               header:
                                 text "Env Vars"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-environment"
-                                  width="100%"
-                                  height=200
-                                  aria-label="environment"
-                              else:
-                                text "Environment variables are configured on each machine."
+                              row padding=16:
+                                text color="-exact-secondary-label" "Environment variables are configured on each machine."
                           elif sectionId == "icloudSync":
                             if showCloudSync:
                               section accent-color="-exact-system-cyan":
@@ -1030,20 +1022,14 @@ component Wawona:
                             section accent-color="-exact-system-purple":
                               header:
                                 text "Privacy"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-privacy"
-                                  width="100%"
-                                  height=238
-                                  aria-label="privacy"
-                              else:
-                                button press=openPrivacySettings("screen"):
-                                  text "Screen Capture"
-                                button press=openPrivacySettings("accessibility"):
-                                  text "Accessibility"
-                                button press=openPrivacySettings("microphone"):
-                                  text "Microphone"
-                                button press=openPrivacySettings("camera"):
-                                  text "Camera"
+                              button press=openPrivacySettings("screen"):
+                                text "Screen Capture"
+                              button press=openPrivacySettings("accessibility"):
+                                text "Accessibility"
+                              button press=openPrivacySettings("microphone"):
+                                text "Microphone"
+                              button press=openPrivacySettings("camera"):
+                                text "Camera"
                               if isDesktop && page.platform != "macos":
                                 PrefSwitch(
                                   id="openAtLogin",
@@ -1145,24 +1131,16 @@ component Wawona:
                               ):
                                 option "Password" value="password"
                                 option "Public Key" value="public-key"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-ssh"
-                                  auth=sshAuthMethod
-                                  host=sshHost
-                                  user=sshUser
-                                  port=sshPort
-                                  width="100%"
-                                  height=52
-                                  aria-label="ssh"
                           elif sectionId == "about":
                             section accent-color="-exact-system-purple":
                               header:
                                 text "About"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-about"
-                                  width="100%"
-                                  height=96
-                                  aria-label="about"
+                              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12:
+                                text "Wawona" flex=1
+                                text "1.0.0" color="-exact-secondary-label"
+                              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12:
+                                text "Wayland compositor" flex=1
+                                text "Smithay · AppKit · Metal" color="-exact-secondary-label"
                               PrefSelect(
                                 id="logLevel",
                                 title="Log Level",
@@ -1179,13 +1157,8 @@ component Wawona:
                             section accent-color="-exact-system-brown":
                               header:
                                 text "Dependencies"
-                              if page.platform == "macos":
-                                wayland-present machineId="settings-dependencies"
-                                  width="100%"
-                                  height=220
-                                  aria-label="dependencies"
-                              else:
-                                text "See the installed host package for component versions."
+                              row padding=16:
+                                text color="-exact-secondary-label" "See the installed host package for component versions."
                           else:
                             section:
                               header:
@@ -1587,7 +1560,7 @@ component Wawona:
                           row padding=16:
                             text "Unknown section"
               elif (e.name == "machines" && isWide && browsingMachines) || (page.platform == "macos" && isWide && (e.name == "add" || e.name == "machine")):
-                column navigationKey=(page.platform == "macos" ? "machines-split" : `${e.id}`) navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
                   head title="Wawona"
                   header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
                     text "Wawona" role="heading" aria-level=1 flex=1 min-width=0
@@ -1732,55 +1705,58 @@ component Wawona:
                         column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
                           column testId="wawona-machine-detail" width="100%" max-width="560px" box-sizing="border-box":
                             text "Edit Machine" font="-exact-title2" padding="4px 4px 12px"
-                            MachineConnectForm(
-                              catalog=sidebar.payload,
-                              advanced=advancedProfile,
-                              expand=toggleAdvancedProfile,
-                              overrideTouch=draftTouch,
-                              setTouch=changeTouchOverride,
-                              overrideEmulation=draftEmulation,
-                              setEmulation=changeEmulationOverride,
-                              overrideGraphics=draftGraphics,
-                              setGraphics=changeGraphicsOverride,
-                              overrideScale=draftScale,
-                              setScale=changeScaleOverride,
-                              decoration=draftDecoration,
-                              setDecoration=setDecoration,
-                              defaultLaunch=startBehavior,
-                              defaultSsd=forceSsd,
-                              isMac=true,
-                              local=editorIsPort,
-                              launch=draftLaunch,
-                              setLaunch=setLaunchOverride,
-                              name=draftName,
-                              connect=draftConnect,
-                              bridgeSock=draftBridgeSock,
-                              host=draftHost,
-                              user=draftUser,
-                              port=draftPort,
-                              summary=draftSummary,
-                              tag=draftTag,
-                              tagColor=tagColor,
-                              setTagColor=setTagColor,
-                              hint=saveHint,
-                              setName=setDraftName,
-                              setConnect=setDraftConnect,
-                              setBridgeSock=setDraftBridgeSock,
-                              setHost=setDraftHost,
-                              setUser=setDraftUser,
-                              setPort=setDraftPort,
-                              setSummary=setDraftSummary,
-                              setTag=setDraftTag
-                            )
-                            if !editorIsPort:
-                              column padding="8px 0 8px" width="100%" align-items="stretch":
-                                button appearance="none" press=askDeleteMachine(editorRouteId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
-                                  text "Remove Machine…" color="-exact-system-red" text-align="center"
-                            row gap=8 justify-content="flex-end" padding="12px 4px 4px":
-                              button press=back testId="edit-cancel":
-                                text "Cancel"
-                              button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
-                                text "Save"
+                            let editTargetId = (editorRouteId != "" ? editorRouteId : e.params.id)
+                            for m in cappedMachines key=m.id:
+                              if m.id == editTargetId:
+                                MachineConnectForm(
+                                  catalog=sidebar.payload,
+                                  advanced=advancedProfile,
+                                  expand=toggleAdvancedProfile,
+                                  overrideTouch=draftTouch,
+                                  setTouch=changeTouchOverride,
+                                  overrideEmulation=draftEmulation,
+                                  setEmulation=changeEmulationOverride,
+                                  overrideGraphics=draftGraphics,
+                                  setGraphics=changeGraphicsOverride,
+                                  overrideScale=draftScale,
+                                  setScale=changeScaleOverride,
+                                  decoration=draftDecoration,
+                                  setDecoration=setDecoration,
+                                  defaultLaunch=startBehavior,
+                                  defaultSsd=forceSsd,
+                                  isMac=true,
+                                  local=editorIsPort,
+                                  launch=draftLaunch,
+                                  setLaunch=setLaunchOverride,
+                                  name=(draftName != "" ? draftName : m.name),
+                                  connect=draftConnect,
+                                  bridgeSock=draftBridgeSock,
+                                  host=draftHost,
+                                  user=draftUser,
+                                  port=draftPort,
+                                  summary=(draftSummary != "" ? draftSummary : m.summary),
+                                  tag=(draftTag != "" ? draftTag : m.tag),
+                                  tagColor=tagColor,
+                                  setTagColor=setTagColor,
+                                  hint=saveHint,
+                                  setName=setDraftName,
+                                  setConnect=setDraftConnect,
+                                  setBridgeSock=setDraftBridgeSock,
+                                  setHost=setDraftHost,
+                                  setUser=setDraftUser,
+                                  setPort=setDraftPort,
+                                  setSummary=setDraftSummary,
+                                  setTag=setDraftTag
+                                )
+                                if !editorIsPort:
+                                  column padding="8px 0 8px" width="100%" align-items="stretch":
+                                    button appearance="none" press=askDeleteMachine(editTargetId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
+                                      text "Remove Machine…" color="-exact-system-red" text-align="center"
+                                row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                                  button press=back testId="edit-cancel":
+                                    text "Cancel"
+                                  button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
+                                    text "Save"
                       else:
                         for m in cappedMachines key=m.id:
                           if m.id == activeWideMachineId:
