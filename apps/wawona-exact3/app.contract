@@ -1650,7 +1650,7 @@ component Wawona:
                               button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                  image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chevron-down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedPinned:
                                 for m in pinnedMachines key=m.id:
                                   MachineSidebarRow(
@@ -1668,7 +1668,7 @@ component Wawona:
                             button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
                               row align-items="center" gap=4 width="100%":
                                 text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                             if !collapsedMachines:
                               for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
                                 MachineSidebarRow(
@@ -1687,16 +1687,21 @@ component Wawona:
                               button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                  image (collapsedTags ? "symbol:forward-chevron" : "symbol:chevron-down") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                                  image (collapsedTags ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedTags:
                                 for tagItem in cappedTags key=tagItem.id:
                                   button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
-                                    row align-items="center" gap=8 min-height=20 width="100%":
-                                      column width=10 height=10 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
+                                    row align-items="center" gap=8 min-height=22 width="100%":
+                                      row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                        if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
+                                          column width=12 height=12 border-radius=999 border-style="solid" border-width=1.5 border-color="-exact-secondary-label" background-color="transparent" box-sizing="border-box"
+                                        else:
+                                          column width=12 height=12 border-radius=999 background-color=tagInk(tagItem.color)
                                       text tagItem.name line-clamp=1 font="-exact-subheadline" color="-exact-label"
                                 button appearance="none" width="100%" press=openSettings testId="sidebar-all-tags" aria-label="All Tags" padding="4px 8px" border-radius=6 box-sizing="border-box":
-                                  row align-items="center" gap=8 min-height=20 width="100%":
-                                    image "symbol:hashtag" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
+                                  row align-items="center" gap=8 min-height=22 width="100%":
+                                    row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                      image "symbol:tags-all" width=15 height=15 color="-exact-secondary-label"
                                     text "All Tags…" line-clamp=1 font="-exact-subheadline" color="-exact-label"
                     scroll id="wide-machine-info" flex=1 min-width=0 min-height=0 height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
                       if e.name == "add":
@@ -2726,14 +2731,15 @@ component MachineSidebarRow:
   view:
     button appearance="none" press=open(id) testId=`wwn.machines.row.${id}` aria-label=`${name}, ${status}` aria-current=(selected ? "true" : "false") contextmenu=aim(id) width="100%" min-width=0 padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(selected ? "AccentColor" : "transparent"):
       row display="flex" align-items="center" gap=8 width="100%" min-width=0 min-height=26:
-        if icon == "symbol:shippingbox" || icon == "symbol:package":
-          image "symbol:package" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
-        elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
-          image "symbol:open-app" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
-        elif icon == "symbol:link":
-          image "symbol:link" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
-        else:
-          image "symbol:layers" width=15 height=15 flex-shrink=0 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+        row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+          if icon == "symbol:shippingbox" || icon == "symbol:package":
+            image "symbol:package" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
+            image "symbol:open-app" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          elif icon == "symbol:link":
+            image "symbol:link" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          else:
+            image "symbol:layers" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
         column flex=1 min-width=0 gap=0 align-items="flex-start":
           text text-align="left" font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label") line-clamp=1 min-width=0 name
           text text-align="left" font="-exact-caption2" color=(selected ? "AccentColorText" : statusColor) line-clamp=1 min-width=0 status
