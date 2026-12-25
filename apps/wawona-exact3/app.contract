@@ -325,6 +325,8 @@ component Wawona:
   // Restore the session list, but start in the Machines library.
   state activeClientTab = ""
   state editorId = ""
+  state editHydratedFor = ""
+  state editHydratedRouteId = 0
   state draftName = ""
   state draftConnect = "helper"
   state draftBridgeSock = "/tmp/wawona-bridge.sock"
@@ -373,6 +375,8 @@ component Wawona:
   state catalogLoaded = false
   task loadCatalog when !catalogLoaded key=page.platform:
     after(1, reloadCatalog)
+  task hydrateColdEdit when top(nav).name == "machine" && top(nav).params.id != "" && cappedMachines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${cappedMachines.length}`:
+    after(1, hydrateEditForCurrentRoute)
   action reloadCatalog:
     catalogLoaded = true
     refresh machines
@@ -440,11 +444,17 @@ component Wawona:
     nav = go(nav, url)
   // Platform Back / Escape / header. navigationBack="back" needs this action.
   action back:
+    if top(nav).name == "machine" || top(nav).name == "add":
+      editHydratedFor = ""
+      editHydratedRouteId = 0
+      editorId = ""
     if nav.tab == "settings" && isWide:
       nav = select(nav, "machines")
     else:
       nav = back(nav)
   action openAdd:
+    editHydratedFor = ""
+    editHydratedRouteId = 0
     editorId = ""
     draftName = ""
     draftDecoration = "inherit"
@@ -531,27 +541,39 @@ component Wawona:
     if runningMachine == id:
       runningMachine = ""
     machinesNotice = `Closed session.`
-  action editMachine(id: string):
+  action hydrateEditDraft(id: string):
     aimedMachine = id
-    editorId = id
-    draftBridgeSock = overrideValue(socketOverrides, id, "")
-    draftHost = overrideValue(hostOverrides, id, "")
-    draftPort = overrideValue(portOverrides, id, "")
-    draftUser = overrideValue(userOverrides, id, "")
-    draftDecoration = overrideValue(decorationOverrides, id, "inherit")
-    advancedProfile = false
-    draftTouch = overrideValue(profileTouch, id, "inherit")
-    draftEmulation = overrideValue(profileEmulation, id, "inherit")
-    draftGraphics = overrideValue(profileGraphics, id, "inherit")
-    draftScale = overrideValue(profileScale, id, "inherit")
-    draftLaunch = overrideValue(launchOverrides, id, "inherit")
-    draftName = profileField(cappedMachines, id, "name")
-    draftSummary = profileField(cappedMachines, id, "summary")
-    draftTag = profileField(cappedMachines, id, "tag")
-    tagColor = "Blue"
-    let scope = profileField(cappedMachines, id, "scope")
-    draftConnect = scope == "HELPER" ? "helper" : scope == "BRIDGE" ? "bridge" : scope == "CONTAINER" ? "container" : scope == "SSH" ? "ssh" : "helper"
-    nav = open(nav, path("machine", id))
+    editHydratedFor = id
+    editHydratedRouteId = top(nav).id
+    if !cappedMachines.some(m => m.id == id):
+      editorId = ""
+    else:
+      editorId = id
+      draftBridgeSock = overrideValue(socketOverrides, id, "")
+      draftHost = overrideValue(hostOverrides, id, "")
+      draftPort = overrideValue(portOverrides, id, "")
+      draftUser = overrideValue(userOverrides, id, "")
+      draftDecoration = overrideValue(decorationOverrides, id, "inherit")
+      advancedProfile = false
+      draftTouch = overrideValue(profileTouch, id, "inherit")
+      draftEmulation = overrideValue(profileEmulation, id, "inherit")
+      draftGraphics = overrideValue(profileGraphics, id, "inherit")
+      draftScale = overrideValue(profileScale, id, "inherit")
+      draftLaunch = overrideValue(launchOverrides, id, "inherit")
+      draftName = profileField(cappedMachines, id, "name")
+      draftSummary = profileField(cappedMachines, id, "summary")
+      draftTag = profileField(cappedMachines, id, "tag")
+      tagColor = "Blue"
+      let scope = profileField(cappedMachines, id, "scope")
+      draftConnect = scope == "HELPER" ? "helper" : scope == "BRIDGE" ? "bridge" : scope == "CONTAINER" ? "container" : scope == "SSH" ? "ssh" : "helper"
+  action hydrateEditForCurrentRoute:
+    if top(nav).name == "machine" && top(nav).params.id != "":
+      hydrateEditDraft(top(nav).params.id)
+  action editMachine(id: string):
+    let nextNav = open(nav, path("machine", id))
+    hydrateEditDraft(id)
+    editHydratedRouteId = top(nextNav).id
+    nav = nextNav
   action deleteMachine(id: string):
     aimedMachine = ""
     if tabMachineId(activeClientTab) == id:
@@ -637,6 +659,9 @@ component Wawona:
           case none:
             catalogState = catalogState
         if top(nav).name == "add" || top(nav).name == "machine":
+          editHydratedFor = ""
+          editHydratedRouteId = 0
+          editorId = ""
           nav = back(nav)
   action clearMachinesNotice:
     machinesNotice = ""
@@ -1706,57 +1731,61 @@ component Wawona:
                           column testId="wawona-machine-detail" width="100%" max-width="560px" box-sizing="border-box":
                             text "Edit Machine" font="-exact-title2" padding="4px 4px 12px"
                             let editTargetId = (editorRouteId != "" ? editorRouteId : e.params.id)
-                            for m in cappedMachines key=m.id:
-                              if m.id == editTargetId:
-                                MachineConnectForm(
-                                  catalog=sidebar.payload,
-                                  advanced=advancedProfile,
-                                  expand=toggleAdvancedProfile,
-                                  overrideTouch=draftTouch,
-                                  setTouch=changeTouchOverride,
-                                  overrideEmulation=draftEmulation,
-                                  setEmulation=changeEmulationOverride,
-                                  overrideGraphics=draftGraphics,
-                                  setGraphics=changeGraphicsOverride,
-                                  overrideScale=draftScale,
-                                  setScale=changeScaleOverride,
-                                  decoration=draftDecoration,
-                                  setDecoration=setDecoration,
-                                  defaultLaunch=startBehavior,
-                                  defaultSsd=forceSsd,
-                                  isMac=true,
-                                  local=editorIsPort,
-                                  launch=draftLaunch,
-                                  setLaunch=setLaunchOverride,
-                                  name=(draftName != "" ? draftName : m.name),
-                                  connect=draftConnect,
-                                  bridgeSock=draftBridgeSock,
-                                  host=draftHost,
-                                  user=draftUser,
-                                  port=draftPort,
-                                  summary=(draftSummary != "" ? draftSummary : m.summary),
-                                  tag=(draftTag != "" ? draftTag : m.tag),
-                                  tagColor=tagColor,
-                                  setTagColor=setTagColor,
-                                  hint=saveHint,
-                                  setName=setDraftName,
-                                  setConnect=setDraftConnect,
-                                  setBridgeSock=setDraftBridgeSock,
-                                  setHost=setDraftHost,
-                                  setUser=setDraftUser,
-                                  setPort=setDraftPort,
-                                  setSummary=setDraftSummary,
-                                  setTag=setDraftTag
-                                )
-                                if !editorIsPort:
-                                  column padding="8px 0 8px" width="100%" align-items="stretch":
-                                    button appearance="none" press=askDeleteMachine(editTargetId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
-                                      text "Remove Machine…" color="-exact-system-red" text-align="center"
-                                row gap=8 justify-content="flex-end" padding="12px 4px 4px":
-                                  button press=back testId="edit-cancel":
-                                    text "Cancel"
-                                  button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
-                                    text "Save"
+                            if !cappedMachines.some(m => m.id == editTargetId):
+                              column padding="20px 4px" gap=12 testId="edit-missing":
+                                text "Machine not found." color="-exact-secondary-label"
+                                button press=back testId="edit-missing-back":
+                                  text "Back to Machines"
+                            else:
+                              MachineConnectForm(
+                                catalog=sidebar.payload,
+                                advanced=advancedProfile,
+                                expand=toggleAdvancedProfile,
+                                overrideTouch=draftTouch,
+                                setTouch=changeTouchOverride,
+                                overrideEmulation=draftEmulation,
+                                setEmulation=changeEmulationOverride,
+                                overrideGraphics=draftGraphics,
+                                setGraphics=changeGraphicsOverride,
+                                overrideScale=draftScale,
+                                setScale=changeScaleOverride,
+                                decoration=draftDecoration,
+                                setDecoration=setDecoration,
+                                defaultLaunch=startBehavior,
+                                defaultSsd=forceSsd,
+                                isMac=true,
+                                local=editorIsPort,
+                                launch=draftLaunch,
+                                setLaunch=setLaunchOverride,
+                                name=draftName,
+                                connect=draftConnect,
+                                bridgeSock=draftBridgeSock,
+                                host=draftHost,
+                                user=draftUser,
+                                port=draftPort,
+                                summary=draftSummary,
+                                tag=draftTag,
+                                tagColor=tagColor,
+                                setTagColor=setTagColor,
+                                hint=saveHint,
+                                setName=setDraftName,
+                                setConnect=setDraftConnect,
+                                setBridgeSock=setDraftBridgeSock,
+                                setHost=setDraftHost,
+                                setUser=setDraftUser,
+                                setPort=setDraftPort,
+                                setSummary=setDraftSummary,
+                                setTag=setDraftTag
+                              )
+                              if !editorIsPort:
+                                column padding="8px 0 8px" width="100%" align-items="stretch":
+                                  button appearance="none" press=askDeleteMachine(editTargetId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
+                                    text "Remove Machine…" color="-exact-system-red" text-align="center"
+                              row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                                button press=back testId="edit-cancel":
+                                  text "Cancel"
+                                button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
+                                  text "Save"
                       else:
                         for m in cappedMachines key=m.id:
                           if m.id == activeWideMachineId:
@@ -2448,35 +2477,25 @@ component MachineConnectForm:
               testId="input-pair-name"
               flex=1
               min-width=0
-          if hostPage.platform == "macos":
-            wayland-present machineId="draft-tags"
-              snapshot=catalog
-              selection=tag
-              clientKey=tagColor
-              change=setTag
-              width="100%"
-              height=92
-              aria-label="Machine tags"
-          else:
-            row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-tag":
-              text "Tags" flex-shrink=0 white-space="nowrap" color="-exact-label"
-              input type="text"
-                value=tag
-                input=setTag
-                placeholder="Work, Linux"
-                aria-label="Comma-separated tags"
-                testId="input-pair-tag"
-                flex=1
-                min-width=0
-            if tag != "":
-              PrefSelect(id="tagColor", title="New Tag Color", value=tagColor, set=setTagColor):
-                option "Blue" value="Blue"
-                option "Red" value="Red"
-                option "Green" value="Green"
-                option "Orange" value="Orange"
-                option "Yellow" value="Yellow"
-                option "Purple" value="Purple"
-                option "Gray" value="Gray"
+          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-tag":
+            text "Tags" flex-shrink=0 white-space="nowrap" color="-exact-label"
+            input type="text"
+              value=tag
+              input=setTag
+              placeholder="Work, Linux"
+              aria-label="Comma-separated tags"
+              testId="input-pair-tag"
+              flex=1
+              min-width=0
+          if tag != "":
+            PrefSelect(id="tagColor", title="New Tag Color", value=tagColor, set=setTagColor):
+              option "Blue" value="Blue"
+              option "Red" value="Red"
+              option "Green" value="Green"
+              option "Orange" value="Orange"
+              option "Yellow" value="Yellow"
+              option "Purple" value="Purple"
+              option "Gray" value="Gray"
           footer:
             text hint padding-bottom=8 color="-exact-secondary-label"
         if isMac:
