@@ -96,7 +96,9 @@
       "painter": "cpu"
     },
     "web": {},
-    "linux": {},
+    "linux": {
+      "store": false
+    },
     "asteroid": {}
   },
   "deploy": {

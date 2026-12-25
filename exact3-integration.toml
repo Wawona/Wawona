@@ -3,11 +3,11 @@
 
 [framework]
 repo = "https://github.com/Wawona/exact.git"
-branch = "feat/exact3-wawona-platforms-hermes"
+branch = "ben/linux-exact3-native"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "631871873f353abc675e2cfb777c5581b8ad5524"
-pr_number = 2
+pinned_commit = "e91f42e28c9d1310a0c3e822ac1736535c52e073"
+pr_number = 3
 hermes_registry = "js/api/src/hermes.rs"
 
 [product_handoff]
@@ -51,3 +51,9 @@ macos_f05_descender = "verified on /tmp/exact3-wawona-macos-v12/Wawona.app vs la
 android_f04_select = "verified on /tmp/exact3-wawona-android-v16/app.apk (7/7 screens unnamed_clickable=0, 5/5 spinners human-readable)"
 ios_f02_module_link = "blocked: prebuilt simulator host pack lacks runtime/ibex3, custom data sources, host.ios.icon, and local/wawona-present"
 android_jni_libwawona = "blocked: deps.sources.toml [slices] defines only iphoneos and iphonesimulator; no android slice or .build/backend/android exists"
+
+[linux_handoff]
+framework_pr = "https://github.com/Wawona/exact/pull/3"
+prior_verified_base = "631871873f353abc675e2cfb777c5581b8ad5524"
+check_cmd = "exact check linux apps/wawona-exact3/app.contract --json"
+status = "draft: native host checks passed on prior baseline; actual product admission remains blocked by NavigationPresentation; SDK link, native session and visual proof pending"

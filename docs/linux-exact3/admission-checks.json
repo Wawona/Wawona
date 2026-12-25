@@ -1,0 +1,37 @@
+[
+  [
+    "linux-wawona-check.json",
+    1,
+    [
+      "Linux module packages cannot yet be combined with an app worker"
+    ]
+  ],
+  [
+    "linux-wawona-check-worker.json",
+    1,
+    [
+      "unsupported Linux view property auth"
+    ]
+  ],
+  [
+    "linux-wawona-check-worker2.json",
+    1,
+    [
+      "Declare host.linux.store to use store.rs. The Linux toolchain must include a matching native adapter. Restore store.rs or install the updated toolchain."
+    ]
+  ],
+  [
+    "linux-wawona-check-worker3.json",
+    1,
+    [
+      "Linux engine does not admit {\"style.rotate\": 4, \"style.rotate_axis\": 4}"
+    ]
+  ],
+  [
+    "linux-wawona-check-worker4.json",
+    1,
+    [
+      "unsupported Linux property NavigationPresentation"
+    ]
+  ]
+]
