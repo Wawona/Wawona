@@ -5,6 +5,7 @@ fn run(args: &[String]) -> Result<()> {
     match args {
         [command] if command == "live-read" => live::run_from_env()?,
         [command] if command == "sync-reactions" => reactions::run_from_env()?,
+        [command] if command == "seen-recent" => seen::run_from_env()?,
         [command, root] if command == "check" => {
             let root = Path::new(root);
             let manifest = read_json(&root.join("manifest-v1.json"))?;

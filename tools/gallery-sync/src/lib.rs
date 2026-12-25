@@ -2,6 +2,7 @@
 mod color;
 pub mod live;
 pub mod reactions;
+pub mod seen;
 use chrono::DateTime;
 use image::{
     codecs::png::PngEncoder, ImageDecoder, ImageEncoder, ImageFormat, ImageReader, Limits,
@@ -659,6 +660,31 @@ fn safe_discord_url(scope: &Scope, attachment: &Attachment) -> bool {
         && decode_filename(v[3]).as_deref() == Some(attachment.filename.as_str())
 }
 
+// One attachment metadata identity shared by historical and recent readers.
+fn inventory_item(config: &Config, m: &Message, a: &Attachment) -> Result<(String, InventoryItem)> {
+    let allowed = matches!(a.content_type.as_str(), "image/png" | "image/jpeg")
+        && a.size > 0
+        && a.size <= MAX_IMAGE_BYTES
+        && safe_discord_url(&config.scope, a);
+    let fingerprint = digest(
+        &serde_json::to_vec(&(
+            &m.posted_at,
+            &m.edited_at,
+            &a.filename,
+            &a.content_type,
+            a.size,
+        ))
+        .map_err(|_| "serialize inventory fingerprint")?,
+    );
+    Ok((
+        source_key(config, m, a),
+        InventoryItem {
+            fingerprint,
+            admissible_metadata: allowed,
+        },
+    ))
+}
+
 /// Return a complete inventory only after correctly paginated scan ends in
 /// explicit empty page. Failure never implies deletion. Fixture replay only;
 /// retry delays are validated, not slept here.
@@ -728,32 +754,9 @@ pub fn scan(config: &Config, scan: &Scan) -> Result<Inventory> {
                         && attachment_ids.insert(&a.id),
                     "duplicate or invalid attachment id",
                 )?;
-                let allowed = matches!(a.content_type.as_str(), "image/png" | "image/jpeg")
-                    && a.size > 0
-                    && a.size <= MAX_IMAGE_BYTES
-                    && safe_discord_url(&config.scope, a);
-                let fingerprint = digest(
-                    serde_json::to_vec(&(
-                        &m.posted_at,
-                        &m.edited_at,
-                        &a.filename,
-                        &a.content_type,
-                        a.size,
-                    ))
-                    .map_err(|_| "serialize inventory fingerprint")?
-                    .as_slice(),
-                );
-                let key = source_key(config, m, a);
+                let (key, item) = inventory_item(config, m, a)?;
                 require(
-                    entries
-                        .insert(
-                            key,
-                            InventoryItem {
-                                fingerprint,
-                                admissible_metadata: allowed,
-                            },
-                        )
-                        .is_none(),
+                    entries.insert(key, item).is_none(),
                     "duplicate source in pages",
                 )?;
             }
