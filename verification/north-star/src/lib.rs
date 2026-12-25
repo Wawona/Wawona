@@ -18,6 +18,9 @@ const REQUIRED_GATES: &[&str] = &[
     "launch",
     "native_interaction",
     "native_visual_review",
+    "platform_conventions",
+    "native_ui_components",
+    "native_ux_workflows",
     "real_client_pixels",
     "native_window_lifecycle",
     "input_and_accessibility",
@@ -211,6 +214,31 @@ fn registry_receipt(root: &Path, claim: &Value, protocols: &BTreeMap<&str, &str>
     Ok(v)
 }
 
+const EXPERIENCE_GATES: &[&str] = &[
+    "platform_conventions",
+    "native_ui_components",
+    "native_ux_workflows",
+];
+
+fn experience_review(claim: &Value) -> Result<()> {
+    let review = &claim["design_review"];
+    require(
+        review["independent"].as_bool() == Some(true),
+        "design review must be independent",
+    )?;
+    string(review, "reviewer")?;
+    string(review, "guideline_snapshot")?;
+    let refs = set(&review["references"])?;
+    require(
+        !refs.is_empty() && refs.iter().all(|url| url.starts_with("https://")),
+        "design review requires platform reference URLs",
+    )?;
+    require(
+        matches!(review["score"].as_u64(), Some(90..=100)),
+        "design review score must be 90 through 100",
+    )
+}
+
 fn release_gates(profile: &Value, gates: &BTreeSet<&str>) -> Result<()> {
     require(
         set(&profile["release_gates"])? == *gates,
@@ -272,6 +300,11 @@ pub fn validate(root: &Path, release: Option<&str>) -> Result<String> {
         for k in ["native_ui", "input", "windows", "constraints"] {
             string(p, k).map_err(|e| format!("{id}: {e}"))?;
         }
+        let references = set(&p["design_references"])?;
+        require(
+            !references.is_empty() && references.iter().all(|url| url.starts_with("https://")),
+            format!("{id}: missing or invalid platform design references"),
+        )?;
         let expected = if matches!(id.as_str(), "carplay" | "android_auto") {
             "restricted_templates"
         } else {
@@ -335,6 +368,12 @@ pub fn validate(root: &Path, release: Option<&str>) -> Result<String> {
                 (false, "")
             }
         };
+        if EXPERIENCE_GATES.contains(&subject) {
+            require(status != "unavailable", "mandatory design dimension cannot be unavailable")?;
+            if status == "verified" {
+                experience_review(claim).map_err(|e| format!("{target}/{profile}/{subject}: {e}"))?;
+            }
+        }
         if status == "verified" || status == "unavailable" {
             proof(root, claim).map_err(|e| format!("{target}/{profile}/{subject}: {e}"))?;
             if is_protocol {
@@ -464,6 +503,17 @@ mod tests {
         let mut invalid = base.clone();
         invalid["conditional_gates"] = json!(["native_interaction"]);
         assert!(release_gates(&invalid, &gates).is_err());
+        for &dimension in EXPERIENCE_GATES {
+            let mut missing = base.clone();
+            missing["release_gates"] = json!(REQUIRED_GATES
+                .iter()
+                .filter(|&&g| g != dimension)
+                .collect::<Vec<_>>());
+            assert!(release_gates(&missing, &gates).is_err());
+            let mut conditional = base.clone();
+            conditional["conditional_gates"] = json!([dimension]);
+            assert!(release_gates(&conditional, &gates).is_err());
+        }
         invalid["release_gates"] = json!(["contract"]);
         assert!(release_gates(&invalid, &gates).is_err());
     }
@@ -511,14 +561,24 @@ mod tests {
                 "platforms.json",
                 &json!({"aliases":{"ALL_TARGETS":["macos"]},"targets":[{"id":"macos"}]}),
             );
-            f.write(POLICY, &json!({"schema":1,"alias":"ALL_TARGETS","gates":REQUIRED_GATES,"profiles":{"macos":{"native_ui":"fixture","input":"fixture","windows":"fixture","constraints":"fixture","release_kind":"rootless","release_gates":REQUIRED_GATES,"conditional_gates":["graphics_gpu"]}}}));
+            f.write(POLICY, &json!({"schema":1,"alias":"ALL_TARGETS","gates":REQUIRED_GATES,"profiles":{"macos":{"native_ui":"fixture","design_references":["https://example.invalid/design"],"input":"fixture","windows":"fixture","constraints":"fixture","release_kind":"rootless","release_gates":REQUIRED_GATES,"conditional_gates":["graphics_gpu"]}}}));
             f
         }
         fn write(&self, path: &str, data: &Value) {
             fs::write(self.0.join(path), serde_json::to_vec(data).unwrap()).unwrap();
         }
         fn row(subject: &str) -> Value {
-            json!({"target":"macos","profile":"fixture","subject":subject,"status":"verified","note":"synthetic test only","wawona_sha":"a".repeat(40),"exact_sha":"b".repeat(40),"device":"fixture device","os":"fixture os","arch":"fixture arch","sdk":"fixture sdk","command":"test fixture","expected":"expected fixture","observed":"observed fixture","exit_code":0,"source_url":format!("https://github.com/Wawona/fixture/commit/{}", "a".repeat(40)),"artifacts":[{"path":"docs/evidence/fixture.txt","sha256":format!("{:x}",Sha256::digest(b"synthetic unit-test receipt"))}]})
+            let mut row = json!({"target":"macos","profile":"fixture","subject":subject,"status":"verified","note":"synthetic test only","wawona_sha":"a".repeat(40),"exact_sha":"b".repeat(40),"device":"fixture device","os":"fixture os","arch":"fixture arch","sdk":"fixture sdk","command":"test fixture","expected":"expected fixture","observed":"observed fixture","exit_code":0,"source_url":format!("https://github.com/Wawona/fixture/commit/{}", "a".repeat(40)),"artifacts":[{"path":"docs/evidence/fixture.txt","sha256":format!("{:x}",Sha256::digest(b"synthetic unit-test receipt"))} ]});
+            if EXPERIENCE_GATES.contains(&subject) {
+                row["design_review"] = json!({
+                    "reviewer": "synthetic independent reviewer",
+                    "independent": true,
+                    "guideline_snapshot": "synthetic test snapshot",
+                    "references": ["https://example.invalid/design"],
+                    "score": 95
+                });
+            }
+            row
         }
         fn receipt(&self, row: &mut Value, advertised: Value) {
             let mut capture = row.clone();
@@ -541,6 +601,30 @@ mod tests {
                 EVIDENCE,
                 &json!({"schema":1,"claims":rows,"release_targets":releases}),
             );
+        }
+    }
+
+    #[test]
+    fn design_dimensions_require_independent_reference_review() {
+        let f = Fixture::new();
+        for &subject in EXPERIENCE_GATES {
+            let mut claim = Fixture::row(subject);
+            f.evidence(vec![claim.clone()], vec![]);
+            assert!(validate(&f.0, None).is_ok());
+            claim["design_review"]["score"] = json!(89);
+            f.evidence(vec![claim.clone()], vec![]);
+            assert!(validate(&f.0, None).unwrap_err().contains("score"));
+            claim["design_review"]["score"] = json!(95);
+            claim["design_review"]["independent"] = json!(false);
+            f.evidence(vec![claim.clone()], vec![]);
+            assert!(validate(&f.0, None).unwrap_err().contains("independent"));
+            claim["design_review"]["independent"] = json!(true);
+            claim["design_review"]["references"] = json!([]);
+            f.evidence(vec![claim.clone()], vec![]);
+            assert!(validate(&f.0, None).unwrap_err().contains("reference URLs"));
+            claim["status"] = json!("unavailable");
+            f.evidence(vec![claim], vec![]);
+            assert!(validate(&f.0, None).unwrap_err().contains("cannot be unavailable"));
         }
     }
 
