@@ -1,0 +1,173 @@
+{
+  "total": 7,
+  "passed": 7,
+  "failed": 0,
+  "checks": [
+    {
+      "step": "connection_classification",
+      "script": "focus:sidebar-toggle-pinned;blur:sidebar-toggle-pinned",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Container",
+          "Desktop Linux",
+          "Remote"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 542.59,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "failed_save_pipe_error",
+      "script": "press:inspector-edit;focus:input-pair-name;type:input-pair-name:Bad|Pipe",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Remove vertical bars from the machine name.",
+          "Edit Machine"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 3,
+        "launch_ms": 268.29,
+        "median_ms": 76.04,
+        "total_tracking_areas": 11
+      }
+    },
+    {
+      "step": "failed_save_cancel_rollback",
+      "script": "press:inspector-edit;focus:input-pair-name;type:input-pair-name:Bad|Pipe;press:edit-cancel",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Container"
+        ],
+        "absent": [
+          "Bad|Pipe",
+          "Edit Machine"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 238.98,
+        "median_ms": 15.61,
+        "total_tracking_areas": 6
+      }
+    },
+    {
+      "step": "assign_neutral_tag_to_machine",
+      "script": "press:inspector-edit;focus:input-pair-tag;type:input-pair-tag:NeutralAssigned;select:select-tagColor:Gray;press:add-save-body",
+      "pass": true,
+      "expected": {
+        "present": [
+          "NeutralAssigned",
+          "Apple Container"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 5,
+        "launch_ms": 233.0,
+        "median_ms": 4.51,
+        "total_tracking_areas": 6
+      }
+    },
+    {
+      "step": "assigned_neutral_persisted",
+      "script": "focus:sidebar-toggle-tags;blur:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "NeutralAssigned",
+          "All Tags\u2026"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 215.67,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    },
+    {
+      "step": "clear_optional_tag_save",
+      "script": "press:inspector-edit;focus:input-pair-tag;type:input-pair-tag:;press:add-save-body",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Container"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 226.56,
+        "median_ms": 4.31,
+        "total_tracking_areas": 6
+      }
+    },
+    {
+      "step": "cleared_tag_persisted_relaunch",
+      "script": "focus:sidebar-toggle-pinned;blur:sidebar-toggle-pinned",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Container"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 225.59,
+        "median_ms": 0,
+        "total_tracking_areas": 4
+      }
+    }
+  ]
+}
