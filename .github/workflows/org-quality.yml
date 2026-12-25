@@ -191,6 +191,10 @@ jobs:
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
           scan-args: --config osv-scanner.toml --lockfile verification/helpers-check/Cargo.lock
+      - name: OSV North Star
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --config osv-scanner.toml --lockfile verification/north-star/Cargo.lock
       - name: OSV wayland-backend
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
@@ -262,5 +266,7 @@ jobs:
           key: linux-wiring
       - name: Verify Linux package and shell-tool wiring (wawonaLinuxUiBin, #164, autostart)
         run: cargo xtask verify linux-package-wiring
+      - name: North Star through repository gate
+        run: cargo xtask verify north-star
       - name: No Python where the build, CI or tools run
         run: cargo xtask verify no-python

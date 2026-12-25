@@ -1,6 +1,6 @@
 # Platform scope (`ALL_TARGETS`)
 
-Authority: repo-root [`platforms.json`](../../platforms.json).
+Authority: repo-root [`platforms.json`](../../platforms.json) and [Wawona's North Star](../../NORTH_STAR.md). NORTH_STAR defines the quality and proof standard; ALL_TARGETS defines its full scope.
 
 ## Aliases
 
@@ -9,10 +9,10 @@ Authority: repo-root [`platforms.json`](../../platforms.json).
 | `ALL_TARGETS` | Every product platform in `platforms.json` `aliases.ALL_TARGETS` |
 | `APPLE_TARGETS` | iOS, iPadOS, macOS, visionOS, tvOS, watchOS |
 | `MOBILE_TARGETS` | iOS, iPadOS, Android |
-| `DESKTOP_TARGETS` | macOS, Windows |
+| `DESKTOP_TARGETS` | macOS, Windows, Linux |
 | `WEARABLE_TARGETS` | watchOS, Wear OS, AsteroidOS (Asteroid paint: `wawona-asteroid-native-paint`) |
 | `VEHICLE_TARGETS` | CarPlay, Android Auto (template hosts; entitlement fail-closed) |
-| `DISPLAY_TARGETS` | External display (Exact paint, no touch) |
+| `DISPLAY_TARGETS` | External display (host-dependent input and output capabilities) |
 | `TV_TARGETS` | tvOS |
 | `WEB_TARGETS` | Web |
 | `EXACT_HOSTS` | Targets with an Exact host path today (includes vehicle / external) |
@@ -22,11 +22,11 @@ Authority: repo-root [`platforms.json`](../../platforms.json).
 
 1. Read `platforms.json` (do not hardcode the list from memory).
 2. Discover applicable implementations (Exact Contract, product Swift/Compose, seams).
-3. Apply the change on every applicable target.
+3. Apply the change on every applicable target and discover actual device capabilities, not only OS names.
 4. Preserve native conventions; leave Exact chrome look unsaid (`wawona-exact-contract`).
 5. Prefer shared Contract / Rust domain over per-toolkit forks.
 6. Build, test, and validate each target independently when claimed verified.
-7. Report a completion matrix per target.
+7. Report a completion matrix per target/device profile, with native/adapted/unavailable protocol mapping and actual proof status separate. Run `cargo xtask verify north-star` before publishing a claim.
 8. Never silently omit a target. Mark `planned` / `blocked` / `forbidden` / `n/a` with reason.
 
 `ALL_TARGETS` is **not** "whatever boots on this Mac."
