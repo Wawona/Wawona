@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 import ExactAppModules
 import AVFoundation
 import Security
@@ -174,9 +175,16 @@ import ServiceManagement
         super.init(frame: frame)
         orientation = .horizontal
         alignment = .centerY
-        launch.bezelStyle = .rounded
+        launch.bezelStyle = .push
+        if #available(macOS 26.0, *) { launch.borderShape = .capsule }
         launch.bezelColor = .systemBlue
         launch.controlSize = .large
+        stop.bezelStyle = .push
+        merge.bezelStyle = .push
+        if #available(macOS 26.0, *) {
+            stop.borderShape = .capsule
+            merge.borderShape = .capsule
+        }
         note.textColor = .secondaryLabelColor
         [launch, stop, merge, note, NSView()].forEach { addArrangedSubview($0) }
     }
@@ -231,7 +239,75 @@ final class HostSettingsPresentation: ExactNativeInstance {
     private var props = [String: String]()
     private let defaults = UserDefaults.standard
     private let editor = NSTextView()
-    private var login: NSSwitch?
+@MainActor private final class NativeSwitchTintModel: ObservableObject {
+    @Published var on = false
+    @Published var tint = Color.accentColor
+}
+
+private struct NativeTintedSwitch: View {
+    @ObservedObject var model: NativeSwitchTintModel
+    var flip: (Bool) -> Void
+    var body: some View {
+        Toggle("", isOn: Binding(get: { model.on }, set: { model.on = $0; flip($0) }))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .tint(model.tint)
+    }
+}
+
+final class TintedNativeNSSwitch: NSSwitch {
+    private let model = NativeSwitchTintModel()
+    private var host: NSHostingView<NativeTintedSwitch>?
+    private var writing = false
+
+    func applyTint(_ color: NSColor?) {
+        guard let color else {
+            host?.removeFromSuperview()
+            host = nil
+            needsDisplay = true
+            return
+        }
+        model.tint = Color(nsColor: color)
+        model.on = state == .on
+        let face = NativeTintedSwitch(model: model) { [weak self] on in
+            guard let self, self.isEnabled else { return }
+            let next: NSControl.StateValue = on ? .on : .off
+            guard self.state != next else { return }
+            self.writing = true
+            self.state = next
+            self.writing = false
+            self.sendAction(self.action, to: self.target)
+        }
+        if let host {
+            host.rootView = face
+        } else {
+            let view = NSHostingView(rootView: face)
+            view.translatesAutoresizingMaskIntoConstraints = false
+            view.setAccessibilityElement(false)
+            addSubview(view)
+            NSLayoutConstraint.activate([
+                view.centerXAnchor.constraint(equalTo: centerXAnchor),
+                view.centerYAnchor.constraint(equalTo: centerYAnchor),
+            ])
+            host = view
+        }
+        needsDisplay = true
+    }
+
+    override var state: NSControl.StateValue {
+        didSet {
+            if !writing, model.on != (state == .on) { model.on = state == .on }
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if host == nil { super.draw(dirtyRect) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if host == nil { super.mouseDown(with: event) }
+    }
+}
     private var endpoints = [NSButton]()
     private func row(_ label: String, _ control: NSView) {
         let title = NSTextField(labelWithString: label)
@@ -243,11 +319,13 @@ final class HostSettingsPresentation: ExactNativeInstance {
         line.widthAnchor.constraint(equalTo: widthAnchor, constant: -32).isActive = true
         line.heightAnchor.constraint(equalToConstant: 27).isActive = true
     }
-    private func toggle(_ on: Bool, _ action: Selector) -> NSSwitch {
-        let control = NSSwitch()
+    private var login: NSSwitch?
+    private func toggle(_ on: Bool, _ action: Selector, tint: NSColor? = nil) -> NSSwitch {
+        let control = TintedNativeNSSwitch()
         control.state = on ? .on : .off
         control.target = self
         control.action = action
+        control.applyTint(tint)
         return control
     }
     func configure(_ next: [String: String]) {
@@ -280,7 +358,7 @@ final class HostSettingsPresentation: ExactNativeInstance {
             drivers.target = self
             drivers.action = #selector(setDriver)
             row("OpenGL preference", drivers)
-            row("HiDPI / Retina", toggle(!defaults.bool(forKey: "DisableRetina"), #selector(retina)))
+            row("HiDPI / Retina", toggle(!defaults.bool(forKey: "DisableRetina"), #selector(retina), tint: .systemRed))
         case "settings-environment":
             let values = defaults.dictionary(forKey: "PortEnvironment") as? [String:String] ?? [:]
             textArea(values.keys.sorted().map { $0 + "=" + values[$0]! }.joined(separator: "\n"), height: 126, editable: true)

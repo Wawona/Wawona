@@ -323,6 +323,10 @@ export function sidebarSnapshot(raw: string, query: string, filter: string, sort
         tags: linkIdsFor(state, m.id),
       })),
       tags: state.tags,
+      pins: state.profiles.filter((m) => m.pinned).length,
+      filter: f,
+      sorted: sorted === 'yes',
+      searching: q.trim().length > 0,
     }),
   };
 }

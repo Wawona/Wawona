@@ -23,6 +23,22 @@
     var filter = ""
     var sorted = false
     var searching = false
+
+    enum CodingKeys: String, CodingKey {
+      case machines, tags, pins, filter, sorted, searching
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: CodingKeys.self)
+      machines = try c.decodeIfPresent([Machine].self, forKey: .machines) ?? []
+      tags = try c.decodeIfPresent([Tag].self, forKey: .tags) ?? []
+      pins = try c.decodeIfPresent(Int.self, forKey: .pins) ?? machines.filter(\.pinned).count
+      filter = try c.decodeIfPresent(String.self, forKey: .filter) ?? ""
+      sorted = try c.decodeIfPresent(Bool.self, forKey: .sorted) ?? false
+      searching = try c.decodeIfPresent(Bool.self, forKey: .searching) ?? false
+    }
   }
 
   private func tagInk(_ color: String) -> NSColor {
@@ -324,6 +340,27 @@
         self, selector: #selector(supplySearch(_:)), name: .init("ExactSidebarSearchCommands"),
         object: nil)
     }
+    private var didClaimInitialFocus = false
+    final class EmphasizedRowView: NSTableRowView {
+      override var isEmphasized: Bool {
+        get { window?.isKeyWindow ?? true }
+        set {}
+      }
+    }
+    func tableView(_ tv: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+      EmphasizedRowView()
+    }
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      guard !didClaimInitialFocus, let window else { return }
+      didClaimInitialFocus = true
+      DispatchQueue.main.async { [weak self, weak window] in
+        guard let self, let window, !self.isHiddenOrHasHiddenAncestor else { return }
+        if window.firstResponder === window || window.firstResponder?.className == "SessionView" {
+          window.makeFirstResponder(self)
+        }
+      }
+    }
     required init?(coder: NSCoder) { nil }
     private func icon(_ m: Machine) -> NSImage {
       let symbol = m.icon.replacingOccurrences(of: "symbol:", with: "").replacingOccurrences(
@@ -486,6 +523,10 @@
         dots.spacing = -10
         for t in snapshot.tags.filter({ m.tags.contains($0.id) }).prefix(3) {
           let dot = NSImageView(image: swatch(t.ink, diameter: 10))
+          dot.wantsLayer = true
+          dot.layer?.cornerRadius = 5
+          dot.layer?.borderWidth = 1
+          dot.layer?.borderColor = NSColor.white.withAlphaComponent(0.75).cgColor
           dot.setAccessibilityLabel(t.name)
           dots.addArrangedSubview(dot)
         }
@@ -810,10 +851,7 @@
       let box = NSStackView()
       box.orientation = .vertical
       box.spacing = 0
-      box.edgeInsets = .init(top: 2, left: 14, bottom: 2, right: 14)
-      box.wantsLayer = true
-      box.layer?.cornerRadius = 10
-      box.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.055).cgColor
+      box.edgeInsets = .init(top: 0, left: 0, bottom: 2, right: 0)
       for (i, entry) in entries.enumerated() {
         if i > 0 {
           let rule = NSBox()
@@ -945,6 +983,16 @@
       preview.setAccessibilityLabel("GTK Hello session preview")
     }
     private var last = [String: String]()
+    private var lastCompactHeader: Bool?
+    override func layout() {
+      super.layout()
+      let isCompact = bounds.width > 10 && bounds.width < 460
+      if isCompact != lastCompactHeader && !last.isEmpty && !editing {
+        let saved = last
+        last = [:]
+        configure(saved)
+      }
+    }
     func configure(_ props: [String: String]) {
       if last == props { return }
       if !last.isEmpty, props["machine-id"] == "inspector",
@@ -986,6 +1034,8 @@
       let kindCaption = isPort ? "Local application" : (local ? "Local container" : "Remote machine")
       let name = text(title)
       name.font = .systemFont(ofSize: 22, weight: .semibold)
+      name.lineBreakMode = .byTruncatingTail
+      name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
       let details = NSStackView(views: [
         name, text(kindCaption, true),
       ])
@@ -1003,27 +1053,42 @@
         preview.image = cached
         preview.imageScaling = .scaleProportionallyUpOrDown
       }
-      preview.widthAnchor.constraint(equalToConstant: 94).isActive = true
-      preview.heightAnchor.constraint(equalToConstant: 68).isActive = true
+      preview.widthAnchor.constraint(equalToConstant: 72).isActive = true
+      preview.heightAnchor.constraint(equalToConstant: 56).isActive = true
+      let compactHeader = bounds.width > 10 && bounds.width < 460
+      lastCompactHeader = compactHeader
       let pin = button(
         pinned ? "Unpin" : "Pin", pinned ? "pin.slash" : "pin", (pinned ? "unpin|" : "pin|") + id)
       pin.isEnabled = pinned || catalog.pins < 6
-      stack.addArrangedSubview(
-        line([preview, details, NSView(), pin, button("Edit…", "pencil", "edit|" + id)], 76))
-      if local {
+      pin.setContentCompressionResistancePriority(.required, for: .horizontal)
+      let editBtn = button("Edit…", "pencil", "edit|" + id)
+      editBtn.setContentCompressionResistancePriority(.required, for: .horizontal)
+      if compactHeader {
+        stack.addArrangedSubview(line([preview, details, NSView()], 64))
+        stack.addArrangedSubview(line([pin, editBtn, NSView()], 30))
+      } else {
+        stack.addArrangedSubview(
+          line([preview, details, NSView(), pin, editBtn], 68))
+      }
+      if isPort {
         controls.configure(props)
         stack.addArrangedSubview(line([controls, NSView()], 36))
       } else {
         bridgeState.stringValue = "Guest must connect to this Mac"
         bridgeState.textColor = .secondaryLabelColor
-        bridgeState.lineBreakMode = .byTruncatingMiddle
+        bridgeState.lineBreakMode = .byTruncatingTail
+        bridgeState.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let start = NSButton(
           title: "Start Bridge",
           image: NSImage(systemSymbolName: "play.fill", accessibilityDescription: nil)!,
           target: self, action: #selector(listen))
         start.imagePosition = .imageLeading
+        start.bezelStyle = .push
+        if #available(macOS 26.0, *) { start.borderShape = .capsule }
         start.bezelColor = .controlAccentColor
-        stack.addArrangedSubview(line([start, bridgeState, NSView()], 32))
+        start.controlSize = .large
+        start.setContentCompressionResistancePriority(.required, for: .horizontal)
+        stack.addArrangedSubview(line([start, bridgeState, NSView()], 36))
       }
       tagRow()
       let endpoint =
@@ -1033,10 +1098,10 @@
       group(
         "Connection",
         [
-          ("network", local ? "Executable" : "Endpoint", local ? v("subtitle") : endpoint),
+          ("network", isPort ? "Executable" : "Endpoint", isPort ? v("subtitle") : endpoint),
           (
-            "square.stack.3d.up", local ? "Source" : "Method",
-            local ? "Wawona Ports" : v("scope").capitalized
+            "square.stack.3d.up", isPort ? "Source" : "Method",
+            isPort ? "Wawona Ports" : v("scope").capitalized
           ),
         ])
       let inherit = v("launch") == "inherit"

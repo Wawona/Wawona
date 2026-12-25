@@ -151,7 +151,7 @@ final class OrganizationPresentation: ExactNativeInstance {
     }
     override func setProps(_ props:[String:String]) throws {
         guard let json=props["snapshot"],!json.isEmpty else{return}
-        let state=try JSONDecoder().decode(SidebarSnapshot.self,from:Data(json.utf8))
+        let state=(try? JSONDecoder().decode(SidebarSnapshot.self,from:Data(json.utf8))) ?? SidebarSnapshot()
         MainActor.assumeIsolated {
             table.snapshot=state
             table.chosen=props["selection"] ?? ""
