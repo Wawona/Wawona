@@ -18,6 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Test real Rust bridge source
         env:
@@ -48,27 +49,54 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Checkout isolated PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: web-branch
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Wawona/exact
           ref: 0be9b7aa70e4313a5b7e77402a4897b6b3cb431f
           path: exact-web-pin
           persist-credentials: false
-      - name: Build pinned product
+      - name: Install pinned toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Restore exact CLI binary
+        id: cli-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-web-pin/target/debug/exact
+          key: exact-cli-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-1.100.1-0be9b7aa70e4313a5b7e77402a4897b6b3cb431f-${{ hashFiles('exact-web-pin/Cargo.lock') }}
+      - name: Build pinned CLI
+        if: steps.cli-cache.outputs.cache-hit != 'true'
         env:
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
+        working-directory: exact-web-pin
+        run: cargo +1.100.1 build --locked -p exact-cli --bin exact
+      - name: Save exact CLI binary
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-web-pin/target/debug/exact
+          key: ${{ steps.cli-cache.outputs.cache-primary-key }}
+      - name: Build isolated pinned product
         run: |
-          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          test -x exact-web-pin/target/debug/exact
+          mkdir -p "$RUNNER_TEMP/web-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/web-evidence/merge-head.txt"
+          git -C web-branch rev-parse HEAD > "$RUNNER_TEMP/web-evidence/branch-head.txt"
+          git -C exact-web-pin rev-parse HEAD > "$RUNNER_TEMP/web-evidence/exact-head.txt"
+          sha256sum exact-web-pin/target/debug/exact > "$RUNNER_TEMP/web-evidence/cli-sha256.txt"
           npm install --prefix "$RUNNER_TEMP/ts-tools" --no-audit --no-fund @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
           cp -R "$RUNNER_TEMP/ts-tools/node_modules/@esbuild/linux-x64/bin" "$RUNNER_TEMP/ts-tools/bin"
           cp -R "$RUNNER_TEMP/ts-tools/node_modules/@typescript/typescript-linux-x64/lib" "$RUNNER_TEMP/ts-tools/lib"
           export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/ts-tools"
           cd exact-web-pin
-          cargo +1.100.1 build --locked -p exact-cli --bin exact
-          mkdir -p "$RUNNER_TEMP/web-evidence"
-          target/debug/exact check web "$GITHUB_WORKSPACE/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
-          target/debug/exact --static-web build "$GITHUB_WORKSPACE/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
+          target/debug/exact check web "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
+          target/debug/exact --static-web build "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
       - name: Launch and exercise actual product
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
@@ -82,9 +110,17 @@ jobs:
           done
           verdict=0
           for engine in chromium firefox webkit; do
-            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine" || verdict=1
+            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node web-branch/apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine" || verdict=1
           done
           exit "$verdict"
+      - name: Check actual merge integration admission
+        if: always()
+        env:
+          EXACT_TS_TOOLS_DIR: ${{ runner.temp }}/ts-tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-evidence"
+          test -x exact-web-pin/target/debug/exact
+          exact-web-pin/target/debug/exact check web "$GITHUB_WORKSPACE/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/integration-check.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

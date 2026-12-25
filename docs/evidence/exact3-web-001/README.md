@@ -67,3 +67,23 @@ through the actual searchbox, records its accepted value, and retains
 screenshots and DOM diagnostics on failures. Each desktop/phone profile and
 each requested browser runs even if another fails. No product pass is
 inferred from the successful build or these source-level results.
+
+## Second hosted run: 51811467885
+
+The three transport browser jobs passed again. Product admission stopped
+before browser testing: GitHub's default pull-request checkout was synthetic
+merge `8254bc6`, which merged our branch head `5c981f18` into upstream v44
+`c3ed576923a27b993c2b2560f8269002d3fdba78`. The actual check artifact
+(`17858397612`) contains six errors for unlicensed/nonportable
+`symbol:sf/*` image sources (three chevron.right, one pencil, one pin.slash,
+one tag). This is a genuine integration failure, not a transport or search
+failure. Do not mask it with app-specific icon substitutions.
+
+CI now checks and builds the immutable isolated branch head first, exercises
+both viewport profiles across all three browsers, and runs a separate
+mandatory admission check on the actual merge checkout even after a browser
+failure. The branch, Exact and merge commit SHAs plus CLI binary hash are
+retained in evidence. The compiler binary cache is keyed by immutable Exact
+commit, Cargo lock hash, rustc version, runner OS and architecture; no
+cross-branch fallback cache is requested. The integration result remains a
+blocking red gate until the upstream portable symbols are corrected.
