@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 455e8601a5528b8946452e5656720a146a8267a5
+          ref: c50f6df214ca824f5bfe01a26278e96a97753789
           path: exact
           persist-credentials: false
       - name: Prepare genuine desktop SDK tooling and runtime libraries
@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/asteroid-sdk/captures"
-          test "$(git rev-parse HEAD)" = 455e8601a5528b8946452e5656720a146a8267a5
+          test "$(git rev-parse HEAD)" = c50f6df214ca824f5bfe01a26278e96a97753789
           git rev-parse HEAD > "$RUNNER_TEMP/asteroid-sdk/captures/head.txt"
           bash host/asteroid/qt/pairs/native/verify-desktop.sh "$RUNNER_TEMP/asteroid-sdk" 2>&1 | tee "$RUNNER_TEMP/asteroid-sdk/captures/build-and-native.log"
       - name: Preserve actual native captures and diagnostic receipts
