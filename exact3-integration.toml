@@ -6,7 +6,7 @@ repo = "https://github.com/Wawona/exact.git"
 branch = "ben/linux-exact3-native"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "e91f42e28c9d1310a0c3e822ac1736535c52e073"
+pinned_commit = "f91c09442cf4d04c1f239543ee798b73a06771f3"
 pr_number = 3
 hermes_registry = "js/api/src/hermes.rs"
 
@@ -56,4 +56,4 @@ android_jni_libwawona = "blocked: deps.sources.toml [slices] defines only iphone
 framework_pr = "https://github.com/Wawona/exact/pull/3"
 prior_verified_base = "631871873f353abc675e2cfb777c5581b8ad5524"
 check_cmd = "exact check linux apps/wawona-exact3/app.contract --json"
-status = "draft: native host checks passed on prior baseline; actual product admission remains blocked by NavigationPresentation; SDK link, native session and visual proof pending"
+status = "draft: native route sheet projection and GTK host checks passed; actual product admission now blocked by ControlSize; SDK link, native session and visual proof pending"

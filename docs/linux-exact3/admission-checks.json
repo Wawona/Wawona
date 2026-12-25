@@ -33,5 +33,12 @@
     [
       "unsupported Linux property NavigationPresentation"
     ]
+  ],
+  [
+    "linux-route-product-check.json",
+    1,
+    [
+      "unsupported Linux style ControlSize"
+    ]
   ]
 ]
