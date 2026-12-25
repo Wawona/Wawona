@@ -337,6 +337,9 @@ component Wawona:
   state draftTag = ""
 
   state selectedSidebarId = "" persist
+  state collapsedPinned = false persist
+  state collapsedMachines = false persist
+  state collapsedTags = false persist
   state lastSettingsSection = "display" persist
   derive machineId = top(nav).params.id
   derive activeWideMachineId = selectedSidebarId != "" ? selectedSidebarId : firstMachine
@@ -501,6 +504,12 @@ component Wawona:
         nav = replace(nav, url)
       else:
         nav = push(nav, url)
+  action togglePinnedGroup:
+    collapsedPinned = !collapsedPinned
+  action toggleMachinesGroup:
+    collapsedMachines = !collapsedMachines
+  action toggleTagsGroup:
+    collapsedTags = !collapsedTags
   action openClientTab(machineId: string, clientKey: string, label: string):
     let safeId = machineId.replaceAll("|", "")
     let safeKey = clientKey.replaceAll("|", "")
@@ -1621,45 +1630,57 @@ component Wawona:
                             if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
                               text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (queryNorm != "" ? "No matching machines" : "Add a machine to get started.")
                             if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
-                              text "Pinned" font="-exact-caption1" color="-exact-secondary-label" padding="8px 8px 3px"
-                              for m in pinnedMachines key=m.id:
+                              button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedPinned:
+                                for m in pinnedMachines key=m.id:
+                                  MachineSidebarRow(
+                                    tag=m.tag,
+                                    ink=tagColorFor(m.tag, cappedTags),
+                                    id=m.id,
+                                    name=m.name,
+                                    status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
+                                    statusColor="-exact-secondary-label",
+                                    icon=machineSidebarIcon(m.icon),
+                                    selected=(activeWideMachineId == m.id),
+                                    open=selectMachine,
+                                    aim=openMenu
+                                  )
+                            button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
+                              row align-items="center" gap=4 width="100%":
+                                text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                            if !collapsedMachines:
+                              for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
                                 MachineSidebarRow(
                                   tag=m.tag,
                                   ink=tagColorFor(m.tag, cappedTags),
                                   id=m.id,
                                   name=m.name,
-                                  status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
+                                  status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
                                   statusColor="-exact-secondary-label",
                                   icon=machineSidebarIcon(m.icon),
                                   selected=(activeWideMachineId == m.id),
                                   open=selectMachine,
                                   aim=openMenu
                                 )
-                            text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" padding="10px 8px 3px"
-                            for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
-                              MachineSidebarRow(
-                                tag=m.tag,
-                                ink=tagColorFor(m.tag, cappedTags),
-                                id=m.id,
-                                name=m.name,
-                                status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.kind == "PORT" ? "Local" : "Remote"),
-                                statusColor="-exact-secondary-label",
-                                icon=machineSidebarIcon(m.icon),
-                                selected=(activeWideMachineId == m.id),
-                                open=selectMachine,
-                                aim=openMenu
-                              )
                             if cappedTags.length > 0:
-                              text "Tags" font="-exact-caption1" color="-exact-secondary-label" padding="12px 8px 3px"
-                              for tagItem in cappedTags key=tagItem.id:
-                                button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
+                              button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedTags ? "symbol:forward-chevron" : "symbol:chooser") width=10 height=10 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedTags:
+                                for tagItem in cappedTags key=tagItem.id:
+                                  button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
+                                    row align-items="center" gap=8 min-height=20 width="100%":
+                                      column width=10 height=10 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
+                                      text tagItem.name line-clamp=1 font="-exact-subheadline" color="-exact-label"
+                                button appearance="none" width="100%" press=openSettings testId="sidebar-all-tags" aria-label="All Tags" padding="4px 8px" border-radius=6 box-sizing="border-box":
                                   row align-items="center" gap=8 min-height=20 width="100%":
-                                    column width=10 height=10 border-radius=999 flex-shrink=0 background-color=tagInk(tagItem.color)
-                                    text tagItem.name line-clamp=1 font="-exact-subheadline" color="-exact-label"
-                              button appearance="none" width="100%" press=openSettings testId="sidebar-all-tags" aria-label="All Tags" padding="4px 8px" border-radius=6 box-sizing="border-box":
-                                row align-items="center" gap=8 min-height=20 width="100%":
-                                  image "symbol:hashtag" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
-                                  text "All Tags…" line-clamp=1 font="-exact-subheadline" color="-exact-label"
+                                    image "symbol:hashtag" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
+                                    text "All Tags…" line-clamp=1 font="-exact-subheadline" color="-exact-label"
                     scroll id="wide-machine-info" flex=1 min-width=0 min-height=0 height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
                       if e.name == "add":
                         column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
@@ -1794,14 +1815,16 @@ component Wawona:
                                   text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
                                 button press=pinMachine(m.id, !m.pinned) testId="inspector-pin":
                                   text (m.pinned ? "Unpin" : "Pin")
-                                button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine":
+                                button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5:
+                                  image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text "Edit…"
                               row align-items="center" gap=12:
                                 button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
-                                  image "symbol:play" alt="" width=12 height=12 color="AccentColorText" flex-shrink=0
+                                  image "symbol:play-fill" alt="" width=11 height=11 color="AccentColorText" flex-shrink=0
                                   text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
                                 if hasTab:
-                                  button press=stopMachine(m.id) testId="inspector-stop":
+                                  button press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5:
+                                    image "symbol:stop-fill" alt="" width=11 height=11 color="-exact-label" flex-shrink=0
                                     text "Stop"
                                 else:
                                   text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
@@ -1811,7 +1834,8 @@ component Wawona:
                                     column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
                                     text font="-exact-subheadline" color="-exact-label" m.tag
                                 column flex=1
-                                button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags":
+                                button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5:
+                                  image "symbol:hashtag" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text "Tags…"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Connection"
