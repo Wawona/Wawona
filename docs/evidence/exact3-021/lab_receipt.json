@@ -1,0 +1,116 @@
+2026-12-25 11:15:55.465 macos-search-split-lab[77804:13129630] ApplePersistence=NO
+{
+  "divider_sweep" : [
+    {
+      "detail" : 920,
+      "sidebar" : 180,
+      "target" : 180,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 900,
+      "sidebar" : 200,
+      "target" : 200,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 884,
+      "sidebar" : 216,
+      "target" : 216,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 860,
+      "sidebar" : 240,
+      "target" : 240,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 835,
+      "sidebar" : 265,
+      "target" : 265,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 810,
+      "sidebar" : 290,
+      "target" : 290,
+      "win_w" : 1100
+    },
+    {
+      "detail" : 780,
+      "sidebar" : 320,
+      "target" : 320,
+      "win_w" : 1100
+    }
+  ],
+  "failures" : [
+
+  ],
+  "initial_frame" : {
+    "h" : 792,
+    "w" : 1100,
+    "x" : 290,
+    "y" : 186
+  },
+  "pass" : true,
+  "resize_sweep" : [
+    {
+      "det_w" : 584,
+      "req_h" : 600,
+      "req_w" : 800,
+      "side_w" : 216,
+      "win_w" : 800
+    },
+    {
+      "det_w" : 1184,
+      "req_h" : 850,
+      "req_w" : 1400,
+      "side_w" : 216,
+      "win_w" : 1400
+    },
+    {
+      "det_w" : 404,
+      "req_h" : 500,
+      "req_w" : 620,
+      "side_w" : 216,
+      "win_w" : 620
+    },
+    {
+      "det_w" : 884,
+      "req_h" : 760,
+      "req_w" : 1100,
+      "side_w" : 216,
+      "win_w" : 1100
+    }
+  ],
+  "search_metrics" : [
+    {
+      "frame_height_pt" : 24,
+      "icon_h_pt" : 24,
+      "icon_w_pt" : 21,
+      "intrinsic_height_pt" : 24,
+      "preset" : "regular@24",
+      "text_rect_h_pt" : 16,
+      "text_rect_y_pt" : 4
+    },
+    {
+      "frame_height_pt" : 28,
+      "icon_h_pt" : 24,
+      "icon_w_pt" : 21,
+      "intrinsic_height_pt" : 24,
+      "preset" : "regular@28",
+      "text_rect_h_pt" : 16,
+      "text_rect_y_pt" : 6
+    },
+    {
+      "frame_height_pt" : 28,
+      "icon_h_pt" : 28,
+      "icon_w_pt" : 25,
+      "intrinsic_height_pt" : 28,
+      "preset" : "large@28",
+      "text_rect_h_pt" : 20,
+      "text_rect_y_pt" : 6
+    }
+  ]
+}

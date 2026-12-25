@@ -6,7 +6,7 @@ repo = "https://github.com/Wawona/exact.git"
 branch = "feat/exact3-wawona-platforms-hermes"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "c47654f7e91e2bba09ab9d7c6bb86d603cfb4d26"
+pinned_commit = "63e4add6aba98e408d8f1bd65867818725ec3518"
 pr_number = 2
 hermes_registry = "js/api/src/hermes.rs"
 
