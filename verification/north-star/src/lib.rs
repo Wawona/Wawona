@@ -21,6 +21,7 @@ const REQUIRED_GATES: &[&str] = &[
     "platform_conventions",
     "native_ui_components",
     "native_ux_workflows",
+    "exact_demo_matrix",
     "real_client_pixels",
     "native_window_lifecycle",
     "input_and_accessibility",
@@ -239,6 +240,48 @@ fn experience_review(claim: &Value) -> Result<()> {
     )
 }
 
+fn demo_receipt(root: &Path, claim: &Value) -> Result<()> {
+    let receipt = &claim["demo_receipt"];
+    artifact(root, receipt)?;
+    let v = read_json(root, string(receipt, "path")?)?;
+    for k in PIN_FIELDS.iter().copied().chain(["target", "profile"]) {
+        require(v[k] == claim[k], format!("demo receipt {k} differs from claim"))?;
+    }
+    require(
+        immutable_source(string(&v, "catalog_source_url")?),
+        "demo catalog source must be immutable",
+    )?;
+    string(&v, "discovery_command")?;
+    let catalog = set(&v["catalog"])?;
+    require(!catalog.is_empty(), "empty Exact demo catalog")?;
+    let results = v["results"].as_object().ok_or("missing demo results")?;
+    require(
+        results.keys().map(String::as_str).collect::<BTreeSet<_>>() == catalog,
+        "demo results do not cover the complete declared catalog",
+    )?;
+    for (id, result) in results {
+        string(result, "command")?;
+        string(result, "observed")?;
+        artifact(root, &result["artifact"])?;
+        match string(result, "status")? {
+            "verified" => {
+                require(result["exit_code"].as_i64() == Some(0), format!("{id}: demo failed"))?;
+                match string(result, "visual_evidence")? {
+                    "capture" => artifact(root, &result["capture"])?,
+                    "nonvisual" => { string(result, "reason")?; }
+                    _ => return Err(format!("{id}: missing visual evidence")),
+                }
+            }
+            "unavailable" => {
+                require(string(result, "limitation_source")?.starts_with("https://"), format!("{id}: missing limitation source"))?;
+                require(result["negative_test_verified"].as_bool() == Some(true), format!("{id}: missing negative test"))?;
+            }
+            _ => return Err(format!("{id}: demo not verified")),
+        }
+    }
+    Ok(())
+}
+
 fn release_gates(profile: &Value, gates: &BTreeSet<&str>) -> Result<()> {
     require(
         set(&profile["release_gates"])? == *gates,
@@ -372,6 +415,12 @@ pub fn validate(root: &Path, release: Option<&str>) -> Result<String> {
             require(status != "unavailable", "mandatory design dimension cannot be unavailable")?;
             if status == "verified" {
                 experience_review(claim).map_err(|e| format!("{target}/{profile}/{subject}: {e}"))?;
+            }
+        }
+        if subject == "exact_demo_matrix" {
+            require(status != "unavailable", "complete demo matrix cannot be unavailable")?;
+            if status == "verified" {
+                demo_receipt(root, claim).map_err(|e| format!("{target}/{profile}/{subject}: {e}"))?;
             }
         }
         if status == "verified" || status == "unavailable" {
@@ -596,6 +645,28 @@ mod tests {
                 json!({"path":path,"sha256":format!("{:x}",Sha256::digest(&bytes))});
             row["tested_version"] = json!(4);
         }
+        fn demo_receipt(&self, row: &mut Value, results: Value) {
+            let mut capture = row.clone();
+            capture.as_object_mut().unwrap().retain(|k, _| {
+                PIN_FIELDS.contains(&k.as_str()) || matches!(k.as_str(), "target" | "profile")
+            });
+            capture["catalog_source_url"] = json!(format!("https://github.com/Wawona/exact/commit/{}", "b".repeat(40)));
+            capture["discovery_command"] = json!("fixture inventory");
+            capture["catalog"] = json!(["hello", "controls"]);
+            capture["results"] = results;
+            let bytes = serde_json::to_vec(&capture).unwrap();
+            let digest = format!("{:x}", Sha256::digest(&bytes));
+            let path = format!("docs/evidence/demos-{digest}.json");
+            fs::write(self.0.join(&path), &bytes).unwrap();
+            row["demo_receipt"] = json!({"path":path,"sha256":digest});
+        }
+        fn demo_results() -> Value {
+            let artifact = Fixture::row("fixture")["artifacts"][0].clone();
+            json!({
+                "hello": {"status":"verified","command":"fixture","observed":"fixture","exit_code":0,"artifact":artifact,"visual_evidence":"capture","capture":artifact},
+                "controls": {"status":"verified","command":"fixture","observed":"fixture","exit_code":0,"artifact":artifact,"visual_evidence":"nonvisual","reason":"synthetic unit test"}
+            })
+        }
         fn evidence(&self, rows: Vec<Value>, releases: Vec<Value>) {
             self.write(
                 EVIDENCE,
@@ -629,6 +700,30 @@ mod tests {
     }
 
     #[test]
+    fn demo_matrix_rejects_missing_or_unverified_demos() {
+        let f = Fixture::new();
+        let mut claim = Fixture::row("exact_demo_matrix");
+        let mut results = Fixture::demo_results();
+        f.demo_receipt(&mut claim, results.clone());
+        f.evidence(vec![claim.clone()], vec![]);
+        assert!(validate(&f.0, None).is_ok());
+        results.as_object_mut().unwrap().remove("controls");
+        f.demo_receipt(&mut claim, results);
+        f.evidence(vec![claim.clone()], vec![]);
+        assert!(validate(&f.0, None).unwrap_err().contains("complete declared catalog"));
+        let mut results = Fixture::demo_results();
+        results["controls"]["status"] = json!("blocked");
+        f.demo_receipt(&mut claim, results);
+        f.evidence(vec![claim.clone()], vec![]);
+        assert!(validate(&f.0, None).unwrap_err().contains("not verified"));
+        let mut results = Fixture::demo_results();
+        results["hello"]["capture"] = Value::Null;
+        f.demo_receipt(&mut claim, results);
+        f.evidence(vec![claim], vec![]);
+        assert!(validate(&f.0, None).is_err());
+    }
+
+    #[test]
     fn false_protocol_green_and_artifact_tampering_fail() {
         let f = Fixture::new();
         let mut c = Fixture::row("protocol:wl_output");
@@ -658,6 +753,8 @@ mod tests {
     fn release_coverage_requires_every_gate_and_protocol_at_same_pins() {
         let f = Fixture::new();
         let mut rows: Vec<_> = REQUIRED_GATES.iter().map(|g| Fixture::row(g)).collect();
+        let demo = rows.iter_mut().find(|r| r["subject"] == "exact_demo_matrix").unwrap();
+        f.demo_receipt(demo, Fixture::demo_results());
         let gate = rows
             .iter_mut()
             .find(|r| r["subject"] == "protocol_advertisement")
