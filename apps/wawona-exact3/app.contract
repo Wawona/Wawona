@@ -1821,13 +1821,13 @@ component Wawona:
                               row align-items="center" gap=12:
                                 button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
                                   image "symbol:play-fill" alt="" width=11 height=11 color="AccentColorText" flex-shrink=0
-                                  text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
+                                  text color="AccentColorText" font="-exact-subheadline" (page.platform == "web" ? (hasTab ? "Focus viewer" : "Open viewer") : hasTab ? "Focus" : "Start Bridge")
                                 if hasTab:
                                   button press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5:
                                     image "symbol:stop-fill" alt="" width=11 height=11 color="-exact-label" flex-shrink=0
                                     text "Stop"
                                 else:
-                                  text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
+                                  text font="-exact-subheadline" color="-exact-secondary-label" (page.platform == "web" ? "An authenticated WebSocket bridge is required" : "Guest must connect to this Mac")
                               row align-items="center" gap=8 width="100%":
                                 if m.tag != "":
                                   row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
@@ -1852,11 +1852,11 @@ component Wawona:
                                 row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
                                   image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
                                   text "Open in" color="-exact-label" flex=1
-                                  text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
+                                  text (page.platform == "web" ? "In-app session tab" : `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}`) color="-exact-secondary-label"
                                 row align-items="center" gap=8 min-height=36:
                                   image "symbol:adjust" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
                                   text "Decorations" color="-exact-label" flex=1
-                                  text `${effDec == "inherit" ? "Default · " : ""}${effSsd ? "Server" : "Client"}` color="-exact-secondary-label"
+                                  text (page.platform == "web" ? "Not available in browser viewer" : `${effDec == "inherit" ? "Default · " : ""}${effSsd ? "Server" : "Client"}`) color="-exact-secondary-label"
                               if m.summary != "":
                                 column width="100%" gap=6:
                                   text font="-exact-headline" "Notes"
@@ -1897,7 +1897,7 @@ component Wawona:
                                 text m.summary
                             row gap=10 padding="4px 0":
                               button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
-                                text color="AccentColorText" (hasTab ? "Focus" : "Start")
+                                text color="AccentColorText" (page.platform == "web" ? (hasTab ? "Focus viewer" : "Open viewer") : hasTab ? "Focus" : "Start")
                               if hasTab:
                                 button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                   text color="-exact-label" "Stop"

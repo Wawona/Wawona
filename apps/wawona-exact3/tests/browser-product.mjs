@@ -80,6 +80,13 @@ try {
         await row.tap();
       }
       await visible(page.getByTestId('inspector-start'));
+      assert.equal((await page.getByTestId('inspector-start').innerText()).trim(), 'Open viewer');
+      if (!mobile) {
+        await visible(page.getByText('An authenticated WebSocket bridge is required', {exact:true}));
+        await visible(page.getByText('In-app session tab', {exact:true}));
+        await visible(page.getByText('Not available in browser viewer', {exact:true}));
+        assert.equal(await page.getByText('Guest must connect to this Mac', {exact:true}).count(), 0);
+      }
       await snapshot(page, name+'-detail');
       const start = page.getByTestId('inspector-start');
       if (mobile) await start.tap(); else await start.press('Enter');
