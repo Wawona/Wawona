@@ -3,6 +3,7 @@ use wawona_gallery_sync::*;
 
 fn run(args: &[String]) -> Result<()> {
     match args {
+        [command] if command == "live-read" => live::run_from_env()?,
         [command, root] if command == "check" => {
             let root = Path::new(root);
             let manifest = read_json(&root.join("manifest-v1.json"))?;
@@ -30,7 +31,7 @@ fn run(args: &[String]) -> Result<()> {
             write_idempotent(Path::new(output), &json, MAX_JSON_BYTES)?;
             println!("{}", serde_json::to_string(&report).map_err(|_| "serialize report")?);
         }
-        _ => return Err("usage: check ARCHIVE | transition PREVIOUS NEXT | sanitize INPUT PRIVATE_DIR | dry-run CONFIG PAGES PRIOR_OR_DASH PRIVATE_OUTPUT"),
+        _ => return Err("usage: live-read (private env only) | check ARCHIVE | transition PREVIOUS NEXT | sanitize INPUT PRIVATE_DIR | dry-run CONFIG PAGES PRIOR_OR_DASH PRIVATE_OUTPUT"),
     }
     Ok(())
 }

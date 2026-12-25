@@ -1,4 +1,4 @@
-# Wawona gallery archive, checkpoint 001
+# Wawona gallery archive, checkpoints 001–002
 
 This is the reviewed canonical gallery source contract. The empty
 manifest establishes a **zero imported Discord assets** baseline, not a claim
@@ -117,7 +117,7 @@ Compare existing verified publication to the next manifest with:
 Public CI runs synthetic fixtures and verifies archive and removal history.
 Read-only permissions. No Discord secret or artifact uploads.
 
-## Secure live setup prerequisites (not enabled here)
+## Secure live setup and private worker (checkpoint 002, not enabled)
 
 Use a private Discord developer application with a **bot** token, not a
 personal user token or browser session. The owner installs it only in Wawona
@@ -125,38 +125,117 @@ and configures permission overrides so only the intended gallery is
 visible. Grant View Channel and Read Message History for that channel,
 not Administrator, Send Messages or unrelated access. Obtain exact
 guild/channel IDs from the owner's client and verify them via authenticated
-channel lookup before fetching history. Discord may require Message Content
-privileged intent to expose attachment metadata; enable it only if necessary
-and permitted. Verify actual access before setting the fixture access flag;
-do not assume empty attachment lists mean no attachments.
+channel lookup before fetching history. Discord Message Content privileged intent applies to REST attachment fields.
+Enable it only when permitted. In addition to verifying the bot identity and
+exact guild/channel (a regular text channel named `gallery`), configure one
+existing ordinary human gallery message with a known attachment ID. It must
+not mention the bot, be sent by a bot/webhook, or be an interaction response:
+Discord gives bots exceptions even without general message content access.
+The reader checks that witness before and after every history scan. A complete
+scan additionally requires finding that witness within the paginated history.
+If it is removed or hidden, choose another authorized witness; never infer
+empty attachment lists mean that no attachments existed.
 
 Read official documentation for the live adapter:
 
 - [Bot overview](https://docs.discord.com/developers/bots/overview)
 - [OAuth2 installation](https://docs.discord.com/developers/topics/oauth2)
 - [Privileged intents](https://support-dev.discord.com/hc/en-us/articles/6207308062871-What-are-Privileged-Intents)
+- [REST Message Content restrictions](https://docs.discord.com/developers/events/gateway#message-content-intent)
+- [Channel resource and message history](https://docs.discord.com/developers/resources/channel)
 - [Rate limits](https://docs.discord.com/developers/topics/rate-limits)
 - [Developer policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy)
 
-Keep bot token and generated salt in an approved private secret store.
-Never include credentials in chat, command arguments, public workflow or
-source. Use an owner-controlled private worker with secure persistent
-staging. Bound network bytes, time and retries, respect actual Retry-After
-and global/per-route rate limits, never retry permission refusals, validate
-exact attachment CDN host/path and disable redirects. Never log signed
-URLs. Maintain durable checkpoints, coverage and explicit incomplete
-scans. Event notifications may accelerate sync, but scheduled full
-reconciliation must catch edits, removals and missed events. Announce
-publication purpose and consent process through an appropriate authorized
-server mechanism.
+Keep the bot token and generated salt in an approved private secret store.
+The new `live-read` command performs only HTTPS GET requests to the fixed
+Discord REST v10 API and approved, exact scoped Discord CDN attachment URLs.
+It requires `GALLERY_LIVE_READ=YES_PRIVATE_READ_ONLY` and these environment
+values, never command-line secrets:
+
+| Variable | Purpose |
+| --- | --- |
+| `GALLERY_BOT_TOKEN` | Secret bot token from the private developer application |
+| `GALLERY_SOURCE_SALT` | Stable private cryptographic 32-byte lowercase hex salt |
+| `GALLERY_GUILD_ID`, `GALLERY_CHANNEL_ID` | Exact configured guild and channel IDs |
+| `GALLERY_WITNESS_MESSAGE_ID`, `GALLERY_WITNESS_ATTACHMENT_ID` | Known ordinary human attachment witness |
+| `GALLERY_PRIVATE_STAGE` | New empty absolute private 0700 staging directory |
+| `GALLERY_SCAN_MODE` | `full` (default) or `recent` |
+| `GALLERY_MAX_PAGES`, `GALLERY_MAX_CANDIDATES` | Per-run limits, defaults 32 and 0, at most 100 and 16 |
+| `GALLERY_PREVIOUS_INVENTORY` | Optional prior private inventory file |
+| `GALLERY_PREVIOUS_CHECKPOINT` | Optional private in-progress full scan checkpoint |
+| `GALLERY_PREVIOUS_RECEIPTS` | Optional private receipt index of already staged or quarantined fingerprints |
+
+The owner can run the compiled binary in a private environment; never run it
+with credentials in a public CI job. A full scan saves bounded resumable
+checkpoints with numeric locators, opaque metadata and older cursor; no signed
+URLs, captions or raw pixels are written to checkpoints. A complete scan
+requires an explicit empty history page and verified witness. Recent scans
+only merge observations and cannot infer absences. The bounded full scan
+can be resumed on later short jobs. New arrivals during a full scan are caught
+on the next recent/full pass; Discord does not provide atomic history snapshots.
+Every new or changed candidate is independently refreshed using its exact
+message locator, and admitted metadata and attachment URL are rechecked.
+The CDN client never receives bot authentication. No redirects, compression,
+proxy, raw logs or request URLs; bounded per-request, aggregate bytes, retries
+and runtime; serial requests respect actual server Retry-After and reset delay.
+Previously sanitized unchanged fingerprints are not downloaded again, and
+invalid decoded images have distinct quarantine receipts. Raw captions are
+only private ephemeral hints and never publish automatically. Sanitized
+candidate receipts remain review evidence, not publication consent. A failed
+run cannot substitute for a complete inventory. `complete-run.json` is
+written last and only successful runs may be consumed as prior state.
+
+### Private GitHub Actions template
+
+[private-worker.yml.example](private-worker.yml.example) is deliberately not
+an active workflow in this public repository. Copy it as
+`.github/workflows/gallery-private.yml` into an owner-only **private**
+non-fork repository. Do not invite contributors, enable Pages, transfer it,
+or ever make it public. It verifies the repository's current private
+visibility, pins the exact reviewed tool commit (40-character SHA) and builds
+the locked reader before the single step holding Discord credentials.
+Configure the six `GALLERY_*` secrets shown above (token, salt, guild,
+channel and two witness IDs) via GitHub Secrets, and repository variables:
+
+- `GALLERY_PRIVATE_REPOSITORY`: exact owner/repository name.
+- `GALLERY_TOOL_SHA`: reviewed Wawona/Wawona commit containing this tool.
+- `GALLERY_WORKER_ENABLED`: `YES_PRIVATE_READ_ONLY` only after review and
+  access verification. Remove it to stop runs.
+- `GALLERY_STAGE_ON_SCHEDULE`: optional `1` to stage one candidate on each
+  normal daily run. Leave unset initially for metadata-only polling.
+
+The first manual `bootstrap` establishes state without downloading images;
+`backfill` performs a short full scan/resume and stages at most two new or
+changed candidates. Scheduled runs use a recent window daily, full
+reconciliation weekly or while a checkpoint is pending. `restage` explicitly
+ignores prior receipts and is for recovery when a review bundle expired.
+The worker restores only the latest successful private state artifact from
+its default branch, and stops if state is unavailable; manual bootstrap is
+then required. It writes no Git commits. Private state artifacts expire in
+three days; review bundles expire in two days. Only sanitized candidates and
+metadata appear in review bundles, no private captions, raw attachments or
+signed URLs. Artifacts are private but accessible to that repository's
+authorized readers: verify that scope before enabling. Export candidate
+bundles that need longer review into an owner-controlled private storage
+location before expiry; do not mistake receipts for preserved bytes.
+
+Use standard Linux-hosted runner only, cap jobs at ten minutes and do not
+purchase runner capacity. Check the private account's existing included
+Actions minutes/storage and disable paid overages before enabling; no charge
+or quota allowance is guaranteed here. Stop or reduce cadence if needed.
+Artifact retention is a bounded staging mechanism, not indefinite archival
+or proof of actual user consent. For a larger archive, use the owner's
+already-available encrypted private storage instead of expanding CI retention.
+The canonical public archive still requires a separate explicit review/PR.
 
 ## Remaining verification
 
 This checkpoint proves local parsing, sanitization, review-gate structure,
-synthetic reconciliation and deterministic archive validation, not actual
-backfill, authenticated bot, contributor consent, private storage setup,
-deletion monitoring, or production synchronization. Those require approved
-access and a subsequent live adapter checkpoint. Site import must preserve
+synthetic reconciliation, deterministic archive validation, mocked REST
+transport, retry, scope/witness, resumable history and recent poll semantics.
+Actual authenticated bot access, historical backfill, contributor consent,
+private storage setup, real deletion monitoring and production synchronization
+remain unverified. No live credentials or Discord requests were used. Site import must preserve
 existing gallery entries, use the pinned manifest, verify hashes and
 generate optimized static images without redundant requests. Add separate
 site browser, accessibility and performance proof before deployment. No

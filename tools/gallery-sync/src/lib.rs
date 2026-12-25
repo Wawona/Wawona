@@ -1,4 +1,5 @@
-//! Offline gallery admission and reconciliation. Never connects to Discord.
+//! Gallery admission, sanitization and bounded opt-in read-only ingestion.
+pub mod live;
 use chrono::DateTime;
 use image::{
     codecs::png::PngEncoder, ImageDecoder, ImageEncoder, ImageFormat, ImageReader, Limits,
