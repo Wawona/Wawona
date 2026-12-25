@@ -40,8 +40,27 @@ They do not write Discord, GitHub, the website, or Library.
   The ZIP digest is the pinned upload-artifact action's SHA-256 output.
   Write this marker into the next state artifact before uploading that state.
   If a review uploaded but the state failed, restoration stops rather than
-  retrying from stale state. Zero-candidate jobs carry the prior marker and
-  check the unchanged receipt index.
+  retrying from stale state. Zero-candidate jobs with an unchanged receipt
+  index carry the prior marker. If an explicit bounded staging job returned zero images but
+  recorded only new candidate-local quarantines, independently verify the
+  previous handoff again and construct a state-only marker for the actual
+  empty review artifact:
+
+      bash private-handoff.sh make-empty RUN_ID ARTIFACT_ID ZIP_SHA256 SOURCE_SHA \
+        PRIOR_MARKER PRIOR_HANDOFF PRIOR_RECEIPTS NEXT_RECEIPTS RUN_ATTEMPT OUTPUT
+
+  This is not a general zero-count bypass. It requires a different run and
+  artifact, unchanged sanitized receipt count and every existing receipt
+  exactly unchanged. Only up to sixteen new opaque, typed quarantine
+  receipts may appear. A regular marker cannot be constructed with zero
+  candidates. The new empty ZIP and receipt index must independently pass
+  the same canonical/durable readback handoff before more staging. The
+  private workflow's zero-image branch should first check the old marker
+  against the new receipt index: carry it only on exact equality; otherwise
+  permit the explicit `make-empty` branch after successful prior handoff
+  verification and only in a staging mode. Metadata and reaction modes
+  never take that branch. Upload the new state marker only after the empty
+  review artifact upload succeeds, so no orphaned state can be advanced.
 - Independently download the exact review artifact, verify the ZIP digest,
   regular-file allowlist, candidate schema/opaque metadata/time ordering,
   bounds, content digest and canonical PNG re-encoding. Store the safe ZIP

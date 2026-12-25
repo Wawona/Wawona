@@ -46,5 +46,38 @@ bash "$guard" verify next-marker.json next-receipt.json next.json 1
 pass=$((pass+1))
 # Even if a queued second stage obtains a new prior, it cannot stage without its receipt.
 expect_fail verify next-marker.json first-receipt.json next.json 1
-echo "$pass handoff tests passed (good, carried state, replay, retry, schema, cap, stale archive, new receipt)"
+# Final-drain edge: zero staged pixels, but a new candidate-local quarantine.
+fingerprint="$(printf 'd%.0s' {1..64})"; opaque="sha256:$(printf 'e%.0s' {1..64})"
+jq --arg k "$opaque" --arg fp "$fingerprint" '.[$k]={state:"quarantined",fingerprint:$fp,reason:"unsupported-image-depth"}' next.json > drained.json
+bash "$guard" make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json drained.json 1 drained-marker.json
+jq -e '.candidates==0 and .sanitized_count==3 and .run_id=="103"' drained-marker.json >/dev/null
+jq '. + {canonical_verified:true,library_readback_identical:true}' drained-marker.json > drained-receipt.json
+bash "$guard" verify drained-marker.json drained-receipt.json drained.json 1
+pass=$((pass+1))
+# Ordinary make may never create a zero candidate marker.
+expect_fail make 103 203 "$sha" 0 "$pin" drained.json bad-zero.json
+# No additions, stale/wrong handoff, repeated run, or rerun cannot authorize.
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json next.json 1 no-change.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json first-receipt.json next.json drained.json 1 stale-empty.json
+expect_fail make-empty 102 203 "$sha" "$pin" next-marker.json next-receipt.json next.json drained.json 1 replay-empty.json
+expect_fail make-empty 103 202 "$sha" "$pin" next-marker.json next-receipt.json next.json drained.json 1 replay-artifact.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json drained.json 2 retry-empty.json
+# Cannot replace prior state, add unverified sanitized receipts, or smuggle
+# raw metadata/unknown reason into a new quarantined receipt.
+jq '.a.fingerprint="changed"' drained.json > changed-empty.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json changed-empty.json 1 mismatch-empty.json
+jq 'del(.a)' drained.json > removed-empty.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json removed-empty.json 1 removed-marker.json
+jq --arg k "$opaque" '.[$k].state="sanitized"' drained.json > new-sanitized.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json new-sanitized.json 1 bad-empty.json
+jq --arg k "$opaque" '.[$k].reason="https://private.invalid/test"' drained.json > raw-reason.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json raw-reason.json 1 bad-reason.json
+jq --arg k "$opaque" '.[$k].url="private"' drained.json > raw-url.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json raw-url.json 1 bad-url.json
+jq --arg k "$opaque" '.raw_identity=.[$k] | del(.[$k])' drained.json > raw-key.json
+expect_fail make-empty 103 203 "$sha" "$pin" next-marker.json next-receipt.json next.json raw-key.json 1 bad-key.json
+# After the empty archive is itself independently verified, another zero batch
+# or later normal batch may proceed. It cannot skip the new handoff.
+expect_fail verify drained-marker.json next-receipt.json drained.json 1
+echo "$pass handoff tests passed (including zero-image quarantine-only final drain)"
 
