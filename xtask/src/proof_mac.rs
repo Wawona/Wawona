@@ -5,7 +5,6 @@ use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
 use image::RgbaImage;
 use std::fs;
-use std::io::{BufRead, BufReader};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -14,7 +13,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 use wawona_bridge::{
-    BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
+    ConsumerSession, SharedPool, DEFAULT_POOL_BYTES, MAX_SHM_FRAME_BYTES,
 };
 
 #[derive(Parser, Debug)]
@@ -63,10 +62,15 @@ fn mac_rootless(frames: u64, fps: u32) -> Result<()> {
     let out = artifacts_dir(&root);
     fs::create_dir_all(&out)?;
 
-    let sock = PathBuf::from("/tmp/wawona-bridge.sock");
-    let pool = PathBuf::from("/tmp/wawona-bridge.pool");
+    let control_dir = std::env::temp_dir().join(format!("wwn-b{}", std::process::id()));
+    fs::create_dir_all(&control_dir)?;
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(&control_dir, fs::Permissions::from_mode(0o700))?;
+    let sock = control_dir.join("control.sock");
+    let pool = control_dir.join("pool");
     let _ = fs::remove_file(&sock);
-    let _ = fs::remove_file("/tmp/wawona-freshness.done");
+    let done = control_dir.join("freshness.done");
+    let _ = fs::remove_file(&done);
 
     run(cmd("cargo").current_dir(&root).args([
         "test",
@@ -109,6 +113,8 @@ fn mac_rootless(frames: u64, fps: u32) -> Result<()> {
             &frames.to_string(),
             "--fps",
             &fps.to_string(),
+            "--done",
+            done.to_str().context("freshness marker path")?,
         ])
         .current_dir(&root)
         .stdout(Stdio::null())
@@ -119,7 +125,7 @@ fn mac_rootless(frames: u64, fps: u32) -> Result<()> {
     let started = Instant::now();
     let timeout = Duration::from_secs(30 + frames / u64::from(fps.max(1)));
     while started.elapsed() < timeout {
-        if Path::new("/tmp/wawona-freshness.done").exists() {
+        if done.exists() {
             break;
         }
         if let Some(status) = child.try_wait()? {
@@ -258,12 +264,19 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
     let runtime = wawona_runtime();
     clear_product_runtime_stale(&runtime);
     let socket = env_or("WAYLAND_DISPLAY", "wayland-0");
-    let bridge_sock = PathBuf::from(env_or("WWN_BRIDGE_CONTROL", "/tmp/wawona-bridge.sock"));
-    let bridge_pool = PathBuf::from(env_or("WWN_BRIDGE_POOL", "/tmp/wawona-bridge.pool"));
+    let control_dir = std::env::temp_dir().join(format!("wwn-p{}", std::process::id()));
+    fs::create_dir_all(&control_dir)?;
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(&control_dir, fs::Permissions::from_mode(0o700))?;
+    let bridge_sock = std::env::var_os("WWN_BRIDGE_CONTROL").map(PathBuf::from)
+        .unwrap_or_else(|| control_dir.join("control.sock"));
+    let bridge_pool = std::env::var_os("WWN_BRIDGE_POOL").map(PathBuf::from)
+        .unwrap_or_else(|| control_dir.join("pool"));
     let _ = fs::remove_file(&bridge_sock);
     let probe_path = out.join("rootless-present.probe");
     let _ = fs::remove_file(&probe_path);
-    let _ = fs::remove_file("/tmp/wawona-freshness.done");
+    let done = control_dir.join("freshness.done");
+    let _ = fs::remove_file(&done);
 
     let host_log = out.join("rootless-product-host.log");
     let dyld = crate::backend::macosx_dyld_library_path(&root)?;
@@ -391,6 +404,8 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
             &frames.to_string(),
             "--fps",
             &fps.to_string(),
+            "--done",
+            done.to_str().context("freshness marker path")?,
         ])
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -408,7 +423,7 @@ fn mac_rootless_product(frames: u64, fps: u32, skip_tip_build: bool) -> Result<(
                 break;
             }
         }
-        if Path::new("/tmp/wawona-freshness.done").exists() {
+        if done.exists() {
             if let Some(seq) = read_probe_seq(&probe_path) {
                 last_seq = seq;
             }
@@ -565,36 +580,21 @@ fn serve_host(
     seen: Arc<AtomicU64>,
 ) -> Result<()> {
     let mut pool = SharedPool::create_or_open(pool_path, DEFAULT_POOL_BYTES)?;
-    let reader = BufReader::new(&stream);
-    for line in reader.lines() {
-        let line = line?;
-        if line.is_empty() {
-            continue;
+    stream.set_read_timeout(Some(Duration::from_secs(30)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut session = ConsumerSession::accept(stream, pool.size())?;
+    while let Some(frame) = session.next_frame(&mut pool, MAX_SHM_FRAME_BYTES)? {
+        let c = frame.commit;
+        let prev = last_seq.load(Ordering::SeqCst);
+        if prev != u64::MAX && c.frame_seq <= prev {
+            ok.store(false, Ordering::SeqCst);
         }
-        let msg = ControlMessage::decode_line(line.as_bytes())?;
-        match msg {
-            ControlMessage::Hello { version } => {
-                if version != PROTOCOL_VERSION {
-                    bail!("bad hello version {version}");
-                }
-            }
-            ControlMessage::SurfaceCommit(c) => {
-                let prev = last_seq.load(Ordering::SeqCst);
-                if prev != u64::MAX && c.frame_seq <= prev {
-                    ok.store(false, Ordering::SeqCst);
-                }
-                last_seq.store(c.frame_seq, Ordering::SeqCst);
-                seen.fetch_add(1, Ordering::SeqCst);
-                if matches!(c.kind, BufferKind::ShmArgb8888) {
-                    let px = pool.read_argb_pixel(c.pool_offset, c.stride)?;
-                    let encoded = u32::from_le_bytes(px) as u64;
-                    if c.frame_seq <= u32::MAX as u64 && encoded != c.frame_seq {
-                        ok.store(false, Ordering::SeqCst);
-                    }
-                }
-            }
-            ControlMessage::Goodbye => break,
-            ControlMessage::Ping => {}
+        last_seq.store(c.frame_seq, Ordering::SeqCst);
+        seen.fetch_add(1, Ordering::SeqCst);
+        let px: [u8; 4] = frame.pixels[..4].try_into()?;
+        let encoded = u32::from_le_bytes(px) as u64;
+        if c.frame_seq <= u32::MAX as u64 && encoded != c.frame_seq {
+            ok.store(false, Ordering::SeqCst);
         }
     }
     Ok(())

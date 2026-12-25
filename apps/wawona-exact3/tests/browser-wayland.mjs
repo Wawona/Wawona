@@ -1,0 +1,167 @@
+// Actual built product, actual WawonaCore guest, actual xdg-shell wl_shm client,
+// actual v2 Unix control/pool, and authenticated browser presentation.
+// This does not grant a seat or claim remote input.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { createHash, randomBytes } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+const require = createRequire(import.meta.url);
+const playwright = require('playwright');
+const [origin, output, engine, hostPath, guestPath, clientPath] = process.argv.slice(2);
+assert.ok(origin && output && ['chromium','firefox','webkit'].includes(engine)
+  && hostPath && guestPath && clientPath);
+await mkdir(output, {recursive:true});
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const receipts = [];
+const profiles = [];
+const failures = [];
+function child(binary, args, env = process.env) {
+  const cp = spawn(binary, args, {env, stdio:['ignore','pipe','pipe']});
+  const record = {cp, log:'', exit:null, error:null};
+  for (const stream of [cp.stdout,cp.stderr]) {
+    stream.on('data', data => {record.log = (record.log + data).slice(-256*1024);});
+  }
+  cp.on('error', e => {record.error = String(e);});
+  cp.on('exit', (code, signal) => {record.exit = {code,signal};});
+  return record;
+}
+async function eventually(fn, label, processes = [], timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (processes.some(p => p.exit || p.error)) {
+      throw new Error(label + ': child exited: ' + JSON.stringify(processes.map(p => [p.exit,p.error])));
+    }
+    const result = await fn();
+    if (result) return result;
+    await delay(25);
+  }
+  throw new Error('Timeout: ' + label);
+}
+async function terminate(process) {
+  if (!process || process.exit || process.error) return;
+  process.cp.kill('SIGTERM');
+  for (let i=0;i<40 && !process.exit;i++) await delay(25);
+  if (!process.exit) process.cp.kill('SIGKILL');
+}
+async function screenshot(page, name) {
+  const file = `${engine}-wayland-${name}.png`;
+  const bytes = await page.screenshot({path:join(output,file)});
+  receipts.push({file,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
+}
+const browser = await playwright[engine].launch();
+try {
+  for (const mobile of [false,true]) {
+    const name = mobile ? 'phone' : 'desktop';
+    const run = await mkdtemp(join(tmpdir(),'wawona-wayland-'));
+    const runtime = join(run,'runtime');
+    await mkdir(runtime,{mode:0o700});
+    const control=join(run,'control.sock'), pool=join(run,'pool');
+    const token = randomBytes(24).toString('hex');
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1100,height:760},hasTouch:mobile});
+    const page=await context.newPage();
+    const errors=[];
+    const sockets=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('websocket',ws=>sockets.push(ws.url()));
+    await page.addInitScript(()=>{
+      const send=WebSocket.prototype.send;
+      globalThis.applicationSends=0;
+      WebSocket.prototype.send=function(...args){globalThis.applicationSends++;return send.apply(this,args);};
+    });
+    let host,guest,client;
+    try {
+      host=child(hostPath,['--control',control,'--pool',pool,'--ws','127.0.0.1:0',
+        '--ws-session','apple-container','--ws-token',token,'--ws-allowed-origin',new URL(origin).origin]);
+      const port=await eventually(()=>host.log.match(/ws listening ws:\/\/127\.0\.0\.1:(\d+)\/ws\/<session>/)?.[1],
+        'actual host websocket listener',[host]);
+      await eventually(()=>host.log.includes('listening control='),'actual Unix control listener',[host]);
+      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime]);
+      await eventually(()=>guest.log.includes('scope=one-cpu-surface read-only'),'actual Wawona Wayland socket',[host,guest],30000);
+      await page.goto(origin);
+      const row=page.getByTestId('wwn.machines.row.apple-container');
+      await row.waitFor();
+      if(mobile) await row.tap(); else await row.press('Enter');
+      const open=page.getByTestId('inspector-start');
+      await open.waitFor();
+      if(mobile) await open.tap(); else await open.press('Enter');
+      const url=page.getByLabel('Bridge WebSocket URL');
+      const password=page.getByLabel('Session token');
+      const connect=page.getByRole('button',{name:'Connect',exact:true});
+      const status=page.getByRole('status');
+      const canvas=page.getByRole('img',{name:'Read-only Wayland frame stream'});
+      await url.fill(`ws://127.0.0.1:${port}/ws/apple-container`);
+      await password.fill('incorrect-test-token-not-valid');
+      await connect.click();
+      await eventually(async()=> (await status.textContent()).includes('authentication failed'),
+        'wrong token refused by actual host',[host,guest]);
+      assert.equal(await password.inputValue(),'');
+      assert.equal(await canvas.evaluate(c=>c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data[3]),0);
+      await password.fill(token);
+      if(mobile) await connect.tap(); else await password.press('Enter');
+      await eventually(async()=> (await status.textContent()).includes('Authenticated (awaiting frames'),
+        'authorized actual host awaiting real client',[host,guest]);
+      // This process uses only the Wayland socket. It cannot access the bridge pool.
+      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0'});
+      const sample=()=>canvas.evaluate(c=>{
+        const w=96,h=64,scale=Math.min(c.width/w,c.height/h);
+        const x=(c.width-w*scale)/2,y=(c.height-h*scale)/2;
+        const ctx=c.getContext('2d');
+        return [[.25,.25],[.75,.25],[.25,.75],[.75,.75]].map(([u,v])=>
+          Array.from(ctx.getImageData(Math.floor(x+u*w*scale),Math.floor(y+v*h*scale),1,1).data));
+      });
+      const yellow=[[255,255,0,255],[255,255,0,255],[255,255,0,255],[255,255,0,255]];
+      const quadrants=[[255,0,0,255],[0,255,0,255],[0,0,255,255],[255,255,255,255]];
+      await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(yellow),
+        'first actual wl_shm client commit pixels',[host,guest,client],30000);
+      await screenshot(page,name+'-first');
+      await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(quadrants),
+        'second actual client commit after wl_buffer.release',[host,guest,client],30000);
+      assert.equal(await status.textContent(),'Live (read-only)');
+      assert.ok(Number(await canvas.getAttribute('data-frame-count'))>=2);
+      await screenshot(page,name+'-quadrants');
+      await page.setViewportSize(mobile?{width:430,height:780}:{width:940,height:680});
+      await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(quadrants),
+        'actual displayed frame survives resize',[host,guest,client]);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      await canvas.click({force:true});
+      await page.keyboard.press('a');
+      assert.equal(await page.evaluate(()=>applicationSends),0,'read-only path must not send seat input');
+      assert.ok(sockets.every(s=>!s.includes(token)&&!s.includes('?')));
+      await screenshot(page,name+'-resized');
+      await terminate(client);
+      await eventually(()=>guest.exit,'actual guest window lifecycle end',[host],15000);
+      assert.equal(guest.exit.code,0);
+      await eventually(async()=> (await status.textContent()).includes('Stream closed'),
+        'producer end revokes browser session',[host]);
+      assert.equal(await canvas.evaluate(c=>c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data[3]),0,
+        'old Wayland pixels persisted after producer disconnected');
+      await screenshot(page,name+'-revoked');
+      assert.deepEqual(errors,[]);
+      profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:0});
+    } catch(error) {
+      failures.push({device:name,error:String(error)});
+      await screenshot(page,name+'-failure').catch(()=>{});
+      await writeFile(join(output,`${engine}-wayland-${name}-failure.json`),JSON.stringify({
+        error:String(error),pageErrors:errors,html:await page.content().catch(()=> ''),
+      },null,2)+'\n');
+    } finally {
+      await terminate(client);await terminate(guest);await terminate(host);
+      // The token is ephemeral; nevertheless ensure it never enters artifacts.
+      for(const [role,p] of Object.entries({host,guest,client})) if(p) {
+        await writeFile(join(output,`${engine}-wayland-${name}-${role}.log`),
+          p.log.replaceAll(token,'[redacted]'));
+      }
+      await context.close();await rm(run,{recursive:true,force:true});
+    }
+  }
+  await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
+    engine,version:browser.version(),scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated read-only browser',
+    profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
+    authenticated_wayland_seat:false,screenshots:receipts,
+  },null,2)+'\n');
+  assert.deepEqual(failures,[]);
+} finally {await browser.close();}

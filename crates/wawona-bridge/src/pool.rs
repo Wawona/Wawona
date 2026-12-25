@@ -11,6 +11,10 @@ pub const DEFAULT_POOL_BYTES: u64 = 256 * 1024 * 1024;
 pub enum SharedPoolError {
     #[error("io: {0}")]
     Io(#[from] std::io::Error),
+    #[error("existing pool size {actual} differs from requested size {expected}")]
+    SizeMismatch { actual: u64, expected: u64 },
+    #[error("pool must be a private regular file")]
+    UnsafePool,
     #[error("offset {offset} + {len} exceeds pool size {size}")]
     OutOfRange { offset: u64, len: u64, size: u64 },
 }
@@ -25,13 +29,47 @@ pub struct SharedPool {
 impl SharedPool {
     pub fn create_or_open(path: impl AsRef<Path>, size: u64) -> Result<Self, SharedPoolError> {
         let path = path.as_ref().to_path_buf();
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&path)?;
-        file.set_len(size)?;
+        let mut create = OpenOptions::new();
+        create.read(true).write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            create.mode(0o600);
+        }
+        let file = match create.open(&path) {
+            Ok(file) => {
+                file.set_len(size)?;
+                file
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                // Never truncate a live pool. Each endpoint must agree on its
+                // size; stale/mismatched files need explicit operator cleanup.
+                let metadata = std::fs::symlink_metadata(&path)?;
+                if !metadata.file_type().is_file() {
+                    return Err(SharedPoolError::UnsafePool);
+                }
+                let file = OpenOptions::new().read(true).write(true).open(&path)?;
+                let metadata = file.metadata()?;
+                if !metadata.is_file() {
+                    return Err(SharedPoolError::UnsafePool);
+                }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    if metadata.permissions().mode() & 0o077 != 0 {
+                        return Err(SharedPoolError::UnsafePool);
+                    }
+                }
+                if metadata.len() != size {
+                    return Err(SharedPoolError::SizeMismatch {
+                        actual: metadata.len(),
+                        expected: size,
+                    });
+                }
+                file
+            }
+            Err(e) => return Err(e.into()),
+        };
         Ok(Self { path, size, file })
     }
 
@@ -101,6 +139,16 @@ impl SharedPool {
         offset: u64,
         byte_len: u64,
     ) -> Result<Vec<u8>, SharedPoolError> {
+        if offset
+            .checked_add(byte_len)
+            .is_none_or(|end| end > self.size)
+        {
+            return Err(SharedPoolError::OutOfRange {
+                offset,
+                len: byte_len,
+                size: self.size,
+            });
+        }
         let len = usize::try_from(byte_len).map_err(|_| SharedPoolError::OutOfRange {
             offset,
             len: byte_len,

@@ -4,6 +4,12 @@ on:
     paths:
       - 'apps/wawona-exact3/**'
       - 'crates/wawona-bridge/**'
+      - 'crates/wawona-guest-agent/**'
+      - 'src/bin/wawona-bridge-wayland-guest.rs'
+      - 'src/ffi/bridge_present.rs'
+      - 'src/core/compositor.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/web-exact3.yml'
   workflow_dispatch:
 permissions:
@@ -25,7 +31,7 @@ jobs:
           CARGO_INCREMENTAL: '0'
         run: |
           rustup toolchain install 1.100.1 --profile minimal
-          cargo +1.100.1 test --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --bin wawona-bridge-host
+          cargo +1.100.1 test --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --lib --bin wawona-bridge-host
           cargo +1.100.1 build --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --example browser_fixture
       - name: Verify browser authentication and presentation
         env:
@@ -97,6 +103,12 @@ jobs:
           cd exact-web-pin
           target/debug/exact check web "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
           target/debug/exact --static-web build "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: web-product-publication
+          path: ${{ runner.temp }}/web-dist/
+          if-no-files-found: error
+          retention-days: 3
       - name: Launch and exercise actual product
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
@@ -129,5 +141,107 @@ jobs:
             ${{ runner.temp }}/web-evidence/
             ${{ runner.temp }}/web-dist.json
             ${{ runner.temp }}/server.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  real-wayland:
+    name: Actual Wayland client to built browser product
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: product
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source/wawona
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/framebuffer-replace
+          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          path: source/framebuffer-replace
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/wawona/.deps/src/terminal
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/exact
+          ref: 18f20985fd8dde5e3111e5fe5e55598e6483236e
+          path: exact-web-pin
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: web-product-publication
+          path: ${{ runner.temp }}/web-dist
+      - name: Build actual WawonaCore guest and real Wayland client
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/core-target
+        working-directory: source/wawona
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data
+          mkdir -p "$RUNNER_TEMP/real-evidence"
+          {
+            echo "product=$(git rev-parse HEAD)"
+            echo "framebuffer=$(git -C ../framebuffer-replace rev-parse HEAD)"
+            echo "terminal=$(git -C .deps/src/terminal rev-parse HEAD)"
+            echo "exact=$(git -C ../../exact-web-pin rev-parse HEAD)"
+          } > "$RUNNER_TEMP/real-evidence/pins.txt"
+          cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client
+          cargo +1.100.1 build --locked -p wawona-bridge --bin wawona-bridge-host
+          cargo +1.100.1 build --locked --manifest-path crates/wawona-guest-agent/Cargo.toml
+          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" "$CARGO_TARGET_DIR/debug/wawona-guest-agent" > "$RUNNER_TEMP/real-evidence/binaries.sha256"
+      - name: Actual Unix control ownership smoke (synthetic guest)
+        run: |
+          set -euo pipefail
+          umask 077
+          run="$(mktemp -d)"
+          host="$RUNNER_TEMP/core-target/debug/wawona-bridge-host"
+          guest="$RUNNER_TEMP/core-target/debug/wawona-guest-agent"
+          "$host" --control "$run/control.sock" --pool "$run/pool" > "$RUNNER_TEMP/real-evidence/unix-ownership.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$run"' EXIT
+          for i in $(seq 1 60); do
+            [[ -S "$run/control.sock" ]] && break
+            sleep 0.05
+          done
+          [[ -S "$run/control.sock" ]]
+          "$guest" freshness --control "$run/control.sock" --pool "$run/pool" --width 32 --height 16 --frames 120 --fps 240 --done "$run/done"
+          test "$(cat "$run/done")" = 120
+          grep -q 'seq=119 .*n=120' "$RUNNER_TEMP/real-evidence/unix-ownership.log"
+      - name: Actual client, bridge and product browser frame proof
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/real-evidence/web-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          verdict=0
+          for engine in chromium firefox webkit; do
+            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
+              http://127.0.0.1:8765/ "$RUNNER_TEMP/real-evidence" "$engine" \
+              "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
+              "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \
+              "$RUNNER_TEMP/core-target/debug/examples/web-shm-client" || verdict=1
+          done
+          exit "$verdict"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-wayland-real-evidence
+          path: ${{ runner.temp }}/real-evidence/
           if-no-files-found: warn
           retention-days: 14

@@ -235,6 +235,21 @@ impl ClientHandle {
         true
     }
 
+    fn revoke_producer(&self) {
+        let (lock, cv) = &*self.mailbox;
+        if let Ok(mut mb) = lock.lock() {
+            // No previously queued pixels or control messages survive a
+            // producer end. Send normal going-away close so the browser clears
+            // its displayed bitmap promptly instead of waiting for idle TCP.
+            mb.control.clear();
+            mb.latest_frame = None;
+            mb.control
+                .push_back(encode_ws_frame(0x8, &1001u16.to_be_bytes()));
+            mb.closed = true;
+            cv.notify_one();
+        }
+    }
+
     fn close(&self) {
         let (lock, cv) = &*self.mailbox;
         if let Ok(mut mb) = lock.lock() {
@@ -314,12 +329,27 @@ pub struct ProducerGuard {
 
 impl Drop for ProducerGuard {
     fn drop(&mut self) {
-        if let Ok(mut st) = self.hub.state.lock() {
-            if let Some(sess) = st.sessions.get_mut(&self.session) {
+        let clients = if let Ok(mut st) = self.hub.state.lock() {
+            let revoked = if let Some(sess) = st.sessions.get_mut(&self.session) {
                 if sess.active_generation == self.generation {
                     sess.producer_active = false;
+                    sess.last_frame = None;
+                    sess.latest_accepted_key = None;
+                    sess.disconnected_since = Some(Instant::now());
+                    std::mem::take(&mut sess.clients)
+                } else {
+                    Vec::new()
                 }
-            }
+            } else {
+                Vec::new()
+            };
+            st.total_clients = st.total_clients.saturating_sub(revoked.len());
+            revoked
+        } else {
+            Vec::new()
+        };
+        for client in clients {
+            client.revoke_producer();
         }
     }
 }
@@ -522,7 +552,10 @@ impl WsHub {
             let Some(sess) = st.sessions.get_mut(session) else {
                 return false;
             };
-            if generation != sess.active_generation || seq <= sess.latest_accepted_seq {
+            if !sess.producer_active
+                || generation != sess.active_generation
+                || seq <= sess.latest_accepted_seq
+            {
                 sess.dropped_stale = sess.dropped_stale.saturating_add(1);
                 return false;
             }
@@ -593,7 +626,10 @@ impl WsHub {
         let Some(sess) = st.sessions.get_mut(session) else {
             return;
         };
-        if generation != sess.active_generation || seq < sess.last_encoded_seq {
+        if !sess.producer_active
+            || generation != sess.active_generation
+            || seq < sess.last_encoded_seq
+        {
             sess.dropped_stale = sess.dropped_stale.saturating_add(1);
             return;
         }
@@ -1472,10 +1508,15 @@ fn bgra_to_rgba_scanlines(bgra: &[u8], width: u32, height: u32, stride: u32) -> 
         raw.push(0);
         let row = &bgra[y * stride..y * stride + row_bytes];
         for px in row.chunks_exact(4) {
-            raw.push(px[2]);
-            raw.push(px[1]);
-            raw.push(px[0]);
-            raw.push(px[3]);
+            // wl_shm ARGB8888 is premultiplied, PNG RGBA is straight.
+            // Opaque pixels preserve the fast path exactly.
+            let alpha = u16::from(px[3]);
+            let straight = |c: u8| match alpha {
+                0 => 0,
+                255 => c,
+                a => ((u16::from(c) * 255 + a / 2) / a).min(255) as u8,
+            };
+            raw.extend_from_slice(&[straight(px[2]), straight(px[1]), straight(px[0]), px[3]]);
         }
     }
     Some(raw)
@@ -1830,6 +1871,49 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn wayland_premultiplied_argb_is_encoded_as_straight_png_rgba() {
+        let scanline =
+            bgra_to_rgba_scanlines(&[0, 32, 64, 128, 7, 6, 5, 0, 1, 2, 3, 255], 3, 1, 12).unwrap();
+        assert_eq!(scanline, vec![0, 128, 64, 0, 128, 0, 0, 0, 0, 3, 2, 1, 255]);
+    }
+
+    #[test]
+    fn ended_producer_revokes_viewer_and_refuses_late_encoded_frame() {
+        let cfg = WsConfig::with_single_grant("127.0.0.1:0", "ended", "test-token-1234567");
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("ended").unwrap();
+        let generation = producer.generation;
+        let hs = hub.reserve_handshake().unwrap();
+        let client = hub.upgrade_to_client(hs, "ended").unwrap();
+        let key = FrameKey {
+            generation,
+            width: 1,
+            height: 1,
+            stride: 4,
+            hash: 11,
+        };
+        hub.commit_encoded_frame("ended", generation, 1, key, Arc::new(vec![2]));
+        assert!(hub.session_stats("ended").5);
+        drop(producer);
+        assert!(!hub.session_stats("ended").5);
+        assert_eq!(hub.snapshot_counts().1, 0);
+        let mb = client.handle.mailbox.0.lock().unwrap();
+        assert!(mb.closed);
+        assert!(mb.latest_frame.is_none());
+        assert_eq!(
+            mb.control.front().unwrap(),
+            &encode_ws_frame(0x8, &1001u16.to_be_bytes())
+        );
+        drop(mb);
+        hub.commit_encoded_frame("ended", generation, 2, key, Arc::new(vec![3]));
+        assert!(!hub.session_stats("ended").5);
+        assert!(!hub.publish_bgra_frame("ended", generation, 2, &[0; 4], 1, 1, 4));
+        let next = hub.claim_producer("ended").unwrap();
+        assert_ne!(next.generation, generation);
+        assert!(!hub.session_stats("ended").5);
     }
 
     #[test]

@@ -5,6 +5,7 @@
 # Unix sockets cannot be bind-mounted into Apple Container VMs (EOPNOTSUPP).
 # Guests listen; host dials the published sockets.
 set -euo pipefail
+umask 077
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUN="${WAWONA_BRIDGE_DIR:-/tmp/wawona-bridge-run}"
 AGENT_DIR="${WAWONA_LINUX_GUEST_AGENT_DIR:-$REPO/.build/linux-guest-agent}"
@@ -24,7 +25,6 @@ mkdir -p "$RUN" "$AGENT_DIR"
   exit 1
 }
 
-truncate -s 256M "$RUN/wawona-bridge.pool"
 cleanup() {
   for i in 1 2 3; do container rm -f "wawona-wl-app$i" >/dev/null 2>&1 || true; done
 }
@@ -40,7 +40,7 @@ start_guest() {
     --mount "type=bind,source=$RUN,target=/bridge" \
     --entrypoint /opt/wawona/wawona-guest-agent \
     debian:bookworm-slim \
-    freshness --listen --control /tmp/guest.sock --pool /bridge/wawona-bridge.pool \
+    freshness --listen --control /tmp/guest.sock --pool "/bridge/wawona-bridge.pool.guest$id" \
       --width "$w" --height "$h" --frames "$FRAMES" --fps "$FPS"
 }
 

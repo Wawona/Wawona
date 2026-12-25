@@ -221,6 +221,14 @@ name = "wawona-linux-tray"
 path = "src/bin/wawona-linux-tray.rs"
 required-features = ["linux-ui"]
 
+[[example]]
+name = "web-shm-client"
+path = "apps/wawona-exact3/tests/web-shm-client.rs"
+
+[[bin]]
+name = "wawona-bridge-wayland-guest"
+path = "src/bin/wawona-bridge-wayland-guest.rs"
+
 [[bin]]
 name = "wawona-macos-compositor-host"
 path = "src/bin/wawona-macos-compositor-host.rs"

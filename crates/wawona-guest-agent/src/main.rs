@@ -6,7 +6,6 @@
 
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::net::Shutdown;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::thread;
@@ -14,12 +13,13 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
-use wawona_bridge::{
-    BufferKind, ControlMessage, SharedPool, SurfaceCommit, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
-};
+use wawona_bridge::{BufferKind, ProducerSession, SharedPool, SurfaceCommit, DEFAULT_POOL_BYTES};
 
 #[derive(Parser, Debug)]
-#[command(name = "wawona-guest-agent", about = "Wawona guest Wayland bridge agent")]
+#[command(
+    name = "wawona-guest-agent",
+    about = "Wawona guest Wayland bridge agent"
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -55,6 +55,9 @@ enum Cmd {
         /// Bind and accept (Apple Container publish-socket path).
         #[arg(long, default_value_t = false)]
         listen: bool,
+        /// Completion marker, scoped to the caller's test directory.
+        #[arg(long, default_value = "/tmp/wawona-freshness.done")]
+        done: PathBuf,
     },
 }
 
@@ -76,7 +79,8 @@ fn main() -> Result<()> {
             frames,
             fps,
             listen,
-        } => freshness(control, pool, width, height, frames, fps, listen),
+            done,
+        } => freshness(control, pool, width, height, frames, fps, listen, done),
     }
 }
 
@@ -89,8 +93,8 @@ fn open_control(control: &PathBuf, listen: bool) -> Result<UnixStream> {
         return connect(control);
     }
     let _ = std::fs::remove_file(control);
-    let listener = UnixListener::bind(control)
-        .with_context(|| format!("listen {}", control.display()))?;
+    let listener =
+        UnixListener::bind(control).with_context(|| format!("listen {}", control.display()))?;
     tracing::info!("guest listening {}", control.display());
     let (stream, _) = listener
         .accept()
@@ -98,25 +102,24 @@ fn open_control(control: &PathBuf, listen: bool) -> Result<UnixStream> {
     Ok(stream)
 }
 
-fn send(stream: &mut UnixStream, msg: &ControlMessage) -> Result<()> {
-    let line = msg.encode_line()?;
-    stream.write_all(&line)?;
-    Ok(())
+fn start_transport(
+    control: &PathBuf,
+    listen: bool,
+    pool_size: u64,
+) -> Result<ProducerSession<UnixStream>> {
+    let stream = open_control(control, listen)?;
+    stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    ProducerSession::connect(stream, pool_size).context("v2 bridge handshake")
 }
 
 fn serve(control: PathBuf, pool_path: PathBuf, listen: bool) -> Result<()> {
-    let _pool = SharedPool::create_or_open(&pool_path, DEFAULT_POOL_BYTES)?;
-    let mut stream = open_control(&control, listen)?;
-    send(
-        &mut stream,
-        &ControlMessage::Hello {
-            version: PROTOCOL_VERSION,
-        },
-    )?;
+    let pool = SharedPool::create_or_open(&pool_path, DEFAULT_POOL_BYTES)?;
+    let mut session = start_transport(&control, listen, pool.size())?;
     tracing::info!("guest agent hello ok; pool={}", pool_path.display());
     // Keepalive loop until host closes.
     loop {
-        send(&mut stream, &ControlMessage::Ping)?;
+        session.ping()?;
         thread::sleep(Duration::from_secs(5));
     }
 }
@@ -129,18 +132,17 @@ fn freshness(
     frames: u64,
     fps: u32,
     listen: bool,
+    done: PathBuf,
 ) -> Result<()> {
     let mut pool = SharedPool::create_or_open(&pool_path, DEFAULT_POOL_BYTES)?;
-    let mut stream = open_control(&control, listen)?;
-    send(
-        &mut stream,
-        &ControlMessage::Hello {
-            version: PROTOCOL_VERSION,
-        },
-    )?;
+    let mut session = start_transport(&control, listen, pool.size())?;
 
+    anyhow::ensure!(
+        (1..=4096).contains(&width) && (1..=4096).contains(&height),
+        "invalid frame geometry"
+    );
     let stride = width * 4;
-    let frame_bytes = (stride * height) as usize;
+    let frame_bytes = (u64::from(stride) * u64::from(height)) as usize;
     let mut buf = vec![0u8; frame_bytes];
     let period = Duration::from_nanos(1_000_000_000u64 / u64::from(fps.max(1)));
 
@@ -158,10 +160,9 @@ fn freshness(
         let seq_bytes = (seq as u32).to_le_bytes();
         buf[0..4].copy_from_slice(&seq_bytes);
 
-        pool.write_at(0, &buf)?;
-        send(
-            &mut stream,
-            &ControlMessage::SurfaceCommit(SurfaceCommit {
+        session.submit(
+            &mut pool,
+            SurfaceCommit {
                 surface_id: 1,
                 width,
                 height,
@@ -169,19 +170,19 @@ fn freshness(
                 pool_offset: 0,
                 kind: BufferKind::ShmArgb8888,
                 frame_seq: seq,
-            }),
+            },
+            &buf,
         )?;
         thread::sleep(period);
     }
 
-    send(&mut stream, &ControlMessage::Goodbye)?;
-    let _ = stream.shutdown(Shutdown::Both);
+    session.finish()?;
     // Touch a marker file so host proof can detect completion without socket race.
     let mut done = OpenOptions::new()
         .create(true)
         .write(true)
         .truncate(true)
-        .open("/tmp/wawona-freshness.done")?;
+        .open(done)?;
     writeln!(done, "{frames}")?;
     Ok(())
 }
