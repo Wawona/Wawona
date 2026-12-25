@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Wawona/exact
-          ref: 0be9b7aa70e4313a5b7e77402a4897b6b3cb431f
+          ref: 18f20985fd8dde5e3111e5fe5e55598e6483236e
           path: exact-web-pin
           persist-credentials: false
       - name: Install pinned toolchain
@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: exact-web-pin/target/debug/exact
-          key: exact-cli-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-1.100.1-0be9b7aa70e4313a5b7e77402a4897b6b3cb431f-${{ hashFiles('exact-web-pin/Cargo.lock') }}
+          key: exact-cli-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-1.100.1-18f20985fd8dde5e3111e5fe5e55598e6483236e-${{ hashFiles('exact-web-pin/Cargo.lock') }}
       - name: Build pinned CLI
         if: steps.cli-cache.outputs.cache-hit != 'true'
         env:
