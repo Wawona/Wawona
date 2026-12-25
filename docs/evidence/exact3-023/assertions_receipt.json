@@ -1,0 +1,407 @@
+{
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "checks": [
+    {
+      "step": "tags_expanded_initial",
+      "script": "focus:sidebar-toggle-tags;blur:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Tags",
+          "All Tags\u2026"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 289.21,
+        "median_ms": 0,
+        "tracking_areas": 1,
+        "total_tracking_areas": 4,
+        "view_count": 116,
+        "node_count": 150
+      }
+    },
+    {
+      "step": "tags_collapsed_hides_rows",
+      "script": "press:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Tags"
+        ],
+        "absent": [
+          "All Tags\u2026"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 1,
+        "launch_ms": 221.92,
+        "median_ms": 2.48,
+        "tracking_areas": 1,
+        "total_tracking_areas": 4,
+        "view_count": 101,
+        "node_count": 125
+      }
+    },
+    {
+      "step": "tags_reexpanded_shows_rows",
+      "script": "press:sidebar-toggle-tags;press:sidebar-toggle-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Tags",
+          "All Tags\u2026"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 210.05,
+        "median_ms": 3.62,
+        "tracking_areas": 1,
+        "total_tracking_areas": 4,
+        "view_count": 116,
+        "node_count": 150
+      }
+    },
+    {
+      "step": "search_filters_machines",
+      "script": "focus:machines-search;type:machines-search:Travel",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Travel laptop"
+        ],
+        "absent": [
+          "Desktop Linux"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 211.58,
+        "median_ms": 3.66,
+        "tracking_areas": 1,
+        "total_tracking_areas": 4,
+        "view_count": 105,
+        "node_count": 136
+      }
+    },
+    {
+      "step": "search_clear_restores_all",
+      "script": "focus:machines-search;type:machines-search:Travel;type:machines-search:;blur:machines-search",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Desktop Linux",
+          "Travel laptop",
+          "Lab box"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 4,
+        "launch_ms": 246.02,
+        "median_ms": 13.21,
+        "tracking_areas": 1,
+        "total_tracking_areas": 4,
+        "view_count": 116,
+        "node_count": 150
+      }
+    },
+    {
+      "step": "add_opens_form",
+      "script": "press:machine-add",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Add Machine",
+          "Cancel"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 1,
+        "launch_ms": 226.13,
+        "median_ms": 46.41,
+        "tracking_areas": 1,
+        "total_tracking_areas": 10,
+        "view_count": 216,
+        "node_count": 294
+      }
+    },
+    {
+      "step": "add_cancel_returns",
+      "script": "press:machine-add;press:add-cancel",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Pinned"
+        ],
+        "absent": [
+          "Add Machine"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 219.93,
+        "median_ms": 45.16,
+        "tracking_areas": 1,
+        "total_tracking_areas": 6,
+        "view_count": 116,
+        "node_count": 150
+      }
+    },
+    {
+      "step": "edit_opens_form",
+      "script": "press:inspector-edit",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Edit Machine",
+          "Save",
+          "Cancel"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 1,
+        "launch_ms": 218.1,
+        "median_ms": 59.94,
+        "tracking_areas": 1,
+        "total_tracking_areas": 10,
+        "view_count": 230,
+        "node_count": 314
+      }
+    },
+    {
+      "step": "edit_cancel_returns",
+      "script": "press:inspector-edit;press:edit-cancel",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Connection"
+        ],
+        "absent": [
+          "Edit Machine"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 234.79,
+        "median_ms": 72.29,
+        "tracking_areas": 1,
+        "total_tracking_areas": 6,
+        "view_count": 116,
+        "node_count": 150
+      }
+    },
+    {
+      "step": "settings_opens_display",
+      "script": "press:toolbar-settings",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Display",
+          "Input",
+          "Graphics",
+          "Tags"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 1,
+        "launch_ms": 221.08,
+        "median_ms": 32.5,
+        "tracking_areas": 1,
+        "total_tracking_areas": 5,
+        "view_count": 215,
+        "node_count": 273
+      }
+    },
+    {
+      "step": "settings_switches_to_input",
+      "script": "press:toolbar-settings;press:settings-section-input",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Input"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 204.5,
+        "median_ms": 32.21,
+        "tracking_areas": 1,
+        "total_tracking_areas": 5,
+        "view_count": 174,
+        "node_count": 226
+      }
+    },
+    {
+      "step": "settings_switches_to_tags",
+      "script": "press:toolbar-settings;press:settings-section-tags",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Tags"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 2,
+        "launch_ms": 240.59,
+        "median_ms": 32.28,
+        "tracking_areas": 1,
+        "total_tracking_areas": 5,
+        "view_count": 215,
+        "node_count": 273
+      }
+    },
+    {
+      "step": "settings_done_returns",
+      "script": "press:toolbar-settings;press:settings-section-tags;press:settings-done",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Connection"
+        ],
+        "absent": [
+          "Enable Desktop Replacement"
+        ],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 3,
+        "launch_ms": 222.15,
+        "median_ms": 5.15,
+        "tracking_areas": 1,
+        "total_tracking_areas": 5,
+        "view_count": 215,
+        "node_count": 273
+      }
+    },
+    {
+      "step": "session_start_opens_tab",
+      "script": "press:inspector-start",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 1,
+        "launch_ms": 236.28,
+        "median_ms": 19.47,
+        "tracking_areas": 1,
+        "total_tracking_areas": 1,
+        "view_count": 27,
+        "node_count": 40
+      }
+    },
+    {
+      "step": "session_start_library_stop",
+      "script": "press:inspector-start;press:client-tab-library;press:inspector-stop",
+      "pass": true,
+      "expected": {
+        "present": [
+          "Apple Container",
+          "Connection"
+        ],
+        "absent": [],
+        "win": "1100x760"
+      },
+      "observed": {
+        "missed": [],
+        "missing_present": [],
+        "unexpected_present": [],
+        "win": "1100x760",
+        "steps_run": 3,
+        "launch_ms": 217.61,
+        "median_ms": 20.06,
+        "tracking_areas": 1,
+        "total_tracking_areas": 3,
+        "view_count": 116,
+        "node_count": 150
+      }
+    }
+  ]
+}
