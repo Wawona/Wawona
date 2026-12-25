@@ -2,6 +2,8 @@
 
 > **Public subset** for wawona.io.
 
+> Current canonical standard: [Wawona's North Star](../NORTH_STAR.md). Historical architecture notes below do not override NORTH_STAR or the current ALL_TARGETS scope.
+
 Canonical statement of what Wawona is for. When a design decision is ambiguous,
 this document decides it. Per-target detail lives in the rules it links to; this
 is the intent those rules serve.

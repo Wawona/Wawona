@@ -117,7 +117,12 @@ pub fn line_count(p: &Path) -> usize {
 /// A check returns the summary its OK line prints.
 type CheckFn = fn(&mut Check, &Opts) -> Result<String>;
 
+fn north_star(c: &mut Check, _: &Opts) -> Result<String> {
+    wawona_north_star::validate(&c.root, None).map_err(anyhow::Error::msg)
+}
+
 const CHECKS: &[(&str, &str, CheckFn)] = &[
+    ("north-star", "ALL_TARGETS, capability mappings, evidence and release claim integrity", north_star),
     ("calver", "VERSION and Cargo.toml carry today's CalVer", |_, _| calver().map(|_| "today".into())),
     ("android-config", "Exact Android Gradle SDK and NDK pins match toolchain.toml", android::config),
     // Host-Wayland pivot: shell/waypipe/wasm keep-set checks below are

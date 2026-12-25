@@ -1,0 +1,466 @@
+{
+  "schema": 1,
+  "alias": "ALL_TARGETS",
+  "gates": [
+    "contract",
+    "native_host_build",
+    "product_build",
+    "launch",
+    "native_interaction",
+    "native_visual_review",
+    "real_client_pixels",
+    "native_window_lifecycle",
+    "input_and_accessibility",
+    "graphics_cpu",
+    "graphics_gpu",
+    "protocol_advertisement",
+    "protocol_behavior",
+    "security_and_distribution",
+    "performance",
+    "reproducible_release",
+    "cross_target_regression"
+  ],
+  "profiles": {
+    "ios": {
+      "native_ui": "UIKit mobile scenes",
+      "input": "touch, text/IME, optional peripherals",
+      "windows": "system-managed scenes; no emulated OS chrome",
+      "constraints": "safe areas, suspend/resume, permissions, memory",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "ipados": {
+      "native_ui": "UIKit adaptive scenes",
+      "input": "touch, keyboard, pointer when available",
+      "windows": "system-managed multitasking/resizing",
+      "constraints": "external outputs when allowed, scene lifecycle",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "macos": {
+      "native_ui": "AppKit native rootless desktop",
+      "input": "pointer, keyboard, touch when available",
+      "windows": "native independent toplevels, CSD/SSD negotiation",
+      "constraints": "actual OS/hardware services; native bell, GPU and multiple outputs",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "android": {
+      "native_ui": "native Android surfaces",
+      "input": "touch, IME, optional pointer/keyboard",
+      "windows": "system-managed activity/surface and permitted desktop mode",
+      "constraints": "fold/resize, lifecycle, permissions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "web": {
+      "native_ui": "real browser DOM",
+      "input": "browser-supported focus, pointer, touch, keyboard",
+      "windows": "browser constrained surface presentation",
+      "constraints": "browser sandbox, graphics capabilities, accessibility",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "windows": {
+      "native_ui": "native Windows desktop",
+      "input": "pointer, keyboard, touch, IME when available",
+      "windows": "native independent toplevels, CSD/SSD negotiation",
+      "constraints": "DPI, taskbar, native graphics and accessibility",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "visionos": {
+      "native_ui": "native spatial scenes",
+      "input": "gaze, gesture, focus, optional accessories",
+      "windows": "system-managed spatial/2D windows",
+      "constraints": "spatial constraints and actual supported device",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "tvos": {
+      "native_ui": "native focus/remote controls",
+      "input": "remote, D-pad, optional keyboard",
+      "windows": "primary-display system surface",
+      "constraints": "focus order, back, text entry and viewing distance",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "watchos": {
+      "native_ui": "native compact watch UI",
+      "input": "touch/crown, optional supported accessories",
+      "windows": "single compact system surface",
+      "constraints": "power, memory, no assumed desktop peripheral",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "wearos": {
+      "native_ui": "native wearable UI",
+      "input": "touch/rotary when supported",
+      "windows": "compact system surface",
+      "constraints": "round/square layout, power and lifecycle",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "asteroidos": {
+      "native_ui": "native platform wearable UI",
+      "input": "actual device-supported input",
+      "windows": "compact system surface",
+      "constraints": "device shape, power and rendering capability",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "linux": {
+      "native_ui": "stock Linux host controls",
+      "input": "pointer, keyboard, touch, IME when available",
+      "windows": "native toplevels on supported Wayland/X11 hosts",
+      "constraints": "GTK/libadwaita, compositor and desktop environment capabilities",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    },
+    "carplay": {
+      "native_ui": "approved automotive templates",
+      "input": "permitted host touch/rotary/voice controls",
+      "windows": "no arbitrary client surfaces without verified permission",
+      "constraints": "driver safety, permitted categories and host restrictions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "restricted_templates",
+      "conditional_gates": [
+        "graphics_gpu",
+        "real_client_pixels",
+        "graphics_cpu",
+        "protocol_behavior"
+      ]
+    },
+    "android_auto": {
+      "native_ui": "approved automotive templates",
+      "input": "permitted host input modes",
+      "windows": "no arbitrary client surfaces without verified permission",
+      "constraints": "driver safety, permitted categories and projection restrictions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "restricted_templates",
+      "conditional_gates": [
+        "graphics_gpu",
+        "real_client_pixels",
+        "graphics_cpu",
+        "protocol_behavior"
+      ]
+    },
+    "external_display": {
+      "native_ui": "native host-dependent output experience",
+      "input": "input routed by actual host",
+      "windows": "host-controlled output attachment and surface placement",
+      "constraints": "hotplug, size, scale, lifecycle and supported routing",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ]
+    }
+  }
+}
