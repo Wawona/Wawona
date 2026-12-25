@@ -10,6 +10,8 @@ on:
       - 'xtask/src/backend.rs'
       - 'xtask/src/deps/build.rs'
       - 'deps.sources.toml'
+      - 'exact3-integration.toml'
+      - 'apps/wawona-exact3/**'
   workflow_dispatch:
 
 permissions:
@@ -117,13 +119,18 @@ jobs:
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
           echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
           echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
-          # Both source siblings are pinned public repos; avoid moving branches.
-          for spec in 'exact 0be9b7aa70e4313a5b7e77402a4897b6b3cb431f' 'framebuffer-replace 5ae418aafcb011153f3fdefa19e8cc741f1918b7'; do
+          # Use the checked-out product tree's immutable framework pin. PR CI
+          # builds a merge commit, whose base can advance independently.
+          exact_sha=$(python3 -c 'import tomllib; print(tomllib.load(open("exact3-integration.toml", "rb"))["framework"]["pinned_commit"])')
+          [[ "$exact_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "Product tree: $(git rev-parse HEAD); Exact pin: $exact_sha"
+          for spec in "exact $exact_sha" 'framebuffer-replace 5ae418aafcb011153f3fdefa19e8cc741f1918b7'; do
             read -r repo sha <<< "$spec"
             git init "$GITHUB_WORKSPACE/../$repo"
             git -C "$GITHUB_WORKSPACE/../$repo" remote add origin "https://github.com/Wawona/$repo.git"
             git -C "$GITHUB_WORKSPACE/../$repo" fetch --depth=1 origin "$sha"
             git -C "$GITHUB_WORKSPACE/../$repo" checkout --detach FETCH_HEAD
+            test "$(git -C "$GITHUB_WORKSPACE/../$repo" rev-parse HEAD)" = "$sha"
           done
           echo "EXACT_ROOT=$GITHUB_WORKSPACE/../exact" >> "$GITHUB_ENV"
           (
@@ -169,6 +176,7 @@ jobs:
           cmp dist/android-apk/libwawona.so .build/backend/android/jniLibs/arm64-v8a/libwawona.so
           cp "$apk" dist/android-apk/wawona.apk
           sha256sum dist/android-apk/{wawona.apk,libwawona.so} > dist/android-apk/sha256.txt
+          printf 'product=%s\nexact=%s\nabi=arm64-v8a\nproof=package-only\n' "$(git rev-parse HEAD)" "$(git -C "$EXACT_ROOT" rev-parse HEAD)" > dist/android-apk/profile.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
