@@ -28,9 +28,45 @@ pub enum ControlMessage {
         frame_seq: u64,
         pool_offset: u64,
     },
+    // Optional capability negotiated separately: existing read-only producers
+    // remain protocol-v2 compatible and cannot poll input.
+    SeatHello {
+        version: u32,
+    },
+    SeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+    },
+    SeatPoll,
+    SeatReply {
+        event: Option<SeatEvent>,
+    },
     Ping,
     Goodbye,
     SurfaceCommit(SurfaceCommit),
+}
+
+/// Strictly scoped pointer-only input. No client-supplied window IDs or global
+/// coordinates are accepted. Geometry and producer identity are verified at
+/// both ends before dispatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeatEvent {
+    pub generation: u64,
+    pub lease: u64,
+    pub sequence: u64,
+    pub surface_id: u64,
+    pub width: u32,
+    pub height: u32,
+    pub action: SeatAction,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SeatAction {
+    Move { x: u32, y: u32 },
+    Button { x: u32, y: u32, pressed: bool },
+    Reset,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

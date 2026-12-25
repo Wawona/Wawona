@@ -6,11 +6,14 @@
 mod pool;
 mod protocol;
 pub mod remoted_vk;
+mod seat;
 mod shm_transport;
+pub use seat::{SeatLease, SeatQueue, SeatScope};
 
 pub use pool::{SharedPool, SharedPoolError, DEFAULT_POOL_BYTES};
 pub use protocol::{
-    BufferKind, ControlMessage, PresentHint, SurfaceCommit, TransportError, PROTOCOL_VERSION,
+    BufferKind, ControlMessage, PresentHint, SeatAction, SeatEvent, SurfaceCommit, TransportError,
+    PROTOCOL_VERSION,
 };
 pub use remoted_vk::{forced_host_icd_name, SwapchainPresentRemote, VkRemoteHeader, VkRemoteOp};
 pub use shm_transport::{

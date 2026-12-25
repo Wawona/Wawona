@@ -10,7 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use crate::{
-    BufferKind, ControlMessage, SharedPool, SurfaceCommit, TransportError, PROTOCOL_VERSION,
+    BufferKind, ControlMessage, SeatEvent, SharedPool, SurfaceCommit, TransportError,
+    PROTOCOL_VERSION,
 };
 
 const MAX_CONTROL_LINE: usize = 4096;
@@ -136,26 +137,50 @@ pub struct ProducerSession<S> {
     pool_size: u64,
     last_seq: Option<u64>,
     poisoned: bool,
+    seat_enabled: bool,
 }
 
 impl<S: Read + Write> ProducerSession<S> {
     pub fn connect(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::connect_mode(io, pool_size, false)
+    }
+
+    /// Only explicitly opted-in producers may request the pointer seat.
+    pub fn connect_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::connect_mode(io, pool_size, true)
+    }
+
+    fn connect_mode(io: S, pool_size: u64, seat_enabled: bool) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        channel.send(&ControlMessage::Hello {
-            version: PROTOCOL_VERSION,
+        channel.send(&if seat_enabled {
+            ControlMessage::SeatHello {
+                version: PROTOCOL_VERSION,
+            }
+        } else {
+            ControlMessage::Hello {
+                version: PROTOCOL_VERSION,
+            }
         })?;
-        match channel.receive()? {
+        let expected = if seat_enabled {
+            ControlMessage::SeatHelloAck {
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
+        } else {
             ControlMessage::HelloAck {
-                version,
-                pool_bytes,
-            } if version == PROTOCOL_VERSION && pool_size == pool_bytes => {}
-            _ => return Err(TransportError::InvalidControl("unexpected HelloAck")),
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
+        };
+        if channel.receive()? != expected {
+            return Err(TransportError::InvalidControl("unexpected HelloAck"));
         }
         Ok(Self {
             channel,
             pool_size,
             last_seq: None,
             poisoned: false,
+            seat_enabled,
         })
     }
 
@@ -192,6 +217,21 @@ impl<S: Read + Write> ProducerSession<S> {
         Ok(())
     }
 
+    /// A request/reply after an exact frame ACK, never unsolicited input
+    /// interleaved with the ownership protocol.
+    pub fn poll_seat(&mut self) -> Result<Option<SeatEvent>, TransportError> {
+        if self.poisoned || !self.seat_enabled {
+            return Err(TransportError::InvalidControl("seat not negotiated"));
+        }
+        self.poisoned = true;
+        self.channel.send(&ControlMessage::SeatPoll)?;
+        let ControlMessage::SeatReply { event } = self.channel.receive()? else {
+            return Err(TransportError::InvalidControl("unexpected seat reply"));
+        };
+        self.poisoned = false;
+        Ok(event)
+    }
+
     pub fn ping(&mut self) -> Result<(), TransportError> {
         if self.poisoned {
             return Err(TransportError::InvalidControl(
@@ -219,13 +259,26 @@ pub struct ConsumerSession<S> {
     pool_size: u64,
     last_seq: Option<u64>,
     terminated: bool,
+    seat_enabled: bool,
 }
 
 impl<S: Read + Write> ConsumerSession<S> {
     pub fn accept(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::accept_mode(io, pool_size, false)
+    }
+
+    /// Allow a seat-aware producer only when the host has a configured sink.
+    pub fn accept_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::accept_mode(io, pool_size, true)
+    }
+
+    fn accept_mode(io: S, pool_size: u64, allow_seat: bool) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        match channel.receive()? {
-            ControlMessage::Hello { version } if version == PROTOCOL_VERSION => {}
+        let seat_enabled = match channel.receive()? {
+            ControlMessage::Hello { version } if version == PROTOCOL_VERSION => false,
+            ControlMessage::SeatHello { version } if version == PROTOCOL_VERSION && allow_seat => {
+                true
+            }
             ControlMessage::Hello { version } => {
                 return Err(TransportError::VersionMismatch {
                     got: version,
@@ -233,16 +286,24 @@ impl<S: Read + Write> ConsumerSession<S> {
                 });
             }
             _ => return Err(TransportError::InvalidControl("Hello required")),
-        }
-        channel.send(&ControlMessage::HelloAck {
-            version: PROTOCOL_VERSION,
-            pool_bytes: pool_size,
+        };
+        channel.send(&if seat_enabled {
+            ControlMessage::SeatHelloAck {
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
+        } else {
+            ControlMessage::HelloAck {
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
         })?;
         Ok(Self {
             channel,
             pool_size,
             last_seq: None,
             terminated: false,
+            seat_enabled,
         })
     }
 
@@ -252,6 +313,21 @@ impl<S: Read + Write> ConsumerSession<S> {
         &mut self,
         pool: &mut SharedPool,
         frame_limit: u64,
+    ) -> Result<Option<OwnedFrame>, TransportError> {
+        self.next_frame_and_seat(pool, frame_limit, || None)
+    }
+
+    pub fn seat_enabled(&self) -> bool {
+        self.seat_enabled
+    }
+
+    /// The callback must return only already-authenticated, generation-scoped
+    /// events. The read-only accept path does not negotiate this extension.
+    pub fn next_frame_and_seat(
+        &mut self,
+        pool: &mut SharedPool,
+        frame_limit: u64,
+        mut next_seat: impl FnMut() -> Option<SeatEvent>,
     ) -> Result<Option<OwnedFrame>, TransportError> {
         if self.terminated || pool.size() != self.pool_size {
             return Err(TransportError::InvalidControl(
@@ -263,6 +339,10 @@ impl<S: Read + Write> ConsumerSession<S> {
         loop {
             match self.channel.receive()? {
                 ControlMessage::Ping => {}
+                ControlMessage::SeatPoll if self.seat_enabled => {
+                    self.channel
+                        .send(&ControlMessage::SeatReply { event: next_seat() })?;
+                }
                 ControlMessage::Goodbye => return Ok(None),
                 ControlMessage::SurfaceCommit(commit) => {
                     let len = validate_frame(&commit, pool.size(), frame_limit, self.last_seq)?;
@@ -408,6 +488,69 @@ mod tests {
         assert_eq!(observer.read_shm_region(0, 16).unwrap(), vec![0x11; 16]);
         producer.join().unwrap();
         host.join().unwrap();
+    }
+
+    #[test]
+    fn seat_negotiation_is_opt_in_and_reply_never_confused_with_frame_ack() {
+        use crate::SeatAction;
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("pool");
+        let mut producer_pool = SharedPool::create_or_open(&path, 4096).unwrap();
+        let mut consumer_pool = SharedPool::create_or_open(&path, 4096).unwrap();
+        let (producer_io, consumer_io) = pair();
+        let expected = SeatEvent {
+            generation: 1,
+            lease: 1,
+            sequence: 1,
+            surface_id: 3,
+            width: 2,
+            height: 2,
+            action: SeatAction::Button {
+                x: 1,
+                y: 1,
+                pressed: true,
+            },
+        };
+        let host = std::thread::spawn(move || {
+            let mut link = ConsumerSession::accept_seat(consumer_io, 4096).unwrap();
+            assert!(link.seat_enabled());
+            let mut event = Some(expected);
+            let mut next = || event.take();
+            let frame = link
+                .next_frame_and_seat(&mut consumer_pool, 4096, &mut next)
+                .unwrap()
+                .unwrap();
+            assert_eq!(frame.pixels, vec![0x11; 16]);
+            assert!(link
+                .next_frame_and_seat(&mut consumer_pool, 4096, &mut next)
+                .unwrap()
+                .is_none());
+        });
+        let mut p = ProducerSession::connect_seat(producer_io, 4096).unwrap();
+        assert_eq!(p.poll_seat().unwrap(), Some(expected));
+        p.submit(&mut producer_pool, commit(1), &[0x11; 16])
+            .unwrap();
+        assert_eq!(p.poll_seat().unwrap(), None);
+        p.finish().unwrap();
+        host.join().unwrap();
+    }
+
+    #[test]
+    fn seat_request_refused_by_read_only_control_path() {
+        let (producer_io, consumer_io) = pair();
+        let worker = std::thread::spawn(move || {
+            assert!(ConsumerSession::accept(consumer_io, 4096).is_err());
+        });
+        assert!(ProducerSession::connect_seat(producer_io, 4096).is_err());
+        worker.join().unwrap();
+        let (producer_io, consumer_io) = pair();
+        let worker = std::thread::spawn(move || {
+            let c = ConsumerSession::accept_seat(consumer_io, 4096).unwrap();
+            assert!(!c.seat_enabled());
+        });
+        let mut p = ProducerSession::connect(producer_io, 4096).unwrap();
+        assert!(p.poll_seat().is_err());
+        worker.join().unwrap();
     }
 
     // Scripted transport allows inspecting every write, including whether a
