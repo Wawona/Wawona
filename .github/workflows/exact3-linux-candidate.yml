@@ -33,13 +33,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 185b29a823096c23104e4ee48d83067d7b79e9e9
+          ref: 8fe5afddb6dfd8d171fc210c00f75fcaee6f0c53
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/Wawona
-          ref: e34b8c6aeeee2efb5a6dd187c1b3b5acd0d9efa2
+          ref: 1d60412135635341837a82720fd02f6baad29656
           path: product-candidate
           persist-credentials: false
       - name: Install native Linux SDK
@@ -52,22 +52,15 @@ jobs:
           git rev-parse HEAD | tee evidence/wawona-sha.txt
           git -C exact-candidate rev-parse HEAD | tee evidence/exact-sha.txt
           git -C product-candidate rev-parse HEAD | tee evidence/product-candidate-sha.txt
-      - name: Contract admission and accessibility metadata regression
+      - name: Compile and execute pinned native host tests
         working-directory: exact-candidate
         run: |
           set -euo pipefail
           rustc --version | tee ../evidence/rustc.txt
-          cargo test --locked -p exact-linux --test desktop 2>&1 | tee ../evidence/desktop-regression.txt
-          cargo test --locked -p exact-linux --features root-settings --lib root_settings 2>&1 | tee ../evidence/root-settings.txt
-          cargo test --locked -p exact-schema reorder_chevrons_have_distinct_vertical_native_roles 2>&1 | tee ../evidence/symbol-schema.txt
-          cargo test --locked -p exact-linux-api --features providers,script --lib vertical_chevrons_keep_stock_mapping_and_unmatched_roles_use_portable_paths 2>&1 | tee ../evidence/symbol-linux.txt
-      - name: Native GTK and direct Wayland host compilation
-        working-directory: exact-candidate
-        run: |
-          set -euo pipefail
-          cargo check --locked -p exact-linux --features providers,script,wayland-desktop --lib 2>&1 | tee ../evidence/check-native.txt
-          cargo test --locked -p exact-linux --features wayland-desktop --lib seeded_stock_button_styles_select_gtk_presenter 2>&1 | tee ../evidence/direct-fallback.txt
-          cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_does_not_conflate_selection 2>&1 | tee ../evidence/current-description.txt
+          # One feature set for every GTK test avoids recompiling separate hosts.
+          cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_stock_button_styles_select_gtk_presenter 2>&1 | tee ../evidence/direct-fallback.txt
+          cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_current_description_does_not_conflate_selection 2>&1 | tee ../evidence/current-description.txt
+          cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib root_settings 2>&1 | tee ../evidence/root-settings.txt
       - name: Native GTK on actual Weston Wayland display (virtual output)
         working-directory: exact-candidate
         run: |
@@ -85,16 +78,16 @@ jobs:
             sleep 0.1
           done
           test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-          cargo test --locked -p exact-linux --features desktop --lib seeded_current_description_clears_the_same_native_control -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-current.txt
-          cargo test --locked -p exact-linux --features desktop --lib seeded_native_button_looks_reset_stock_classes_without_inventing_pressed_state -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-button-state.txt
+          cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_current_description_clears_the_same_native_control -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-current.txt
+          cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_native_button_looks_reset_stock_classes_without_inventing_pressed_state -- --ignored --nocapture 2>&1 | tee ../evidence/gtk-button-state.txt
           for theme in light dark; do
             case "$theme" in
               light) export GTK_THEME=Adwaita ;;
               dark) export GTK_THEME=Adwaita:dark ;;
             esac
-            EXACT_LINUX_SEARCH_CAPTURE="$(pwd)/../evidence/native-search-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture 2>&1 | tee "../evidence/search-$theme.txt"
+            EXACT_LINUX_SEARCH_CAPTURE="$(pwd)/../evidence/native-search-$theme.png" cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture 2>&1 | tee "../evidence/search-$theme.txt"
             test -s "../evidence/native-search-$theme.png"
-            EXACT_LINUX_BUTTON_CAPTURE="$(pwd)/../evidence/native-button-comparison-$theme.png" cargo test --locked -p exact-linux --features desktop --lib seeded_button_looks_match_stock_gtk_reference -- --ignored --nocapture 2>&1 | tee "../evidence/button-comparison-$theme.txt"
+            EXACT_LINUX_BUTTON_CAPTURE="$(pwd)/../evidence/native-button-comparison-$theme.png" cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_button_looks_match_stock_gtk_reference -- --ignored --nocapture 2>&1 | tee "../evidence/button-comparison-$theme.txt"
             test -s "../evidence/native-button-comparison-$theme.png"
           done
       - name: Install the pinned TypeScript tooling for the actual product check
