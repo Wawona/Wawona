@@ -180,6 +180,37 @@ fn proof(root: &Path, v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// Compare a hash-checked, machine-readable live registry capture to concrete evidence.
+fn registry_receipt(root: &Path, claim: &Value, protocols: &BTreeMap<&str, &str>) -> Result<Value> {
+    let receipt = &claim["registry_receipt"];
+    artifact(root, receipt)?;
+    let v = read_json(root, string(receipt, "path")?)?;
+    for k in PIN_FIELDS.iter().copied().chain(["target", "profile"]) {
+        require(
+            v[k] == claim[k],
+            format!("registry receipt {k} differs from claim"),
+        )?;
+    }
+    let advertised = v["advertised"]
+        .as_object()
+        .ok_or("registry receipt missing advertised interface map")?;
+    for (name, version) in advertised {
+        let max = protocols
+            .get(name.as_str())
+            .ok_or_else(|| format!("unexpected advertised protocol {name}"))?
+            .parse::<u64>()
+            .map_err(|_| format!("unversioned catalog interface advertised: {name}"))?;
+        let version = version
+            .as_u64()
+            .ok_or("registry advertisement version must be positive integer")?;
+        require(
+            version > 0 && version <= max,
+            format!("{name}: unsupported advertised version {version}"),
+        )?;
+    }
+    Ok(v)
+}
+
 fn release_gates(profile: &Value, gates: &BTreeSet<&str>) -> Result<()> {
     require(
         set(&profile["release_gates"])? == *gates,
@@ -317,6 +348,21 @@ pub fn validate(root: &Path, release: Option<&str>) -> Result<String> {
                         format!("{protocol}: registry alone is not behavior proof"),
                     )?;
                 }
+                let registry = registry_receipt(root, claim, &protocols)?;
+                let version = registry["advertised"][protocol].as_u64();
+                if status == "verified" {
+                    require(
+                        version.is_some() && claim["tested_version"].as_u64() == version,
+                        format!("{protocol}: behavior does not match live advertised version"),
+                    )?;
+                } else {
+                    require(
+                        version.is_none(),
+                        format!("{protocol}: unavailable interface is advertised"),
+                    )?;
+                }
+            } else if subject == "protocol_advertisement" && status == "verified" {
+                registry_receipt(root, claim, &protocols)?;
             }
             if status == "unavailable" {
                 require(
@@ -363,7 +409,16 @@ pub fn validate(root: &Path, release: Option<&str>) -> Result<String> {
             check(gate, conditional.contains(gate))?;
         }
         for protocol in protocols.keys() {
-            check(&format!("protocol:{protocol}"), true)?;
+            let subject = format!("protocol:{protocol}");
+            check(&subject, true)?;
+            let gate = index[&(target, profile, "protocol_advertisement")];
+            let row = index[&(target, profile, subject.as_str())];
+            require(
+                gate["registry_receipt"]["sha256"] == row["registry_receipt"]["sha256"],
+                format!(
+                    "{target}/{profile}/{protocol}: registry receipt differs from release gate"
+                ),
+            )?;
         }
     }
     if let Some(target) = release {
@@ -465,6 +520,22 @@ mod tests {
         fn row(subject: &str) -> Value {
             json!({"target":"macos","profile":"fixture","subject":subject,"status":"verified","note":"synthetic test only","wawona_sha":"a".repeat(40),"exact_sha":"b".repeat(40),"device":"fixture device","os":"fixture os","arch":"fixture arch","sdk":"fixture sdk","command":"test fixture","expected":"expected fixture","observed":"observed fixture","exit_code":0,"source_url":format!("https://github.com/Wawona/fixture/commit/{}", "a".repeat(40)),"artifacts":[{"path":"docs/evidence/fixture.txt","sha256":format!("{:x}",Sha256::digest(b"synthetic unit-test receipt"))}]})
         }
+        fn receipt(&self, row: &mut Value, advertised: Value) {
+            let mut capture = row.clone();
+            capture.as_object_mut().unwrap().retain(|k, _| {
+                PIN_FIELDS.contains(&k.as_str()) || matches!(k.as_str(), "target" | "profile")
+            });
+            capture["advertised"] = advertised;
+            let bytes = serde_json::to_vec(&capture).unwrap();
+            let path = format!(
+                "docs/evidence/registry-{}.json",
+                format!("{:x}", Sha256::digest(&bytes))
+            );
+            fs::write(self.0.join(&path), &bytes).unwrap();
+            row["registry_receipt"] =
+                json!({"path":path,"sha256":format!("{:x}",Sha256::digest(&bytes))});
+            row["tested_version"] = json!(4);
+        }
         fn evidence(&self, rows: Vec<Value>, releases: Vec<Value>) {
             self.write(
                 EVIDENCE,
@@ -483,8 +554,16 @@ mod tests {
         f.evidence(vec![c.clone()], vec![]);
         assert!(validate(&f.0, None).unwrap_err().contains("registry alone"));
         c["behavior_verified"] = json!(true);
+        f.receipt(&mut c, json!({"wl_output":4}));
         f.evidence(vec![c.clone()], vec![]);
         assert!(validate(&f.0, None).is_ok());
+        f.receipt(&mut c, json!({"wl_output":5}));
+        f.evidence(vec![c.clone()], vec![]);
+        assert!(validate(&f.0, None)
+            .unwrap_err()
+            .contains("unsupported advertised version"));
+        f.receipt(&mut c, json!({"wl_output":4}));
+        f.evidence(vec![c.clone()], vec![]);
         fs::write(f.0.join("docs/evidence/fixture.txt"), "tampered").unwrap();
         assert!(validate(&f.0, None)
             .unwrap_err()
@@ -495,11 +574,17 @@ mod tests {
     fn release_coverage_requires_every_gate_and_protocol_at_same_pins() {
         let f = Fixture::new();
         let mut rows: Vec<_> = REQUIRED_GATES.iter().map(|g| Fixture::row(g)).collect();
+        let gate = rows
+            .iter_mut()
+            .find(|r| r["subject"] == "protocol_advertisement")
+            .unwrap();
+        f.receipt(gate, json!({"wl_output":4}));
         let mut protocol = Fixture::row("protocol:wl_output");
         protocol["version"] = json!("4");
         protocol["mapping"] = json!("adapted");
         protocol["advertisement_verified"] = json!(true);
         protocol["behavior_verified"] = json!(true);
+        f.receipt(&mut protocol, json!({"wl_output":4}));
         let release = Fixture::row("release");
         f.evidence(rows.clone(), vec![release.clone()]);
         assert!(validate(&f.0, Some("macos"))
@@ -512,7 +597,7 @@ mod tests {
         f.evidence(rows, vec![release]);
         assert!(validate(&f.0, Some("macos"))
             .unwrap_err()
-            .contains("differs from release profile"));
+            .contains("differs from claim"));
     }
 
     #[test]
@@ -524,11 +609,17 @@ mod tests {
         c["status"] = json!("unavailable");
         c["advertisement_verified"] = json!(true);
         c["limitation_source"] = json!("https://example.invalid/limitation");
+        f.receipt(&mut c, json!({}));
         f.evidence(vec![c.clone()], vec![]);
         assert!(validate(&f.0, None).unwrap_err().contains("tested refusal"));
         c["negative_test_verified"] = json!(true);
-        f.evidence(vec![c], vec![]);
+        f.evidence(vec![c.clone()], vec![]);
         assert!(validate(&f.0, None).is_ok());
+        f.receipt(&mut c, json!({"wl_output":4}));
+        f.evidence(vec![c], vec![]);
+        assert!(validate(&f.0, None)
+            .unwrap_err()
+            .contains("unavailable interface is advertised"));
         f.write("platforms.json", &json!({"aliases":{"ALL_TARGETS":["macos","windows"]},"targets":[{"id":"macos"},{"id":"windows"}]}));
         assert!(validate(&f.0, None)
             .unwrap_err()
