@@ -22,6 +22,7 @@
 //! - Privacy: never logs raw keyboard or input payloads. Explicitly advertises
 //!   `input: "unsupported"` until an authenticated Wayland seat sink is attached.
 
+use serde::Deserialize;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -29,6 +30,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+use wawona_bridge::{SeatAction, SeatEvent, SeatQueue, SeatScope};
 
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_REQUEST_LINE_BYTES: usize = 2 * 1024;
@@ -72,6 +74,8 @@ pub struct WsConfig {
     pub bind_addr: String,
     /// Per-session scoped authorization grants. Empty grants and reused tokens are refused.
     pub grants: Vec<SessionGrant>,
+    /// Separate, optional pointer-control grants. Viewer tokens never grant input.
+    pub seat_grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
     /// Delivery format for committed SHM buffers.
@@ -108,6 +112,7 @@ impl WsConfig {
                 token: token.into(),
                 expires_at: None,
             }],
+            seat_grants: Vec::new(),
             allowed_origins: Vec::new(),
             format: DeliveryFormat::CompressedPng,
             handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
@@ -163,6 +168,20 @@ impl WsConfig {
             }
             seen_tokens.push(g.token.as_str());
         }
+        let mut seat_sessions = HashSet::new();
+        for g in &self.seat_grants {
+            if !seen_sessions.contains(g.session.as_str())
+                || !seat_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens
+                    .iter()
+                    .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused seat grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
         if self.max_pending_handshakes == 0
             || self.max_clients_total == 0
             || self.max_clients_per_session == 0
@@ -200,6 +219,7 @@ struct ClientMailbox {
 }
 
 struct ClientHandle {
+    id: u64,
     mailbox: Arc<(Mutex<ClientMailbox>, Condvar)>,
 }
 
@@ -262,6 +282,8 @@ impl ClientHandle {
 
 struct SessionState {
     clients: Vec<Arc<ClientHandle>>,
+    seat: SeatQueue,
+    seat_enabled: bool,
     last_frame: Option<Arc<Vec<u8>>>,
     /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
     latest_accepted_key: Option<FrameKey>,
@@ -281,6 +303,8 @@ impl SessionState {
     fn new(now: Instant) -> Self {
         Self {
             clients: Vec::new(),
+            seat: SeatQueue::default(),
+            seat_enabled: false,
             last_frame: None,
             latest_accepted_key: None,
             latest_accepted_seq: 0,
@@ -333,6 +357,8 @@ impl Drop for ProducerGuard {
             let revoked = if let Some(sess) = st.sessions.get_mut(&self.session) {
                 if sess.active_generation == self.generation {
                     sess.producer_active = false;
+                    sess.seat.clear();
+                    sess.seat_enabled = false;
                     sess.last_frame = None;
                     sess.latest_accepted_key = None;
                     sess.disconnected_since = Some(Instant::now());
@@ -391,6 +417,7 @@ pub struct WsHub {
     encoder_thread: Mutex<Option<thread::JoinHandle<()>>>,
     config: WsConfig,
     input_stats: InputStats,
+    next_client_id: AtomicU64,
 }
 
 impl WsHub {
@@ -414,6 +441,7 @@ impl WsHub {
             encoder_thread: Mutex::new(None),
             config,
             input_stats: InputStats::default(),
+            next_client_id: AtomicU64::new(1),
         });
 
         let hub_weak = Arc::downgrade(&hub);
@@ -502,6 +530,8 @@ impl WsHub {
         sess.active_generation = sess.active_generation.saturating_add(1);
         let gen = sess.active_generation;
         sess.producer_active = true;
+        sess.seat.clear();
+        sess.seat_enabled = false;
         sess.latest_accepted_key = None;
         sess.latest_accepted_seq = 0;
         sess.last_encoded_seq = 0;
@@ -511,6 +541,139 @@ impl WsHub {
             session: session.to_string(),
             generation: gen,
         })
+    }
+
+    pub fn seat_allowed(&self, session: &str) -> bool {
+        self.config
+            .seat_grants
+            .iter()
+            .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
+    pub fn enable_producer_seat(&self, session: &str, generation: u64) -> bool {
+        if !self.seat_allowed(session) {
+            return false;
+        }
+        let Ok(mut st) = self.state.lock() else {
+            return false;
+        };
+        let Some(s) = st.sessions.get_mut(session) else {
+            return false;
+        };
+        if !s.producer_active || s.active_generation != generation {
+            return false;
+        }
+        s.seat_enabled = true;
+        true
+    }
+
+    pub fn set_seat_scope(&self, session: &str, scope: SeatScope) {
+        if let Ok(mut st) = self.state.lock() {
+            if let Some(s) = st.sessions.get_mut(session) {
+                if s.seat_enabled && s.producer_active && s.active_generation == scope.generation {
+                    s.seat.set_scope(scope);
+                }
+            }
+        }
+    }
+
+    pub fn poll_seat(&self, session: &str, generation: u64) -> Option<SeatEvent> {
+        let mut st = self.state.lock().ok()?;
+        let view_expired = st
+            .grants
+            .get(session)
+            .is_none_or(|g| g.expires_at.is_some_and(|e| Instant::now() >= e));
+        let s = st.sessions.get_mut(session)?;
+        if !s.seat_enabled || !s.producer_active || s.active_generation != generation {
+            return None;
+        }
+        if view_expired || !self.seat_allowed(session) {
+            s.seat.revoke();
+        }
+        s.seat.poll(generation)
+    }
+
+    fn seat_request(
+        &self,
+        session: &str,
+        client: &ClientHandle,
+        request: SeatRequest,
+    ) -> serde_json::Value {
+        let denied = || serde_json::json!({"type":"pointer_denied"});
+        let Ok(mut st) = self.state.lock() else {
+            return denied();
+        };
+        let now = Instant::now();
+        if st
+            .grants
+            .get(session)
+            .is_none_or(|g| g.expires_at.is_some_and(|e| now >= e))
+        {
+            if let Some(s) = st.sessions.get_mut(session) {
+                s.seat.release(client.id);
+            }
+            return denied();
+        }
+        let Some(s) = st.sessions.get_mut(session) else {
+            return denied();
+        };
+        if !s.seat_enabled || !s.producer_active || !s.clients.iter().any(|c| c.id == client.id) {
+            return denied();
+        }
+        let Some(grant) = self
+            .config
+            .seat_grants
+            .iter()
+            .find(|g| g.session == session && g.expires_at.is_some_and(|e| now < e))
+        else {
+            s.seat.revoke();
+            return denied();
+        };
+        match request {
+            SeatRequest::ClaimPointer {
+                token,
+                width,
+                height,
+            } => {
+                if token.len() > 256
+                    || !constant_time_eq(grant.token.as_bytes(), token.as_bytes())
+                    || s.last_frame.is_none()
+                    || s.latest_accepted_key
+                        .is_none_or(|k| k.width != width || k.height != height)
+                {
+                    return denied();
+                }
+                let Some(l) = s.seat.claim(client.id) else {
+                    return denied();
+                };
+                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height})
+            }
+            SeatRequest::MovePointer { lease, x, y } => {
+                if s.seat.enqueue(client.id, lease, SeatAction::Move { x, y }) {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::PointerButton {
+                lease,
+                x,
+                y,
+                pressed,
+            } => {
+                if s.seat
+                    .enqueue(client.id, lease, SeatAction::Button { x, y, pressed })
+                {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ReleasePointer => {
+                s.seat.release(client.id);
+                serde_json::json!({"type":"pointer_released"})
+            }
+        }
     }
 
     /// Queue a committed `ShmArgb8888` frame for asynchronous bounded-coalesced encoding.
@@ -639,7 +802,18 @@ impl WsHub {
         sess.published_frames = sess.published_frames.saturating_add(1);
 
         let before = sess.clients.len();
-        sess.clients.retain(|c| c.enqueue_frame(ws_frame.clone()));
+        let mut revoked = Vec::new();
+        sess.clients.retain(|c| {
+            if c.enqueue_frame(ws_frame.clone()) {
+                true
+            } else {
+                revoked.push(c.id);
+                false
+            }
+        });
+        for id in revoked {
+            sess.seat.release(id);
+        }
         let pruned = before.saturating_sub(sess.clients.len());
         if pruned > 0 {
             if sess.clients.is_empty() {
@@ -722,6 +896,7 @@ impl WsHub {
             "type": "welcome",
             "session": session,
             "input": "unsupported",
+            "pointer_available": sess.seat_enabled && self.seat_allowed(session),
             "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
         let mut mailbox = ClientMailbox {
@@ -731,7 +906,12 @@ impl WsHub {
         mailbox
             .control
             .push_back(encode_ws_frame(0x1, welcome.to_string().as_bytes()));
+        let id = self.next_client_id.fetch_add(1, Ordering::Relaxed);
+        if id == 0 {
+            return Err("client identity exhausted");
+        }
         let handle = Arc::new(ClientHandle {
+            id,
             mailbox: Arc::new((Mutex::new(mailbox), Condvar::new())),
         });
         // Seed both before the subscriber becomes visible to the encoder.
@@ -754,6 +934,7 @@ impl WsHub {
             if let Some(sess) = st.sessions.get_mut(session) {
                 let before = sess.clients.len();
                 sess.clients.retain(|c| !Arc::ptr_eq(c, handle));
+                sess.seat.release(handle.id);
                 removed = before.saturating_sub(sess.clients.len());
                 if sess.clients.is_empty() && removed > 0 {
                     sess.disconnected_since = Some(Instant::now());
@@ -1268,6 +1449,14 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
                 break;
             };
             hub.input_stats.received.fetch_add(1, Ordering::Relaxed);
+            if let Ok(request) = serde_json::from_str::<SeatRequest>(text) {
+                let answer = hub.seat_request(&session, &handle, request);
+                if !answer.is_null() {
+                    let _ =
+                        handle.enqueue_control(encode_ws_frame(0x1, answer.to_string().as_bytes()));
+                }
+                continue;
+            }
             if let Ok(val) = serde_json::from_str::<serde_json::Value>(text) {
                 let ev_type = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 if ev_type != "hello" && ev_type != "resize" {
@@ -1289,6 +1478,28 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     drop(guard);
     let _ = writer_thread.join();
     eprintln!("[ws] disconnected session={session} code={close_code}");
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+enum SeatRequest {
+    ClaimPointer {
+        token: String,
+        width: u32,
+        height: u32,
+    },
+    MovePointer {
+        lease: u64,
+        x: u32,
+        y: u32,
+    },
+    PointerButton {
+        lease: u64,
+        x: u32,
+        y: u32,
+        pressed: bool,
+    },
+    ReleasePointer,
 }
 
 struct WsFrame {
@@ -1960,6 +2171,93 @@ mod tests {
             cfg.validate().is_err(),
             "plain non-loopback bind must always fail"
         );
+    }
+
+    #[test]
+    fn pointer_grant_is_distinct_exclusive_and_reset_on_disconnect() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "seat", "view-token-123456789");
+        cfg.seat_grants.push(SessionGrant {
+            session: "seat".into(),
+            token: "view-token-123456789".into(),
+            expires_at: Some(Instant::now() + Duration::from_secs(60)),
+        });
+        assert!(
+            cfg.validate().is_err(),
+            "view token cannot double as control"
+        );
+        cfg.seat_grants[0].token = "seat-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("seat").unwrap();
+        let generation = producer.generation;
+        let viewer = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "seat")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "seat")
+            .unwrap();
+        let claim = |token: &str| SeatRequest::ClaimPointer {
+            token: token.into(),
+            width: 2,
+            height: 2,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        assert!(hub.enable_producer_seat("seat", generation));
+        hub.set_seat_scope(
+            "seat",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("seat", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("seat").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, claim("view-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        let granted = hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"));
+        assert_eq!(granted["type"], "pointer_granted");
+        let lease = granted["lease"].as_u64().unwrap();
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, claim("seat-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        let button = || SeatRequest::PointerButton {
+            lease,
+            x: 1,
+            y: 1,
+            pressed: true,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, button())["type"],
+            "pointer_denied"
+        );
+        assert!(hub.seat_request("seat", &viewer.handle, button()).is_null());
+        assert!(matches!(
+            hub.poll_seat("seat", generation).unwrap().action,
+            SeatAction::Button { pressed: true, .. }
+        ));
+        drop(viewer);
+        assert_eq!(
+            hub.poll_seat("seat", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, claim("seat-token-123456789"))["type"],
+            "pointer_granted"
+        );
+        drop(producer);
+        assert!(hub.poll_seat("seat", generation).is_none());
     }
 
     #[test]

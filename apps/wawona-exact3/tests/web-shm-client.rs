@@ -9,7 +9,10 @@ mod probe {
     use std::os::fd::AsFd;
     use std::time::Duration;
     use wayland_client::{
-        protocol::{wl_buffer, wl_compositor, wl_registry, wl_shm, wl_shm_pool, wl_surface},
+        protocol::{
+            wl_buffer, wl_compositor, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
+            wl_surface,
+        },
         Connection, Dispatch, QueueHandle,
     };
     use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
@@ -24,6 +27,9 @@ mod probe {
         shell: Option<xdg_wm_base::XdgWmBase>,
         configured: bool,
         releases: u32,
+        pointer: Option<wl_pointer::WlPointer>,
+        pointer_presses: u32,
+        pointer_releases: u32,
     }
 
     impl Dispatch<wl_registry::WlRegistry, ()> for State {
@@ -46,6 +52,9 @@ mod probe {
                         s.compositor = Some(registry.bind(name, version.min(4), qh, ()))
                     }
                     "wl_shm" => s.shm = Some(registry.bind(name, 1, qh, ())),
+                    "wl_seat" if std::env::var("WWN_WEB_POINTER_TEST").is_ok_and(|s| s == "1") => {
+                        let _: wl_seat::WlSeat = registry.bind(name, version.min(5), qh, ());
+                    }
                     "xdg_wm_base" => s.shell = Some(registry.bind(name, 1, qh, ())),
                     _ => {}
                 }
@@ -95,6 +104,50 @@ mod probe {
         ) {
             if let wl_buffer::Event::Release = e {
                 s.releases += 1;
+            }
+        }
+    }
+
+    impl Dispatch<wl_seat::WlSeat, ()> for State {
+        fn event(
+            s: &mut Self,
+            seat: &wl_seat::WlSeat,
+            e: wl_seat::Event,
+            _: &(),
+            _: &Connection,
+            qh: &QueueHandle<Self>,
+        ) {
+            if let wl_seat::Event::Capabilities {
+                capabilities: wayland_client::WEnum::Value(c),
+            } = e
+            {
+                if c.contains(wl_seat::Capability::Pointer) && s.pointer.is_none() {
+                    s.pointer = Some(seat.get_pointer(qh, ()));
+                }
+            }
+        }
+    }
+
+    impl Dispatch<wl_pointer::WlPointer, ()> for State {
+        fn event(
+            s: &mut Self,
+            _: &wl_pointer::WlPointer,
+            e: wl_pointer::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            if let wl_pointer::Event::Button {
+                button: 0x110,
+                state: wayland_client::WEnum::Value(state),
+                ..
+            } = e
+            {
+                match state {
+                    wl_pointer::ButtonState::Pressed => s.pointer_presses += 1,
+                    wl_pointer::ButtonState::Released => s.pointer_releases += 1,
+                    _ => {}
+                }
             }
         }
     }
@@ -178,6 +231,24 @@ mod probe {
         play_commit(&mut file, true, &surface, &buffer)?;
         conn.flush()?;
         eprintln!("[wl-shm-client] actual quadrant commit after release");
+        if std::env::var("WWN_WEB_POINTER_TEST").is_ok_and(|s| s == "1") {
+            // The third client commit happens only after the real Wayland
+            // pointer receives both button transitions and releases the previous buffer.
+            loop {
+                q.blocking_dispatch(&mut s)?;
+                if s.pointer_presses > 0 && s.pointer_releases > 0 && s.releases >= 2 {
+                    break;
+                }
+            }
+            let pixels = [255, 0, 255, 0].repeat((W * H) as usize);
+            file.seek(SeekFrom::Start(0))?;
+            file.write_all(&pixels)?;
+            surface.attach(Some(&buffer), 0, 0);
+            surface.damage_buffer(0, 0, W, H);
+            surface.commit();
+            conn.flush()?;
+            eprintln!("[wl-shm-client] actual wl_pointer press/release triggered magenta commit");
+        }
         // Keep the real client surface alive until the harness terminates us.
         loop {
             q.blocking_dispatch(&mut s)?;

@@ -1,4 +1,4 @@
-//! Read-only CPU Wayland guest for one explicitly scoped bridge session.
+//! CPU Wayland guest for one explicitly scoped bridge session. Pointer input is opt-in.
 //! Uses the existing WawonaCore / Smithay Wayland socket and owned present
 //! queue, not a second compositor or synthetic frame renderer.
 
@@ -8,12 +8,14 @@ mod guest {
     use clap::Parser;
     use std::os::unix::{fs::PermissionsExt, net::UnixStream};
     use std::path::PathBuf;
-    use std::sync::{Arc, Condvar, Mutex};
+    use std::sync::{mpsc, Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
-    use wawona::{BufferData, BufferFormat, WawonaCore, WindowEvent, WindowId};
+    use wawona::{
+        BufferData, BufferFormat, ButtonState, PointerButton, WawonaCore, WindowEvent, WindowId,
+    };
     use wawona_bridge::{
-        BufferKind, OwnedFrame, ProducerSession, SharedPool, SurfaceCommit, DEFAULT_POOL_BYTES,
-        MAX_SHM_FRAME_BYTES,
+        BufferKind, OwnedFrame, ProducerSession, SeatAction, SeatEvent, SharedPool, SurfaceCommit,
+        DEFAULT_POOL_BYTES, MAX_SHM_FRAME_BYTES,
     };
 
     #[derive(Parser)]
@@ -36,6 +38,9 @@ mod guest {
             default_value = "/usr/share/X11/xkb"
         )]
         xkb_dataroot: PathBuf,
+        /// Opt-in pointer-only seat for this single dedicated compositor.
+        #[arg(long)]
+        pointer_seat: bool,
     }
 
     #[derive(Default)]
@@ -70,6 +75,7 @@ mod guest {
         mut producer: ProducerSession<UnixStream>,
         mut pool: SharedPool,
         slot: Slot,
+        seat: Option<mpsc::SyncSender<SeatEvent>>,
     ) -> Result<()> {
         let (lock, cv) = &*slot;
         loop {
@@ -78,7 +84,14 @@ mod guest {
                 .map_err(|_| anyhow::anyhow!("bridge queue poisoned"))?;
             if queue.latest.is_none() && !queue.stopped {
                 let (next, _) = cv
-                    .wait_timeout(queue, Duration::from_secs(5))
+                    .wait_timeout(
+                        queue,
+                        if seat.is_some() {
+                            Duration::from_millis(16)
+                        } else {
+                            Duration::from_secs(5)
+                        },
+                    )
                     .map_err(|_| anyhow::anyhow!("bridge queue poisoned"))?;
                 queue = next;
             }
@@ -96,7 +109,15 @@ mod guest {
                         "[wayland-guest] host copied actual Wayland surface={surface} seq={seq}"
                     );
                 }
-                None => producer.ping()?,
+                None if seat.is_none() => producer.ping()?,
+                None => {}
+            }
+            if let Some(ref sender) = seat {
+                if let Some(event) = producer.poll_seat()? {
+                    sender
+                        .try_send(event)
+                        .context("seat dispatch overflow or disconnected")?;
+                }
             }
         }
     }
@@ -152,14 +173,112 @@ mod guest {
         })
     }
 
+    #[derive(Default)]
+    struct PointerState {
+        generation: u64,
+        lease: u64,
+        sequence: u64,
+        pressed: bool,
+        entered: bool,
+    }
+
+    impl PointerState {
+        fn reset(&mut self, core: &WawonaCore, window: WindowId, stamp: u32) {
+            if self.pressed {
+                core.inject_pointer_button(
+                    window,
+                    PointerButton::Left,
+                    ButtonState::Released,
+                    stamp,
+                );
+            }
+            if self.entered {
+                core.inject_pointer_leave(window, stamp);
+            }
+            self.pressed = false;
+            self.entered = false;
+        }
+
+        fn event(
+            &mut self,
+            core: &WawonaCore,
+            window: WindowId,
+            geometry: (u32, u32, u32),
+            event: SeatEvent,
+            stamp: u32,
+        ) -> Result<()> {
+            ensure!(
+                event.generation != 0 && event.lease != 0 && event.sequence != 0,
+                "invalid pointer event identity"
+            );
+            ensure!(
+                self.generation == 0 || event.generation == self.generation,
+                "producer generation changed"
+            );
+            ensure!(event.lease >= self.lease, "stale pointer lease");
+            if event.lease > self.lease {
+                self.reset(core, window, stamp);
+                self.lease = event.lease;
+                self.sequence = 0;
+            }
+            ensure!(event.sequence > self.sequence, "replayed pointer event");
+            self.generation = event.generation;
+            self.sequence = event.sequence;
+            let (surface, width, height) = geometry;
+            ensure!(
+                event.surface_id == u64::from(surface),
+                "unscoped pointer event"
+            );
+            if matches!(event.action, SeatAction::Reset)
+                || event.width != width
+                || event.height != height
+            {
+                self.reset(core, window, stamp);
+                return Ok(());
+            }
+            let (x, y) = match event.action {
+                SeatAction::Move { x, y } | SeatAction::Button { x, y, .. } => (x, y),
+                SeatAction::Reset => unreachable!(),
+            };
+            ensure!(
+                x < width && y < height,
+                "pointer coordinates outside surface"
+            );
+            if !self.entered {
+                core.inject_pointer_enter(window, f64::from(x), f64::from(y), stamp);
+                self.entered = true;
+            } else {
+                core.inject_pointer_motion(window, f64::from(x), f64::from(y), stamp);
+            }
+            if let SeatAction::Button { pressed, .. } = event.action {
+                ensure!(self.pressed != pressed, "invalid pointer transition");
+                core.inject_pointer_button(
+                    window,
+                    PointerButton::Left,
+                    if pressed {
+                        ButtonState::Pressed
+                    } else {
+                        ButtonState::Released
+                    },
+                    stamp,
+                );
+                self.pressed = pressed;
+            }
+            Ok(())
+        }
+    }
+
     fn dispatch(
         core: &WawonaCore,
         slot: &Slot,
         worker: &std::thread::JoinHandle<Result<()>>,
+        seat: mpsc::Receiver<SeatEvent>,
     ) -> Result<()> {
         let mut selected: Option<WindowId> = None;
         let mut selected_surface: Option<u32> = None;
         let mut seq = 0u64;
+        let mut geometry = None;
+        let mut pointer = PointerState::default();
         let clock = Instant::now();
         while core.is_running() {
             ensure!(!worker.is_finished(), "bridge transport worker ended");
@@ -212,9 +331,27 @@ mod guest {
                 selected_surface = Some(surface.id);
                 seq = seq.checked_add(1).context("frame sequence exhausted")?;
                 let frame = prepare_frame(buf.buffer.data, surface.id, seq)?;
+                let new_geometry = (surface.id, frame.commit.width, frame.commit.height);
+                if geometry.is_some_and(|old| old != new_geometry) {
+                    if let Some(window) = selected {
+                        pointer.reset(core, window, stamp);
+                    }
+                }
+                geometry = Some(new_geometry);
                 offer(slot, frame)?;
             }
-            // Drain requests not supported in this read-only presentation mode.
+            // Both the host scope and actual selected Wayland surface/geometry
+            // must match. No global pointer APIs or arbitrary target IDs.
+            while let Ok(event) = seat.try_recv() {
+                let Some(window) = selected else {
+                    bail!("pointer without selected window")
+                };
+                let Some(g) = geometry else {
+                    bail!("pointer without committed frame")
+                };
+                pointer.event(core, window, g, event, clock.elapsed().as_millis() as u32)?;
+            }
+            // Drain requests not supported by this single-surface mode.
             let _ = core.poll_client_events();
             let _ = core.poll_redraw_requests();
         }
@@ -254,20 +391,31 @@ mod guest {
             UnixStream::connect(&args.control).context("connect trusted bridge control")?;
         stream.set_read_timeout(Some(Duration::from_secs(10)))?;
         stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-        let producer = ProducerSession::connect(stream, pool.size())?;
+        let producer = if args.pointer_seat {
+            ProducerSession::connect_seat(stream, pool.size())?
+        } else {
+            ProducerSession::connect(stream, pool.size())?
+        };
 
         let core = WawonaCore::new();
         core.set_output_size(1280, 800, 1.0);
         core.set_force_ssd(true);
         core.start(Some(args.wayland_display.clone()))?;
         eprintln!(
-            "[wayland-guest] ready path={} scope=one-cpu-surface read-only",
-            core.get_socket_path()
+            "[wayland-guest] ready path={} scope=one-cpu-surface {}",
+            core.get_socket_path(),
+            if args.pointer_seat {
+                "pointer-opt-in"
+            } else {
+                "read-only"
+            }
         );
         let slot: Slot = Arc::new((Mutex::new(Queue::default()), Condvar::new()));
         let child_slot = Arc::clone(&slot);
-        let worker = std::thread::spawn(move || forward(producer, pool, child_slot));
-        let result = dispatch(&core, &slot, &worker);
+        let (seat_tx, seat_rx) = mpsc::sync_channel(32);
+        let seat_tx = args.pointer_seat.then_some(seat_tx);
+        let worker = std::thread::spawn(move || forward(producer, pool, child_slot, seat_tx));
+        let result = dispatch(&core, &slot, &worker, seat_rx);
         stop(&slot);
         let core_result = core.stop();
         let worker_result = worker

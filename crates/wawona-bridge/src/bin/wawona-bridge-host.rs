@@ -124,9 +124,9 @@ fn require_private_parent(path: &Path) -> Result<(), String> {
 fn parse_grant(raw: &str) -> Result<SessionGrant, String> {
     let (session, token) = raw
         .split_once('=')
-        .ok_or_else(|| format!("invalid --ws-grant `{raw}` (expected SESSION=TOKEN)"))?;
+        .ok_or_else(|| "invalid grant (expected SESSION=TOKEN)".to_string())?;
     if !ws_bridge::is_valid_session_id(session) {
-        return Err(format!("invalid session ID `{session}` in --ws-grant"));
+        return Err("invalid session ID in grant".to_string());
     }
     if token.len() < ws_bridge::MIN_TOKEN_LEN {
         return Err(format!(
@@ -178,19 +178,37 @@ fn handle_stream(
         eprintln!("[host] control timeout setup ({label}): {e}");
         return;
     }
-    let mut link = match ConsumerSession::accept(stream, pool.size()) {
+    let allow_seat = ws_hub.as_ref().is_some_and(|h| h.seat_allowed(session_id));
+    let mut link = match if allow_seat {
+        ConsumerSession::accept_seat(stream, pool.size())
+    } else {
+        ConsumerSession::accept(stream, pool.size())
+    } {
         Ok(link) => link,
         Err(e) => {
             eprintln!("[host] handshake refused ({label}): {e}");
             return;
         }
     };
+    if link.seat_enabled() {
+        if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
+            if !hub.enable_producer_seat(session_id, prod.generation) {
+                return;
+            }
+        } else {
+            return;
+        }
+    }
     let frame_limit = ws_hub
         .as_ref()
         .map_or(MAX_SHM_FRAME_BYTES, |h| h.max_frame_bytes() as u64);
     eprintln!("[host] v2 hello ok ({label}) session={session_id}");
     loop {
-        let frame = match link.next_frame(&mut pool, frame_limit) {
+        let frame = match link.next_frame_and_seat(&mut pool, frame_limit, || {
+            let hub = ws_hub.as_ref()?;
+            let p = producer.as_ref()?;
+            hub.poll_seat(session_id, p.generation)
+        }) {
             Ok(Some(frame)) => frame,
             Ok(None) => break,
             Err(e) => {
@@ -204,6 +222,15 @@ fn handle_stream(
             eprintln!("[host] owned commit ({label}) session={session_id} surface={} seq={} bytes={} n={n}", c.surface_id, c.frame_seq, frame.pixels.len());
         }
         if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
+            hub.set_seat_scope(
+                session_id,
+                wawona_bridge::SeatScope {
+                    generation: prod.generation,
+                    surface_id: c.surface_id,
+                    width: c.width,
+                    height: c.height,
+                },
+            );
             let _ = hub.publish_bgra_frame(
                 session_id,
                 prod.generation,
@@ -243,6 +270,7 @@ fn run() -> Result<(), String> {
     let mut ws_session: Option<String> = None;
     let mut ws_token: Option<String> = env::var("WAWONA_WS_TOKEN").ok().filter(|s| !s.is_empty());
     let mut ws_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_seat_grants: Vec<SessionGrant> = Vec::new();
     let mut ws_allowed_origins: Vec<String> = Vec::new();
     let mut ws_format = DeliveryFormat::CompressedPng;
     let mut dials: Vec<PathBuf> = Vec::new();
@@ -262,6 +290,12 @@ fn run() -> Result<(), String> {
             "--ws-grant" => ws_grants.push(parse_grant(
                 &args.next().ok_or("--ws-grant needs SESSION=TOKEN")?,
             )?),
+            "--ws-seat-grant" => {
+                let mut grant =
+                    parse_grant(&args.next().ok_or("--ws-seat-grant needs SESSION=TOKEN")?)?;
+                grant.expires_at = Some(std::time::Instant::now() + Duration::from_secs(30 * 60));
+                ws_seat_grants.push(grant);
+            }
             "--ws-session" => {
                 let s = args.next().ok_or("--ws-session needs id")?;
                 if !ws_bridge::is_valid_session_id(&s) {
@@ -288,7 +322,7 @@ fn run() -> Result<(), String> {
             "--dial" => dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?)),
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-seat-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
                 );
                 return Ok(());
             }
@@ -367,6 +401,7 @@ fn run() -> Result<(), String> {
         let cfg = WsConfig {
             bind_addr: addr,
             grants: ws_grants,
+            seat_grants: ws_seat_grants,
             allowed_origins: ws_allowed_origins,
             format: ws_format,
             handshake_deadline: ws_bridge::DEFAULT_HANDSHAKE_DEADLINE,

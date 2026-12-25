@@ -1,7 +1,6 @@
 // Browser presentation surface for the Exact local/wawona-present module.
-// The current bridge carries authenticated PNG frames only; no Wayland seat
-// is attached. Do not capture keys, pointer events or gestures until there is
-// a separately verified input capability and an explicit control grant.
+// Read-only by default. Only a separately authenticated explicit pointer
+// lease enables the browser stage. No global input or keyboard capture.
 export const abi = 1;
 export const roster = {
   'wayland-present': {},
@@ -121,7 +120,14 @@ function createSessionViewer(el, raw) {
     font: 'inherit', minHeight: '44px', padding: '8px 14px',
   }, 'Connect');
   button.type = 'submit';
-  bar.append(title, status, bridge.label, token.label, button);
+  const pointerGroup = node('div', {display: 'none', flexWrap: 'wrap', gap: '8px', alignItems: 'end', width: '100%'});
+  const pointerToken = field('Pointer control token', 'password');
+  const pointerButton = node('button', {font: 'inherit', minHeight: '44px', padding: '8px 14px'}, 'Enable pointer control');
+  pointerButton.type = 'button';
+  const pointerFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
+  pointerFeedback.setAttribute('aria-live','polite');
+  pointerGroup.append(pointerToken.label, pointerButton,pointerFeedback);
+  bar.append(title, status, bridge.label, token.label, button, pointerGroup);
 
   const stage = node('div', {
     flex: '1 1 auto', position: 'relative', minWidth: '0', minHeight: '200px',
@@ -150,6 +156,11 @@ function createSessionViewer(el, raw) {
   let decoding = false;
   let welcomed = false;
   let frameCount = 0;
+  let pointerLease = null;
+  let pointerHeld = false;
+  let pointerAvailable = false;
+  let pointerPending = false;
+  let pointerId = null;
 
   title.textContent = id || 'Compositor';
   bridge.input.value = suggestedUrl(id);
@@ -175,7 +186,41 @@ function createSessionViewer(el, raw) {
     ctx.drawImage(bitmap, (width - dw) / 2, (height - dh) / 2, dw, dh);
   }
 
+  function sendPointer(message) {
+    if (!connection || connection.readyState !== WebSocket.OPEN || !welcomed) return false;
+    if (connection.bufferedAmount > 8192) { disconnect('Pointer control transport overloaded.'); return false; }
+    try { connection.send(JSON.stringify(message)); return true; } catch { return false; }
+  }
+
+  function releasePointer(notify = true) {
+    const socket = connection;
+    const shouldNotify = pointerLease !== null || pointerPending;
+    pointerLease = null;
+    pointerPending = false;
+    pointerHeld = false;
+    if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
+    pointerId = null;
+    canvas.style.pointerEvents = 'none';
+    canvas.style.touchAction = '';
+    canvas.setAttribute('aria-label', 'Read-only Wayland frame stream');
+    pointerToken.input.disabled = false;
+    pointerToken.input.value = '';
+    pointerButton.disabled = false;
+    pointerButton.textContent = 'Enable pointer control';
+    pointerFeedback.textContent = '';
+    if (notify && shouldNotify && socket?.readyState === WebSocket.OPEN) {
+      // No recursive overload path: a congested control connection is closed.
+      if (socket.bufferedAmount <= 8192) {
+        try { socket.send(JSON.stringify({type: 'release_pointer'})); } catch { socket.close(); }
+      } else socket.close();
+    }
+    if (bitmap && welcomed) setStatus('Live (read-only)');
+  }
+
   function disconnect(message = 'Disconnected') {
+    releasePointer();
+    pointerAvailable = false;
+    pointerGroup.style.display = 'none';
     generation += 1;
     const old = connection;
     connection = null;
@@ -220,12 +265,13 @@ function createSessionViewer(el, raw) {
         }
         // Only one decode is active and only the newest pending frame is kept.
         // Paint in decode order even under sustained input, without starving the display.
+        if (pointerLease && bitmap && (bitmap.width !== decoded.width || bitmap.height !== decoded.height)) releasePointer();
         if (bitmap) bitmap.close();
         bitmap = decoded;
         frameCount += 1;
         canvas.dataset.frameCount = String(frameCount);
         empty.style.display = 'none';
-        setStatus('Live (read-only)');
+        setStatus(pointerLease === null ? 'Live (read-only)' : 'Live (pointer control; keyboard unavailable)');
         paint();
       }
     } finally {
@@ -293,8 +339,29 @@ function createSessionViewer(el, raw) {
             return;
           }
           welcomed = true;
+          pointerAvailable = msg.pointer_available === true;
+          pointerGroup.style.display = pointerAvailable ? 'flex' : 'none';
           clearTimeout(welcomeTimer);
           setStatus('Authenticated (awaiting frames, read-only)');
+        } else if (msg.type === 'pointer_granted' && pointerPending) {
+          if (!Number.isSafeInteger(msg.lease) || msg.lease < 1 || !bitmap ||
+              msg.width !== bitmap.width || msg.height !== bitmap.height) {
+            releasePointer(); return;
+          }
+          pointerLease = msg.lease;
+          pointerPending = false;
+          pointerButton.disabled = false;
+          pointerButton.textContent = 'Release pointer control';
+          pointerFeedback.textContent='Pointer only. Keyboard and scrolling are not supported.';
+          canvas.style.pointerEvents = 'auto';
+          canvas.style.touchAction = 'none';
+          canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
+          setStatus('Live (pointer control; keyboard unavailable)');
+        } else if (msg.type === 'pointer_denied') {
+          releasePointer(pointerLease !== null);
+          pointerFeedback.textContent='Pointer control denied or expired. Check the separate control token.';
+        } else if (msg.type === 'pointer_released') {
+          releasePointer(false);
         }
         return;
       }
@@ -312,6 +379,60 @@ function createSessionViewer(el, raw) {
     socket.onerror = () => { if (current()) disconnect('Connection or authentication failed.'); };
     socket.onclose = () => { if (current()) disconnect('Stream closed.'); };
   }
+
+  pointerButton.addEventListener('click', () => {
+    if (pointerLease !== null || pointerPending) { releasePointer(); return; }
+    if (!pointerAvailable || !bitmap || !TOKEN.test(pointerToken.input.value)) {
+      pointerFeedback.textContent='Wait for a frame and enter a valid separate control token.'; return;
+    }
+    pointerFeedback.textContent='Requesting pointer control…';
+    const token = pointerToken.input.value;
+    pointerToken.input.value = '';
+    pointerToken.input.disabled = true;
+    pointerPending = true;
+    pointerButton.disabled = true;
+    if (!sendPointer({type:'claim_pointer',token,width:bitmap.width,height:bitmap.height})) releasePointer(false);
+  });
+
+  function pointerCoordinates(event) {
+    if (!bitmap || pointerLease === null) return null;
+    const rect=canvas.getBoundingClientRect();
+    const scale=Math.min(rect.width/bitmap.width,rect.height/bitmap.height);
+    if (!scale) return null;
+    const x=Math.floor((event.clientX-rect.left-(rect.width-bitmap.width*scale)/2)/scale);
+    const y=Math.floor((event.clientY-rect.top-(rect.height-bitmap.height*scale)/2)/scale);
+    return x>=0 && y>=0 && x<bitmap.width && y<bitmap.height ? {x,y} : null;
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button!==0 || pointerHeld) return;
+    const at=pointerCoordinates(event);
+    if (!at) return;
+    event.preventDefault();
+    if (sendPointer({type:'pointer_button',lease:pointerLease,...at,pressed:true})) {
+      pointerHeld=true;pointerId=event.pointerId;
+      canvas.setPointerCapture(event.pointerId);
+    }
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!event.isPrimary) return;
+    const at=pointerCoordinates(event);
+    if (at) sendPointer({type:'move_pointer',lease:pointerLease,...at});
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (!pointerHeld || pointerId!==event.pointerId) return;
+    const at=pointerCoordinates(event);
+    if (!at) {releasePointer();return;}
+    pointerHeld=false;
+    sendPointer({type:'pointer_button',lease:pointerLease,...at,pressed:false});
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    pointerId=null;
+  });
+  canvas.addEventListener('pointercancel', () => releasePointer());
+  canvas.addEventListener('lostpointercapture', () => {if(pointerHeld)releasePointer();});
+  const hide=()=>{if(document.hidden)releasePointer();};
+  const blur=()=>releasePointer();
+  document.addEventListener('visibilitychange',hide);
+  window.addEventListener('blur',blur);
 
   bar.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -335,6 +456,8 @@ function createSessionViewer(el, raw) {
     destroy() {
       alive = false;
       resize.disconnect();
+      document.removeEventListener('visibilitychange',hide);
+      window.removeEventListener('blur',blur);
       disconnect();
       el.textContent = '';
     },

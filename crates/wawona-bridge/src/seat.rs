@@ -4,8 +4,11 @@
 //! accepted here.
 use crate::{SeatAction, SeatEvent};
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 const MAX_PENDING: usize = 32;
+const MAX_EVENTS_PER_SECOND: u16 = 240;
+const IDLE_LEASE: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SeatScope {
@@ -29,6 +32,8 @@ pub struct SeatQueue {
     sequence: u64,
     pressed: bool,
     pending: VecDeque<SeatEvent>,
+    last_activity: Option<Instant>,
+    rate_window: Option<(Instant, u16)>,
 }
 
 impl SeatQueue {
@@ -67,6 +72,9 @@ impl SeatQueue {
             scope,
         };
         self.owner = Some((controller, lease));
+        let now = Instant::now();
+        self.last_activity = Some(now);
+        self.rate_window = Some((now, 0));
         Some(lease)
     }
 
@@ -98,6 +106,21 @@ impl SeatQueue {
         if x >= lease.scope.width || y >= lease.scope.height {
             return false;
         }
+        let now = Instant::now();
+        let (start, count) = self.rate_window.unwrap_or((now, 0));
+        let count = if now.duration_since(start) >= Duration::from_secs(1) {
+            self.rate_window = Some((now, 1));
+            1
+        } else {
+            let count = count.saturating_add(1);
+            self.rate_window = Some((start, count));
+            count
+        };
+        if count > MAX_EVENTS_PER_SECOND {
+            self.revoke();
+            return false;
+        }
+        self.last_activity = Some(now);
         // Coalesce only adjacent movement. Never discard a button transition.
         if matches!(action, SeatAction::Move { .. })
             && self
@@ -135,12 +158,20 @@ impl SeatQueue {
                 self.pending.push_back(event);
             }
             self.pressed = false;
+            self.last_activity = None;
+            self.rate_window = None;
         }
     }
 
     pub fn poll(&mut self, generation: u64) -> Option<SeatEvent> {
         if self.scope?.generation != generation {
             return None;
+        }
+        if self
+            .last_activity
+            .is_some_and(|t| t.elapsed() >= IDLE_LEASE)
+        {
+            self.revoke();
         }
         self.pending.pop_front()
     }
@@ -239,6 +270,30 @@ mod tests {
         assert!(q.poll(2).is_none());
         assert_eq!(q.claim(2).unwrap().scope.generation, 2);
     }
+    #[test]
+    fn idle_and_rate_limit_release_the_pointer() {
+        let mut q = SeatQueue::default();
+        q.set_scope(scope());
+        let l = q.claim(1).unwrap();
+        for _ in 0..MAX_EVENTS_PER_SECOND {
+            assert!(q.enqueue(1, l.id, SeatAction::Move { x: 1, y: 1 }));
+        }
+        assert!(!q.enqueue(1, l.id, SeatAction::Move { x: 1, y: 1 }));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+        let l = q.claim(1).unwrap();
+        assert!(q.enqueue(
+            1,
+            l.id,
+            SeatAction::Button {
+                x: 1,
+                y: 1,
+                pressed: true
+            }
+        ));
+        q.last_activity = Some(Instant::now() - IDLE_LEASE);
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+    }
+
     #[test]
     fn geometry_change_resets_before_new_controller() {
         let mut q = SeatQueue::default();
