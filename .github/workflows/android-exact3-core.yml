@@ -130,6 +130,30 @@ jobs:
             cd "$GITHUB_WORKSPACE/../exact"
             cargo +1.100.1 fetch --locked --target aarch64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
           )
+      - name: Install Exact native TypeScript tool pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exact's pinned source documentation requires the native driver
+          # alongside its versioned esbuild/TypeScript binaries. Do not use
+          # web's optional type-check skip for the Android native product.
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/exact/ts-tools"
+          root="$tools/esbuild-0.28.2-tsc-7.0.2"
+          mkdir -p "$root"
+          printf '{}\n' > "$root/package.json"
+          npm install --prefix "$root" --ignore-scripts --save-exact @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
+          cp -R "$root/node_modules/@esbuild/linux-x64/bin" "$root/bin"
+          cp -R "$root/node_modules/@typescript/typescript-linux-x64/lib" "$root/lib"
+          (
+            cd "$EXACT_ROOT"
+            cargo +1.100.1 install --locked --path js/ts-build --root "$tools" --target-dir "$PWD/target" --profile host-dev
+          )
+          test -x "$tools/bin/exact-ts-build"
+          "$root/bin/esbuild" --version
+          "$root/lib/tsc" --version
+          # Leave EXACT_TS_TOOLS_DIR unset: driver and bundled tools have
+          # different default cache roots in this precise framework revision.
+          unset EXACT_TS_TOOLS_DIR
       - name: Build actual native APK
         shell: bash
         run: |

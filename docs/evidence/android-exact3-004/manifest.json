@@ -1,0 +1,11 @@
+{
+  "schema":"wawona-android-package-checkpoint-v1",
+  "date":"2026-12-25",
+  "prior_checkpoint_commit":"811fb0eb288fd07a9e7acbd8cc5609e84f14d7c7",
+  "exact_framework_commit":"0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "hosted_run":51812945871,
+  "hosted_core_job":{"id":160181958636,"conclusion":"success","all_steps_passed":true},
+  "hosted_apk_job":{"id":160184545513,"conclusion":"failure","stage":"[1/6] Compiling Contract plan","exit_status":1,"error":"contract-ts-tools-missing: TypeScript native driver unavailable; set EXACT_TS_TOOLS_DIR to the directory containing bin/exact-ts-build","apk_exists":false},
+  "correction":{"source":"Exact pinned docs/site/pages/start.md TypeScript tools and contract/cli/src/build/ts.rs","esbuild":"0.28.2","typescript":"7.0.2","driver":"cargo install --locked --path js/ts-build at actual Exact pin","cache":"default Exact versioned tool pack, no skip","next":"rerun scoped hosted build; retain shared Contract icon/accessibility warnings for shared repair"},
+  "product_gates":{"core_link":"verified-cross-compile-only","package":"blocked","contract_current":"failed-native-toolchain","kotlin_compile":"not-run","launch":"not-run","interaction":"not-run","frame":"not-run","physical_device":"not-run"}
+}
