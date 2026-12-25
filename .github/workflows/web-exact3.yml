@@ -106,7 +106,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: web-product-publication
-          path: ${{ runner.temp }}/web-dist/
+          path: |
+            ${{ runner.temp }}/web-dist/
+            ${{ runner.temp }}/web-dist.json
           if-no-files-found: error
           retention-days: 3
       - name: Launch and exercise actual product
@@ -116,10 +118,13 @@ jobs:
           node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
             sleep 1
           done
+          test "$ready" = 1
           verdict=0
           for engine in chromium firefox webkit; do
             NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node web-branch/apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine" || verdict=1
@@ -177,7 +182,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: web-product-publication
-          path: ${{ runner.temp }}/web-dist
+          path: ${{ runner.temp }}
       - name: Build actual WawonaCore guest and real Wayland client
         env:
           CARGO_INCREMENTAL: '0'
@@ -222,13 +227,20 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
           "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          # Exact verifies the original adjacent envelope and all artifact hashes.
+          # Restore to its original absolute output path; do not rewrite the record.
+          test -f "$RUNNER_TEMP/web-dist.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/web-dist.json");if(r.receipt.input.out!==process.env.RUNNER_TEMP+"/web-dist"||r.exit_code!==0)process.exit(1)'
           node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/real-evidence/web-server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
             sleep 1
           done
+          test "$ready" = 1
           verdict=0
           for engine in chromium firefox webkit; do
             NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \

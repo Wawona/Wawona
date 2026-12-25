@@ -146,7 +146,7 @@ try {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
       await writeFile(join(output,`${engine}-wayland-${name}-failure.json`),JSON.stringify({
-        error:String(error),pageErrors:errors,html:await page.content().catch(()=> ''),
+        error:String(error),pageErrors:errors,html:(await page.content().catch(()=> '')).replaceAll(token,'[redacted]'),
       },null,2)+'\n');
     } finally {
       await terminate(client);await terminate(guest);await terminate(host);

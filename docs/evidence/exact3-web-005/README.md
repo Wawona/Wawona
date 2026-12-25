@@ -82,3 +82,20 @@ Remaining: actual end-to-end hosted receipt and screenshots, broader real
 client/app coverage, GPU/remote transport capability, scoped authenticated
 seat routing/input release and revocation tests, full accessibility and
 platform/native device proofs. No North Star platform verification claim.
+
+
+## Hosted v45 bring-up failures and verified intermediate gates
+
+Run [51842286765](https://github.com/Wawona/Wawona/actions/runs/51842286765)
+built the real guest and client and passed all 120 actual Unix control
+commits (host recorded seq 119, n=120). Actual guest initialization stopped
+on missing XKB database. The subsequent Linux resource fix in
+`de3ce038` passed the real WawonaCore guest start in all six profiles
+of run [51842776923](https://github.com/Wawona/Wawona/actions/runs/51842776923),
+and actual Unix ownership passed again. The browser could not start
+navigation because the artifact handoff omitted Exact's mandatory adjacent
+publication receipt, which the server correctly refused. The artifact
+handoff now includes the original `web-dist.json` and original absolute
+output directory (no rewriting or bypass of Exact's artifact validation),
+and server readiness fails closed. Actual client pixels remain unproved
+until the next hosted result.
