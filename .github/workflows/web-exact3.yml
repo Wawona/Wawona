@@ -80,9 +80,11 @@ jobs:
             if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
             sleep 1
           done
+          verdict=0
           for engine in chromium firefox webkit; do
-            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine"
+            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine" || verdict=1
           done
+          exit "$verdict"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

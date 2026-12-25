@@ -39,3 +39,31 @@ The isolated test manifest links the actual bridge source, not a copied implemen
 For product admission, the separate CI job checks the pinned Exact 3 Contract, publishes a static build, serves it with Exact's publication server and exercises actual Machines search/selection, desktop split, compact routes, session mounting and Settings controls on all three engines. Passing the test-only transport fixture is not a substitute for this job.
 
 Next: demonstrate interactive actual static product launch, replace synthetic guest source with a real Wayland client's committed buffer through the shared Rust core, attach a real capability-scoped seat explicitly authorized for that producer/session, and verify pointer, key, touch, focus, cancel/release and IME where browsers permit them. Keep input disabled until that entire boundary is proved.
+
+## First hosted run: 51809933161
+
+Chromium, Firefox and WebKit transport jobs all passed. The pinned Exact 3
+product check and static build passed; the first Chromium product test
+stopped on an incorrect assumption about fuzzy search. The product
+implements multi-term subsequence matching across names, tags, connection,
+type, scope and notes, not exact-name substring matching. Running the actual
+app.ts export against the seed catalog gives the following results:
+
+| Query | Expected ordered hits |
+|---|---|
+| Lab box | lab (98), desk (36), apple-container (31) |
+| advanced | lab (119) |
+| QZXVQZXV | none |
+
+Reproduce with Node 24:
+`node --experimental-strip-types --input-type=module`, import
+`machineSearchHits` from `./apps/wawona-exact3/app.ts`, and call it with empty
+catalog state and each query. The shared fuzzy algorithm intentionally ranks
+the exact name highest and permits weaker matches across other profile fields.
+
+The browser regression now requires this ranking, a uniquely matching query,
+a real empty state, and restoration of all four seeds on clear. It types
+through the actual searchbox, records its accepted value, and retains
+screenshots and DOM diagnostics on failures. Each desktop/phone profile and
+each requested browser runs even if another fails. No product pass is
+inferred from the successful build or these source-level results.
