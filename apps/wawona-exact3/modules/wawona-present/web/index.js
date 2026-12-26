@@ -107,11 +107,10 @@ function createSessionViewer(el, raw) {
 
   const bar = node('form', {
     display: 'flex', alignItems: 'end', flexWrap: 'wrap', gap: '10px',
-    padding: '12px', borderBottom: '1px solid GrayText',
+    padding: '10px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
   });
   bar.setAttribute('aria-label', 'Connect to Wayland bridge');
-  const title = node('strong', { flexBasis: '100%' }, 'Compositor');
-  const status = node('div', { flexBasis: '100%', fontSize: '0.875rem' }, 'Disconnected');
+  const status = node('div', { order: '1', flex: '1 1 100%', minWidth: '0', fontSize: '0.9375rem', fontWeight: '600', alignSelf: 'center' }, 'Disconnected');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   const bridge = field('Bridge WebSocket URL', 'url');
@@ -120,18 +119,25 @@ function createSessionViewer(el, raw) {
     font: 'inherit', minHeight: '44px', padding: '8px 14px',
   }, 'Connect');
   button.type = 'submit';
-  const pointerGroup = node('div', {display: 'none', flexWrap: 'wrap', gap: '8px', alignItems: 'end', width: '100%'});
+  button.style.order = '3';
+  const details = node('details', {order: '2', flexBasis: '100%', minWidth: '0'});
+  details.open = true;
+  const summary = node('summary', {fontSize: '0.875rem', cursor: 'pointer', minHeight: '28px', lineHeight: '28px'}, 'Bridge connection');
+  const connectionFields = node('div', {display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px'});
+  connectionFields.append(bridge.label,token.label);
+  details.append(summary,connectionFields);
+  const pointerGroup = node('div', {display: 'none', order: '4', flexWrap: 'wrap', gap: '6px 8px', alignItems: 'center', width: '100%'});
   const pointerToken = field('Pointer control token', 'password');
   const pointerButton = node('button', {font: 'inherit', minHeight: '44px', padding: '8px 14px'}, 'Enable pointer control');
   pointerButton.type = 'button';
   const pointerFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
   pointerFeedback.setAttribute('aria-live','polite');
   pointerGroup.append(pointerToken.label, pointerButton,pointerFeedback);
-  bar.append(title, status, bridge.label, token.label, button, pointerGroup);
+  bar.append(status, details, button, pointerGroup);
 
   const stage = node('div', {
     flex: '1 1 auto', position: 'relative', minWidth: '0', minHeight: '200px',
-    background: 'Canvas', overflow: 'hidden',
+    background: 'color-mix(in srgb, Canvas 94%, CanvasText)', overflow: 'hidden',
   });
   const canvas = node('canvas', {
     position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block',
@@ -142,7 +148,7 @@ function createSessionViewer(el, raw) {
   const empty = node('div', {
     position: 'absolute', inset: '0', display: 'grid', placeContent: 'center',
     padding: '24px', textAlign: 'center',
-  }, 'Connect to an authenticated Wawona bridge. Remote input is not supported yet.');
+  }, 'Connect to an authenticated Wawona bridge. Pointer control requires a separate grant.');
   stage.append(canvas, empty);
   el.append(bar, stage);
   const ctx = canvas.getContext('2d');
@@ -162,7 +168,6 @@ function createSessionViewer(el, raw) {
   let pointerPending = false;
   let pointerId = null;
 
-  title.textContent = id || 'Compositor';
   bridge.input.value = suggestedUrl(id);
 
   function setStatus(message) {
@@ -204,6 +209,7 @@ function createSessionViewer(el, raw) {
     canvas.style.touchAction = '';
     canvas.setAttribute('aria-label', 'Read-only Wayland frame stream');
     pointerToken.input.disabled = false;
+    pointerToken.label.style.display = 'flex';
     pointerToken.input.value = '';
     pointerButton.disabled = false;
     pointerButton.textContent = 'Enable pointer control';
@@ -239,6 +245,11 @@ function createSessionViewer(el, raw) {
     token.input.disabled = false;
     token.input.value = '';
     button.textContent = 'Connect';
+    button.style.order = '3';
+    status.style.flexBasis = '100%';
+    details.style.order = '2';
+    details.open = true;
+    token.label.style.display = 'flex';
     paint();
     setStatus(message);
   }
@@ -339,6 +350,15 @@ function createSessionViewer(el, raw) {
             return;
           }
           welcomed = true;
+          // Once live, give the actual client the space. Use the browser's
+          // native disclosure rather than a simulated popup or hidden modal.
+          const focusedConnectionField = details.contains(document.activeElement);
+          details.open = false;
+          details.style.order = '3';
+          button.style.order = '2';
+          status.style.flexBasis = 'auto';
+          token.label.style.display = 'none';
+          if (focusedConnectionField) button.focus({preventScroll:true});
           pointerAvailable = msg.pointer_available === true;
           pointerGroup.style.display = pointerAvailable ? 'flex' : 'none';
           clearTimeout(welcomeTimer);
@@ -352,7 +372,8 @@ function createSessionViewer(el, raw) {
           pointerPending = false;
           pointerButton.disabled = false;
           pointerButton.textContent = 'Release pointer control';
-          pointerFeedback.textContent='Pointer only. Keyboard and scrolling are not supported.';
+          pointerToken.label.style.display = 'none';
+          pointerFeedback.textContent='Keyboard and scrolling unavailable.';
           canvas.style.pointerEvents = 'auto';
           canvas.style.touchAction = 'none';
           canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
@@ -449,7 +470,6 @@ function createSessionViewer(el, raw) {
       if (nextId !== id) {
         disconnect('Machine changed. Authenticate the new session.');
         id = nextId;
-        title.textContent = id || 'Compositor';
         bridge.input.value = suggestedUrl(id);
       }
     },

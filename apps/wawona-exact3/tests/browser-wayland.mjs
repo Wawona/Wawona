@@ -107,6 +107,14 @@ try {
       if(mobile) await connect.tap(); else await password.press('Enter');
       await eventually(async()=> (await status.textContent()).includes('Authenticated (awaiting frames'),
         'authorized actual host awaiting real client',[host,guest]);
+      const details=page.locator('details').filter({has:page.locator('summary',{hasText:'Bridge connection'})});
+      assert.equal(await details.getAttribute('open'),null,'connection details should collapse on authentication');
+      assert.equal(await password.isVisible(),false,'empty session credential should be hidden while live');
+      await details.locator('summary').press('Enter');
+      assert.equal(await url.isVisible(),true,'native disclosure should reveal the connection details');
+      await details.locator('summary').press('Enter');
+      assert.equal(await url.isVisible(),false);
+      const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
       client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0'});
       const sample=()=>canvas.evaluate(c=>{
@@ -125,6 +133,8 @@ try {
         'second actual client commit after wl_buffer.release',[host,guest,client],30000);
       assert.equal(await status.textContent(),'Live (read-only)');
       assert.ok(Number(await canvas.getAttribute('data-frame-count'))>=2);
+      const liveStageRatio=await stageRatio();
+      if (!pointerMode) assert.ok(liveStageRatio>=0.55,'read-only client stage must retain at least 55% of viewport height');
       await screenshot(page,name+'-quadrants');
       await page.setViewportSize(mobile?{width:430,height:780}:{width:940,height:680});
       await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(quadrants),
@@ -135,6 +145,7 @@ try {
       assert.equal(await page.evaluate(()=>applicationSends),0,'read-only path must not send seat input');
       assert.ok(sockets.every(s=>!s.includes(token)&&!s.includes('?')));
       await screenshot(page,name+'-resized');
+      let pointerStageRatio=null;
       if(pointerMode) {
         const enable=page.getByRole('button',{name:'Enable pointer control'});
         const seat=page.getByLabel('Pointer control token');
@@ -148,6 +159,9 @@ try {
         await enable.click();
         await eventually(async()=> (await status.textContent()).includes('pointer control; keyboard unavailable'),
           'authenticated pointer lease acknowledged',[host,guest,client]);
+        assert.equal(await seat.isVisible(),false,'control credential field should hide after grant');
+        pointerStageRatio=await stageRatio();
+        assert.ok(pointerStageRatio>=0.5,'active pointer client stage must retain at least half the viewport height');
         await screenshot(page,name+'-pointer-enabled');
         if(mobile) await canvas.tap(); else await canvas.click();
         const magenta=Array(4).fill([255,0,255,255]);
@@ -159,6 +173,7 @@ try {
         await eventually(async()=> (await status.textContent()).includes('read-only'),
           'explicit pointer lease released',[host,guest,client]);
         assert.equal(await canvas.getAttribute('aria-label'),'Read-only Wayland frame stream');
+        assert.equal(await seat.isVisible(),true,'control credential available after explicit release');
       }
       await terminate(client);
       await eventually(()=>guest.exit,'actual guest window lifecycle end',[host],15000);
@@ -170,7 +185,7 @@ try {
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:false});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:false,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
