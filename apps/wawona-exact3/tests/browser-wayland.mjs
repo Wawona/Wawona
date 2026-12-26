@@ -16,6 +16,8 @@ const pointerMode=process.env.WWN_WEB_POINTER_TEST==='1';
 const scrollMode=process.env.WWN_WEB_SCROLL_TEST==='1';
 const keyboardMode=process.env.WWN_WEB_KEYBOARD_TEST==='1';
 const touchMode=process.env.WWN_WEB_TOUCH_TEST==='1';
+const touchMotionMode=process.env.WWN_WEB_TOUCH_MOTION_TEST==='1';
+assert.ok(!touchMotionMode||touchMode);
 assert.ok(!touchMode||(pointerMode&&!scrollMode&&!keyboardMode));
 if(touchMode) assert.equal(playwrightVersion,'1.62.0','native test driver relies on exact pinned engine protocols');
 assert.ok(!keyboardMode||scrollMode);
@@ -99,6 +101,7 @@ let version;
     const control=join(run,'control.sock'), pool=join(run,'pool');
     const axisExpectedPath=join(run,'axis-expected.txt');
     const touchExpectedPath=join(run,'touch-expected.txt');
+    const touchMotionExpectedPath=join(run,'touch-motion-expected.txt');
     const token = randomBytes(24).toString('hex');
     const seatToken = randomBytes(24).toString('hex');
     const keyboardToken=randomBytes(24).toString('hex');
@@ -179,7 +182,7 @@ let version;
       assert.equal(await url.isVisible(),false);
       const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
-      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath,WWN_BROWSER_TOUCH_EXPECTED:touchExpectedPath,WWN_WEB_TOUCH_CANCEL_TEST:touchMode?'1':'0'});
+      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath,WWN_BROWSER_TOUCH_EXPECTED:touchExpectedPath,WWN_BROWSER_TOUCH_MOTION_EXPECTED:touchMotionExpectedPath,WWN_WEB_TOUCH_MOTION_TEST:touchMotionMode?'1':'0',WWN_WEB_TOUCH_CANCEL_TEST:touchMode?'1':'0'});
       const sample=()=>canvas.evaluate(c=>{
         const w=96,h=64,scale=Math.min(c.width/w,c.height/h);
         const x=(c.width-w*scale)/2,y=(c.height-h*scale)/2;
@@ -409,8 +412,58 @@ let version;
               cancelPoints=[point];
             }
             const nativeInput=(type,touchPoints)=>session.send(protocol,{type,touchPoints,modifiers:0});
+            const nativeEnd=p=>nativeInput('touchEnd',engine==='chromium'?[]:[p]);
+            if(touchMotionMode){
+              // Native contact in visible letterbox, outside actual fit, must
+              // never produce remote input or pointer emulation.
+              const b=await canvas.boundingBox(),fit=Math.min(b.width/96,b.height/64);
+              const gapX=(b.width-96*fit)/2,gapY=(b.height-64*fit)/2;
+              assert.ok(gapX>5||gapY>5,'native touch proof needs an actual letterbox');
+              const outside={...point,x:Math.round(b.x+(gapX>5?gapX/2:b.width/2)),y:Math.round(b.y+(gapY>5?gapY/2:b.height/2))};
+              await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
+              const touchCallbacks=()=>[...client.log.matchAll(/actual wl_touch (?:down|up|frame|cancel|motion)/g)].length;
+              const pointerCallbacks=()=>[...client.log.matchAll(/actual wl_pointer (?:press|release) count=/g)].length;
+              const beforeOutside=[touchCallbacks(),pointerCallbacks()];
+              await nativeInput('touchStart',[outside]);await nativeEnd(outside);
+              await delay(150);
+              const outsideTrace=await page.evaluate(()=>({events:nativeTouchEvents.slice(),sends:touchSends.slice()}));
+              await writeFile(join(output,engine+'-wayland-'+name+'-native-touch-outside-trace.json'),JSON.stringify(outsideTrace,null,2)+'\n');
+              assert.deepEqual(outsideTrace.events.map(e=>e.type),['pointerdown','pointerup']);
+              assert.ok(outsideTrace.events.every(e=>e.isTrusted&&e.primary));
+              assert.deepEqual(outsideTrace.sends,[],'outside-fit native contact sent remote touch');
+              assert.deepEqual([touchCallbacks(),pointerCallbacks()],beforeOutside,'outside-fit native contact leaked client input');
+              await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
+              // Small actual move stays within native browser gesture policy;
+              // no CSS gesture override. Independent native DOM readback sets
+              // the exact expected remote coordinate, not the wire or client.
+              const moved={...point,x:point.x-4,y:point.y-3};
+              await nativeInput('touchStart',[point]);
+              await eventually(()=>[...client.log.matchAll(/actual wl_touch down id=/g)].length===2,'actual held contact before native motion',[host,guest,client]);
+              await nativeInput('touchMove',[moved]);await delay(150);
+              await nativeEnd(moved);await delay(150);
+              const motionTrace=await page.evaluate(()=>({events:nativeTouchEvents.slice(),sends:touchSends.slice()}));
+              await writeFile(join(output,engine+'-wayland-'+name+'-native-motion-trace.json'),JSON.stringify(motionTrace,null,2)+'\n');
+              assert.deepEqual(motionTrace.events.map(e=>e.type),['pointerdown','pointermove','pointerup'],'native engine gesture did not deliver a held contact motion; do not override browser gestures');
+              assert.ok(motionTrace.events.every(e=>e.isTrusted&&e.primary));
+              const map=e=>{
+                const r=e.rect,scale=Math.min(r.width/96,r.height/64);
+                return {x:Math.floor((e.x-r.left-(r.width-96*scale)/2)/scale),y:Math.floor((e.y-r.top-(r.height-64*scale)/2)/scale)};
+              };
+              const [start,motion]=motionTrace.events.slice(0,2).map(map);
+              assert.notDeepEqual(start,motion,'motion must reach a distinct mapped surface coordinate');
+              assert.ok([start,motion].every(p=>p.x>=0&&p.x<96&&p.y>=0&&p.y<64));
+              assert.deepEqual(motionTrace.sends,[{type:'touch_down',...start},{type:'touch_move',...motion},{type:'touch_up'}]);
+              await writeFile(touchMotionExpectedPath+'.tmp',start.x+' '+start.y+'\n'+motion.x+' '+motion.y+'\n');
+              await rename(touchMotionExpectedPath+'.tmp',touchMotionExpectedPath);
+              const green=Array(4).fill([0,255,0,255]);
+              await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(green),'actual native held motion/frame/up causal client pixels',[host,guest,client],30000);
+              assert.ok(client.log.includes('exact actual wl_touch held motion/frame and up triggered green commit'));
+              touchProof.motion={protocol,events:motionTrace.events,expected_surface_coordinates:[start,motion],actual_client_motion:true,outside_fit_no_input:true,outside_trusted_events:outsideTrace.events};
+              await screenshot(page,name+'-native-touch-motion-commit');
+              await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
+            }
             await nativeInput('touchStart',[point]);
-            await eventually(()=>[...client.log.matchAll(/actual wl_touch down id=/g)].length===2,'actual held native contact reached Wayland client',[host,guest,client]);
+            await eventually(()=>[...client.log.matchAll(/actual wl_touch down id=/g)].length===(touchMotionMode?3:2),'actual held native contact reached Wayland client',[host,guest,client]);
             await nativeInput('touchCancel',cancelPoints);
             await eventually(async()=>await page.evaluate(()=>nativeTouchEvents.some(e=>e.type==='pointercancel'&&e.isTrusted)),'actual trusted native pointercancel');
             const cancelTrace=await page.evaluate(()=>({events:nativeTouchEvents.slice(),sends:touchSends.slice()}));
@@ -647,7 +700,7 @@ let version;
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version,scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, authenticated_native_touch_cancel:touchMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.cancel?.actual_client_cancel===true), seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; WPE post-cancel mouse/tap activation may be suppressed by test engine, trusted keyboard release demonstrated; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, authenticated_native_touch_cancel:touchMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.cancel?.actual_client_cancel===true), authenticated_native_touch_motion:touchMotionMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.motion?.actual_client_motion===true), seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; WPE post-cancel mouse/tap activation may be suppressed by test engine, trusted keyboard release demonstrated; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 

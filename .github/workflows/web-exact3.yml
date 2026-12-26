@@ -271,8 +271,9 @@ jobs:
           old=tree('source/wawona')
           new=tree('source/web-test-source')
           changes=sorted(k for k in old.keys()|new.keys() if old.get(k)!=new.get(k))
-          assert all(k.startswith('docs/evidence/') or k in ('apps/wawona-exact3/tests/browser-wayland.mjs','.github/workflows/web-exact3.yml') for k in changes),changes
+          assert all(k.startswith('docs/evidence/') or k in ('apps/wawona-exact3/tests/browser-wayland.mjs','apps/wawona-exact3/tests/web-shm-client.rs','.github/workflows/web-exact3.yml') for k in changes),changes
           assert 'apps/wawona-exact3/tests/browser-wayland.mjs' in changes
+          assert 'apps/wawona-exact3/tests/web-shm-client.rs' in changes
           receipt={'scope':'isolated branch only; current PR merge integration not tested','compiled_source':subprocess.check_output(['git','-C','source/wawona','rev-parse','HEAD']).decode().strip(),'test_candidate':subprocess.check_output(['git','-C','source/web-test-source','rev-parse','HEAD']).decode().strip(),'changed_paths':changes,'compiled_product_inputs_equal':True}
           (Path(os.environ['RUNNER_TEMP'])/'real-evidence'/'isolated-branch-scope.json').write_text(json.dumps(receipt,indent=2)+'\n')
           PYTHON
@@ -433,6 +434,38 @@ jobs:
         with:
           path: ${{ runner.temp }}/core-target
           key: ${{ steps.core-cache.outputs.cache-primary-key }}
+      - name: Build only changed motion-test fixture after canonical cache save
+        if: github.event_name == 'push'
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/core-target
+        working-directory: source/wawona
+        run: |
+          set -euo pipefail
+          fixture=apps/wawona-exact3/tests/web-shm-client.rs
+          cfg="$RUNNER_TEMP/smithay-touch-overlay/cargo-overlay.toml"
+          old="$CARGO_TARGET_DIR/debug/examples/web-shm-client"
+          old_sha=$(sha256sum "$old" | cut -d ' ' -f1)
+          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" > "$RUNNER_TEMP/real-evidence/motion-unchanged-core.sha256"
+          cp "$fixture" "$RUNNER_TEMP/motion-fixture.original.rs"
+          restore() { cp "$RUNNER_TEMP/motion-fixture.original.rs" "$fixture"; cp "$RUNNER_TEMP/smithay-touch-overlay/Cargo.lock.original" Cargo.lock; }
+          trap restore EXIT
+          cp ../web-test-source/"$fixture" "$fixture"
+          cp "$RUNNER_TEMP/smithay-touch-overlay/Cargo.lock.patched" Cargo.lock
+          # Ensure Cargo observes a distinct example input even if a cache was restored.
+          touch "$fixture"
+          sha256sum "$fixture" > "$RUNNER_TEMP/real-evidence/motion-fixture-source.sha256"
+          cargo +1.100.1 --config "$cfg" build --locked --example web-shm-client 2>&1 | tee "$RUNNER_TEMP/real-evidence/motion-fixture-build.log"
+          new_sha=$(sha256sum "$old" | cut -d ' ' -f1)
+          test "$new_sha" != "$old_sha"
+          printf 'previous=%s\nmotion=%s\n' "$old_sha" "$new_sha" > "$RUNNER_TEMP/real-evidence/motion-fixture-binary.sha256"
+          sha256sum -c "$RUNNER_TEMP/real-evidence/motion-unchanged-core.sha256"
+          cp "$old" "$RUNNER_TEMP/motion-client"
+          restore
+          trap - EXIT
+          git diff --exit-code -- "$fixture" Cargo.lock
       - name: Actual Unix control ownership smoke (synthetic guest)
         run: |
           set -euo pipefail
@@ -454,11 +487,7 @@ jobs:
       - name: Actual client, bridge and product browser frame proof
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps webkit
-          else
-            "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          fi
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
           # Exact verifies the original adjacent envelope and all artifact hashes.
           # Restore to its original absolute output path; do not rewrite the record.
           test -f "$RUNNER_TEMP/web-dist.json"
@@ -474,12 +503,12 @@ jobs:
           done
           test "$ready" = 1
           harness=source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs
-          if [ "$GITHUB_EVENT_NAME" = push ]; then harness=source/web-test-source/apps/wawona-exact3/tests/browser-wayland.mjs; fi
+          client="$RUNNER_TEMP/core-target/debug/examples/web-shm-client"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then harness=source/web-test-source/apps/wawona-exact3/tests/browser-wayland.mjs; client="$RUNNER_TEMP/motion-client"; fi
           verdict=0
           for engine in chromium firefox webkit; do
-            # In the isolated retry, only the previously failed WebKit touch
-            # profiles need rerun; preserve all prior immutable receipts.
-            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$engine" != webkit ]; then continue; fi
+            # Isolated single-contact motion proof: only native touch profiles,
+            # preserving all prior read-only/pointer/scroll/keyboard receipts.
             for mode in 0 1 2 3 4; do
             if [ "$GITHUB_EVENT_NAME" = push ] && [ "$mode" != 4 ]; then continue; fi
             output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0; keyboard_mode=0; touch_mode=0
@@ -487,11 +516,12 @@ jobs:
             if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi
             if [ "$mode" = 3 ]; then output="$output/keyboard"; pointer_mode=1; scroll_mode=1; keyboard_mode=1; fi
             if [ "$mode" = 4 ]; then output="$output/touch"; pointer_mode=1; touch_mode=1; fi
-            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" WWN_WEB_TOUCH_TEST="$touch_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node "$harness" \
+            motion_mode=0; if [ "$GITHUB_EVENT_NAME" = push ] && [ "$mode" = 4 ]; then motion_mode=1; fi
+            WWN_WEB_TOUCH_MOTION_TEST="$motion_mode" WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" WWN_WEB_TOUCH_TEST="$touch_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node "$harness" \
               http://127.0.0.1:8765/ "$output" "$engine" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \
-              "$RUNNER_TEMP/core-target/debug/examples/web-shm-client" || verdict=1
+              "$client" || verdict=1
             done
           done
           exit "$verdict"

@@ -358,6 +358,44 @@ mod probe {
                 file.write_all(&[0,128,255,0].repeat((W*H) as usize))?;
                 surface.attach(Some(&buffer),0,0);surface.damage_buffer(0,0,W,H);surface.commit();conn.flush()?;
                 eprintln!("[wl-shm-client] exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation");
+                let motion_test=std::env::var("WWN_WEB_TOUCH_MOTION_TEST").is_ok_and(|v|v=="1");
+                if motion_test {
+                    let path=std::env::var("WWN_BROWSER_TOUCH_MOTION_EXPECTED").context("motion expectation path")?;
+                    let prefix=expected.take().unwrap();
+                    let mut motion_expected=None;
+                    let mut matched=false;
+                    for _ in 0..1500 {
+                        q.roundtrip(&mut s)?;
+                        anyhow::ensure!(s.pointer_presses==1&&s.pointer_releases==1,"native motion leaked pointer emulation");
+                        if motion_expected.is_none()&&std::path::Path::new(&path).exists() {
+                            let text=std::fs::read_to_string(&path)?;
+                            let points:Vec<(u32,u32)>=text.lines().map(|line| {
+                                let (x,y)=line.split_once(' ').context("invalid motion point")?;
+                                let x:u32=x.parse()?;let y:u32=y.parse()?;
+                                anyhow::ensure!(x<W as u32&&y<H as u32,"motion point outside client surface");
+                                Ok((x,y))
+                            }).collect::<anyhow::Result<_>>()?;
+                            anyhow::ensure!(points.len()==2&&points[0]!=points[1],"independent native motion requires distinct in-fit coordinates");
+                            let mut seq=prefix.clone();
+                            seq.extend([TouchReceipt::Down(0,f64::from(points[0].0),f64::from(points[0].1)),TouchReceipt::Frame,
+                                TouchReceipt::Motion(0,f64::from(points[1].0),f64::from(points[1].1)),TouchReceipt::Frame,TouchReceipt::Up(0),TouchReceipt::Frame]);
+                            motion_expected=Some(seq);
+                        }
+                        if let Some(ref seq)=motion_expected {
+                            anyhow::ensure!(s.touch_events.len()<=seq.len()&&s.touch_events.as_slice()==&seq[..s.touch_events.len()],"actual wl_touch held motion/frame callbacks differ from independently observed browser events");
+                            if s.touch_events==*seq&&s.releases>=4 {matched=true;break;}
+                        } else {
+                            anyhow::ensure!(s.touch_events.starts_with(&prefix)&&s.touch_events.len()<=prefix.len()+6,"unbounded or invalid native motion callback sequence");
+                        }
+                        std::thread::sleep(Duration::from_millis(20));
+                    }
+                    anyhow::ensure!(matched,"actual held touch motion/up/frame sequence not observed");
+                    expected=motion_expected;
+                    file.seek(SeekFrom::Start(0))?;
+                    file.write_all(&[0,255,0,0].repeat((W*H) as usize))?;
+                    surface.attach(Some(&buffer),0,0);surface.damage_buffer(0,0,W,H);surface.commit();conn.flush()?;
+                    eprintln!("[wl-shm-client] exact actual wl_touch held motion/frame and up triggered green commit");
+                }
                 if std::env::var("WWN_WEB_TOUCH_CANCEL_TEST").is_ok_and(|v|v=="1") {
                     let mut seq=expected.take().unwrap();
                     let (x,y)=match seq[0]{TouchReceipt::Down(_,x,y)=>(x,y),_=>unreachable!()};
@@ -367,7 +405,7 @@ mod probe {
                         q.roundtrip(&mut s)?;
                         anyhow::ensure!(s.touch_events.len()<=seq.len()&&s.touch_events.as_slice()==&seq[..s.touch_events.len()],"actual held touch cancellation sequence differs");
                         anyhow::ensure!(s.pointer_presses==1&&s.pointer_releases==1,"touch cancel leaked mouse emulation");
-                        if s.touch_events==seq&&s.releases>=4 {cancelled=true;break;}
+                        if s.touch_events==seq&&s.releases>=if motion_test {5} else {4} {cancelled=true;break;}
                         std::thread::sleep(Duration::from_millis(20));
                     }
                     anyhow::ensure!(cancelled,"actual held contact cancel not observed");
