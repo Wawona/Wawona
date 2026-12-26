@@ -24,10 +24,16 @@ adb shell dumpsys activity activities > "$out/activities.txt"
 grep -E '(ResumedActivity|topResumedActivity).*com.aspauldingcode.wawona.exact' "$out/activities.txt"
 
 dump() {
-    adb shell rm -f /data/local/tmp/wwn-ui.xml
-    adb shell uiautomator dump /data/local/tmp/wwn-ui.xml >/dev/null
-    adb exec-out cat /data/local/tmp/wwn-ui.xml > "$1"
-    adb shell rm -f /data/local/tmp/wwn-ui.xml
+    local tmp="$1.tmp"
+    rm -f "$tmp"
+    adb shell rm -f /data/local/tmp/wwn-ui.xml || return 1
+    adb shell uiautomator dump /data/local/tmp/wwn-ui.xml >/dev/null || return 1
+    if ! adb exec-out cat /data/local/tmp/wwn-ui.xml > "$tmp" || ! grep -q '^<?xml' "$tmp"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    adb shell rm -f /data/local/tmp/wwn-ui.xml || return 1
+    mv "$tmp" "$1"
 }
 has() { java "$helper" has "$1" "$pkg" "${@:2}"; }
 capture() {
@@ -50,9 +56,16 @@ capture() {
 }
 tap() {
     local label="$1"; shift
-    dump "$out/current.xml"
     local target x y
-    target=$(java "$helper" tap "$out/current.xml" "$pkg" "$label" "$@") || return 1
+    local ready=0
+    for _ in $(seq 1 6); do
+        if dump "$out/current.xml" && target=$(java "$helper" tap "$out/current.xml" "$pkg" "$label" "$@"); then
+            ready=1
+            break
+        fi
+        sleep 2
+    done
+    [ "$ready" = 1 ] || return 1
     read -r x y <<< "$target"
     local dims w h
     dims=$(sed -n 's/^Physical size: //p' "$out/size.txt" | tr -d '\r')
@@ -62,7 +75,6 @@ tap() {
     printf '%s\t%s\t%s\n' "$label" "$x" "$y" >> "$out/input.tsv"
     adb shell input tap "$x" "$y"
 }
-back() { adb shell input keyevent KEYCODE_BACK; }
 
 # Use only the built-in public sample catalog in fresh disposable app data.
 # This native candidate only mounts the idle JNI probe surface, does not
@@ -72,9 +84,13 @@ tap Settings
 capture settings Settings Display
 tap Display
 capture display Display 'Color Operations / HDR'
-if ! tap 'Back to Settings'; then back; fi
-# On tablets Display may remain visible in the Settings sidebar.
-if ! tap Done 'Close Settings'; then back; fi
+# Wide Settings keeps a visible Done action even on a detail. From
+# compact detail, use its actual Back to Settings control first.
+# Never send a speculative OS Back: on wide layout that exits the app.
+if ! tap Done 'Close Settings'; then
+    tap 'Back to Settings'
+    tap Done 'Close Settings'
+fi
 capture machines-return Machines '^Apple Container'
 tap '^Apple Container'
 capture machine '^Apple Container' '^Start'

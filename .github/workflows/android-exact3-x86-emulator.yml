@@ -1,4 +1,4 @@
-name: Android native x86_64 Wawona emulator replay
+name: Android native x86_64 Wawona tablet retry
 on:
   pull_request:
     paths: ['.github/workflows/android-exact3-x86-emulator.yml']
@@ -43,7 +43,7 @@ jobs:
           grep -Fx "native-code: 'x86_64'" proof/emulator/package-badging.txt
           unzip -p proof/package/wawona.apk lib/x86_64/libwawona.so > "$RUNNER_TEMP/apk-core.so"
           cmp "$RUNNER_TEMP/apk-core.so" proof/package/libwawona.so
-      - name: Actual native Android x86_64 handset and tablet SDK profiles
+      - name: Actual native Android x86_64 tablet SDK profile (phone already verified)
         run: |
           set -euo pipefail
           dest="$GITHUB_WORKSPACE/proof/emulator"
@@ -87,7 +87,7 @@ jobs:
           }
           "$avdmanager" list device > "$dest/devices.txt"
           failed=0
-          for device in pixel_7 pixel_tablet; do
+          for device in pixel_tablet; do
             set +e
             (
               set -euo pipefail
@@ -122,12 +122,12 @@ jobs:
             printf 'exit=%s\n' "$rc" > "$dest/$device-result.txt"
             if [ "$rc" -ne 0 ]; then failed=$((failed+1)); fi
           done
-          printf 'attempted=2\nfailed=%s\n' "$failed" | tee "$dest/summary.txt"
+          printf 'attempted=1\nfailed=%s\n' "$failed" | tee "$dest/summary.txt"
           test "$failed" = 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: android-native-x86-emulator
+          name: android-native-x86-tablet-retry
           path: proof/emulator/
           retention-days: 7
           if-no-files-found: warn

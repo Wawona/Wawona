@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "scope": "Actual signed native Wawona x86_64 APK foreground UI and idle JNI probe in official Android SDK emulators; no real Wayland client/pixels/input or physical device",
+  "run": 51930348277,
+  "artifact_id": 17905911650,
+  "artifact_sha256": "f12e48d1665b5ed2c660426accd630f5529292eeaef4bd7d0e866f5e46b2d388",
+  "workflow_source": "40ecdda7d96a61ab0de2403474cf0c0d2278bb84",
+  "package_sha256": "7f38433dd8584a8c3a106749066aafc56ea782eaf97b1bd8b88f2588894c5a07",
+  "profile_receipts": {
+    "pixel_7": {
+      "device_kind": "official_sdk_emulator",
+      "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
+      "size": "Physical size: 1080x2400",
+      "configuration": "config: en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v36\nabi: x86_64,arm64-v8a",
+      "stages": {
+        "machines": "verified",
+        "settings": "verified",
+        "display": "verified",
+        "machines-return": "verified",
+        "machine": "verified",
+        "core-probe": "verified"
+      },
+      "hashes": {
+        "machines.png": "bd8681f883e085c3a5591afc535728563e33fb6022f69ea038c4e707842667b9",
+        "machines.xml": "1064bd6de4a19fb216317f8aa65c68b8e960931b80afb71379ccf754c125a947",
+        "machines-after.xml": "1064bd6de4a19fb216317f8aa65c68b8e960931b80afb71379ccf754c125a947",
+        "settings.png": "a695a5f887278e3b2a91961dcb5584262e1d6595c0e674dfc884f2a2a8a12b22",
+        "settings.xml": "a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1",
+        "settings-after.xml": "a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1",
+        "display.png": "a5b3296d58bb830ab7382af06c865fb27c35ecc7884f00530ccde79d8d242712",
+        "display.xml": "82fbf3e799edefd229a8d85e083ab077f6e0b03f2b531ef2759e90cf0b5855eb",
+        "display-after.xml": "82fbf3e799edefd229a8d85e083ab077f6e0b03f2b531ef2759e90cf0b5855eb",
+        "machines-return.png": "7502a12ef5e18514b278deb015504a7943b99175719cee49454097296694667c",
+        "machines-return.xml": "1064bd6de4a19fb216317f8aa65c68b8e960931b80afb71379ccf754c125a947",
+        "machines-return-after.xml": "1064bd6de4a19fb216317f8aa65c68b8e960931b80afb71379ccf754c125a947",
+        "machine.png": "535e02da094d372a5121107f96ec7b378cab849380a2dc21cc3c65624d896211",
+        "machine.xml": "47cc6b219d0b6ee44984c3ab3e177ff2cc12e7a43791e7f40ae072dce72b4d00",
+        "machine-after.xml": "47cc6b219d0b6ee44984c3ab3e177ff2cc12e7a43791e7f40ae072dce72b4d00",
+        "core-probe.png": "1d7cd89df2a1122ad8f185132a5f747fc3d8bbe2ceca99896e1086296cd276a5",
+        "core-probe.xml": "c4417615bac85044e56f49b8db2e50186c460914ab5412efe125a2b46338e2f2",
+        "core-probe-after.xml": "c4417615bac85044e56f49b8db2e50186c460914ab5412efe125a2b46338e2f2"
+      },
+      "idle_jni": "verified"
+    },
+    "pixel_tablet": {
+      "device_kind": "official_sdk_emulator",
+      "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
+      "size": "Physical size: 2560x1600",
+      "configuration": "config: en-rUS-ldltr-sw800dp-w1280dp-h800dp-xlarge-notlong-notround-nowidecg-lowdr-land-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-2560x1600-v36\nabi: x86_64,arm64-v8a",
+      "stages": {
+        "machines": "verified",
+        "settings": "verified",
+        "display": "verified",
+        "machines-return": "blocked"
+      },
+      "hashes": {
+        "machines.png": "3dd622901406687433eca746f356261fd5e492b9c51b34763cfbc53a71489499",
+        "machines.xml": "b3f63228d3dc4dc6c1f5abf7db5114b2cdf273efffb22e170d1c4a419342e77d",
+        "machines-after.xml": "b3f63228d3dc4dc6c1f5abf7db5114b2cdf273efffb22e170d1c4a419342e77d",
+        "settings.png": "b1363c6c493f89abd793600368cf6e21f00102ba1eed99c1c9c421b5b285913d",
+        "settings.xml": "35b8cccd32d1988b850bc756774eb3492d204601a41bdb33e9d49885796b8cc5",
+        "settings-after.xml": "35b8cccd32d1988b850bc756774eb3492d204601a41bdb33e9d49885796b8cc5",
+        "display.png": "3fdf719df68e796135b002ff490418a19d32f2ce8a133a154f07821abffac883",
+        "display.xml": "35b8cccd32d1988b850bc756774eb3492d204601a41bdb33e9d49885796b8cc5",
+        "display-after.xml": "35b8cccd32d1988b850bc756774eb3492d204601a41bdb33e9d49885796b8cc5"
+      },
+      "idle_jni": "not-run"
+    }
+  },
+  "tablet_blocker": "Actual wide UI had visible Done; prior harness chose OS Back and exited to launcher. Null UIAutomator root was secondary. Retry only tablet with observed Done and bounded hierarchy retries.",
+  "independent_visual_findings": "Light status bar contrast is poor on both profiles; tablet Mac-specific wording and source-list layout are not proof of native M3 Expressive. Actual application UI and native JNI are distinct gates."
+}
