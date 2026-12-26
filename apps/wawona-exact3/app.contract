@@ -1957,6 +1957,10 @@ component Wawona:
                               image "symbol:settings" width=20 height=20 color="-exact-label"
                             button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                               image "symbol:add" width=20 height=20 color="-exact-label"
+                          elif isWearable:
+                            text tabLabel(activeClientTab) font="-exact-headline" color="-exact-label" flex=1 min-width=0 line-clamp=1
+                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=wearableToolbarExtent min-height=wearableToolbarExtent border-radius=999:
+                              image "symbol:close" width=18 height=18 color="-exact-label"
                           else:
                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                             button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
@@ -2063,7 +2067,7 @@ component Wawona:
                           column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
                             wayland-present testId="wwn.compositor.surface"
                               flex=1
-                              min-height=360
+                              min-height=(isWearable ? 0 : 360)
                               width="100%"
                               machineId=tabMachineId(enc)
                               clientKey=tabClientKey(enc)
@@ -2257,7 +2261,7 @@ component Wawona:
                   elif e.name == "present":
                     header testId="wawona-present-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
                       if isWearable:
-                        button appearance="none" press=back testId="present-done" aria-label="Done" padding="4px 8px":
+                        button appearance="none" press=back testId="present-done" aria-label="Done" width=(wearableToolbarExtent + 32) min-width=wearableToolbarExtent min-height=wearableToolbarExtent flex-shrink=0 padding="6px 12px" box-sizing="border-box":
                           text "Done" color="AccentColor"
                       else:
                         button id="back" appearance="none" press=back testId="present-back" aria-label="Back" display="flex" align-items="center" gap=4 padding="6px 8px":
@@ -2268,7 +2272,7 @@ component Wawona:
                     column id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-present":
                       wayland-present testId="wwn.compositor.surface"
                         flex=1
-                        min-height=360
+                        min-height=(isWearable ? 0 : 360)
                         width="100%"
                         machineId=machineId
                         host=overrideValue(hostOverrides, machineId, "")
