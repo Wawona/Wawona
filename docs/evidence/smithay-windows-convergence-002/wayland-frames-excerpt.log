@@ -1,0 +1,65 @@
+warning: unused import: `wawona_portable_io::AsRawFd`
+   --> tests\windows_frames.rs:957:9
+    |
+957 |     use wawona_portable_io::AsRawFd;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `AsRawFd`
+    --> tests\windows_frames.rs:1021:30
+     |
+1021 |     use wawona_portable_io::{AsRawFd, UnixListener};
+     |                              ^^^^^^^
+
+warning: unused import: `wawona_portable_io::AsRawFd`
+    --> tests\windows_frames.rs:1357:9
+     |
+1357 |     use wawona_portable_io::AsRawFd;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `wayland-backend` (test "windows_frames") generated 9 warnings
+    Finished `test` profile [unoptimized] target(s) in 9.53s
+     Running tests\windows_frames.rs (D:\a\_temp/smithay-convergence-target\debug\build\wayland-backend/f414896b0017fafa\out\windows_frames-f414896b0017fafa.exe)
+
+running 24 tests
+test both_sides_send_handles_at_the_same_time ... ok
+test ack_consumed_on_receive_is_not_reopened_before_send_retry ... ok
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.46
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+windows_c_peer.c
+test acknowledgement_follows_a_partial_frame ... ok
+test delayed_receiver_still_duplicates_the_held_handle ... ok
+test duplicate_ack_shuts_the_socket_down ... ok
+test handle_count_returns_after_acknowledgement ... ok
+test handle_roundtrip_does_not_adopt_the_sender_handle ... ok
+D:\a\Wawona\Wawona\source\windows\third_party\wayland-backend\tests/windows_c_peer.c(25): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+wayland-win32.c
+Generating Code...
+test c_and_rust_exchange_handles_together ... ok
+test missing_ack_shuts_the_socket_down ... ok
+test partial_ack_waits_until_the_frame_is_complete ... ok
+
+running 1 test
+test peer_cannot_name_a_handle_owned_by_the_receiver ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+test peer_cannot_name_a_handle_owned_by_the_receiver ... ok
+test peer_exit_during_transfer_fails_closed ... ok
+test pending_ack_flushes_without_a_following_message ... ok
+test rejects_a_handle_the_peer_does_not_own ... ok
+test rejects_bad_magic ... ok
+test rejects_oversized_fd_count ... ok
+test rejects_sender_pid_that_is_not_the_peer ... ok
+test rejects_truncated_frame_until_complete ... ok
+test sender_may_close_its_handle_after_send ... ok
+test stalled_peer_returns_would_block_without_waiting ... ok
+test wrong_ack_sequence_shuts_the_socket_down ... ok
+test c_peer_receives_a_handle_after_delay ... ok
+test oversized_ack_queue_returns_would_block ... ok
+test c_peer_sends_a_handle_after_delay ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.95s
+

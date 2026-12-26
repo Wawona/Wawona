@@ -1,0 +1,65 @@
+    |
+566 |     pub fn encode_or_debug(buf: &[u8]) -> String {
+    |            ^^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BOLD` is never used
+  --> src\term\cell.rs:13:11
+   |
+13 | pub const ATTR_BOLD: u32 = 1;
+   |           ^^^^^^^^^
+
+warning: constant `ATTR_DIM` is never used
+  --> src\term\cell.rs:14:11
+   |
+14 | pub const ATTR_DIM: u32 = 2;
+   |           ^^^^^^^^
+
+warning: constant `ATTR_ITALIC` is never used
+  --> src\term\cell.rs:15:11
+   |
+15 | pub const ATTR_ITALIC: u32 = 4;
+   |           ^^^^^^^^^^^
+
+warning: constant `ATTR_UNDERLINE` is never used
+  --> src\term\cell.rs:16:11
+   |
+16 | pub const ATTR_UNDERLINE: u32 = 8;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BLINK` is never used
+  --> src\term\cell.rs:17:11
+   |
+17 | pub const ATTR_BLINK: u32 = 16;
+   |           ^^^^^^^^^^
+
+warning: constant `ATTR_STRIKE` is never used
+  --> src\term\cell.rs:18:11
+   |
+18 | pub const ATTR_STRIKE: u32 = 32;
+   |           ^^^^^^^^^^^
+
+warning: linker stdout: LINK : warning LNK4098: defaultlib 'msvcrtd.lib' conflicts with use of other libs; use /NODEFAULTLIB:library
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `wawona` (lib) generated 292 warnings (run `cargo fix --lib -p wawona` to apply 225 suggestions)
+warning: `wawona` (test "smithay-touch-cancel") generated 1 warning (1 duplicate)
+warning: `wawona` (bin "wawona") generated 1 warning (1 duplicate)
+warning: unused dependency `wayland-scanner`
+   --> Cargo.toml:167:1
+    |
+167 | wayland-scanner = "0.31.8"
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `wayland-scanner`
+warning: `wawona` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 31.04s
+     Running tests\smithay-touch-cancel.rs (D:\a\_temp/smithay-convergence-target\debug\build\wawona/4656ff47479ad2bf\out\smithay_touch_cancel-4656ff47479ad2bf.exe)
+
+running 2 tests
+test framed_and_unframed_cancellation_repeated_and_reused_slot ... ok
+test multi_contact_cancel_notifies_each_active_target_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
