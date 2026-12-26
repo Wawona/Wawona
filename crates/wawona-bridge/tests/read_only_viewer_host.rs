@@ -4,7 +4,7 @@
 #![cfg(all(unix, feature = "read-only-viewer"))]
 use std::{
     net::TcpListener,
-    os::unix::net::UnixStream,
+    os::unix::{fs::{DirBuilderExt, PermissionsExt}, net::UnixStream},
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -27,8 +27,13 @@ impl Drop for Server {
 #[test]
 fn actual_host_authentication_and_shared_pool_frame() {
     let temp = tempfile::tempdir().unwrap();
-    let control = temp.path().join("bridge.sock");
-    let pool = temp.path().join("pool");
+    // The shared v2 host deliberately refuses a publicly accessible pool/socket parent.
+    // Create the fixture directory atomically with private permissions, not a later chmod.
+    let runtime = temp.path().join("private");
+    std::fs::DirBuilder::new().mode(0o700).create(&runtime).unwrap();
+    assert_eq!(std::fs::metadata(&runtime).unwrap().permissions().mode() & 0o777, 0o700);
+    let control = runtime.join("bridge.sock");
+    let pool = runtime.join("pool");
     let port = TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()

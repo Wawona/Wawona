@@ -130,6 +130,22 @@ jobs:
           v=json.load(open("evidence/core-noop.json"))
           assert v["core_fresh"] and v["compiler_artifacts_rebuilt"]==0
           PY
+      - name: Preserve exact native core for future unchanged-source UI checkpoints
+        run: |
+          set -euo pipefail
+          mkdir core-reuse
+          cp .build/backend/linux/lib/libwawona.so core-reuse/
+          cp .build/backend/linux/build-receipt.json core-reuse/
+          cp evidence/terminal-abi-files.txt core-reuse/
+          git rev-parse HEAD > core-reuse/wawona-source-sha.txt
+          git ls-tree --full-tree -r HEAD > core-reuse/wawona-git-tree.txt
+          (cd core-reuse && sha256sum libwawona.so build-receipt.json terminal-abi-files.txt wawona-source-sha.txt wawona-git-tree.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-native-core-reuse
+          path: core-reuse/
+          retention-days: 7
+          if-no-files-found: error
       - name: Actual shared native-viewer and Wawona wire regression
         env:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
@@ -148,22 +164,6 @@ jobs:
           ldd "$base/examples/linux_native_cpu_producer" | tee evidence/bridge-real-producer-ldd.txt
           grep -F "$GITHUB_WORKSPACE/.build/backend/linux/lib/libwawona.so" evidence/bridge-real-producer-ldd.txt
           sha256sum "$base/wawona-bridge-host" "$base/examples/linux_native_cpu_producer" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
-      - name: Preserve exact native core for future unchanged-source UI checkpoints
-        run: |
-          set -euo pipefail
-          mkdir core-reuse
-          cp .build/backend/linux/lib/libwawona.so core-reuse/
-          cp .build/backend/linux/build-receipt.json core-reuse/
-          cp evidence/terminal-abi-files.txt core-reuse/
-          git rev-parse HEAD > core-reuse/wawona-source-sha.txt
-          git ls-tree --full-tree -r HEAD > core-reuse/wawona-git-tree.txt
-          (cd core-reuse && sha256sum libwawona.so build-receipt.json terminal-abi-files.txt wawona-source-sha.txt wawona-git-tree.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: linux-native-core-reuse
-          path: core-reuse/
-          retention-days: 7
-          if-no-files-found: error
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
         env:
