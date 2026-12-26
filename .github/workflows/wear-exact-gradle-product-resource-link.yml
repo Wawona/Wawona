@@ -82,7 +82,17 @@ jobs:
           test "$(jq -r .host.android.minSdkVersion "$app")" = 29
           mkdir -p "$fixture"/{java,assets,jniLibs}
           printf 'applicationId=dev.exact.wearmaterialreference\nminSdk=29\ntargetSdk=36\nabi=x86_64\n' > "$fixture/app.properties"
-          sed -e 's/EXACT_PACKAGE/dev.exact.wearmaterialreference/g' -e 's/EXACT_APP_NAME/Wear Material Reference/g' prior-provider/generated/AndroidManifest.unmerged.xml > "$fixture/AndroidManifest.xml"
+          # AGP 9 rejects app-owned uses-sdk min/target attributes. Move
+          # exactly this generated declaration into the already checked DSL
+          # properties above. All SDK AAR manifests remain unmodified.
+          sdk_decl='    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />'
+          test "$(grep -Fxc "$sdk_decl" prior-provider/generated/AndroidManifest.unmerged.xml)" = 1
+          test "$(grep -Fc '<uses-sdk' prior-provider/generated/AndroidManifest.unmerged.xml)" = 1
+          grep -Fx 'minSdk=29' "$fixture/app.properties"
+          grep -Fx 'targetSdk=36' "$fixture/app.properties"
+          awk -v declaration="$sdk_decl" '$0 != declaration' prior-provider/generated/AndroidManifest.unmerged.xml |
+            sed -e 's/EXACT_PACKAGE/dev.exact.wearmaterialreference/g' -e 's/EXACT_APP_NAME/Wear Material Reference/g' > "$fixture/AndroidManifest.xml"
+          if grep -Fq '<uses-sdk' "$fixture/AndroidManifest.xml"; then exit 1; fi
           if grep -q 'EXACT_PACKAGE\|EXACT_APP_NAME' "$fixture/AndroidManifest.xml"; then exit 1; fi
           # Resource-link only; no Java/JNI stubs, no sign or assembleRelease.
           : > "$fixture/proguard-rules.pro"
