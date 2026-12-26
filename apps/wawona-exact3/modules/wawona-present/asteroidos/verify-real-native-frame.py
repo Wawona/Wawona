@@ -98,7 +98,16 @@ try:
                 [h,g,p,c],"actual native pointer event caused real client commit")
             assert "actual native wrong seat token refused" in p.log
             assert "actual native separate pointer lease granted" in p.log
-            assert "native black letterbox click refused" in p.log
+            m=re.search(r'actual native product frame viewport QRectF\((-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\) capture "product-pointer"',p.log)
+            assert m,"missing measured product viewport"
+            _,_,w,h=map(float,m.groups())
+            scale=min(w/96,h/64)
+            testable=max((w-96*scale)/2,(h-64*scale)/2)>=2-1e-6
+            if testable:
+                assert "native black letterbox click refused" in p.log
+            else:
+                assert "native letterbox negative test not applicable" in p.log
+                assert os.environ.get("EXACT_WATCH_REFERENCE_SHAPE","square")!="square" or os.environ.get("EXACT_WATCH_REFERENCE_SIZE","240x240")!="240x240","square reference must retain its negative gate"
             assert "actual native QTest pointer press/release sent" in p.log
         if touch_mode:
             await_condition(lambda:"actual native touch client orange frame" in p.log and
@@ -138,6 +147,6 @@ receipt={"scope":"actual Wawona Contract product native mounting on desktop Qt" 
     "product_mount_return":True if product_mode else "not-run",
     "input":"actual native Qt window TouchCancel of held QTest contact, wl_touch cancel causal blue commit, stale release suppressed" if cancel_mode else "actual native Qt offscreen QTest single touch down/up/frame wl_touch causal commit with distinct capability, no mouse emulation" if touch_mode else "actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
     "held_touch_cancel":cancel_mode,"stale_release_suppressed":cancel_mode,"separate_touch_grant":touch_mode,"touch_native_expected":[48,32] if touch_mode else None,
-    "separate_pointer_grant":pointer_mode,"letterbox_refused":pointer_mode,"physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
+    "separate_pointer_grant":pointer_mode,"letterbox_refused":testable if pointer_mode else False,"letterbox_scope":"verified" if pointer_mode and testable else "not-applicable" if pointer_mode else "not-run","physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
 (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print(json.dumps(receipt,sort_keys=True))

@@ -39,6 +39,14 @@ int checkAndSave(QQuickItem *item,const QString &name,int stage){
             qRound(content.y()+content.height()*(i/2?0.75:0.25)));
         if(!image.rect().contains(point)||image.pixelColor(point)!=expected[palette][i])return 3;
     }
+    const double vertical=(rect.height()-content.height())/2;
+    const double horizontal=(rect.width()-content.width())/2;
+    if(qMax(vertical,horizontal)>=2){
+        const QPoint letter=qMax(vertical,horizontal)==vertical
+            ?QPoint(qRound(rect.center().x()),qRound(rect.top()+vertical/2))
+            :QPoint(qRound(rect.left()+horizontal/2),qRound(rect.center().y()));
+        if(!image.rect().contains(letter)||image.pixelColor(letter)!=Qt::black)return 5;
+    }
     if(!image.save(credential->output+"/"+name+".png"))return 4;
     qInfo()<<"actual native product frame viewport"<<rect<<"capture"<<name;
     return 0;
@@ -157,12 +165,19 @@ private:
         if(!window||!frame_.pointerGranted()){QCoreApplication::exit(37);return;}
         const QSizeF target(frame_.frameSize());QSizeF fit=target;
         fit.scale(QSizeF(frame_.width(),frame_.height()),Qt::KeepAspectRatio);
-        const double letterbox=(frame_.height()-fit.height())/2;
-        if(letterbox<2){QCoreApplication::exit(37);return;}
-        const QPoint blocked=frame_.mapToScene(QPointF(frame_.width()/2,letterbox/2)).toPoint();
-        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,blocked,20);
-        if(frame_.pointerButtonsSent()!=0){QCoreApplication::exit(37);return;}
-        qInfo()<<"native black letterbox click refused";
+        const double vertical=(frame_.height()-fit.height())/2;
+        const double horizontal=(frame_.width()-fit.width())/2;
+        if(qMax(vertical,horizontal)>=2){
+            const QPointF local=vertical>=horizontal?QPointF(frame_.width()/2,vertical/2):QPointF(horizontal/2,frame_.height()/2);
+            const QPoint blocked=frame_.mapToScene(local).toPoint();
+            QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,blocked,20);
+            if(frame_.pointerButtonsSent()!=0){QCoreApplication::exit(37);return;}
+            qInfo()<<"native black letterbox click refused";
+        }else{
+            // A source-aspect-matching viewport has no sufficiently wide
+            // integer-pixel letterbox target for this diagnostic.
+            qInfo()<<"native letterbox negative test not applicable: less than two logical pixels"<<horizontal<<vertical;
+        }
         const QPoint active=frame_.mapToScene(QPointF(frame_.width()/2,frame_.height()/2)).toPoint();
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,active,20);
         if(frame_.pointerButtonsSent()!=2){QCoreApplication::exit(37);return;}
