@@ -159,7 +159,7 @@ fn profileSubtitleForConnect(method: string) -> string = method == "helper" ? "p
 
 // runningMachine and clientTabEncs track local UI session tabs, not live transport state.
 // Until authoritative bridge telemetry is exposed, idle status stays Unknown.
-fn connectionLabel(hasTab: bool, kind: string) -> string = hasTab ? "Tab Open" : kind == "PORT" ? "Local" : "Unknown"
+fn connectionLabel(hasTab: bool, kind: string, scope: string) -> string = hasTab ? "Tab Open" : scope == "CONTAINER" ? "Container" : kind == "PORT" ? "Local" : "Remote"
 fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
 
 fn machineSidebarIcon(icon: string) -> string = icon == "symbol:shippingbox" ? "symbol:package" : icon == "symbol:laptopcomputer" ? "symbol:open-app" : icon == "symbol:link" ? "symbol:link" : icon == "symbol:desktopcomputer" || icon == "" ? "symbol:layers" : icon
@@ -1912,7 +1912,7 @@ component Wawona:
                             row align-items="center" gap=8:
                               row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
                                 image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind)
+                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind, m.scope)
                             column class=GroupedCard:
                               text font="-exact-headline" "Connection"
                               text m.subtitle
@@ -2017,7 +2017,7 @@ component Wawona:
                                     section:
                                       for m in shownMachines key=m.id:
                                         let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                                        let statusText = connectionLabel(hasTab, m.kind)
+                                        let statusText = connectionLabel(hasTab, m.kind, m.scope)
                                         button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}`:
                                           row align-items="center" gap=12 min-height=56 width="100%":
                                             if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":

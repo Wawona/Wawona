@@ -1,0 +1,21 @@
+{
+  "directive": "EXACT3-INTEGRATION-030",
+  "exact_commit": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "fixed": [
+    "Updated shared connectionLabel(hasTab, kind, scope) in apps/wawona-exact3/app.contract (L162, L1915, L2020) so compact iOS rows display Container/Local/Remote/Tab Open instead of Unknown"
+  ],
+  "checks": {
+    "macos": "rc=0 errors=0 warnings=0",
+    "web": "rc=0 errors=0 warnings=0",
+    "android": "rc=0 errors=0 warnings=0",
+    "ios": "rc=0 errors=0 warnings=0",
+    "ios_sim_build": "IOS_030_RC=0, verdict=pass, 17.0MB",
+    "iphone_16_pro_launch": "pid 30453, ios_030_iphone16pro.png shows Container/Remote"
+  },
+  "remaining_open": [
+    "UIKit top-left overlapping blue 'Settings' label behind status bar on iPhone/iPad (Exact apple/swift/Chrome.swift safe-area / barButton.title projection)",
+    "Linking verified arm64 simulator libwawona.a into Exact 3 iOS simulator binary for real CPU wl_shm frames, buffer release, teardown, and touch input"
+  ]
+}
