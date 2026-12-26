@@ -57,6 +57,19 @@ pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -
     }
 }
 
+/// Start a Linux local provider session on its explicit private socket.
+/// Unlike WWNCoreStart this never activates the global bridge or IPC service.
+#[cfg(target_os = "linux")]
+#[no_mangle]
+pub extern "C" fn WWNCoreStartIsolated(core: *mut WWNCore, socket_path: *const c_char) -> bool {
+    if core.is_null() || socket_path.is_null() { return false }
+    // SAFETY: The C API caller owns the live core and nul-terminated path
+    // for this call; no reference or pointer is retained.
+    let (core, path) = unsafe { (&*core, CStr::from_ptr(socket_path)) };
+    let Ok(path) = path.to_str() else { return false };
+    core.start_isolated(std::path::Path::new(path)).is_ok()
+}
+
 /// Stop the compositor
 #[no_mangle]
 pub extern "C" fn WWNCoreStop(core: *mut WWNCore) -> bool {

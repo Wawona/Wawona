@@ -384,16 +384,16 @@ pub struct Compositor {
 impl Compositor {
     /// Create a new compositor with the given configuration
     pub fn new(config: CompositorConfig) -> Result<Self> {
-        tracing::info!("Creating compositor with socket: {}", config.socket_name);
-
-        // Create the Wayland display
-        let display = Display::new().context("Failed to create Wayland display")?;
-
-        // Ensure runtime directory exists
         let runtime_dir = Self::ensure_runtime_dir()?;
+        Self::new_at(config, std::path::Path::new(&runtime_dir))
+    }
 
-        // Create socket manager and bind primary socket
-        let mut socket_manager = SocketManager::new(&runtime_dir)?;
+    /// Use an explicitly selected app-private runtime directory without
+    /// changing the process environment or touching an existing host socket.
+    pub(crate) fn new_at(config: CompositorConfig, runtime_dir: &std::path::Path) -> Result<Self> {
+        tracing::info!("Creating compositor with socket: {}", config.socket_name);
+        let display = Display::new().context("Failed to create Wayland display")?;
+        let mut socket_manager = SocketManager::new(runtime_dir)?;
         socket_manager.bind_primary(&config.socket_name)?;
 
         tracing::info!(
