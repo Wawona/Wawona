@@ -34,6 +34,20 @@ fn catalog_path() -> Option<std::path::PathBuf> {
     )
 }
 
+fn load_catalog_from_path(path: &std::path::Path) -> Result<Catalog, DataError> {
+    let bytes = std::fs::read(path).map_err(|e| DataError::BadArguments(e.to_string()))?;
+    if bytes.iter().all(|b| b.is_ascii_whitespace()) {
+        return Err(DataError::BadArguments(
+            "catalog file is empty; refusing to silently reseed".into(),
+        ));
+    }
+    let mut c: Catalog = serde_json::from_slice(&bytes)
+        .or_else(|_| Catalog::from_v2_bytes(&bytes))
+        .map_err(|e| DataError::BadArguments(e.to_string()))?;
+    c.project();
+    Ok(c)
+}
+
 fn with_profiles(
     source: &mut Wawona,
     write: bool,
@@ -41,15 +55,7 @@ fn with_profiles(
 ) -> Result<Value, DataError> {
     if source.profiles.is_none() {
         source.profiles = Some(match catalog_path() {
-            Some(path) if path.exists() => {
-                let bytes =
-                    std::fs::read(path).map_err(|e| DataError::BadArguments(e.to_string()))?;
-                let mut c: Catalog = serde_json::from_slice(&bytes)
-                    .or_else(|_| Catalog::from_v2_bytes(&bytes))
-                    .map_err(|e| DataError::BadArguments(e.to_string()))?;
-                c.project();
-                c
-            }
+            Some(path) if path.exists() => load_catalog_from_path(&path)?,
             _ => Catalog::legacy(profiles::seed()),
         });
     }
@@ -107,5 +113,59 @@ impl DataSource for Wawona {
             }
             other => Err(DataError::UnknownSource(other.into())),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_corrupt_and_empty_catalog_files_without_reseeding() {
+        let dir = std::env::temp_dir().join(format!("wawona_028_corrupt_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        let corrupt = dir.join("corrupt.json");
+        std::fs::write(&corrupt, b"{broken").unwrap();
+        assert!(load_catalog_from_path(&corrupt).is_err());
+        assert_eq!(std::fs::read(&corrupt).unwrap(), b"{broken");
+
+        let empty = dir.join("empty.json");
+        std::fs::write(&empty, b"   \n\t").unwrap();
+        assert!(load_catalog_from_path(&empty).is_err());
+        assert_eq!(std::fs::read(&empty).unwrap(), b"   \n\t");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn loads_existing_v3_and_migrates_archived_v2_from_disk() {
+        let dir = std::env::temp_dir().join(format!("wawona_028_load_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        let v2_path = dir.join("v2.json");
+        let v2 = r#"{
+            "version": 1,
+            "profiles": [
+                {"id": "apple-container", "name": "Apple · Container", "subtitle": "bridge", "kind": "REMOTE", "scope": "CONTAINER", "summary": "Test ✓", "icon": "symbol:shippingbox", "thumbnail": "assets/thumbs/vm.png", "running": true, "pinned": true, "tag": "Local"}
+            ],
+            "tags": [{"id": "tag-1", "name": "Local", "color": "Gray"}],
+            "nextTag": 1
+        }"#;
+        std::fs::write(&v2_path, v2).unwrap();
+        let migrated = load_catalog_from_path(&v2_path).expect("v2 loads and migrates");
+        assert_eq!(migrated.rows.len(), 1);
+        assert!(!migrated.rows[0].running);
+        assert_eq!(migrated.rows[0].name, "Apple · Container");
+
+        let v3_path = dir.join("v3.json");
+        let v3_bytes = serde_json::to_vec(&migrated).unwrap();
+        std::fs::write(&v3_path, &v3_bytes).unwrap();
+        let reloaded = load_catalog_from_path(&v3_path).expect("v3 reloads unchanged");
+        assert_eq!(reloaded.rows.len(), 1);
+        assert_eq!(reloaded.rows[0].id, "apple-container");
+        assert_eq!(reloaded.rows[0].scope, "CONTAINER");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
