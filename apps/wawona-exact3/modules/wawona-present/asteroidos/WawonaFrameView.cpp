@@ -1,5 +1,7 @@
 #include "WawonaFrameView.hpp"
 #include <QBuffer>
+#include <QCryptographicHash>
+#include <QtMath>
 #include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -56,6 +58,7 @@ void WawonaFrameView::resetSocket() {
         socket_=nullptr;
     }
     session_.clear();
+    pointerAvailable_=false;viewTokenDigest_.clear();pointerButtons_=0;clearPointer();
 }
 void WawonaFrameView::closeSession() {
     resetSocket();clearFrame();setState(State::Disconnected);
@@ -68,6 +71,7 @@ bool WawonaFrameView::openReadOnly(const QUrl &endpoint,const QString &session,c
     resetSocket();clearFrame();
     if(!validEndpoint(endpoint,session)||!validToken(token)){setState(State::Failed);return false;}
     session_=session;
+    viewTokenDigest_=QCryptographicHash::hash(token,QCryptographicHash::Sha256);
     const quint64 epoch=epoch_;
     socket_=new QWebSocket(QString(),QWebSocketProtocol::VersionLatest,this);
     socket_->setProxy(QNetworkProxy::NoProxy);
@@ -95,16 +99,34 @@ bool WawonaFrameView::openReadOnly(const QUrl &endpoint,const QString &session,c
 
 void WawonaFrameView::receiveControl(const QString &message,quint64 epoch) {
     if(epoch!=epoch_)return;
-    if(state_!=State::AwaitingWelcome || message.size()>8192){fail();return;}
+    if(message.size()>8192){fail();return;}
     QJsonParseError error;
     const auto doc=QJsonDocument::fromJson(message.toUtf8(),&error);
     const auto object=doc.object();
-    if(error.error!=QJsonParseError::NoError || !doc.isObject()
-        || object.value("type").toString()!=QStringLiteral("welcome")
-        || object.value("session").toString()!=session_){fail();return;}
-    // The host authenticates the socket and owns the producer generation.
-    // No input messages or seat grants are requested by this provider.
-    setState(State::AwaitingFrame);
+    if(error.error!=QJsonParseError::NoError || !doc.isObject()){fail();return;}
+    const auto type=object.value("type").toString();
+    if(state_==State::AwaitingWelcome){
+        if(type!="welcome" || object.value("session").toString()!=session_){fail();return;}
+        pointerAvailable_=object.value("pointer_available").toBool(false);
+        setState(State::AwaitingFrame);return;
+    }
+    if(state_!=State::Live){fail();return;}
+    if(type=="pointer_granted" && pointerRequestPending_){
+        const auto lease=object.value("lease").toInteger(-1);
+        if(lease<=0||object.value("width").toInt(-1)!=pointerScope_.width()
+            ||object.value("height").toInt(-1)!=pointerScope_.height()
+            ||pointerScope_!=frameSize()){fail();return;}
+        pointerRequestPending_=false;pointerLease_=lease;
+        setAcceptedMouseButtons(Qt::LeftButton);
+        emit pointerControlChanged();return;
+    }
+    if(type=="pointer_denied" && (pointerRequestPending_||pointerLease_>0||pointerReleasePending_)){
+        clearPointer();return;
+    }
+    if(type=="pointer_released" && pointerReleasePending_){
+        clearPointer();return;
+    }
+    fail();
 }
 
 void WawonaFrameView::receiveFrame(const QByteArray &bytes,quint64 epoch) {
@@ -123,6 +145,7 @@ void WawonaFrameView::receiveFrame(const QByteArray &bytes,quint64 epoch) {
     // The authenticated bridge sends ordered PNG messages; it rejects stale
     // producer generations and non-monotonic sequence numbers server-side.
     // This wire version does not expose a producer sequence to the viewer.
+    if(pointerScope_.isValid() && pointerScope_!=size)releasePointerControl();
     {QMutexLocker lock(&pixelsLock_);pixels_=std::move(frame);}
     ++frames_;setState(State::Live);update();emit frameChanged();
 }
@@ -131,8 +154,84 @@ void WawonaFrameView::paint(QPainter *painter) {
     {QMutexLocker lock(&pixelsLock_);image=pixels_;}
     painter->fillRect(boundingRect(),Qt::black);
     if(image.isNull())return;
-    QSizeF size(image.size());size.scale(boundingRect().size(),Qt::KeepAspectRatio);
-    const QRectF target((width()-size.width())/2,(height()-size.height())/2,size.width(),size.height());
+    const QRectF target=destinationRect(image.size());
     painter->setRenderHint(QPainter::SmoothPixmapTransform,false);
     painter->drawImage(target,image);
+}
+
+void WawonaFrameView::sendControl(const QJsonObject &body){
+    if(socket_&&socket_->state()==QAbstractSocket::ConnectedState)
+        socket_->sendTextMessage(QString::fromUtf8(QJsonDocument(body).toJson(QJsonDocument::Compact)));
+}
+void WawonaFrameView::clearPointer(){
+    const bool changed=pointerLease_>0||pointerRequestPending_||pointerReleasePending_;
+    pointerLease_=0;pointerRequestPending_=false;pointerReleasePending_=false;
+    pointerHeld_=false;pointerScope_=QSize();setAcceptedMouseButtons(Qt::NoButton);
+    if(changed)emit pointerControlChanged();
+}
+bool WawonaFrameView::requestPointerControl(const QByteArray &seatToken){
+    if(state_!=State::Live||!pointerAvailable_||!socket_||pointerLease_>0||pointerRequestPending_
+        ||pointerReleasePending_||!validToken(seatToken)
+        ||QCryptographicHash::hash(seatToken,QCryptographicHash::Sha256)==viewTokenDigest_)return false;
+    const QSize scope=frameSize();
+    if(!scope.isValid())return false;
+    pointerScope_=scope;pointerRequestPending_=true;
+    sendControl({{"type","claim_pointer"},{"token",QString::fromLatin1(seatToken)},
+        {"width",scope.width()},{"height",scope.height()}});
+    return true;
+}
+void WawonaFrameView::releasePointerControl(){
+    if(pointerLease_<=0 && !pointerRequestPending_)return;
+    // The bridge tears down held buttons with the native lease. Disable local
+    // event delivery immediately; do not wait for the acknowledgement.
+    pointerLease_=0;pointerHeld_=false;pointerRequestPending_=false;
+    pointerReleasePending_=true;pointerScope_=QSize();setAcceptedMouseButtons(Qt::NoButton);
+    sendControl({{"type","release_pointer"}});
+    emit pointerControlChanged();
+}
+QRectF WawonaFrameView::destinationRect(const QSize &source) const{
+    QSizeF fit(source);fit.scale(boundingRect().size(),Qt::KeepAspectRatio);
+    return QRectF((width()-fit.width())/2,(height()-fit.height())/2,fit.width(),fit.height());
+}
+bool WawonaFrameView::mapPointer(const QPointF &position,QPoint &mapped) const{
+    if(pointerLease_<=0||pointerScope_!=frameSize()||!pointerScope_.isValid()
+        ||width()<=0||height()<=0||!qIsFinite(position.x())||!qIsFinite(position.y()))return false;
+    const auto fit=destinationRect(pointerScope_);
+    if(fit.width()<=0||fit.height()<=0)return false;
+    const qreal x=(position.x()-fit.x())/fit.width();
+    const qreal y=(position.y()-fit.y())/fit.height();
+    if(x<0||x>=1||y<0||y>=1)return false; // letterbox is never client input
+    mapped=QPoint(qFloor(x*pointerScope_.width()),qFloor(y*pointerScope_.height()));
+    return mapped.x()>=0&&mapped.y()>=0&&mapped.x()<pointerScope_.width()&&mapped.y()<pointerScope_.height();
+}
+bool WawonaFrameView::sendPointerButton(bool pressed,const QPoint &point){
+    if(pointerLease_<=0||state_!=State::Live||!socket_||socket_->state()!=QAbstractSocket::ConnectedState)return false;
+    sendControl({{"type","pointer_button"},{"lease",pointerLease_},{"x",point.x()},{"y",point.y()},{"pressed",pressed}});
+    ++pointerButtons_;return true;
+}
+void WawonaFrameView::mousePressEvent(QMouseEvent *event){
+    QPoint point;
+    if(event->button()!=Qt::LeftButton||pointerHeld_||!mapPointer(event->position(),point)
+        ||!sendPointerButton(true,point)){event->ignore();return;}
+    lastPointer_=point;pointerHeld_=true;event->accept();
+}
+void WawonaFrameView::mouseMoveEvent(QMouseEvent *event){
+    if(!pointerHeld_){event->ignore();return;}
+    QPoint point;
+    if(!mapPointer(event->position(),point)){releasePointerControl();event->accept();return;}
+    lastPointer_=point;
+    sendControl({{"type","move_pointer"},{"lease",pointerLease_},{"x",point.x()},{"y",point.y()}});
+    event->accept();
+}
+void WawonaFrameView::mouseReleaseEvent(QMouseEvent *event){
+    if(!pointerHeld_||event->button()!=Qt::LeftButton){event->ignore();return;}
+    QPoint point;
+    if(!mapPointer(event->position(),point))point=lastPointer_;
+    pointerHeld_=false;
+    if(!sendPointerButton(false,point))releasePointerControl();
+    event->accept();
+}
+void WawonaFrameView::mouseUngrabEvent(){
+    if(pointerHeld_)releasePointerControl();
+    QQuickPaintedItem::mouseUngrabEvent();
 }

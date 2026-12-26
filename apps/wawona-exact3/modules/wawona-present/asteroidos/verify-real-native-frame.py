@@ -5,14 +5,16 @@ Never writes the bridge pool or creates a frame. No live user machine/contact.
 import hashlib,json,os,re,secrets,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 
-if len(sys.argv) not in (6,8):
+if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1]!="--pointer"):
     raise SystemExit("usage: HOST GUEST CLIENT PROBE OUT [PRODUCT_DRIVER PRODUCT_CONTRACT]")
 host,guest,client,probe,out=map(lambda x:Path(x).resolve(),sys.argv[1:6])
-product_mode=len(sys.argv)==8
+product_mode=len(sys.argv)>=8
+pointer_mode=len(sys.argv)==9
 if product_mode:
     driver,contract=map(lambda x:Path(x).resolve(),sys.argv[6:8])
 out.mkdir(parents=True,exist_ok=True)
 token=secrets.token_hex(24)
+seat_token=secrets.token_hex(24) if pointer_mode else None
 jobs=[]
 class Job:
     def __init__(self,name,args,env=None,pass_fds=()):
@@ -26,6 +28,7 @@ class Job:
             with self.path.open("w") as file:
                 for line in self.process.stdout:
                     line=line.replace(token,"[redacted]")
+                    if seat_token:line=line.replace(seat_token,"[redacted]")
                     self.log=(self.log+line)[-262144:]
                     file.write(line);file.flush()
         self.thread=threading.Thread(target=read,daemon=True);self.thread.start()
@@ -50,11 +53,11 @@ try:
         os.umask(0o077)
         control=root/"control.sock";pool=root/"pool";session="apple-container"
         h=Job("host",[host,"--control",control,"--pool",pool,"--ws","127.0.0.1:0",
-            "--ws-session",session,"--ws-token",token])
+            "--ws-session",session,"--ws-token",token]+(["--ws-seat-grant",f"{session}={seat_token}"] if pointer_mode else []))
         port=await_condition(lambda:re.search(r"ws listening ws://127\.0\.0\.1:(\d+)/ws/<session>",h.log),[h],"real scoped host listener").group(1)
         await_condition(lambda:"listening control=" in h.log,[h],"actual Unix listener")
-        g=Job("guest",[guest,"--control",control,"--pool",pool,"--runtime-dir",runtime])
-        await_condition(lambda:"scope=one-cpu-surface read-only" in g.log,[h,g],"actual read-only Wawona Wayland socket")
+        g=Job("guest",[guest,"--control",control,"--pool",pool,"--runtime-dir",runtime]+(["--pointer-seat"] if pointer_mode else []))
+        await_condition(lambda:("scope=one-cpu-surface pointer-opt-in" if pointer_mode else "scope=one-cpu-surface read-only") in g.log,[h,g],"actual read-only Wawona Wayland socket")
         environment={k:v for k,v in os.environ.items() if not k.startswith("WWN_WEB_") and not k.startswith("WAWONA_NATIVE_FRAME_TOKEN")}
         endpoint=f"ws://127.0.0.1:{port}/ws/{session}"
         if product_mode:
@@ -63,7 +66,7 @@ try:
             read_fd,write_fd=os.pipe()
             try:
                 os.write(write_fd,json.dumps({"endpoint":endpoint,"session":session,
-                    "token":token,"output":str(out)}).encode())
+                    "token":token,"output":str(out),**({"seat_token":seat_token} if pointer_mode else {})}).encode())
                 os.close(write_fd);write_fd=-1
                 product_home=root/"product-home";product_home.mkdir(mode=0o700)
                 p=Job("native",[probe,"--exact-adaptive",driver,contract,out/"product-return.png","",
@@ -78,12 +81,20 @@ try:
         else:
             p=Job("native",[probe,endpoint,session,out],{**environment,"WAWONA_NATIVE_FRAME_TOKEN":token})
             await_condition(lambda:"wrong token refused with no frame" in p.log and "authorized awaiting actual client frame" in p.log,[h,g,p],"actual scoped authentication")
-        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0"})
+        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0",**({"WWN_WEB_POINTER_TEST":"1"} if pointer_mode else {})})
         first="actual first product native client frame correct" if product_mode else "actual first native client frame correct"
         second="actual second product native client frame correct" if product_mode else "actual second native client frame correct"
         await_condition(lambda:first in p.log and second in p.log,[h,g,p,c],"actual native first and second client pixels")
         await_condition(lambda:"actual yellow commit" in c.log and "actual quadrant commit after release" in c.log,[h,g,p,c],"actual client causal receipts")
-        g.stop() # producer drops -> authenticated viewer must clear the native frame.
+        if pointer_mode:
+            await_condition(lambda:"actual native pointer client magenta frame" in p.log and
+                "actual wl_pointer press/release triggered magenta commit" in c.log,
+                [h,g,p,c],"actual native pointer event caused real client commit")
+            assert "actual native wrong seat token refused" in p.log
+            assert "actual native separate pointer lease granted" in p.log
+            assert "native black letterbox click refused" in p.log
+            assert "actual native QTest pointer press/release sent" in p.log
+        g.stop() # producer drops -> authenticated viewer and pointer lease must clear.
         assert p.process.wait(15)==0,"native viewer did not verify revocation"
         p.thread.join(timeout=2)
         if product_mode:
@@ -97,10 +108,12 @@ finally:
     for job in reversed(jobs):job.stop()
 
 files=["product-first.png","product-quadrants.png","product-revoked.png","product-return.png"] if product_mode else ["first.png","quadrants.png","revoked.png"]
+if pointer_mode:files+=["product-pointer.png"]
 files+=["host.log","guest.log","client.log","native.log"]
 receipt={"scope":"actual Wawona Contract product native mounting on desktop Qt" if product_mode else "actual read-only Linux WawonaCore xdg-shell/wl_shm client to native desktop Qt Wawona provider",
-    "actual_client_commits":2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
+    "actual_client_commits":3 if pointer_mode else 2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
     "product_mount_return":True if product_mode else "not-run",
-    "input":"not-run","physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
+    "input":"actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
+    "separate_pointer_grant":pointer_mode,"letterbox_refused":pointer_mode,"physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
 (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print(json.dumps(receipt,sort_keys=True))

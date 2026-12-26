@@ -6,6 +6,7 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <QTest>
 #include <QTimer>
 #include <QVariantMap>
 #include <functional>
@@ -15,7 +16,7 @@
 // neither endpoint credentials nor token; a production host must supply its
 // own verified session broker. Never infer authorization from Contract props.
 namespace {
-struct Credential { QUrl endpoint; QString session; QByteArray token; QString output; };
+struct Credential { QUrl endpoint; QString session; QByteArray token; QString output; QByteArray seatToken; };
 std::unique_ptr<Credential> credential;
 int checkAndSave(QQuickItem *item,const QString &name,int stage){
     auto *window=item->window();
@@ -25,12 +26,14 @@ int checkAndSave(QQuickItem *item,const QString &name,int stage){
     if(image.isNull()||rect.width()<40||rect.height()<40)return 2;
     QSizeF fit(96,64);fit.scale(rect.size(),Qt::KeepAspectRatio);
     const QRectF content(rect.center()-QPointF(fit.width()/2,fit.height()/2),fit);
-    const QColor expected[3][4]={{Qt::yellow,Qt::yellow,Qt::yellow,Qt::yellow},
-        {Qt::red,Qt::green,Qt::blue,Qt::white},{Qt::black,Qt::black,Qt::black,Qt::black}};
+    const QColor expected[4][4]={{Qt::yellow,Qt::yellow,Qt::yellow,Qt::yellow},
+        {Qt::red,Qt::green,Qt::blue,Qt::white},{Qt::magenta,Qt::magenta,Qt::magenta,Qt::magenta},
+        {Qt::black,Qt::black,Qt::black,Qt::black}};
+    const int palette=stage==2&&credential->seatToken.isEmpty()?3:stage;
     for(int i=0;i<4;++i){
         const QPoint point(qRound(content.x()+content.width()*(i%2?0.75:0.25)),
             qRound(content.y()+content.height()*(i/2?0.75:0.25)));
-        if(!image.rect().contains(point)||image.pixelColor(point)!=expected[stage][i])return 3;
+        if(!image.rect().contains(point)||image.pixelColor(point)!=expected[palette][i])return 3;
     }
     if(!image.save(credential->output+"/"+name+".png"))return 4;
     qInfo()<<"actual native product frame viewport"<<rect<<"capture"<<name;
@@ -49,8 +52,21 @@ public:
         QObject::connect(&frame_,&WawonaFrameView::frameChanged,this,[this]{
             if(frame_.hasFrame()){
                 const auto number=frame_.deliveredFrames();
-                if(number==1||number==2)capture(number==1?0:1);
-            }else if(presented_==2)capture(2);
+                if(number==1||number==2||(!credential->seatToken.isEmpty()&&number==3))capture(int(number-1));
+            }else if(presented_==(credential->seatToken.isEmpty()?2:3))capture(presented_);
+        });
+        QObject::connect(&frame_,&WawonaFrameView::pointerControlChanged,this,[this]{
+            if(pointerPhase_==1){
+                if(frame_.pointerGranted()){QCoreApplication::exit(37);return;}
+                qInfo()<<"actual native wrong seat token refused";
+                pointerPhase_=2;
+                if(!frame_.requestPointerControl(credential->seatToken))QCoreApplication::exit(37);
+            }else if(pointerPhase_==2){
+                if(!frame_.pointerGranted()){QCoreApplication::exit(37);return;}
+                pointerPhase_=3;
+                qInfo()<<"actual native separate pointer lease granted";
+                QTimer::singleShot(40,this,[this]{exercisePointer();});
+            }
         });
     }
     ~WawonaFrameMount() override{
@@ -65,7 +81,7 @@ public:
         const QString next=value.value("props").toMap().value("machineId").toString();
         row_=value;emit rowDataChanged();
         if(next==session_)return;
-        frame_.closeSession();opened_=false;session_=next;presented_=0;
+        frame_.closeSession();opened_=false;session_=next;presented_=0;pointerPhase_=0;
         if(!credential||session_!=credential->session)return;
         opened_=frame_.openReadOnly(credential->endpoint,credential->session,credential->token);
         if(opened_)qInfo()<<"actual Wawona product native provider mounted";
@@ -82,20 +98,50 @@ private:
         // Qt repaint is asynchronous; capture the actual window after update.
         QTimer::singleShot(70,this,[this,step]{
             if(step!=presented_)return;
-            const QString name=step==0?"product-first":step==1?"product-quadrants":"product-revoked";
+            const bool pointerMode=!credential->seatToken.isEmpty();
+            const QString name=step==0?"product-first":step==1?"product-quadrants":step==2&&pointerMode?"product-pointer":"product-revoked";
             const int result=checkAndSave(&frame_,name,step);
             if(result){qCritical()<<"actual native product frame verification failed"<<step<<result;QCoreApplication::exit(35);return;}
             ++presented_;
             if(step==0)qInfo()<<"actual first product native client frame correct";
-            if(step==1)qInfo()<<"actual second product native client frame correct";
-            if(step==2)qInfo()<<"actual product native producer revocation cleared frame";
+            if(step==1){
+                qInfo()<<"actual second product native client frame correct";
+                if(pointerMode){
+                    // Explicitly provisioned isolated lab controller. This is
+                    // not production consent or an implicit viewer grant.
+                    if(frame_.requestPointerControl(credential->token)){QCoreApplication::exit(37);return;}
+                    pointerPhase_=1;
+                    if(!frame_.requestPointerControl(QByteArray(48,'x')))QCoreApplication::exit(37);
+                }
+            }
+            if(step==2&&pointerMode)qInfo()<<"actual native pointer client magenta frame";
+            if(step==(pointerMode?3:2)){
+                if(frame_.pointerGranted()){QCoreApplication::exit(37);return;}
+                qInfo()<<"actual product native producer revocation cleared frame";
+            }
         });
+    }
+    void exercisePointer(){
+        auto *window=frame_.window();
+        if(!window||!frame_.pointerGranted()){QCoreApplication::exit(37);return;}
+        const QSizeF target(frame_.frameSize());QSizeF fit=target;
+        fit.scale(QSizeF(frame_.width(),frame_.height()),Qt::KeepAspectRatio);
+        const double letterbox=(frame_.height()-fit.height())/2;
+        if(letterbox<2){QCoreApplication::exit(37);return;}
+        const QPoint blocked=frame_.mapToScene(QPointF(frame_.width()/2,letterbox/2)).toPoint();
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,blocked,20);
+        if(frame_.pointerButtonsSent()!=0){QCoreApplication::exit(37);return;}
+        qInfo()<<"native black letterbox click refused";
+        const QPoint active=frame_.mapToScene(QPointF(frame_.width()/2,frame_.height()/2)).toPoint();
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,active,20);
+        if(frame_.pointerButtonsSent()!=2){QCoreApplication::exit(37);return;}
+        qInfo()<<"actual native QTest pointer press/release sent";
     }
     WawonaFrameView frame_;
     QVariantMap row_;
     QString token_,session_;
     bool opened_=false;
-    int presented_=0;
+    int presented_=0,pointerPhase_=0;
 };
 int runExactNativePair(int,char **,const std::function<QVariantMap(QQmlEngine*)>&);
 int main(int argc,char **argv){
@@ -108,10 +154,10 @@ int main(int argc,char **argv){
     pipe.close();
     if(input.size()>4096)return 36;
     auto record=QJsonDocument::fromJson(input).object();
-    if(record.size()!=4)return 36;
+    if(record.size()!=4&&record.size()!=5)return 36;
     credential=std::make_unique<Credential>(Credential{
         QUrl(record.value("endpoint").toString()),record.value("session").toString(),
-        record.value("token").toString().toLatin1(),record.value("output").toString()});
+        record.value("token").toString().toLatin1(),record.value("output").toString(),record.value("seat_token").toString().toLatin1()});
     if(credential->token.isEmpty()||credential->output.isEmpty())return 36;
     return runExactNativePair(argc,argv,[](QQmlEngine *engine){
         qmlRegisterType<WawonaFrameMount>("Wawona.NativeFrame",1,0,"FrameMount");

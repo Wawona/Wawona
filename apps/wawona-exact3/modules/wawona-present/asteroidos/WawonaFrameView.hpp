@@ -6,8 +6,11 @@
 #include <QQuickPaintedItem>
 #include <QUrl>
 #include <QWebSocket>
+#include <QMouseEvent>
+#include <QJsonObject>
 
-// App-owned native read-only Wayland frame provider. The token is passed by
+// App-owned native Wayland frame provider, read-only until explicit pointer grant.
+// The token is passed by
 // the host's credential boundary, never exposed as a QML property or URL.
 class WawonaFrameView final : public QQuickPaintedItem {
     Q_OBJECT
@@ -18,6 +21,11 @@ public:
     ~WawonaFrameView() override;
     bool openReadOnly(const QUrl &endpoint,const QString &session,const QByteArray &token);
     void closeSession();
+    // Explicit separately scoped native controller request; default remains read-only.
+    bool requestPointerControl(const QByteArray &seatToken);
+    void releasePointerControl();
+    bool pointerGranted() const { return pointerLease_>0; }
+    quint64 pointerButtonsSent() const { return pointerButtons_; }
     State state() const { return state_; }
     bool hasFrame() const;
     quint64 deliveredFrames() const { return frames_; }
@@ -26,7 +34,18 @@ public:
 signals:
     void stateChanged();
     void frameChanged();
+    void pointerControlChanged();
+protected:
+    void mousePressEvent(QMouseEvent *) override;
+    void mouseMoveEvent(QMouseEvent *) override;
+    void mouseReleaseEvent(QMouseEvent *) override;
+    void mouseUngrabEvent() override;
 private:
+    QRectF destinationRect(const QSize &) const;
+    bool mapPointer(const QPointF &,QPoint &) const;
+    bool sendPointerButton(bool,const QPoint &);
+    void sendControl(const QJsonObject &);
+    void clearPointer();
     void setState(State state);
     void resetSocket();
     void clearFrame();
@@ -38,6 +57,12 @@ private:
     QString session_;
     quint64 epoch_=0;
     quint64 frames_=0;
+    bool pointerAvailable_=false, pointerRequestPending_=false, pointerReleasePending_=false, pointerHeld_=false;
+    qint64 pointerLease_=0;
+    quint64 pointerButtons_=0;
+    QSize pointerScope_;
+    QPoint lastPointer_;
+    QByteArray viewTokenDigest_;
     mutable QMutex pixelsLock_;
     QImage pixels_;
 };
