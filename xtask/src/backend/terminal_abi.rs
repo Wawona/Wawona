@@ -22,8 +22,20 @@ pub(super) fn ensure(root: &Path) -> Result<()> {
             continue;
         }
         let url = format!("https://raw.githubusercontent.com/Wawona/Terminal/{REV}/src/{file}");
-        let bytes = ureq::get(&url).call().with_context(|| format!("GET {url}"))?
-            .into_body().read_to_vec()?;
+        // Immutable public source can hit transient CDN 5xx. Retry only the
+        // same pinned URL, never relax its content checksum or swap revisions.
+        let mut attempts = 0;
+        let bytes = loop {
+            attempts += 1;
+            match ureq::get(&url).call() {
+                Ok(response) => break response.into_body().read_to_vec()?,
+                Err(ureq::Error::StatusCode(code)) if (code == 429 || code >= 500) && attempts < 3 => {
+                    eprintln!("Temporary Terminal ABI HTTP {code}; retry {attempts}/2");
+                    std::thread::sleep(std::time::Duration::from_secs(2 * attempts));
+                }
+                Err(error) => return Err(error).with_context(|| format!("GET {url}")),
+            }
+        };
         if format!("{:x}", Sha256::digest(&bytes)) != *expected {
             bail!("ABI source checksum mismatch for {url}");
         }
