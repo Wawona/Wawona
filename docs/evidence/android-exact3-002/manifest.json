@@ -1,0 +1,14 @@
+{
+  "schema":"wawona-android-package-checkpoint-v1",
+  "date":"2026-12-25",
+  "prior_checkpoint_commit":"7bdf0d06086a25556cbb92bf4a729d68e238e895",
+  "product_parent":"b62f385be385f9d72a99cf50bbeb3f2d21e26611",
+  "exact_framework_commit":"0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "north_star_commit":"2e624ed50819f959ce5890cb47c84105f776b25e",
+  "host":{"os":"linux","arch":"x86_64","ndk":"29.0.14206865","rust":"nightly-2026-10-23","target":"aarch64-linux-android","ndk_api":24,"device_attached":false,"jobs":2,"incremental":false},
+  "source_closure":{"original_ghcr_anonymous_status":401,"terminal_revision":"607f3f12acdc910726e4d852207d034510207cd7","source_files":{"cell.rs":"c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a","ffi_surface.rs":"81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267"},"raw_urls_verified":true,"terminal_engine_enabled":false,"framebuffer_replace_revision":"5ae418aafcb011153f3fdefa19e8cc741f1918b7"},
+  "deps_build":{"command":"cargo xtask deps get android --build","exit_status":0,"source_count":31,"archive_bytes":443006,"archive_sha256":"a9982c11741b40f55c7911355701e4f8e1bc51b14c7188870caf120029e00861"},
+  "initial_core":{"command":"cargo xtask backend android --profile release","exit_status":1,"error":"E0282 src/core/compositor.rs:611 non-macOS unused Option type inference"},
+  "core":{"command":"cargo xtask backend android --profile release","exit_status":0,"retry_duration":"1m 47s","warnings":253,"profile":"optimized release (no optimization overrides)","cargo_lock_identical":true,"bytes":14908808,"sha256":"b6c484285eaf5a12cc1ff02ba37cf6ec3e169ad6fc69e11946e2c8a830a510ba","linked":"target/aarch64-linux-android/release/libwawona.so","staged":".build/backend/android/jniLibs/arm64-v8a/libwawona.so","cmp_exit_status":0,"elf":{"class":"ELF64","endianness":"little","type":"ET_DYN","machine":"AArch64","load_alignments":["0x4000","0x4000","0x4000"],"needed":["libdl.so","libc.so"],"symbols":["WWNCoreNew","WWNCoreStart","WWNCorePopPendingBuffer","WWNCoreStop","WWNCoreFree"]}},
+  "product_gates":{"core_link":"verified-cross-compile-only","package":"not-run","kotlin_compile":"not-run","launch":"not-run","frame":"not-run","interaction":"not-run","hardware_import":"not-run","physical_device":"not-run","screenshot":"not-run"}
+}
