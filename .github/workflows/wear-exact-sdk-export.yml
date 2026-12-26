@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   exact-sdk-export:
-    if: github.head_ref == 'ben/wearos-exact3-proof' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Successful immutable export; do not replay cumulative PR paths.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
