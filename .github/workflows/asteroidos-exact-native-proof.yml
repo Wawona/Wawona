@@ -1,4 +1,4 @@
-name: AsteroidOS native actual Settings and About navigation
+name: AsteroidOS Settings geometry and actual About navigation
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,13 +24,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: df73b66ca79daf51c81268460cb4730526345b1f
+          ref: adb8ac1e0bf33f5dd8af517146f1321a31a719a2
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: 2f562c5ac24cd235c164f07b18c8fab8c554a3be
+          ref: 089b6f96dc4d07ae6035e365e85a2672d9c1e64c
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
