@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "lane": "web-real-wayland",
+  "lane": "web-wayland",
   "classification": "development_evidence",
   "release_claim": false,
   "physical_device": false,
