@@ -1,0 +1,9 @@
+--------- beginning of main
+12-26 13:58:31.227  2336  5185 I WawonaPresent: Native XKB rules installed entries=294 payload_sha256=df7397ad3636b7a6c59d9efbc2ba7c3a95714fc27444691cfe98703178cb5f38; private runtime selected
+12-26 13:58:31.334  2336  5185 I WawonaPresent: Idle native core JNI probe result=1
+12-26 13:58:31.334  2336  5185 I WawonaPresent: Native core startup/teardown probe result=1
+12-26 13:58:31.335  2336  2336 I WawonaPresent: Local SHM proof native_posted=0 client_protocol_progress=0; no scanout claim
+12-26 13:58:31.437  2336  2336 I WawonaPresent: Local SHM proof native_posted=1 client_protocol_progress=3; no scanout claim
+12-26 13:58:39.563  2336  2336 I WawonaPresent: Local SHM proof native_posted=2 client_protocol_progress=7; no scanout claim
+12-26 13:58:39.663  2336  2336 I WawonaPresent: Local SHM proof native_posted=2 client_protocol_progress=15; no scanout claim
+12-26 13:58:48.982  2336  2336 I WawonaPresent: Local SHM proof worker stopped and native socket removed

@@ -48,6 +48,7 @@ private class WawonaPresentInstance(
 
     override val view: ExactNativeView = container
     @Volatile private var destroyed = false
+    private var shmProof: SharedNativeShm? = null
 
     init {
         container.addView(surface, FrameLayout.LayoutParams(
@@ -59,8 +60,14 @@ private class WawonaPresentInstance(
         container.addView(status, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER,
+            if (AndroidShmProofConfig.enabled) Gravity.TOP else Gravity.CENTER,
         ))
+        if (AndroidShmProofConfig.enabled) {
+            status.setBackgroundColor(0xCCFFFFFF.toInt())
+            status.setTextColor(0xFF000000.toInt())
+            status.setPadding(12, 12, 12, 12)
+            shmProof = SharedNativeShm(surface, status)
+        }
         // Keep the surface gate blocked until core frame and input integration
         // exist. Do not emit a frame-ready event or synthetic client pixels.
         events.load()
@@ -68,17 +75,24 @@ private class WawonaPresentInstance(
         Thread({
             val ready = CoreLibrary.startup(context)
             container.post {
-                if (!destroyed) status.text = if (ready) {
-                    "Native Wayland core started and stopped; no Wayland client attached"
-                } else {
-                    "Native Wayland core startup failed; no client attached"
+                if (!destroyed) {
+                    status.text = if (ready) {
+                        "Native Wayland core started and stopped; no Wayland client attached"
+                    } else {
+                        "Native Wayland core startup failed; no client attached"
+                    }
+                    if (ready) shmProof?.enable()
                 }
             }
         }, "wawona-native-startup-proof").start()
     }
 
     override fun setProps(props: Map<String, String>) = Unit
-    override fun destroy() { destroyed = true }
+    override fun destroy() {
+        destroyed = true
+        shmProof?.close()
+        shmProof = null
+    }
 }
 
 class WawonaPresentModule(context: ExactModuleContext) : ExactModule(context) {

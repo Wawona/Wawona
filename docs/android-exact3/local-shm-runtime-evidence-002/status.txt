@@ -1,0 +1,1 @@
+actual-package-launch=verified; native-core=verified; local-Wayland-client-SHM=verified; native-window-post=verified; visible-client-pixels=verified; teardown=verified; remote-transport=not-run; Wayland-input=not-run; GPU-import=not-run; physical-device=not-run

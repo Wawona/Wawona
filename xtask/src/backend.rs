@@ -192,9 +192,14 @@ pub fn main(a: Args) -> Result<()> {
         }
         lock
     };
+    let mut features = s.features.join(" ");
+    if std::env::var("WAWONA_ANDROID_LOCAL_SHM_PROOF").as_deref() == Ok("1") {
+        if s.android_abi().is_none() { bail!("local SHM proof is only admitted for Android native slices"); }
+        features.push_str(" android-local-shm-proof");
+    }
     c.args(["rustc", "--lib", "--crate-type", if s.cdylib { "staticlib,cdylib" } else { "staticlib" }])
         .args(["--target", &triple, "--profile", &profile, "--no-default-features"])
-        .args(["--features", &s.features.join(" ")])
+        .args(["--features", &features])
         .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
     let patches = if s.android_abi().is_some() { Vec::new() } else { patched_crates(&src)? };
     for (key, package, dir) in patches {

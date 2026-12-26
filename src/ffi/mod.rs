@@ -28,3 +28,10 @@ pub mod launch;
 pub mod poll;
 pub mod present;
 pub mod ssh;
+
+#[cfg(any(test, all(target_os = "android", feature = "android-local-shm-proof")))]
+pub(crate) mod cpu_shm;
+#[cfg(all(target_os = "android", feature = "android-local-shm-proof"))]
+mod local_shm_probe;
+#[cfg(all(target_os = "android", feature = "android-local-shm-proof"))]
+mod android_native_shm;
