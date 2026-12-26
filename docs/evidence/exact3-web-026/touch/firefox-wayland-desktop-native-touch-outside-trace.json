@@ -1,0 +1,31 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "isTrusted": true,
+      "primary": true,
+      "x": 38,
+      "y": 417,
+      "rect": {
+        "left": 0,
+        "top": 154,
+        "width": 940,
+        "height": 526
+      }
+    },
+    {
+      "type": "pointerup",
+      "isTrusted": true,
+      "primary": true,
+      "x": 38,
+      "y": 417,
+      "rect": {
+        "left": 0,
+        "top": 154,
+        "width": 940,
+        "height": 526
+      }
+    }
+  ],
+  "sends": []
+}

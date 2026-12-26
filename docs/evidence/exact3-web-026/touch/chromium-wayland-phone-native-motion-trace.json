@@ -1,0 +1,58 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "isTrusted": true,
+      "primary": true,
+      "x": 215,
+      "y": 477.5,
+      "rect": {
+        "left": 0,
+        "top": 175,
+        "width": 430,
+        "height": 605
+      }
+    },
+    {
+      "type": "pointermove",
+      "isTrusted": true,
+      "primary": true,
+      "x": 211,
+      "y": 474.5,
+      "rect": {
+        "left": 0,
+        "top": 175,
+        "width": 430,
+        "height": 605
+      }
+    },
+    {
+      "type": "pointerup",
+      "isTrusted": true,
+      "primary": true,
+      "x": 211,
+      "y": 474.5,
+      "rect": {
+        "left": 0,
+        "top": 175,
+        "width": 430,
+        "height": 605
+      }
+    }
+  ],
+  "sends": [
+    {
+      "type": "touch_down",
+      "x": 48,
+      "y": 32
+    },
+    {
+      "type": "touch_move",
+      "x": 47,
+      "y": 31
+    },
+    {
+      "type": "touch_up"
+    }
+  ]
+}

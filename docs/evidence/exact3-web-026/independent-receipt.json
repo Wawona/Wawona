@@ -1,0 +1,408 @@
+{
+  "run": 51997122501,
+  "job": 160769954203,
+  "artifact": 17931885849,
+  "zip_sha256": "e626de3fca0dff5da9512800a76699929feb2dc81d341c9a08702866724b0c60",
+  "candidate": "1af3914f374f8223dbf12f35e57ece8740a3a6e8",
+  "compiled_core": "e072ab792cf7d7268edb5c84d7c90dd02ec29c30",
+  "actual_profiles": {
+    "touch/chromium-wayland-desktop": {
+      "start": {
+        "x": 48,
+        "y": 32
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        37,
+        417
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=32",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {},
+      "files": {
+        "touch/chromium-wayland-desktop-native-motion-trace.json": "6c9bd23940d04a13fdf851f78c301a9454966edb757f9aa956bdd7f63a054db6",
+        "touch/chromium-wayland-desktop-native-touch-outside-trace.json": "34bf8ef1ba4f9ce542fc06f13023b387c97a07e5a14ddaf39acc512918dd3b8b",
+        "touch/chromium-wayland-desktop-client.log": "88c011c5bd15ed86fd71d46310b4587910cf0d6668f589bf139ebd0062668b81",
+        "touch/chromium-wayland-desktop-native-touch-motion-commit.png": "9928611eeaae168cf4958489cc79c802567ba561077512a86a28c7eb1a6a265f",
+        "touch/chromium-wayland-desktop-native-touch-cancel-commit.png": "20623d6995133783570a6b302246117c512fc9363d23ce9b8913c88277d2e5d9",
+        "touch/chromium-wayland-desktop-revoked.png": "9ce4a1294eb476fd1ca781a3113b42caf82ec1457f219737dd8d113247245b06"
+      }
+    },
+    "touch/chromium-wayland-phone": {
+      "start": {
+        "x": 48,
+        "y": 32
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        215,
+        255
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=32",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {},
+      "files": {
+        "touch/chromium-wayland-phone-native-motion-trace.json": "f96585a4b2e7dea57e2474faa2261ee9a4b23dbd61cd1a7e6f76db1706c45e1e",
+        "touch/chromium-wayland-phone-native-touch-outside-trace.json": "ea76c36bc37790ca1576082c9d2b7bc08049fec2fd60c36d18bb0a2abdfae43d",
+        "touch/chromium-wayland-phone-client.log": "88c011c5bd15ed86fd71d46310b4587910cf0d6668f589bf139ebd0062668b81",
+        "touch/chromium-wayland-phone-native-touch-motion-commit.png": "af9c695033f085a5d34b805c9f9de22aa720f54b81d70bdbeb83987b802b81e5",
+        "touch/chromium-wayland-phone-native-touch-cancel-commit.png": "e1e1a04e78375557c02f2060f9d05ec62530edc35ca6b20b18db6cc951fe2aeb",
+        "touch/chromium-wayland-phone-revoked.png": "879d296b377f0a2632c427c5c542f28b0b5003b66d4c8421846f7de61a04d5da"
+      }
+    },
+    "touch/firefox-wayland-desktop": {
+      "start": {
+        "x": 48,
+        "y": 32
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        38,
+        417
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=32",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {},
+      "files": {
+        "touch/firefox-wayland-desktop-native-motion-trace.json": "73c9bcd3e0ea068bc5a90ed6bed8e6634625568ee170458c7f6d1e98b811d38f",
+        "touch/firefox-wayland-desktop-native-touch-outside-trace.json": "e98f394ca8ee2ce44215c30014d99b9b35d9015fbe80ac3ae44330fe14452499",
+        "touch/firefox-wayland-desktop-client.log": "88c011c5bd15ed86fd71d46310b4587910cf0d6668f589bf139ebd0062668b81",
+        "touch/firefox-wayland-desktop-native-touch-motion-commit.png": "cfbb3a9a1f61083c305a0a58d278f70769a696814b1283968d6584a23548dfa4",
+        "touch/firefox-wayland-desktop-native-touch-cancel-commit.png": "669f309caee469d549f8635b90d4f62e864ec7b85b0261fb9eedfa28228c2971",
+        "touch/firefox-wayland-desktop-revoked.png": "4979009ca5066d5853f0a773141d9aa2786af64b6d6c8912f86bd89f5adf80ad"
+      }
+    },
+    "touch/firefox-wayland-phone": {
+      "start": {
+        "x": 48,
+        "y": 31
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        215,
+        256
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {},
+      "files": {
+        "touch/firefox-wayland-phone-native-motion-trace.json": "7abe31f30ecfa6389451033c4f81a6c826349500d3ab7806d2cd850058770fb3",
+        "touch/firefox-wayland-phone-native-touch-outside-trace.json": "70120ca28f54debae883fda320f38fa57e013080ae0f6b5af12ef6f0d86e7cf9",
+        "touch/firefox-wayland-phone-client.log": "7273579c68dfa963661c60dedf8e85cda6bb5c3e0028157c5c5f47ff3b7bb8a8",
+        "touch/firefox-wayland-phone-native-touch-motion-commit.png": "8c584deb56b25832e4d7ab03b1ae0ededc25347e59b4e4450e2101c87fb1b797",
+        "touch/firefox-wayland-phone-native-touch-cancel-commit.png": "b6a4b204add6e04ef8562f64b6d2fd0efe67f887d26c76b8a879eda5bcb194f5",
+        "touch/firefox-wayland-phone-revoked.png": "39e9a96f3215c84ea6e32e8fd5393db4ae0521e1b0d99e0f3e6c0346d929f5e8"
+      }
+    },
+    "touch/webkit-wayland-desktop": {
+      "start": {
+        "x": 48,
+        "y": 31
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        37,
+        417
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {
+        "separate_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted mouse click",
+          "keyboard": null
+        },
+        "pointer_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted mouse click",
+          "keyboard": null
+        }
+      },
+      "files": {
+        "touch/webkit-wayland-desktop-native-motion-trace.json": "e5fb52f88325dc72263d693c165e4be80b13e57fc20f1855e4719a7d50135712",
+        "touch/webkit-wayland-desktop-native-touch-outside-trace.json": "34bf8ef1ba4f9ce542fc06f13023b387c97a07e5a14ddaf39acc512918dd3b8b",
+        "touch/webkit-wayland-desktop-client.log": "7273579c68dfa963661c60dedf8e85cda6bb5c3e0028157c5c5f47ff3b7bb8a8",
+        "touch/webkit-wayland-desktop-native-touch-motion-commit.png": "4165b7bf325d2397d3ccaadeb367387f9f2e139da81179a4d222933e5ab7151f",
+        "touch/webkit-wayland-desktop-native-touch-cancel-commit.png": "0c9dd83e86c1a1a248413b2102b06a1ec635fddf40801efba2ce8f82b7b05703",
+        "touch/webkit-wayland-desktop-revoked.png": "e28bf12bc545b7e8536a0b83dcf2f4735e84275043abd9ee054e52c3b44a8267"
+      }
+    },
+    "touch/webkit-wayland-phone": {
+      "start": {
+        "x": 48,
+        "y": 31
+      },
+      "motion": {
+        "x": 47,
+        "y": 31
+      },
+      "native_outside_point": [
+        215,
+        255
+      ],
+      "native_outside_no_wire": true,
+      "native_outside_no_client_input": true,
+      "actual_client_motion_callbacks": [
+        "actual wl_touch down id=0 x=48 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch motion id=0 x=47 y=31",
+        "actual wl_touch frame",
+        "actual wl_touch up id=0",
+        "actual wl_touch frame"
+      ],
+      "green_center_rgb": [
+        0,
+        255,
+        0
+      ],
+      "blue_center_rgb": [
+        0,
+        128,
+        255
+      ],
+      "actual_client_cancel": true,
+      "producer_end_revoked": true,
+      "post_release_pointer_only": true,
+      "release_activation": "native mouse click",
+      "release_activation_receipt": {
+        "separate_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted mouse click",
+          "keyboard": null
+        },
+        "pointer_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted mouse click",
+          "keyboard": null
+        }
+      },
+      "files": {
+        "touch/webkit-wayland-phone-native-motion-trace.json": "56820f20521280796aae177ce925684b68a96d496483480811860119ba2c5a41",
+        "touch/webkit-wayland-phone-native-touch-outside-trace.json": "ea76c36bc37790ca1576082c9d2b7bc08049fec2fd60c36d18bb0a2abdfae43d",
+        "touch/webkit-wayland-phone-client.log": "7273579c68dfa963661c60dedf8e85cda6bb5c3e0028157c5c5f47ff3b7bb8a8",
+        "touch/webkit-wayland-phone-native-touch-motion-commit.png": "b05e2f661ffc37bcf1b0945f4b358210e1037cb03415443667cafd6e2f3fef43",
+        "touch/webkit-wayland-phone-native-touch-cancel-commit.png": "416fc5f8a89d74cf70de6c014f2e896f6f13333a0966dd67a60726527477fbbf",
+        "touch/webkit-wayland-phone-revoked.png": "28ed20151d349d8c6b3450b84af21db7dd61d517d194e18a5499d09e0ea75eb2"
+      }
+    }
+  },
+  "screenshot_hashes_verified": 72,
+  "build": {
+    "cache-reuse.log": "exact source and linked receipt match\n",
+    "motion-fixture-binary.sha256": "previous=7091103f3bf32fd475f08fe44441d7def25cfd79e52578c280d21836ebcf1f3a\nmotion=b84c4c5c4a624116a56fa77b7970d82d01073e0523baf712abc7f295dbf6ac2c\n",
+    "motion-fixture-source.sha256": "9da4a1dd6cf4816ed418d7061daab95041c1d3146e69249644b67bcf7e0283af  apps/wawona-exact3/tests/web-shm-client.rs\n",
+    "motion-unchanged-core.sha256": "ec2e040316d20e23ae2531053dd6c7bad595ad2547d63204b8d65ffd64c97441  /home/runner/work/_temp/core-target/debug/wawona-bridge-host\ne41ee9520430d9365fc8e166c81201dabca3ef0edd3aabfad4dc9f5071257e3d  /home/runner/work/_temp/core-target/debug/wawona-bridge-wayland-guest\n",
+    "pins.txt": "product=e072ab792cf7d7268edb5c84d7c90dd02ec29c30\nframebuffer=5ae418aafcb011153f3fdefa19e8cc741f1918b7\nterminal=607f3f12acdc910726e4d852207d034510207cd7\nexact=ad05d6d434de4e95d33581c97669ef8b73fb6c1c\n",
+    "binaries.sha256": "ec2e040316d20e23ae2531053dd6c7bad595ad2547d63204b8d65ffd64c97441  /home/runner/work/_temp/core-target/debug/wawona-bridge-host\ne41ee9520430d9365fc8e166c81201dabca3ef0edd3aabfad4dc9f5071257e3d  /home/runner/work/_temp/core-target/debug/wawona-bridge-wayland-guest\n7091103f3bf32fd475f08fe44441d7def25cfd79e52578c280d21836ebcf1f3a  /home/runner/work/_temp/core-target/debug/examples/web-shm-client\n4ad75cd5bd1ab0cfb87e9e4e6029d40cc2674d34522711106e5ed1a7e8c16881  /home/runner/work/_temp/core-target/debug/wawona-guest-agent\n",
+    "motion_fixture_build_sha256": "237db3e4053311fb2f34f4733db30b64132369e605898abd4edaddc840df92cd",
+    "scope_receipt_sha256": "78750119afda52ff2b1a3ffdb6712c7bc3acc01cc5cd2476dbca6d2369c36078",
+    "unchanged_core_verified": true
+  },
+  "limits": [
+    "small single-contact motion only, browser gesture policy preserved; no remote large drag or multi-contact proof",
+    "WPE native mouse release passed after this out-of-fit + motion + cancellation sequence; prior cancellation-only sequence suppressed clicks, keyboard release separately verified; do not generalize",
+    "No physical input/device, IME, GPU or current #257 merge integration claim"
+  ]
+}
+
