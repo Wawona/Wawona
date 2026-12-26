@@ -39,6 +39,28 @@ pub extern "system" fn Java_exact_local_wawona_1present_CoreLibrary_nativeProbeC
     if idle { 1 } else { 0 }
 }
 
+/// Native Android startup/teardown gate. This does not create a client or
+/// present any pixels; the Kotlin host prepares its real bundled XKB data
+/// and private runtime directory before the first core call.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_exact_local_wawona_1present_CoreLibrary_nativeProbeStartStop(
+    _env: *mut std::ffi::c_void, _receiver: *mut std::ffi::c_void,
+) -> i32 {
+    use std::os::unix::fs::FileTypeExt;
+    let core = WWNCoreNew();
+    if core.is_null() { return 0; }
+    let name = CString::new(format!("wawona-startup-proof-{}", std::process::id())).unwrap();
+    let started = WWNCoreStart(core, name.as_ptr()) && WWNCoreIsRunning(core);
+    let path = std::path::PathBuf::from(unsafe { &*core }.get_socket_path());
+    let bound = started && std::fs::metadata(&path).is_ok_and(|m| m.file_type().is_socket());
+    if started { let _ = WWNCoreProcessEvents(core); }
+    let stopped = WWNCoreStop(core) && !WWNCoreIsRunning(core);
+    let removed = !path.exists();
+    WWNCoreFree(core);
+    if started && bound && stopped && removed { 1 } else { 0 }
+}
+
 /// Start the compositor
 #[no_mangle]
 pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -> bool {

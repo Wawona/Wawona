@@ -1,5 +1,6 @@
 package exact.local.wawona_present
 
+import android.content.Context
 import android.view.Gravity
 import android.view.SurfaceView
 import android.widget.FrameLayout
@@ -11,19 +12,25 @@ import exact.android.ExactNativeFactory
 import exact.android.ExactNativeInstance
 import exact.android.ExactNativeView
 
-// Packaging readiness only. A successfully loaded library is not a connected
-// Wayland session, a rendered frame, or a working input transport.
+// Local startup proof only. Neither loading a DSO nor starting a native
+// compositor establishes remote transport, client pixels, or input.
 private object CoreLibrary {
     private external fun nativeProbeCore(): Int
+    private external fun nativeProbeStartStop(): Int
 
-    val loaded: Boolean by lazy {
-        try {
+    @Synchronized
+    fun startup(context: Context): Boolean {
+        return try {
+            AndroidRuntimeData.prepare(context)
             System.loadLibrary("wawona")
-            // Exercise the real native construction/free path, not only DSO loading.
-            // This does not start a compositor or attach a Wayland client.
-            val result = nativeProbeCore()
-            android.util.Log.i("WawonaPresent", "Idle native core JNI probe result=$result")
-            result == 1
+            val idle = nativeProbeCore()
+            val started = if (idle == 1) nativeProbeStartStop() else 0
+            android.util.Log.i("WawonaPresent", "Idle native core JNI probe result=$idle")
+            android.util.Log.i("WawonaPresent", "Native core startup/teardown probe result=$started")
+            idle == 1 && started == 1
+        } catch (error: Exception) {
+            android.util.Log.e("WawonaPresent", "Native core startup probe failed", error)
+            false
         } catch (error: UnsatisfiedLinkError) {
             android.util.Log.e("WawonaPresent", "Native core load failed", error)
             false
@@ -40,6 +47,7 @@ private class WawonaPresentInstance(
     private val status = TextView(module.androidContext)
 
     override val view: ExactNativeView = container
+    @Volatile private var destroyed = false
 
     init {
         container.addView(surface, FrameLayout.LayoutParams(
@@ -47,11 +55,7 @@ private class WawonaPresentInstance(
             FrameLayout.LayoutParams.MATCH_PARENT,
         ))
         status.gravity = Gravity.CENTER
-        status.text = if (CoreLibrary.loaded) {
-            "Native core JNI probe passed; no Wayland client attached"
-        } else {
-            "Native compositor library or JNI probe failed"
-        }
+        status.text = "Starting local native Wayland core proof…"
         container.addView(status, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -60,9 +64,21 @@ private class WawonaPresentInstance(
         // Keep the surface gate blocked until core frame and input integration
         // exist. Do not emit a frame-ready event or synthetic client pixels.
         events.load()
+        val context = module.androidContext.applicationContext
+        Thread({
+            val ready = CoreLibrary.startup(context)
+            container.post {
+                if (!destroyed) status.text = if (ready) {
+                    "Native Wayland core started and stopped; no Wayland client attached"
+                } else {
+                    "Native Wayland core startup failed; no client attached"
+                }
+            }
+        }, "wawona-native-startup-proof").start()
     }
 
     override fun setProps(props: Map<String, String>) = Unit
+    override fun destroy() { destroyed = true }
 }
 
 class WawonaPresentModule(context: ExactModuleContext) : ExactModule(context) {

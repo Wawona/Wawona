@@ -1,6 +1,7 @@
 //! Wawona's build and repository tasks: `cargo xtask <command>`.
 
 mod android_run;
+mod android_xkb;
 mod appium;
 mod artifact;
 mod backend;
