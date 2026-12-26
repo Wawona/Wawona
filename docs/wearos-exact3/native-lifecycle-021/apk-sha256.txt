@@ -1,0 +1,1 @@
+306c6a653a84443ddfb87288006a1aa04e477cd547f6751e616c28092b521d60  proof/native-sdk-fixture.apk

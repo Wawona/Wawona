@@ -1,0 +1,388 @@
+ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)
+Display #0 (activities from top to bottom):
+  * Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    mLastNonFullscreenBounds=Rect(54, 54 - 400, 400)
+    isSleeping=false
+    topResumedActivity=ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+    * Hist  #0: ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+      packageName=dev.exact.weargradlefixture processName=dev.exact.weargradlefixture
+      launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+      app=ProcessRecord{ef30d3b 3306:dev.exact.weargradlefixture/u0a82}
+      Intent { flg=0x10000000 xflg=0x5 cmp=dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity }
+      rootOfTask=true task=Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture}
+      taskAffinity=10082:dev.exact.weargradlefixture
+      mActivityComponent=dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity
+      baseDir=/data/app/~~K63V7dIm5_Rm6Wx5uDaw4Q==/dev.exact.weargradlefixture-PuoBQ7Ov7U0UJC5u8cwWZw==/base.apk
+      dataDir=/data/user/0/dev.exact.weargradlefixture
+      stateNotNeeded=false componentSpecified=true mActivityType=standard
+      compat={320dpi always-compat} theme=0x1030129
+      mLastReportedConfigurations:
+        mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.60 fontWeightAdjustment=0}
+        mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.2 fontWeightAdjustment=0}
+      mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 454, 454), taskFragmentBounds=Rect(0, 0 - 454, 454)}
+      CurrentConfiguration={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.2 fontWeightAdjustment=0}
+      RequestedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mActivityType=standard mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
+      ResolvedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} s.2 ?fontWeightAdjustment}
+      taskDescription: label="null" icon=null iconResource=/0 iconFilename=null primaryColor=ff76777d
+        backgroundColor=ff000000 statusBarColor=ff76777d navigationBarColor=808080
+       backgroundColorFloating=ff293042
+      launchFailed=false launchCount=1 lastLaunchTime=-7s937ms
+      mHaveState=false mIcicle=null
+      state=RESUMED delayedResume=false finishing=false
+      keysPaused=false inHistory=true idle=true
+      occludesParent=true mNoDisplay=false immersive=false launchMode=0
+      mActivityType=standard
+      windows=[Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}]
+      windowType=2
+      mOccludesParent=true
+      overrideOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+      requestedOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+      mVisibleRequested=true mVisible=true mClientVisible=true reportedDrawn=true reportedVisible=true
+      mNumInterestingWindows=1 mNumDrawnWindows=1 allDrawn=true)
+      startingData=null firstWindowDrawn=true
+      nowVisible=true lastVisibleTime=-6s258ms
+      resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION
+      mLastReportedMultiWindowMode=false mLastReportedPictureInPictureMode=false
+      supportsSizeChanges=SIZE_CHANGES_UNSUPPORTED_METADATA
+      configChanges=0x3
+      neverSandboxDisplayApis=false
+      alwaysSandboxDisplayApis=false
+      isTransparentPolicyRunning=false
+      areBoundsLetterboxed=false
+      isLetterboxRunning=false
+
+  * Task{cf8ec4 #5 type=standard A=10024:sysui.charging U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    mLastPausedActivity: ActivityRecord{168617431 u0 com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity t5}
+    mLastNonFullscreenBounds=Rect(54, 54 - 400, 400)
+    isSleeping=false
+    * Hist  #0: ActivityRecord{168617431 u0 com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity t5}
+      packageName=com.google.android.wearable.sysui processName=com.google.android.wearable.sysui
+      launchedFromUid=10024 launchedFromPackage=com.google.android.wearable.sysui launchedFromFeature=null userId=0
+      app=ProcessRecord{84f55ae 877:com.google.android.wearable.sysui/u0a24}
+      Intent { flg=0x10800000 xflg=0x4 cmp=com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity (has extras) }
+      rootOfTask=true task=Task{cf8ec4 #5 type=standard A=10024:sysui.charging}
+      taskAffinity=10024:sysui.charging
+      mActivityComponent=com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity
+      baseDir=/system/priv-app/ClockworkSysUiGoogle/ClockworkSysUiGoogle.apk
+      dataDir=/data/user/0/com.google.android.wearable.sysui
+      stateNotNeeded=false componentSpecified=true mActivityType=standard
+      compat={320dpi always-compat} theme=0x7f120211
+      mLastReportedConfigurations:
+        mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.58 fontWeightAdjustment=0}
+        mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.2 fontWeightAdjustment=0}
+      mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 454, 454), taskFragmentBounds=Rect(0, 0 - 454, 454)}
+      CurrentConfiguration={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.2 fontWeightAdjustment=0}
+      RequestedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mActivityType=standard mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
+      ResolvedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} s.2 ?fontWeightAdjustment}
+      taskDescription: label="null" icon=null iconResource=/0 iconFilename=null primaryColor=ff76777d
+        backgroundColor=ffeeedf4 statusBarColor=ff76777d navigationBarColor=808080
+       backgroundColorFloating=fff1f0f7
+      launchFailed=false launchCount=0 lastLaunchTime=-14s693ms
+      mHaveState=true mIcicle=Bundle[mParcelledData.dataSize=2088]
+      state=STOPPED delayedResume=false finishing=false
+      keysPaused=false inHistory=true idle=true
+      occludesParent=true mNoDisplay=false immersive=false launchMode=3
+      mActivityType=standard
+      windows=[Window{fe47520 u0 com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity}]
+      windowType=2
+      mOccludesParent=true
+      overrideOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+      requestedOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+      mVisibleRequested=false mVisible=false mClientVisible=false reportedDrawn=false reportedVisible=false
+      mAppStopped=true
+      mNumInterestingWindows=1 mNumDrawnWindows=1 allDrawn=false)
+      nowVisible=false lastVisibleTime=-13s345ms
+      resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION
+      mLastReportedMultiWindowMode=false mLastReportedPictureInPictureMode=false
+      supportsSizeChanges=SIZE_CHANGES_UNSUPPORTED_METADATA
+      configChanges=0x3
+      neverSandboxDisplayApis=false
+      alwaysSandboxDisplayApis=false
+      isTransparentPolicyRunning=false
+      areBoundsLetterboxed=false
+      isLetterboxRunning=false
+
+  * Task{8ffda80 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+    * Task{ed425fe #4 type=home A=10024:com.google.android.wearable.sysui nonResizable U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+      mLastPausedActivity: ActivityRecord{228117945 u0 com.google.android.wearable.sysui/.mainui.activity.SysUiActivity t4}
+      mLastNonFullscreenBounds=Rect(54, 54 - 400, 400)
+      isSleeping=false
+      * Hist  #0: ActivityRecord{228117945 u0 com.google.android.wearable.sysui/.mainui.activity.SysUiActivity t4}
+        packageName=com.google.android.wearable.sysui processName=com.google.android.wearable.sysui
+        launchedFromUid=0 launchedFromPackage=null launchedFromFeature=null userId=0
+        app=ProcessRecord{84f55ae 877:com.google.android.wearable.sysui/u0a24}
+        Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.google.android.wearable.sysui/.mainui.activity.SysUiActivity (has extras) }
+        rootOfTask=true task=Task{ed425fe #4 type=home A=10024:com.google.android.wearable.sysui nonResizable}
+        taskAffinity=10024:com.google.android.wearable.sysui
+        mActivityComponent=com.google.android.wearable.sysui/.mainui.activity.SysUiActivity
+        baseDir=/system/priv-app/ClockworkSysUiGoogle/ClockworkSysUiGoogle.apk
+        dataDir=/data/user/0/com.google.android.wearable.sysui
+        stateNotNeeded=true componentSpecified=true mActivityType=home
+        compat={320dpi always-compat} theme=0x7f120144
+        mLastReportedConfigurations:
+          mGlobalConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.58 fontWeightAdjustment=0}
+          mOverrideConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.4 fontWeightAdjustment=0}
+        mLastReportedActivityWindowInfo=ActivityWindowInfo{isEmbedded=false, taskBounds=Rect(0, 0 - 454, 454), taskFragmentBounds=Rect(0, 0 - 454, 454)}
+        CurrentConfiguration={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.5 fontWeightAdjustment=0}
+        RequestedOverrideConfiguration={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=undefined mActivityType=home mAlwaysOnTop=undefined mRotation=undefined} as.2 ?fontWeightAdjustment}
+        taskDescription: label="null" icon=null iconResource=/0 iconFilename=null primaryColor=ff76777d
+          backgroundColor=ff000000 statusBarColor=ff76777d navigationBarColor=808080
+         backgroundColorFloating=ff293042
+        launchFailed=false launchCount=0 lastLaunchTime=-33s372ms
+        mHaveState=true mIcicle=Bundle[mParcelledData.dataSize=8108]
+        state=STOPPED delayedResume=false finishing=false
+        keysPaused=false inHistory=true idle=true
+        occludesParent=true mNoDisplay=false immersive=true launchMode=2
+        mActivityType=home
+        windows=[Window{ea168c2 u0 com.google.android.wearable.sysui/com.google.android.wearable.sysui.mainui.activity.SysUiActivity}]
+        windowType=2
+        mOccludesParent=true
+        overrideOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+        requestedOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+        mVisibleRequested=false mVisible=false mClientVisible=false reportedDrawn=false reportedVisible=false
+        mAppStopped=true
+        mNumInterestingWindows=1 mNumDrawnWindows=1 allDrawn=false)
+        nowVisible=false lastVisibleTime=-30s926ms
+        connections={ConnectionRecord{d54a46d u0 CR com.google.android.wearable.sysui/com.google.android.clockwork.sysui.mainui.module.dumpsys.DumpsysService:@a919484 flags=0x1}}
+        resizeMode=RESIZE_MODE_UNRESIZEABLE
+        mLastReportedMultiWindowMode=false mLastReportedPictureInPictureMode=false
+        supportsSizeChanges=SIZE_CHANGES_UNSUPPORTED_METADATA
+        configChanges=0x50003caf
+        neverSandboxDisplayApis=false
+        alwaysSandboxDisplayApis=false
+        isTransparentPolicyRunning=false
+        areBoundsLetterboxed=false
+        isLetterboxRunning=false
+
+  Resumed activities in task display areas (from top to bottom):
+    Resumed: ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+
+  ResumedActivity: ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+
+ActivityTaskSupervisor state:
+  topDisplayFocusedRootTask=Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture}
+  Display: mDisplayId=0 (organized)
+    init=454x454 320dpi mMinSizeOfResizeableTaskDp=220 cur=454x454 app=454x454 rng=454x454-454x454
+    deferred=false mLayoutNeeded=false
+  mLastOrientationSource=WindowedMagnification:0:31@52270916
+  deepestLastOrientationSource=ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+  overrideConfig={1.0 310mcc260mnc [en_US] ldltr sw227dp w227dp h227dp 320dpi smll port watch finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 454, 454) mAppBounds=Rect(0, 0 - 454, 454) mMaxBounds=Rect(0, 0 - 454, 454) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.2 s.25 fontWeightAdjustment=0}
+  ignoreOrientationRequest=false
+  mLayoutSeq=67
+  mCurrentFocus=Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}
+  mFocusedApp=ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+
+  mHoldScreenWindow=null
+  mObscuringWindow=Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}
+  mLastWakeLockHoldingWindow=null
+  mLastWakeLockObscuringWindow=Window{8b48030 u0 com.google.android.wearable.watchface.orbita.OrbitaWatchFaceService}
+
+  displayId=0
+  mWallpaperTarget=null
+  mLastWallpaperZoomOut=0.0
+  token WallpaperWindowToken{23ce5e7 showWhenLocked=true}:
+    mWallpaperX=NA
+    mWallpaperY=NA
+    mWallpaperXStep=NA
+    mWallpaperYStep=NA
+    mWallpaperDisplayOffsetX=NA
+    mWallpaperDisplayOffsetY=NA
+
+  mSystemGestureExclusion=SkRegion()
+
+  Display areas in top down Z order:
+    * Leaf:36:36
+    * HideDisplayCutout:32:35
+      * OneHanded:34:35
+        * AppZoomOut:34:35
+          * Leaf:34:35
+      * AppZoomOut:33:33
+        * Leaf:33:33
+      * OneHanded:32:32
+        * AppZoomOut:32:32
+          * Leaf:32:32
+    * WindowedMagnification:0:31
+      * HideDisplayCutout:26:31
+        * OneHanded:26:31
+          * AppZoomOut:26:31
+            * Leaf:26:31
+      * Leaf:24:25
+      * HideDisplayCutout:18:23
+        * OneHanded:18:23
+          * AppZoomOut:23:23
+            * Leaf:23:23
+          * Leaf:22:22
+          * AppZoomOut:20:21
+            * Leaf:20:21
+          * Leaf:19:19
+          * AppZoomOut:18:18
+            * Leaf:18:18
+      * OneHanded:17:17
+        * Leaf:17:17
+      * HideDisplayCutout:16:16
+        * OneHanded:16:16
+          * AppZoomOut:16:16
+            * Leaf:16:16
+      * OneHanded:15:15
+        * Leaf:15:15
+      * HideDisplayCutout:0:14
+        * OneHanded:0:14
+          * AppZoomOut:2:14
+            * ImePlaceholder:13:14
+              * ImeContainer
+            * Leaf:3:12
+            * DefaultTaskDisplayArea (organized)
+          * Leaf:1:1
+          * AppZoomOut:0:0
+            * Leaf:0:0
+
+  Task display areas in top down Z order:
+    TaskDisplayArea DefaultTaskDisplayArea
+      overrideConfig={0.0 ?mcc0mnc ?localeList ?layoutDir ?swdp ?wdp ?hdp ?density ?lsize ?long ?ldr ?wideColorGamut ?orien ?uimode ?night ?touch ?keyb/?/? ?nav/? winConfig={ mBounds=Rect(0, 0 - 0, 0) mAppBounds=null mMaxBounds=Rect(0, 0 - 0, 0) mDisplayRotation=undefined mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=undefined} ?fontWeightAdjustment}
+      mPreferredTopFocusableRootTask=Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture}
+      mLastFocusedRootTask=Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture}
+      Application tokens in top down Z order:
+      * Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        bounds=[0,0][454,454]
+        * ActivityRecord{49786399 u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity t6}
+      * Task{cf8ec4 #5 type=standard A=10024:sysui.charging U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        bounds=[0,0][454,454]
+        * ActivityRecord{168617431 u0 com.google.android.wearable.sysui/com.google.android.clockwork.sysui.experiences.charging.ui.composable.ChargingComposeActivity t5}
+      * Task{8ffda80 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        bounds=[0,0][454,454]
+        * Task{ed425fe #4 type=home A=10024:com.google.android.wearable.sysui nonResizable U=0 rootTaskId=1 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+          bounds=[0,0][454,454]
+          * ActivityRecord{228117945 u0 com.google.android.wearable.sysui/.mainui.activity.SysUiActivity t4}
+
+  rootHomeTask=Task=1
+
+  PinnedTaskController
+    mIsImeShowing=false
+    mImeHeight=0
+    mMinAspectRatio=0.41841003
+    mMaxAspectRatio=2.39
+
+  DisplayFrames w=454 h=454 r=0
+
+  DisplayPolicy
+    mCarDockEnablesAccelerometer=true mDeskDockEnablesAccelerometer=true
+    mDockMode=EXTRA_DOCK_STATE_UNDOCKED mLidState=LID_OPEN
+    mAwake=true mScreenOnEarly=true mScreenOnFully=true
+    mKeyguardDrawComplete=true mWindowManagerDrawComplete=true
+    mHdmiPlugged=false
+    mLastBehavior=DEFAULT
+    mShowingDream=false mDreamingLockscreen=false
+    mExpandedPanel=Window{f99369a u0 SystemUIOverlay[StatusSurfaceLayer,KeyguardLayer]}
+    isKeyguardShowing=false
+    mFocusedWindow=Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}
+    mTopFullscreenOpaqueWindowState=Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}
+    mLastStatusBarAppearanceRegions=
+    mLastLetterboxDetails=
+    mTopIsFullscreen=false
+    mImeInsetsConsumed=false
+    mForceShowNavigationBarEnabled=false mAllowLockscreenWhenOn=false
+    mRemoteInsetsControllerControlsSystemBars=false
+    mDecorInsetsInfo:
+      ROTATION_0={nonDecorInsets=[0,0][0,0], overrideNonDecorInsets=[0,0][0,0], configInsets=[0,0][0,0], overrideConfigInsets=[0,0][0,0], nonDecorFrame=[0,0][454,454], overrideNonDecorFrame=[0,0][454,454], configFrame=[0,0][454,454], overrideConfigFrame=[0,0][454,454]}
+      ROTATION_90={nonDecorInsets=[0,0][0,0], overrideNonDecorInsets=[0,0][0,0], configInsets=[0,0][0,0], overrideConfigInsets=[0,0][0,0], nonDecorFrame=[0,0][454,454], overrideNonDecorFrame=[0,0][454,454], configFrame=[0,0][454,454], overrideConfigFrame=[0,0][454,454]}
+      ROTATION_180={nonDecorInsets=[0,0][0,0], overrideNonDecorInsets=[0,0][0,0], configInsets=[0,0][0,0], overrideConfigInsets=[0,0][0,0], nonDecorFrame=[0,0][454,454], overrideNonDecorFrame=[0,0][454,454], configFrame=[0,0][454,454], overrideConfigFrame=[0,0][454,454]}
+      ROTATION_270={nonDecorInsets=[0,0][0,0], overrideNonDecorInsets=[0,0][0,0], configInsets=[0,0][0,0], overrideConfigInsets=[0,0][0,0], nonDecorFrame=[0,0][454,454], overrideNonDecorFrame=[0,0][454,454], configFrame=[0,0][454,454], overrideConfigFrame=[0,0][454,454]}
+    SystemGestures:
+      mDisplayCutoutTouchableRegionSize=0
+      mSwipeStartThreshold=Rect(48, 48 - 48, 48)
+      mSwipeDistanceThreshold=48
+
+  DisplayRotation
+    mCurrentAppOrientation=SCREEN_ORIENTATION_UNSPECIFIED
+    mLastOrientation=-1
+    mRotation=0 mDeferredRotationPauseCount=0
+    mLandscapeRotation=ROTATION_90 mSeascapeRotation=ROTATION_270
+    mPortraitRotation=ROTATION_0 mUpsideDownRotation=ROTATION_180
+    mSupportAutoRotation=false
+    WindowOrientationListener
+      mEnabled=false
+      mCurrentRotation=ROTATION_0
+      mSensorType=null
+      mSensor={Sensor name="Goldfish 3-axis Accelerometer", vendor="The Android Open Source Project", version=1, type=1, maxRange=39.300102, resolution=2.480159E-4, power=3.0, minDelay=10000}
+      mRate=2
+      AccelSensorJudge
+        mProposedRotation=0
+        mPredictedRotation=0
+        mLastFilteredX=0.0
+        mLastFilteredY=0.0
+        mLastFilteredZ=0.0
+        mLastFilteredTimestampNanos=0 (80154.21ms ago)
+        mTiltHistory={last: 0.0}
+        mFlat=false
+        mSwinging=false
+        mAccelerating=false
+        mOverhead=false
+        mTouched=false
+        mTiltToleranceConfig=[[-25, 70], [-25, 65], [-25, 60], [-25, 65]]
+
+    mCarDockRotation=-1 mDeskDockRotation=-1
+    mUserRotationMode=USER_ROTATION_FREE mUserRotation=ROTATION_0 mCameraRotationMode=0 mAllowAllRotations=unknown
+    mDemoHdmiRotation=ROTATION_90 mDemoHdmiRotationLock=false mUndockedHdmiRotation=-1
+    mLidOpenRotation=-1
+    mFixedToUserRotation=false
+
+    RotationLockHistory
+      12-26 19:06:02.138: mode=USER_ROTATION_FREE, rotation=ROTATION_0, caller=UiAutomationConnection#restoreRotationStateLocked
+      12-26 19:06:05.638: mode=USER_ROTATION_FREE, rotation=ROTATION_0, caller=UiAutomationConnection#restoreRotationStateLocked
+
+
+  WindowInsetsStateController
+    InsetsState
+      mDisplayFrame=Rect(0, 0 - 454, 454)
+      mDisplayCutout=DisplayCutout{insets=Rect(0, 0 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]} cutoutPathParserInfo={CutoutPathParserInfo{displayWidth=0 displayHeight=0 physicalDisplayWidth=0 physicalDisplayHeight=0 density={0.0} cutoutSpec={} rotation={0} scale={0.0} physicalPixelDisplaySizeRatio={0.0}}} sideOverrides=null}
+      mRoundedCorners=RoundedCorners{[RoundedCorner{position=TopLeft, radius=227, center=Point(227, 227)}, RoundedCorner{position=TopRight, radius=227, center=Point(227, 227)}, RoundedCorner{position=BottomRight, radius=227, center=Point(227, 227)}, RoundedCorner{position=BottomLeft, radius=227, center=Point(227, 227)}]}
+      mRoundedCornerFrame=Rect(0, 0 - 0, 0)
+      mPrivacyIndicatorBounds=PrivacyIndicatorBounds {static bounds=null rotation=0}
+      mDisplayShape=DisplayShape{ spec=1665171163 displayWidth=454 displayHeight=454 physicalPixelDisplaySizeRatio=1.0 rotation=0 offsetX=0 offsetY=0 scale=1.0}
+        InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags= sideHint=NONE boundingRects=null
+    Control map:
+      Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}:
+        InsetsSourceControl: {3 mType=ime mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0}}
+    InsetsSourceProviders:
+      ImeInsetsSourceProvider
+        mSource=InsetsSource id=3 type=ime frame=[0,0][0,0] visible=false flags= sideHint=NONE boundingRects=null
+        mSourceFrame=Rect(0, 454 - 454, 454)
+        mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=19d31ff InputMethod)/@0x562c52a - animation-leash of insets_animation)/@0xf86d238 mInitiallyVisible=false mSurfacePosition=Point(0, 0) mInsetsHint=Insets{left=0, top=0, right=0, bottom=0} mSkipAnimationOnce=false mImeStatsToken=null
+        mInsetsHint=Insets{left=0, top=0, right=0, bottom=0} stale
+        mIsLeashInitialized=true mHasPendingPosition=false
+        mWindowContainer=Window{19d31ff u0 InputMethod}
+        mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=19d31ff InputMethod)/@0x562c52a - animation-leash of insets_animation)/@0xf86d238
+        mControlTarget=Window{3fdb73d u0 dev.exact.weargradlefixture/exact.gradlefixture.NativeSdkActivity}
+        mImeShowing=false mLastDrawn=false        showImePostLayout not scheduled, mImeRequester=null
+
+  InsetsPolicy
+    status: WINDOW_STATE_SHOWING
+    nav: WINDOW_STATE_SHOWING
+
+  KeyguardController:
+    mKeyguardShowing=false
+    mAodShowing=false
+    mKeyguardGoingAway=false
+   KeyguardShowing=false AodShowing=false KeyguardGoingAway=false DismissalRequested=false  Occluded=false DismissingKeyguardActivity=null TurnScreenOnActivity=null at display=0
+    mDismissalRequested=false
+
+  LockTaskController:
+    mLockTaskModeState=NONE
+    mLockTaskModeTasks=
+    mLockTaskPackages (userId:packages)=
+
+  mCurTaskIdForUser={0=6}
+  mUserRootTaskInFront={}
+  mVisibilityTransactionDepth=0
+  isHomeRecentsComponent=true
+  mNoHistoryActivities=[]
+
+  TaskOrganizerController:
+      android.window.ITaskOrganizer$Stub$Proxy@fc4c211 uid=10058 (active):
+        (fullscreen) Task{8ffda80 #1 type=home}
+        (fullscreen) Task{cf8ec4 #5 type=standard A=10024:sysui.charging}
+        (fullscreen) Task{57cc56c #6 type=standard A=10082:dev.exact.weargradlefixture}
+
+  VisibleActivityProcess:[ ProcessRecord{ef30d3b 3306:dev.exact.weargradlefixture/u0a82}]
+  NumNonAppVisibleWindowUidMap:[]
+  SleepTokens={}

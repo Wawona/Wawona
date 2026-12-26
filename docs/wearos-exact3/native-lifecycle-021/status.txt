@@ -1,0 +1,1 @@
+sdk-only-native-assembly=verified; exact-contract=not-run; exact-app-package=not-run; native-ui=not-run
