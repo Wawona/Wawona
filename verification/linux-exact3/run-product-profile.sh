@@ -60,7 +60,11 @@ test -n "$outer"
 # No EWMH window-name preflight: the actual observed XID is passed to the
 # accessible harness; only its keyboard step needs to focus Weston.
 printf '%s\n' "$outer" > "$out/outer-window-id.txt"
-/usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width"
+if test "$profile" = product-pointer-1280; then
+  /usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width" 900
+else
+  /usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width"
+fi
 /usr/bin/python3 verification/linux-exact3/native-interaction.py "$out" "$profile" "$outer"
 test "$native_rc" -eq 0
 kill -0 "$app"

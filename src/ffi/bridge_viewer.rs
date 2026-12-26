@@ -9,7 +9,7 @@ use std::{
     },
     thread::{self, JoinHandle},
 };
-use wawona_bridge::read_only_viewer::{self, CpuFrame, ViewerError};
+use wawona_bridge::read_only_viewer::{self, CpuFrame, PointerControl, ViewerError};
 
 const CONNECTING: u32 = 0;
 const AUTHENTICATED: u32 = 1;
@@ -24,6 +24,7 @@ struct Shared {
     stop: AtomicBool,
     status: AtomicU32,
     newest: Mutex<Option<CpuFrame>>,
+    pointer: PointerControl,
 }
 pub struct Viewer {
     shared: Arc<Shared>,
@@ -74,16 +75,18 @@ fn start(url: String, session: String, token: String) -> Option<Viewer> {
         stop: AtomicBool::new(false),
         status: AtomicU32::new(CONNECTING),
         newest: Mutex::new(None),
+        pointer: PointerControl::default(),
     });
     let state = Arc::clone(&shared);
     let worker = thread::Builder::new()
-        .name("wawona-read-only-viewer".into())
+        .name("wawona-native-viewer".into())
         .spawn(move || {
-            let result = read_only_viewer::receive(
+            let result = read_only_viewer::receive_with_pointer(
                 &url,
                 &session,
                 &token,
                 &state.stop,
+                &state.pointer,
                 || state.status.store(AUTHENTICATED, Ordering::Release),
                 |frame| {
                     let Ok(mut newest) = state.newest.lock() else {
@@ -211,6 +214,47 @@ pub unsafe extern "C" fn WWNBridgeViewerFree(handle: *mut Viewer) {
             drop(Box::from_raw(handle));
         }
     }
+}
+
+/// # Safety
+/// Handle is null or live; the caller retains it throughout the call.
+#[no_mangle]
+pub unsafe extern "C" fn WWNBridgeViewerPointerStatus(handle:*const Viewer)->u32{
+    // SAFETY: Retained live handle.
+    unsafe{handle.as_ref()}.map_or(0,|viewer|viewer.shared.pointer.status() as u32)
+}
+/// # Safety
+/// Live handle and valid NUL-terminated token; never persist or log the token.
+#[no_mangle]
+pub unsafe extern "C" fn WWNBridgeViewerPointerClaim(handle:*const Viewer,token:*const c_char,width:u32,height:u32)->bool{
+    // SAFETY: Retained live handle.
+    let Some(viewer)=(unsafe{handle.as_ref()}) else{return false};
+    if token.is_null(){return false}
+    // SAFETY: Caller provides live NUL-terminated bytes.
+    let Ok(token)=unsafe{CStr::from_ptr(token)}.to_str() else{return false};
+    viewer.shared.pointer.claim(token.to_owned(),width,height)
+}
+/// # Safety
+/// Retained live handle. Coordinates and displayed-frame dimensions must
+/// refer to the actual visible image, not the outer window or letterbox.
+#[no_mangle]
+pub unsafe extern "C" fn WWNBridgeViewerPointerMove(handle:*const Viewer,x:u32,y:u32,width:u32,height:u32)->bool{
+    // SAFETY: Retained live handle.
+    unsafe{handle.as_ref()}.is_some_and(|viewer|viewer.shared.pointer.motion(x,y,width,height))
+}
+/// # Safety
+/// Retained live handle and actual displayed-frame dimensions.
+#[no_mangle]
+pub unsafe extern "C" fn WWNBridgeViewerPointerButton(handle:*const Viewer,x:u32,y:u32,width:u32,height:u32,pressed:bool)->bool{
+    // SAFETY: Retained live handle.
+    unsafe{handle.as_ref()}.is_some_and(|viewer|viewer.shared.pointer.button(x,y,width,height,pressed))
+}
+/// # Safety
+/// Retained live handle. Revokes queued pointer and any held button.
+#[no_mangle]
+pub unsafe extern "C" fn WWNBridgeViewerPointerRelease(handle:*const Viewer){
+    // SAFETY: Retained live handle.
+    if let Some(viewer)=unsafe{handle.as_ref()}{viewer.shared.pointer.release();}
 }
 
 #[cfg(test)]

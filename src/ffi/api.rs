@@ -315,7 +315,7 @@ impl WawonaCore {
     /// Local native provider starts are distinct from the legacy standalone
     /// host. No process environment change, shared IPC or global bridge queue.
     #[cfg(target_os = "linux")]
-    pub(crate) fn start_isolated(&self, socket: &std::path::Path) -> Result<()> {
+    pub fn start_isolated(&self, socket: &std::path::Path) -> Result<()> {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         let refusal = || CompositorError::initialization_failed(
             "Isolated compositor requires an absolute app-private socket path");

@@ -1,4 +1,4 @@
-//! Authenticated read-only Wawona WebSocket viewer transport.
+//! Authenticated Wawona native WebSocket viewer, read-only by default.
 //! Native hosts and test harnesses share this implementation. Plain WS is
 //! deliberately confined to literal loopback (or localhost mapped to loopback);
 //! remote peers require an independently authenticated tunnel. No credential
@@ -9,6 +9,9 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
+mod pointer;
+pub use pointer::{PointerControl,PointerStatus};
+use crate::SeatRequest;
 use tungstenite::{
     client::IntoClientRequest,
     http::{header::SEC_WEBSOCKET_PROTOCOL, HeaderValue, Uri},
@@ -90,6 +93,7 @@ struct BoundedStream<'a> {
     socket: TcpStream,
     stop: &'a AtomicBool,
     deadline: Option<Instant>,
+    poll: Duration,
 }
 impl BoundedStream<'_> {
     fn remaining(&self) -> io::Result<Duration> {
@@ -104,7 +108,7 @@ impl BoundedStream<'_> {
                 .checked_duration_since(Instant::now())
                 .filter(|remaining| !remaining.is_zero())
                 .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "authentication deadline")),
-            None => Ok(IO_POLL),
+            None => Ok(self.poll),
         }
     }
 }
@@ -193,10 +197,29 @@ fn decode_png(bytes: &[u8]) -> Result<CpuFrame, ViewerError> {
 /// supplies a bounded frame sink. No input messages are sent, even when the
 /// bridge reports input capabilities. Credentials are never printed.
 pub fn receive(
+    url:&str, session:&str, token:&str, stop:&AtomicBool,
+    authenticated:impl FnMut(), frame:impl FnMut(CpuFrame)->bool,
+)->Result<(),ViewerError>{
+    receive_inner(url,session,token,stop,None,authenticated,frame)
+}
+
+/// Explicit pointer control uses the same negotiated shared seat request
+/// schema. The view token is never accepted as a pointer grant.
+pub fn receive_with_pointer(
+    url:&str, session:&str, token:&str, stop:&AtomicBool,
+    pointer:&PointerControl, authenticated:impl FnMut(), frame:impl FnMut(CpuFrame)->bool,
+)->Result<(),ViewerError>{
+    let result=receive_inner(url,session,token,stop,Some(pointer),authenticated,frame);
+    pointer.close();
+    result
+}
+
+fn receive_inner(
     url: &str,
     session: &str,
     token: &str,
     stop: &AtomicBool,
+    control: Option<&PointerControl>,
     mut authenticated: impl FnMut(),
     mut frame: impl FnMut(CpuFrame) -> bool,
 ) -> Result<(), ViewerError> {
@@ -219,6 +242,7 @@ pub fn receive(
         socket,
         stop,
         deadline: Some(deadline),
+        poll: IO_POLL,
     };
     let config = WebSocketConfig::default()
         .max_message_size(Some(MAX_PNG_BYTES))
@@ -234,9 +258,22 @@ pub fn receive(
         return Err(ViewerError::Authentication);
     }
     let mut welcomed = false;
+    let mut lease=None;
+    let mut denied_after_release=false;
     loop {
         if stop.load(Ordering::Acquire) {
             return Ok(());
+        }
+        if let Some(control)=control.filter(|_| welcomed){
+            ws.get_mut().poll=if matches!(control.status(),PointerStatus::Granted|PointerStatus::Pending|PointerStatus::Revoking){
+                Duration::from_millis(16)
+            }else{Duration::from_millis(100)};
+            for _ in 0..32 {
+                let Some(command)=control.next(lease,token) else{break};
+                if matches!(command,SeatRequest::ReleasePointer){lease=None;}
+                let text=serde_json::to_string(&command).map_err(|_|ViewerError::InvalidFrame)?;
+                ws.send(Message::Text(text.into())).map_err(|_|ViewerError::Closed)?;
+            }
         }
         match ws.read() {
             Ok(Message::Text(text)) if !welcomed => {
@@ -253,16 +290,43 @@ pub fn receive(
                 }
                 welcomed = true;
                 ws.get_mut().deadline = None;
+                if let Some(control)=control{control.welcome(welcome["pointer_available"].as_bool()==Some(true));}
                 authenticated();
             }
             Ok(Message::Text(text)) => {
                 if text.len() > 4096 {
                     return Err(ViewerError::InvalidFrame);
                 }
-                // Read-only viewer ignores control grants.
+                if let Some(control)=control {
+                    let response:serde_json::Value=serde_json::from_str(text.as_str()).map_err(|_|ViewerError::InvalidFrame)?;
+                    match response["type"].as_str(){
+                        Some("pointer_granted")=>{
+                            let granted=response["lease"].as_u64().filter(|id|*id>0);
+                            let width=response["width"].as_u64().and_then(|v|u32::try_from(v).ok());
+                            let height=response["height"].as_u64().and_then(|v|u32::try_from(v).ok());
+                            if let (Some(id),Some(w),Some(h))=(granted,width,height){
+                                if lease.is_none()&&control.grant((w,h)){lease=Some(id);continue;}
+                            }
+                            // A late or malformed grant cannot activate input.
+                            lease=None;control.release();
+                            let text=serde_json::to_string(&SeatRequest::ReleasePointer).map_err(|_|ViewerError::InvalidFrame)?;
+                            ws.send(Message::Text(text.into())).map_err(|_|ViewerError::Closed)?;
+                        }
+                        Some("pointer_denied")=>{
+                            if lease.take().is_some(){denied_after_release=true;control.release();}
+                            else{control.released(true);}
+                        }
+                        Some("pointer_released")=>{
+                            lease=None;control.released(denied_after_release);denied_after_release=false;
+                        }
+                        _=>{}
+                    }
+                }
             }
             Ok(Message::Binary(bytes)) if welcomed => {
-                if !frame(decode_png(&bytes)?) {
+                let decoded=decode_png(&bytes)?;
+                if let Some(control)=control{control.frame((decoded.width,decoded.height));}
+                if !frame(decoded) {
                     return Ok(());
                 }
             }
@@ -404,4 +468,52 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn actual_socket_pointer_grant_and_ordered_release() {
+        use std::{net::TcpListener,thread,sync::{Arc,atomic::{AtomicBool,AtomicU32,Ordering}}};
+        use tungstenite::handshake::server::{Request,Response};
+        let listener=TcpListener::bind("127.0.0.1:0").unwrap();
+        let port=listener.local_addr().unwrap().port();
+        let (delivered_tx,delivered_rx)=std::sync::mpsc::channel();
+        let server=thread::spawn(move||{
+            let (socket,_)=listener.accept().unwrap();
+            socket.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut ws=tungstenite::accept_hdr(socket,|request:&Request,mut response:Response|{
+                response.headers_mut().insert(SEC_WEBSOCKET_PROTOCOL,request.headers()[SEC_WEBSOCKET_PROTOCOL].clone());
+                Ok(response)
+            }).unwrap();
+            ws.send(Message::Text(serde_json::json!({"type":"welcome","session":"desk","input":"unsupported","pointer_available":true}).to_string().into())).unwrap();
+            ws.send(Message::Binary(png().into())).unwrap();
+            let read=|ws:&mut tungstenite::WebSocket<TcpStream>|{
+                let message=ws.read().unwrap();
+                serde_json::from_str::<SeatRequest>(message.to_text().unwrap()).unwrap()
+            };
+            assert!(matches!(read(&mut ws),SeatRequest::ClaimPointer{token,width:2,height:1} if token=="synthetic_pointer_token"));
+            ws.send(Message::Text(serde_json::json!({"type":"pointer_granted","lease":42,"width":2,"height":1}).to_string().into())).unwrap();
+            assert!(matches!(read(&mut ws),SeatRequest::MovePointer{lease:42,x:1,y:0}));
+            assert!(matches!(read(&mut ws),SeatRequest::PointerButton{lease:42,x:1,y:0,pressed:true}));
+            assert!(matches!(read(&mut ws),SeatRequest::PointerButton{lease:42,x:1,y:0,pressed:false}));
+            delivered_tx.send(()).unwrap();
+            assert!(matches!(read(&mut ws),SeatRequest::ReleasePointer));
+            ws.send(Message::Text(serde_json::json!({"type":"pointer_released"}).to_string().into())).unwrap();
+            // Hold connection until actual viewer closes.
+            let _=ws.read();
+        });
+        let pointer=Arc::new(PointerControl::default());let stop=Arc::new(AtomicBool::new(false));let frames=Arc::new(AtomicU32::new(0));
+        let (p,s,f)=(pointer.clone(),stop.clone(),frames.clone());
+        let viewer=thread::spawn(move||receive_with_pointer(&format!("ws://127.0.0.1:{port}/ws/desk"),"desk","synthetic_view_token",&s,&p,||{},|_|{f.fetch_add(1,Ordering::AcqRel);true}));
+        let wait=|wanted|{let deadline=Instant::now()+Duration::from_secs(5);while pointer.status()!=wanted{assert!(Instant::now()<deadline,"pointer did not reach {wanted:?}: {:?}",pointer.status());thread::sleep(Duration::from_millis(5));}};
+        wait(PointerStatus::Ready);
+        assert!(!pointer.motion(1,0,2,1));
+        assert!(pointer.claim("synthetic_view_token".into(),2,1));wait(PointerStatus::Denied);
+        assert!(pointer.claim("synthetic_pointer_token".into(),2,1));wait(PointerStatus::Granted);
+        assert!(pointer.motion(1,0,2,1));assert!(pointer.button(1,0,2,1,true));assert!(pointer.button(1,0,2,1,false));
+        // Let the actual worker deliver this sequence before explicit release.
+        delivered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        pointer.release();wait(PointerStatus::Ready);assert!(!pointer.motion(1,0,2,1));
+        stop.store(true,Ordering::Release);
+        assert_eq!(viewer.join().unwrap(),Ok(()));server.join().unwrap();
+        assert_eq!(frames.load(Ordering::Acquire),1);
+    }
+
 }

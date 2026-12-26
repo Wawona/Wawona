@@ -27,13 +27,11 @@ use std::collections::HashSet;
 #[cfg(unix)]
 use std::env;
 #[cfg(unix)]
-use std::io::{BufRead, BufReader};
-#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 #[cfg(unix)]
 use std::path::{Path, PathBuf};
 #[cfg(unix)]
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 #[cfg(unix)]
 use std::sync::Arc;
 #[cfg(unix)]
@@ -42,7 +40,9 @@ use std::thread;
 use std::time::Duration;
 
 #[cfg(unix)]
-use wawona_bridge::{BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION};
+use wawona_bridge::{
+    ConsumerSession, PoolPermit, SharedPool, DEFAULT_POOL_BYTES, MAX_SHM_FRAME_BYTES,
+};
 #[cfg(unix)]
 use ws_bridge::{DeliveryFormat, ProducerGuard, SessionGrant, WsConfig, WsHub};
 
@@ -106,12 +106,27 @@ fn session_pool_path(base: &Path, session_id: &str, isolate: bool) -> PathBuf {
 }
 
 #[cfg(unix)]
+fn require_private_parent(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let meta =
+        std::fs::symlink_metadata(parent).map_err(|e| format!("control/pool parent: {e}"))?;
+    if !meta.file_type().is_dir() || meta.permissions().mode() & 0o077 != 0 {
+        return Err("Web bridge control and pool require private (0700) parent directories".into());
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 fn parse_grant(raw: &str) -> Result<SessionGrant, String> {
     let (session, token) = raw
         .split_once('=')
-        .ok_or_else(|| format!("invalid --ws-grant `{raw}` (expected SESSION=TOKEN)"))?;
+        .ok_or_else(|| "invalid grant (expected SESSION=TOKEN)".to_string())?;
     if !ws_bridge::is_valid_session_id(session) {
-        return Err(format!("invalid session ID `{session}` in --ws-grant"));
+        return Err("invalid session ID in grant".to_string());
     }
     if token.len() < ws_bridge::MIN_TOKEN_LEN {
         return Err(format!(
@@ -155,79 +170,86 @@ fn handle_stream(
             return;
         }
     };
-    let mut r = BufReader::new(stream);
-    let mut line = String::new();
-    let mut hello_ok = false;
+    if let Err(e) = stream.set_read_timeout(Some(Duration::from_secs(30))) {
+        eprintln!("[host] control timeout setup ({label}): {e}");
+        return;
+    }
+    if let Err(e) = stream.set_write_timeout(Some(Duration::from_secs(10))) {
+        eprintln!("[host] control timeout setup ({label}): {e}");
+        return;
+    }
+    let allow_seat = ws_hub.as_ref().is_some_and(|h| h.seat_allowed(session_id));
+    let allow_keyboard = ws_hub
+        .as_ref()
+        .is_some_and(|h| h.keyboard_allowed(session_id));
+    let allow_touch = ws_hub.as_ref().is_some_and(|h| h.touch_allowed(session_id));
+    let mut link = match if allow_seat {
+        ConsumerSession::accept_seat_capabilities(stream,pool.size(),allow_keyboard,allow_touch)
+    } else {
+        ConsumerSession::accept(stream, pool.size())
+    } {
+        Ok(link) => link,
+        Err(e) => {
+            eprintln!("[host] handshake refused ({label}): {e}");
+            return;
+        }
+    };
+    if link.seat_enabled() {
+        if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
+            if !hub.enable_producer_seat_capabilities(
+                session_id,
+                prod.generation,
+                link.scroll_enabled(),
+                link.keyboard_enabled(),
+                link.touch_enabled(),
+            ) {
+                return;
+            }
+        } else {
+            return;
+        }
+    }
+    let frame_limit = ws_hub
+        .as_ref()
+        .map_or(MAX_SHM_FRAME_BYTES, |h| h.max_frame_bytes() as u64);
+    eprintln!("[host] v2 hello ok ({label}) session={session_id}");
     loop {
-        line.clear();
-        match r.read_line(&mut line) {
-            Ok(0) => {
-                eprintln!("[wawona-bridge-host] ({label}) closed");
-                return;
-            }
-            Ok(_) => {}
+        let frame = match link.next_frame_and_seat(&mut pool, frame_limit, || {
+            let hub = ws_hub.as_ref()?;
+            let p = producer.as_ref()?;
+            hub.poll_seat(session_id, p.generation)
+        }) {
+            Ok(Some(frame)) => frame,
+            Ok(None) => break,
             Err(e) => {
-                eprintln!("[wawona-bridge-host] ({label}) read: {e}");
-                return;
-            }
-        }
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        match ControlMessage::decode_line(trimmed.as_bytes()) {
-            Ok(ControlMessage::Hello { version }) => {
-                if version != PROTOCOL_VERSION {
-                    eprintln!("bad hello {version} ({label})");
-                    break;
-                }
-                hello_ok = true;
-                eprintln!(
-                    "[host] hello ok ({label}) session={session_id} gen={}",
-                    producer.as_ref().map_or(0, |p| p.generation)
-                );
-            }
-            Ok(ControlMessage::SurfaceCommit(c)) => {
-                if !hello_ok {
-                    eprintln!("[host] rejecting commit before Hello ({label})");
-                    break;
-                }
-                let n = frames.fetch_add(1, Ordering::Relaxed) + 1;
-                if matches!(c.kind, BufferKind::ShmArgb8888) {
-                    if let Ok(px) = pool.read_argb_pixel(c.pool_offset, c.stride) {
-                        let enc = u32::from_le_bytes(px) as u64;
-                        if n <= 5 || n % 60 == 0 {
-                            eprintln!(
-                                "[host] commit ({label}) session={session_id} surface={} seq={} pixel_seq={enc} n={n}",
-                                c.surface_id, c.frame_seq
-                            );
-                        }
-                    }
-                    if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
-                        if let Some(byte_len) = (c.stride as u64).checked_mul(c.height as u64) {
-                            if byte_len as usize <= hub.max_frame_bytes() {
-                                if let Ok(buf) = pool.read_shm_region(c.pool_offset, byte_len) {
-                                    let _ = hub.publish_bgra_frame(
-                                        session_id,
-                                        prod.generation,
-                                        c.frame_seq,
-                                        &buf,
-                                        c.width,
-                                        c.height,
-                                        c.stride,
-                                    );
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Ok(ControlMessage::Ping) => {}
-            Ok(ControlMessage::Goodbye) => break,
-            Err(e) => {
-                eprintln!("decode ({label}): {e}");
+                eprintln!("[host] control refused ({label}): {e}");
                 break;
             }
+        };
+        let c = frame.commit;
+        let n = frames.fetch_add(1, Ordering::Relaxed) + 1;
+        if n <= 5 || n % 60 == 0 {
+            eprintln!("[host] owned commit ({label}) session={session_id} surface={} seq={} bytes={} n={n}", c.surface_id, c.frame_seq, frame.pixels.len());
+        }
+        if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
+            hub.set_seat_scope(
+                session_id,
+                wawona_bridge::SeatScope {
+                    generation: prod.generation,
+                    surface_id: c.surface_id,
+                    width: c.width,
+                    height: c.height,
+                },
+            );
+            let _ = hub.publish_bgra_frame(
+                session_id,
+                prod.generation,
+                c.frame_seq,
+                &frame.pixels,
+                c.width,
+                c.height,
+                c.stride,
+            );
         }
     }
 }
@@ -258,6 +280,9 @@ fn run() -> Result<(), String> {
     let mut ws_session: Option<String> = None;
     let mut ws_token: Option<String> = env::var("WAWONA_WS_TOKEN").ok().filter(|s| !s.is_empty());
     let mut ws_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_seat_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_keyboard_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_touch_grants: Vec<SessionGrant> = Vec::new();
     let mut ws_allowed_origins: Vec<String> = Vec::new();
     let mut ws_format = DeliveryFormat::CompressedPng;
     let mut dials: Vec<PathBuf> = Vec::new();
@@ -277,6 +302,26 @@ fn run() -> Result<(), String> {
             "--ws-grant" => ws_grants.push(parse_grant(
                 &args.next().ok_or("--ws-grant needs SESSION=TOKEN")?,
             )?),
+            "--ws-seat-grant" => {
+                let mut grant =
+                    parse_grant(&args.next().ok_or("--ws-seat-grant needs SESSION=TOKEN")?)?;
+                grant.expires_at = Some(std::time::Instant::now() + Duration::from_secs(30 * 60));
+                ws_seat_grants.push(grant);
+            }
+            "--ws-keyboard-grant" => {
+                let mut grant = parse_grant(
+                    &args
+                        .next()
+                        .ok_or("--ws-keyboard-grant needs SESSION=TOKEN")?,
+                )?;
+                grant.expires_at = Some(std::time::Instant::now() + Duration::from_secs(30 * 60));
+                ws_keyboard_grants.push(grant);
+            }
+            "--ws-touch-grant" => {
+                let mut grant=parse_grant(&args.next().ok_or("--ws-touch-grant needs SESSION=TOKEN")?)?;
+                grant.expires_at=Some(std::time::Instant::now()+Duration::from_secs(30*60));
+                ws_touch_grants.push(grant);
+            }
             "--ws-session" => {
                 let s = args.next().ok_or("--ws-session needs id")?;
                 if !ws_bridge::is_valid_session_id(&s) {
@@ -303,7 +348,7 @@ fn run() -> Result<(), String> {
             "--dial" => dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?)),
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-seat-grant SESSION=TOKEN ...] [--ws-keyboard-grant SESSION=TOKEN ...] [--ws-touch-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
                 );
                 return Ok(());
             }
@@ -311,7 +356,10 @@ fn run() -> Result<(), String> {
         }
     }
 
-    let size = shm_mb * 1024 * 1024;
+    let size = shm_mb
+        .checked_mul(1024 * 1024)
+        .filter(|v| *v > 0)
+        .ok_or("invalid shared pool size")?;
     let frames = Arc::new(AtomicU64::new(0));
 
     let mut dial_sessions = Vec::with_capacity(dials.len());
@@ -366,9 +414,22 @@ fn run() -> Result<(), String> {
     }
 
     let ws_hub = if let Some(addr) = ws_addr {
+        // A remote viewer grant must never expose frames from an unrelated
+        // local uid that can race our shared control/pool paths.
+        require_private_parent(&pool_path)?;
+        if dials.is_empty() {
+            require_private_parent(&control)?;
+        } else {
+            for dial in &dials {
+                require_private_parent(dial)?;
+            }
+        }
         let cfg = WsConfig {
             bind_addr: addr,
             grants: ws_grants,
+            seat_grants: ws_seat_grants,
+            keyboard_grants: ws_keyboard_grants,
+            touch_grants: ws_touch_grants,
             allowed_origins: ws_allowed_origins,
             format: ws_format,
             handshake_deadline: ws_bridge::DEFAULT_HANDSHAKE_DEADLINE,
@@ -424,19 +485,30 @@ fn run() -> Result<(), String> {
         let _ = std::fs::remove_file(&control);
     }
     let listener = UnixListener::bind(&control).map_err(|e| format!("bind: {e}"))?;
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&control, std::fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("control socket permissions: {e}"))?;
+    }
     eprintln!(
         "[wawona-bridge-host] listening control={} pool={} shm_mb={shm_mb}",
         control.display(),
         pool_path.display()
     );
     let sid = listen_sid.unwrap_or_else(|| "default".to_string());
+    let pool_active = Arc::new(AtomicBool::new(false));
     for stream in listener.incoming() {
         let stream = stream.map_err(|e| e.to_string())?;
+        let Some(permit) = PoolPermit::try_claim(&pool_active) else {
+            eprintln!("[host] rejected duplicate active pool producer");
+            continue;
+        };
         let frames = frames.clone();
         let pool_path = pool_path.clone();
         let ws_hub = ws_hub.clone();
         let sid = sid.clone();
         thread::spawn(move || {
+            let _permit = permit;
             handle_stream(stream, pool_path, size, frames, ws_hub, &sid, "listen")
         });
     }

@@ -5,7 +5,6 @@
 mod native {
     use std::{
         ffi::{c_char, c_void, CString},
-        io::Write,
         os::unix::net::UnixStream,
         path::PathBuf,
         process::{Child, Command, Stdio},
@@ -13,7 +12,7 @@ mod native {
         time::{Duration, Instant},
     };
     use wawona_bridge::{
-        BufferKind, ControlMessage, SharedPool, SurfaceCommit, DEFAULT_POOL_BYTES, PROTOCOL_VERSION,
+        BufferKind, ProducerSession, SharedPool, SurfaceCommit, DEFAULT_POOL_BYTES,
     };
     #[repr(C)]
     struct Buffer {
@@ -171,27 +170,14 @@ mod native {
             thread::sleep(Duration::from_millis(8));
         };
         let mut shared = SharedPool::create_or_open(pool_path, DEFAULT_POOL_BYTES)?;
-        shared.write_at(0, &pixels)?;
-        let mut stream = UnixStream::connect(control)?;
-        stream.write_all(
-            &ControlMessage::Hello {
-                version: PROTOCOL_VERSION,
-            }
-            .encode_line()?,
-        )?;
-        stream.write_all(
-            &ControlMessage::SurfaceCommit(SurfaceCommit {
-                surface_id: u64::from(surface),
-                width,
-                height,
-                stride: width * 4,
-                pool_offset: 0,
-                kind: BufferKind::ShmArgb8888,
-                frame_seq: sequence,
-            })
-            .encode_line()?,
-        )?;
-        stream.flush()?;
+        let stream=UnixStream::connect(control)?;
+        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+        let mut producer=ProducerSession::connect(stream,shared.size())?;
+        producer.submit(&mut shared, SurfaceCommit{
+            surface_id:u64::from(surface),width,height,stride:width*4,pool_offset:0,
+            kind:BufferKind::ShmArgb8888,frame_seq:sequence,
+        },&pixels)?;
         // This frame is never overwritten. The producer keeps ownership and
         // the real Wayland client alive until the native viewer's Stop gate.
         std::fs::create_dir_all(&evidence)?;
@@ -227,7 +213,7 @@ mod native {
             }
             thread::sleep(Duration::from_millis(16));
         }
-        stream.write_all(&ControlMessage::Goodbye.encode_line()?)?;
+        producer.finish()?;
         Ok(())
     }
 }

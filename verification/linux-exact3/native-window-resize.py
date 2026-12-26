@@ -55,6 +55,26 @@ def locate(path, expected):
             "supportingRows": len(best)}
 
 
+def vertical_bounds(path,bounds):
+    width,height,raw=pixels(path)
+    left,right=bounds["left"],bounds["right"]
+    def flat(y,a,b):
+        sample=raw[(y*width+a)*3:(y*width+b)*3]
+        return len(sample)==(b-a)*3 and all(max(sample[c::3])-min(sample[c::3])<=2 for c in range(3))
+    rows={y for y in range(max(40,bounds["top"]-85),min(height,bounds["top"]+8))
+          if flat(y,left+24,left+144)}
+    origins=[y for y in rows if all(y+i in rows for i in range(4))]
+    if not origins:raise RuntimeError("cannot measure actual GTK titlebar top")
+    top=min(origins)
+    edge={y for y in range(top,height) if flat(y,left+3,left+16) or flat(y,right-16,right-3)}
+    # Locate the last substantial continuous flat surface strip rather than
+    # a stray wallpaper pixel. Both borders of a real GTK window are sampled.
+    support=[y for y in edge if sum(y-i in edge for i in range(12))>=8]
+    if not support:raise RuntimeError("cannot measure actual GTK lower edge")
+    bottom=max(support)+1
+    if bottom-top<200 or bottom>=height-4:raise RuntimeError(f"ambiguous actual vertical bounds: {top,bottom}")
+    return {"frameTop":top,"frameBottom":bottom,"height":bottom-top}
+
 def shot(path):
     subprocess.run(["import", "-window", "root", str(path)], check=True)
 
@@ -91,4 +111,25 @@ if __name__ == "__main__":
     after = locate(final, target)
     if abs(after["width"] - target) > 8:
         raise RuntimeError(f"native window width mismatch: {after}")
+    if len(sys.argv)>5:
+        desired=int(sys.argv[5])
+        after.update(vertical_bounds(final,after))
+        if after["frameTop"]+desired>after["screenHeight"]-30:
+            x=after["left"]+180
+            y=after["frameTop"]+80
+            mouse("windowfocus",outer)
+            mouse("mousemove",x,y,"keydown","Super_L","mousedown",1,"sleep",.2,"mousemove",x,160,"sleep",.2,"mouseup",1,"keyup","Super_L")
+            time.sleep(.5)
+            moved=out/"product-vertical-moved.png";shot(moved)
+            after=locate(moved,target);after.update(vertical_bounds(moved,after))
+        dy=desired-after["height"]
+        start_x=after["left"]+after["width"]//2
+        start_y=after["frameBottom"]-24
+        if start_y+dy>=after["screenHeight"]-10:raise RuntimeError("native vertical target outside screen")
+        mouse("windowfocus",outer)
+        mouse("mousemove",start_x,start_y,"keydown","Super_L","mousedown",3,"sleep",.2,"mousemove",start_x,start_y+dy,"sleep",.3,"mouseup",3,"keyup","Super_L")
+        time.sleep(1)
+        shot(final);after=locate(final,target);after.update(vertical_bounds(final,after))
+        if abs(after["height"]-desired)>8 or abs(after["width"]-target)>8:
+            raise RuntimeError(f"actual native tall resize mismatch: {after}")
     (out / "native-window-geometry.json").write_text(json.dumps({"profile":profile,"method":"Weston desktop-shell Super+right-button real resize","before":before,"after":after},indent=2)+"\n")

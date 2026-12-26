@@ -281,12 +281,11 @@ def product():
     RECEIPT["steps"].append({"state": "actual GTK search cleared", "value": ""})
     capture("product-search-cleared")
 
-def product_bridge():
+def connect_product_bridge():
     # This is the actual pinned Wawona product, not the native-view fixture.
     # The bridge host and one immutable real wl_shm producer are separate
     # processes, controlled by the workflow. The synthetic auth grant is never
     # included in a receipt, screenshot, argv trace or diagnostic.
-    import hashlib
     click(button(lambda r: r["name"].startswith("Desktop Linux,")), "bridge-machine")
     wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "bridge-machine-current")
     click(button(lambda r: r["name"] in ("Start Bridge", "Start")), "bridge-start")
@@ -306,6 +305,11 @@ def product_bridge():
     click(button(name("Connect")), "native-bridge-connect")
     wait(name("Live Wayland CPU frame stream · read-only"), "authenticated-real-wayland-stream", 30)
     image, _ = wait(lambda r:r["name"]=="Wayland frame stream, read-only" and r["role"]=="image", "actual-native-frame-picture")
+    return endpoint,image
+
+def product_bridge():
+    import hashlib
+    endpoint,image=connect_product_bridge()
     capture("product-real-wayland-frame")
     source = Path(os.environ["WWN_NATIVE_TEST_SOURCE"])
     receipt = json.loads(source.with_suffix(".json").read_text())
@@ -351,6 +355,9 @@ def product_bridge():
     if len(informative)<50 or mean>22 or fraction<0.65:
         raise RuntimeError("actual native picture does not match real source client pixels")
     RECEIPT["steps"].append({"state":"actual authenticated stock Wayland CPU pixels presented",**comparison})
+    close_product_bridge(endpoint,"product-real-wayland-stopped")
+
+def close_product_bridge(endpoint,screenshot_name):
     port=endpoint.split(":")[2].split("/")[0]
     def connected():
         output=subprocess.check_output(["ss","-Htn","state","established"],text=True)
@@ -362,10 +369,90 @@ def product_bridge():
     deadline=time.monotonic()+8
     while time.monotonic()<deadline and connected(): time.sleep(.1)
     if connected(): raise RuntimeError("native product Close session retained a live TCP connection")
-    if any(visible(r) and r["name"]=="Live Wayland CPU frame stream · read-only" for _,r in walk()):
+    if any(visible(r) and r["name"].startswith("Live Wayland CPU frame stream") for _,r in walk()):
         raise RuntimeError("native product retained live frame after Close session")
     RECEIPT["steps"].append({"state":"actual product closed session and released authenticated TCP connection"})
-    capture("product-real-wayland-stopped")
+    capture(screenshot_name)
+
+def product_pointer():
+    # Actual Wawona selected profile, separately authorized native pointer
+    # lease, same canonical v2 guest and real xdg wl_shm client as Web.
+    endpoint,image=connect_product_bridge()
+    client_log=Path(os.environ["WWN_NATIVE_POINTER_CLIENT_LOG"])
+    def sample(label,expected,role="Wayland frame stream, read-only",seconds=15):
+        deadline=time.monotonic()+seconds
+        last=None
+        while time.monotonic()<deadline:
+            image,_=wait(lambda r:r["name"]==role and r["role"]=="image",label)
+            screenshot=OUT/(label+".png")
+            capture(label)
+            bounds=json.loads((OUT/"native-window-geometry.json").read_text())["after"]
+            origin=surface_origin(screenshot,bounds)
+            rect=image.queryComponent().getExtents(pyatspi.WINDOW_COORDS)
+            import runpy
+            pixels=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))["pixels"]
+            sw,sh,raw=pixels(screenshot)
+            scale=min(rect.width/96,rect.height/64)
+            w,h=round(96*scale),round(64*scale)
+            x=bounds["left"]+rect.x+(rect.width-w)//2
+            y=origin+rect.y+(rect.height-h)//2
+            if w<300 or h<200 or x<0 or y<0 or x+w>sw or y+h>sh:
+                raise RuntimeError(f"actual fitted pointer viewport invalid: {x,y,w,h}")
+            actual=[]
+            for u,v in ((.25,.25),(.75,.25),(.25,.75),(.75,.75)):
+                px,py=int(x+w*u),int(y+h*v)
+                sample=[raw[((py+dy)*sw+px+dx)*3:((py+dy)*sw+px+dx)*3+3]
+                        for dy in (-2,0,2) for dx in (-2,0,2)]
+                actual.append([round(sum(p[c] for p in sample)/len(sample)) for c in range(3)])
+            last={"name":label,"actual":actual,"expected":expected,"observedPicture":[rect.x,rect.y,rect.width,rect.height],
+                "fitted":[x,y,w,h],"windowHeight":bounds.get("height"),"viewportHeightFraction":h/bounds["height"]}
+            if all(max(abs(a-b) for a,b in zip(actual[i],expected[i]))<=12 for i in range(4)):
+                RECEIPT["steps"].append(last)
+                return last
+            time.sleep(.15)
+        raise RuntimeError(f"actual native pixels did not match causal Wayland frame: {last}")
+    quadrants=[[255,0,0],[0,255,0],[0,0,255],[255,255,255]]
+    magenta=[[255,0,255]]*4
+    before=sample("pointer-before-grant",quadrants)
+    def actual_click(fit):
+        x,y,w,h=fit["fitted"]
+        keyboard("mousemove",str(int(x+w*.25)),str(int(y+h*.25)),"click","1")
+    def counts():
+        text=client_log.read_text()
+        return (text.count("actual wl_pointer press count="),text.count("actual wl_pointer release count="))
+    # Same actual fitted image is clicked before permission and after revocation.
+    actual_click(before);time.sleep(.3)
+    if counts()!=(0,0):raise RuntimeError("read-only native click reached actual Wayland client")
+    sample("pointer-read-only-refused",quadrants)
+    click(name("Pointer control"),"native-pointer-expander")
+    def enter_token(secret):
+        obj,_=wait(lambda r:r["name"]=="Pointer control token" and r["role"] in ("text","entry","password text"),"native-pointer-password")
+        if not obj.queryEditableText().setTextContents(secret):
+            raise RuntimeError("native pointer password editing refused")
+        click(button(name("Enable pointer control")),"native-pointer-claim")
+    enter_token("wrong_synthetic_pointer_token")
+    wait(name("Pointer control denied · read-only"),"native-wrong-pointer-grant")
+    if counts()!=(0,0):raise RuntimeError("wrong grant reached actual Wayland client")
+    enter_token(os.environ.pop("WWN_NATIVE_TEST_POINTER_TOKEN"))
+    wait(name("Live Wayland CPU frame stream · pointer control"),"native-actual-pointer-granted")
+    granted=sample("pointer-granted-quadrants",quadrants,"Wayland frame stream, pointer control")
+    if granted["viewportHeightFraction"]<.65:
+        raise RuntimeError("native session toolbar consumes too much actual tall viewport")
+    actual_click(granted)
+    deadline=time.monotonic()+15
+    while time.monotonic()<deadline and "actual wl_pointer press/release triggered magenta commit" not in client_log.read_text():time.sleep(.1)
+    if counts()!=(1,1) or "actual wl_pointer press/release triggered magenta commit" not in client_log.read_text():
+        raise RuntimeError("actual Wayland client did not receive exactly one ordered native button pair")
+    frame=sample("pointer-after-causal-magenta",magenta,"Wayland frame stream, pointer control")
+    RECEIPT["steps"].append({"state":"actual native pointer button press/release caused real wl_shm magenta commit","clientPress":1,"clientRelease":1})
+    click(button(name("Release pointer control")),"native-explicit-pointer-release")
+    wait(name("Live Wayland CPU frame stream · read-only"),"native-pointer-revoked")
+    revoked=sample("pointer-revoked-magenta",magenta)
+    actual_click(revoked);time.sleep(.5)
+    if counts()!=(1,1):raise RuntimeError("revoked native pointer reached actual Wayland client")
+    RECEIPT["steps"].append({"state":"separate grant, read-only and wrong token refused, actual explicit release prevents further native input"})
+    close_product_bridge(endpoint,"pointer-session-stopped")
+
 
 def fixture():
     app_pid = int(sys.argv[3])
@@ -392,7 +479,7 @@ def fixture():
 
 
 try:
-    (fixture if MODE == "fixture" else product_bridge if MODE == "product-bridge-1280" else product)()
+    (fixture if MODE == "fixture" else product_bridge if MODE == "product-bridge-1280" else product_pointer if MODE == "product-pointer-1280" else product)()
     RECEIPT["passed"] = True
 except Exception as error:
     RECEIPT["error"] = str(error)

@@ -3,7 +3,6 @@
 //! separate and must not be inferred from this test.
 #![cfg(all(unix, feature = "read-only-viewer"))]
 use std::{
-    io::Write,
     net::TcpListener,
     os::unix::net::UnixStream,
     process::{Child, Command, Stdio},
@@ -16,7 +15,7 @@ use std::{
 };
 use wawona_bridge::{
     read_only_viewer::{self, CpuFrame},
-    BufferKind, ControlMessage, SharedPool, SurfaceCommit, PROTOCOL_VERSION,
+    BufferKind, ProducerSession, SharedPool, SurfaceCommit,
 };
 struct Server(Child);
 impl Drop for Server {
@@ -59,7 +58,7 @@ fn actual_host_authentication_and_shared_pool_frame() {
             .unwrap(),
     );
     let deadline = Instant::now() + Duration::from_secs(5);
-    let mut producer = loop {
+    let stream = loop {
         if let Ok(socket) = UnixStream::connect(&control) {
             break socket;
         }
@@ -72,34 +71,12 @@ fn actual_host_authentication_and_shared_pool_frame() {
         thread::sleep(Duration::from_millis(20));
     };
     let mut shared = SharedPool::create_or_open(&pool, 1024 * 1024).unwrap();
-    shared
-        .write_at(0, &[33, 22, 11, 255, 66, 55, 44, 255])
-        .unwrap();
-    producer
-        .write_all(
-            &ControlMessage::Hello {
-                version: PROTOCOL_VERSION,
-            }
-            .encode_line()
-            .unwrap(),
-        )
-        .unwrap();
-    producer
-        .write_all(
-            &ControlMessage::SurfaceCommit(SurfaceCommit {
-                surface_id: 1,
-                width: 2,
-                height: 1,
-                stride: 8,
-                pool_offset: 0,
-                kind: BufferKind::ShmArgb8888,
-                frame_seq: 1,
-            })
-            .encode_line()
-            .unwrap(),
-        )
-        .unwrap();
-    producer.flush().unwrap();
+    stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    stream.set_write_timeout(Some(Duration::from_secs(5))).unwrap();
+    let mut producer=ProducerSession::connect(stream,shared.size()).unwrap();
+    producer.submit(&mut shared, SurfaceCommit {
+        surface_id:1,width:2,height:1,stride:8,pool_offset:0,kind:BufferKind::ShmArgb8888,frame_seq:1,
+    }, &[33,22,11,255,66,55,44,255]).unwrap();
     let stop = Arc::new(AtomicBool::new(false));
     let guard = stop.clone();
     // Wake a disconnected observer rather than hang a test indefinitely.
