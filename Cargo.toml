@@ -244,3 +244,8 @@ opt-level = 2          # optimize deps once; keeps our crate fast to iterate
 # the same Darwin path. Path crate expands those cfgs to target_vendor=apple.
 [patch.crates-io]
 wayland-backend = { path = "third_party/wayland-backend" }
+
+# Native bridge viewer transport is opt-in for other hosts; Linux product
+# uses it without pulling the viewer into Android or Apple builds.
+[target.'cfg(target_os = "linux")'.dependencies]
+wawona-bridge = { path = "crates/wawona-bridge", features = ["read-only-viewer"] }

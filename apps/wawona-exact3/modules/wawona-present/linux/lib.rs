@@ -1,21 +1,331 @@
-//! Native GTK surface adapter for explicitly selected local CPU clients.
-//! Remote SSH/bridge negotiation, input and native toplevel integration are
-//! separate acceptance gates; this adapter never substitutes fabricated frames.
+//! Native GTK surface adapter for actual authenticated read-only bridge CPU
+//! frames and explicitly selected local development clients. Input, hardware
+//! import and native toplevel integration remain separate acceptance gates.
+mod bridge_viewer {
+    //! Actual native read-only Wawona bridge presentation. The selected product
+    //! machine ID is the authenticated session identity, not a hardcoded demo.
+    use exact_linux::desktop::views::gtk::{self, prelude::*};
+    use gtk::{gdk, glib};
+    use std::{
+        cell::{Cell, RefCell},
+        ffi::{c_char, c_void, CString},
+        rc::Rc,
+        thread,
+        time::Duration,
+    };
+
+    #[repr(C)]
+    struct ViewerFrame {
+        width: u32,
+        height: u32,
+        pixels: *mut u8,
+        size: usize,
+        capacity: usize,
+    }
+    #[link(name = "wawona")]
+    unsafe extern "C" {
+        fn WWNBridgeViewerStart(
+            url: *const c_char,
+            session: *const c_char,
+            token: *const c_char,
+        ) -> *mut c_void;
+        fn WWNBridgeViewerStatus(handle: *const c_void) -> u32;
+        fn WWNBridgeViewerPopFrame(handle: *const c_void) -> *mut ViewerFrame;
+        fn WWNBridgeViewerFrameFree(frame: *mut ViewerFrame);
+        fn WWNBridgeViewerCancel(handle: *const c_void);
+        fn WWNBridgeViewerFree(handle: *mut c_void);
+    }
+
+    struct Handle(*mut c_void);
+    impl Drop for Handle {
+        fn drop(&mut self) {
+            // No poll remains when the final Rc drops. Cancel now, join on a
+            // background thread so a connection deadline cannot block GTK.
+            unsafe {
+                WWNBridgeViewerCancel(self.0);
+            }
+            let address = self.0 as usize;
+            if thread::Builder::new()
+                .name("wawona-viewer-cleanup".into())
+                .spawn(move || unsafe {
+                    WWNBridgeViewerFree(address as *mut c_void);
+                })
+                .is_err()
+            {
+                unsafe {
+                    WWNBridgeViewerFree(self.0);
+                }
+            }
+        }
+    }
+    struct Pending(*mut ViewerFrame);
+    impl Drop for Pending {
+        fn drop(&mut self) {
+            unsafe {
+                WWNBridgeViewerFrameFree(self.0);
+            }
+        }
+    }
+    impl Pending {
+        fn texture(&self) -> Option<gdk::MemoryTexture> {
+            let f = unsafe { &*self.0 };
+            let stride = (f.width as usize).checked_mul(4)?;
+            let size = stride.checked_mul(f.height as usize)?;
+            if f.width == 0
+                || f.height == 0
+                || f.width > 4096
+                || f.height > 4096
+                || f.size != size
+                || size > 64 * 1024 * 1024
+                || f.pixels.is_null()
+            {
+                return None;
+            }
+            let bytes = unsafe { std::slice::from_raw_parts(f.pixels, size) }.to_vec();
+            Some(gdk::MemoryTexture::new(
+                f.width as i32,
+                f.height as i32,
+                gdk::MemoryFormat::R8g8b8a8,
+                &glib::Bytes::from_owned(bytes),
+                stride,
+            ))
+        }
+    }
+    struct Connection {
+        handle: Rc<Handle>,
+        tick: Option<glib::SourceId>,
+        alive: Rc<Cell<bool>>,
+    }
+    impl Drop for Connection {
+        fn drop(&mut self) {
+            unsafe {
+                WWNBridgeViewerCancel(self.handle.0);
+            }
+            if let Some(tick) = self.tick.take() {
+                if self.alive.replace(false) {
+                    tick.remove();
+                }
+            }
+        }
+    }
+    #[derive(Clone, PartialEq, Eq)]
+    struct Identity {
+        machine: String,
+        client: String,
+    }
+
+    pub(super) struct RemoteView {
+        pub root: gtk::Box,
+        endpoint: gtk::Entry,
+        token: gtk::PasswordEntry,
+        connection_fields: gtk::Box,
+        status: gtk::Label,
+        button: gtk::Button,
+        picture: gtk::Picture,
+        identity: Rc<RefCell<Option<Identity>>>,
+        connection: Rc<RefCell<Option<Connection>>>,
+    }
+    impl RemoteView {
+        pub fn new() -> Self {
+            let root = gtk::Box::new(gtk::Orientation::Vertical, 10);
+            root.set_margin_top(12);
+            root.set_margin_bottom(12);
+            root.set_margin_start(12);
+            root.set_margin_end(12);
+            root.set_hexpand(true);
+            root.set_vexpand(true);
+            let fields = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            let endpoint = gtk::Entry::new();
+            endpoint.set_placeholder_text(Some("ws://127.0.0.1:8090/ws/machine-id"));
+            endpoint.update_property(&[gtk::accessible::Property::Label("Bridge WebSocket URL")]);
+            let endpoint_label = gtk::Label::new(Some("Bridge WebSocket URL"));
+            endpoint_label.set_xalign(0.0);
+            let token = gtk::PasswordEntry::new();
+            token.set_show_peek_icon(true);
+            token.update_property(&[gtk::accessible::Property::Label("Session token")]);
+            let token_label = gtk::Label::new(Some("Session token"));
+            token_label.set_xalign(0.0);
+            fields.append(&endpoint_label);
+            fields.append(&endpoint);
+            fields.append(&token_label);
+            fields.append(&token);
+            let status = gtk::Label::new(Some(
+            "Connect to a selected machine through a trusted local tunnel. Read-only CPU frames.",
+        ));
+            status.set_xalign(0.0);
+            status.set_wrap(true);
+            let button = gtk::Button::with_label("Connect");
+            button.set_halign(gtk::Align::Start);
+            let picture = gtk::Picture::new();
+            picture.set_hexpand(true);
+            picture.set_vexpand(true);
+            picture.set_can_shrink(true);
+            picture.update_property(&[gtk::accessible::Property::Label(
+                "Wayland frame stream, read-only",
+            )]);
+            root.append(&fields);
+            root.append(&button);
+            root.append(&status);
+            root.append(&picture);
+            let identity: Rc<RefCell<Option<Identity>>> = Rc::new(RefCell::new(None));
+            let connection: Rc<RefCell<Option<Connection>>> = Rc::new(RefCell::new(None));
+            let (selected, active, url, secret, message, image, inputs) = (
+                identity.clone(),
+                connection.clone(),
+                endpoint.clone(),
+                token.clone(),
+                status.clone(),
+                picture.clone(),
+                fields.clone(),
+            );
+            button.connect_clicked(move |button| {
+                if active.borrow_mut().take().is_some() {
+                    image.set_paintable(None::<&gdk::Paintable>);
+                    message.set_text("Disconnected");
+                    inputs.set_visible(true);
+                    button.set_label("Connect");
+                    return;
+                }
+                let Some(id) = selected.borrow().clone() else {
+                    return;
+                };
+                let (Ok(url), Ok(session), Ok(token)) = (
+                    CString::new(url.text().as_str()),
+                    CString::new(id.machine),
+                    CString::new(secret.text().as_str()),
+                ) else {
+                    message.set_text("Invalid bridge connection fields.");
+                    return;
+                };
+                // Credential is in memory only, cleared before network activity.
+                secret.set_text("");
+                let raw =
+                    unsafe { WWNBridgeViewerStart(url.as_ptr(), session.as_ptr(), token.as_ptr()) };
+                if raw.is_null() {
+                    message.set_text("Bridge connection unavailable.");
+                    return;
+                }
+                let handle = Rc::new(Handle(raw));
+                message.set_text("Connecting to authenticated bridge…");
+                button.set_label("Disconnect");
+                inputs.set_visible(false);
+                let (poll_handle, poll_message, poll_image, poll_button, poll_inputs) = (
+                    handle.clone(),
+                    message.clone(),
+                    image.clone(),
+                    button.clone(),
+                    inputs.clone(),
+                );
+                let weak = Rc::downgrade(&active);
+                let alive = Rc::new(Cell::new(true));
+                let tick_alive = alive.clone();
+                let tick = glib::timeout_add_local(Duration::from_millis(16), move || {
+                    let state = unsafe { WWNBridgeViewerStatus(poll_handle.0) };
+                    match state {
+                        0 => {}
+                        1 => poll_message.set_text("Authenticated (awaiting frames, read-only)"),
+                        2 => {
+                            let raw = unsafe { WWNBridgeViewerPopFrame(poll_handle.0) };
+                            if !raw.is_null() {
+                                if let Some(texture) = Pending(raw).texture() {
+                                    poll_image.set_paintable(Some(&texture));
+                                    poll_message
+                                        .set_text("Live Wayland CPU frame stream · read-only");
+                                }
+                            }
+                        }
+                        _ => {
+                            poll_image.set_paintable(None::<&gdk::Paintable>);
+                            poll_message.set_text(match state {
+                            4 => "Bridge session authentication failed.",
+                            5 => "Bridge sent an invalid or oversized CPU frame.",
+                            6 => "Bridge connection unavailable.",
+                            7 => {
+                                "Use a selected-session loopback endpoint and valid session token."
+                            }
+                            _ => "Stream closed.",
+                        });
+                            tick_alive.set(false);
+                            poll_button.set_label("Connect");
+                            poll_inputs.set_visible(true);
+                            if let Some(slot) = weak.upgrade() {
+                                slot.borrow_mut().take();
+                            }
+                            return glib::ControlFlow::Break;
+                        }
+                    }
+                    glib::ControlFlow::Continue
+                });
+                *active.borrow_mut() = Some(Connection {
+                    handle,
+                    tick: Some(tick),
+                    alive,
+                });
+            });
+            Self {
+                root,
+                endpoint,
+                token,
+                connection_fields: fields,
+                status,
+                button,
+                picture,
+                identity,
+                connection,
+            }
+        }
+        pub fn set_session(&self, machine: &str, client: &str) {
+            let next = Identity {
+                machine: machine.into(),
+                client: client.into(),
+            };
+            if self.identity.borrow().as_ref() == Some(&next) {
+                return;
+            }
+            self.reset();
+            *self.identity.borrow_mut() = Some(next);
+            self.endpoint
+                .set_text(&format!("ws://127.0.0.1:8090/ws/{machine}"));
+            self.root.set_visible(true);
+        }
+        pub fn hide(&self) {
+            self.reset();
+            *self.identity.borrow_mut() = None;
+            self.root.set_visible(false);
+        }
+        fn reset(&self) {
+            self.connection.borrow_mut().take();
+            self.token.set_text("");
+            self.picture.set_paintable(None::<&gdk::Paintable>);
+            self.status.set_text(
+            "Connect to a selected machine through a trusted local tunnel. Read-only CPU frames.",
+        );
+            self.button.set_label("Connect");
+            self.connection_fields.set_visible(true);
+        }
+    }
+    impl Drop for RemoteView {
+        fn drop(&mut self) {
+            self.reset();
+        }
+    }
+}
 use super::api::wayland_present::{Events, Implementation, Props};
+use bridge_viewer::RemoteView;
 use exact_linux::desktop::views::gtk::{self, prelude::*};
 use gtk::{gdk, glib};
 use std::{
     cell::Cell,
-    ffi::{CString, c_char, c_void},
+    ffi::{c_char, c_void, CString},
     fs,
     os::unix::fs::DirBuilderExt,
     path::PathBuf,
     process::{Child, Command, Stdio},
     rc::Rc,
     sync::{
-        Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, TryRecvError},
+        Arc,
     },
     thread,
     time::Duration,
@@ -242,6 +552,7 @@ pub struct WaylandPresent {
     status: gtk::Label,
     session: Option<Session>,
     key: Option<String>,
+    remote: RemoteView,
 }
 impl Implementation for WaylandPresent {
     fn new(_events: Events) -> Self {
@@ -254,12 +565,16 @@ impl Implementation for WaylandPresent {
         picture.set_can_shrink(true);
         root.append(&status);
         root.append(&picture);
+        let remote = RemoteView::new();
+        remote.root.set_visible(false);
+        root.append(&remote.root);
         Self {
             root,
             picture,
             status,
             session: None,
             key: None,
+            remote,
         }
     }
     fn widget(&self) -> gtk::Widget {
@@ -279,17 +594,22 @@ impl Implementation for WaylandPresent {
         } else {
             None
         };
-        if key == self.key && self.session.is_some() {
+        if local && key == self.key && self.session.is_some() {
             return;
         }
         self.session.take();
         self.key = key;
         self.picture.set_paintable(None::<&gdk::Paintable>);
         if !local {
-            self.status
-                .set_text("Remote bridge is not connected on this Linux build");
+            self.status.set_visible(false);
+            self.picture.set_visible(false);
+            self.remote
+                .set_session(&props.machine_id, props.client_key.as_deref().unwrap_or(""));
             return;
         }
+        self.remote.hide();
+        self.status.set_visible(true);
+        self.picture.set_visible(true);
         self.status
             .set_text("Starting local Wayland development client…");
         let (frames, rx) = mpsc::sync_channel(1);

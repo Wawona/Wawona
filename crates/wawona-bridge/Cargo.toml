@@ -8,11 +8,20 @@ license = "MIT"
 [lints]
 workspace = true
 
+[features]
+read-only-viewer = ["dep:tungstenite", "dep:png"]
+
 [dependencies]
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"
+tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"], optional = true }
+png = { version = "=0.17.16", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+
+[[example]]
+name = "linux_native_cpu_producer"
+required-features = ["read-only-viewer"]

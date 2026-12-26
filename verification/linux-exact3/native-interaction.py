@@ -281,6 +281,92 @@ def product():
     RECEIPT["steps"].append({"state": "actual GTK search cleared", "value": ""})
     capture("product-search-cleared")
 
+def product_bridge():
+    # This is the actual pinned Wawona product, not the native-view fixture.
+    # The bridge host and one immutable real wl_shm producer are separate
+    # processes, controlled by the workflow. The synthetic auth grant is never
+    # included in a receipt, screenshot, argv trace or diagnostic.
+    import hashlib
+    click(button(lambda r: r["name"].startswith("Desktop Linux,")), "bridge-machine")
+    wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "bridge-machine-current")
+    click(button(lambda r: r["name"] in ("Start Bridge", "Start")), "bridge-start")
+    url, _ = wait(lambda r:r["name"]=="Bridge WebSocket URL" and r["role"] in ("text","entry"), "native-bridge-url")
+    token, _ = wait(lambda r:r["name"]=="Session token" and r["role"] in ("text","entry","password text"), "native-bridge-token")
+    # Actual native editable accessibility interface; no app test hook.
+    endpoint = os.environ["WWN_NATIVE_TEST_ENDPOINT"]
+    secret = os.environ.pop("WWN_NATIVE_TEST_TOKEN")
+    if not url.queryEditableText().setTextContents(endpoint):
+        raise RuntimeError("native bridge URL editing refused")
+    if editable_text(url) != endpoint:
+        raise RuntimeError("native bridge URL did not reflect actual edit")
+    if not token.queryEditableText().setTextContents(secret):
+        raise RuntimeError("native password editing refused")
+    del secret
+    RECEIPT["steps"].append({"state":"native profile bridge endpoint and ephemeral test token entered","session":"desk"})
+    click(button(name("Connect")), "native-bridge-connect")
+    wait(name("Live Wayland CPU frame stream · read-only"), "authenticated-real-wayland-stream", 30)
+    image, _ = wait(lambda r:r["name"]=="Wayland frame stream, read-only" and r["role"]=="image", "actual-native-frame-picture")
+    capture("product-real-wayland-frame")
+    source = Path(os.environ["WWN_NATIVE_TEST_SOURCE"])
+    receipt = json.loads(source.with_suffix(".json").read_text())
+    if receipt["source"] != "stock gtk4-demo through actual WawonaCore wl_shm" or not receipt["oneImmutableFrame"]:
+        raise RuntimeError("wrong causal native source receipt")
+    # Compare actual stock Wayland-client pixels with the GTK picture in the
+    # product screenshot. The viewport is native AT-SPI allocation, not a
+    # fixed crop or OCR. Fit the exact source image to the observed bounds.
+    bounds=json.loads((OUT/"native-window-geometry.json").read_text())["after"]
+    screenshot=OUT/"product-real-wayland-frame.png"
+    origin=surface_origin(screenshot,bounds)
+    rect=image.queryComponent().getExtents(pyatspi.WINDOW_COORDS)
+    if rect.width<=0 or rect.height<=0:
+        raise RuntimeError("actual GTK picture has no frame allocation")
+    import runpy, collections
+    pixels=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))["pixels"]
+    sw,sh,raw=pixels(screenshot)
+    factor=min(rect.width/receipt["width"],rect.height/receipt["height"])
+    w,h=round(receipt["width"]*factor),round(receipt["height"]*factor)
+    x=bounds["left"]+rect.x+(rect.width-w)//2
+    y=origin+rect.y+(rect.height-h)//2
+    if w<80 or h<80 or x<0 or y<0 or x+w>sw or y+h>sh:
+        raise RuntimeError(f"actual native frame allocation out of visible viewport: {x,y,w,h}")
+    resized=OUT/"actual-source-scaled-for-comparison.png"
+    subprocess.run(["convert",str(source),"-resize",f"{w}x{h}!",str(resized)],check=True)
+    ew,eh,expected=pixels(resized)
+    if (ew,eh)!=(w,h): raise RuntimeError("comparison source dimensions mismatch")
+    observed=bytes().join(raw[((y+row)*sw+x)*3:((y+row)*sw+x+w)*3] for row in range(h))
+    # Compare the full fitted frame and require informative nonbackground
+    # pixels too, so a blank white placeholder cannot pass a pale GTK image.
+    mean=sum(abs(a-b) for a,b in zip(expected,observed))/len(expected)
+    colors=collections.Counter(expected[i:i+3] for i in range(0,len(expected),3))
+    dominant=colors.most_common(1)[0][0]
+    informative=[i for i in range(0,len(expected),3)
+                 if sum(abs(a-b) for a,b in zip(expected[i:i+3],dominant))>=100]
+    matched=sum(sum(abs(a-b) for a,b in zip(expected[i:i+3],observed[i:i+3]))<=100 for i in informative)
+    fraction=matched/max(1,len(informative))
+    comparison={"sourceSha256":hashlib.sha256(source.read_bytes()).hexdigest(),
+        "source":receipt,"observedPicture":[rect.x,rect.y,rect.width,rect.height],
+        "observedFittedFrame":[x,y,w,h],"meanAbsoluteRgbError":mean,
+        "informativePixels":len(informative),"informativeMatchFraction":fraction}
+    (OUT/"actual-frame-comparison.json").write_text(json.dumps(comparison,indent=2)+"\n")
+    if len(informative)<50 or mean>22 or fraction<0.65:
+        raise RuntimeError("actual native picture does not match real source client pixels")
+    RECEIPT["steps"].append({"state":"actual authenticated stock Wayland CPU pixels presented",**comparison})
+    port=endpoint.split(":")[2].split("/")[0]
+    def connected():
+        output=subprocess.check_output(["ss","-Htn","state","established"],text=True)
+        return [line for line in output.splitlines() if any(part.endswith(":"+port) for part in line.split())]
+    if not connected():
+        raise RuntimeError("actual authenticated bridge TCP connection absent")
+    click(button(name("Close session")), "native-bridge-close-session")
+    wait(name("Search machines"), "native-bridge-back-machines")
+    deadline=time.monotonic()+8
+    while time.monotonic()<deadline and connected(): time.sleep(.1)
+    if connected(): raise RuntimeError("native product Close session retained a live TCP connection")
+    if any(visible(r) and r["name"]=="Live Wayland CPU frame stream · read-only" for _,r in walk()):
+        raise RuntimeError("native product retained live frame after Close session")
+    RECEIPT["steps"].append({"state":"actual product closed session and released authenticated TCP connection"})
+    capture("product-real-wayland-stopped")
+
 def fixture():
     app_pid = int(sys.argv[3])
     def children():
@@ -306,7 +392,7 @@ def fixture():
 
 
 try:
-    (fixture if MODE == "fixture" else product)()
+    (fixture if MODE == "fixture" else product_bridge if MODE == "product-bridge-1280" else product)()
     RECEIPT["passed"] = True
 except Exception as error:
     RECEIPT["error"] = str(error)

@@ -5,11 +5,14 @@
 
 mod pool;
 mod protocol;
+#[cfg(feature = "read-only-viewer")]
+pub mod read_only_viewer;
 pub mod remoted_vk;
 
 pub use pool::{SharedPool, SharedPoolError, DEFAULT_POOL_BYTES};
 pub use protocol::{
-    BufferKind, ControlMessage, PresentHint, SurfaceCommit, TransportError, PROTOCOL_VERSION,
+    is_valid_session_id, BufferKind, ControlMessage, PresentHint, SurfaceCommit, TransportError,
+    PROTOCOL_VERSION,
 };
 pub use remoted_vk::{forced_host_icd_name, SwapchainPresentRemote, VkRemoteHeader, VkRemoteOp};
 

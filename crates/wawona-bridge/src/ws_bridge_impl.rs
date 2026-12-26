@@ -795,13 +795,7 @@ pub fn spawn_listener(config: WsConfig, hub: Arc<WsHub>) -> Result<SocketAddr, S
     Ok(local_addr)
 }
 
-pub fn is_valid_session_id(s: &str) -> bool {
-    !s.is_empty()
-        && s.len() <= 64
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
-        && !s.contains("..")
-}
+pub use wawona_bridge::is_valid_session_id;
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {

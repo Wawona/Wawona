@@ -2,6 +2,16 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Session identity admitted by both the authenticated bridge listener and
+/// native viewer. No path separators, traversal, or ambiguous encodings.
+pub fn is_valid_session_id(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        && !s.contains("..")
+}
+
 /// Bump when the control ABI breaks.
 pub const PROTOCOL_VERSION: u32 = 1;
 
