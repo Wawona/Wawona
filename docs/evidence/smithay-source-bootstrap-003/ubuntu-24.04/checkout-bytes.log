@@ -1,0 +1,8 @@
+i/lf    w/lf    attr/text eol=lf      	Cargo.lock
+i/lf    w/lf    attr/text eol=lf      	third_party/smithay-touch-cancel.patch
+i/lf    w/lf    attr/text eol=lf      	xtask/Cargo.lock
+i/lf    w/lf    attr/text eol=lf      	xtask/src/source_patches.rs
+Cargo.lock actual=40ec4d176dd4c91011e4e1b1d301d5efe3cba20e tracked=40ec4d176dd4c91011e4e1b1d301d5efe3cba20e
+xtask/Cargo.lock actual=25885a4a32ba1118e29d3e1fdf39bef7f5d62a93 tracked=25885a4a32ba1118e29d3e1fdf39bef7f5d62a93
+third_party/smithay-touch-cancel.patch actual=5bee5b25c378d6a0bdda3954bae5fc1c965ce895 tracked=5bee5b25c378d6a0bdda3954bae5fc1c965ce895
+xtask/src/source_patches.rs actual=09b572615c0f73a75acf43f774c32da5421a1cb5 tracked=09b572615c0f73a75acf43f774c32da5421a1cb5
