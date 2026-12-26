@@ -80,11 +80,15 @@ jobs:
         run: |
           set -uo pipefail
           evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          # GitHub invokes bash with errexit and pipefail already enabled.
+          # Capture the intentionally failing Rust regression, not a failed tee.
+          set +e
           cargo +1.100.1 test --locked -p wawona --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$evidence/unpatched-touch.log"
-          status=${PIPESTATUS[0]}
-          printf '%s\n' "$status" > "$evidence/unpatched-touch.exit"
+          pipe_status=("${PIPESTATUS[@]}")
           set -e
-          test "$status" = 101
+          printf '%s\n' "${pipe_status[0]}" > "$evidence/unpatched-touch.exit"
+          test "${pipe_status[0]}" = 101
+          test "${pipe_status[1]}" = 0
           grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*FAILED' "$evidence/unpatched-touch.log"
           grep -q 'test multi_contact_cancel_notifies_each_active_target_once .*FAILED' "$evidence/unpatched-touch.log"
           grep -q 'test result: FAILED. 0 passed; 2 failed' "$evidence/unpatched-touch.log"

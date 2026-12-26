@@ -1,0 +1,32 @@
+{
+  "source": "dcf98e332ce53be252e715d68975e0c1cc0a6d29",
+  "run": 51958112267,
+  "job": 160644941417,
+  "artifact": 17916711219,
+  "artifact_sha256": "6074a997bf0086ae9e761f8489c90da1067f4c122711c42d96f7b415f0aa706e",
+  "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "control": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+  "actual_unpatched_touch": {
+    "compiled": true,
+    "executed": true,
+    "passed": 0,
+    "failed": 2,
+    "observed_expected_failure": true,
+    "job_exit": 101
+  },
+  "common_source_verified": true,
+  "protected_before_after_equal": true,
+  "protected_file_count": 1055,
+  "patched_touch": "not-run",
+  "portable_abi": "not-run",
+  "harness_failure": "inherited Bash errexit exits on expected cargo 101 pipeline before PIPESTATUS capture; no unpatched-touch.exit artifact",
+  "artifact_file_sha256": {
+    "common-source.json": "12ffc8be27627d0794a00899e874dd9af539f20a2a0dc30c7abaf3f362f7c302",
+    "convergence-source.json": "94a5c84cd4e15ceb13b7a9249a05a8058c78eefd1734906473efdf1ecf109289",
+    "prepare.json": "f2811d8ff985a60b1227da9c3e17f252e8b9f0a461080d24c61ab75d76ee8118",
+    "protected-after.json": "e3fcfb0f9ed2b4ba7b3f310e723fbcff74591fa3b09513bb35bdcebc9c11bd8c",
+    "protected-before.json": "e3fcfb0f9ed2b4ba7b3f310e723fbcff74591fa3b09513bb35bdcebc9c11bd8c",
+    "toolchain.txt": "853dfc8bf80c70492df852b04753e21ee1c9be92f99cc19484496c28b30724d7",
+    "unpatched-touch.log": "99defb3e992683e8dccaaf09e02ef92e14fadc9000a4cd3866fb744d215702b3"
+  }
+}
