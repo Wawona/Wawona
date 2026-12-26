@@ -1,0 +1,94 @@
+--- a/apps/wawona-exact3/app.contract
++++ b/apps/wawona-exact3/app.contract
+@@ -352,8 +352,9 @@
+   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
+   derive isTelevision = page.platform == "tvos"
+   // tvOS: pointer is none. Keep a focus stack, not a desktop split.
+-  // isWide is only an Exact width band for tablet/phone. Desktop does not use it as identity.
+-  derive isWide = isDesktop || (viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
++  // Linux pane threshold budgets 216px catalog + at least 544px inspector.
++  // Desktop identity is independent of compact list/detail presentation.
++  derive isWide = (isDesktop && page.platform != "linux") || (viewport.width >= (page.platform == "linux" ? 760 : 700) && (page.platform == "linux" || viewport.pointer != "none") && !isWearable && !isTelevision)
+   // cloudkit_sync: Apple only. Desktop / LockScreen: macOS and Android only.
+   derive showCloudSync = page.platform == "ios" || page.platform == "macos" || page.platform == "tvos" || page.platform == "watchos"
+   derive showDesktop = page.platform == "macos"
+@@ -1840,7 +1841,7 @@
+                                   image "symbol:layers" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+                                 column flex=1 min-width=0 gap=2:
+                                   text role="heading" aria-level=2 font="-exact-title2" m.name
+-                                  text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
++                                  text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" && page.platform == "macos" ? "Local container" : m.subtitle)
+                                 button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                   image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                   text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
+@@ -1856,7 +1857,7 @@
+                                     image "symbol:stop-fill" alt="" width=10 height=10 color="-exact-label" flex-shrink=0
+                                     text font="-exact-subheadline" color="-exact-label" "Stop"
+                                 else:
+-                                  text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
++                                  text font="-exact-subheadline" color="-exact-secondary-label" (page.platform == "macos" ? "Guest must connect to this Mac" : "Start a bridge session for this machine")
+                               row align-items="center" gap=8 width="100%":
+                                 if m.tag != "":
+                                   row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+@@ -1951,7 +1952,7 @@
+                             h1 "Machines" flex=1 min-width=0
+                             button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                               image "symbol:settings" width=20 height=20 color="-exact-label"
+-                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                            button appearance="none" press=openAdd testId="machine-add" aria-label=(page.platform == "linux" ? "Add Machine" : "Pair remote") flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                               image "symbol:add" width=20 height=20 color="-exact-label"
+                           else:
+                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+@@ -1966,19 +1967,13 @@
+                             for enc in clientTabEncs key=enc:
+                               button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
+-                        if browsingMachines && !isWearable:
+-                          input type="search"
+-                            value=machineQuery
+-                            input=searchMachines
+-                            placeholder="Search machines"
+-                            aria-label="Search machines"
+-                            aria-keyshortcuts="Meta+f Control+f"
+-                            title="Search machines"
+-                            testId="machines-search"
+-                            min-width=0
+-                            border-radius=10
+-                            padding="8px 14px"
+-                            background-color="-exact-fill"
++                        if browsingMachines && !isWearable && page.platform != "linux":
++                          CompactMachineSearch(query=machineQuery, update=searchMachines)
++                      if browsingMachines && page.platform == "linux":
++                        // GTK extracts header actions into native titlebar chrome.
++                        // Search belongs to the scrollable catalog content instead.
++                        column width="100%" padding="8px 12px" box-sizing="border-box":
++                          CompactMachineSearch(query=machineQuery, update=searchMachines)
+                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
+                         if browsingMachines:
+                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
+@@ -2721,6 +2716,25 @@
+         for p in parts key=p.i:
+           text flex-shrink=0 background-color=(p.hit ? "-exact-system-yellow" : "transparent") color="-exact-label" p.ch
+ 
++// One shared compact catalog search field, mounted outside GTK titlebar chrome.
++component CompactMachineSearch:
++  props:
++    query: string
++    update: action
++  view:
++    input type="search"
++      value=query
++      input=update
++      placeholder="Search machines"
++      aria-label="Search machines"
++      aria-keyshortcuts="Meta+f Control+f"
++      title="Search machines"
++      testId="machines-search"
++      min-width=0
++      border-radius=10
++      padding="8px 14px"
++      background-color="-exact-fill"
++
+ // Wide Machines sidebar row: promotes into host native sidebar (sourceList / rail).
+ component MachineSidebarRow:
+   props:

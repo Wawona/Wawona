@@ -72,7 +72,7 @@ def wait(predicate, label, seconds=15):
             if visible(record) and predicate(record):
                 return obj, record
         time.sleep(0.2)
-    snapshot("failure-" + label)
+    capture("failure-" + label)
     raise RuntimeError(f"actual visible accessible control missing: {label}")
 
 
@@ -100,8 +100,15 @@ def click(predicate, label):
 
 
 def keyboard(*args):
+    # The actual nested Weston window is observed via XQueryTree/xwininfo,
+    # not guessed from an EWMH name (no X11 window manager on this runner).
+    outer = sys.argv[3]
+    subprocess.run(["xdotool", "windowfocus", outer], check=True)
+    focus = subprocess.check_output(["xdotool", "getwindowfocus"], text=True).strip()
+    if int(focus, 0) != int(outer, 0):
+        raise RuntimeError(f"native outer X focus {focus} != {outer}")
     subprocess.run(["xdotool", *args], check=True)
-    RECEIPT["steps"].append({"action": "X11 nested Weston native keyboard", "arguments": list(args)})
+    RECEIPT["steps"].append({"action": "X11 nested Weston native keyboard", "outerWindow": outer, "arguments": list(args)})
 
 
 def editable_text(obj):
@@ -121,32 +128,25 @@ def name(expected):
     return lambda record: record["name"] == expected
 
 
+def button(predicate):
+    return lambda r: r["role"] in ("push button", "toggle button", "button") and predicate(r)
+
+
 def product():
-    # A real stock titlebar maximize button grows the native product to the
-    # wide layout. If already wide, do not impose a second window transition.
-    wait(lambda r: r["name"] in ("Settings", "Search machines", "Add Machine"), "product-launch")
-    maximize = [(o, r) for o, r in walk() if visible(r) and r["name"].lower() == "maximize"]
-    if maximize:
-        click(lambda r: r["name"].lower() == "maximize", "maximize")
-        time.sleep(1)
+    compact = MODE.startswith("product-compact")
+    wait(button(name("Add Machine")), "native-toolbar-add")
+    wait(button(name("Settings")), "native-toolbar-settings")
     wait(name("Search machines"), "native-search")
-    wait(name("Add Machine"), "native-toolbar-add")
-    wait(name("Settings"), "native-toolbar-settings")
     capture("product-machines")
-    # Select the actual machine profile by the native row action. Verify
-    # current item description, rather than confusing it with selection.
-    click(lambda r: r["name"].startswith("Desktop Linux,"), "desktop-linux-row")
-    _, chosen = wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "desktop-linux-current")
-    RECEIPT["steps"].append({"state": "actual current machine", "control": chosen})
-    capture("product-desktop-linux")
-    search, record = wait(name("Search machines"), "search-focus")
+    # Actual search and filtering must work before the detail route changes.
+    search, _ = wait(name("Search machines"), "search-focus")
     if not search.queryComponent().grabFocus():
         raise RuntimeError("native search refused focus")
     time.sleep(0.2)
     keyboard("key", "ctrl+a")
     keyboard("type", "--delay", "35", "Travel laptop")
-    wait(lambda r: r["name"].startswith("Travel laptop,"), "search-result")
-    search, record = wait(name("Search machines"), "search-value")
+    wait(button(lambda r: r["name"].startswith("Travel laptop,")), "search-result")
+    search, _ = wait(name("Search machines"), "search-value")
     text = editable_text(search)
     if text != "Travel laptop":
         raise RuntimeError(f"actual native search value {text!r}")
@@ -155,15 +155,43 @@ def product():
     RECEIPT["steps"].append({"state": "actual GTK search text", "value": text})
     capture("product-search")
     keyboard("key", "ctrl+a", "BackSpace")
-    wait(lambda r: r["name"].startswith("Desktop Linux,"), "search-restored")
+    wait(button(lambda r: r["name"].startswith("Desktop Linux,")), "search-restored")
     search, _ = wait(name("Search machines"), "search-cleared")
     if editable_text(search) != "":
         raise RuntimeError("native search did not clear")
-    click(name("Settings"), "native-toolbar-settings-action")
-    _, display = wait(lambda r: r["name"] in ("Display", "Graphics", "Environment"), "settings-catalog")
+    # Compact mode uses one-pane list/detail. Wide preserves real sidebar selection.
+    click(button(lambda r: r["name"].startswith("Desktop Linux,")), "desktop-linux-row")
+    if compact:
+        _, chosen = wait(name("Desktop Linux"), "compact-detail-heading")
+        wait(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "compact-detail-edit")
+        if any(visible(r) and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"] for _, r in walk()):
+            raise RuntimeError("compact presentation unexpectedly retained the wide sidebar")
+    else:
+        _, chosen = wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "desktop-linux-current")
+    RECEIPT["steps"].append({"state": "actual selected machine", "presentation": "compact-detail" if compact else "wide-sidebar", "control": chosen})
+    capture("product-desktop-linux")
+    click(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "edit-machine")
+    wait(name("Machine name"), "edit-machine-name")
+    capture("product-edit")
+    click(button(name("Cancel")), "edit-cancel")
+    if compact:
+        # Returning from editing retains the actual route, or returns to the
+        # library if the authoritative Contract intentionally routes there.
+        if not any(visible(r) and r["name"] == "Search machines" for _, r in walk()):
+            click(button(lambda r: r["name"] in ("Back to Machines", "Machines", "Back")), "detail-back")
+    wait(name("Search machines"), "library-after-edit")
+    click(button(name("Add Machine")), "native-toolbar-add-action")
+    wait(name("Machine name"), "add-machine-name")
+    capture("product-add")
+    click(button(name("Cancel")), "add-cancel")
+    wait(name("Search machines"), "library-after-add")
+    click(button(name("Settings")), "native-toolbar-settings-action")
+    _, display = wait(button(name("Display")), "settings-catalog")
     RECEIPT["steps"].append({"state": "actual Settings catalog", "control": display})
     capture("product-settings")
-
+    click(button(name("Display")), "settings-display")
+    wait(lambda r: "Force Server-Side Decorations" in r["name"], "display-decorations")
+    capture("product-display")
 
 def fixture():
     app_pid = int(sys.argv[3])
@@ -190,7 +218,14 @@ def fixture():
 
 
 try:
-    (product if MODE == "product" else fixture)()
+    (fixture if MODE == "fixture" else product)()
     RECEIPT["passed"] = True
+except Exception as error:
+    RECEIPT["error"] = str(error)
+    try:
+        capture(MODE + "-failure")
+    except Exception as capture_error:
+        RECEIPT["captureError"] = str(capture_error)
+    raise
 finally:
     (OUT / (MODE + "-interaction.json")).write_text(json.dumps(RECEIPT, indent=2) + "\n")

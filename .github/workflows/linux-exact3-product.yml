@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: a9ae252a9a1db937d81dfe2d437c315de22c435e
+          ref: 43483bf954c790515fd4f3caeaf82194ad38a14a
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples libadwaita-1-dev weston adwaita-icon-theme dbus-x11 xvfb xauth imagemagick x11-utils xdotool at-spi2-core python3-pyatspi
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples libadwaita-1-dev weston adwaita-icon-theme librsvg2-common dbus-x11 xvfb xauth imagemagick x11-utils xdotool at-spi2-core python3-pyatspi
           rustup toolchain install nightly-2026-10-23 --profile minimal
           rustup toolchain install 1.100.1 --profile minimal
           # Exact CLI's shared static-web crate builds its real reader WASM.
@@ -123,6 +123,10 @@ jobs:
         run: |
           set -euo pipefail
           scratch="$RUNNER_TEMP/linux-product"
+          patch="$GITHUB_WORKSPACE/verification/linux-exact3/responsive-v54.patch"
+          git -C product-candidate apply --check "$patch"
+          git -C product-candidate apply "$patch"
+          git -C product-candidate diff -- apps/wawona-exact3/app.contract > evidence/responsive-v54.diff
           cp -a product-candidate/apps/wawona-exact3 "$scratch"
           mkdir -p "$scratch/modules/wawona-present/linux" "$scratch/native"
           cp apps/wawona-exact3/modules/wawona-present/linux/lib.rs "$scratch/modules/wawona-present/linux/lib.rs"
@@ -195,44 +199,18 @@ jobs:
           env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$fixture" --verify 2>&1 | tee "$GITHUB_WORKSPACE/evidence/fixture-verify.txt"
           sha256sum "$fixture" "$(dirname "$fixture")/lib/libwawona.so" > "$GITHUB_WORKSPACE/evidence/fixture-bundle-sha256.txt"
           echo "WAWONA_NATIVE_FIXTURE=$fixture" >> "$GITHUB_ENV"
-      - name: Actual native GTK product toolbar and accessible interaction
+      - name: Actual native GTK product adaptive profiles and accessible interaction
         if: always() && env.WAWONA_NATIVE_APP != ''
         run: |
-          dbus-run-session -- bash -s <<'SH'
           set -euo pipefail
-          export DISPLAY=:99
-          Xvfb "$DISPLAY" -screen 0 1280x900x24 -nolisten tcp -ac > evidence/xvfb.log 2>&1 &
-          xvfb=$!
-          for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
-          xdpyinfo >/dev/null
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/product-wayland"
-          mkdir -m 700 "$XDG_RUNTIME_DIR"
-          export WAYLAND_DISPLAY=product-wayland
-          weston --backend=x11-backend.so --shell=desktop-shell.so --socket="$WAYLAND_DISPLAY" --width=1280 --height=900 --idle-time=0 --no-config --use-pixman --log="$GITHUB_WORKSPACE/evidence/product-weston.log" &
-          weston_pid=$!
-          trap 'kill "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
-          for i in $(seq 1 100); do test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break; kill -0 "$weston_pid"; sleep .1; done
-          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-          export GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_THEME=Adwaita GTK_A11Y=atspi NO_AT_BRIDGE=0
-          set +e
-          (cd exact-candidate && RUSTUP_TOOLCHAIN=1.100.1 RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_toolbar_native_button_dispatches_its_exact_target -- --ignored --nocapture) 2>&1 | tee evidence/native-toolbar-gtk.txt
-          native_rc=$?
-          set -e
-          (cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$WAWONA_NATIVE_APP") > evidence/product-launch.log 2>&1 &
-          app=$!
-          trap 'kill "$app" "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
-          sleep 5
-          kill -0 "$app"
-          xwininfo -root -tree > evidence/outer-native-window.txt
-          import -window root evidence/product-first-frame.png
-          mapfile -t outer < <(xdotool search --name 'Weston Compositor')
-          test "${#outer[@]}" -gt 0
-          xdotool windowfocus --sync "${outer[0]}"
-          /usr/bin/python3 verification/linux-exact3/native-interaction.py evidence product
-          test "$native_rc" -eq 0
-          kill -0 "$app"
-          kill "$app"; wait "$app" || true
-          SH
+          # Preserve every profile's result independently, even if one fails.
+          rc=0
+          dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-compact-540 99 1280 900 desktop-shell.so || rc=1
+          dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-compact-740 101 740 760 kiosk-shell.so || rc=1
+          dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-wide-780 102 780 760 kiosk-shell.so || rc=1
+          dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-wide-1280 103 1280 900 kiosk-shell.so || rc=1
+          dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-wide-1280-dark 104 1280 900 kiosk-shell.so Adwaita:dark || rc=1
+          test "$rc" -eq 0
       - name: Actual generated GtkPicture local client preview on separate virtual display
         if: always() && env.WAWONA_NATIVE_FIXTURE != ''
         run: |
