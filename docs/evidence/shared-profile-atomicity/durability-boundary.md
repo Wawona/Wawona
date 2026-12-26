@@ -69,4 +69,12 @@ Source SHA-256: `5e01bed09fd28da52ad6d99fd04fd9107910d0e3ef578f4ae28d7669a0fb156
 
 Proof lock SHA-256: `9b37be7e705f000576b447152ca20d79dea4f3d5b3126e0f4f4c5e35a0731276`
 
-All 24 external proof lock package identities/checksums match the product lock. Browser hosted execution is pending at this checkpoint.
+All 24 external proof lock package identities/checksums match the product lock. 
+## Actual hosted storage-layer witness
+
+[Run 51905369808](https://github.com/Wawona/Wawona/actions/runs/51905369808) passed both jobs at product candidate `92a8e4903c54bf6e60da33f79d8114f92e386943`. Linux native tests passed 5/5. Chromium 151, Firefox 153 (Gecko), and WebKit 26.5 all reported actual strict IndexedDB transaction durability, actual aborted transaction, persistent browser reopen, concurrent revision conflict, ten-override preservation and corrupt storage refusal. Artifact ZIPs independently downloaded and SHA-256 verified:
+
+- Native 17894874293, 1,685 bytes: `c1a0f3017e9c5b5a17a6623a254c387b2c37683e0cd97b7b7a0c484292ed2933`
+- Browser 17895992204, 1,628 bytes: `a37ec0828ff1e636c2ccfcbf17e45adfa382bbd4d9e19443228f86208a94dfa0`
+
+Extracted raw receipts reside in `hosted-durability/`. This does not establish production Contract integration or physical-device durability.
