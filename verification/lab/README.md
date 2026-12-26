@@ -39,3 +39,17 @@ Build cache is mutable, disposable, scoped by trust and ABI, separate from immut
 Local Rust fixture uses real Cargo build of leaf/sibling/consumer, executes actual release executable after each cold/no-op/source/generated/environment/flag change and clean repeat. Native C/C++ fixture executes real -c for independent objects then separate linker driver, compares unchanged sibling hashes and causes corrupt object/executable to be invalidated. These tiny fixtures are infrastructure checks, not Wawona production benchmarks; wall-clock driver/whole-build timing is not isolated linker internals.
 
 Official reference: [Cargo build cache](https://doc.rust-lang.org/stable/cargo/reference/build-cache.html), [Cargo build scripts](https://doc.rust-lang.org/cargo/reference/build-scripts.html), [GitHub dependency cache security](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching), [Bun install](https://bun.sh/docs/cli/install), [Bun bundler](https://bun.sh/docs/bundler).
+
+## Operational development receipt
+
+Read-only validation of the first real product lane (Web, real Wayland client and pointer emission) is available at its registered immutable source:
+
+```sh
+cargo run --locked --manifest-path verification/lab/Cargo.toml -- verify-development . docs/evidence/lab-002/web-lane.json
+# Optional: pass the exact downloaded artifact ZIP, not a rebuilt or extracted file.
+cargo run --locked --manifest-path verification/lab/Cargo.toml -- verify-development . docs/evidence/lab-002/web-lane.json 17873935396 /path/to/web-wayland-real-evidence.zip
+```
+
+The command checks canonical lane/source pins, immutable workflow and successful job IDs/names recorded in the observed run, required commands, limitations, artifact IDs/sizes/SHA-256 formats, and forbids release or physical-device promotion. The optional original ZIP comparison checks raw bytes and size, with a 128 MiB bound, without extracting arbitrary files. The command does not independently download or re-run the product, nor does structure validation certify the historical observation. Reuse the existing scoped product CI and inspect actual run logs for current proof. When pins move, import a separately verified receipt rather than rolling existing proof forward.
+
+The MSVC Rust fixture now follows upstream [Rust reproducibility test support](https://doc.rust-lang.org/nightly/nightly-rustc/src/run_make_support/parallel.rs.html) by passing /Brepro at link time and retaining the actual PE COFF header field and binary hash. The test does not normalize or overwrite output bytes. An unequal clean-repeat hash remains an explicit failed reproducibility gate even if runtime output and Cargo freshness pass.
