@@ -831,6 +831,7 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi, prepared_c
         doc["dependencies"][name]["path"] = toml_edit::value(path);
         fs::write(manifest, doc.to_string())?;
     }
+    crate::android_xkb::stage(&root, &staged.join("modules/wawona-present/android"))?;
     let jni = staged.join("modules/wawona-present/android/jniLibs").join(abi.apk_abi());
     fs::create_dir_all(&jni)?;
     fs::copy(&core, jni.join("libwawona.so"))?;
