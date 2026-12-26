@@ -1,7 +1,7 @@
 // iOS/iPadOS compositor viewport for `local/wawona-present`.
 // Links directly to the static `libwawona.a` Rust Wayland compositor core,
-// creates a unique owned private Wayland Unix socket directory (serialized
-// around XDG_RUNTIME_DIR), validates and presents genuine CPU `wl_shm` client
+// creates a unique owned private Wayland Unix socket directory,
+// validates and presents genuine CPU `wl_shm` client
 // buffers via CoreGraphics/CALayer, maps multi-touch events inside the
 // aspect-fit destination rectangle with per-contact window ownership, and
 // cleans up only resources owned by this session on Stop, disconnect,
@@ -17,8 +17,8 @@ import ExactAppModules
 @_silgen_name("WWNCoreNew")
 private func WWNCoreNew() -> UnsafeMutableRawPointer?
 
-@_silgen_name("WWNCoreStart")
-private func WWNCoreStart(_ core: UnsafeMutableRawPointer, _ socketName: UnsafePointer<CChar>) -> Bool
+@_silgen_name("WWNCoreStartOwnedShm")
+private func WWNCoreStartOwnedShm(_ core: UnsafeMutableRawPointer, _ directory: UnsafePointer<CChar>) -> Bool
 
 @_silgen_name("WWNCoreStop")
 private func WWNCoreStop(_ core: UnsafeMutableRawPointer) -> Bool
@@ -402,16 +402,13 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         var created: UnsafeMutableRawPointer?
         var started = false
         WawonaRuntimeEnv.startLock.lock()
-        WawonaRuntimeEnv.withEnvVar("XDG_RUNTIME_DIR", value: runtimeDir.path) {
-            WawonaRuntimeEnv.withEnvVar("WAWONA_XKB_DATAROOT", value: xkbRoot) {
-                guard let c = WWNCoreNew() else { return }
-                let ok = socketName.withCString { WWNCoreStart(c, $0) }
-                if ok || WWNCoreIsRunning(c) {
-                    created = c
-                    started = true
-                } else {
-                    WWNCoreFree(c)
-                }
+        WawonaRuntimeEnv.withEnvVar("WAWONA_XKB_DATAROOT", value: xkbRoot) {
+            guard let c = WWNCoreNew() else { return }
+            if runtimeDir.path.withCString({ WWNCoreStartOwnedShm(c, $0) }) {
+                created = c
+                started = true
+            } else {
+                WWNCoreFree(c)
             }
         }
         WawonaRuntimeEnv.startLock.unlock()
@@ -419,7 +416,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         guard started, let corePtr = created else {
             cleanupOwnedRuntimeDir()
             badge.text = "  Error  "
-            detailLabel.text = "WWNCoreStart failed for socket \(socketName)."
+            detailLabel.text = "WWNCoreStartOwnedShm failed for socket \(socketName)."
             logEvent("START_FAILED session=\(sessionKey)")
             return
         }

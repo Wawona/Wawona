@@ -20,6 +20,19 @@ pub extern "C" fn WWNCoreNew() -> *mut WWNCore {
     Arc::into_raw(core) as *mut WWNCore
 }
 
+/// Start a CPU SHM session in an empty, private directory owned by the caller.
+/// The host retains ownership of the directory and removes it after Stop.
+#[no_mangle]
+pub extern "C" fn WWNCoreStartOwnedShm(core: *mut WWNCore, directory: *const c_char) -> bool {
+    if core.is_null() || directory.is_null() {
+        return false;
+    }
+    let Ok(path) = unsafe { CStr::from_ptr(directory) }.to_str() else {
+        return false;
+    };
+    unsafe { &*core }.start_with_runtime(None, Some(std::path::Path::new(path))).is_ok()
+}
+
 /// Start the compositor
 #[no_mangle]
 pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -> bool {

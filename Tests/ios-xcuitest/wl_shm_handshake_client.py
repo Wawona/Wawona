@@ -148,6 +148,15 @@ def main():
         raise RuntimeError(("registry sync failed", receipt["errors"]))
     receipt["globals_count"] = len(receipt["globals"])
 
+    required = {
+        "wl_compositor", "wl_subcompositor", "wl_seat", "wl_shm",
+        "wl_output", "xdg_wm_base", "zwp_text_input_manager_v3",
+    }
+    missing = required - globals_map.keys()
+    unexpected = globals_map.keys() - required - {"zxdg_output_manager_v1"}
+    if missing or unexpected:
+        raise RuntimeError(f"registry mismatch: {missing=} {unexpected=}")
+
     def bind(iface: str, max_ver: int):
         if iface not in globals_map:
             return None

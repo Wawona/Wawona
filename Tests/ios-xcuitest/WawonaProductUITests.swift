@@ -110,24 +110,24 @@ final class WawonaProductUITests: XCTestCase {
 
         XCTAssertTrue(waitForMarker("full_done"))
         func stopSession() throws {
-        // Restore portrait & Stop through product UI
-        XCUIDevice.shared.orientation = .portrait
-        let libBtn = app.buttons["client-tab-library"].firstMatch
-        if libBtn.waitForExistence(timeout: 5) {
-            libBtn.tap()
-        } else {
-            let backBtn = app.navigationBars.buttons.firstMatch
-            if backBtn.exists { backBtn.tap() }
-        }
-        var stopBtn = app.buttons["inspector-stop"].firstMatch
-        if !stopBtn.waitForExistence(timeout: 4) {
-            let row = app.staticTexts[profile].firstMatch
-            if row.waitForExistence(timeout: 6) { row.tap() }
-            stopBtn = app.buttons["inspector-stop"].firstMatch
-        }
-        XCTAssertTrue(stopBtn.waitForExistence(timeout: 8), "Expected inspector-stop on \(prefix)")
-        stopBtn.tap()
-        XCTAssertTrue(startBtn.waitForExistence(timeout: 8))
+            // Restore portrait & Stop through product UI
+            XCUIDevice.shared.orientation = .portrait
+            let libBtn = app.buttons["client-tab-library"].firstMatch
+            if libBtn.waitForExistence(timeout: 5) {
+                libBtn.tap()
+            } else {
+                let backBtn = app.navigationBars.buttons.firstMatch
+                if backBtn.exists { backBtn.tap() }
+            }
+            var stopBtn = app.buttons["inspector-stop"].firstMatch
+            if !stopBtn.waitForExistence(timeout: 4) {
+                let row = app.staticTexts[profile].firstMatch
+                if row.waitForExistence(timeout: 6) { row.tap() }
+                stopBtn = app.buttons["inspector-stop"].firstMatch
+            }
+            XCTAssertTrue(stopBtn.waitForExistence(timeout: 8), "Expected inspector-stop on \(prefix)")
+            stopBtn.tap()
+            XCTAssertTrue(startBtn.waitForExistence(timeout: 8))
         }
         try stopSession()
         try writeMarker("stopped_1")

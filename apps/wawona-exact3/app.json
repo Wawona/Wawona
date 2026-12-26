@@ -53,7 +53,7 @@
         "-Xlinker",
         "-u",
         "-Xlinker",
-        "_WWNCoreStart",
+        "_WWNCoreStartOwnedShm",
         "-Xlinker",
         "-u",
         "-Xlinker",

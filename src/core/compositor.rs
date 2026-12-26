@@ -355,6 +355,7 @@ pub struct Compositor {
 
     /// Compositor configuration
     config: CompositorConfig,
+    shm_only: bool,
 
     /// Next client ID
     next_client_id: u32,
@@ -384,13 +385,32 @@ pub struct Compositor {
 impl Compositor {
     /// Create a new compositor with the given configuration
     pub fn new(config: CompositorConfig) -> Result<Self> {
+        Self::with_runtime(config, None)
+    }
+
+    pub(crate) fn with_runtime(
+        config: CompositorConfig,
+        owned_dir: Option<&std::path::Path>,
+    ) -> Result<Self> {
         tracing::info!("Creating compositor with socket: {}", config.socket_name);
 
         // Create the Wayland display
         let display = Display::new().context("Failed to create Wayland display")?;
 
         // Ensure runtime directory exists
-        let runtime_dir = Self::ensure_runtime_dir()?;
+        let runtime_dir = match owned_dir {
+            Some(dir) => {
+                use std::os::unix::fs::MetadataExt;
+                let meta = dir.symlink_metadata()?;
+                anyhow::ensure!(dir.is_absolute() && meta.is_dir()
+                    && meta.uid() == unsafe { libc::geteuid() }
+                    && meta.mode() & 0o777 == 0o700, "expected private runtime directory");
+                anyhow::ensure!(config.socket_name == "wayland-0", "invalid private socket name");
+                anyhow::ensure!(std::fs::read_dir(dir)?.next().is_none(), "runtime directory in use");
+                dir.to_path_buf()
+            }
+            None => Self::ensure_runtime_dir()?.into(),
+        };
 
         // Create socket manager and bind primary socket
         let mut socket_manager = SocketManager::new(&runtime_dir)?;
@@ -404,6 +424,7 @@ impl Compositor {
         Ok(Self {
             display,
             socket_manager,
+            shm_only: owned_dir.is_some(),
             config,
             next_client_id: 1,
             clients: HashMap::new(),
@@ -514,7 +535,7 @@ impl Compositor {
         tracing::info!("Starting compositor");
 
         // Register protocol globals
-        self.register_globals(state)?;
+        Self::register_globals(&mut self.display, state, self.shm_only)?;
 
         self.running = true;
         self.last_frame = Instant::now();
@@ -564,8 +585,16 @@ impl Compositor {
     }
 
     /// Register all Wayland protocol globals
-    fn register_globals(&mut self, state: &mut CompositorState) -> Result<()> {
-        let dh = self.display.handle();
+    pub(crate) fn register_globals(
+        display: &mut Display<CompositorState>,
+        state: &mut CompositorState,
+        shm_only: bool,
+    ) -> Result<()> {
+        let dh = display.handle();
+        if shm_only {
+            crate::core::wayland::smithay_runtime::register_shm_shell(state, &dh);
+            return Ok(());
+        }
         crate::core::wayland::smithay_runtime::register_core_shell(state, &dh);
         crate::core::wayland::smithay_runtime::register_extensions_wlr(state);
 
@@ -581,7 +610,7 @@ impl Compositor {
         crate::core::wayland::external::register(state, &dh);
         crate::core::wayland::experimental::register(state, &dh);
         crate::core::wayland::ext::register(state, &dh);
-        crate::core::wayland::host_im::attach(&mut self.display, state);
+        crate::core::wayland::host_im::attach(display, state);
 
         Ok(())
     }
@@ -1068,6 +1097,29 @@ mod tests {
             .insert_client(server_sock, Arc::new(client_data))
             .unwrap();
         client.id()
+    }
+
+    #[test]
+    fn owned_shm_directory_is_private_and_exclusive() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir_in("/tmp").unwrap();
+        let dir = tmp.path();
+        let bind = || Compositor::with_runtime(CompositorConfig::default(), Some(dir));
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(bind().is_err());
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let hostile = CompositorConfig {
+            socket_name: "../escape".into(),
+            ..Default::default()
+        };
+        assert!(Compositor::with_runtime(hostile, Some(dir)).is_err());
+        let socket = dir.join("wayland-0");
+        let server = bind().unwrap();
+        assert!(bind().is_err());
+        UnixStream::connect(&socket).unwrap();
+        drop(server);
+        assert!(!socket.exists());
+        assert!(dir.is_dir());
     }
 
     #[test]
