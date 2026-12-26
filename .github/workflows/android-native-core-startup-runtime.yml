@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android-emulator:
-    if: github.head_ref == 'ben/android-native-core-startup' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Proven immutable startup runtime; avoid repeated cumulative jobs
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
