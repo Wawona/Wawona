@@ -1,0 +1,1 @@
+actual-AGP-reference-signed-x86_64-package=verified; actual-compressed-resource-binding=verified; actual-DEX-release-marker=verified; retained-SDK-profiles=verified; emulator=not-run; physical-watch=not-run

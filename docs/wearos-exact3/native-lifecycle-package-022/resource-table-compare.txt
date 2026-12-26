@@ -1,0 +1,1 @@
+actual_optimized_resource_table_ids_and_values=verified

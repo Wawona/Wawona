@@ -1,0 +1,3 @@
+android/gradle-sdk-packager/fixtures/wear-native-sdk/java/exact/gradlefixture/NativeSdkActivity.java
+android/gradle-sdk-packager/tests/VerifyWearFixtureUi.java
+apps/wear-material3-reference/modules/wear-material3/android/SDK/src/main/java/exact/wear/material3/WearMaterialScreen.kt

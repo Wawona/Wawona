@@ -1,0 +1,3 @@
+30aee1e36adbf0d5865779ac601985fc3d89810c3906969fb9b21c6da55aac34 AndroidManifest.xml
+08ee81351e24d5fb98490f59522c587e5fbaf50b7794a721d6fb021a08368cc6 META-INF/com/android/build/gradle/aar-metadata.properties
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 R.txt
