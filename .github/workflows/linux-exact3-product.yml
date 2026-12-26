@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: e4424f728372d1dbe1b3348bbc0d356fa39eab45
+          ref: 6e84d18fed3fd8ee606a33ed5ea94c8275e330cd
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -100,6 +100,8 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          cargo test --locked -p exact-cli --lib seeded_provider_incremental_compile_and_direct_input_closure -- --nocapture 2>&1 | tee ../evidence/provider-recovery-test.txt
+          cargo test --locked -p exact-cli --lib seeded_provider_missing_receipt_refuses_existing_invalid_cache -- --nocapture 2>&1 | tee ../evidence/provider-invalid-cache-test.txt
           # The CLI alone does not depend on GTK's native provider crates.
           # Populate the immutable root-lock host target cache without compiling
           # another GTK host; the SDK stage still resolves and verifies offline.
