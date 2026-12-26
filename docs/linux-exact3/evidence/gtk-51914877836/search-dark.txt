@@ -1,0 +1,39 @@
+warning: unused variable: `presenter`
+   --> host/linux/api/src/live.rs:265:39
+    |
+265 |     pub(super) fn parse(bytes: &[u8], presenter: Provider) -> Result<(Self, &[u8]), String> {
+    |                                       ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_presenter`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-linux-api` (lib) generated 1 warning (run `cargo fix --lib -p exact-linux-api` to apply 1 suggestion)
+warning: field `1` is never read
+   --> host/linux/src/desktop/worker/input.rs:173:20
+    |
+173 |     Submit(Target, u64),
+    |     ------         ^^^
+    |     |
+    |     field in this variant
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+    |
+173 -     Submit(Target, u64),
+173 +     Submit(Target, ()),
+    |
+
+warning: `exact-linux` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/debug/build/exact-linux/aedf504b4970a9b8/out/exact_linux-aedf504b4970a9b8)
+
+running 1 test
+
+(process:18451): Gtk-WARNING **: 07:34:41.228: Unable to acquire session bus: Cannot autolaunch D-Bus without X11 $DISPLAY
+stock sidebar min=85 natural=212
+sidebar geometry requested=180 exact_panel=212 actual=Rect { x: 0.0, y: 26.0, width: 212.0, height: 34.0 } stock_panel=212 stock=Rect { x: 0.0, y: 26.0, width: 212.0, height: 34.0 }
+sidebar geometry requested=320 exact_panel=320 actual=Rect { x: 0.0, y: 26.0, width: 320.0, height: 34.0 } stock_panel=320 stock=Rect { x: 0.0, y: 26.0, width: 320.0, height: 34.0 }
+sidebar geometry requested=240 exact_panel=240 actual=Rect { x: 0.0, y: 26.0, width: 240.0, height: 34.0 } stock_panel=240 stock=Rect { x: 0.0, y: 26.0, width: 240.0, height: 34.0 }
+test desktop::worker::tests::semantics::seeded_search_entry_has_native_icons_and_clear_action ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 197 filtered out; finished in 0.10s
+
