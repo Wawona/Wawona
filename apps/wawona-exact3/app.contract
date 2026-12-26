@@ -1934,7 +1934,7 @@ component Wawona:
                 column navigationKey=`${e.id}` navigationSplit="none" align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
-                      header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
+                      header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(page.platform == "web" && !browsingMachines ? 4 : 8) padding=(page.platform == "web" && !browsingMachines ? "4px 12px" : "12px 16px 8px") box-sizing="border-box" width="100%":
                         row display="flex" align-items="center" gap=8 width="100%":
                           if isWearable && browsingMachines:
                             text "Machines" font="-exact-headline"
@@ -1955,16 +1955,16 @@ component Wawona:
                               image "symbol:add" width=20 height=20 color="-exact-label"
                           else:
                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
-                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=(page.platform == "web" ? 44 : 48) min-height=(page.platform == "web" ? 44 : 48) border-radius=999:
                               image "symbol:close" width=20 height=20 color="-exact-label"
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=(page.platform == "web" ? 44 : 48) min-height=(page.platform == "web" ? 44 : 48) border-radius=999:
                               image "symbol:settings" width=20 height=20 color="-exact-label"
                         if !isWearable && clientTabEncs.length > 0:
-                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
-                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(page.platform == "web" && !browsingMachines ? "0" : "4px 0") overflow-x="auto":
+                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=(page.platform == "web" ? 44 : 36) background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
                             for enc in clientTabEncs key=enc:
-                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=(page.platform == "web" ? 44 : 36) background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
                         if browsingMachines && !isWearable:
                           input type="search"

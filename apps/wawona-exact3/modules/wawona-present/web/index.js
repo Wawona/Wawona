@@ -117,12 +117,12 @@ function createSessionViewer(el, raw) {
   });
 
   const bar = node('form', {
-    display: 'flex', alignItems: 'end', flexWrap: 'wrap', gap: '10px',
+    display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px',
     flex: '0 0 auto', width: '100%', maxWidth: '100%', minWidth: '0', boxSizing: 'border-box',
-    padding: '10px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
+    padding: '6px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
   });
   bar.setAttribute('aria-label', 'Connect to Wayland bridge');
-  const status = node('div', { order: '1', flex: '1 1 100%', minWidth: '0', fontSize: '0.9375rem', fontWeight: '600', alignSelf: 'center' }, 'Disconnected');
+  const status = node('div', { flex: '1 1 100%', minWidth: '0', fontSize: '0.9375rem', fontWeight: '600', alignSelf: 'center' }, 'Disconnected');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   const bridge = field('Bridge WebSocket URL', 'url');
@@ -131,22 +131,26 @@ function createSessionViewer(el, raw) {
     font: 'inherit', minHeight: '44px', padding: '8px 14px',
   }, 'Connect');
   button.type = 'submit';
-  button.style.order = '3';
-  const details = node('details', {order: '2', flexBasis: '100%', minWidth: '0'});
+  const actions = node('div', {display:'flex', flexWrap:'wrap', alignItems:'center', gap:'6px', minWidth:'0'});
+  const releaseButton = node('button', {font:'inherit', minHeight:'44px', padding:'8px 12px', display:'none'}, 'Release control');
+  releaseButton.type='button';
+  releaseButton.setAttribute('aria-label','Release pointer control');
+  actions.append(releaseButton,button);
+  const details = node('details', {flexBasis: '100%', minWidth: '0'});
   details.open = true;
-  const summary = node('summary', {fontSize: '0.875rem', cursor: 'pointer', minHeight: '28px', lineHeight: '28px'}, 'Bridge connection');
+  const summary = node('summary', {fontSize: '0.875rem', cursor: 'pointer', minHeight: '44px', lineHeight: '44px'}, 'Bridge connection');
   const connectionFields = node('div', {display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px'});
   connectionFields.append(bridge.label,token.label);
   details.append(summary,connectionFields);
-  const pointerGroup = node('div', {display: 'none', order: '4', flexWrap: 'wrap', gap: '6px 8px', alignItems: 'center', width: '100%'});
+  const pointerGroup = node('div', {display: 'none', flexWrap: 'wrap', gap: '6px 8px', alignItems: 'center', width: '100%'});
   const pointerToken = field('Pointer control token', 'password');
   const pointerButton = node('button', {font: 'inherit', minHeight: '44px', padding: '8px 14px'}, 'Enable pointer control');
   pointerButton.type = 'button';
   const pointerFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
   pointerFeedback.setAttribute('aria-live','polite');
   pointerGroup.append(pointerToken.label, pointerButton,pointerFeedback);
-  const keyboardDetails=node('details',{display:'none',order:'5',flexBasis:'100%',minWidth:'0'});
-  const keyboardSummary=node('summary',{fontSize:'0.875rem',cursor:'pointer',minHeight:'28px',lineHeight:'28px'},'Keyboard control (optional)');
+  const keyboardDetails=node('details',{display:'none',flexBasis:'100%',minWidth:'0'});
+  const keyboardSummary=node('summary',{fontSize:'0.875rem',cursor:'pointer',minHeight:'44px',lineHeight:'44px'},'Keyboard control (optional)');
   const keyboardFields=node('div',{display:'flex',flexWrap:'wrap',gap:'6px 8px',alignItems:'center'});
   const keyboardToken=field('Keyboard control token','password');
   const keyboardButton=node('button',{font:'inherit',minHeight:'44px',padding:'8px 14px'},'Enable keyboard control');
@@ -155,7 +159,11 @@ function createSessionViewer(el, raw) {
   keyboardFeedback.setAttribute('aria-live','polite');
   keyboardFields.append(keyboardToken.label,keyboardButton,keyboardFeedback);
   keyboardDetails.append(keyboardSummary,keyboardFields);
-  bar.append(status, details, button, pointerGroup,keyboardDetails);
+  const capabilityNote=node('p',{fontSize:'0.875rem',margin:'4px 0',display:'none'});
+  const controlFields=node('div',{display:'flex',flexDirection:'column',gap:'8px',padding:'4px 0'});
+  controlFields.append(pointerGroup,capabilityNote,keyboardDetails);
+  details.append(controlFields);
+  bar.append(status,details,actions);
 
   const stage = node('div', {
     flex: '1 1 auto', position: 'relative', minWidth: '0', minHeight: '200px',
@@ -199,11 +207,17 @@ function createSessionViewer(el, raw) {
 
   function setStatus(message) {
     // A stable live region must not announce a counter for every video frame.
-    if (status.textContent !== message) status.textContent = message;
+    if(status.getAttribute('aria-label')===message)return;
+    status.setAttribute('aria-label',message);
+    const concise=message.startsWith('Live (pointer and scroll control;')?'Live · Pointer + scroll':
+      message.startsWith('Live (pointer control;')?'Live · Pointer':
+      message==='Live (pointer, scroll and keyboard control)'?'Live · Pointer + scroll + keyboard':
+      message==='Live (pointer and keyboard control)'?'Live · Pointer + keyboard':message;
+    status.textContent=concise;
   }
 
   function liveStatus() {
-    return pointerLease===null?'Live (read-only)':keyboardActive?(scrollAvailable?'Live (pointer, scroll and keyboard control)':'Live (pointer and keyboard control)'):scrollAvailable?'Live (pointer and scroll control; keyboard unavailable)':'Live (pointer control; keyboard unavailable)';
+    return pointerLease===null?'Live (read-only)':keyboardActive?(scrollAvailable?'Live (pointer, scroll and keyboard control)':'Live (pointer and keyboard control)'):`Live (${scrollAvailable?'pointer and scroll control':'pointer control'}; keyboard ${keyboardAvailable?'not granted':'unavailable'})`;
   }
 
   function paint() {
@@ -244,7 +258,7 @@ function createSessionViewer(el, raw) {
     keyboardFeedback.textContent='';
     keyboardDetails.open=false;
     keyboardDetails.style.display=keyboardAvailable&&pointerLease!==null?'block':'none';
-    if (pointerLease!==null&&keyboardAvailable) pointerFeedback.textContent='Keyboard needs a separate grant.';
+    if (pointerLease!==null&&keyboardAvailable) capabilityNote.textContent='Keyboard needs a separate grant.';
     if (pointerLease!==null) canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
     if (notify&&shouldNotify&&lease!==null) sendPointer({type:'release_keyboard',lease});
     if(bitmap&&welcomed)setStatus(liveStatus());
@@ -268,6 +282,11 @@ function createSessionViewer(el, raw) {
     pointerToken.input.value = '';
     pointerButton.disabled = false;
     pointerButton.textContent = 'Enable pointer control';
+    if(document.activeElement===releaseButton)summary.focus({preventScroll:true});
+    releaseButton.style.display='none';
+    pointerGroup.style.display=pointerAvailable?'flex':'none';
+    capabilityNote.style.display='none';
+    capabilityNote.textContent='';
     pointerFeedback.textContent = '';
     if (notify && shouldNotify && socket?.readyState === WebSocket.OPEN) {
       // No recursive overload path: a congested control connection is closed.
@@ -303,9 +322,9 @@ function createSessionViewer(el, raw) {
     token.input.disabled = false;
     token.input.value = '';
     button.textContent = 'Connect';
-    button.style.order = '3';
     status.style.flexBasis = '100%';
-    details.style.order = '2';
+    bar.insertBefore(details,actions);
+    summary.textContent='Bridge connection';
     details.open = true;
     token.label.style.display = 'flex';
     paint();
@@ -412,9 +431,9 @@ function createSessionViewer(el, raw) {
           // native disclosure rather than a simulated popup or hidden modal.
           const focusedConnectionField = details.contains(document.activeElement);
           details.open = false;
-          details.style.order = '3';
-          button.style.order = '2';
-          status.style.flexBasis = 'auto';
+          bar.append(details);
+          summary.textContent='Bridge connection & controls';
+          status.style.flexBasis = '10rem';
           token.label.style.display = 'none';
           if (focusedConnectionField) button.focus({preventScroll:true});
           pointerAvailable = msg.pointer_available === true;
@@ -433,9 +452,15 @@ function createSessionViewer(el, raw) {
           keyboardAvailable=keyboardAvailable&&msg.keyboard_available===true;
           keyboardDetails.style.display=keyboardAvailable?'block':'none';
           pointerButton.disabled = false;
-          pointerButton.textContent = 'Release pointer control';
+          const focusedControl=pointerGroup.contains(document.activeElement);
           pointerToken.label.style.display = 'none';
-          pointerFeedback.textContent=keyboardAvailable?'Keyboard needs a separate grant.':scrollAvailable?'Keyboard unavailable.':'Keyboard and scrolling unavailable.';
+          pointerGroup.style.display='none';
+          pointerFeedback.textContent='';
+          releaseButton.style.display='inline-block';
+          capabilityNote.style.display='block';
+          capabilityNote.textContent=keyboardAvailable?'Keyboard needs a separate grant.':scrollAvailable?'Keyboard unavailable.':'Keyboard and scrolling unavailable.';
+          details.open=false;
+          if(focusedControl)releaseButton.focus({preventScroll:true});
           canvas.style.pointerEvents = 'auto';
           // Keep browser pan and pinch zoom. Pointer cancellation releases the lease.
           canvas.style.touchAction = 'manipulation';
@@ -444,13 +469,14 @@ function createSessionViewer(el, raw) {
         } else if (msg.type==='keyboard_granted'&&keyboardPending&&pointerLease!==null&&msg.lease===pointerLease) {
           keyboardPending=false;
           keyboardActive=true;
-          pointerFeedback.textContent='';
+          capabilityNote.textContent='Keyboard active. Press Escape to release keyboard control.';
           keyboardButton.disabled=false;
           keyboardButton.textContent='Release keyboard control';
           keyboardToken.label.style.display='none';
           keyboardSummary.textContent='Keyboard active (Escape to release)';
           keyboardFeedback.textContent='Only supported physical keys while the frame has focus.';
           keyboardDetails.open=false;
+          details.open=false;
           canvas.tabIndex=0;
           canvas.setAttribute('aria-label','Wayland frame stream with pointer and keyboard control');
           canvas.focus({preventScroll:true});
@@ -458,11 +484,12 @@ function createSessionViewer(el, raw) {
           else setStatus(liveStatus());
         } else if (msg.type==='keyboard_denied') {
           releaseKeyboard(keyboardActive);
-          if(keyboardAvailable&&pointerLease!==null){keyboardDetails.open=true;keyboardFeedback.textContent='Keyboard control denied or expired. Check its separate token.';}
+          if(keyboardAvailable&&pointerLease!==null){details.open=true;keyboardDetails.open=true;keyboardFeedback.textContent='Keyboard control denied or expired. Check its separate token.';}
         } else if(msg.type==='keyboard_released') {
           releaseKeyboard(false);
         } else if (msg.type === 'pointer_denied') {
           releasePointer(pointerLease !== null);
+          details.open=true;
           pointerFeedback.textContent='Pointer control denied or expired. Check the separate control token.';
         } else if (msg.type === 'pointer_released') {
           releasePointer(false);
@@ -484,6 +511,7 @@ function createSessionViewer(el, raw) {
     socket.onclose = () => { if (current()) disconnect('Stream closed.'); };
   }
 
+  releaseButton.addEventListener('click',()=>releasePointer());
   pointerButton.addEventListener('click', () => {
     if (pointerLease !== null || pointerPending) { releasePointer(); return; }
     if (!pointerAvailable || !bitmap || !TOKEN.test(pointerToken.input.value)) {

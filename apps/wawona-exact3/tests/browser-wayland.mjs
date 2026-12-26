@@ -134,9 +134,9 @@ let version;
       const details=page.locator('details').filter({has:page.locator('summary',{hasText:'Bridge connection'})});
       assert.equal(await details.getAttribute('open'),null,'connection details should collapse on authentication');
       assert.equal(await password.isVisible(),false,'empty session credential should be hidden while live');
-      await details.locator('summary').press('Enter');
+      await details.locator(':scope > summary').press('Enter');
       assert.equal(await url.isVisible(),true,'native disclosure should reveal the connection details');
-      await details.locator('summary').press('Enter');
+      await details.locator(':scope > summary').press('Enter');
       assert.equal(await url.isVisible(),false);
       const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
@@ -158,7 +158,7 @@ let version;
       assert.equal(await status.textContent(),'Live (read-only)');
       assert.ok(Number(await canvas.getAttribute('data-frame-count'))>=2);
       const liveStageRatio=await stageRatio();
-      if (!pointerMode) assert.ok(liveStageRatio>=0.55,'read-only client stage must retain at least 55% of viewport height');
+      assert.ok(liveStageRatio>=0.65,'read-only client stage must retain at least 65% of viewport height');
       await screenshot(page,name+'-quadrants');
       await page.setViewportSize(mobile?{width:430,height:780}:{width:940,height:680});
       await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(quadrants),
@@ -172,10 +172,14 @@ let version;
       await screenshot(page,name+'-resized');
       let pointerStageRatio=null;
       let scrollProof=null;
+      let themes=[];
       const readAxes=()=>[...client.log.matchAll(/actual axis receipt (horizontal|vertical)=(-?\d+(?:\.\d+)?)/g)].map(m=>[m[1],Number(m[2])]);
       if(pointerMode) {
         const enable=page.getByRole('button',{name:'Enable pointer control'});
         const seat=page.getByLabel('Pointer control token');
+        assert.equal(await seat.isVisible(),false,'control credentials must be behind the native disclosure');
+        await details.locator(':scope > summary').press('Enter');
+        assert.equal(await seat.isVisible(),true);
         await seat.fill(token);
         await enable.click();
         await eventually(async()=>await enable.isEnabled(),'viewer token refused as control grant',[host,guest,client]);
@@ -184,11 +188,26 @@ let version;
         assert.equal(JSON.stringify(await sample()),JSON.stringify(quadrants));
         await seat.fill(seatToken);
         await enable.click();
-        await eventually(async()=> (await status.textContent()).includes(scrollMode?'pointer and scroll control; keyboard unavailable':'pointer control; keyboard unavailable'),
+        await eventually(async()=> (await status.getAttribute('aria-label')).includes(`${scrollMode?'pointer and scroll control':'pointer control'}; keyboard ${keyboardMode?'not granted':'unavailable'}`),
           'authenticated pointer lease acknowledged',[host,guest,client]);
         assert.equal(await seat.isVisible(),false,'control credential field should hide after grant');
         pointerStageRatio=await stageRatio();
-        assert.ok(pointerStageRatio>=0.5,'active pointer client stage must retain at least half the viewport height');
+        assert.ok(pointerStageRatio>=0.65,'active pointer client stage must retain at least 65% of viewport height');
+        assert.equal(await details.getAttribute('open'),null,'grant collapses verbose native controls');
+        assert.equal(await page.getByRole('button',{name:'Release pointer control'}).isVisible(),true);
+        assert.equal(await page.getByRole('button',{name:'Disconnect'}).isVisible(),true);
+        const releaseControl=page.getByRole('button',{name:'Release pointer control'});
+        await releaseControl.press('Tab');
+        const disconnectControl=page.getByRole('button',{name:'Disconnect'});
+        assert.ok(await disconnectControl.evaluate(b=>{
+          const css=getComputedStyle(b);
+          return document.activeElement===b&&b.matches(':focus-visible')&&
+            ((css.outlineStyle!=='none'&&parseFloat(css.outlineWidth)>0)||css.boxShadow!=='none');
+        }),'native keyboard focus order and painted focus indicator must reach Disconnect');
+        const layout=await releaseControl.evaluate(b=>{
+          const r=b.getBoundingClientRect();return {height:r.height,width:r.width,visible:r.x>=0&&r.right<=innerWidth+1&&r.y>=0&&r.bottom<=innerHeight+1};
+        });
+        assert.ok(layout.visible&&layout.height>=44&&layout.width>=44,'release must fit and retain a 44px touch target');
         await screenshot(page,name+'-pointer-enabled');
         if(mobile) await canvas.tap(); else await canvas.click();
         const magenta=Array(4).fill([255,0,255,255]);
@@ -196,6 +215,25 @@ let version;
           'actual Wayland pointer press and release caused client commit',[host,guest,client],30000);
         assert.ok(client.log.includes('actual wl_pointer press/release triggered magenta commit'));
         await screenshot(page,name+'-pointer-client-commit');
+        const themeReceipts=themes;
+        for(const theme of ['dark','light']){
+          await page.emulateMedia({colorScheme:theme});
+          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(magenta),'theme change retains real Wayland pixels',[host,guest,client]);
+          const tab=page.getByRole('tab',{selected:true});
+          const themeProof=await tab.evaluate(t=>{
+            const text=t.querySelector('span, p, div')||t;
+            const fg=getComputedStyle(text).color,bg=getComputedStyle(t).backgroundColor;
+            const c=document.createElement('canvas');c.width=c.height=1;const cx=c.getContext('2d');
+            const rgb=v=>{cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data);};
+            const lum=a=>a.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+            const a=rgb(fg),b=rgb(bg),l1=lum(a),l2=lum(b);
+            return {fg,bg,rgba:[a,b],contrast:(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05),overflow:document.documentElement.scrollWidth>innerWidth+1,tabHeight:t.getBoundingClientRect().height};
+          });
+          assert.ok(!themeProof.overflow&&themeProof.rgba.every(c=>c[3]===255)&&themeProof.contrast>=4.5&&themeProof.tabHeight>=44,'selected tab must have opaque accessible system-color contrast');
+          themeReceipts.push({theme,...themeProof});
+          await screenshot(page,name+'-live-'+theme);
+        }
+        await page.emulateMedia({colorScheme:'light'});
         if(scrollMode) {
           // Real browser wheel over the actual image. Compute the exact
           // independent expectation from native DOM event readback, not from
@@ -249,8 +287,9 @@ let version;
           scrollProof={requested:[[0,80],[40,0]],outside_image_native_events:outsideEvents,outside_image_remote_sends:0,native_events:native,expected_axes:expectedAxes,actual_client_axes:readAxes()};
           await screenshot(page,name+'-scroll-client-commit');
           if(keyboardMode) {
-            const keyDetails=page.locator('details').filter({has:page.locator('summary',{hasText:'Keyboard control (optional)'})});
-            await keyDetails.locator('summary').press('Enter');
+            await details.locator(':scope > summary').press('Enter');
+            const keySummary=page.locator('summary').filter({hasText:'Keyboard control (optional)'});
+            await keySummary.press('Enter');
             const keyField=page.getByLabel('Keyboard control token');
             const keyEnable=page.getByRole('button',{name:'Enable keyboard control'});
             await keyField.fill(seatToken);await keyEnable.click();
@@ -258,7 +297,7 @@ let version;
             assert.equal(await keyField.inputValue(),'');
             assert.equal(await canvas.getAttribute('tabindex'),null);
             await keyField.fill(keyboardToken);await keyEnable.click();
-            await eventually(async()=> (await status.textContent()).includes('pointer, scroll and keyboard control'),'separate keyboard grant and focus',[host,guest,client]);
+            await eventually(async()=> (await status.getAttribute('aria-label')).includes('pointer, scroll and keyboard control'),'separate keyboard grant and focus',[host,guest,client]);
             assert.equal(await canvas.evaluate(c=>document.activeElement===c),true);
             const beforeShortcut=await page.evaluate(()=>applicationSends);
             await page.keyboard.press('Control+a');
@@ -337,8 +376,20 @@ let version;
         await eventually(async()=> (await status.textContent()).includes('read-only'),
           'explicit pointer lease released',[host,guest,client]);
         assert.equal(await canvas.getAttribute('aria-label'),'Read-only Wayland frame stream');
-        assert.equal(await seat.isVisible(),true,'control credential available after explicit release');
+        assert.equal(await seat.isVisible(),false,'release preserves collapsed disclosure');
+        await details.locator(':scope > summary').press('Enter');
+        assert.equal(await seat.isVisible(),true,'control credential available after explicit release through native disclosure');
+        await details.locator(':scope > summary').press('Enter');
         const beforeRelease=await page.evaluate(()=>applicationSends);
+        const releasedStage=await canvas.evaluate(c=>{
+          const r=c.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+          const actual=document.elementFromPoint(x,y);
+          return {x,y,width:innerWidth,height:innerHeight,stageHit:c.parentElement.contains(actual)};
+        });
+        assert.ok(releasedStage.stageHit,'post-release native test targets actual viewer stage');
+        const configuredViewport=page.viewportSize();
+        const geckoZoom=engine==='firefox'&&scrollProof?.protected_zoom?.release_hit;
+        await page.mouse.move(geckoZoom?releasedStage.x*configuredViewport.width/releasedStage.width:releasedStage.x,geckoZoom?releasedStage.y*configuredViewport.height/releasedStage.height:releasedStage.y);
         await page.mouse.wheel(0,80);
         assert.equal(await page.evaluate(()=>applicationSends),beforeRelease,'released pointer leaked scroll');
         if(scrollProof){await delay(100);assert.deepEqual(readAxes(),scrollProof.actual_client_axes,'actual client received axes after pointer release');scrollProof.post_release_client_axes_unchanged=true;}
@@ -353,7 +404,7 @@ let version;
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio,scroll_proof:scrollProof});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio,scroll_proof:scrollProof,theme_receipts:themes});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
