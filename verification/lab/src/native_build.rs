@@ -36,17 +36,28 @@ impl Graph {
  let binary=if env::consts::OS=="windows"{"app.exe"}else{"app"};
  let mut args=vec!["leaf.o".into(),"sibling.o".into(),"main.o".into(),"-o".into(),binary.into(),flag.into()];
  if cfg!(target_env="msvc"){args.push("-Wl,/Brepro".into());}
- // The no-debug synthetic fixture can omit the nonreproducible LC_UUID.
- // Never propagate this to product links: Mach-O/dSYM UUID is required for symbolication.
- if cfg!(target_os="macos"){args.push("-Wl,-no_uuid".into());}
+ // The Xcode linker deterministic mode keeps the required Mach-O UUID and signature.
+ // Synthetic fixture only; do not alter any product link invocation.
+ if cfg!(target_os="macos"){args.push("-Wl,-reproducible".into());}
  let link_key=format!("{:x}",Sha256::digest(serde_json::to_vec(&(abi,versions,&args,&hashes)).map_err(|e|e.to_string())?));
  let link_reused=self.link.as_ref().is_some_and(|(k,h)|k==&link_key&&sha(&root.join(binary)).ok().as_ref()==Some(h));
  require(link_reused!=want_link,format!("{stage}: unexpected link reuse"))?;
  let link_ms=if link_reused{None}else{Some(execute(root,names[1],&args)?.0)};
  let digest=sha(&root.join(binary))?;self.link=Some((link_key.clone(),digest.clone()));
+ let signature_check=if cfg!(target_os="macos"){
+  let c=Command::new("codesign").args(["--verify","--strict",binary]).current_dir(root).output().map_err(|e|e.to_string())?;
+  Some(c)
+ }else{None};
  let o=Command::new(root.join(binary)).current_dir(root).output().map_err(|e|e.to_string())?;
- let stdout=String::from_utf8_lossy(&o.stdout).trim().to_owned();require(o.status.success()&&stdout==want.to_string(),format!("{stage}: stale executable"))?;
- Ok(json!({"stage":stage,"objects":rows,"link_driver":names[1],"link_command":args,"link_key":link_key,"link_reused":link_reused,"link_driver_wall_ms":link_ms,"executable_sha256":digest,"expected_stdout":want.to_string(),"actual_stdout":stdout,"runtime_exit":o.status.code()}))
+ let stdout=String::from_utf8_lossy(&o.stdout).trim().to_owned();
+ if !o.status.success()||stdout!=want.to_string()||signature_check.as_ref().is_some_and(|c|!c.status.success()){
+  let dir=root.parent().ok_or("missing proof directory")?.join("repro-mismatch");fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
+  let raw=fixture_bytes(&root.join(binary))?;fs::write(dir.join(format!("failed-{stage}-{binary}")),&raw).map_err(|e|e.to_string())?;
+  let diag=json!({"stage":stage,"link_command":args,"runtime_status":o.status.to_string(),"runtime_exit":o.status.code(),"codesign_exit":signature_check.as_ref().and_then(|c|c.status.code()),"codesign_stderr":signature_check.as_ref().map(|c|String::from_utf8_lossy(&c.stderr[..c.stderr.len().min(8192)]).into_owned()),"expected_stdout":want.to_string(),"actual_stdout":stdout,"stderr":String::from_utf8_lossy(&o.stderr[..o.stderr.len().min(8192)]),"sha256":digest,"metadata":binary_metadata(&raw)});
+  fs::write(dir.join(format!("failed-{stage}.json")),serde_json::to_vec_pretty(&diag).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
+  return fail(format!("{stage}: executable status {}; codesign {:?}; stdout {:?}",o.status,signature_check.as_ref().map(|c|c.status),stdout));
+ }
+ Ok(json!({"stage":stage,"objects":rows,"link_driver":names[1],"link_command":args,"link_key":link_key,"link_reused":link_reused,"link_driver_wall_ms":link_ms,"executable_sha256":digest,"expected_stdout":want.to_string(),"actual_stdout":stdout,"runtime_exit":o.status.code(),"codesign_exit":signature_check.as_ref().and_then(|c|c.status.code())}))
  }
 }
 // Read-only structural metadata for the tiny actual fixture; never normalize bytes.
@@ -139,10 +150,10 @@ pub fn bench(out:&Path)->R<Value>{
  let mut effective=BTreeMap::new();
  for p in before.keys(){effective.insert(p.clone(),binary_metadata(&fixture_bytes(&work.join(p))?));}
  let metadata_verified=if cfg!(target_os="macos"){
-  effective["app"]["format"]=="Mach-O64LE"&&effective["app"]["lc_uuid"].is_null()&&(!cfg!(target_arch="aarch64")||effective["app"]["lc_code_signature"]["size"].as_u64().is_some_and(|size|size>0))
+  effective["app"]["format"]=="Mach-O64LE"&&effective["app"]["lc_uuid"].as_str().is_some_and(|x|x.len()==32&&x.chars().any(|c|c!='0'))&&(!cfg!(target_arch="aarch64")||effective["app"]["lc_code_signature"]["size"].as_u64().is_some_and(|size|size>0))
  }else if cfg!(target_env="msvc"){["leaf.o","sibling.o","main.o"].iter().all(|p|effective[*p]["format"]=="COFF"&&effective[*p]["timestamp"]==0)}else{true};
  require(reproducible==arr(&mismatch)?.is_empty(),"diagnostic mismatch disagrees with stage hashes")?;
- let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","reproducibility_configuration":if cfg!(target_os="macos"){"fixture-only no_uuid; preserve product/dSYM UUID"}else if cfg!(target_env="msvc"){"compile nonincremental COFF; link Brepro"}else{"native toolchain defaults"},"effective_metadata":effective,"configuration_verified":metadata_verified,"status":if reproducible&&metadata_verified{"verified"}else{"failed_reproducibility"},"graph_status":"verified","raw_reproducibility_mismatch":mismatch,"os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible&&metadata_verified{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
+ let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","reproducibility_configuration":if cfg!(target_os="macos"){"fixture-only Apple linker reproducible mode; UUID and signature preserved"}else if cfg!(target_env="msvc"){"compile nonincremental COFF; link Brepro"}else{"native toolchain defaults"},"effective_metadata":effective,"configuration_verified":metadata_verified,"status":if reproducible&&metadata_verified{"verified"}else{"failed_reproducibility"},"graph_status":"verified","raw_reproducibility_mismatch":mismatch,"os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible&&metadata_verified{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
  fs::write(out.join("native-build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  fs::remove_dir_all(work).map_err(|e|e.to_string())?;
  require(reproducible&&metadata_verified,"native C/C++ clean-repeat hash or configured metadata gate failed; raw diagnostics and receipt preserved")?;

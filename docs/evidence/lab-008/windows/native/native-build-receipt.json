@@ -1,0 +1,623 @@
+{
+  "arch": "x86_64",
+  "compiler_versions": [
+    "clang version 20.1.8\nTarget: x86_64-pc-windows-msvc\nThread model: posix\nInstalledDir: C:\\Program Files\\LLVM\\bin",
+    "clang version 20.1.8\nTarget: x86_64-pc-windows-msvc\nThread model: posix\nInstalledDir: C:\\Program Files\\LLVM\\bin"
+  ],
+  "configuration_verified": true,
+  "effective_metadata": {
+    "app.exe": {
+      "coff_timestamp": 3788462902,
+      "format": "PE"
+    },
+    "leaf.o": {
+      "format": "COFF",
+      "timestamp": 0
+    },
+    "main.o": {
+      "format": "COFF",
+      "timestamp": 0
+    },
+    "sibling.o": {
+      "format": "COFF",
+      "timestamp": 0
+    }
+  },
+  "graph_status": "verified",
+  "kind": "native-c-cpp-compile-link-fixture",
+  "note": "Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation.",
+  "os": "windows",
+  "raw_reproducibility_mismatch": [],
+  "reproducibility_configuration": "compile nonincremental COFF; link Brepro",
+  "reproducibility_status": "verified",
+  "reproducible_object_and_binary_hash": true,
+  "schema": 1,
+  "scope": "synthetic_not_product_benchmark",
+  "stages": [
+    {
+      "actual_stdout": "17",
+      "executable_sha256": "b0f389ba96e9dbc640953e9892ad5f292425031a0880e3110766705de8b6ef97",
+      "expected_stdout": "17",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O2",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 1699,
+      "link_key": "46ea9a8296c771755eea7568e7b6f4091a2aeff3438be1d944fc38141a02ad2c",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 1693,
+          "compiler": "clang",
+          "input_key": "4b70db3984be935313d47e083f370560c0782e53e958227a47a3c3af2ed9a35e",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "89ee927461b1342e3d4199a3f376bbc5f0b73b8c74c892c4168cd5dafdfd4e29"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 1812,
+          "compiler": "clang++",
+          "input_key": "f522654d6758cd09e1a1406d6aa616e7db0b8d2c6f3be40002c05741c828bdd0",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 1249,
+          "compiler": "clang++",
+          "input_key": "2e790801516d11619acaf8171e4c30d3a69f06709462faafdfbc4bc302961069",
+          "name": "main",
+          "reused": false,
+          "sha256": "124058f803b6343ffb0689acc30ca7a22b2aaa0096ca6e8b4cbbb25e7f5370bb"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "cold"
+    },
+    {
+      "actual_stdout": "17",
+      "executable_sha256": "b0f389ba96e9dbc640953e9892ad5f292425031a0880e3110766705de8b6ef97",
+      "expected_stdout": "17",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O2",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": null,
+      "link_key": "46ea9a8296c771755eea7568e7b6f4091a2aeff3438be1d944fc38141a02ad2c",
+      "link_reused": true,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "4b70db3984be935313d47e083f370560c0782e53e958227a47a3c3af2ed9a35e",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "89ee927461b1342e3d4199a3f376bbc5f0b73b8c74c892c4168cd5dafdfd4e29"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "f522654d6758cd09e1a1406d6aa616e7db0b8d2c6f3be40002c05741c828bdd0",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "2e790801516d11619acaf8171e4c30d3a69f06709462faafdfbc4bc302961069",
+          "name": "main",
+          "reused": true,
+          "sha256": "124058f803b6343ffb0689acc30ca7a22b2aaa0096ca6e8b4cbbb25e7f5370bb"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "no-op"
+    },
+    {
+      "actual_stdout": "18",
+      "executable_sha256": "a2866cf8f731afcc51c4d210430869c1cfc35108290cfd1d700fe0c8772416ed",
+      "expected_stdout": "18",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O2",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 75,
+      "link_key": "e23cdb4aad29208532d3a0f066b6c69364ff9c38f5de30a73d4c121300d960a2",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 34,
+          "compiler": "clang",
+          "input_key": "3fa664d346fc8f8aa66f6655301dfec4a41415516c71957493fde6b62cffb845",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "4c358ac2efd3dc0902d5b41771f1582d3c3b47b4ffb6a589d3506c2225005a64"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "f522654d6758cd09e1a1406d6aa616e7db0b8d2c6f3be40002c05741c828bdd0",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "2e790801516d11619acaf8171e4c30d3a69f06709462faafdfbc4bc302961069",
+          "name": "main",
+          "reused": true,
+          "sha256": "124058f803b6343ffb0689acc30ca7a22b2aaa0096ca6e8b4cbbb25e7f5370bb"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "leaf-source"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "612756448efbb4b02ab54b475e8be37850ac96d51a004851a9e94568b3eb40cb",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O2",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 76,
+      "link_key": "873e80ffc49d011a5d586924a8ffaced3d6fa1a10a6ff25cc22b11dfa660de02",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 34,
+          "compiler": "clang",
+          "input_key": "507e7281f1ee99cc52f9dc417bd70d29cf339fe82b247e6c474d993ac1dc085f",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "f522654d6758cd09e1a1406d6aa616e7db0b8d2c6f3be40002c05741c828bdd0",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 54,
+          "compiler": "clang++",
+          "input_key": "0d86776d23d764cc7d326fc8d7eddfc59f88e265526334ea0a460ca4558b921b",
+          "name": "main",
+          "reused": false,
+          "sha256": "d6bca8f0ec82471336586f31aa201a012bc8b8ab22f108121669b73c4f6a464b"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "header"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O0",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 197,
+      "link_key": "8d60a3a16e27ea3b8d6c1399b9117a57a43bc5098add7d8727cb731da896adfa",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 391,
+          "compiler": "clang",
+          "input_key": "3a9dcb2e1fcd3d5a33a910da4a1721aee8655bf3e612e61b66b2742c7c1f9b77",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 143,
+          "compiler": "clang++",
+          "input_key": "06f36031e496c61149f35e7b59296abbc040a4c33035b096c3234833c1e8654a",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 95,
+          "compiler": "clang++",
+          "input_key": "18a49378ccda01631d6caf5710c9f2c5d2cdbb5b4b85a0e8aaf4412b0d97b48f",
+          "name": "main",
+          "reused": false,
+          "sha256": "770ad232b4ef2ac855af43b2240ff2bbc1e9de28f4520ba29280faef44d82099"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "compiler-flag"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O0",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": null,
+      "link_key": "8d60a3a16e27ea3b8d6c1399b9117a57a43bc5098add7d8727cb731da896adfa",
+      "link_reused": true,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "3a9dcb2e1fcd3d5a33a910da4a1721aee8655bf3e612e61b66b2742c7c1f9b77",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "06f36031e496c61149f35e7b59296abbc040a4c33035b096c3234833c1e8654a",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "18a49378ccda01631d6caf5710c9f2c5d2cdbb5b4b85a0e8aaf4412b0d97b48f",
+          "name": "main",
+          "reused": true,
+          "sha256": "770ad232b4ef2ac855af43b2240ff2bbc1e9de28f4520ba29280faef44d82099"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "flag-no-op"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O0",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 75,
+      "link_key": "8d60a3a16e27ea3b8d6c1399b9117a57a43bc5098add7d8727cb731da896adfa",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "3a9dcb2e1fcd3d5a33a910da4a1721aee8655bf3e612e61b66b2742c7c1f9b77",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 32,
+          "compiler": "clang++",
+          "input_key": "06f36031e496c61149f35e7b59296abbc040a4c33035b096c3234833c1e8654a",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "18a49378ccda01631d6caf5710c9f2c5d2cdbb5b4b85a0e8aaf4412b0d97b48f",
+          "name": "main",
+          "reused": true,
+          "sha256": "770ad232b4ef2ac855af43b2240ff2bbc1e9de28f4520ba29280faef44d82099"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "tampered-cache"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app.exe",
+        "-O0",
+        "-Wl,/Brepro"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 82,
+      "link_key": "8d60a3a16e27ea3b8d6c1399b9117a57a43bc5098add7d8727cb731da896adfa",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 32,
+          "compiler": "clang",
+          "input_key": "3a9dcb2e1fcd3d5a33a910da4a1721aee8655bf3e612e61b66b2742c7c1f9b77",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 32,
+          "compiler": "clang++",
+          "input_key": "06f36031e496c61149f35e7b59296abbc040a4c33035b096c3234833c1e8654a",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0",
+            "-mno-incremental-linker-compatible",
+            "-Werror=unused-command-line-argument"
+          ],
+          "compile_driver_wall_ms": 50,
+          "compiler": "clang++",
+          "input_key": "18a49378ccda01631d6caf5710c9f2c5d2cdbb5b4b85a0e8aaf4412b0d97b48f",
+          "name": "main",
+          "reused": false,
+          "sha256": "770ad232b4ef2ac855af43b2240ff2bbc1e9de28f4520ba29280faef44d82099"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "clean-repeat"
+    }
+  ],
+  "status": "verified"
+}
