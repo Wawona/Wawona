@@ -608,16 +608,12 @@ impl Compositor {
                 compositor_state: smithay::wayland::compositor::CompositorClientState::default(),
             };
 
+            // Darwin's IPC tracking is only consumed by the macOS adapter.
+            // On other hosts there is no synthetic peer identity to infer.
+            #[cfg(target_os = "macos")]
             let peer = {
-                #[cfg(target_os = "macos")]
-                {
-                    use std::os::unix::io::AsRawFd;
-                    crate::core::wayland::ext::darwin_ipc::peer_pid(stream.as_raw_fd())
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    None
-                }
+                use std::os::unix::io::AsRawFd;
+                crate::core::wayland::ext::darwin_ipc::peer_pid(stream.as_raw_fd())
             };
             match display_handle.insert_client(stream, Arc::new(client_data_for_backend)) {
                 Ok(client) => {

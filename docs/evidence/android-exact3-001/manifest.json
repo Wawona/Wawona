@@ -1,0 +1,23 @@
+{
+  "schema": "wawona-android-package-checkpoint-v1",
+  "date": "2026-12-25",
+  "parent_product_commit": "b62f385be385f9d72a99cf50bbeb3f2d21e26611",
+  "exact_framework_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "north_star_commit": "2e624ed50819f959ce5890cb47c84105f776b25e",
+  "host": {"os": "linux", "arch": "x86_64", "kvm": false, "android_device": false},
+  "toolchain": {"ndk":"29.0.14206865", "ndk_archive_bytes":783549481, "ndk_archive_sha256":"4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf", "clang":"21.0.0", "ndk_target":"aarch64-linux-android24"},
+  "xkbcommon": {
+    "command": "Compile each of the 31 files listed in deps.sources.toml using aarch64-linux-android24-clang -O2 -fPIC -g0 -w and the recipe's generated config and overlay, then llvm-ar rcsD; link xkb_context_new/unref using -shared -fPIC -Wl,--no-undefined",
+    "expected": "Pinned source hash; ARM64 ELF64 archive and shared probe with NDK system dependencies",
+    "source_sha256":"20d5e40dabd927f7a7f4342bebb1e8c7a59241283c978b800ae3bf60394eabc4",
+    "source_count": 31,
+    "exit_status": 0,
+    "archive": {"bytes":442966,"sha256":"14ab408584ce9d1a81766f36cac3c53fa03a6e337ce83293c6151f9153d1c1df"},
+    "probe": {"bytes":20864,"sha256":"c8077219f173ccaa5e156a9ef2ba8090094a6bdef0aca057ed92243a8e8036bf","elf":"ELF64 little endian, ET_DYN, AArch64","needed":["libdl.so","libc.so"],"runtime":"not-run"},
+    "scope":"isolated recipe reproduction, not canonical xtask execution or compositor core"
+  },
+  "ndk_link_probe": {"sha256":"1689ca528284f21b252cdd62c090c10379638d106835bcc711aa37cd9e727297","elf_load_alignment":"0x4000","exit_status":0,"scope":"isolated NDK probe, no Wawona product claim"},
+  "helper_tests": {"passed":2,"failed":0,"exit_status":0,"scope":"extracted unchanged source helper functions and tests in isolated Cargo harness"},
+  "canonical_deps_build": {"command":"cargo xtask deps get android --build","exit_status":130,"status":"interrupted","observed":"Shared workspace storage floor during dependency compilation; full xtask not reached"},
+  "product_gates":{"contract":"prior-review-only","core_link":"not-run","kotlin_compile":"not-run","package":"blocked","launch":"not-run","interaction":"not-run","frame":"not-run","input":"not-run","hardware_import":"not-run","physical_device":"not-run","screenshot":"not-run"}
+}
