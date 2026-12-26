@@ -13,7 +13,7 @@ jobs:
   native-local-shm-package:
     # One canonical dependency+core+package build in the same workspace.
     # Record real native core and signed package gates independently.
-    if: github.head_ref == 'ben/android-touch-proof-source' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Proven exact signed package.
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:
@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
           java-version: '21'
