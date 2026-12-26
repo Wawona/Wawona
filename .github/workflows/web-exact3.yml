@@ -16,11 +16,17 @@ on:
       - 'tests/smithay-touch-cancel.rs'
       - 'exact3-integration.toml'
       - '.github/workflows/web-exact3.yml'
+  # Isolated test-only verification while the owner-controlled base has conflicts.
+  # Never claim this push lane is evidence for a synthetic PR merge.
+  push:
+    branches: [ben/web-exact3-authenticated-presentation]
+    paths: ['.github/workflows/web-exact3.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   transport:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -212,6 +218,7 @@ jobs:
           EXACT_TS_TOOLS_DIR: ${{ runner.temp }}/ts-tools
         run: |
           mkdir -p "$RUNNER_TEMP/web-evidence"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then echo 'isolated branch only; actual PR merge admission not tested' > "$RUNNER_TEMP/web-evidence/integration-scope.txt"; fi
           framework=exact-web-pin
           if [[ "${{ steps.pins.outputs.merge }}" != "${{ steps.pins.outputs.branch }}" ]]; then framework=exact-merge-pin; fi
           test "$(git -C "$framework" rev-parse HEAD)" = "${{ steps.pins.outputs.merge }}"
@@ -239,9 +246,34 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event_name == 'push' && 'e072ab792cf7d7268edb5c84d7c90dd02ec29c30' || github.event.pull_request.head.sha || github.sha }}
           path: source/wawona
           persist-credentials: false
+      - name: Checkout test-only candidate separately from identical prior compiled source
+        if: github.event_name == 'push'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: source/web-test-source
+          persist-credentials: false
+      - name: Prove branch-only candidate differs solely in test harness, evidence and this workflow
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p "$RUNNER_TEMP/real-evidence"
+          python3 - <<'PYTHON'
+          import os, subprocess, json
+          from pathlib import Path
+          def tree(p):
+              rows=subprocess.check_output(['git','-C',p,'ls-tree','-r','-z','HEAD']).split(b'\0')
+              return {r.split(b'\t',1)[1].decode():r.split(b'\t',1)[0].decode() for r in rows if r}
+          old=tree('source/wawona')
+          new=tree('source/web-test-source')
+          changes=sorted(k for k in old.keys()|new.keys() if old.get(k)!=new.get(k))
+          assert all(k.startswith('docs/evidence/') or k in ('apps/wawona-exact3/tests/browser-wayland.mjs','.github/workflows/web-exact3.yml') for k in changes),changes
+          assert 'apps/wawona-exact3/tests/browser-wayland.mjs' in changes
+          receipt={'scope':'isolated branch only; current PR merge integration not tested','compiled_source':subprocess.check_output(['git','-C','source/wawona','rev-parse','HEAD']).decode().strip(),'test_candidate':subprocess.check_output(['git','-C','source/web-test-source','rev-parse','HEAD']).decode().strip(),'changed_paths':changes,'compiled_product_inputs_equal':True}
+          (Path(os.environ['RUNNER_TEMP'])/'real-evidence'/'isolated-branch-scope.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          PYTHON
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Wawona/framebuffer-replace
@@ -435,6 +467,8 @@ jobs:
             sleep 1
           done
           test "$ready" = 1
+          harness=source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs
+          if [ "$GITHUB_EVENT_NAME" = push ]; then harness=source/web-test-source/apps/wawona-exact3/tests/browser-wayland.mjs; fi
           verdict=0
           for engine in chromium firefox webkit; do
             for mode in 0 1 2 3 4; do
@@ -443,7 +477,7 @@ jobs:
             if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi
             if [ "$mode" = 3 ]; then output="$output/keyboard"; pointer_mode=1; scroll_mode=1; keyboard_mode=1; fi
             if [ "$mode" = 4 ]; then output="$output/touch"; pointer_mode=1; touch_mode=1; fi
-            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" WWN_WEB_TOUCH_TEST="$touch_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
+            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" WWN_WEB_TOUCH_TEST="$touch_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node "$harness" \
               http://127.0.0.1:8765/ "$output" "$engine" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \
