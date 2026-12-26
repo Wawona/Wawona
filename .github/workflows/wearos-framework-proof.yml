@@ -53,6 +53,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
   paired-x86_64:
+    if: github.event_name == 'workflow_dispatch' # Proven immutable Hello pair; avoid repeat on unrelated branch updates.
     # Reuse exact already built, signed and independently verified from
     # 51910771067, and official unmodified stock ComposeStarter from
     # 51903496540. Full source-to-APK build remains in immutable workflow

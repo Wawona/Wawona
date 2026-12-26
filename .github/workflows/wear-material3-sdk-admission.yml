@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   wear-sdk:
-    if: github.head_ref == 'ben/wearos-exact3-proof' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Immutable SDK compile receipt already retained.
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
