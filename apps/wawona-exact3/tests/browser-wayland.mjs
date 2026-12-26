@@ -306,7 +306,34 @@ let version;
           assert.ok(zoomAfter.scrollWidth<=zoomAfter.width+1,'horizontal document overflow after native zoom');
           scrollProof.protected_zoom={synthetic_dom_default_prevented:protectedResult,native_events:protection.events,viewport_before:zoomBefore,viewport_after:zoomAfter,remote_axis_unchanged:true};
         }
-        await page.getByRole('button',{name:'Release pointer control'}).click();
+        const release=page.getByRole('button',{name:'Release pointer control'});
+        // Gecko native browser zoom changes CSS viewport coordinates without
+        // updating Playwright's configured input viewport. Independently
+        // verify the CSS hit target, then map to actual automation coordinates.
+        // Require a trusted real pointer event delivered to the button.
+        if(scrollProof?.protected_zoom && engine==='firefox' &&
+            scrollProof.protected_zoom.viewport_after.width!==scrollProof.protected_zoom.viewport_before.width) {
+          await release.scrollIntoViewIfNeeded();
+          const hit=await release.evaluate(b=>{
+            const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+            globalThis.releaseNativeClick=null;
+            b.addEventListener('click',e=>{
+              globalThis.releaseNativeClick={trusted:e.isTrusted,targetIsButton:e.target===b,clientX:e.clientX,clientY:e.clientY};
+            },{once:true,capture:true});
+            return {x,y,cssWidth:innerWidth,cssHeight:innerHeight,
+              hit:document.elementFromPoint(x,y)===b,visible:x>=0&&x<innerWidth&&y>=0&&y<innerHeight};
+          });
+          assert.ok(hit.hit&&hit.visible,'Release button not a real visible CSS hit target after browser zoom');
+          const configured=page.viewportSize();
+          const pointer={x:hit.x*configured.width/hit.cssWidth,y:hit.y*configured.height/hit.cssHeight};
+          await page.mouse.click(pointer.x,pointer.y);
+          const clickReceipt=await page.evaluate(()=>releaseNativeClick);
+          assert.ok(clickReceipt?.trusted&&clickReceipt.targetIsButton,'browser-native click must reach Release, not an overlay');
+          assert.ok(Math.abs(clickReceipt.clientX-hit.x)<=2&&Math.abs(clickReceipt.clientY-hit.y)<=2,'zoom-adjusted browser pointer did not reach independently hit-tested CSS coordinates');
+          scrollProof.protected_zoom.release_hit={...hit,configured,pointer,clickReceipt};
+        } else {
+          await release.click();
+        }
         await eventually(async()=> (await status.textContent()).includes('read-only'),
           'explicit pointer lease released',[host,guest,client]);
         assert.equal(await canvas.getAttribute('aria-label'),'Read-only Wayland frame stream');
