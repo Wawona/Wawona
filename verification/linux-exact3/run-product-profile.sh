@@ -46,7 +46,11 @@ if test "$profile" = product-compact-540; then
   native_rc=$?
   set -e
 fi
-(cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$WAWONA_NATIVE_APP") > "$out/launch.log" 2>&1 &
+# Every product profile starts with a private home/data/state; native GTK
+# tests above still use the runner's existing Rust toolchain home.
+private_home="$RUNNER_TEMP/$profile-home"
+mkdir -m 700 "$private_home" "$private_home/data" "$private_home/state" "$private_home/cache"
+(cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT HOME="$private_home" XDG_DATA_HOME="$private_home/data" XDG_STATE_HOME="$private_home/state" XDG_CACHE_HOME="$private_home/cache" "$WAWONA_NATIVE_APP") > "$out/launch.log" 2>&1 &
 app=$!
 sleep 5
 kill -0 "$app"

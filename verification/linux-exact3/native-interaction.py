@@ -32,23 +32,45 @@ def describe(obj):
     }
 
 
-def walk():
+def walk_once():
     root = pyatspi.Registry.getDesktop(0)
     stack = [root]
     found = []
+    stale = False
     while stack and len(found) < 3000:
         obj = stack.pop()
+        if obj is None:
+            stale = True
+            continue
         try:
             record = describe(obj)
             found.append((obj, record))
             for index in reversed(range(min(obj.childCount, 1000))):
                 try:
-                    stack.append(obj.getChildAtIndex(index))
+                    child = obj.getChildAtIndex(index)
+                    if child is None:
+                        stale = True
+                    else:
+                        stack.append(child)
                 except (RuntimeError, GLibError):
-                    pass
+                    stale = True
         except (RuntimeError, GLibError):
-            pass
-    return found
+            stale = True
+    return found, stale
+
+
+def walk():
+    # GTK route replacement can retire a child after childCount but before
+    # getChildAtIndex. Re-observe boundedly; never fabricate missing controls
+    # or repeat an already-delivered native click.
+    last = []
+    for attempt in range(3):
+        last, stale = walk_once()
+        if not stale:
+            return last
+        RECEIPT["staleObservationRetries"] = RECEIPT.get("staleObservationRetries", 0) + 1
+        time.sleep(0.05 * (attempt + 1))
+    return last
 
 
 # GI calls can fail during actual route destruction. Re-observe the next

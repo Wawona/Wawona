@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: linux-exact3-product-preview
   cancel-in-progress: true
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: cbd70ecf2ded3b235052a424436fe955767d0f72
+          ref: 2876b44718d45f16b34e89f51e811b8cca61a773
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -103,35 +104,30 @@ jobs:
           set -e
           # The final required gate enforces the actual exit. Independent product
           # launch/visually observed evidence is still preserved if it failed.
-      - name: Canonical actual Rust compositor link
-        env:
-          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+      - name: Download exact prior immutable canonical Linux core
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: linux-native-core-reuse
+          run-id: 51962317949
+          github-token: ${{ github.token }}
+          path: core-reuse
+      - name: Verify unchanged core source closure and actual native shared library
         run: |
           set -euo pipefail
-          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-build.txt
-          cp .build/backend/linux/build-receipt.json evidence/core-build.json
+          (cd core-reuse && sha256sum -c SHA256SUMS)
+          python3 verification/linux-exact3/reuse-native-core.py | tee evidence/core-reuse.log
+          mkdir -p .build/backend/linux/lib
+          cp core-reuse/libwawona.so .build/backend/linux/lib/libwawona.so
+          cp core-reuse/build-receipt.json evidence/core-build-previous.json
           so=.build/backend/linux/lib/libwawona.so
           sha256sum "$so" > evidence/core-sha256.txt
+          readelf -hW "$so" > evidence/core-elf.txt
+          grep -q 'ELF64' evidence/core-elf.txt
+          grep -q 'Advanced Micro Devices X86-64' evidence/core-elf.txt
           nm -D --defined-only "$so" > evidence/core-symbols.txt
           grep -E '[[:space:]]WWNCoreStartIsolated$' evidence/core-symbols.txt
           ldd "$so" | tee evidence/core-ldd.txt
           ! grep -q 'not found' evidence/core-ldd.txt
-      - name: Preserve exact native core for future unchanged-source UI checkpoints
-        run: |
-          set -euo pipefail
-          mkdir core-reuse
-          cp .build/backend/linux/lib/libwawona.so core-reuse/
-          cp .build/backend/linux/build-receipt.json core-reuse/
-          cp evidence/terminal-abi-files.txt core-reuse/
-          git rev-parse HEAD > core-reuse/wawona-source-sha.txt
-          git ls-tree --full-tree -r HEAD > core-reuse/wawona-git-tree.txt
-          (cd core-reuse && sha256sum libwawona.so build-receipt.json terminal-abi-files.txt wawona-source-sha.txt wawona-git-tree.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: linux-native-core-reuse
-          path: core-reuse/
-          retention-days: 7
-          if-no-files-found: error
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
         env:
