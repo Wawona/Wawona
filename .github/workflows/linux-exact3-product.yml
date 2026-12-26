@@ -43,6 +43,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples libadwaita-1-dev weston adwaita-icon-theme dbus-x11 xvfb xauth imagemagick x11-utils
           rustup toolchain install nightly-2026-10-23 --profile minimal
           rustup toolchain install 1.100.1 --profile minimal
+          # Exact CLI's shared static-web crate builds its real reader WASM.
+          rustup target add --toolchain 1.100.1 wasm32-unknown-unknown
           git init "$GITHUB_WORKSPACE/../framebuffer-replace"
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
