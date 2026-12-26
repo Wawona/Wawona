@@ -1,4 +1,4 @@
-name: AsteroidOS scoped actual native product pointer proof
+name: AsteroidOS distinct actual native single-touch product proof
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: 3e5c8e677217505bdd9aa796a32680a37c8ab76b
+          ref: 9416cf432aa63f088c58ea2ff3543b43f07f3d17
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
@@ -157,6 +157,7 @@ jobs:
           python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-frame-probe" "$RUNNER_TEMP/native-frame-evidence/independent-readonly" | tee "$RUNNER_TEMP/native-frame-evidence/independent-readonly.log"
           python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-readonly" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/product-readonly.log"
           python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-pointer" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" --pointer | tee "$RUNNER_TEMP/native-frame-evidence/product-pointer.log"
+          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-touch" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" --touch | tee "$RUNNER_TEMP/native-frame-evidence/product-touch.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
