@@ -1,0 +1,192 @@
+name: Wear Exact canonical reference host export
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-exact-gradle-host-export.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-exact-gradle-host-export
+  cancel-in-progress: false
+jobs:
+  host-export:
+    if: github.head_ref == 'ben/wearos-exact3-proof' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch pinned Exact exporter and actual candidate Contract
+        run: |
+          set -euo pipefail
+          pin=789dd9b88d81dc3852387bc7228969dd1d16b70a
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          mkdir -p proof
+          printf '%s\n' "$pin" > proof/source.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-linux-android wasm32-unknown-unknown
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "R8_JAR=$ANDROID_HOME/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
+      - name: Populate only the strict locked native SDK cache
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-cache.log
+          cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
+          git -C wear-exact diff --exit-code
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wear-exact-contract-raw-sdk
+          repository: Wawona/Wawona
+          run-id: 51934979855
+          github-token: ${{ github.token }}
+          path: prior-plan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wear-exact-gradle-provider-sources
+          repository: Wawona/Wawona
+          run-id: 51955087655
+          github-token: ${{ github.token }}
+          path: prior-provider
+      - name: Re-stage only the independently admitted immutable SDK bytes
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 41e97cf44af3ec0ba6d0eb9af12516c080e0493986d00df2f2eae016fdfc16db prior-plan/app.plan | sha256sum -c
+          test "$(cat prior-plan/source.txt)" = 2c861dc0032592f7a1815b5ab76aa377dc96c9c1
+          cp prior-plan/app.plan prior-plan/app.plan.admission.json proof/
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          packager=wear-exact/android/gradle-sdk-packager
+          fixture="$RUNNER_TEMP/verified-sdk-input"
+          # The actual product manifest comes from the canonical native
+          # provider source generator, not the unrelated SDK fixture.
+          test "$(cat prior-provider/source.txt)" = 335a6a8c073cdeea8e19cde216761a406930f375
+          (cd prior-provider/generated && sha256sum -c ../generated-sha256.txt)
+          printf '%s  %s\n' 51615bd3d915917c7b1a731fe3fc6026f6debe904f55b3994ca3efcca576c2e2 prior-provider/generated/ExactModules.unlinked.json | sha256sum -c
+          test -s prior-provider/generated/UNLINKED-GRADLE-PROVIDER
+          app=wear-exact/apps/wear-material3-reference/app.json
+          test "$(jq -r .app.id "$app")" = dev.exact.wearmaterialreference
+          test "$(jq -r .app.name "$app")" = 'Wear Material Reference'
+          test "$(jq -r .host.android.wear "$app")" = true
+          test "$(jq -r .host.android.minSdkVersion "$app")" = 29
+          mkdir -p "$fixture"/{java,assets,jniLibs}
+          printf 'applicationId=dev.exact.wearmaterialreference\nminSdk=29\ntargetSdk=36\nabi=x86_64\n' > "$fixture/app.properties"
+          # AGP 9 rejects app-owned uses-sdk min/target attributes. Move
+          # exactly this generated declaration into the already checked DSL
+          # properties above. All SDK AAR manifests remain unmodified.
+          sdk_decl='    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />'
+          test "$(grep -Fxc "$sdk_decl" prior-provider/generated/AndroidManifest.unmerged.xml)" = 1
+          test "$(grep -Fc '<uses-sdk' prior-provider/generated/AndroidManifest.unmerged.xml)" = 1
+          grep -Fx 'minSdk=29' "$fixture/app.properties"
+          grep -Fx 'targetSdk=36' "$fixture/app.properties"
+          awk -v declaration="$sdk_decl" '$0 != declaration' prior-provider/generated/AndroidManifest.unmerged.xml |
+            sed -e 's/EXACT_PACKAGE/dev.exact.wearmaterialreference/g' -e 's/EXACT_APP_NAME/Wear Material Reference/g' > "$fixture/AndroidManifest.xml"
+          if grep -Fq '<uses-sdk' "$fixture/AndroidManifest.xml"; then exit 1; fi
+          if grep -q 'EXACT_PACKAGE\|EXACT_APP_NAME' "$fixture/AndroidManifest.xml"; then exit 1; fi
+          # Resource-link only; no Java/JNI stubs, no sign or assembleRelease.
+          : > "$fixture/proguard-rules.pro"
+          cp "$fixture/AndroidManifest.xml" proof/product-manifest-input.xml
+          mkdir "$fixture/artifacts"
+          : > "$fixture/artifacts.tsv"
+          while IFS=$'\t' read -r module filename digest; do
+            case "$filename" in *.aar|*.jar) ;; *) exit 1;; esac
+            artifact=""
+            while IFS= read -r file; do
+              if printf '%s  %s\n' "$digest" "$file" | sha256sum -c --status; then artifact="$file"; break; fi
+            done < <(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "$filename")
+            test -n "$artifact"
+            cp "$artifact" "$fixture/artifacts/$digest.${filename##*.}"
+            printf '%s\t%s\t%s\n' "$module" "$digest" "${filename##*.}" >> "$fixture/artifacts.tsv"
+          done < "$sdk/build/wear-runtime.tsv"
+          digest=ba3511ce24e277238fac183f85e628787586787d990121de68271ffc9e6d282a
+          printf '%s  %s\n' "$digest" "$sdk/build/outputs/aar/exact-wear-material3-release.aar" | sha256sum -c
+          cp "$sdk/build/outputs/aar/exact-wear-material3-release.aar" "$fixture/artifacts/$digest.aar"
+          printf '%s\t%s\t%s\n' 'local/wear-material3:sdk' "$digest" aar >> "$fixture/artifacts.tsv"
+          LC_ALL=C sort -u "$fixture/artifacts.tsv" -o "$fixture/artifacts.tsv"
+          test "$(wc -l < "$fixture/artifacts.tsv")" = 77
+          cut -f 2,3 "$fixture/artifacts.tsv" | LC_ALL=C sort > proof/reused-digests.tsv
+          cut -f 2,3 prior-plan/artifacts.tsv | LC_ALL=C sort > proof/admitted-digests.tsv
+          cmp proof/reused-digests.tsv proof/admitted-digests.tsv
+          cp "$fixture/artifacts.tsv" proof/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wear-exact-gradle-product-resource-binding
+          repository: Wawona/Wawona
+          run-id: 51960757235
+          github-token: ${{ github.token }}
+          path: product-binding
+      - name: Verify immutable actual product binding and preserve complete raw SDK closure
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 4296a1d5ba55cdbbe800cf812e2ddc1d47dc7bca4a0bb47947d74855a2fd2a2b product-binding/processed-resources.ap_ 66dbe1cf2b1ae21dfc1d2b63c2ae16899859fe7e21c192e100b6beb135571f09 product-binding/ExactResources.json 51615bd3d915917c7b1a731fe3fc6026f6debe904f55b3994ca3efcca576c2e2 product-binding/ExactModules.json 19692a4e19b75ba4b1b5f0fecd0e938694a041ee572094a12bc5e7cfc674c92c product-binding/merged-manifest.xml | sha256sum -c
+          cmp product-binding/app.plan proof/app.plan
+          cmp product-binding/artifacts.tsv proof/artifacts.tsv
+          sdk="$RUNNER_TEMP/verified-sdk-input"
+          stdlib="$sdk/artifacts/0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e.jar"
+          test -s "$stdlib"
+          echo "KOTLIN_STDLIB=$stdlib" >> "$GITHUB_ENV"
+          mkdir -p sdk-closure
+          cp -R "$sdk/artifacts" "$sdk/artifacts.tsv" sdk-closure/
+          (cd sdk-closure && find artifacts -type f -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wear-reference-raw-sdk-closure
+          path: sdk-closure/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Export actual canonical native host and isolated provider classes
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu --target x86_64-linux-android --target wasm32-unknown-unknown
+          sdk="$RUNNER_TEMP/exact-host-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools,ndk}
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
+          ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          ln -s "$ANDROID_HOME/cmdline-tools" "$sdk/cmdline-tools"
+          ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" bash android/hybrid/build.sh apps/wear-material3-reference --core --abi x86_64 --profile host-dev --gradle-host-export "$RUNNER_TEMP/wear-host-export" --gradle-sdk-input "$RUNNER_TEMP/verified-sdk-input" --gradle-binding-input "$GITHUB_WORKSPACE/product-binding" 2>&1 | tee ../proof/host-build.log
+          cp -R "$RUNNER_TEMP/wear-host-export" ../proof/host
+      - name: Audit actual exported classes and native ELF without packaging
+        run: |
+          set -euo pipefail
+          (cd proof/host && sha256sum -c sha256.txt)
+          grep -F 'package=not-run; runtime=not-run' proof/host/UNPACKAGED-HOST
+          cmp proof/host/assets/app.plan product-binding/app.plan
+          cmp proof/host/assets/ExactModules.json product-binding/ExactModules.json
+          cmp proof/host/assets/ExactResources.json product-binding/ExactResources.json
+          cmp proof/host/required-sdk-artifacts.tsv product-binding/artifacts.tsv
+          unzip -Z1 proof/host/app-classes.jar > proof/host-classes.txt
+          unzip -Z1 proof/host/app-modules.jar > proof/provider-classes.txt
+          grep -Fx exact/android/ExactActivity.class proof/host-classes.txt
+          grep -Fx exact/android/app/GeneratedExactModuleEntry.class proof/provider-classes.txt
+          grep -Fx exact/local/wear_material3/WearMaterialModule.class proof/provider-classes.txt
+          grep -Fx exact/android/app/ExactModuleRelease_b75f752a14d5b23123d986fe5813e85ef2ab4f607f7647d343843e19a1a37029.class proof/provider-classes.txt
+          readelf -h -l proof/host/lib/x86_64/libexact_android.so > proof/host-elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' proof/host-elf.txt
+          echo 'actual-native-host=verified; actual-Kotlin-host-provider-classes=verified; bound-module-release-marker=verified-in-classfile; AGP-final-APK=not-run; runtime=not-run' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-exact-gradle-host-export
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
