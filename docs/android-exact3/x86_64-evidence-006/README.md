@@ -1,0 +1,9 @@
+# Android actual semantic UI cold/resume on two SDK emulator profiles
+
+Run [51943954733](https://github.com/Wawona/Wawona/actions/runs/51943954733) success, harness source aaa270667bcb31dd4324f941d64b15427ab248ae. Immutable observed APK source e3f57f1d08172461dd9b2110c753ee1a189eee15, Exact 710f60b1c9832243a1d5fce3bc41ff1498f27e54, signed APK SHA-256 3b1e94347fca5a251ddd3f7ac746dc470c45de29614c6d024594ccb1f9430615. Independently verified [artifact 17910238874](https://github.com/Wawona/Wawona/actions/runs/51943954733/artifacts/17910238874) ZIP SHA-256 1535c131f9ca30b78d4211911dfe5ef7231323d95a4775d3432a34ae10ce3fe9.
+
+All 42 screenshot and paired pre/post hierarchy hashes independently verified, seven actual stages each on Pixel 7 SDK API36 x86_64 1080×2400 and Pixel Tablet SDK API36 x86_64 2560×1600. Actual app foreground, cold launch, home/resume, Machines→Settings→Display→Done→Machines→sample inspector→idle native JNI result=1. Corrected local-session semantics visible: No open session on phone rows, In-app session and neutral bridge wording in tablet inspector, no false Mac-only or desktop decorations controls. This is not a real connected guest, full native Material3 Expressive visual parity, input, GPU, live Wayland frame, or physical hardware qualification.
+
+The actual display policy and app window attributes request LIGHT_STATUS_BARS/LIGHT_NAVIGATION_BARS for the entire device on both cold and resume, both profiles. Tablet icons are visibly dark in both screenshots; phone cold screenshot shows a transient white clock and charging pill on light background, while resumed phone clock and icons are dark with the same flags. Do not claim cold visual contrast gate passed; needs normal settled SystemUI captures and independent visual review. No blind flag reapplication.
+
+The fourteen original screenshots are unmodified. Full hierarchy/flags/logs are in the source artifact; portable hash receipt records each. No SystemUI ANR encountered. 

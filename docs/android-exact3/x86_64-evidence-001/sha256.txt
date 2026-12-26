@@ -1,0 +1,2 @@
+7f38433dd8584a8c3a106749066aafc56ea782eaf97b1bd8b88f2588894c5a07  dist/android-x86_64/wawona.apk
+9c5d88d6d39caec13064df491fc633926e7af7066b4674cfc5b3a3e657aebb6b  dist/android-x86_64/libwawona.so

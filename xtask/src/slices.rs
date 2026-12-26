@@ -14,6 +14,45 @@ pub struct Slice {
     pub cdylib: bool,
 }
 
+/// Single native Android ABI for source builds. ARM64 is the existing device
+/// slice; x86_64 is separate emulator engineering, never ARM translation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AndroidAbi { Arm64, X86_64 }
+
+impl AndroidAbi {
+    pub const fn apk_abi(self) -> &'static str {
+        match self { Self::Arm64 => "arm64-v8a", Self::X86_64 => "x86_64" }
+    }
+    pub const fn slice_name(self) -> &'static str {
+        match self { Self::Arm64 => "android", Self::X86_64 => "android-x86_64" }
+    }
+    pub const fn triple(self) -> &'static str {
+        match self { Self::Arm64 => "aarch64-linux-android", Self::X86_64 => "x86_64-linux-android" }
+    }
+    pub const fn machine(self) -> u16 {
+        match self { Self::Arm64 => 183, Self::X86_64 => 62 }
+    }
+    pub fn validate_shared(self, bytes: &[u8]) -> Result<()> {
+        if bytes.len() < 64 || bytes[..7] != [0x7f, b'E', b'L', b'F', 2, 1, 1]
+            || u16::from_le_bytes([bytes[16], bytes[17]]) != 3
+            || u16::from_le_bytes([bytes[18], bytes[19]]) != self.machine()
+        {
+            bail!("expected Android {} ELF64 shared object (ET_DYN, machine {})", self.apk_abi(), self.machine());
+        }
+        Ok(())
+    }
+}
+
+impl Slice {
+    pub fn android_abi(&self) -> Option<AndroidAbi> {
+        match self.name {
+            "android" => Some(AndroidAbi::Arm64),
+            "android-x86_64" => Some(AndroidAbi::X86_64),
+            _ => None,
+        }
+    }
+}
+
 pub struct Apple {
     pub clang: &'static str,
     pub sdk: &'static str,
@@ -123,6 +162,14 @@ pub const SLICES: &[Slice] = &[
         cdylib: true,
     },
     Slice {
+        name: "android-x86_64",
+        triple: "x86_64-linux-android",
+        apple: None,
+        min_os: "24",
+        features: &["smithay-protocols"],
+        cdylib: true,
+    },
+    Slice {
         name: "linux",
         triple: "",
         apple: None,
@@ -146,4 +193,18 @@ pub fn deps_name(name: &str) -> &str {
     } else {
         name
     }
+}
+
+
+#[cfg(test)]
+#[test]
+fn android_abi_slices_are_distinct_and_closed() {
+    for abi in [AndroidAbi::Arm64, AndroidAbi::X86_64] {
+        let slice = get(abi.slice_name()).unwrap();
+        assert_eq!(slice.triple, abi.triple());
+        assert_eq!(slice.android_abi(), Some(abi));
+        assert_eq!(deps_name(abi.slice_name()), abi.slice_name());
+    }
+    assert_ne!(AndroidAbi::Arm64.machine(), AndroidAbi::X86_64.machine());
+    assert!(get("android-x86").is_err());
 }

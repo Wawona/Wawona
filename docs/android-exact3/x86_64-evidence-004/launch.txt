@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.aspauldingcode.wawona.exact/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.aspauldingcode.wawona.exact/exact.android.ExactActivity
+TotalTime: 2253
+WaitTime: 3253
+Complete

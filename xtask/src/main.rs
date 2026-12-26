@@ -63,6 +63,8 @@ enum Cmd {
     },
     /// Build an app via Exact bun host (simulator unless --device).
     Build(product::Args),
+    /// Proof-only Android x86_64 UI repackaging from the immutable verified core (not a release build).
+    AndroidRepackageVerified { core: std::path::PathBuf },
     /// Build Exact tip then launch. macOS / Apple sims / Wear / Android. `--no-rebuild` skips the build.
     Run(product::RunArgs),
     /// Contract UI loop: Exact rebuild + open. No deps, no libwawona, no backend.
@@ -169,6 +171,11 @@ fn main() -> Result<()> {
         Cmd::Backend(a) => backend::main(a),
         Cmd::Deps { cmd, get } => deps::main(cmd.unwrap_or(deps::Cmd::Get(get))),
         Cmd::Build(a) => product::build(a),
+        Cmd::AndroidRepackageVerified { core } => {
+            let apk = exact_host::repackage_verified_android_x86_64(&core)?;
+            println!("{}", apk.display());
+            Ok(())
+        },
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
@@ -222,8 +229,12 @@ mod native_link_tests {
 
     #[test]
     fn slice_lib_dirs_cover_more_than_one_library() {
-        let raw = include_str!("../../.deps/macosx/slice.json");
-        let dirs = crate::native_link::lib_dirs(raw).unwrap();
+        // This integration test requires a real macOS slice at runtime. Do
+        // not make all other target unit tests require that local artifact at
+        // compile time. A missing slice still fails this test when selected.
+        let path = crate::util::root().join(".deps/macosx/slice.json");
+        let raw = std::fs::read_to_string(&path).expect("macOS slice required for this integration test");
+        let dirs = crate::native_link::lib_dirs(&raw).unwrap();
         assert!(dirs.len() > 1, "{}", dirs.len());
         let xkb = dirs.iter().find(|d| d.contains("libxkbcommon")).expect("xkb");
         let pixman = dirs.iter().find(|d| d.contains("pixman")).expect("pixman");
@@ -244,7 +255,9 @@ mod native_link_tests {
 
     #[test]
     fn dyld_path_matches_fixture_lib_dirs_order() {
-        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        // Keep the pure ordering regression test self-contained rather than
+        // referring to an untracked generated fixture.
+        let raw = r#"{"lib_dirs":["/tmp/wawona-fixture/pkg/bar/lib","/tmp/wawona-fixture/pkg/foo/lib"]}"#;
         let dirs = crate::native_link::lib_dirs(raw).unwrap();
         assert_eq!(
             dirs,

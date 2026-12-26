@@ -1,0 +1,1 @@
+actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run

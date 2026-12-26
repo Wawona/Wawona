@@ -1,0 +1,2 @@
+config: en-rUS-ldltr-sw800dp-w1280dp-h800dp-xlarge-notlong-notround-nowidecg-lowdr-land-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-2560x1600-v36
+abi: x86_64,arm64-v8a

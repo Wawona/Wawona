@@ -762,8 +762,211 @@ pub fn build_host(name: &str) -> Result<PathBuf> {
     }
 }
 
+/// Stage the product-owned Contract separately from the pinned framework checkout.
+/// Never admit stale JNI binaries copied from the original product tree.
+fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi, prepared_core: Option<&Path>) -> Result<PathBuf> {
+    use std::io::Read;
+    let root = root();
+    let pin: toml::Value = toml::from_str(&fs::read_to_string(root.join("exact3-integration.toml"))?)?;
+    let shared = pin["framework"]["pinned_commit"].as_str().context("missing Exact 3 framework pin")?;
+    let x86_pin: toml::Value;
+    let expected = if abi == crate::slices::AndroidAbi::X86_64 {
+        x86_pin = toml::from_str(&fs::read_to_string(root.join("docs/android-exact3/x86_64-framework-pin.toml"))?)?;
+        if x86_pin["shared_base"].as_str() != Some(shared) {
+            bail!("x86_64 framework candidate no longer based on current shared Exact pin; converge first");
+        }
+        x86_pin["pinned_commit"].as_str().context("missing x86_64 framework candidate pin")?
+    } else { shared };
+    let revision = cmd("git").args(["rev-parse", "HEAD"]).current_dir(exact).output()?;
+    if !revision.status.success() || String::from_utf8_lossy(&revision.stdout).trim() != expected {
+        bail!("Exact source checkout must match pinned revision {expected}");
+    }
+    let _lock = ExactStageLock::acquire()?;
+    let core = if let Some(path) = prepared_core {
+        path.to_owned()
+    } else {
+        deps::get(deps::GetArgs {
+            sdks: vec![abi.slice_name().into()],
+            build: true,
+            out: None,
+        })?;
+        backend::main(backend::Args {
+            slice: abi.slice_name().into(),
+            profile: Some("release".into()),
+            out: None,
+        })?;
+        root.join(".build/backend").join(abi.slice_name()).join("jniLibs").join(abi.apk_abi()).join("libwawona.so")
+    };
+    let core_bytes = fs::read(&core)?;
+    abi.validate_shared(&core_bytes)?;
+
+    let source = root.join("apps/wawona-exact3");
+    let staged = root.join(format!(".build/exact3-{}-app", abi.slice_name()));
+    if staged.exists() {
+        fs::remove_dir_all(&staged)?;
+    }
+    for item in walkdir::WalkDir::new(&source).into_iter().filter_entry(|e| {
+        !matches!(e.file_name().to_str(), Some(".git" | ".exact" | "target" | ".cargo" | "node_modules" | "jniLibs"))
+    }) {
+        let item = item?;
+        let dest = staged.join(item.path().strip_prefix(&source)?);
+        if item.file_type().is_dir() {
+            fs::create_dir_all(&dest)?;
+        } else if item.file_type().is_file() {
+            fs::copy(item.path(), &dest)?;
+        } else {
+            bail!("unsupported product staging entry {}", item.path().display());
+        }
+    }
+    // The product source originally lived under Exact's apps/wawona. Keep
+    // its relative API seams but resolve them against the actual pinned checkout.
+    for (dir, name, framework_path) in [
+        ("data", "exact-data-seam", "data/seam"),
+        ("logic", "exact-logic-abi", "logic/abi"),
+    ] {
+        let manifest = staged.join(dir).join("Cargo.toml");
+        let mut doc: toml_edit::DocumentMut = fs::read_to_string(&manifest)?.parse()?;
+        let path = exact.join(framework_path);
+        let path = path.to_str().context("Exact framework path is not UTF-8")?;
+        doc["dependencies"][name]["path"] = toml_edit::value(path);
+        fs::write(manifest, doc.to_string())?;
+    }
+    let jni = staged.join("modules/wawona-present/android/jniLibs").join(abi.apk_abi());
+    fs::create_dir_all(&jni)?;
+    fs::copy(&core, jni.join("libwawona.so"))?;
+    let apk = root.join(format!(".build/exact3-{}/wawona.apk", abi.slice_name()));
+    fs::create_dir_all(apk.parent().unwrap())?;
+    // No prior APK can satisfy this build.
+    if apk.exists() { fs::remove_file(&apk)?; }
+    let mut build = cmd("sh");
+    build.current_dir(exact).arg("android/hybrid/build.sh")
+        .arg(&staged).arg("--out").arg(&apk).args(["--profile", "release", "--core"])
+        .env_remove("RUSTUP_TOOLCHAIN");
+    // Legacy default ARM command path remains byte-for-byte compatible.
+    if abi == crate::slices::AndroidAbi::X86_64 { build.args(["--abi", abi.apk_abi()]); }
+    run(&mut build)?;
+    let mut archive = zip::ZipArchive::new(fs::File::open(&apk)?)?;
+    let lib_prefix = format!("lib/{}/", abi.apk_abi());
+    // Never accept mixed-ABI libraries or stale relabeled native payload.
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i)?;
+        let name = entry.name().context("invalid APK member name")?;
+        if name.starts_with("lib/") && name.ends_with(".so") {
+            if !name.starts_with(&lib_prefix) {
+                bail!("mixed Android ABI member {name}");
+            }
+            let mut bytes = Vec::new();
+            entry.read_to_end(&mut bytes)?;
+            abi.validate_shared(&bytes)?;
+        }
+    }
+    for name in ["libwawona.so", "libexact_android.so"] {
+        let mut entry = archive.by_name(&format!("{lib_prefix}{name}"))?;
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes)?;
+        abi.validate_shared(&bytes)?;
+        if name == "libwawona.so" && bytes != core_bytes {
+            bail!("packaged Wawona core differs from its admitted input library");
+        }
+    }
+    Ok(apk)
+}
+
+#[cfg(test)]
+mod android_exact3_tests {
+    use super::*;
+
+    #[test]
+    fn android_package_refuses_wrong_native_abi_or_non_shared_binaries() {
+        use crate::slices::AndroidAbi::{Arm64, X86_64};
+        let mut elf = vec![0; 64];
+        elf[..7].copy_from_slice(&[0x7f, b'E', b'L', b'F', 2, 1, 1]);
+        elf[16] = 3;
+        elf[18] = 183;
+        assert!(Arm64.validate_shared(&elf).is_ok());
+        elf[18] = 62;
+        assert!(Arm64.validate_shared(&elf).is_err());
+        assert!(X86_64.validate_shared(&elf).is_ok());
+        elf[18] = 183;
+        assert!(X86_64.validate_shared(&elf).is_err());
+        elf[16] = 1;
+        assert!(Arm64.validate_shared(&elf).is_err());
+        assert!(Arm64.validate_shared(b"!<arch>").is_err());
+    }
+}
+
+// Explicit proof-only replay of the published 001 x86_64 core receipt.
+// This is not a release build or a fresh native-core compilation.
+const VERIFIED_X86_CORE_SOURCE: &str = "add926ef65294db28eb6ec0087864103bf89dbb1";
+const VERIFIED_X86_CORE_SHA256: &str = "9c5d88d6d39caec13064df491fc633926e7af7066b4674cfc5b3a3e657aebb6b";
+
+fn x86_core_replay_path(path: &str) -> bool {
+    matches!(path,
+        "apps/wawona-exact3/app.contract" |
+        "xtask/src/main.rs" |
+        "xtask/src/exact_host.rs" |
+        ".github/workflows/android-exact3-x86_64.yml" |
+        ".github/workflows/android-exact3-x86-emulator.yml" |
+        ".github/workflows/android-exact3-x86-repackage.yml")
+        || path.starts_with("docs/android-exact3/x86_64-evidence-")
+        || path.starts_with("scripts/android-x86-proof/")
+}
+
+pub fn repackage_verified_android_x86_64(core: &Path) -> Result<PathBuf> {
+    use sha2::{Digest, Sha256};
+    let root = root();
+    let exact = exact_root()?;
+    let core = core.canonicalize()?;
+    let bytes = fs::read(&core)?;
+    crate::slices::AndroidAbi::X86_64.validate_shared(&bytes)?;
+    if format!("{:x}", Sha256::digest(&bytes)) != VERIFIED_X86_CORE_SHA256 {
+        bail!("core is not the immutable x86_64 evidence-001 artifact");
+    }
+    let status = cmd("git").args(["status", "--porcelain", "--untracked-files=all"]).current_dir(&root).output()?;
+    if !status.status.success() || !status.stdout.is_empty() {
+        bail!("verified core replay requires a clean product checkout");
+    }
+    let changed = cmd("git").args(["diff", "--name-only", "--no-renames", "-z", VERIFIED_X86_CORE_SOURCE, "HEAD"]).current_dir(&root).output()?;
+    if !changed.status.success() { bail!("cannot compare actual verified core source"); }
+    for path in std::str::from_utf8(&changed.stdout)?.split('\0').filter(|p| !p.is_empty()) {
+        if !x86_core_replay_path(path) {
+            bail!("core source closure changed at {path}; use canonical fresh backend build");
+        }
+    }
+    println!("verified-core-reuse=proof-only; source={VERIFIED_X86_CORE_SOURCE}; sha256={VERIFIED_X86_CORE_SHA256}");
+    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64, Some(&core))
+}
+
+#[cfg(test)]
+mod x86_core_replay_tests {
+    #[test]
+    fn android_x86_core_replay_rejects_core_dependency_changes() {
+        use super::x86_core_replay_path;
+        for path in ["apps/wawona-exact3/app.contract", "docs/android-exact3/x86_64-evidence-004/status.txt", "xtask/src/exact_host.rs"] {
+            assert!(x86_core_replay_path(path));
+        }
+        for path in ["Cargo.lock", "Cargo.toml", "src/lib.rs", "protocols/wayland.xml", "build.rs", "xtask/src/backend.rs", "xtask/src/deps/build.rs", "docs/android-exact3/x86_64-framework-pin.toml", "apps/wawona-exact3/modules/wawona-present/android/CoreLibrary.kt", "exact3-integration.toml"] {
+            assert!(!x86_core_replay_path(path));
+        }
+    }
+}
+
+/// Explicit x86_64 emulator source build, never selected implicitly for devices.
+pub fn build_android_x86_64() -> Result<PathBuf> {
+    let exact = exact_root()?;
+    if !exact.join("android/hybrid/build.sh").is_file() { bail!("x86_64 requires Exact 3 source hybrid builder"); }
+    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64, None)
+}
+
 /// Exact Android APK or AAB. `wear` sets the watch feature and standalone meta-data.
 pub fn build_android(aab: bool, wear: bool) -> Result<PathBuf> {
+    let exact = exact_root()?;
+    if exact.join("android/hybrid/build.sh").is_file() {
+        if aab || wear {
+            bail!("Exact 3 Android handset/tablet APK is the supported package path; AAB/Wear OS require their own verified recipes");
+        }
+        return build_android_exact3(&exact, crate::slices::AndroidAbi::Arm64, None);
+    }
     deps::get(deps::GetArgs {
         sdks: vec!["android".into()],
         build: false,
