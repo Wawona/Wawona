@@ -1,0 +1,72 @@
+Linux provider cargo compile/link ms=131943 fresh=0 rebuilt=271 root_fresh=Some(false)
+Linux provider package copy ms=42
+{
+  "envelope": 1,
+  "verb": "build",
+  "verdict": "pass",
+  "exit_code": 0,
+  "result": {
+    "build_mode": "local-cargo",
+    "bundle": "/home/runner/work/_temp/linux-product-out/app-fePb5q",
+    "host": {
+      "debian_depends": "libgtk-4-1 (>= 4.14), libc6 (>= 2.39), adwaita-icon-theme, librsvg2-common",
+      "protocol": "linux-x86_64/gtk4-v13/0.1.0/9b9df4f7f2bff7fe/d50a47ff2a863fff/rust-module-script-v1",
+      "runner": "exact-linux-provider"
+    },
+    "permits_native_code_ota": false,
+    "privacy_manifest": null,
+    "product_path": "/home/runner/work/_temp/linux-product-out/app-fePb5q/app",
+    "profile": "direct",
+    "release": false,
+    "signed": false,
+    "symbol_archive": null,
+    "target": "linux"
+  },
+  "findings": [],
+  "next": [],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact",
+    "version": "0.1.0",
+    "argv": [
+      "exact",
+      "build",
+      "linux",
+      "--out",
+      "/home/runner/work/_temp/linux-product-out",
+      "--json"
+    ],
+    "input": {
+      "args": {
+        "build-number": null,
+        "bundle-id": null,
+        "device": null,
+        "expect": null,
+        "host-pack": null,
+        "notary-profile": null,
+        "out": "/home/runner/work/_temp/linux-product-out",
+        "profile": null,
+        "provisioning-profile": null,
+        "sdk": null,
+        "sign-identity": null,
+        "store-input": null,
+        "version": null
+      },
+      "flags": {
+        "allow-unpinned-host-pack": false,
+        "dmg": false,
+        "export-host-pack": false,
+        "help": false,
+        "json": true,
+        "link-resources": false,
+        "plan": false,
+        "release": false,
+        "strict": false,
+        "unsigned": false
+      },
+      "host": "linux",
+      "target": null
+    },
+    "elapsed_ms": 134996
+  }
+}

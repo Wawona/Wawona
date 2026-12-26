@@ -1,0 +1,2 @@
+c281084fba12ce337b270e5270c170820acffbd65d493d6d662d91c8eb64faed  /home/runner/work/_temp/linux-product-out/app-fePb5q/app
+7b573ac558e6d3a75b0d06cdc0c031c0e2dfa8a69f9097dd9fd6b82446fe9c4c  /home/runner/work/_temp/linux-product-out/app-fePb5q/lib/libwawona.so

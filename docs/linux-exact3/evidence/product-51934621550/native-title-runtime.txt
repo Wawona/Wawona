@@ -1,0 +1,294 @@
+   Compiling syn v3.0.10
+   Compiling winnow v1.0.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling serde_json v1.0.157
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling pkg-config v0.3.34
+   Compiling synstructure v0.14.0
+   Compiling syn v2.0.119
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling smallvec v1.16.6
+   Compiling target-lexicon v0.13.5
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling heck v0.5.0
+   Compiling cfg-expr v0.20.9
+   Compiling zerofrom v0.1.8
+   Compiling version-compare v0.2.1
+   Compiling yoke v0.8.4
+   Compiling system-deps v7.0.8
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerovec v0.11.9
+   Compiling bitflags v2.13.2
+   Compiling potential_utf v0.1.6
+   Compiling shlex v2.0.1
+   Compiling equivalent v1.0.3
+   Compiling find-msvc-tools v0.1.17
+   Compiling hashbrown v0.17.2
+   Compiling indexmap v2.14.2
+   Compiling tinystr v0.8.5
+   Compiling zerotrie v0.2.5
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling cc v1.13.0
+   Compiling exact-schema v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/kernel/schema)
+   Compiling pin-project-lite v0.2.19
+   Compiling winnow v0.7.14
+   Compiling toml_datetime v0.7.5+spec-1.1.0
+   Compiling toml_edit v0.23.10+spec-1.0.0
+   Compiling proc-macro-crate v3.4.0
+   Compiling exact-plan v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/plan)
+   Compiling futures-core v0.3.34
+   Compiling exact-location v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/location)
+   Compiling exact-core v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core)
+   Compiling glib-sys v0.21.5
+   Compiling slab v0.4.12
+   Compiling futures-io v0.3.34
+   Compiling icu_properties v2.4.0
+   Compiling gobject-sys v0.21.5
+   Compiling rustix v1.1.6
+   Compiling icu_normalizer v2.4.0
+   Compiling enumflags2_derive v0.7.12
+   Compiling linux-raw-sys v0.12.1
+   Compiling idna_adapter v1.2.2
+   Compiling zvariant_utils v4.2.0
+   Compiling parking v2.2.1
+   Compiling idna v1.1.0
+   Compiling gio-sys v0.21.5
+   Compiling exact-scene v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/scene)
+   Compiling endi v1.1.1
+   Compiling url v2.5.9
+   Compiling phf_macros v0.14.0
+   Compiling zvariant_derive v5.15.1
+   Compiling exact-route v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/route)
+   Compiling crossbeam-utils v0.8.23
+   Compiling phf v0.14.0
+   Compiling exact-js-value v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/value)
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling futures-macro v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling concurrent-queue v2.5.0
+   Compiling event-listener v5.4.2
+   Compiling enumflags2 v0.7.12
+   Compiling zcheapstr v1.1.0
+   Compiling event-listener-strategy v0.5.4
+   Compiling zvariant v5.15.1
+   Compiling futures-lite v2.7.0
+   Compiling exact-core-route v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-route)
+   Compiling pango-sys v0.21.5
+   Compiling cairo-sys-rs v0.21.5
+   Compiling exact-svg-parse v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/svg-parse)
+   Compiling ibex-value v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling zbus_names v4.3.5
+   Compiling exact-core-eval v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-eval)
+   Compiling futures-executor v0.3.34
+   Compiling exact-grants v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/grants)
+   Compiling glib-macros v0.21.5
+   Compiling futures-channel v0.3.34
+   Compiling ring v0.17.14
+   Compiling async-io v2.6.0
+   Compiling exact-model v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/model)
+   Compiling glib v0.21.5
+   Compiling icu_locale_fallback v2.4.0
+   Compiling polling v3.12.0
+   Compiling gdk-pixbuf-sys v0.21.5
+   Compiling exact-kernel-style v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/kernel/style)
+   Compiling errno v0.3.15
+   Compiling async-task v4.8.0
+   Compiling zeroize v1.9.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling signal-hook-registry v1.4.9
+   Compiling cssparser v0.37.0
+   Compiling exact-engine-api v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/api)
+   Compiling async-channel v2.5.0
+   Compiling ibex-bc v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling getrandom v0.2.17
+   Compiling uuid v1.29.3
+   Compiling atomic-waker v1.1.2
+   Compiling untrusted v0.9.0
+   Compiling piper v0.2.5
+   Compiling oxc_ast_macros v0.158.0
+   Compiling async-signal v0.2.15
+   Compiling exact-core-data v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-data)
+   Compiling zbus_xml v5.2.1
+   Compiling async-lock v3.5.0
+   Compiling tracing-core v0.1.36
+   Compiling exact-core-plan v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-plan)
+   Compiling gdk4-sys v0.10.3
+   Compiling graphene-sys v0.21.5
+   Compiling tracing-attributes v0.1.31
+   Compiling httparse v1.10.1
+   Compiling oxc_span v0.158.0
+   Compiling async-process v2.6.0
+   Compiling zbus-lockstep v0.5.2
+   Compiling icu_segmenter v2.4.0
+   Compiling tracing v0.1.44
+   Compiling blocking v1.6.2
+   Compiling gio v0.21.5
+   Compiling async-executor v1.14.1
+   Compiling exact-core-regions v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-regions)
+   Compiling zbus_macros v5.19.0
+   Compiling async-broadcast v0.7.2
+   Compiling ordered-stream v0.2.0
+   Compiling async-recursion v1.2.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling simd-adler32 v0.3.10
+   Compiling getrandom v0.4.4
+   Compiling rustls v0.23.48
+   Compiling log v0.4.35
+   Compiling hex v0.4.3
+   Compiling textwrap v0.16.4
+   Compiling ibex-vm v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling zbus-lockstep-macros v0.5.2
+   Compiling zbus v5.19.0
+   Compiling rustls-webpki v0.103.17
+   Compiling exact-core-http v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-http)
+   Compiling gsk4-sys v0.10.3
+   Compiling wayland-sys v0.31.11
+   Compiling tinyvec v1.13.3
+   Compiling bytes v1.12.2
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling subtle v2.6.1
+   Compiling openssl-probe v0.2.2
+   Compiling oxc_diagnostics v0.158.0
+   Compiling oxc_index v5.0.1
+   Compiling rustls-native-certs v0.8.5
+   Compiling http v1.6.0
+   Compiling unicode-normalization v0.1.26
+   Compiling exact-core-fetch v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-fetch)
+   Compiling exact-core-layout v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-layout)
+   Compiling atspi-common v0.13.0
+   Compiling rustc_version v0.4.1
+   Compiling pango v0.21.5
+   Compiling exact-js-api v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/api)
+   Compiling cairo-rs v0.21.5
+   Compiling exact-origin-state v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/origin-state)
+   Compiling ibex-heap v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling ibex-seam v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling wayland-backend v0.3.17
+   Compiling memoffset v0.9.1
+   Compiling exact-core-link v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-link)
+   Compiling field-offset v0.3.6
+   Compiling ureq-proto v0.7.2
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling oxc_syntax v0.158.0
+   Compiling oxc_regular_expression v0.158.0
+   Compiling miniz_oxide v0.9.1
+   Compiling gdk-pixbuf v0.21.5
+   Compiling exact-svg-file v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/host/svg-file)
+   Compiling accesskit v0.25.2
+   Compiling webpki-roots v1.0.12
+   Compiling gtk4-sys v0.10.3
+   Compiling pangocairo-sys v0.21.5
+   Compiling quick-xml v0.41.0
+   Compiling zune-core v0.5.4
+   Compiling wayland-client v0.31.15
+   Compiling pxfm v0.2.2
+   Compiling downcast-rs v1.2.1
+   Compiling quick-error v2.0.1
+   Compiling utf8-zero v0.8.1
+   Compiling byteorder-lite v0.1.0
+   Compiling image-webp v0.2.5
+   Compiling ureq v3.5.2
+   Compiling moxcms v0.8.2
+   Compiling zune-jpeg v0.5.15
+   Compiling wayland-scanner v0.31.11
+   Compiling accesskit_consumer v0.39.2
+   Compiling gdk4 v0.10.3
+   Compiling flate2 v1.1.11
+   Compiling oxc_ast v0.158.0
+   Compiling exact-module-schema v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/modules/schema)
+   Compiling atspi-proxies v0.13.0
+   Compiling miniz_oxide v0.8.9
+   Compiling graphene-rs v0.21.5
+   Compiling fdeflate v0.3.7
+   Compiling exact-secrets v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/secrets)
+   Compiling exact-data-crypto v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/data/crypto)
+   Compiling exact-core-engine v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/core-engine)
+   Compiling bytemuck v1.25.2
+   Compiling exact-js-ibex v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/ibex)
+   Compiling image v0.25.10
+   Compiling exact-auth-oauth v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/auth/oauth)
+   Compiling png v0.18.1
+   Compiling gsk4 v0.10.3
+   Compiling atspi v0.29.0
+   Compiling accesskit_atspi_common v0.21.1
+   Compiling exact-image-api v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/api/images)
+   Compiling exact-vector v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/vector)
+   Compiling gtk4-macros v0.10.3
+   Compiling exact-linux v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/host/linux)
+   Compiling exact-markdown v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/markdown)
+   Compiling gtk4 v0.10.3
+   Compiling exact-linux-api v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/host/linux/api)
+warning: unused variable: `presenter`
+   --> host/linux/api/src/live.rs:265:39
+    |
+265 |     pub(super) fn parse(bytes: &[u8], presenter: Provider) -> Result<(Self, &[u8]), String> {
+    |                                       ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_presenter`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-linux-api` (lib) generated 1 warning (run `cargo fix --lib -p exact-linux-api` to apply 1 suggestion)
+   Compiling wayland-protocols v0.32.13
+   Compiling pangocairo v0.21.5
+   Compiling accesskit_unix v0.24.1
+   Compiling oxc_ecmascript v0.158.0
+   Compiling exact-module-door v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/modules/door)
+   Compiling tempfile v3.27.0
+   Compiling exact-plan-observe v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/plan/observe)
+   Compiling memmap2 v0.9.12
+   Compiling qrcodegen v1.8.0
+   Compiling oxc_ast_visit v0.158.0
+   Compiling oxc_semantic v0.158.0
+warning: field `1` is never read
+   --> host/linux/src/desktop/worker/input.rs:173:20
+    |
+173 |     Submit(Target, u64),
+    |     ------         ^^^
+    |     |
+    |     field in this variant
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+    |
+173 -     Submit(Target, u64),
+173 +     Submit(Target, ()),
+    |
+
+   Compiling oxc_parser v0.158.0
+warning: `exact-linux` (lib) generated 1 warning
+   Compiling exact-data-seam v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/data/seam)
+   Compiling exact-js-admit v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/admit)
+   Compiling contract-types v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/contract/types)
+   Compiling exact-diag v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/diag)
+   Compiling exact-engine-wire v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/engine/wire)
+   Compiling contract-lower v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/contract/lower)
+   Compiling contract-analyze v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/contract/analyze)
+   Compiling icu_locale v2.4.0
+   Compiling exact-plan-analysis v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/plan/analysis)
+   Compiling exact-forma v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/forma)
+   Compiling icu_casemap v2.4.0
+   Compiling exact-plan-kernel-helpers v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/plan/kernel-helpers)
+   Compiling exact-js-prelude v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/prelude)
+   Compiling ibex-compile v0.1.0 (https://github.com/expo/ibex3?branch=main#6381469e)
+   Compiling exact-js-ibex-compile v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/js/ibex-compile)
+   Compiling exact-data-actor-api v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/data/actor-api)
+   Compiling exact-auth-test-idp v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/auth/test-idp)
+   Compiling exact-trust v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/trust)
+   Compiling libloading v0.8.9
+   Compiling contract v0.1.0 (/home/runner/work/Wawona/Wawona/exact-candidate/contract/cli)
+    Finished `test` profile [unoptimized] target(s) in 8m 23s
+     Running tests/desktop.rs (target/debug/build/exact-linux/24cd96e34e92d489/out/desktop-24cd96e34e92d489)
+
+running 1 test
+test seeded_native_provider_document_title_tracks_state ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.01s
+
