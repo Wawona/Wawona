@@ -1,0 +1,87 @@
+PROFILE pixel_7
+machines	verified
+machines-resume	verified
+settings	verified
+display	verified
+machines-return	verified
+machine	verified
+core-probe	verified
+actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run
+Settings	828	231
+Display	540	454
+Back to Settings	166	214
+Done	386	214
+^Apple Container	540	717
+Start Bridge	152	1258
+--------- beginning of main
+12-26 11:59:05.575  2312  2312 I WawonaPresent: Idle native core JNI probe result=1
+PHASE cold
+      apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS FORCE_LIGHT_NAVIGATION_BARS
+      AppearanceRegion{LIGHT_STATUS_BARS bounds=[0,0][1080,2400]}
+PHASE resume
+      apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS FORCE_LIGHT_NAVIGATION_BARS
+      AppearanceRegion{LIGHT_STATUS_BARS bounds=[0,0][1080,2400]}
+543a646640a016c64e7146126a92ba4dc49138f1460524ca514cfb2b9c1873b1  pixel_7/machines.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-after.xml
+c252dbf4e3ee599c46ddde0da446d5dea740788cf60df4173539b2ad85263fd2  pixel_7/machines-resume.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-resume.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-resume-after.xml
+d6643d29a777022d2b418c08a6b6fbb1074aed62fa91ed5ba135344b820632ae  pixel_7/settings.png
+a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1  pixel_7/settings.xml
+a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1  pixel_7/settings-after.xml
+0a403638016607fc6d374e8d7128ec25989d693309cbc2c0d7fa5b9f831279d7  pixel_7/display.png
+166630fc9e752cd802f09f6b097e68c3c189b6a2410c0702dbe74280c1009ee0  pixel_7/display.xml
+166630fc9e752cd802f09f6b097e68c3c189b6a2410c0702dbe74280c1009ee0  pixel_7/display-after.xml
+f6b8e940dc6f6eaecafdd8ad81f12bc346035d040b4dda6b4636c65572d1cfb0  pixel_7/machines-return.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-return.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-return-after.xml
+30c11dcecd8ea954bc0e5b40900c174775c480c22355c1c86b8d6cd45149ae70  pixel_7/machine.png
+0814a8c5197cb6aa079703a548ee34c9fdeab9bb8f9e6997d6c61e9e79fef10d  pixel_7/machine.xml
+0814a8c5197cb6aa079703a548ee34c9fdeab9bb8f9e6997d6c61e9e79fef10d  pixel_7/machine-after.xml
+fc034222d3b2c2c9a2b6590deaba2944b934f5d68891069f16d4bca1a63787f3  pixel_7/core-probe.png
+c4417615bac85044e56f49b8db2e50186c460914ab5412efe125a2b46338e2f2  pixel_7/core-probe.xml
+c4417615bac85044e56f49b8db2e50186c460914ab5412efe125a2b46338e2f2  pixel_7/core-probe-after.xml
+PROFILE pixel_tablet
+machines	verified
+machines-resume	verified
+settings	verified
+display	verified
+machines-return	verified
+machine	verified
+core-probe	verified
+actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run
+Settings	2500	108
+Display	215	377
+Done	2471	108
+^Apple Container	215	356
+Start Bridge	611	382
+--------- beginning of main
+12-26 12:02:34.783  2198  2198 I WawonaPresent: Idle native core JNI probe result=1
+PHASE cold
+      apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS FORCE_LIGHT_NAVIGATION_BARS
+      AppearanceRegion{LIGHT_STATUS_BARS bounds=[0,0][2560,1600]}
+PHASE resume
+      apr=LIGHT_STATUS_BARS LIGHT_NAVIGATION_BARS FORCE_LIGHT_NAVIGATION_BARS
+      AppearanceRegion{LIGHT_STATUS_BARS bounds=[0,0][2560,1600]}
+fc9dcfb06a7fc351da4ce8cac4e952ea300f37213145760dc2d7297544a51d1f  pixel_tablet/machines.png
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines.xml
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines-after.xml
+1d49cb632fa5347dca94ff639eed6a54b6edcf37da9ed93b8dc15284fdf6cc83  pixel_tablet/machines-resume.png
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines-resume.xml
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines-resume-after.xml
+19402e42356dd862a487cd62d57551b3e30e4e8f919b4512e74f1a2473615aa5  pixel_tablet/settings.png
+a187d6c347a699ae954195c618d92b83aadf2fcf0ae39f8c1fbed60e28153f6b  pixel_tablet/settings.xml
+a187d6c347a699ae954195c618d92b83aadf2fcf0ae39f8c1fbed60e28153f6b  pixel_tablet/settings-after.xml
+4d7850703448b190a5c7554cb6ce0ecec4ed3947349016471eba10a9bb652181  pixel_tablet/display.png
+a187d6c347a699ae954195c618d92b83aadf2fcf0ae39f8c1fbed60e28153f6b  pixel_tablet/display.xml
+a187d6c347a699ae954195c618d92b83aadf2fcf0ae39f8c1fbed60e28153f6b  pixel_tablet/display-after.xml
+c1b4effac1bdd73710dfd605dd13874b9290e4c1583fd0660740e82b41aa1828  pixel_tablet/machines-return.png
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines-return.xml
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machines-return-after.xml
+3635ad92b82b684b060529ae2753e4a5df3ad5c73c129ff9470c1072e3f5ebac  pixel_tablet/machine.png
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machine.xml
+163a2002179016ec70d3bca61e8e3033d018a4cfa9ca1dcdecb7af282da76af2  pixel_tablet/machine-after.xml
+cdd61137967f79536347fcd0052fb3e25bf2450e9a57cf8b695574ee00069ed2  pixel_tablet/core-probe.png
+717f6dd8e75bef4b3428b93670106d9a0975a6b318919ee8e69fd3af7c8ded89  pixel_tablet/core-probe.xml
+717f6dd8e75bef4b3428b93670106d9a0975a6b318919ee8e69fd3af7c8ded89  pixel_tablet/core-probe-after.xml

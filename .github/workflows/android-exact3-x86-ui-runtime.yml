@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android-emulator:
-    if: github.head_ref == 'ben/android-x86_64-native-product' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Verified immutable replay; avoid cumulative PR rebuilds.
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
