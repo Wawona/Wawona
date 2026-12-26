@@ -1,0 +1,68 @@
+name: Wear Exact strict Gradle resource linkage
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-exact-gradle-resource-link.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-exact-gradle-resource-link
+  cancel-in-progress: false
+jobs:
+  resource-bind:
+    if: github.event_name == 'workflow_dispatch' # Proven immutable earlier gate; avoid reruns.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wear-exact-gradle-resource-binding
+          repository: Wawona/Wawona
+          run-id: 51944284549
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Verify actual immutable AGP resource output and admitted plan
+        run: |
+          set -euo pipefail
+          test "$(cat prior/source.txt)" = 5f6260c938cec3788d07437965c9447fe7a9855e
+          printf '%s  %s\n' 6d447a790d42566a11f1aa4bfcaf29d341b6b5883a34e6cc5d2efaf60cebd847 prior/processed-resources.ap_ 41e97cf44af3ec0ba6d0eb9af12516c080e0493986d00df2f2eae016fdfc16db prior/app.plan | sha256sum -c
+          cmp prior/reused-digests.tsv prior/admitted-digests.tsv
+          test "$(wc -l < prior/admitted-digests.tsv)" = 77
+          unzip -Z1 prior/processed-resources.ap_ > prior/checked-members.txt
+          cmp prior/resource-members.txt prior/checked-members.txt
+          test "$(wc -l < prior/checked-members.txt)" = 86
+          mkdir -p proof
+          cp prior/processed-resources.ap_ prior/app.plan prior/app.plan.admission.json prior/resource-members.txt prior/reused-digests.tsv prior/admitted-digests.tsv proof/
+          sha256sum proof/processed-resources.ap_ proof/app.plan > proof/input-sha256.txt
+      - name: Fetch pinned Exact binder only
+        run: |
+          set -euo pipefail
+          pin=f58c5d68e6b6a11067c5e3ac399190fbdecaffc3
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          printf '%s\n' "$pin" > proof/source.txt
+          rustup toolchain install 1.100.1 --profile minimal
+      - name: Actual integrated narrowly admitted generated-resource tests and resource binding
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 test --locked --offline --profile host-dev -p exact-android-tool --lib compiled_aapt_inline_drawable_is_narrow_and_bound 2>&1 | tee ../proof/resource-unit.log
+          cargo +1.100.1 run --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool -- bind-gradle-resources ../proof/app.plan apps/wear-material3-reference ../proof/processed-resources.ap_ "$RUNNER_TEMP/resource-binding" 2>&1 | tee ../proof/resource-bind.log
+          cp "$RUNNER_TEMP/resource-binding/"* ../proof/
+          test -s ../proof/ExactResources.json && test -s ../proof/ExactModules.json && test -s ../proof/release.kt
+          echo 'sdk-fixture-gradle-resource-link=verified-reused; exact-provider-resource-binding=verified; exact-product-package=not-run; runtime=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-exact-gradle-resource-binding
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

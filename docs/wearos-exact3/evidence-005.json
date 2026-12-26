@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "scope": "Typed Android ABI verifier tests and actual signed native Wear emulator boot (not application launch)",
+  "workflow": "0dd28c066495f726c48be5df37b5994cda24bcf2",
+  "package_exact": "24637ec80ea6f0f48c1eea41c90f29511142649d",
+  "test_exact": "16e842a38784e071d336967a21c9b5a740b103a1",
+  "run": "https://github.com/Wawona/Wawona/actions/runs/51914059172",
+  "jobs": [
+    {
+      "id": 160505766916,
+      "name": "exact-abi-tests",
+      "status": "success",
+      "tests": [
+        "explicit_x86_64_hybrid_verifier_rejects_wrong_and_mixed_elf_abi",
+        "hybrid_abi_cli_is_explicit_and_rejects_duplicates",
+        "native_abi_is_explicit_and_closed"
+      ],
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "id": 160505766594,
+      "name": "paired-x86_64",
+      "status": "failure",
+      "package_input_validation": "success",
+      "sdk_and_avd_creation": "success on all four",
+      "capture": "not-run"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17899740051,
+      "bytes": 4125,
+      "sha256": "a165e59bb1707fe989faf54d34633423c43a305e009bb6b702af6d0c4804437c",
+      "purpose": "Actual typed ABI test logs and source pin"
+    },
+    {
+      "id": 17898193852,
+      "bytes": 24349,
+      "sha256": "a67a04c3b6112dce585fda6d71bbb1265a44c04d50b5870fc2b35467949709c8",
+      "purpose": "Actual signed image, native x86 input hash, AVD profile/boot/blocker logs"
+    }
+  ],
+  "inputs": {
+    "exact_x86_apk_sha256": "c41a8ea2e4dfa5fd0c690e21071302d78043b5d5d6c709808d661fa35adf1adf",
+    "stock_apk_sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+    "hello_contract_sha256": "726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf",
+    "validation": "All three byte hashes checked and APK signer/badging/native ELF checks passed prior to AVD work."
+  },
+  "emulator": {
+    "sdk_image": "system-images;android-36;android-wear-signed;x86_64",
+    "kvm_accel_check": "KVM version12 installed and usable before first profile",
+    "profiles": [
+      {
+        "id": "wearos_large_round",
+        "avd_created": true,
+        "boot": "emulator reported Boot completed in 40022ms",
+        "adb": "unauthorized; ADB_VENDOR_KEYS not set; actual guest app install/launch not-run"
+      },
+      {
+        "id": "wearos_rect",
+        "avd_created": true,
+        "boot": "failed before boot: KVM permission unavailable"
+      },
+      {
+        "id": "wearos_small_round",
+        "avd_created": true,
+        "boot": "failed before boot: KVM permission unavailable"
+      },
+      {
+        "id": "wearos_square",
+        "avd_created": true,
+        "boot": "failed before boot: KVM permission unavailable"
+      }
+    ]
+  },
+  "independent_verification": "Downloaded both actual original CI archives and compared SHA256 to GitHub metadata; inspected all four emulation logs, actual input hash check, and three host test receipts. No application launch, UI screenshot, input or physical watch observed.",
+  "physical_device": false,
+  "release_claim": false,
+  "matched_native_capture": false
+}

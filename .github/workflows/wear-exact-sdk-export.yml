@@ -1,0 +1,81 @@
+name: Wear Exact Contract and raw SDK export
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-exact-sdk-export.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wear-exact-sdk-export
+  cancel-in-progress: false
+jobs:
+  exact-sdk-export:
+    if: github.event_name == 'workflow_dispatch' # Successful immutable export; do not replay cumulative PR paths.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch pinned Exact exporter and actual candidate Contract
+        run: |
+          set -euo pipefail
+          pin=2c861dc0032592f7a1815b5ab76aa377dc96c9c1
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          mkdir -p proof
+          printf '%s\n' "$pin" > proof/source.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          rustup toolchain install 1.100.1 --profile minimal
+      - name: Populate only the strict locked native SDK cache
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-cache.log
+          cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
+          git -C wear-exact diff --exit-code
+      - name: Compile actual Exact 3 host tool and run typed raw export tests
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 test --locked --profile host-dev -p exact-android-tool --lib strict_metadata_binds_actual_raw_artifact 2>&1 | tee ../proof/export-unit.log
+      - name: Execute canonical Android Contract compiler
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 run --locked --offline --profile host-dev -p contract --bin contract -- build apps/wear-material3-reference/app.contract --target android -o ../proof/app.plan --json 2>&1 | tee ../proof/contract.log
+          test -s ../proof/app.plan
+          sha256sum ../proof/app.plan > ../proof/plan-hash.txt
+      - name: Execute actual strict offline raw Gradle SDK exporter
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 run --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool -- export-gradle-sdk apps/wear-material3-reference local/wear-material3 "$RUNNER_TEMP/sdk-raw" 2>&1 | tee ../proof/export.log
+          cp "$RUNNER_TEMP/sdk-raw/artifacts.tsv" "$RUNNER_TEMP/sdk-raw/sdk-export.json" ../proof/
+          test "$(wc -l < ../proof/artifacts.tsv)" -eq 77
+          cut -f 2,3 ../proof/artifacts.tsv | LC_ALL=C sort > ../proof/export-digests.tsv
+          cut -f 2,3 docs/wearos-exact3/gradle-assembly-009/artifacts.tsv | LC_ALL=C sort > ../proof/admitted-digests.tsv
+          cmp ../proof/export-digests.tsv ../proof/admitted-digests.tsv
+          while IFS=$'\t' read -r module digest ext; do
+            printf '%s  %s\n' "$digest" "$RUNNER_TEMP/sdk-raw/artifacts/$digest.$ext" | sha256sum -c
+          done < ../proof/artifacts.tsv
+          echo 'exact-native-contract=verified; raw-sdk-export=verified; exact-native-host-package=not-run; runtime=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-exact-contract-raw-sdk
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

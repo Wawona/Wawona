@@ -1,0 +1,79 @@
+name: Wear Exact Gradle provider source diagnostics
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-exact-gradle-provider-sources.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-exact-gradle-provider-sources
+  cancel-in-progress: false
+jobs:
+  provider-sources:
+    if: github.event_name == 'workflow_dispatch' # Proven immutable earlier gate; avoid reruns.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wear-exact-gradle-resource-binding
+          repository: Wawona/Wawona
+          run-id: 51949790374
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Verify immutable input and fetch pinned framework
+        run: |
+          set -euo pipefail
+          test "$(cat prior/source.txt)" = f58c5d68e6b6a11067c5e3ac399190fbdecaffc3
+          printf '%s  %s\n' 41e97cf44af3ec0ba6d0eb9af12516c080e0493986d00df2f2eae016fdfc16db prior/app.plan 51615bd3d915917c7b1a731fe3fc6026f6debe904f55b3994ca3efcca576c2e2 prior/ExactModules.json | sha256sum -c
+          pin=335a6a8c073cdeea8e19cde216761a406930f375
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          mkdir -p proof
+          printf '%s\n' "$pin" > proof/source.txt
+          rustup toolchain install 1.100.1 --profile minimal
+      - name: Actual canonical provider-source generator and negative boundaries
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool 2>&1 | tee ../proof/tool-build.log
+          tool=target/host-dev/exact-android-tool
+          test -x "$tool"
+          app=apps/wear-material3-reference
+          staged="$RUNNER_TEMP/wear-provider-sources"
+          "$tool" stage-gradle-provider-sources ../prior/app.plan "$app" "$staged" 2>&1 | tee ../proof/stage.log
+          test -s "$staged/nv_entry.kt"
+          grep -F 'ExactNativeFactory.bind' "$staged/nv_entry.kt"
+          test -s "$staged/UNLINKED-GRADLE-PROVIDER"
+          test ! -e "$staged/release.kt"
+          test ! -e "$staged/AndroidManifest.xml"
+          test ! -e "$staged/ExactModules.json"
+          test -s "$staged/AndroidManifest.unmerged.xml"
+          cmp "$staged/ExactModules.unlinked.json" ../prior/ExactModules.json
+          if "$tool" stage-gradle-provider-sources ../prior/app.plan "$app" "$staged"; then
+            echo 'Unexpected existing output admission'; exit 1
+          fi
+          head -c 64 ../prior/app.plan > "$RUNNER_TEMP/truncated.plan"
+          if "$tool" stage-gradle-provider-sources "$RUNNER_TEMP/truncated.plan" "$app" "$RUNNER_TEMP/refused-sources"; then
+            echo 'Unexpected invalid plan admission'; exit 1
+          fi
+          test ! -e "$RUNNER_TEMP/refused-sources"
+          mkdir -p ../proof/generated
+          cp "$staged/"* ../proof/generated/
+          (cd ../proof/generated && sha256sum * > ../generated-sha256.txt)
+          echo 'resolved-provider-sources=verified; SDK-closure=previously-admitted-separate; merged-manifest=not-run; provider-Kotlin-compile=not-run; product-resource-binding=not-run; product-package=not-run; runtime=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-exact-gradle-provider-sources
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

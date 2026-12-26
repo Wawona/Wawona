@@ -1,0 +1,130 @@
+name: Wear Material3 verified native Gradle assembly
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-material3-gradle-assembly.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wear-material3-verified-assembly
+  cancel-in-progress: false
+jobs:
+  native-sdk-assembly:
+    if: github.event_name == 'workflow_dispatch' # Proven immutable SDK-only assembly; no unrelated replays.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch exact immutable assembler and locked Wear SDK
+        run: |
+          set -euo pipefail
+          pin=44cb9339acc5f680064cadaceda6517107c9ec31
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          mkdir -p proof
+          printf '%s\n' "$pin" > proof/source.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+      - name: Resolve only the committed strict Wear SDK graph
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-build.log
+          cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
+          printf '%s  %s\n' ba3511ce24e277238fac183f85e628787586787d990121de68271ffc9e6d282a "$sdk/build/outputs/aar/exact-wear-material3-release.aar" | sha256sum -c
+          cp "$sdk/build/wear-runtime.tsv" proof/
+          git -C wear-exact diff --exit-code
+      - name: Stage exact immutable raw dependency closure for Gradle
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          packager=wear-exact/android/gradle-sdk-packager
+          fixture="$RUNNER_TEMP/verified-sdk-input"
+          cp -R "$packager/fixtures/wear-native-sdk" "$fixture"
+          mkdir "$fixture/artifacts"
+          : > "$fixture/artifacts.tsv"
+          while IFS=$'\t' read -r module filename digest; do
+            case "$filename" in *.aar|*.jar) ;; *) exit 1;; esac
+            artifact=""
+            while IFS= read -r path; do
+              if printf '%s  %s\n' "$digest" "$path" | sha256sum -c --status; then artifact="$path"; break; fi
+            done < <(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "$filename")
+            test -n "$artifact"
+            cp "$artifact" "$fixture/artifacts/$digest.${filename##*.}"
+            printf '%s\t%s\t%s\n' "$module" "$digest" "${filename##*.}" >> "$fixture/artifacts.tsv"
+          done < proof/wear-runtime.tsv
+          digest=ba3511ce24e277238fac183f85e628787586787d990121de68271ffc9e6d282a
+          cp "$sdk/build/outputs/aar/exact-wear-material3-release.aar" "$fixture/artifacts/$digest.aar"
+          printf '%s\t%s\t%s\n' exact-wear-material3:sdk:1 "$digest" aar >> "$fixture/artifacts.tsv"
+          # Gradle reported one byte-identical repeated core artifact; dedupe only exact triples.
+          LC_ALL=C sort -u "$fixture/artifacts.tsv" -o "$fixture/artifacts.tsv"
+          test "$(wc -l < "$fixture/artifacts.tsv")" = 77
+          cp "$fixture/artifacts.tsv" proof/
+      - name: Assemble native SDK-only fixture with actual Android Gradle plugin
+        run: |
+          set -euo pipefail
+          packager=wear-exact/android/gradle-sdk-packager
+          fixture="$RUNNER_TEMP/verified-sdk-input"
+          # Discover only the assembler's own tool/de-sugar dependency lock.
+          # Raw SDK dependencies above were already independently admitted.
+          gradle -p "$packager" -PexactSdkInput="$fixture" --no-daemon --max-workers=2 --console=plain --write-locks --write-verification-metadata sha256 assembleRelease 2>&1 | tee proof/assemble-online.log
+          cp "$packager/gradle.lockfile" proof/assembler-gradle.lockfile
+          cp "$packager/gradle/verification-metadata.xml" proof/assembler-verification.xml
+          gradle -p "$packager" -PexactSdkInput="$fixture" --offline --dependency-verification=strict --no-daemon --max-workers=2 --console=plain clean assembleRelease 2>&1 | tee proof/assemble-offline.log
+          cp "$packager/build/outputs/logs/manifest-merger-release-report.txt" proof/
+          cp "$packager/build/outputs/mapping/release/configuration.txt" proof/r8-merged-rules.txt
+          cp "$packager/build/outputs/apk/release/"*-unsigned.apk proof/fixture-unsigned.apk
+      - name: Audit actual native merged Android manifest and selected ABI
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -f -P 16 4 proof/fixture-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/fixture.keystore" -storepass android -keypass android -alias fixture -keyalg RSA -keysize 2048 -validity 100 -dname CN=WearSDKFixture
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/fixture.keystore" --ks-pass pass:android --ks-key-alias fixture --key-pass pass:android --out proof/native-sdk-fixture.apk "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --verbose proof/native-sdk-fixture.apk | tee proof/signer.txt
+          "$bt/zipalign" -c -P 16 4 proof/native-sdk-fixture.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print proof/native-sdk-fixture.apk > proof/merged-manifest.xml
+          java wear-exact/android/gradle-sdk-packager/tests/VerifyWearFixtureManifest.java proof/merged-manifest.xml | tee proof/manifest-verification.txt
+          unzip -Z1 proof/native-sdk-fixture.apk > proof/apk-members.txt
+          grep -E '^lib/.+\.so$' proof/apk-members.txt > proof/native-members.txt
+          grep -Fx 'lib/x86_64/libandroidx.graphics.path.so' proof/native-members.txt
+          if grep -v '^lib/x86_64/' proof/native-members.txt; then exit 1; fi
+          while read -r entry; do
+            so="$RUNNER_TEMP/${entry##*/}"
+            unzip -p proof/native-sdk-fixture.apk "$entry" > "$so"
+            readelf -h -l "$so" > "proof/${entry##*/}.elf.txt"
+            grep -Eq 'Machine: +Advanced Micro Devices X86-64' "proof/${entry##*/}.elf.txt"
+          done < proof/native-members.txt
+          grep -E '^assets/dexopt/(baseline.prof|baseline.profm)$' proof/apk-members.txt > proof/profile-members.txt
+          test "$(wc -l < proof/profile-members.txt)" -eq 2
+          sha256sum proof/native-sdk-fixture.apk > proof/apk-sha256.txt
+      - name: Reject changed SDK artifact before any assembly
+        run: |
+          set -euo pipefail
+          packager=wear-exact/android/gradle-sdk-packager
+          fixture="$RUNNER_TEMP/verified-sdk-input"
+          artifact=$(find "$fixture/artifacts" -type f | sort | head -1)
+          cp "$artifact" "$RUNNER_TEMP/untampered"
+          trap 'cp "$RUNNER_TEMP/untampered" "$artifact"' EXIT
+          printf 'mutation' >> "$artifact"
+          if gradle -p "$packager" -PexactSdkInput="$fixture" --offline --dependency-verification=strict --no-daemon --max-workers=2 --console=plain help > proof/tampered.log 2>&1; then
+            echo 'Unexpected acceptance of changed SDK artifact'; exit 1
+          fi
+          grep -F 'Missing or mismatched admitted SDK artifact' proof/tampered.log
+          echo 'sdk-only-native-assembly=verified; exact-contract=not-run; exact-app-package=not-run; native-ui=not-run' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-native-gradle-assembly
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
