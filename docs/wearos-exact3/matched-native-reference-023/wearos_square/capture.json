@@ -1,0 +1,163 @@
+{
+  "scope": "native emulator app visibility and scoped stock action; not physical hardware, full interaction parity or shipping",
+  "serial": "emulator-5554",
+  "fingerprint": "google/sdk_gwear_x86_64/emu64xa:16/BP2A.250605.006.E4/13659021:user/release-keys",
+  "model": "sdk_gwear_x86_64",
+  "sdk": "36",
+  "size": "Physical size: 360x360",
+  "density": "Physical density: 320",
+  "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw180dp-w180dp-h180dp-small-notlong-notround-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-360x360-v36\nabi: x86_64,arm64-v8a",
+  "font_scale": "1.0",
+  "stock_source": "38242717a0b173bf7e1fd562e14277907056da91",
+  "exact_source_declared": "1342cf3abfaa40e21c12c6c98e6d11921da5de8e",
+  "exact_contract_sha256": "841fc31a73545e4f7c902ddcca0f4c46833fe1ac5b3b8596b6debeab1255f479",
+  "artifact_source_binding": "caller declares APK provenance; hashes bind captures to supplied APKs",
+  "captures": {
+    "stock": {
+      "component": "com.example.android.wearable.composestarter/.presentation.MainActivity",
+      "apk_sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+      "visible_app": true,
+      "launch": "Starting: Intent { cmp=com.example.android.wearable.composestarter/.presentation.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.example.android.wearable.composestarter/.presentation.MainActivity\nTotalTime: 2272\nWaitTime: 2275\nComplete",
+      "png_sha256": "cb6d790aa86d9b9f4be0e49238f0d3172c78b39efe026f18b0191fa93f8c3cd1",
+      "pixel_dimensions": [
+        360,
+        360
+      ],
+      "hierarchy_sha256": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816",
+      "foreground_packages": [
+        "com.example.android.wearable.composestarter"
+      ],
+      "after_hierarchy_sha256": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816",
+      "reported_resumed": true
+    },
+    "exact": {
+      "component": "dev.exact.wearmaterialreference/exact.android.ExactActivity",
+      "apk_sha256": "31a999840b57e419a1685bf1bdb09abc6a97c2a07e5cfd49e21970731abed560",
+      "visible_app": true,
+      "launch": "Starting: Intent { cmp=dev.exact.wearmaterialreference/exact.android.ExactActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.exact.wearmaterialreference/exact.android.ExactActivity\nTotalTime: 519\nWaitTime: 521\nComplete",
+      "png_sha256": "cb6d790aa86d9b9f4be0e49238f0d3172c78b39efe026f18b0191fa93f8c3cd1",
+      "pixel_dimensions": [
+        360,
+        360
+      ],
+      "hierarchy_sha256": "19786cf49d6b32c9b76ea2753d4a75aa3cbf8a4c9e078b19dd0b0604429d7e4c",
+      "foreground_packages": [
+        "dev.exact.wearmaterialreference"
+      ],
+      "after_hierarchy_sha256": "19786cf49d6b32c9b76ea2753d4a75aa3cbf8a4c9e078b19dd0b0604429d7e4c",
+      "reported_resumed": true
+    }
+  },
+  "interactions": {
+    "stock_show_list": {
+      "status": "verified",
+      "input": "tap",
+      "bounds": [
+        116,
+        288,
+        243,
+        324
+      ],
+      "clickable_bounds": [
+        0,
+        260,
+        360,
+        356
+      ],
+      "capture": {
+        "png_sha256": "40a0720af19fd6c55b3572742559be67607fbf9d8a3188365ef38988e0a25c97",
+        "pixel_dimensions": [
+          360,
+          360
+        ],
+        "hierarchy_sha256": "a774e6e9d12123604f573cda37a41a1cf28300493099a9a0ef9f7ac4f8f6fc95",
+        "foreground_packages": [
+          "com.example.android.wearable.composestarter"
+        ],
+        "after_hierarchy_sha256": "6d425c33d66ed5532bfe28a54f8c2b5727a1a64c052e50270929122101af0f9f",
+        "visible_app": true
+      }
+    },
+    "stock_back": {
+      "input": "KEYCODE_BACK",
+      "capture": {
+        "png_sha256": "cb6d790aa86d9b9f4be0e49238f0d3172c78b39efe026f18b0191fa93f8c3cd1",
+        "pixel_dimensions": [
+          360,
+          360
+        ],
+        "hierarchy_sha256": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816",
+        "foreground_packages": [
+          "com.example.android.wearable.composestarter"
+        ],
+        "after_hierarchy_sha256": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816",
+        "visible_app": true
+      },
+      "status": "verified"
+    },
+    "exact_show_list": {
+      "status": "verified",
+      "input": "tap",
+      "bounds": [
+        116,
+        288,
+        243,
+        324
+      ],
+      "clickable_bounds": [
+        0,
+        260,
+        360,
+        356
+      ],
+      "capture": {
+        "png_sha256": "7a9fbb88804c3bb1736e4535d9406f9554c0ee005d7d2715bcd8eb860eb7a0a7",
+        "pixel_dimensions": [
+          360,
+          360
+        ],
+        "hierarchy_sha256": "d827805bfe6e6625877de0076f3c8dbf923ef4e2f1119c27d9a424c93fe2cf7c",
+        "foreground_packages": [
+          "dev.exact.wearmaterialreference"
+        ],
+        "after_hierarchy_sha256": "8607cde11e2e28e25c5c8e3dfa1839679981c75fc2fd86831cf28a35ce819c4a",
+        "visible_app": true
+      }
+    },
+    "exact_back": {
+      "input": "KEYCODE_BACK",
+      "capture": {
+        "png_sha256": "62e18a9850994d60eca6683e6efdc71c6491fd835279a2783c44653d5926fa6f",
+        "pixel_dimensions": [
+          360,
+          360
+        ],
+        "hierarchy_sha256": "19786cf49d6b32c9b76ea2753d4a75aa3cbf8a4c9e078b19dd0b0604429d7e4c",
+        "foreground_packages": [
+          "dev.exact.wearmaterialreference"
+        ],
+        "after_hierarchy_sha256": "19786cf49d6b32c9b76ea2753d4a75aa3cbf8a4c9e078b19dd0b0604429d7e4c",
+        "visible_app": true
+      },
+      "status": "verified"
+    }
+  },
+  "onboarding": {
+    "mode": "normal UI only, no system setting or authentication bypass",
+    "wait_seconds": 2.8,
+    "initial_observation": {
+      "png_sha256": "cf39746e58697608b58b688ff8cbea97f87267151ef91af4511456269c8ea487",
+      "pixel_dimensions": [
+        360,
+        360
+      ],
+      "hierarchy_sha256": "1a8f01cc38e900424df24e0ebe02a78cd5e73f07b3d76ca1be84b7e706ae59ae",
+      "foreground_packages": [
+        "com.google.android.wearable.sysui"
+      ]
+    },
+    "progress_still_visible": false
+  },
+  "matched_app_capture": true,
+  "matched_material_navigation": true
+}

@@ -1,0 +1,70 @@
+{
+  "wearos_large_round": {
+    "headline": {
+      "exact_pixel_percent_full": 99.9466,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    },
+    "-list": {
+      "exact_pixel_percent_full": 99.7409,
+      "exact_pixel_percent_excluding_top50_px": 99.7688,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0324
+    },
+    "-back": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    }
+  },
+  "wearos_rect": {
+    "headline": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    },
+    "-list": {
+      "exact_pixel_percent_full": 98.9219,
+      "exact_pixel_percent_excluding_top50_px": 98.7953,
+      "mean_rgb_abs_error_excluding_top50_px": 1.3511
+    },
+    "-back": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    }
+  },
+  "wearos_small_round": {
+    "headline": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    },
+    "-list": {
+      "exact_pixel_percent_full": 99.644,
+      "exact_pixel_percent_excluding_top50_px": 99.5907,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0319
+    },
+    "-back": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    }
+  },
+  "wearos_square": {
+    "headline": {
+      "exact_pixel_percent_full": 100.0,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    },
+    "-list": {
+      "exact_pixel_percent_full": 99.0617,
+      "exact_pixel_percent_excluding_top50_px": 99.0887,
+      "mean_rgb_abs_error_excluding_top50_px": 0.021
+    },
+    "-back": {
+      "exact_pixel_percent_full": 99.8465,
+      "exact_pixel_percent_excluding_top50_px": 100.0,
+      "mean_rgb_abs_error_excluding_top50_px": 0.0
+    }
+  }
+}

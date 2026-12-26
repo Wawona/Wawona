@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   matched-material:
-    if: github.head_ref == 'ben/wearos-exact3-proof' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
