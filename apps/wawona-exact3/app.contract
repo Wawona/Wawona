@@ -348,7 +348,10 @@ component Wawona:
   derive sectionId = top(nav).name == "section" && top(nav).params.id != "" ? top(nav).params.id : lastSettingsSection
   // Wear identity comes from the host platform, never from window size.
   // A narrow macOS window stays a desktop. A large TV stays a TV.
-  derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos"
+  // Logical hit-target extent follows the host profile, not the available viewport width.
+  // Asteroid native admission requires at least 40 × 32; use a square 40-point target.
+  derive wearableToolbarExtent = page.platform == "asteroidos" ? 40 : (page.platform == "wearos" ? 48 : 44)
   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
   derive isTelevision = page.platform == "tvos"
   // tvOS: pointer is none. Keep a focus stack, not a desktop split.
@@ -1945,7 +1948,7 @@ component Wawona:
                               flex=1
                               min-width=0
                               line-clamp=1
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" flex-shrink=0 min-width=wearableToolbarExtent min-height=wearableToolbarExtent border-radius=999:
                               image "symbol:settings" width=18 height=18 color="-exact-label"
                           elif browsingMachines:
                             h1 "Machines" flex=1 min-width=0
