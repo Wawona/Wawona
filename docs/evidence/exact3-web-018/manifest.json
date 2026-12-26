@@ -1,0 +1,3880 @@
+{
+  "source_commit": "7bbde9db609f1dc91d6655f65a8f9447d2e6d8cd",
+  "run": 51917977890,
+  "artifact": 17901271047,
+  "artifact_sha256": "2e14dc9aa552c97c823f8738c9f72e8d101e9d465caf2117bb7719a8aad319c2",
+  "complete_profiles": 18,
+  "total_profiles": 24,
+  "screenshot_hashes_independently_checked": 172,
+  "receipts": [
+    {
+      "mode": "read-only",
+      "receipt": {
+        "engine": "chromium",
+        "version": "151.0.7922.34",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser read-only",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7276315789473684,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.754739336492891,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "none",
+        "screenshots": [
+          {
+            "file": "chromium-wayland-desktop-first.png",
+            "bytes": 20374,
+            "sha256": "4ba449ec5e179bd18854192e15ac9d75e253355447110017eb7c020e1f27a50e"
+          },
+          {
+            "file": "chromium-wayland-desktop-quadrants.png",
+            "bytes": 20551,
+            "sha256": "66720b151271b7ac68c8fb29d963e9cfaa9e58f8b1454971899db2b8fc2c4f89"
+          },
+          {
+            "file": "chromium-wayland-desktop-resized.png",
+            "bytes": 19276,
+            "sha256": "ebacea8bbfb4aabff4350e53511ee7738eb95f9cf9e2f7210957bfde1149b142"
+          },
+          {
+            "file": "chromium-wayland-desktop-revoked.png",
+            "bytes": 31352,
+            "sha256": "a80cb9d7f5a8f37d5be35482f21ecc9495424fee0a9c469d98bbe39c134cb884"
+          },
+          {
+            "file": "chromium-wayland-phone-first.png",
+            "bytes": 18282,
+            "sha256": "c875d9cdb05b7b322c097ed1d57799807288c7395f59f3cab7827775dbbb24dd"
+          },
+          {
+            "file": "chromium-wayland-phone-quadrants.png",
+            "bytes": 18358,
+            "sha256": "392c034b9a1acc2adbf6ca6fdd15f6bdb3286f62a9050ce8d791824b2f5bb9c8"
+          },
+          {
+            "file": "chromium-wayland-phone-resized.png",
+            "bytes": 17520,
+            "sha256": "5e801da8330bc4cd4f41dd92130e51c2f0fbaf7e41546e9d67051027ed83b29b"
+          },
+          {
+            "file": "chromium-wayland-phone-revoked.png",
+            "bytes": 28299,
+            "sha256": "b504e4806e409093f81a6f2f0b1db97b1434d917bf8c52f490431f92334dcfce"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "read-only",
+      "receipt": {
+        "engine": "firefox",
+        "version": "153.0",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser read-only",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7263157894736842,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7535545023696683,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "none",
+        "screenshots": [
+          {
+            "file": "firefox-wayland-desktop-first.png",
+            "bytes": 24522,
+            "sha256": "bbb1107da0bc6bb0af1dae22e69e8a01166eac432958cd16b0c05bcada7fb141"
+          },
+          {
+            "file": "firefox-wayland-desktop-quadrants.png",
+            "bytes": 26382,
+            "sha256": "514b91a162f149d7b1be58d5510b3b723d2372f71f8aa3ebb5019bc40ee74011"
+          },
+          {
+            "file": "firefox-wayland-desktop-resized.png",
+            "bytes": 24741,
+            "sha256": "bbb5e84737bd56ce158a2f32b306f71abaf8fc08f859a7652ab1e3656af78dd1"
+          },
+          {
+            "file": "firefox-wayland-desktop-revoked.png",
+            "bytes": 34679,
+            "sha256": "2c85906a690dfc2bba5cc1cddec2e051648d60f34fbff794fc306224220f1c84"
+          },
+          {
+            "file": "firefox-wayland-phone-first.png",
+            "bytes": 19553,
+            "sha256": "20f16f2ec9dcbde931b93e355135b4ecec7b01a7f529438a31718c7b428de7a5"
+          },
+          {
+            "file": "firefox-wayland-phone-quadrants.png",
+            "bytes": 20324,
+            "sha256": "52d367ab5693427725d474066636f471b112d704bf0b30e71928dee5f858293f"
+          },
+          {
+            "file": "firefox-wayland-phone-resized.png",
+            "bytes": 20581,
+            "sha256": "b0f1ce391e7682098dc6da3ad222ebb8aaa4154bef613f3a250ed33f750e8d2f"
+          },
+          {
+            "file": "firefox-wayland-phone-revoked.png",
+            "bytes": 31960,
+            "sha256": "2f5c56aede9bc095090b04ff82b1ba2d7ecb67db83c6e254be82fe2763f2db5a"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "keyboard",
+      "receipt": {
+        "engine": "chromium",
+        "version": "151.0.7922.34",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [],
+        "failures": [
+          {
+            "device": "desktop",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          },
+          {
+            "device": "phone",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          }
+        ],
+        "actual_wayland_client": false,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch",
+        "screenshots": [
+          {
+            "file": "chromium-wayland-desktop-first.png",
+            "bytes": 20374,
+            "sha256": "4ba449ec5e179bd18854192e15ac9d75e253355447110017eb7c020e1f27a50e"
+          },
+          {
+            "file": "chromium-wayland-desktop-quadrants.png",
+            "bytes": 20551,
+            "sha256": "66720b151271b7ac68c8fb29d963e9cfaa9e58f8b1454971899db2b8fc2c4f89"
+          },
+          {
+            "file": "chromium-wayland-desktop-resized.png",
+            "bytes": 19276,
+            "sha256": "ebacea8bbfb4aabff4350e53511ee7738eb95f9cf9e2f7210957bfde1149b142"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-enabled.png",
+            "bytes": 21248,
+            "sha256": "5650e91f160842caf5c686aba7abdca5cb3e42f5c905e95c3487b825f9028fe5"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-client-commit.png",
+            "bytes": 21094,
+            "sha256": "f8869b9455646d95fff9e2e7abc3f9d527972933ed90eb7067021d857f018b2d"
+          },
+          {
+            "file": "chromium-wayland-desktop-failure.png",
+            "bytes": 21335,
+            "sha256": "ba54147425f13563e53fa72ff1c83cdc7cecf15ec8375c9058984425b6430129"
+          },
+          {
+            "file": "chromium-wayland-phone-first.png",
+            "bytes": 18282,
+            "sha256": "c875d9cdb05b7b322c097ed1d57799807288c7395f59f3cab7827775dbbb24dd"
+          },
+          {
+            "file": "chromium-wayland-phone-quadrants.png",
+            "bytes": 18358,
+            "sha256": "392c034b9a1acc2adbf6ca6fdd15f6bdb3286f62a9050ce8d791824b2f5bb9c8"
+          },
+          {
+            "file": "chromium-wayland-phone-resized.png",
+            "bytes": 17520,
+            "sha256": "5e801da8330bc4cd4f41dd92130e51c2f0fbaf7e41546e9d67051027ed83b29b"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-enabled.png",
+            "bytes": 19468,
+            "sha256": "8efaca89cf20124789c6b7ce07374645ff230f693496c4f68ef385bda30e4bd3"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-client-commit.png",
+            "bytes": 19394,
+            "sha256": "6976e7e045975013e768f9ce0e11d60a88a6378dab511a9ba7361612bc3ebab5"
+          },
+          {
+            "file": "chromium-wayland-phone-failure.png",
+            "bytes": 19730,
+            "sha256": "aa02d5a6a989c3b5e2b93a169546d6677238cb7aebdc184d3b5fe8c8799181f3"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "keyboard",
+      "receipt": {
+        "engine": "firefox",
+        "version": "153.0",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 16,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": true,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7263157894736842,
+            "pointer_stage_height_ratio": 0.6941176470588235,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 472,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 472,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 1050,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 1050
+                },
+                "remote_axis_unchanged": true,
+                "release_hit": {
+                  "x": 837.9166641235352,
+                  "y": 128,
+                  "cssWidth": 1050,
+                  "cssHeight": 759,
+                  "hit": true,
+                  "visible": true,
+                  "configured": {
+                    "width": 940,
+                    "height": 680
+                  },
+                  "pointer": {
+                    "x": 750.1349183582124,
+                    "y": 114.67720685111989
+                  },
+                  "clickReceipt": {
+                    "trusted": true,
+                    "targetIsButton": true,
+                    "clientX": 838,
+                    "clientY": 127
+                  }
+                }
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 15,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": true,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7535545023696683,
+            "pointer_stage_height_ratio": 0.7025641025641025,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 548,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 548,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 480,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 480
+                },
+                "remote_axis_unchanged": true,
+                "release_hit": {
+                  "x": 268.41666412353516,
+                  "y": 128,
+                  "cssWidth": 480,
+                  "cssHeight": 871,
+                  "hit": true,
+                  "visible": true,
+                  "configured": {
+                    "width": 430,
+                    "height": 780
+                  },
+                  "pointer": {
+                    "x": 240.45659494400024,
+                    "y": 114.6268656716418
+                  },
+                  "clickReceipt": {
+                    "trusted": true,
+                    "targetIsButton": true,
+                    "clientX": 268,
+                    "clientY": 127
+                  }
+                }
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": true,
+        "authenticated_keyboard": true,
+        "seat_scope": "left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch",
+        "screenshots": [
+          {
+            "file": "firefox-wayland-desktop-first.png",
+            "bytes": 24522,
+            "sha256": "bbb1107da0bc6bb0af1dae22e69e8a01166eac432958cd16b0c05bcada7fb141"
+          },
+          {
+            "file": "firefox-wayland-desktop-quadrants.png",
+            "bytes": 26382,
+            "sha256": "514b91a162f149d7b1be58d5510b3b723d2372f71f8aa3ebb5019bc40ee74011"
+          },
+          {
+            "file": "firefox-wayland-desktop-resized.png",
+            "bytes": 24741,
+            "sha256": "bbb5e84737bd56ce158a2f32b306f71abaf8fc08f859a7652ab1e3656af78dd1"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-enabled.png",
+            "bytes": 26497,
+            "sha256": "0bd386f126c428055dd18c1607a2d0d6b71e568c032197f4fdce2e079c348df7"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-client-commit.png",
+            "bytes": 24892,
+            "sha256": "a7691f5881d7729c415bac36d485476be33d0b2b164873e4c11f514e99381371"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-dark.png",
+            "bytes": 25676,
+            "sha256": "a56ec48f4de042bb5c9d6e9e23484e621c94e5cc87445ab8bab5f77c808e9577"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-light.png",
+            "bytes": 24892,
+            "sha256": "a7691f5881d7729c415bac36d485476be33d0b2b164873e4c11f514e99381371"
+          },
+          {
+            "file": "firefox-wayland-desktop-scroll-client-commit.png",
+            "bytes": 24892,
+            "sha256": "d46599c0121b0381dca092c24ac5f0d8caee953be890f5fff202eac6f92f5ff8"
+          },
+          {
+            "file": "firefox-wayland-desktop-keyboard-client-commit.png",
+            "bytes": 25258,
+            "sha256": "0676b4ba6165e7981ddd8e040f9a02210ffde34d0f5d7b25166ddd7b6711bb2d"
+          },
+          {
+            "file": "firefox-wayland-desktop-keyboard-release.png",
+            "bytes": 24358,
+            "sha256": "5a1b68f7e55f9aba0d7c1212ff3ef5b656174b6635ee36f0df703fcc04e5a686"
+          },
+          {
+            "file": "firefox-wayland-desktop-revoked.png",
+            "bytes": 33501,
+            "sha256": "ce3cbc0ddfc6115d0895d029b35fb16b600e1ca6aa38e5f9a69e3a955a52d996"
+          },
+          {
+            "file": "firefox-wayland-phone-first.png",
+            "bytes": 19553,
+            "sha256": "20f16f2ec9dcbde931b93e355135b4ecec7b01a7f529438a31718c7b428de7a5"
+          },
+          {
+            "file": "firefox-wayland-phone-quadrants.png",
+            "bytes": 20324,
+            "sha256": "52d367ab5693427725d474066636f471b112d704bf0b30e71928dee5f858293f"
+          },
+          {
+            "file": "firefox-wayland-phone-resized.png",
+            "bytes": 20581,
+            "sha256": "b0f1ce391e7682098dc6da3ad222ebb8aaa4154bef613f3a250ed33f750e8d2f"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-enabled.png",
+            "bytes": 22514,
+            "sha256": "ef31ef21c1fc3c2dacf762adf65141169fcbc2f3e28cd86625e1763fc195ade1"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-client-commit.png",
+            "bytes": 21624,
+            "sha256": "1c15c2d8ae0511a2d2372b4b6f18b2ca9f9f43b169a618a6eb067ba199b260f8"
+          },
+          {
+            "file": "firefox-wayland-phone-live-dark.png",
+            "bytes": 22350,
+            "sha256": "130e0c7cb87b61db6d72ae0e8399f9679f0a0b2259afca814e122df19037a095"
+          },
+          {
+            "file": "firefox-wayland-phone-live-light.png",
+            "bytes": 21624,
+            "sha256": "1c15c2d8ae0511a2d2372b4b6f18b2ca9f9f43b169a618a6eb067ba199b260f8"
+          },
+          {
+            "file": "firefox-wayland-phone-scroll-client-commit.png",
+            "bytes": 21624,
+            "sha256": "28c9b2c47b7bcdd27c7a3d33e78f934d0b441340f83d3184977ff3eeda222a97"
+          },
+          {
+            "file": "firefox-wayland-phone-keyboard-client-commit.png",
+            "bytes": 22062,
+            "sha256": "3b14fa5ccf3d2b09d9353b80996e5c79aa0c0caee81734a593c4c685515032eb"
+          },
+          {
+            "file": "firefox-wayland-phone-keyboard-release.png",
+            "bytes": 21100,
+            "sha256": "47be404a6743bfa82dfc13e49acc92499cab4b9168dce416983c68a8d7f5c26c"
+          },
+          {
+            "file": "firefox-wayland-phone-revoked.png",
+            "bytes": 31493,
+            "sha256": "4df13663f321e7745366cc6fe4627896d55711c8dd6695f79cf91e3ff030e1f2"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "keyboard",
+      "receipt": {
+        "engine": "webkit",
+        "version": "26.5",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 16,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": true,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7276315789473684,
+            "pointer_stage_height_ratio": 0.6955882352941176,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 473,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 473,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 940
+                },
+                "remote_axis_unchanged": true
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 15,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": true,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.754739336492891,
+            "pointer_stage_height_ratio": 0.7038461538461539,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 549,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 549,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 430
+                },
+                "remote_axis_unchanged": true
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": true,
+        "authenticated_keyboard": true,
+        "seat_scope": "left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch",
+        "screenshots": [
+          {
+            "file": "webkit-wayland-desktop-first.png",
+            "bytes": 22429,
+            "sha256": "71570e91a61d644d7eb1ea5287e658a01ad9055c6f8a71a35fb9779f74f066a2"
+          },
+          {
+            "file": "webkit-wayland-desktop-quadrants.png",
+            "bytes": 22827,
+            "sha256": "69f848bb741abfdaf009ba4c2a3b7cd91ccf26cf00ddcd4608a2a1de0277b001"
+          },
+          {
+            "file": "webkit-wayland-desktop-resized.png",
+            "bytes": 21270,
+            "sha256": "fc758ae33178f0c3a26e952fcb3ff2974efed5cabb3cd880dbdda7b8b7a07c11"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-enabled.png",
+            "bytes": 23535,
+            "sha256": "b823eaef9b74687e5164f699643d76e424d87f37bbafad949312666da5ad46db"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-client-commit.png",
+            "bytes": 23232,
+            "sha256": "f5529152688198000536240fe1ca66c8ed58c01c078214cf466fcaf3c5311dfe"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-dark.png",
+            "bytes": 22865,
+            "sha256": "5c3ab8db294e10b2bece947dd8c734d692cac085018720f5ee095168fce93326"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-light.png",
+            "bytes": 23232,
+            "sha256": "f5529152688198000536240fe1ca66c8ed58c01c078214cf466fcaf3c5311dfe"
+          },
+          {
+            "file": "webkit-wayland-desktop-scroll-client-commit.png",
+            "bytes": 23232,
+            "sha256": "9e10451dfdfd66ba9c65912ac546d07c5a10db7bbc994d13b4169e46f87d5cf3"
+          },
+          {
+            "file": "webkit-wayland-desktop-keyboard-client-commit.png",
+            "bytes": 24318,
+            "sha256": "9a80a558454a270c58785b6a5649099ec307bafcad9a543142f0f556bdb53d16"
+          },
+          {
+            "file": "webkit-wayland-desktop-keyboard-release.png",
+            "bytes": 23172,
+            "sha256": "f102f0eb25fa5241b2ce280394e9c218146793e5746da5bc0b6894fab7fe5a6f"
+          },
+          {
+            "file": "webkit-wayland-desktop-revoked.png",
+            "bytes": 38117,
+            "sha256": "9e590938049bb3a14204df8c0eb5803901a0bcecbda4da9a148dd42d55d015a1"
+          },
+          {
+            "file": "webkit-wayland-phone-first.png",
+            "bytes": 19692,
+            "sha256": "484003ea37f7b34a0ac296ea209c7d2021d6a1805f739e6fa0e8a6364ede67df"
+          },
+          {
+            "file": "webkit-wayland-phone-quadrants.png",
+            "bytes": 19826,
+            "sha256": "457d3d1cb17081275917d3565dd1993b302908d2b0fdccf70f7e1d0f90d283d1"
+          },
+          {
+            "file": "webkit-wayland-phone-resized.png",
+            "bytes": 19762,
+            "sha256": "c5137a742fcc9ad1f8010155a2b9be55123299ce9754f82a1dcdf5f387f9184c"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-enabled.png",
+            "bytes": 21892,
+            "sha256": "09d5a84a4eb3a44927b0e061357596f950983909ba6e1be684128f9a1710e979"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-client-commit.png",
+            "bytes": 21724,
+            "sha256": "bc2d2b6e98f051198f327fd7f636d0a8afb5b668c2acb2baae811f2fe2a5e3bf"
+          },
+          {
+            "file": "webkit-wayland-phone-live-dark.png",
+            "bytes": 21158,
+            "sha256": "085bf9710d918787fcbfe560b5924090dc9b1a9e211a7a7343d5c1440964150b"
+          },
+          {
+            "file": "webkit-wayland-phone-live-light.png",
+            "bytes": 21724,
+            "sha256": "bc2d2b6e98f051198f327fd7f636d0a8afb5b668c2acb2baae811f2fe2a5e3bf"
+          },
+          {
+            "file": "webkit-wayland-phone-scroll-client-commit.png",
+            "bytes": 21724,
+            "sha256": "6151372bb4df3d3bfc40c2e76d52eaa9a6dc2bb8ade0f6ca10216efba41d2748"
+          },
+          {
+            "file": "webkit-wayland-phone-keyboard-client-commit.png",
+            "bytes": 22869,
+            "sha256": "9e8827e77e52b19135e04d04e05ed0b4c7fbb678e0285935c807eb35645ade42"
+          },
+          {
+            "file": "webkit-wayland-phone-keyboard-release.png",
+            "bytes": 21665,
+            "sha256": "ea7aac27d09e9e529f5074e0b74a64659aef26c5c1e2c65d11db37d26f9b1579"
+          },
+          {
+            "file": "webkit-wayland-phone-revoked.png",
+            "bytes": 35476,
+            "sha256": "2e6375e04f5c64fa129c9d2a2a968b2012718d73fc5eb06b09b34743edcc3a03"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "pointer",
+      "receipt": {
+        "engine": "chromium",
+        "version": "151.0.7922.34",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [],
+        "failures": [
+          {
+            "device": "desktop",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          },
+          {
+            "device": "phone",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          }
+        ],
+        "actual_wayland_client": false,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer press/release only; no keyboard, scroll or multitouch",
+        "screenshots": [
+          {
+            "file": "chromium-wayland-desktop-first.png",
+            "bytes": 20374,
+            "sha256": "4ba449ec5e179bd18854192e15ac9d75e253355447110017eb7c020e1f27a50e"
+          },
+          {
+            "file": "chromium-wayland-desktop-quadrants.png",
+            "bytes": 20551,
+            "sha256": "66720b151271b7ac68c8fb29d963e9cfaa9e58f8b1454971899db2b8fc2c4f89"
+          },
+          {
+            "file": "chromium-wayland-desktop-resized.png",
+            "bytes": 19276,
+            "sha256": "ebacea8bbfb4aabff4350e53511ee7738eb95f9cf9e2f7210957bfde1149b142"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-enabled.png",
+            "bytes": 20492,
+            "sha256": "0cf03257b01578f23e7b1f35a469c273e712a282fad47b2f781c26e491d1e277"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-client-commit.png",
+            "bytes": 20337,
+            "sha256": "1e3cab3a670de274d7fb629c0f952bbe9b0b532364dc2209be936b4662b57572"
+          },
+          {
+            "file": "chromium-wayland-desktop-failure.png",
+            "bytes": 20673,
+            "sha256": "0844cb0548d609ec6f50dda471c41acdd83cae5021f3c4d8f4721b01fc2a7c3d"
+          },
+          {
+            "file": "chromium-wayland-phone-first.png",
+            "bytes": 18282,
+            "sha256": "c875d9cdb05b7b322c097ed1d57799807288c7395f59f3cab7827775dbbb24dd"
+          },
+          {
+            "file": "chromium-wayland-phone-quadrants.png",
+            "bytes": 18358,
+            "sha256": "392c034b9a1acc2adbf6ca6fdd15f6bdb3286f62a9050ce8d791824b2f5bb9c8"
+          },
+          {
+            "file": "chromium-wayland-phone-resized.png",
+            "bytes": 17520,
+            "sha256": "5e801da8330bc4cd4f41dd92130e51c2f0fbaf7e41546e9d67051027ed83b29b"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-enabled.png",
+            "bytes": 18786,
+            "sha256": "359b0623db0d930c06bdb9e9cab03fe131c3c3d95fbc9672d5e90471c08e134e"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-client-commit.png",
+            "bytes": 18711,
+            "sha256": "eff21eaeae5db91ba08cdeaa9af9df4c4601ffc19c09dd964c51e079fdc9598e"
+          },
+          {
+            "file": "chromium-wayland-phone-failure.png",
+            "bytes": 18988,
+            "sha256": "4fd567f090cda6199d1085917b2aaf3c580bf3f216a4d363f8452a78d723a404"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "pointer",
+      "receipt": {
+        "engine": "firefox",
+        "version": "153.0",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 6,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7263157894736842,
+            "pointer_stage_height_ratio": 0.6941176470588235,
+            "scroll_proof": null,
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 5,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7535545023696683,
+            "pointer_stage_height_ratio": 0.7025641025641025,
+            "scroll_proof": null,
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer press/release only; no keyboard, scroll or multitouch",
+        "screenshots": [
+          {
+            "file": "firefox-wayland-desktop-first.png",
+            "bytes": 24522,
+            "sha256": "bbb1107da0bc6bb0af1dae22e69e8a01166eac432958cd16b0c05bcada7fb141"
+          },
+          {
+            "file": "firefox-wayland-desktop-quadrants.png",
+            "bytes": 26382,
+            "sha256": "514b91a162f149d7b1be58d5510b3b723d2372f71f8aa3ebb5019bc40ee74011"
+          },
+          {
+            "file": "firefox-wayland-desktop-resized.png",
+            "bytes": 24741,
+            "sha256": "bbb5e84737bd56ce158a2f32b306f71abaf8fc08f859a7652ab1e3656af78dd1"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-enabled.png",
+            "bytes": 26012,
+            "sha256": "44c1cc9d0e41a37f6f300cd5d9a4b3779f273d3c298d8e7a226bae575afdfa16"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-client-commit.png",
+            "bytes": 24402,
+            "sha256": "ad6eee295435543dde2c78bd4a931b54e093b5a864cfa806642e6ffda7f8369f"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-dark.png",
+            "bytes": 25086,
+            "sha256": "3e7ae29ab79b0379eb92f7332991ddb6c3c7c37e2b745aa42dbcceaa1a7c3c48"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-light.png",
+            "bytes": 24402,
+            "sha256": "ad6eee295435543dde2c78bd4a931b54e093b5a864cfa806642e6ffda7f8369f"
+          },
+          {
+            "file": "firefox-wayland-desktop-revoked.png",
+            "bytes": 34575,
+            "sha256": "beaec07390a7619e4eee37924c04098bcd582a2f970f504211a3b92a4565b08b"
+          },
+          {
+            "file": "firefox-wayland-phone-first.png",
+            "bytes": 19553,
+            "sha256": "20f16f2ec9dcbde931b93e355135b4ecec7b01a7f529438a31718c7b428de7a5"
+          },
+          {
+            "file": "firefox-wayland-phone-quadrants.png",
+            "bytes": 20324,
+            "sha256": "52d367ab5693427725d474066636f471b112d704bf0b30e71928dee5f858293f"
+          },
+          {
+            "file": "firefox-wayland-phone-resized.png",
+            "bytes": 20581,
+            "sha256": "b0f1ce391e7682098dc6da3ad222ebb8aaa4154bef613f3a250ed33f750e8d2f"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-enabled.png",
+            "bytes": 21990,
+            "sha256": "615cff9635b579dd57bb0c24b6748ac023dda2e6002f299e6531ee7072c54f90"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-client-commit.png",
+            "bytes": 21136,
+            "sha256": "3614f9955d547c91a9f0fb00f22972f33fed391df0ef15dccc5ee1cca653af08"
+          },
+          {
+            "file": "firefox-wayland-phone-live-dark.png",
+            "bytes": 21857,
+            "sha256": "fe84ddf1b9e87543d1957ee270bcd54c45cd68243e6490043b4c7f694203e373"
+          },
+          {
+            "file": "firefox-wayland-phone-live-light.png",
+            "bytes": 21136,
+            "sha256": "3614f9955d547c91a9f0fb00f22972f33fed391df0ef15dccc5ee1cca653af08"
+          },
+          {
+            "file": "firefox-wayland-phone-revoked.png",
+            "bytes": 32101,
+            "sha256": "f3efe341bfcbd4cf3bfe4580da34b632f1aa03828b577bc0b28537cd95fec0c9"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "pointer",
+      "receipt": {
+        "engine": "webkit",
+        "version": "26.5",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 6,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7276315789473684,
+            "pointer_stage_height_ratio": 0.6955882352941176,
+            "scroll_proof": null,
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 5,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.754739336492891,
+            "pointer_stage_height_ratio": 0.7038461538461539,
+            "scroll_proof": null,
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer press/release only; no keyboard, scroll or multitouch",
+        "screenshots": [
+          {
+            "file": "webkit-wayland-desktop-first.png",
+            "bytes": 22437,
+            "sha256": "0419bbce49487ccd0835ba2f0c4a56d2028488e0163a0088b973bb76696b83ca"
+          },
+          {
+            "file": "webkit-wayland-desktop-quadrants.png",
+            "bytes": 22827,
+            "sha256": "69f848bb741abfdaf009ba4c2a3b7cd91ccf26cf00ddcd4608a2a1de0277b001"
+          },
+          {
+            "file": "webkit-wayland-desktop-resized.png",
+            "bytes": 21270,
+            "sha256": "fc758ae33178f0c3a26e952fcb3ff2974efed5cabb3cd880dbdda7b8b7a07c11"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-enabled.png",
+            "bytes": 22647,
+            "sha256": "8caf7de8f28b918a3dcc31973bf1cbf3eb63289e782cdc37b893d5b62294d803"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-client-commit.png",
+            "bytes": 22337,
+            "sha256": "295df2d594124cdf3cdd1683b16c8877d7368a18e628f81e62fdc4438790a1ea"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-dark.png",
+            "bytes": 21924,
+            "sha256": "c2952a2bbe16329acb2589e401900d42c5b51fee74073a0d3692ead60e6dafef"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-light.png",
+            "bytes": 22337,
+            "sha256": "295df2d594124cdf3cdd1683b16c8877d7368a18e628f81e62fdc4438790a1ea"
+          },
+          {
+            "file": "webkit-wayland-desktop-revoked.png",
+            "bytes": 38182,
+            "sha256": "41739453628e2c437e251915dfeb36d813b379d2e81c8066afdb0ec3d774089f"
+          },
+          {
+            "file": "webkit-wayland-phone-first.png",
+            "bytes": 19692,
+            "sha256": "484003ea37f7b34a0ac296ea209c7d2021d6a1805f739e6fa0e8a6364ede67df"
+          },
+          {
+            "file": "webkit-wayland-phone-quadrants.png",
+            "bytes": 19826,
+            "sha256": "457d3d1cb17081275917d3565dd1993b302908d2b0fdccf70f7e1d0f90d283d1"
+          },
+          {
+            "file": "webkit-wayland-phone-resized.png",
+            "bytes": 19762,
+            "sha256": "c5137a742fcc9ad1f8010155a2b9be55123299ce9754f82a1dcdf5f387f9184c"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-enabled.png",
+            "bytes": 20916,
+            "sha256": "f336210772a46db0fa660869a0ebbe1e945cdeeac0e12182618a10191cf291b6"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-client-commit.png",
+            "bytes": 20735,
+            "sha256": "d03d6c414a799144774144963c1e0b4078f97ca6e10654d85a52e0754957d010"
+          },
+          {
+            "file": "webkit-wayland-phone-live-dark.png",
+            "bytes": 20289,
+            "sha256": "1791552801aa023fcc4891edf85a97a5a81df928c2ef82bfd86004841897f4bb"
+          },
+          {
+            "file": "webkit-wayland-phone-live-light.png",
+            "bytes": 20735,
+            "sha256": "d03d6c414a799144774144963c1e0b4078f97ca6e10654d85a52e0754957d010"
+          },
+          {
+            "file": "webkit-wayland-phone-revoked.png",
+            "bytes": 35492,
+            "sha256": "2a5c7ca1db23b87090823b845ad31d2956a1a52e7dd7d07b38a830c977d8ff78"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "scroll",
+      "receipt": {
+        "engine": "chromium",
+        "version": "151.0.7922.34",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [],
+        "failures": [
+          {
+            "device": "desktop",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          },
+          {
+            "device": "phone",
+            "error": "AssertionError [ERR_ASSERTION]: selected tab must have opaque accessible system-color contrast"
+          }
+        ],
+        "actual_wayland_client": false,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer and continuous horizontal/vertical axis; no keyboard or multitouch",
+        "screenshots": [
+          {
+            "file": "chromium-wayland-desktop-first.png",
+            "bytes": 20374,
+            "sha256": "4ba449ec5e179bd18854192e15ac9d75e253355447110017eb7c020e1f27a50e"
+          },
+          {
+            "file": "chromium-wayland-desktop-quadrants.png",
+            "bytes": 20551,
+            "sha256": "66720b151271b7ac68c8fb29d963e9cfaa9e58f8b1454971899db2b8fc2c4f89"
+          },
+          {
+            "file": "chromium-wayland-desktop-resized.png",
+            "bytes": 19276,
+            "sha256": "ebacea8bbfb4aabff4350e53511ee7738eb95f9cf9e2f7210957bfde1149b142"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-enabled.png",
+            "bytes": 21248,
+            "sha256": "5650e91f160842caf5c686aba7abdca5cb3e42f5c905e95c3487b825f9028fe5"
+          },
+          {
+            "file": "chromium-wayland-desktop-pointer-client-commit.png",
+            "bytes": 21094,
+            "sha256": "f8869b9455646d95fff9e2e7abc3f9d527972933ed90eb7067021d857f018b2d"
+          },
+          {
+            "file": "chromium-wayland-desktop-failure.png",
+            "bytes": 21335,
+            "sha256": "ba54147425f13563e53fa72ff1c83cdc7cecf15ec8375c9058984425b6430129"
+          },
+          {
+            "file": "chromium-wayland-phone-first.png",
+            "bytes": 18282,
+            "sha256": "c875d9cdb05b7b322c097ed1d57799807288c7395f59f3cab7827775dbbb24dd"
+          },
+          {
+            "file": "chromium-wayland-phone-quadrants.png",
+            "bytes": 18358,
+            "sha256": "392c034b9a1acc2adbf6ca6fdd15f6bdb3286f62a9050ce8d791824b2f5bb9c8"
+          },
+          {
+            "file": "chromium-wayland-phone-resized.png",
+            "bytes": 17520,
+            "sha256": "5e801da8330bc4cd4f41dd92130e51c2f0fbaf7e41546e9d67051027ed83b29b"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-enabled.png",
+            "bytes": 19468,
+            "sha256": "8efaca89cf20124789c6b7ce07374645ff230f693496c4f68ef385bda30e4bd3"
+          },
+          {
+            "file": "chromium-wayland-phone-pointer-client-commit.png",
+            "bytes": 19394,
+            "sha256": "6976e7e045975013e768f9ce0e11d60a88a6378dab511a9ba7361612bc3ebab5"
+          },
+          {
+            "file": "chromium-wayland-phone-failure.png",
+            "bytes": 19730,
+            "sha256": "aa02d5a6a989c3b5e2b93a169546d6677238cb7aebdc184d3b5fe8c8799181f3"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "scroll",
+      "receipt": {
+        "engine": "firefox",
+        "version": "153.0",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 10,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7263157894736842,
+            "pointer_stage_height_ratio": 0.6941176470588235,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 940,
+                  "height": 472,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 472,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 472,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 1050,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 1050
+                },
+                "remote_axis_unchanged": true,
+                "release_hit": {
+                  "x": 837.9166641235352,
+                  "y": 128,
+                  "cssWidth": 1050,
+                  "cssHeight": 759,
+                  "hit": true,
+                  "visible": true,
+                  "configured": {
+                    "width": 940,
+                    "height": 680
+                  },
+                  "pointer": {
+                    "x": 750.1349183582124,
+                    "y": 114.67720685111989
+                  },
+                  "clickReceipt": {
+                    "trusted": true,
+                    "targetIsButton": true,
+                    "clientX": 838,
+                    "clientY": 127
+                  }
+                }
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 9,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7535545023696683,
+            "pointer_stage_height_ratio": 0.7025641025641025,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 430,
+                  "height": 548,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 548,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 548,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 480,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 480
+                },
+                "remote_axis_unchanged": true,
+                "release_hit": {
+                  "x": 268.41666412353516,
+                  "y": 128,
+                  "cssWidth": 480,
+                  "cssHeight": 871,
+                  "hit": true,
+                  "visible": true,
+                  "configured": {
+                    "width": 430,
+                    "height": 780
+                  },
+                  "pointer": {
+                    "x": 240.45659494400024,
+                    "y": 114.6268656716418
+                  },
+                  "clickReceipt": {
+                    "trusted": true,
+                    "targetIsButton": true,
+                    "clientX": 268,
+                    "clientY": 127
+                  }
+                }
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(255, 255, 255)",
+                "bg": "rgb(0, 96, 223)",
+                "rgba": [
+                  [
+                    255,
+                    255,
+                    255,
+                    255
+                  ],
+                  [
+                    0,
+                    96,
+                    223,
+                    255
+                  ]
+                ],
+                "contrast": 5.616939097773143,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": true,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer and continuous horizontal/vertical axis; no keyboard or multitouch",
+        "screenshots": [
+          {
+            "file": "firefox-wayland-desktop-first.png",
+            "bytes": 24522,
+            "sha256": "bbb1107da0bc6bb0af1dae22e69e8a01166eac432958cd16b0c05bcada7fb141"
+          },
+          {
+            "file": "firefox-wayland-desktop-quadrants.png",
+            "bytes": 26382,
+            "sha256": "514b91a162f149d7b1be58d5510b3b723d2372f71f8aa3ebb5019bc40ee74011"
+          },
+          {
+            "file": "firefox-wayland-desktop-resized.png",
+            "bytes": 24741,
+            "sha256": "bbb5e84737bd56ce158a2f32b306f71abaf8fc08f859a7652ab1e3656af78dd1"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-enabled.png",
+            "bytes": 26497,
+            "sha256": "0bd386f126c428055dd18c1607a2d0d6b71e568c032197f4fdce2e079c348df7"
+          },
+          {
+            "file": "firefox-wayland-desktop-pointer-client-commit.png",
+            "bytes": 24892,
+            "sha256": "a7691f5881d7729c415bac36d485476be33d0b2b164873e4c11f514e99381371"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-dark.png",
+            "bytes": 25676,
+            "sha256": "a56ec48f4de042bb5c9d6e9e23484e621c94e5cc87445ab8bab5f77c808e9577"
+          },
+          {
+            "file": "firefox-wayland-desktop-live-light.png",
+            "bytes": 24892,
+            "sha256": "a7691f5881d7729c415bac36d485476be33d0b2b164873e4c11f514e99381371"
+          },
+          {
+            "file": "firefox-wayland-desktop-scroll-client-commit.png",
+            "bytes": 24892,
+            "sha256": "d46599c0121b0381dca092c24ac5f0d8caee953be890f5fff202eac6f92f5ff8"
+          },
+          {
+            "file": "firefox-wayland-desktop-revoked.png",
+            "bytes": 33737,
+            "sha256": "8331d2b7b1fd89cad3fd4688d803be4669c4a4ce41de2aee68cd86425ae39ed7"
+          },
+          {
+            "file": "firefox-wayland-phone-first.png",
+            "bytes": 19553,
+            "sha256": "20f16f2ec9dcbde931b93e355135b4ecec7b01a7f529438a31718c7b428de7a5"
+          },
+          {
+            "file": "firefox-wayland-phone-quadrants.png",
+            "bytes": 20324,
+            "sha256": "52d367ab5693427725d474066636f471b112d704bf0b30e71928dee5f858293f"
+          },
+          {
+            "file": "firefox-wayland-phone-resized.png",
+            "bytes": 20581,
+            "sha256": "b0f1ce391e7682098dc6da3ad222ebb8aaa4154bef613f3a250ed33f750e8d2f"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-enabled.png",
+            "bytes": 22514,
+            "sha256": "ef31ef21c1fc3c2dacf762adf65141169fcbc2f3e28cd86625e1763fc195ade1"
+          },
+          {
+            "file": "firefox-wayland-phone-pointer-client-commit.png",
+            "bytes": 21624,
+            "sha256": "1c15c2d8ae0511a2d2372b4b6f18b2ca9f9f43b169a618a6eb067ba199b260f8"
+          },
+          {
+            "file": "firefox-wayland-phone-live-dark.png",
+            "bytes": 22350,
+            "sha256": "130e0c7cb87b61db6d72ae0e8399f9679f0a0b2259afca814e122df19037a095"
+          },
+          {
+            "file": "firefox-wayland-phone-live-light.png",
+            "bytes": 21624,
+            "sha256": "1c15c2d8ae0511a2d2372b4b6f18b2ca9f9f43b169a618a6eb067ba199b260f8"
+          },
+          {
+            "file": "firefox-wayland-phone-scroll-client-commit.png",
+            "bytes": 21624,
+            "sha256": "28c9b2c47b7bcdd27c7a3d33e78f934d0b441340f83d3184977ff3eeda222a97"
+          },
+          {
+            "file": "firefox-wayland-phone-revoked.png",
+            "bytes": 31805,
+            "sha256": "831c22bd6991e7f0798e7ee581f6028a27675df1b0918661e988a0fc16ec906f"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "scroll",
+      "receipt": {
+        "engine": "webkit",
+        "version": "26.5",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 10,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.7276315789473684,
+            "pointer_stage_height_ratio": 0.6955882352941176,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 940,
+                  "height": 473,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 473,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 940,
+                    "height": 473,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 940,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 940
+                },
+                "remote_axis_unchanged": true
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 9,
+            "authenticated_pointer_seat": true,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": true,
+            "live_stage_height_ratio": 0.754739336492891,
+            "pointer_stage_height_ratio": 0.7038461538461539,
+            "scroll_proof": {
+              "requested": [
+                [
+                  0,
+                  80
+                ],
+                [
+                  40,
+                  0
+                ]
+              ],
+              "outside_image_native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": false
+                }
+              ],
+              "outside_image_remote_sends": 0,
+              "native_events": [
+                {
+                  "mode": 0,
+                  "dx": 0,
+                  "dy": 80,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                },
+                {
+                  "mode": 0,
+                  "dx": 40,
+                  "dy": 0,
+                  "width": 430,
+                  "height": 549,
+                  "ctrl": false,
+                  "meta": false,
+                  "alt": false,
+                  "cancelable": true,
+                  "isTrusted": true,
+                  "defaultPrevented": true
+                }
+              ],
+              "expected_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "actual_client_axes": [
+                [
+                  "vertical",
+                  80
+                ],
+                [
+                  "horizontal",
+                  40
+                ]
+              ],
+              "protected_zoom": {
+                "synthetic_dom_default_prevented": false,
+                "native_events": [
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 549,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": false,
+                    "defaultPrevented": false
+                  },
+                  {
+                    "mode": 0,
+                    "dx": 0,
+                    "dy": 80,
+                    "width": 430,
+                    "height": 549,
+                    "ctrl": true,
+                    "meta": false,
+                    "alt": false,
+                    "cancelable": true,
+                    "isTrusted": true,
+                    "defaultPrevented": false
+                  }
+                ],
+                "viewport_before": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1
+                },
+                "viewport_after": {
+                  "width": 430,
+                  "dpr": 1,
+                  "visualScale": 1,
+                  "scrollWidth": 430
+                },
+                "remote_axis_unchanged": true
+              },
+              "post_release_client_axes_unchanged": true
+            },
+            "theme_receipts": [
+              {
+                "theme": "dark",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              },
+              {
+                "theme": "light",
+                "fg": "rgb(0, 0, 0)",
+                "bg": "rgb(0, 122, 255)",
+                "rgba": [
+                  [
+                    0,
+                    0,
+                    0,
+                    255
+                  ],
+                  [
+                    0,
+                    122,
+                    255,
+                    255
+                  ]
+                ],
+                "contrast": 5.2278134466363,
+                "overflow": false,
+                "tabHeight": 44
+              }
+            ]
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": true,
+        "authenticated_scroll_axes": true,
+        "authenticated_keyboard": false,
+        "seat_scope": "left pointer and continuous horizontal/vertical axis; no keyboard or multitouch",
+        "screenshots": [
+          {
+            "file": "webkit-wayland-desktop-first.png",
+            "bytes": 22429,
+            "sha256": "71570e91a61d644d7eb1ea5287e658a01ad9055c6f8a71a35fb9779f74f066a2"
+          },
+          {
+            "file": "webkit-wayland-desktop-quadrants.png",
+            "bytes": 22827,
+            "sha256": "69f848bb741abfdaf009ba4c2a3b7cd91ccf26cf00ddcd4608a2a1de0277b001"
+          },
+          {
+            "file": "webkit-wayland-desktop-resized.png",
+            "bytes": 21270,
+            "sha256": "fc758ae33178f0c3a26e952fcb3ff2974efed5cabb3cd880dbdda7b8b7a07c11"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-enabled.png",
+            "bytes": 23535,
+            "sha256": "b823eaef9b74687e5164f699643d76e424d87f37bbafad949312666da5ad46db"
+          },
+          {
+            "file": "webkit-wayland-desktop-pointer-client-commit.png",
+            "bytes": 23232,
+            "sha256": "f5529152688198000536240fe1ca66c8ed58c01c078214cf466fcaf3c5311dfe"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-dark.png",
+            "bytes": 22865,
+            "sha256": "5c3ab8db294e10b2bece947dd8c734d692cac085018720f5ee095168fce93326"
+          },
+          {
+            "file": "webkit-wayland-desktop-live-light.png",
+            "bytes": 23232,
+            "sha256": "f5529152688198000536240fe1ca66c8ed58c01c078214cf466fcaf3c5311dfe"
+          },
+          {
+            "file": "webkit-wayland-desktop-scroll-client-commit.png",
+            "bytes": 23232,
+            "sha256": "9e10451dfdfd66ba9c65912ac546d07c5a10db7bbc994d13b4169e46f87d5cf3"
+          },
+          {
+            "file": "webkit-wayland-desktop-revoked.png",
+            "bytes": 38193,
+            "sha256": "1d364e843359cd87a83ee63e0636a335201790a1aa6618849582a7b3d1faa13d"
+          },
+          {
+            "file": "webkit-wayland-phone-first.png",
+            "bytes": 19692,
+            "sha256": "484003ea37f7b34a0ac296ea209c7d2021d6a1805f739e6fa0e8a6364ede67df"
+          },
+          {
+            "file": "webkit-wayland-phone-quadrants.png",
+            "bytes": 19826,
+            "sha256": "457d3d1cb17081275917d3565dd1993b302908d2b0fdccf70f7e1d0f90d283d1"
+          },
+          {
+            "file": "webkit-wayland-phone-resized.png",
+            "bytes": 19762,
+            "sha256": "c5137a742fcc9ad1f8010155a2b9be55123299ce9754f82a1dcdf5f387f9184c"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-enabled.png",
+            "bytes": 21892,
+            "sha256": "09d5a84a4eb3a44927b0e061357596f950983909ba6e1be684128f9a1710e979"
+          },
+          {
+            "file": "webkit-wayland-phone-pointer-client-commit.png",
+            "bytes": 21724,
+            "sha256": "bc2d2b6e98f051198f327fd7f636d0a8afb5b668c2acb2baae811f2fe2a5e3bf"
+          },
+          {
+            "file": "webkit-wayland-phone-live-dark.png",
+            "bytes": 21158,
+            "sha256": "085bf9710d918787fcbfe560b5924090dc9b1a9e211a7a7343d5c1440964150b"
+          },
+          {
+            "file": "webkit-wayland-phone-live-light.png",
+            "bytes": 21724,
+            "sha256": "bc2d2b6e98f051198f327fd7f636d0a8afb5b668c2acb2baae811f2fe2a5e3bf"
+          },
+          {
+            "file": "webkit-wayland-phone-scroll-client-commit.png",
+            "bytes": 21724,
+            "sha256": "6151372bb4df3d3bfc40c2e76d52eaa9a6dc2bb8ade0f6ca10216efba41d2748"
+          },
+          {
+            "file": "webkit-wayland-phone-revoked.png",
+            "bytes": 35558,
+            "sha256": "dad292d7d0eda582a190b75a1d6ac22cc4d0db2cbe8e51bbdae97493b6a1d9a7"
+          }
+        ]
+      }
+    },
+    {
+      "mode": "read-only",
+      "receipt": {
+        "engine": "webkit",
+        "version": "26.5",
+        "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser read-only",
+        "profiles": [
+          {
+            "device": "desktop",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.7276315789473684,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          },
+          {
+            "device": "phone",
+            "first_pixels": [
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ],
+              [
+                255,
+                255,
+                0,
+                255
+              ]
+            ],
+            "second_pixels": [
+              [
+                255,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                255,
+                255
+              ],
+              [
+                255,
+                255,
+                255,
+                255
+              ]
+            ],
+            "actual_xdg_shm_client": true,
+            "real_wl_buffer_release": true,
+            "producer_end_revoked": true,
+            "application_sends": 0,
+            "authenticated_pointer_seat": false,
+            "keyboard_seat": false,
+            "authenticated_scroll_axes": false,
+            "live_stage_height_ratio": 0.754739336492891,
+            "pointer_stage_height_ratio": null,
+            "scroll_proof": null,
+            "theme_receipts": []
+          }
+        ],
+        "failures": [],
+        "actual_wayland_client": true,
+        "authenticated_wayland_seat": false,
+        "authenticated_scroll_axes": false,
+        "authenticated_keyboard": false,
+        "seat_scope": "none",
+        "screenshots": [
+          {
+            "file": "webkit-wayland-desktop-first.png",
+            "bytes": 22429,
+            "sha256": "71570e91a61d644d7eb1ea5287e658a01ad9055c6f8a71a35fb9779f74f066a2"
+          },
+          {
+            "file": "webkit-wayland-desktop-quadrants.png",
+            "bytes": 22827,
+            "sha256": "69f848bb741abfdaf009ba4c2a3b7cd91ccf26cf00ddcd4608a2a1de0277b001"
+          },
+          {
+            "file": "webkit-wayland-desktop-resized.png",
+            "bytes": 21270,
+            "sha256": "fc758ae33178f0c3a26e952fcb3ff2974efed5cabb3cd880dbdda7b8b7a07c11"
+          },
+          {
+            "file": "webkit-wayland-desktop-revoked.png",
+            "bytes": 37939,
+            "sha256": "3d0a7d709b502a3a7d0895246454f454291be673ae7dc4669a514af88daba818"
+          },
+          {
+            "file": "webkit-wayland-phone-first.png",
+            "bytes": 19692,
+            "sha256": "484003ea37f7b34a0ac296ea209c7d2021d6a1805f739e6fa0e8a6364ede67df"
+          },
+          {
+            "file": "webkit-wayland-phone-quadrants.png",
+            "bytes": 19826,
+            "sha256": "457d3d1cb17081275917d3565dd1993b302908d2b0fdccf70f7e1d0f90d283d1"
+          },
+          {
+            "file": "webkit-wayland-phone-resized.png",
+            "bytes": 19762,
+            "sha256": "c5137a742fcc9ad1f8010155a2b9be55123299ce9754f82a1dcdf5f387f9184c"
+          },
+          {
+            "file": "webkit-wayland-phone-revoked.png",
+            "bytes": 35583,
+            "sha256": "69c284354551827fea52d424ed8af21c3a5f20fffdff96978f0cf173c37c7b17"
+          }
+        ]
+      }
+    }
+  ],
+  "qualification": "Firefox and WebKit real active input fully pass. Chromium six active profiles fail selected tab AA contrast gate after actual pointer causal frame, stage, native focus and touch checks. No global UI or new complete input gate claim. Earlier exact3-web-017 remains 24/24 prior revision."
+}
