@@ -3,11 +3,11 @@
 
 [framework]
 repo = "https://github.com/Wawona/exact.git"
-branch = "feat/exact3-wawona-platforms-hermes"
-base_branch = "exact3-upstream-base"
-base_commit = "040fb9ae6c"
-pinned_commit = "75bdb420d9406ffa33b0328dfd855e8c7a7094ab"
-pr_number = 2
+branch = "ben/web-native-accent-contrast"
+base_branch = "feat/exact3-wawona-platforms-hermes"
+base_commit = "75bdb420d9406ffa33b0328dfd855e8c7a7094ab"
+pinned_commit = "19af0208ea31f2819a19da648434ef770a922776"
+pr_number = 7
 hermes_registry = "js/api/src/hermes.rs"
 
 [product_handoff]

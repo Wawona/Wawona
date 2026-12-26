@@ -98,6 +98,22 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         working-directory: exact-web-pin
         run: cargo +1.100.1 build --locked -p exact-cli --bin exact
+      - name: Verify pinned browser accent semantics
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        working-directory: exact-web-pin
+        run: |
+          set -euo pipefail
+          if grep -q 'document_accent_contrast_is_scoped_progressive_and_preserves_forced_colors' web/src/output_tests.rs; then
+            mkdir -p "$RUNNER_TEMP/web-evidence"
+            cargo +1.100.1 test --locked -p exact-kernel-style --lib the_ink_on_the_accent_reads_back_as_itself 2>&1 | tee "$RUNNER_TEMP/web-evidence/accent-role-test.log"
+            grep -q '1 passed; 0 failed' "$RUNNER_TEMP/web-evidence/accent-role-test.log"
+            cargo +1.100.1 test --locked -p exact-static-web --lib document_accent_contrast_is_scoped_progressive_and_preserves_forced_colors 2>&1 | tee "$RUNNER_TEMP/web-evidence/accent-document-test.log"
+            grep -q '1 passed; 0 failed' "$RUNNER_TEMP/web-evidence/accent-document-test.log"
+          fi
       - name: Save exact CLI binary
         if: steps.cli-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830

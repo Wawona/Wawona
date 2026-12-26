@@ -216,23 +216,37 @@ let version;
         assert.ok(client.log.includes('actual wl_pointer press/release triggered magenta commit'));
         await screenshot(page,name+'-pointer-client-commit');
         const themeReceipts=themes;
-        for(const theme of ['dark','light']){
+        const tab=page.getByRole('tab',{selected:true});
+        const tabAppearance=()=>tab.evaluate(t=>{
+          const text=t.querySelector('span, p, div')||t;
+          const fg=getComputedStyle(text).color,bg=getComputedStyle(t).backgroundColor;
+          const c=document.createElement('canvas');c.width=c.height=1;const cx=c.getContext('2d');
+          const rgb=v=>{cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data);};
+          const lum=a=>a.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+          const a=rgb(fg),b=rgb(bg),l1=lum(a),l2=lum(b),cs=getComputedStyle(t);
+          return {fg,bg,rgba:[a,b],contrast:(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05),overflow:document.documentElement.scrollWidth>innerWidth+1,tabHeight:t.getBoundingClientRect().height,
+            nativeContrastFunction:CSS.supports('color','contrast-color(black)'),outline:{style:cs.outlineStyle,width:parseFloat(cs.outlineWidth),color:cs.outlineColor},selected:t.getAttribute('aria-selected')==='true'};
+        });
+        const checkTheme=async(theme,mode,pixels)=>{
           await page.emulateMedia({colorScheme:theme});
-          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(magenta),'theme change retains real Wayland pixels',[host,guest,client]);
-          const tab=page.getByRole('tab',{selected:true});
-          const themeProof=await tab.evaluate(t=>{
-            const text=t.querySelector('span, p, div')||t;
-            const fg=getComputedStyle(text).color,bg=getComputedStyle(t).backgroundColor;
-            const c=document.createElement('canvas');c.width=c.height=1;const cx=c.getContext('2d');
-            const rgb=v=>{cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data);};
-            const lum=a=>a.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-            const a=rgb(fg),b=rgb(bg),l1=lum(a),l2=lum(b);
-            return {fg,bg,rgba:[a,b],contrast:(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05),overflow:document.documentElement.scrollWidth>innerWidth+1,tabHeight:t.getBoundingClientRect().height};
-          });
-          assert.ok(!themeProof.overflow&&themeProof.rgba.every(c=>c[3]===255)&&themeProof.contrast>=4.5&&themeProof.tabHeight>=44,'selected tab must have opaque accessible system-color contrast');
-          themeReceipts.push({theme,...themeProof});
-          await screenshot(page,name+'-live-'+theme);
-        }
+          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(pixels),'theme change retains actual Wayland client pixels',[host,guest,client]);
+          const proof=await tabAppearance();
+          themeReceipts.push({theme,mode,...proof});
+          assert.ok(!proof.overflow&&proof.rgba.every(c=>c[3]===255)&&proof.contrast>=4.5&&proof.tabHeight>=44&&proof.selected,'selected tab native contrast and target: '+JSON.stringify(proof));
+          await screenshot(page,name+'-'+(mode==='keyboard'?'keyboard-':'')+'live-'+theme);
+        };
+        for(const theme of ['dark','light'])await checkTheme(theme,'pointer',magenta);
+        const forcedColorsSupported=await page.evaluate(()=>matchMedia('(forced-colors: none)').matches);
+        if(forcedColorsSupported){
+          await page.emulateMedia({colorScheme:'light',forcedColors:'active'});
+          assert.ok(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),'native forced-colors activated');
+          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(magenta),'forced-colors retains actual Wayland client pixels',[host,guest,client]);
+          const proof=await tabAppearance();
+          themeReceipts.push({theme:'forced-colors',mode:'pointer',supported:true,...proof});
+          assert.ok(proof.selected&&!proof.overflow&&proof.outline.style!=='none'&&proof.outline.width>=2,'forced-colors selected native tab retains visible indicator: '+JSON.stringify(proof));
+          await screenshot(page,name+'-live-forced-colors');
+          await page.emulateMedia({forcedColors:'none'});
+        }else themeReceipts.push({theme:'forced-colors',mode:'pointer',supported:false});
         await page.emulateMedia({colorScheme:'light'});
         if(scrollMode) {
           // Real browser wheel over the actual image. Compute the exact
@@ -308,6 +322,9 @@ let version;
               'real focused Wayland key press and release changed client pixels',[host,guest,client],30000);
             assert.ok(client.log.includes('actual focused wl_keyboard press/release triggered amber commit'));
             await screenshot(page,name+'-keyboard-client-commit');
+            for(const theme of ['dark','light'])await checkTheme(theme,'keyboard',amber);
+            await page.emulateMedia({colorScheme:'light'});
+            assert.ok(await canvas.evaluate(c=>document.activeElement===c),'theme changes retain scoped real keyboard focus');
             await page.keyboard.down('b');
             await eventually(()=>client.log.includes('actual held-key down received'),'actual client held-key down before reset',[host,guest,client]);
             await page.keyboard.press('Escape');
