@@ -1,0 +1,3 @@
+cdf593d1521dd52bd917f5fd0878a4e9a1959933dfc23af770bf397b1312f089  /home/runner/work/_temp/linux-product/app.contract
+302e4e647850236e6be5d881d08c8a0941227281efb0051b317879e070ed4f65  /home/runner/work/_temp/linux-product/app.json
+3ef3c8c6d2cd87842e8a8da6f84c2567a312dc4f4f3d00e5ae6497f27875d328  /home/runner/work/_temp/linux-product/modules/wawona-present/linux/lib.rs

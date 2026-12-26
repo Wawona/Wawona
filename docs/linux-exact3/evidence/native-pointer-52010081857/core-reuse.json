@@ -1,0 +1,39 @@
+{
+  "mode": "verified immutable core reuse",
+  "sourceRun": 52003735387,
+  "sourceArtifact": 17933719404,
+  "sourceCommit": "338ca16c7d61a8ba8233d375ad52e83fa6389064",
+  "coreSha256": "4c16cc08bd29292912b58710ca0c3dae13b1270b1a61a33bfda92e90f194eb8e",
+  "changedUiOnlyPaths": [
+    ".github/workflows/linux-exact3-product.yml",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/README.md",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/actual-client.log",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/actual-read-only-product-receipt.json",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/bridge-real-binaries.sha256",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/bridge-viewer-real-host.txt",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/core-build.json",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/core-noop.json",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/native-window-geometry.json",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/pointer-before-grant.png",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/pointer-read-only-refused.png",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/product-bundle-sha256.txt",
+    "docs/linux-exact3/evidence/native-pointer-observer-52003735387/product-pointer-1280-interaction.json",
+    "verification/linux-exact3/native-interaction.py",
+    "verification/linux-exact3/reuse-native-core.py"
+  ],
+  "previousActualBuild": {
+    "artifacts_copied": 0,
+    "cargo_compile_link_ms": 100,
+    "compiler_artifacts_fresh": 228,
+    "compiler_artifacts_rebuilt": 0,
+    "core_fresh": true,
+    "features": [
+      "smithay-protocols",
+      "desktop-protocols"
+    ],
+    "package_copy_ms": 137,
+    "profile": "dev",
+    "target": "x86_64-unknown-linux-gnu",
+    "xkbcommon": "1.6.0"
+  }
+}

@@ -1,0 +1,914 @@
+[
+  {
+    "name": "main",
+    "role": "desktop frame",
+    "description": "",
+    "visible": false,
+    "showing": false,
+    "enabled": false
+  },
+  {
+    "name": "Unnamed",
+    "role": "application",
+    "description": "No description",
+    "visible": false,
+    "showing": false,
+    "enabled": false
+  },
+  {
+    "name": "Wawona",
+    "role": "frame",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "scroll pane",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Search machines",
+    "role": "text",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "image",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "scroll pane",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Pinned",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Pinned",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "image",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Apple Container, Container",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Apple Container",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Container",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Desktop Linux, Remote",
+    "role": "push button",
+    "description": "Current item",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Desktop Linux",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Remote",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Machines",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Machines",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "image",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Travel laptop, Remote",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Travel laptop",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Remote",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Lab box, Remote",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Lab box",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Remote",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Tags",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Tags",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "image",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Local",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Local",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Home",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Home",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Work",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Work",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Remote",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Remote",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "All Tags",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "All Tags\u2026",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "scroll pane",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Desktop Linux",
+    "role": "heading",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "pairing helper \u00b7 bridge",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Unpin",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Unpin",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Edit machine",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Edit\u2026",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Start Bridge",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Start Bridge",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Start a bridge session for this machine",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Home",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Edit tags",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Tags\u2026",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Connection",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Endpoint",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "pairing helper \u00b7 bridge",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Method",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Pairing helper",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Session",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Open in",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Default \u00b7 New Window",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Decorations",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Default \u00b7 Client",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Notes",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Trusted Linux desktop runs the pairing helper. Wayland guests stream over Wawona bridge.",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Wawona",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Add Machine",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Settings",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Close",
+    "role": "push button",
+    "description": "Close the window",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  }
+]

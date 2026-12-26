@@ -1,0 +1,8 @@
+[wawona-bridge-host] ws listening ws://127.0.0.1:32931/ws/<session> grants=1 (loopback-only)
+[wawona-bridge-host] listening control=/home/runner/work/_temp/actual-native-pointer-guest/control.sock pool=/home/runner/work/_temp/actual-native-pointer-guest/pool shm_mb=256
+[host] v2 hello ok (listen) session=desk
+[host] owned commit (listen) session=desk surface=1 seq=1 bytes=24576 n=1
+[host] owned commit (listen) session=desk surface=1 seq=2 bytes=24576 n=2
+[ws] connected session=desk
+[host] owned commit (listen) session=desk surface=1 seq=3 bytes=24576 n=3
+[ws] disconnected session=desk code=1006

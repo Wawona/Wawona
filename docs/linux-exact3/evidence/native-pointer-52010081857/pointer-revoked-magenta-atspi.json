@@ -1,0 +1,346 @@
+[
+  {
+    "name": "main",
+    "role": "desktop frame",
+    "description": "",
+    "visible": false,
+    "showing": false,
+    "enabled": false
+  },
+  {
+    "name": "Unnamed",
+    "role": "application",
+    "description": "No description",
+    "visible": false,
+    "showing": false,
+    "enabled": false
+  },
+  {
+    "name": "Wawona",
+    "role": "frame",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "scroll pane",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Client sessions",
+    "role": "scroll pane",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Machines",
+    "role": "page tab",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Machines",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Desktop Linux",
+    "role": "page tab",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Desktop Linux",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Live Wayland CPU frame stream \u00b7 read-only",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Disconnect",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Disconnect",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Pointer control",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Pointer control",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Wayland frame stream, read-only",
+    "role": "image",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Wawona",
+    "role": "label",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Close session",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Settings",
+    "role": "push button",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "",
+    "role": "panel",
+    "description": "",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  },
+  {
+    "name": "Close",
+    "role": "push button",
+    "description": "Close the window",
+    "visible": true,
+    "showing": true,
+    "enabled": false
+  }
+]

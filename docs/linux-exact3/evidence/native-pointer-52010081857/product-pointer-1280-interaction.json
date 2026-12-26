@@ -1,0 +1,470 @@
+{
+  "mode": "product-pointer-1280",
+  "steps": [
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Desktop Linux, Remote",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Start Bridge",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "native profile bridge endpoint and ephemeral test token entered",
+      "session": "desk"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Connect",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "name": "pointer-before-grant",
+      "actual": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        177,
+        1260,
+        715
+      ],
+      "fitted": [
+        781,
+        257,
+        1072,
+        715
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.7944444444444444
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "1049",
+        "435",
+        "click",
+        "1"
+      ]
+    },
+    {
+      "action": "park native observer outside fitted image",
+      "x": 757,
+      "y": 435
+    },
+    {
+      "name": "pointer-read-only-refused",
+      "actual": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        177,
+        1260,
+        715
+      ],
+      "fitted": [
+        781,
+        257,
+        1072,
+        715
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.7944444444444444
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Pointer control",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "activate"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Enable pointer control",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Enable pointer control",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "name": "pointer-granted-quadrants",
+      "actual": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        153,
+        1260,
+        739
+      ],
+      "fitted": [
+        763,
+        233,
+        1108,
+        739
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.8211111111111111
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "1040",
+        "417",
+        "click",
+        "1"
+      ]
+    },
+    {
+      "action": "park native observer outside fitted image",
+      "x": 739,
+      "y": 417
+    },
+    {
+      "name": "pointer-after-causal-magenta",
+      "actual": [
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        153,
+        1260,
+        739
+      ],
+      "fitted": [
+        763,
+        233,
+        1108,
+        739
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.8211111111111111
+    },
+    {
+      "state": "actual native pointer button press/release caused real wl_shm magenta commit",
+      "clientPress": 1,
+      "clientRelease": 1
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Release pointer control",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "name": "pointer-revoked-magenta",
+      "actual": [
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        177,
+        1260,
+        715
+      ],
+      "fitted": [
+        781,
+        257,
+        1072,
+        715
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.7944444444444444
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "1049",
+        "435",
+        "click",
+        "1"
+      ]
+    },
+    {
+      "action": "park native observer outside fitted image",
+      "x": 757,
+      "y": 435
+    },
+    {
+      "state": "separate grant, read-only and wrong token refused, actual explicit release prevents further native input"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Close session",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual product closed session and released authenticated TCP connection"
+    }
+  ],
+  "passed": true
+}
