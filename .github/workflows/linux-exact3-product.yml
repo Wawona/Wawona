@@ -1,0 +1,168 @@
+name: Linux Exact 3 actual product package and native launch
+on:
+  push:
+    branches: [ben/linux-exact3-product]
+    paths: ['.github/workflows/linux-exact3-product.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-exact3-product-preview
+  cancel-in-progress: true
+jobs:
+  product:
+    if: github.ref == 'refs/heads/ben/linux-exact3-product'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: d6f789f95b2ee44066a6a39921adf02077b30b47
+          path: exact-candidate
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/Wawona
+          ref: 1d60412135635341837a82720fd02f6baad29656
+          path: product-candidate
+          persist-credentials: false
+      - name: Provision pinned native SDKs
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples libadwaita-1-dev weston adwaita-icon-theme dbus-x11 xvfb xauth imagemagick x11-utils
+          rustup toolchain install nightly-2026-10-23 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
+          git init "$GITHUB_WORKSPACE/../framebuffer-replace"
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/adapter-core-sha.txt
+          git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
+          git -C product-candidate rev-parse HEAD > evidence/contract-sha.txt
+          pkg-config --modversion gtk4 libadwaita-1 xkbcommon > evidence/toolkit.txt
+          tools="$RUNNER_TEMP/exact-ts-tools"
+          mkdir -p "$tools/bin"
+          npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 typescript@7.0.2
+          ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
+          ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
+          echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+      - name: Canonical actual Rust compositor link
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-build.txt
+          cp .build/backend/linux/build-receipt.json evidence/core-build.json
+          so=.build/backend/linux/lib/libwawona.so
+          sha256sum "$so" > evidence/core-sha256.txt
+          nm -D --defined-only "$so" > evidence/core-symbols.txt
+          grep -E '[[:space:]]WWNCoreStartIsolated$' evidence/core-symbols.txt
+          ldd "$so" | tee evidence/core-ldd.txt
+          ! grep -q 'not found' evidence/core-ldd.txt
+      - name: Build actual Exact CLI and materialize immutable provider SDK
+        working-directory: exact-candidate
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
+      - name: Stage actual Wawona Contract and generated Linux module
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/linux-product"
+          cp -a product-candidate/apps/wawona-exact3 "$scratch"
+          mkdir -p "$scratch/modules/wawona-present/linux" "$scratch/native"
+          cp apps/wawona-exact3/modules/wawona-present/linux/lib.rs "$scratch/modules/wawona-present/linux/lib.rs"
+          cp .build/backend/linux/lib/libwawona.so "$scratch/native/"
+          python3 - "$scratch" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); path=p/'app.json'; data=json.loads(path.read_text())
+          data['host']['linux']['store']=False
+          data['host']['linux']['nativeLibraries']=[{'file':'native/libwawona.so','sha256':hashlib.sha256((p/'native/libwawona.so').read_bytes()).hexdigest()}]
+          path.write_text(json.dumps(data,indent=2)+'\n')
+          # Only the known v54 cross-host portable icon mismatch is normalized in
+          # this diagnostic copy. The source of truth remains the pinned #257.
+          contract=p/'app.contract'; text=contract.read_text()
+          for angle,role in [('-90deg','up-chevron'),('90deg','chevron-down')]:
+              before=f'image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="{angle}"'
+              assert text.count(before)==2
+              text=text.replace(before,f'image "symbol:{role}" width=14 height=14 color="-exact-secondary-label"')
+          contract.write_text(text)
+          PY
+          diff -u product-candidate/apps/wawona-exact3/app.contract "$scratch/app.contract" > evidence/diagnostic-contract.diff || test "$?" -eq 1
+          sha256sum "$scratch/app.contract" "$scratch/app.json" "$scratch/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
+      - name: Actual product admission and portable package
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          EXACT_LINUX_BUILD_TRACE: '1'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
+          cd "$RUNNER_TEMP/linux-product"
+          "$exact" check linux app.contract --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-check.json"
+          "$exact" build linux --out "$RUNNER_TEMP/linux-product-out" --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-build.json"
+          mapfile -t apps < <(find "$RUNNER_TEMP/linux-product-out" -type f -name app -executable)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$app" --verify 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-verify.txt"
+          ldd "$app" | tee "$GITHUB_WORKSPACE/evidence/product-ldd.txt"
+          grep -F "$(dirname "$app")/lib/libwawona.so" "$GITHUB_WORKSPACE/evidence/product-ldd.txt"
+          sha256sum "$app" "$(dirname "$app")/lib/libwawona.so" > "$GITHUB_WORKSPACE/evidence/product-bundle-sha256.txt"
+          echo "WAWONA_NATIVE_APP=$app" >> "$GITHUB_ENV"
+          # A second unchanged launchable bundle must reuse the compiler closure.
+          "$exact" build linux --out "$RUNNER_TEMP/linux-product-repeat" --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-repeat.json"
+      - name: Actual Wayland GTK product launch on virtual Weston display
+        if: env.WAWONA_NATIVE_APP != ''
+        run: |
+          set -euo pipefail
+          # Xvfb backs an outer Weston window solely for native capture; the
+          # Wawona product itself uses Wayland, not the X11 GDK backend.
+          export DISPLAY=:99
+          Xvfb "$DISPLAY" -screen 0 1280x900x24 -nolisten tcp -ac > evidence/xvfb.log 2>&1 &
+          xvfb=$!
+          for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
+          xdpyinfo >/dev/null
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/product-wayland"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          export WAYLAND_DISPLAY=product-wayland
+          weston --backend=x11-backend.so --shell=kiosk-shell.so --socket="$WAYLAND_DISPLAY" --width=1200 --height=800 --idle-time=0 --no-config --use-pixman --log="$GITHUB_WORKSPACE/evidence/product-weston.log" &
+          weston_pid=$!
+          trap 'kill "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
+          for i in $(seq 1 100); do test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break; kill -0 "$weston_pid"; sleep .1; done
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          export GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_THEME=Adwaita
+          (cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$WAWONA_NATIVE_APP") > evidence/product-launch.log 2>&1 &
+          app=$!
+          trap 'kill "$app" "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
+          sleep 5
+          kill -0 "$app"
+          xwininfo -root -tree > evidence/outer-native-window.txt
+          import -window root evidence/product-machines.png
+          identify evidence/product-machines.png | tee evidence/product-capture.txt
+          kill "$app"; wait "$app" || true
+      - name: Hash actual evidence
+        if: always()
+        run: |
+          if test -d evidence; then find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-exact3-product-native
+          path: evidence/
+          if-no-files-found: warn
