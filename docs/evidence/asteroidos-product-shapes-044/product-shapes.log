@@ -1,0 +1,11 @@
+square-240 refused exit=1
+square-320 refused exit=1
+round-240 refused exit=1
+round-400 refused exit=1
+flat-tire-20 refused exit=1
+flat-tire-30 refused exit=1
+flat-tire-30-wide-gesture refused exit=1
+rectangle refused exit=1
+rounded-rectangle refused exit=1
+rounded-square refused exit=1
+0/10 actual product form-factor profiles passed

@@ -6,6 +6,7 @@ is a failed profile, never substituted with an independent or CPU render.
 import hashlib,json,math,os,re,signal,subprocess,sys
 from pathlib import Path
 from PIL import Image
+from native_geometry_gate import measured_viewport
 if len(sys.argv)!=8:raise SystemExit("usage: EXACT_NATIVE_DIR HOST GUEST CLIENT PROBE DRIVER CONTRACT")
 native,host,guest,client,probe,driver,contract=map(lambda s:Path(s).resolve(),sys.argv[1:])
 sys.path.insert(0,str(native))
@@ -42,11 +43,9 @@ for profile in profiles:
             for name,digest in receipt["files"].items():
                 assert hashlib.sha256((directory/name).read_bytes()).hexdigest()==digest
             trace=(directory/"native.log").read_text()
-            rects=re.findall(r'actual native product frame viewport QRectF\((-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\) capture "([^"]+)"',trace)
-            assert len(rects)==6 and len({r[:4] for r in rects})==1
-            x,y,w,h=map(float,rects[0][:4])
-            assert all(v==int(v) for v in (x,y,w,h))
-            x,y,w,h=map(int,(x,y,w,h))
+            rects=[measured_viewport(trace,name) for name in ("product-first","product-quadrants","product-pointer","product-touch","product-touch-cancel","product-revoked")]
+            assert len(set(rects))==1
+            x,y,w,h=rects[0]
             mask=geometry_mask(profile["size"],profile["shape"])
             assert w>=40 and h>=40 and 0<=x<x+w<=mask.width and 0<=y<y+h<=mask.height
             # Rust admission checked shared exact geometry before mounting.

@@ -1,0 +1,205 @@
+{
+  "scope": "actual shared Wawona Contract and real Wayland client on pinned desktop Qt QPA device profiles; not physical watch",
+  "profiles": [
+    {
+      "id": "square-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "square",
+      "scope": "synthetic canonical desktop square profile from checkpoint 008",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "ca1924e0ffa5776cc235a21afc1f0a99a2d64127fbfa7dbbb16ca78d8e40bd33"
+    },
+    {
+      "id": "square-320",
+      "machine": "rinato",
+      "size": [
+        320,
+        320
+      ],
+      "shape": "square",
+      "scope": "SDK KMS mode 320x320 and ROUND=false; experimental port; no device run",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "a91a1f5f726fa7572db7ae4ed2016c3aa777d74202584e0bae83793ad8c95c91"
+    },
+    {
+      "id": "round-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "round",
+      "scope": "synthetic constrained circular profile",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "ca35afcf1772aa93f3b0f4ebcf486682aaf5e7704dd36a40e7e79b0c3f88af6f"
+    },
+    {
+      "id": "round-400",
+      "machine": "sturgeon",
+      "size": [
+        400,
+        400
+      ],
+      "shape": "round",
+      "scope": "SDK round flag from sturgeon; 400x400 lab physical pixels, no measured device resolution claim",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "fe7f9b001e62a70ab22049dd9cad581e1591df698479e3353f4c512d64d91e6f"
+    },
+    {
+      "id": "flat-tire-20",
+      "machine": "medaka",
+      "size": [
+        320,
+        300
+      ],
+      "shape": "flat-tire:20",
+      "scope": "SDK round flag and FLAT_TIRE=20 from medaka/koi; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 20,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "cd44c41d074159481e584e644375360f883a1088615999e090605d6bb86a684a"
+    },
+    {
+      "id": "flat-tire-30",
+      "machine": "minnow",
+      "size": [
+        320,
+        290
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true and FLAT_TIRE=30; experimental minnow; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "d20e753b57581a9dbd8979b72d5ed4627c5d5238590b1fd2d33cc16f1a6dd7e5"
+    },
+    {
+      "id": "flat-tire-30-wide-gesture",
+      "machine": "smelt",
+      "size": [
+        360,
+        330
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true, FLAT_TIRE=30 and BORDER_GESTURE_WIDTH=0.2; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.2
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "6b88e72867804af1b6868b73f111a4c8bc45a099d0a4c454e6712d17c585a644"
+    },
+    {
+      "id": "rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rectangle",
+      "scope": "SDK no round field (non-round default); lab physical pixels. No SDK radius available.",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "2c411bb7748b956c9886a81aef54fb0aa99b99260afe940d4271ff004a12ae41"
+    },
+    {
+      "id": "rounded-rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile with same non-round toolkit setting; not SDK/device radius proof",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "923adda3c73894dcdac30a4eb3a7147d09b8bd0da384a52d857f372a28811b46"
+    },
+    {
+      "id": "rounded-square",
+      "machine": null,
+      "size": [
+        320,
+        320
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile; no SDK radius claim",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "failed",
+      "exit": 1,
+      "harness_sha256": "07386550dc2e7279b921bfd515af3ce1e4a3a21c70cae9003165532ee3ee7147",
+      "failure": "native harness refused or failed",
+      "native_log_sha256": "ba85b4f187b4ae5069a56b2dd1bd3c53d28900bf6bcb8294cf97d4d6284f5be3"
+    }
+  ]
+}

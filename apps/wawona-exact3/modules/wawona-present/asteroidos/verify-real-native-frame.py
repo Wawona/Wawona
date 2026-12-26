@@ -4,6 +4,7 @@ Never writes the bridge pool or creates a frame. No live user machine/contact.
 """
 import hashlib,json,os,re,secrets,subprocess,sys,tempfile,threading,time
 from pathlib import Path
+from native_geometry_gate import measured_viewport,has_testable_letterbox
 
 if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1] not in ("--pointer","--touch","--touch-cancel")):
     raise SystemExit("usage: HOST GUEST CLIENT PROBE OUT [PRODUCT_DRIVER PRODUCT_CONTRACT]")
@@ -98,11 +99,7 @@ try:
                 [h,g,p,c],"actual native pointer event caused real client commit")
             assert "actual native wrong seat token refused" in p.log
             assert "actual native separate pointer lease granted" in p.log
-            m=re.search(r'actual native product frame viewport QRectF\((-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\) capture "product-pointer"',p.log)
-            assert m,"missing measured product viewport"
-            _,_,w,h=map(float,m.groups())
-            scale=min(w/96,h/64)
-            testable=max((w-96*scale)/2,(h-64*scale)/2)>=2-1e-6
+            testable=has_testable_letterbox(measured_viewport(p.log,"product-pointer"))
             if testable:
                 assert "native black letterbox click refused" in p.log
             else:

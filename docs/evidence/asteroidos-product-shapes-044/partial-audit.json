@@ -1,0 +1,246 @@
+{
+  "scope": "independently audited incomplete native product shapes, pointer passed; touch/cancel/return not-run due harness bug",
+  "artifact_sha256": "739bb846f6108e6a5bb04da5855bd700fc00497fc4bf5d85d20f2d7143a9fe66",
+  "profiles": [
+    {
+      "id": "square-240",
+      "size": [
+        240,
+        240
+      ],
+      "shape": "square",
+      "viewport": [
+        0,
+        60,
+        240,
+        180
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "5a7f8fcd30aa56fb15e3d09a44f6c79174ad3ad103a635cf74ba461716612ea9",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "ca1924e0ffa5776cc235a21afc1f0a99a2d64127fbfa7dbbb16ca78d8e40bd33",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "square-320",
+      "size": [
+        320,
+        320
+      ],
+      "shape": "square",
+      "viewport": [
+        0,
+        60,
+        320,
+        260
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "c432868c05a26f3a8802f3b09146236ac6964a64e199d6e50a34e9669ad61ed6",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "a91a1f5f726fa7572db7ae4ed2016c3aa777d74202584e0bae83793ad8c95c91",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "round-240",
+      "size": [
+        240,
+        240
+      ],
+      "shape": "round",
+      "viewport": [
+        35,
+        96,
+        170,
+        108
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "39d8efaa5730276270d25dfe632eece7dfad53c1ed22a7008a1486c73ad1407c",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "ca35afcf1772aa93f3b0f4ebcf486682aaf5e7704dd36a40e7e79b0c3f88af6f",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "round-400",
+      "size": [
+        400,
+        400
+      ],
+      "shape": "round",
+      "viewport": [
+        59,
+        119,
+        282,
+        222
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "391d405a8abd28447475e49936e4c08b1f803cdb83547ce92f79ddb6536386b8",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "fe7f9b001e62a70ab22049dd9cad581e1591df698479e3353f4c512d64d91e6f",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "flat-tire-20",
+      "size": [
+        320,
+        300
+      ],
+      "shape": "flat-tire:20",
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "b0bf9e8d285180f62ef8066a08ef52f78dfcdf94a463c92ae12b3e357aaf54de",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "cd44c41d074159481e584e644375360f883a1088615999e090605d6bb86a684a",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "flat-tire-30",
+      "size": [
+        320,
+        290
+      ],
+      "shape": "flat-tire:30",
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "5351e469edcb126bd16b8304b77ebcd77f83b09d4b65ab245edb2d4793645908",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "d20e753b57581a9dbd8979b72d5ed4627c5d5238590b1fd2d33cc16f1a6dd7e5",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "flat-tire-30-wide-gesture",
+      "size": [
+        360,
+        330
+      ],
+      "shape": "flat-tire:30",
+      "viewport": [
+        53,
+        113,
+        254,
+        194
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "37b94ab74d1991466b4a5f2256b9ed0a1243c6077a8a685ff29d44a2389baf8b",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "6b88e72867804af1b6868b73f111a4c8bc45a099d0a4c454e6712d17c585a644",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "rectangle",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rectangle",
+      "viewport": [
+        0,
+        60,
+        320,
+        300
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "b319f4060f639f313d77ebdb737da19816b7317e7f63a63ba2cb9f0b58b746d9",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "2c411bb7748b956c9886a81aef54fb0aa99b99260afe940d4271ff004a12ae41",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "rounded-rectangle",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rounded:32",
+      "viewport": [
+        9,
+        70,
+        302,
+        280
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "dc70ce12a7469503adc304268c6b0b8c41663b42047e0e08eede86de17088153",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "923adda3c73894dcdac30a4eb3a7147d09b8bd0da384a52d857f372a28811b46",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    },
+    {
+      "id": "rounded-square",
+      "size": [
+        320,
+        320
+      ],
+      "shape": "rounded:32",
+      "viewport": [
+        9,
+        70,
+        302,
+        240
+      ],
+      "safe_silhouette": true,
+      "actual_client_commits": 3,
+      "pointer": "pass",
+      "touch": "not-run",
+      "cancel": "not-run",
+      "return": "not-run",
+      "capture_sha256": "fed8dc06835e88403f739b41d8ab32c47feca8068de72fb575fde622ee85d20e",
+      "client_log_sha256": "328aef2dea7bf4208186b2b0843c9a08b69d3ce7bfadaf9c959c7086a65bdd3f",
+      "native_log_sha256": "ba85b4f187b4ae5069a56b2dd1bd3c53d28900bf6bcb8294cf97d4d6284f5be3",
+      "failure": "harness host Job variable h shadowed by measured float height before touch await"
+    }
+  ]
+}
