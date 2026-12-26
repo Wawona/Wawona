@@ -180,6 +180,9 @@ jobs:
           "$sdkmanager" --list > dist/stock/sdk-list.txt
           grep -F "$image" dist/stock/sdk-list.txt || { echo 'Pinned Wear OS image unavailable' > dist/stock/capture-blocked.txt; exit 1; }
           "$sdkmanager" --install emulator platform-tools "$image"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          adb version | tee dist/stock/adb-version.txt
           "$avdmanager" list device > dist/stock/devices.txt
           mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/stock/devices.txt | sort -u)
           (("${#devices[@]}" > 0)) || { echo 'No SDK-provided Wear device profile' > dist/stock/capture-blocked.txt; exit 1; }
