@@ -46,15 +46,17 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal
           rustup target add --toolchain 1.100.1 aarch64-linux-android wasm32-unknown-unknown
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --install 'ndk;29.0.14206865' 'platforms;android-36' 'build-tools;36.1.0'
+          "$sdkmanager" --install 'ndk;29.0.14206865' 'ndk;27.1.12297006' 'platforms;android-36' 'build-tools;37.0.0'
           sdk="$RUNNER_TEMP/wear-exact-sdk"
           mkdir -p "$sdk/ndk" "$sdk/platforms" "$sdk/build-tools"
           ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          # Exact APK verifier uses pinned NDK 27, hybrid build uses newest NDK 29.
+          ln -s "$ANDROID_HOME/ndk/27.1.12297006" "$sdk/ndk/27.1.12297006"
           ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
-          ln -s "$ANDROID_HOME/build-tools/36.1.0" "$sdk/build-tools/36.1.0"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
-          echo "R8_JAR=$sdk/build-tools/36.1.0/lib/d8.jar" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
           curl --fail --location --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.0/kotlin-compiler-2.3.0.zip -o "$RUNNER_TEMP/kotlin.zip"
           echo "ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
@@ -96,7 +98,7 @@ jobs:
           sh android/hybrid/build.sh "$PWD/apps/.wear-proof-hello" --out "$PWD/dist/wear/exact-hello-wear.apk" --profile release --core 2>&1 | tee dist/wear/package.log
           apk=dist/wear/exact-hello-wear.apk
           test -s "$apk"
-          bt="$ANDROID_HOME/build-tools/36.1.0"
+          bt="$ANDROID_HOME/build-tools/37.0.0"
           "$bt/zipalign" -c -P 16 4 "$apk"
           "$bt/apksigner" verify --verbose "$apk"
           "$bt/aapt2" dump badging "$apk" > dist/wear/badging.txt
@@ -174,7 +176,7 @@ jobs:
           sudo chmod 666 /dev/kvm
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
-          image='system-images;android-36;android-wear;x86_64'
+          image='system-images;android-36;android-wear-signed;x86_64'
           "$sdkmanager" --list > dist/stock/sdk-list.txt
           grep -F "$image" dist/stock/sdk-list.txt || { echo 'Pinned Wear OS image unavailable' > dist/stock/capture-blocked.txt; exit 1; }
           "$sdkmanager" --install emulator platform-tools "$image"
@@ -262,7 +264,7 @@ jobs:
           test -n "$sdk" && test -x "$sdk/cmdline-tools/latest/bin/sdkmanager" || { echo 'ARM64 Android SDK tools unavailable' > dist/pairs/blocked.txt; exit 1; }
           sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
-          image='system-images;android-36;android-wear;arm64-v8a'
+          image='system-images;android-36;android-wear-signed;arm64-v8a'
           "$sdkmanager" --list > dist/pairs/sdk-list.txt
           grep -F "$image" dist/pairs/sdk-list.txt || { echo 'Pinned ARM64 Wear image unavailable' > dist/pairs/blocked.txt; exit 1; }
           "$sdkmanager" --install emulator platform-tools "$image"
