@@ -357,6 +357,7 @@ component Wawona:
   // cloudkit_sync: Apple only. Desktop / LockScreen: macOS and Android only.
   derive showCloudSync = page.platform == "ios" || page.platform == "macos" || page.platform == "tvos" || page.platform == "watchos"
   derive showDesktop = page.platform == "macos"
+  derive supportsAppleContainer = page.platform == "macos"
   derive title = machineId == "" ? "Machines" : machineId
   derive sectionTitle = sectionId == "tags" ? "Tags" : sectionId == "display" ? "Display" : sectionId == "input" ? "Input" : sectionId == "graphics" ? "Graphics" : sectionId == "environment" ? "Env Vars" : sectionId == "icloudSync" ? "iCloud Sync" : sectionId == "desktop" ? "Desktop" : sectionId == "permissions" ? "Permissions" : sectionId == "bridge" ? "Bridge" : sectionId == "ssh" ? "SSH" : sectionId == "about" ? "About" : sectionId == "dependencies" ? "Dependencies" : "Settings"
   // Portable symbols aligned across SettingsCatalogList (no duplicate padlock/layers).
@@ -1122,7 +1123,8 @@ component Wawona:
                                 value=guestRuntime,
                                 set=setGuestRuntime
                               ):
-                                option "Apple Container" value="apple-container"
+                                if supportsAppleContainer || guestRuntime == "apple-container":
+                                  option "Apple Container" value="apple-container"
                                 option "UTM" value="utm"
                                 option "Colima" value="colima"
                                 option "SSH socket" value="ssh-socket"
@@ -1523,7 +1525,8 @@ component Wawona:
                             value=guestRuntime,
                             set=setGuestRuntime
                           ):
-                            option "Apple Container" value="apple-container"
+                            if supportsAppleContainer || guestRuntime == "apple-container":
+                              option "Apple Container" value="apple-container"
                             option "UTM" value="utm"
                             option "Colima" value="colima"
                             option "SSH socket" value="ssh-socket"
@@ -2531,7 +2534,8 @@ component MachineConnectForm:
               text "Method" flex-shrink=0 white-space="nowrap" color="-exact-label"
               select value=connect change=setConnect aria-label="Connect method" testId="select-pair-method" flex=1 min-width=0:
                 option value="helper" "Pairing helper (recommended)"
-                option value="container" "Apple Container"
+                if isMac || connect == "container":
+                  option value="container" "Apple Container"
                 option value="bridge" "Bridge socket"
                 option value="ssh" "SSH (advanced)"
             footer:
