@@ -43,6 +43,54 @@ impl Graph {
  Ok(json!({"stage":stage,"objects":rows,"link_driver":names[1],"link_command":args,"link_key":link_key,"link_reused":link_reused,"link_driver_wall_ms":link_ms,"executable_sha256":digest,"expected_stdout":want.to_string(),"actual_stdout":stdout,"runtime_exit":o.status.code()}))
  }
 }
+// Read-only structural metadata for the tiny actual fixture; never normalize bytes.
+fn binary_metadata(bytes:&[u8])->Value{
+ fn u32le(b:&[u8],i:usize)->Option<u32>{Some(u32::from_le_bytes(b.get(i..i.checked_add(4)?)?.try_into().ok()?))}
+ let hex=|b:&[u8]|b.iter().map(|x|format!("{x:02x}")).collect::<String>();
+ if bytes.starts_with(b"MZ"){
+  if let Some(pe)=u32le(bytes,0x3c).map(|n|n as usize){
+   if bytes.get(pe..pe.saturating_add(4))==Some(b"PE\0\0"){return json!({"format":"PE","coff_timestamp":u32le(bytes,pe+8)});}
+  }
+ }
+ if bytes.starts_with(&[0xcf,0xfa,0xed,0xfe]){
+  let mut off=32usize;let mut uuid=Value::Null;let mut signature=Value::Null;
+  for _ in 0..u32le(bytes,16).unwrap_or(0).min(4096){
+   let Some(cmd)=u32le(bytes,off)else{break};let Some(size)=u32le(bytes,off+4).map(|x|x as usize)else{break};
+   if size<8||off.checked_add(size).is_none_or(|end|end>bytes.len()){break}
+   if cmd==0x1b&&size>=24{uuid=json!(hex(&bytes[off+8..off+24]));}
+   if cmd==0x1d&&size>=16{
+    let at=u32le(bytes,off+8).unwrap_or(0) as usize;let len=u32le(bytes,off+12).unwrap_or(0) as usize;
+    if let Some(raw)=at.checked_add(len).and_then(|end|bytes.get(at..end)){
+     signature=json!({"offset":at,"size":len,"sha256":format!("{:x}",Sha256::digest(raw))});
+    }
+   }
+   off+=size;
+  }
+  return json!({"format":"Mach-O64LE","lc_uuid":uuid,"lc_code_signature":signature});
+ }
+ if bytes.len()>=20&&matches!(&bytes[..2], [0x64,0x86]|[0x4c,0x01]|[0x64,0xaa]){
+  return json!({"format":"COFF","timestamp":u32le(bytes,4)});
+ }
+ json!({"format":"unclassified"})
+}
+fn fixture_bytes(path:&Path)->R<Vec<u8>>{
+ require(fs::metadata(path).map_err(|e|e.to_string())?.len()<=8*1024*1024,"fixture diagnostic exceeds 8 MiB per file")?;
+ fs::read(path).map_err(|e|e.to_string())
+}
+fn differences(out:&Path,before:&BTreeMap<String,Vec<u8>>,work:&Path)->R<Value>{
+ let mut rows=Vec::new();
+ for (name,first) in before{
+  let repeat=fixture_bytes(&work.join(name))?;
+  if first==&repeat{continue}
+  let count=first.iter().zip(&repeat).filter(|(a,b)|a!=b).count()+first.len().abs_diff(repeat.len());
+  let offset=first.iter().zip(&repeat).position(|(a,b)|a!=b).unwrap_or(first.len().min(repeat.len()));
+  let dir=out.join("repro-mismatch");fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
+  fs::write(dir.join(format!("before-{name}")),first).map_err(|e|e.to_string())?;
+  fs::write(dir.join(format!("after-{name}")),&repeat).map_err(|e|e.to_string())?;
+  rows.push(json!({"file":name,"first_bytes":first.len(),"repeat_bytes":repeat.len(),"different_positions":count,"first_difference_offset":offset,"first_sha256":format!("{:x}",Sha256::digest(first)),"repeat_sha256":format!("{:x}",Sha256::digest(&repeat)),"first_metadata":binary_metadata(first),"repeat_metadata":binary_metadata(&repeat)}));
+ }
+ Ok(json!(rows))
+}
 pub fn bench(out:&Path)->R<Value>{
  require(!out.exists(),"native benchmark output exists")?;fs::create_dir_all(out).map_err(|e|e.to_string())?;
  let out=out.canonicalize().map_err(|e|e.to_string())?;
@@ -73,15 +121,29 @@ pub fn bench(out:&Path)->R<Value>{
  rows.push(g.stage(&work,"tampered-cache","-O0","default",&versions,&names,20,&["sibling"],true)?);
  // A separate clean graph re-compiles every object and links again. The
  // actual executable and object hashes (not post-processed outputs) must agree.
- for p in ["leaf.o","sibling.o","main.o",if env::consts::OS=="windows"{"app.exe"}else{"app"}]{fs::remove_file(work.join(p)).map_err(|e|e.to_string())?;}
+ let mut before=BTreeMap::new();
+ for p in ["leaf.o","sibling.o","main.o",if env::consts::OS=="windows"{"app.exe"}else{"app"}]{before.insert(p.to_owned(),fixture_bytes(&work.join(p))?);fs::remove_file(work.join(p)).map_err(|e|e.to_string())?;}
  let mut clean=Graph{objects:BTreeMap::new(),link:None};
  rows.push(clean.stage(&work,"clean-repeat","-O0","default",&versions,&names,20,&all,true)?);
  let reproducible=rows[6]["executable_sha256"]==rows[7]["executable_sha256"]&&rows[6]["objects"].as_array().unwrap().iter().zip(rows[7]["objects"].as_array().unwrap()).all(|(a,b)|a["sha256"]==b["sha256"]);
  for pair in [(0,1),(1,2),(2,3)]{
   let sibling=|i:usize| rows[i]["objects"][1]["sha256"].clone();require(sibling(pair.0)==sibling(pair.1),"unchanged sibling object changed")?;
  }
- let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","status":"verified","os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
+ let mismatch=differences(&out,&before,&work)?;
+ require(reproducible==arr(&mismatch)?.is_empty(),"diagnostic mismatch disagrees with stage hashes")?;
+ let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","status":if reproducible{"verified"}else{"failed_reproducibility"},"graph_status":"verified","raw_reproducibility_mismatch":mismatch,"os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
  fs::write(out.join("native-build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  fs::remove_dir_all(work).map_err(|e|e.to_string())?;
+ require(reproducible,"native C/C++ clean-repeat hash gate failed; raw diagnostics and receipt preserved")?;
  Ok(r)
+}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]fn metadata_bounds(){
+  let mut coff=[0u8;20];coff[..2].copy_from_slice(&[0x64,0x86]);coff[4..8].copy_from_slice(&123u32.to_le_bytes());assert_eq!(binary_metadata(&coff)["timestamp"],123);
+  let mut macho=[0u8;56];macho[..4].copy_from_slice(&[0xcf,0xfa,0xed,0xfe]);macho[16..20].copy_from_slice(&1u32.to_le_bytes());macho[32..36].copy_from_slice(&0x1bu32.to_le_bytes());macho[36..40].copy_from_slice(&24u32.to_le_bytes());macho[40..56].fill(1);assert_eq!(binary_metadata(&macho)["lc_uuid"],"01010101010101010101010101010101");
+  assert_eq!(binary_metadata(b"short")["format"],"unclassified");
+ }
 }

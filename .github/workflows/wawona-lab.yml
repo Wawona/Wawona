@@ -61,7 +61,7 @@ jobs:
         run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- verify-receipt lab-proof/policy
       - name: Actual linked multi-crate invalidation and cache fixture
         run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- bench-build lab-proof/build
-      - name: Compile native C/C++ objects and separate linker driver
+      - name: Required native C/C++ reproducibility admission (raw mismatch archived)
         run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- bench-native lab-proof/native
       - name: Preserve bounded proof receipts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -75,5 +75,6 @@ jobs:
             lab-proof/build/*.jsonl
             lab-proof/build/*.log
             lab-proof/native/*.json
+            lab-proof/native/repro-mismatch/
           retention-days: 7
           if-no-files-found: warn

@@ -57,3 +57,5 @@ The MSVC Rust fixture now follows upstream [Rust reproducibility test support](h
 ## Frozen convergence planning
 
 See [convergence plan](convergence.md) and machine-readable [manifest](convergence.json). `cargo run --locked --manifest-path verification/lab/Cargo.toml -- converge . [OBSERVED_HEADS_JSON]` validates the actual frozen 26-node DAG, all 18 targets, canonical provider ownership, drift and explicit Apple prerequisites. No jobs or merges. The historical registry and its existing proof bindings stay unchanged.
+
+Native C/C++ clean-repeat hash reproducibility is required: a differing object or executable fails the lane after its receipt and bounded original before/after bytes are saved. This is a diagnostic synthetic fixture, not a product benchmark. No hash normalization is used. See [Apple simulator receipt admission](apple-receipt.md) for the separate, non-promoting evidence binding step.

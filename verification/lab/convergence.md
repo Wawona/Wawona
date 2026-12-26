@@ -45,3 +45,9 @@ git -C /tmp/wawona-audit.git merge-tree --write-tree --name-only --merge-base=<m
 ```
 
 The audit uses full Git tree deltas (including >300-path PRs), with exact total counts and base-overlap paths. Runtime-overlap index excludes docs/evidence/workflow, captures, logs and vendored third_party to highlight shared code; source profile conflicts and full tree counts remain separate. `merge-tree` materializes local synthetic tree objects, never a merge commit, and exit 1 records actual content conflicts. A clean dry-run is only text mergeability at frozen pins, not semantic correctness. A change of observed head requires refresh/review, and a clean merge must still run actual semantic/regression gates.
+
+## Candidate drift and observed extensions
+
+An optional observation file may now supply `candidate_extensions` with distinct repo/PR/branch/full-head/full-base and explicit `requires`. Extensions remain unreviewed and dispatch nothing; a reviewed graph refresh must recompute real diffs and ordering. The existing frozen graph and proof pins remain unchanged.
+
+See [Apple simulator receipt admission](apple-receipt.md) for source/artifact binding before any runtime claim.

@@ -1,3 +1,4 @@
+mod apple_receipt;
 mod convergence;
 mod native_build;
 mod build_graph;
@@ -189,6 +190,7 @@ fn main()->Result<(),String>{
  let cmd=args.get(1).map(String::as_str).unwrap_or("validate");
  let value=match cmd{
   "validate"=>{let(r,p,pol,l)=load(root)?;let all=validates(&r,&p,&pol,&l)?;json!({"status":"valid","targets":all.len(),"policy_gates":arr(&pol["gates"])?.len(),"release_claim":false})}
+  "verify-apple-receipt"=>{require(args.len()==7,"verify-apple-receipt ROOT RECEIPT PRODUCT_CHECKOUT EXACT_CHECKOUT ARTIFACT_ROOT")?;apple_receipt::run(root,Path::new(&args[3]),Path::new(&args[4]),Path::new(&args[5]),Path::new(&args[6]))?},
   "converge"=>{require(args.len()<=4,"converge accepts ROOT and optional observed-head manifest")?;convergence::run(root,args.get(3).map(String::as_str))?},
   "plan"=>{let(r,p,pol,l)=load(root)?;let all=validates(&r,&p,&pol,&l)?;plan(&r,&pol,&all,&args[3..])?}
   "run-policy"=>exec_policy(root,Path::new(args.get(3).ok_or("evidence output required")?))?,
@@ -197,7 +199,7 @@ fn main()->Result<(),String>{
   "verify-development"=>{let rel=args.get(3).ok_or("receipt path required")?;let artifact=match args.len(){4=>None,6=>Some((args[4].parse::<u64>().map_err(|_|"invalid artifact id")?,Path::new(&args[5]))),_=>return fail("supply both artifact id and path or neither")};verify_development(root,rel,artifact)?},
   "bench-build"=>build_graph::bench(root)?,
   "bench-native"=>native_build::bench(root)?,
-  _=>return fail("commands: validate ROOT | converge ROOT [OBSERVED_HEADS_JSON] | plan ROOT [paths...] | run-policy ROOT OUTPUT | verify-receipt OUTPUT | discover EXACT | verify-development ROOT RECEIPT [ARTIFACT_ID FILE] | bench-build OUTPUT | bench-native OUTPUT"),
+  _=>return fail("commands: validate ROOT | verify-apple-receipt ROOT RECEIPT PRODUCT_CHECKOUT EXACT_CHECKOUT ARTIFACT_ROOT | converge ROOT [OBSERVED_HEADS_JSON] | plan ROOT [paths...] | run-policy ROOT OUTPUT | verify-receipt OUTPUT | discover EXACT | verify-development ROOT RECEIPT [ARTIFACT_ID FILE] | bench-build OUTPUT | bench-native OUTPUT"),
  };
  println!("{}",serde_json::to_string_pretty(&value).map_err(|e|e.to_string())?);Ok(())
 }
@@ -227,4 +229,3 @@ mod tests{
  assert!(q["targets"].as_array().unwrap().iter().all(|v|v["release_claim"]==false));
  }
 }
-

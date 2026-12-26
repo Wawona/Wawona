@@ -1931,4 +1931,3 @@
   ],
   "observed_job_update": "Wear #265 archive arrived after frozen Git snapshot; actual head drift is separately captured rather than silently moving code pins."
 }
-

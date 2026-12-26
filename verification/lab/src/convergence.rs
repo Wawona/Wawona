@@ -91,6 +91,30 @@ fn observed_heads<'a>(v:Option<&'a Value>,nodes:&BTreeMap<&str,Node<'_>>)->R<BTr
     Ok(result)
 }
 
+fn extensions(v:Option<&Value>,nodes:&BTreeMap<&str,Node<'_>>)->R<Vec<Value>>{
+ let Some(v)=v.and_then(|h|h.get("candidate_extensions"))else{return Ok(Vec::new())};
+ let rows=arr(v)?;require(rows.len()<=32,"unbounded candidate extensions")?;
+ let mut ids=BTreeSet::new();
+ for row in rows{
+  let repo=string(&row["repo"])?;
+  let prefix=match repo{"Wawona/exact"=>"exact","Wawona/Wawona"=>"wawona",_=>return fail("unapproved extension repository")};
+  let id=string(&row["id"])?;
+  require(id==format!("{prefix}#{}",count(&row["pr"])?)&&!nodes.contains_key(id)&&ids.insert(id),"duplicate/known or malformed unreviewed extension")?;
+  pin(&row["head"])?;pin(&row["base"])?;nonempty(&row["branch"])?;nonempty(&row["scope"])?;
+ }
+ let mut result=Vec::new();let mut pending=BTreeMap::new();
+ for row in rows{
+  let id=string(&row["id"])?;
+  let deps=strings(&row["requires"])?;
+  require(!deps.is_empty()&&deps.iter().all(|x|*x!=id&&(nodes.contains_key(x)||ids.contains(x))),"unknown extension prerequisite")?;
+  pending.insert(id,deps);
+  result.push(json!({"observation":row,"state":"unreviewed_requires_refreshed_graph","dispatch":false,"release_claim":false}));
+ }
+ let mut done:BTreeSet<&str>=nodes.keys().copied().collect();
+ while !pending.is_empty(){let ready:Vec<_>=pending.iter().filter(|(_,ds)|ds.is_subset(&done)).map(|(id,_)|*id).collect();require(!ready.is_empty(),"cyclic extension prerequisites")?;for id in ready{pending.remove(id);done.insert(id);}}
+ Ok(result)
+}
+
 pub fn validate(m:&Value,all:&BTreeSet<String>,heads:Option<&Value>)->R<Value>{
     require(m["schema"]==1&&m["release_claim"]==false&&m["physical_device"]==false,"convergence cannot promote release or physical support")?;
     nonempty(&m["captured_at_utc"])?;nonempty(&m["scope"])?;
@@ -106,6 +130,7 @@ pub fn validate(m:&Value,all:&BTreeSet<String>,heads:Option<&Value>)->R<Value>{
     for n in nodes.values(){require(n.requires.iter().all(|d|*d!=n.id&&nodes.contains_key(d)),"unknown dependency or self edge")?;}
     let levels=topological(&nodes)?;
     let observed=observed_heads(heads,&nodes)?;
+    let pending_extensions=extensions(heads,&nodes)?;
     let drift:Vec<_>=nodes.values().filter_map(|n|observed.get(n.id).filter(|s|**s!=n.head).map(|s|json!({"node":n.id,"frozen":n.head,"observed":s}))).collect();
     let t=object(&m["targets"])?;
     require(t.keys().cloned().collect::<BTreeSet<_>>()==*all,"ALL_TARGETS convergence coverage drift")?;
@@ -177,7 +202,7 @@ pub fn validate(m:&Value,all:&BTreeSet<String>,heads:Option<&Value>)->R<Value>{
     require(arr(&a["observed_commands"])?.len()>=4,"missing Apple command shapes")?;
     for command in arr(&a["observed_commands"])?{require(!arr(command)?.is_empty()&&arr(command)?.iter().all(|v|v.as_str().is_some_and(|s|!s.is_empty())),"invalid Apple command shape")?;}
     nonempty(&a["command_scope"])?;
-    Ok(json!({"schema":1,"kind":"convergence_plan","snapshot_time":m["captured_at_utc"],"nodes":nodes.len(),"all_targets":all.len(),"logical_prerequisite_levels":levels,"frozen_base_conflicts":conflicts,"github_vs_local_discrepancies":discrepancies,"pair_checks":m["pair_checks"],"runtime_path_overlap_count":overlaps.len(),"runtime_path_overlaps":overlaps,"targets":t,"provider_boundaries":providers,"historical_proof_bindings":proof_rows,"observed_jobs":m["active_jobs"],"live_heads_checked":heads.is_some(),"head_drift":drift,"apple_lane":a,"jobs_dispatched":0,"release_claim":false,"physical_device":false,"note":"Planning only. Clean merge-tree is not merged code or compatibility. Historical proof binds only exact source; do not roll it forward. Reconcile one shared Contract/core/store/transport; no duplicate providers."}))
+    Ok(json!({"schema":1,"kind":"convergence_plan","snapshot_time":m["captured_at_utc"],"nodes":nodes.len(),"all_targets":all.len(),"logical_prerequisite_levels":levels,"frozen_base_conflicts":conflicts,"github_vs_local_discrepancies":discrepancies,"pair_checks":m["pair_checks"],"runtime_path_overlap_count":overlaps.len(),"runtime_path_overlaps":overlaps,"targets":t,"provider_boundaries":providers,"historical_proof_bindings":proof_rows,"observed_jobs":m["active_jobs"],"live_heads_checked":heads.is_some(),"head_drift":drift,"unreviewed_candidate_extensions":pending_extensions,"apple_lane":a,"jobs_dispatched":0,"release_claim":false,"physical_device":false,"note":"Planning only. Clean merge-tree is not merged code or compatibility. Historical proof binds only exact source; do not roll it forward. Reconcile one shared Contract/core/store/transport; no duplicate providers."}))
 }
 
 pub fn run(root:&Path,heads_path:Option<&str>)->R<Value>{
@@ -216,7 +241,8 @@ mod tests{
         let mut h=json!({"schema":1,"heads":rows});assert_eq!(validate(&m,&t,Some(&h)).unwrap()["head_drift"],json!([]));
         h["heads"][0]["head"]=json!("0000000000000000000000000000000000000001");
         let q=validate(&m,&t,Some(&h)).unwrap();assert_eq!(arr(&q["head_drift"]).unwrap().len(),1);assert_eq!(q["release_claim"],false);
+        h["candidate_extensions"]=json!([{"id":"exact#8","repo":"Wawona/exact","pr":8,"head":"0000000000000000000000000000000000000001","base":m["nodes"][0]["head"],"branch":"draft","scope":"unreviewed","requires":[m["nodes"][0]["id"]]}]);assert_eq!(arr(&validate(&m,&t,Some(&h)).unwrap()["unreviewed_candidate_extensions"]).unwrap().len(),1);
+        h["candidate_extensions"][0]["head"]=json!("main");assert!(validate(&m,&t,Some(&h)).is_err());
         h["heads"].as_array_mut().unwrap().pop();assert!(validate(&m,&t,Some(&h)).is_err());
     }
 }
-
