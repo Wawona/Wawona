@@ -1,0 +1,22 @@
+{
+  "target": "android",
+  "surface": {
+    "artifact_kind": "main-executable",
+    "artifact_id": "dev.exact.wearmaterialreference",
+    "entries": [
+      {
+        "package_id": "local/wear-material3",
+        "provider": "default",
+        "slice": "core",
+        "symbol_kind": "view",
+        "symbol_name": "wear-material-screen",
+        "target_schema_digest": "fb08666fe80338a460b478d361d8ddac4ecda535a8ff63b89fe6a90606c492fc"
+      }
+    ],
+    "surface_digest": "d979d4d71ce2fad0fd35b01d4d817e435900623321063a34519fd5662ee36d07"
+  },
+  "grants": [],
+  "implementations": {
+    "local/wear-material3": "1ffeb1f4fe0a212434d43db4f61fca80719e90550f8d166ad1490edeab258f4d"
+  }
+}
