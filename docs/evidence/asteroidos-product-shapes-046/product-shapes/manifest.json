@@ -1,0 +1,625 @@
+{
+  "scope": "actual shared Wawona Contract and real Wayland client on pinned desktop Qt QPA device profiles; not physical watch",
+  "profiles": [
+    {
+      "id": "square-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "square",
+      "scope": "synthetic canonical desktop square profile from checkpoint 008",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "c7bbc2a377937920a11f3eca33c26a62701d1397823e885e7d2da4a080ba48ca",
+      "viewport": [
+        0,
+        60,
+        240,
+        180
+      ],
+      "silhouette_pixels": 57600,
+      "viewport_fraction": 0.75,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "47aa9127dc16ce76325ad6a7116c61fa242235e24bd2fda3f16cb71589f6091f",
+          "mask_diagnostic_sha256": "83fece8e3ec64441a697039a9b918d7e40ca5272b873633debd778f55f6d9aa5"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "c9f85fc010ab336792cfa4193175b1d56df7e40268d7c65d3ba4cd6589947278",
+          "mask_diagnostic_sha256": "5af466d2cb0885f59d3a11d49dfa406032fe9acaeab10209023ea0e90f6a020d"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "c6510df163dc339ca7d994d4f109a5dcc2dd1add440c9b451970aef74edbd0a1",
+          "mask_diagnostic_sha256": "bd57737ff062d3e20a96fac954c6fb8f10a64f339737305c341f4cb444f1b173"
+        },
+        "product-return.png": {
+          "raw_sha256": "d33b39411f3a5ae0e04c08d30d5941bdedf29d2dfcca7a71ed92918281fcd49e",
+          "mask_diagnostic_sha256": "d046471662086266090507d19269521a0afc89706672ceb0938584ba7932f85b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "5a7f8fcd30aa56fb15e3d09a44f6c79174ad3ad103a635cf74ba461716612ea9",
+          "mask_diagnostic_sha256": "b73b5dbc0a09dd65a358c915be770512b7c7cc75735e5394a84bb5db8e995213"
+        },
+        "product-touch.png": {
+          "raw_sha256": "855ea6430860552a8dc5f66b5c17a36be4940971ee9c5ed8ef6effb1aa208cab",
+          "mask_diagnostic_sha256": "2f134f02ebd9edbf56e859c943e774be464a33895b189c4f9b6b8fb2504807f1"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "0556ff247b67b00ff35c843c41ea137ca103377ab40abd272e3ffbe39480c852",
+          "mask_diagnostic_sha256": "00a4c246c591f60d3e734aa2a9b2e918fcca8cb5f16c1c23d8a927365438fe9b"
+        }
+      }
+    },
+    {
+      "id": "square-320",
+      "machine": "rinato",
+      "size": [
+        320,
+        320
+      ],
+      "shape": "square",
+      "scope": "SDK KMS mode 320x320 and ROUND=false; experimental port; no device run",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "0a6ed020aa23701d2557c727e69f3e5c7c617b08554caf831a385edfd571f0a6",
+      "viewport": [
+        0,
+        60,
+        320,
+        260
+      ],
+      "silhouette_pixels": 102400,
+      "viewport_fraction": 0.8125,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "e40cd1debdb23818b864030d6af51e2f2460d260b8622891357e5058fb5eae9f",
+          "mask_diagnostic_sha256": "3db0dee32938f59d9d522babd8245875a9152e691375869aa86219541dbb15d8"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "fd0ca85aaf4943d08f0817eb589ec28be14657f3df6d8446a46a0b44a31eb488",
+          "mask_diagnostic_sha256": "489211a1d4015e5020596883fd0bb5d036950abd856f34ee3ab32e7a4bd17c03"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "b71413ecd00f9587a50033657ff1930f894a22617462a655b7491e61e78702e0",
+          "mask_diagnostic_sha256": "68e1fe0f1fa585cc4e2815a1cf6b35d186730d0678d3e49cf93de019121be91b"
+        },
+        "product-return.png": {
+          "raw_sha256": "84659a3beb6f16be03662a7add5760824a14b2717f322092c6dd435e90009d0a",
+          "mask_diagnostic_sha256": "58aa58bbbb5d5c997a43c3d0bdbf827739b641481f4801574af7c54484f3738f"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "c432868c05a26f3a8802f3b09146236ac6964a64e199d6e50a34e9669ad61ed6",
+          "mask_diagnostic_sha256": "005096594e949f1057640e542c1b0f0aa26cfec2a9cbb43f070feaff3705da75"
+        },
+        "product-touch.png": {
+          "raw_sha256": "a813b07db3a0412b70b00a5b279bd186a42ce4681d89d96ae084108680dfc6fa",
+          "mask_diagnostic_sha256": "cfca29a8ad8bb0a5db46ddb71c784ef10e29f72d77c7ecea994889db08a953d1"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "2edbba88d623e9a80306bef42c730582701114d2aa8388434c4726d12cca89cb",
+          "mask_diagnostic_sha256": "29f6add38ab830692dcadbdb236157c26be44d88f40af1d339df3b2816bf33d9"
+        }
+      }
+    },
+    {
+      "id": "round-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "round",
+      "scope": "synthetic constrained circular profile",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "aea694a5920ffdcb690820b74e2a0d9ebcebadc6cf282bbae5d538fed93ae07b",
+      "viewport": [
+        35,
+        96,
+        170,
+        108
+      ],
+      "silhouette_pixels": 45244,
+      "viewport_fraction": 0.4057996640438511,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "f7d3ea358d06d71a3b0bf900c15e4f2ec5c7439afe8ab6208730751c5f61d980",
+          "mask_diagnostic_sha256": "07f0a76a5e72613fe43b640ad533d5dbca19a5d38be9a6539cecdebb5d721617"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "1fa53188a493d23dc68094830f0daa94910989e182f90b0b0652aa06d8f31ef6",
+          "mask_diagnostic_sha256": "ec247a644bf36ddbff77745a9561c80ef6a78444c0aaee2dc6696dd868bb10f7"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "688913d2848c9ae8c0b25dcdd12da6af6d014e4a7eab7fa56dcd7bd44c470e16",
+          "mask_diagnostic_sha256": "4e6fac7b96b2d207f743eb16a78ecd872c8ee75753a1966977b3c12f446784d6"
+        },
+        "product-return.png": {
+          "raw_sha256": "e6779f0cd9171fe245c7e18f830efce1dd15c74bea299b905a2ead763312a6e5",
+          "mask_diagnostic_sha256": "5aeb233591ce4dd82fc43da0943f95ad08ca1a6b437e46cbf44f57ae466ce6ee"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "39d8efaa5730276270d25dfe632eece7dfad53c1ed22a7008a1486c73ad1407c",
+          "mask_diagnostic_sha256": "7563cb8fb8eb15a3460b4e98a7469afef1987cdddebaa2d24413c7f6d9dce5be"
+        },
+        "product-touch.png": {
+          "raw_sha256": "f8aa7f38ec75501c10706f8f04d829e1273be46dc565907727c581c2d37362e5",
+          "mask_diagnostic_sha256": "25bac7b1fd798ccb79d9b66c8c68e494894c16e43b7845f21a2ed45fef087cc9"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "58255e4a6cdf1aa3df72d48d1bfbbf01f961417f9e11834f6b8d82233fee5f88",
+          "mask_diagnostic_sha256": "38b87da22e04e2b503e85e324e587d85fb3314ebdfb20bf3561e024d693d1927"
+        }
+      }
+    },
+    {
+      "id": "round-400",
+      "machine": "sturgeon",
+      "size": [
+        400,
+        400
+      ],
+      "shape": "round",
+      "scope": "SDK round flag from sturgeon; 400x400 lab physical pixels, no measured device resolution claim",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "896fee9dd4dc9ee233083d25cd18c2ea2e7317134fe4a981e2aef3a817eb0e2e",
+      "viewport": [
+        59,
+        119,
+        282,
+        222
+      ],
+      "silhouette_pixels": 125676,
+      "viewport_fraction": 0.49813806932111143,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "4eb695a1b6234261ccf93bc455b95ced19e2129f1a7a1ec50ab2cca5dcf7dc89",
+          "mask_diagnostic_sha256": "02368836dfff70af81e782d4558a429ae146a34313e073305dc232bba4b764fe"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "59ca1a52bb280674d49fa3c16c8bb78efda704f94b8814ec2616a6dda74d9d7c",
+          "mask_diagnostic_sha256": "7a3326dffafa5b385ad47a8e49f979903fd40a4f09f6ac6830cdfdec4d555b1c"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "ffdffc5a62c5d5a256580b73759039f2949d4b1dfbf1bfdde872557681d4f6ab",
+          "mask_diagnostic_sha256": "2ee7c76dbd5169ff46bb5ad17ebae248126fed05ca1412eda8806490fda422a0"
+        },
+        "product-return.png": {
+          "raw_sha256": "5149b06156663fac833e5a4418a65c856e369e03404dd765fb3946ceaad8936c",
+          "mask_diagnostic_sha256": "fbc25cffc4258049d3968345ffa976cb88adb7d6dd6e3727e1897cd9781fa198"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "391d405a8abd28447475e49936e4c08b1f803cdb83547ce92f79ddb6536386b8",
+          "mask_diagnostic_sha256": "26046ee7b05d85bbcfbf7d5eda11a5a8c9465bb6eaa57cd754de1f3151137d7d"
+        },
+        "product-touch.png": {
+          "raw_sha256": "feeacfa6dace35042c47bf12b4538e1bf5d8fdd772265c33e91fbc67f3cd7e0a",
+          "mask_diagnostic_sha256": "6275cd7e0e395e6bcd4b2b7645574d1a67ea84c3b73554981538a5319e9bf61e"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "2f4d6414873f3806d3ad6edc65f17d9aa70431215cbc341d588a80343fd9d24c",
+          "mask_diagnostic_sha256": "fdc567a50d313b093cb8ddb667ffb2511e58266920cdfb19e2985bc6351cef70"
+        }
+      }
+    },
+    {
+      "id": "flat-tire-20",
+      "machine": "medaka",
+      "size": [
+        320,
+        300
+      ],
+      "shape": "flat-tire:20",
+      "scope": "SDK round flag and FLAT_TIRE=20 from medaka/koi; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 20,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "0db3b4301b523c6fd78201967b94688df6f06c598ea245a854e12f29b61dda86",
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "silhouette_pixels": 78354,
+      "viewport_fraction": 0.47880133751946297,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "22c387b82478d443271bd02584a20daf77490c653b163aef774df7ca21588fa4",
+          "mask_diagnostic_sha256": "af8efb58354f9a4876af234d12662ad4eb115864cf85548a3c6bfe1db4ab63c9"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "1198cd1b8e301a7431c098e41bbe52c15476720ecc806e3b4ccab49c633d008c",
+          "mask_diagnostic_sha256": "a450764818ef1d24ce064ecd447e5688ee9772976af65e9ca7dc027a6e269e11"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "6ed2a9fa0ae9efc0f3463c031c290041a34307f08ee4e5c2a6023fd3d6f17c68",
+          "mask_diagnostic_sha256": "c2feeb6d46c517866716e8fe828f66ad9c245956f529b6788db5dfe3c6694dc5"
+        },
+        "product-return.png": {
+          "raw_sha256": "e9de5583ab69dd8ed727773a22840074677befe60459ad535047814c534c7a03",
+          "mask_diagnostic_sha256": "2dcb2a173cf3c184317c0f58bc8bac1d456c74daf79bc5400ec63e07872a784b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "b0bf9e8d285180f62ef8066a08ef52f78dfcdf94a463c92ae12b3e357aaf54de",
+          "mask_diagnostic_sha256": "97ba7d6498701ceaec9338499ad59caf1c1cff8e97cd160901b2517b0fedf2fb"
+        },
+        "product-touch.png": {
+          "raw_sha256": "8943248fe2d725b61d640c5dcdd921b3944f114197159f1dba6f284db5786991",
+          "mask_diagnostic_sha256": "42496a82cf9bbee97e342a72501898cf05846749cd9c9a4a7aea8a7960109b54"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "25b92a6cba25c50702fd9f5fdec75d600f5bd543af8fce5c87ffbfd4869463f8",
+          "mask_diagnostic_sha256": "3555bf1a3bd992df1177cbd5c3fc692a508d26ad3990097f5a47eeb31fd80355"
+        }
+      }
+    },
+    {
+      "id": "flat-tire-30",
+      "machine": "minnow",
+      "size": [
+        320,
+        290
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true and FLAT_TIRE=30; experimental minnow; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "78ef9199abf02fc91159439ab78d287d7b750aa12e8a21eb80b6eff8d36faeb6",
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "silhouette_pixels": 76640,
+      "viewport_fraction": 0.489509394572025,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "1598cdf43c51fa81cca8f04f6865520e5a2d670e6c1ffbcf0e099c6625b92507",
+          "mask_diagnostic_sha256": "ced0be078c9470354f41010a85b0f67e8d1eb4cd21e8ae0950908003fc79813d"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "496fbd7c437b533ba11bb3b294686a8b99c812bd9c6d3bcaa89da7ce3fd2d29d",
+          "mask_diagnostic_sha256": "2df19683f95cccfd08ca4c55c386bda08f9c44fb959d60078a6261cd88a10532"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "ddb84a056ad644c4bbdad189083604ac05a1884bca98e8adcdda80a74ed6238c",
+          "mask_diagnostic_sha256": "c8c0d3f2f05ff2f87358582fdf250ab562251d505e8357ec7a86c4668b6f1ff9"
+        },
+        "product-return.png": {
+          "raw_sha256": "20e9104e1d6b14a809ad001fb65f4affcd9a419897af848e61d203dc1bed246d",
+          "mask_diagnostic_sha256": "475175714812d455da4aebe1bd90d4f9e7c18e4c7541accc6fcfed3ef97cf892"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "5351e469edcb126bd16b8304b77ebcd77f83b09d4b65ab245edb2d4793645908",
+          "mask_diagnostic_sha256": "1a249489a6f4438177e143467c7b6a3a3c32c3143a5f1e870dbe807239920c77"
+        },
+        "product-touch.png": {
+          "raw_sha256": "a952b6605e82ed75550ce8f524c2139868a0f53c1802ac7d8218b5f84f0460f5",
+          "mask_diagnostic_sha256": "3867ce9b52dfaef7b4bbf7ae84a71e20a84eb84e38968f6f22db04984b4daff6"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "504cee6fdcbc6fdc16a46d6e5c5da210e40cfa42054d2ddcb3518b9540875ffa",
+          "mask_diagnostic_sha256": "8b07325203e4e37ba3be06f01068c9eddea4057354c039efe730f05b4989c29a"
+        }
+      }
+    },
+    {
+      "id": "flat-tire-30-wide-gesture",
+      "machine": "smelt",
+      "size": [
+        360,
+        330
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true, FLAT_TIRE=30 and BORDER_GESTURE_WIDTH=0.2; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.2
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "453633daabb630ee49e73d2127ffca462b71f5af4707df70d3c6f20ce0813a31",
+      "viewport": [
+        53,
+        113,
+        254,
+        194
+      ],
+      "silhouette_pixels": 97732,
+      "viewport_fraction": 0.5041951459092211,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "c50ffab2bb187bfc4de9cfa1134c1713dbf8b17110bb172e2a4b55c72d4532a3",
+          "mask_diagnostic_sha256": "60403e286bf229684737af771eb3e1d4044cd0d7b8080c194a485c927c9dba5e"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "16d6b91e5438cdd3581a2f29343aa9f852ffba30f458c8d48623a72a33a4589a",
+          "mask_diagnostic_sha256": "902926d5abc07d0fe601091cba0e9f97eca93828260ba6b21ef11dce34e5e93e"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "c9b6f97d28b88ee5947437fa85ce8c59d50704726cf76216ab0cfade7d505b6e",
+          "mask_diagnostic_sha256": "bf76dc08381cc19f394cbd06b5611258eacac7e944bc39e2fcbcc44f7e659f47"
+        },
+        "product-return.png": {
+          "raw_sha256": "9a68abd53fd24842c2d2bb936d73e71e27570e06e9eccbefc71f22ab081a2281",
+          "mask_diagnostic_sha256": "5512ac2d5b4db976ec9990a9d5af76eb1a4d352e41a20b704d33ac28f282d984"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "37b94ab74d1991466b4a5f2256b9ed0a1243c6077a8a685ff29d44a2389baf8b",
+          "mask_diagnostic_sha256": "28bc5ff3e379634676b00edfd2dc423c0c148cdbc88e209c96cc37cbc6df132f"
+        },
+        "product-touch.png": {
+          "raw_sha256": "a7fbdbae8d848f1ea6c83a6960c3a913a27b6cdb93b565b4827247a2b2694587",
+          "mask_diagnostic_sha256": "0bd7276102a06d1d2d725f7fff81f41701465921525769490eab168b68960185"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "0b615308988982f792d5cbf162294cfe4897820291ff036cbe0e8e885c7edff6",
+          "mask_diagnostic_sha256": "a9c1aa182d037a67e38e365b0a8641c298e223aba85986ea654df6348639f663"
+        }
+      }
+    },
+    {
+      "id": "rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rectangle",
+      "scope": "SDK no round field (non-round default); lab physical pixels. No SDK radius available.",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "e81b0a3801c590ef377d9471f0545f1951b9baba14bb17ea5622ff9020d036f1",
+      "viewport": [
+        0,
+        60,
+        320,
+        300
+      ],
+      "silhouette_pixels": 115200,
+      "viewport_fraction": 0.8333333333333334,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "2a7ad117fcc764a8db2c867286a469f6a43f0293fc14ae11b740285728eb9af9",
+          "mask_diagnostic_sha256": "d3480cfd09e548de90e950f25e52347ea6b80b908684bbe33b76593854ae3784"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "8acde3c2838ab43d0a05753c8bfec84ea32774ab2ae6649f0b6eff18819f4c4d",
+          "mask_diagnostic_sha256": "644955238ce34517faacaa7443fa031194d98726c9e08238455c47f7de5d3db5"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "ee57245c402cb83357912dd60ee29f0051e12be859d93636be242a40d4350b34",
+          "mask_diagnostic_sha256": "5ca051ae7dc32b29c93edbe1f7229dada215aea2fd8838e607001b225860a4bf"
+        },
+        "product-return.png": {
+          "raw_sha256": "afd624dac3bcf1fb42bbe6b138cffeee4b1a54507d325f69be9ae70fcafaade0",
+          "mask_diagnostic_sha256": "b7787827e57ff038e0bbbfdc94ffd31047c7c2c2718f85179b0ae77f1f365bd7"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "b319f4060f639f313d77ebdb737da19816b7317e7f63a63ba2cb9f0b58b746d9",
+          "mask_diagnostic_sha256": "e06a11c437d7da79ac499988dd6580ae28d6691c7c97f718746f9a00f401e6a0"
+        },
+        "product-touch.png": {
+          "raw_sha256": "9c052f271ed13b1bcac17f70c80c9461926cf4a83dd83c64934247d2560a512e",
+          "mask_diagnostic_sha256": "c8f326b3f82a0021a9b02769f959aa16a7f732e5ca112af7987763254d374417"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "5503e690c02e4023ec005d60a952134cc7c373df0067dacc0f701fdb09d52571",
+          "mask_diagnostic_sha256": "0287fbcd7c904b20c165363e6ac3127deb039a25f2b498dd12477b1b0e4bafa3"
+        }
+      }
+    },
+    {
+      "id": "rounded-rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile with same non-round toolkit setting; not SDK/device radius proof",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "be0441f570add6288cc171700cd8134c044d1e6ec34de61ac194b544e8e4826a",
+      "viewport": [
+        9,
+        70,
+        302,
+        280
+      ],
+      "silhouette_pixels": 114332,
+      "viewport_fraction": 0.7396004618129658,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "5d335b55b698c162ea03b0239e01dfeae2c4e3fef30270f1ba236592fe66d15a",
+          "mask_diagnostic_sha256": "069c7086f5331eb3e49ddbd405b3c1d8942e27f30861540435d8190a351e5c73"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "ebff757fee1aa87b99c8394762ad60c571fb627a02abd915fa8733bf594c68f8",
+          "mask_diagnostic_sha256": "79097ae8c1f2cd43f65aeff78139eb922fe2fb33882e71dcc7b4c475ef7160db"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "848b037c5bda92ab7a954fe84df9f4eae718449528017fd3e0340d383f6f12b1",
+          "mask_diagnostic_sha256": "32f42c442fd4142f90bb79285e184cbcb1a2f85bfe036f54ea7dcdbcb10305df"
+        },
+        "product-return.png": {
+          "raw_sha256": "7b9d8ffa47cb0efa718f39a62c0592a0e78bf13990057503969ec5d03cbe68e5",
+          "mask_diagnostic_sha256": "40851d83b25608a1a4ee1da0ea2ca69de86adb1b987e872928a8ffc6af63fbc8"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "dc70ce12a7469503adc304268c6b0b8c41663b42047e0e08eede86de17088153",
+          "mask_diagnostic_sha256": "96ea53ce3480c18a4da45ca81d8dcd9dcfb7b18dd7f6f64f6037a20caacd8c93"
+        },
+        "product-touch.png": {
+          "raw_sha256": "c24b48754e8fcd7dddaca26085f818b8732769255aeea54bcd32d51398749a8e",
+          "mask_diagnostic_sha256": "53b9ce7018b22aecd8addb87c6664781309da64923c0dcdae199840feeb64e8d"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "57371ee752b0e3ae1fd646246d5c03f56a01f98738b99daf9c1d00a75502c51b",
+          "mask_diagnostic_sha256": "4389fd4561e23634789e3745dade793aae10d74aabbe3de24680b13d6d86b1bf"
+        }
+      }
+    },
+    {
+      "id": "rounded-square",
+      "machine": null,
+      "size": [
+        320,
+        320
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile; no SDK radius claim",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "cf8c4913d2951d08df5daa437a2c3986f217d05b3892510c8bdac417553b37b2",
+      "viewport": [
+        9,
+        70,
+        302,
+        240
+      ],
+      "silhouette_pixels": 101532,
+      "viewport_fraction": 0.7138636095024229,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "f87e57d36efdb069e2ee7779a73ddcf8ed2c0a3c6ca6e1d2454e6db176a7ad34",
+          "mask_diagnostic_sha256": "979e072ae3cc5a958a79ac14a150054eda5c762ecddbac25688a11d1b693a516"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "be97bb1f598fe1e3ef2c54671e1480f7e1628b166002ea04ae76a3791d7b3913",
+          "mask_diagnostic_sha256": "2d39e44f7a0ecd37f5f63949a9938678d500b632cfa78eeb5b99cf4379ed9e91"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "1db2b9d69d67876d000fff08e8bff562097040ad40eb80fdf3633474ab865c35",
+          "mask_diagnostic_sha256": "7e29b037e9a1b9ccc1120c6092acec690465dddfe09e2e694cb5d2b1524c3348"
+        },
+        "product-return.png": {
+          "raw_sha256": "3956497931b18a69cdc564bd90928a5eb9b3902bafd2600800082f7fa3445438",
+          "mask_diagnostic_sha256": "7d4290f8045088f47eb2fb69d26dfb089ba0aeace45812909bb240bbbb2fd01b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "fed8dc06835e88403f739b41d8ab32c47feca8068de72fb575fde622ee85d20e",
+          "mask_diagnostic_sha256": "a4b21c50fafacd05cad8e95cc19822f8afcdf7c8f4bc4859c7d57ff84fe8c4d0"
+        },
+        "product-touch.png": {
+          "raw_sha256": "f8853ff3c50e6c0df7888d20c358197083ac9bc46e708475a60fcd534bb16f99",
+          "mask_diagnostic_sha256": "f82238b7b8dcd96c9259c5224ee30d3d394e7b258f38e44aa8087f32cded4312"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "bd131e280a59c50d2a99924b515143b641e45960bf277a29fb0e1e26feb060cc",
+          "mask_diagnostic_sha256": "806fc11f3bf4ffbf7c1c60746d7631c28ff107892273370a0727410151931d02"
+        }
+      }
+    }
+  ]
+}
