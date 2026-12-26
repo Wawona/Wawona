@@ -1,0 +1,55 @@
+name: Linux Exact 3 narrow native semantic symbol checkpoint
+on:
+  push:
+    branches: [ben/linux-exact3-product]
+    paths: ['.github/workflows/linux-exact3-symbol.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-exact3-symbol-preview
+  cancel-in-progress: true
+jobs:
+  semantic:
+    if: github.ref == 'refs/heads/ben/linux-exact3-product'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: e7abe9d7a231bafac10007bb972b05275a495d9a
+          path: exact-candidate
+          persist-credentials: false
+      - name: Provision same native SDK as verified product run
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev libgtk-4-dev libadwaita-1-dev
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p evidence
+          git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
+          pkg-config --modversion gtk4 libadwaita-1 xkbcommon > evidence/toolkit.txt
+      - name: Exact authored native semantic role gate only
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_symbol_foreground_resolves_actual_authored_accent_role -- --nocapture 2>&1 | tee ../evidence/native-symbol-foreground.txt
+      - name: Preserve exact gate receipt
+        if: always()
+        run: |
+          if test -d evidence; then find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-exact3-native-semantic
+          path: evidence/
+          if-no-files-found: warn
