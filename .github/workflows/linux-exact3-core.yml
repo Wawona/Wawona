@@ -6,6 +6,7 @@ on:
       - '.github/workflows/linux-exact3-core.yml'
       - 'xtask/src/backend/**'
       - 'xtask/src/backend.rs'
+      - 'xtask/src/main.rs'
       - 'xtask/scripts/linux-*'
   pull_request:
     paths:

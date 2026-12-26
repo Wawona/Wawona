@@ -220,10 +220,16 @@ mod native_link_tests {
         assert!(crate::native_link::require_arch("aarch64", arch).is_err());
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn slice_lib_dirs_cover_more_than_one_library() {
-        let raw = include_str!("../../.deps/macosx/slice.json");
-        let dirs = crate::native_link::lib_dirs(raw).unwrap();
+        // This is a real macOS native dependency-slice witness. It requires
+        // a provisioned slice on that host rather than a compile-time file
+        // which prevents any clean Linux/Android xtask test from building.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let raw = std::fs::read_to_string(root.join(".deps/macosx/slice.json"))
+            .expect("provision the actual macOS slice before the native slice test");
+        let dirs = crate::native_link::lib_dirs(&raw).unwrap();
         assert!(dirs.len() > 1, "{}", dirs.len());
         let xkb = dirs.iter().find(|d| d.contains("libxkbcommon")).expect("xkb");
         let pixman = dirs.iter().find(|d| d.contains("pixman")).expect("pixman");
@@ -244,7 +250,9 @@ mod native_link_tests {
 
     #[test]
     fn dyld_path_matches_fixture_lib_dirs_order() {
-        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        // Keep this platform-independent parser test deterministic; the old
+        // untracked external JSON fixture is not in a clean checkout.
+        let raw = r#"{"lib_dirs":["/tmp/wawona-fixture/pkg/bar/lib","/tmp/wawona-fixture/pkg/foo/lib"]}"#;
         let dirs = crate::native_link::lib_dirs(raw).unwrap();
         assert_eq!(
             dirs,
