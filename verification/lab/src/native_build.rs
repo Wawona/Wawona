@@ -20,7 +20,10 @@ impl Graph {
  let files=[("leaf","leaf.c",names[0],0,vec!["leaf.c","api.h"]),("sibling","sibling.cpp",names[1],1,vec!["sibling.cpp"]),("main","main.cpp",names[1],1,vec!["main.cpp","api.h"])];
  let mut rows=Vec::new();let mut compiled=BTreeSet::new();let mut hashes=Vec::new();
  for (name,src,cc,v,inputs) in files{
-  let obj=format!("{name}.o");let args=vec!["-c".into(),src.into(),"-o".into(),obj.clone(),flag.into()];
+  let obj=format!("{name}.o");let mut args=vec!["-c".into(),src.into(),"-o".into(),obj.clone(),flag.into()];
+  // Synthetic fixture: COFF object timestamps otherwise vary with wall clock.
+  // Keep the exact supplied compiler flags in cache identity and receipts.
+  if cfg!(target_env="msvc"){args.extend(["-mno-incremental-linker-compatible".into(),"-Werror=unused-command-line-argument".into()]);}
   let k=key(root,cc,&versions[v],&args,&inputs)?;
   let previous=self.objects.get(name);
   let reused=previous.is_some_and(|(old,h)|old==&k&&sha(&root.join(&obj)).ok().as_ref()==Some(h));
@@ -33,6 +36,9 @@ impl Graph {
  let binary=if env::consts::OS=="windows"{"app.exe"}else{"app"};
  let mut args=vec!["leaf.o".into(),"sibling.o".into(),"main.o".into(),"-o".into(),binary.into(),flag.into()];
  if cfg!(target_env="msvc"){args.push("-Wl,/Brepro".into());}
+ // The no-debug synthetic fixture can omit the nonreproducible LC_UUID.
+ // Never propagate this to product links: Mach-O/dSYM UUID is required for symbolication.
+ if cfg!(target_os="macos"){args.push("-Wl,-no_uuid".into());}
  let link_key=format!("{:x}",Sha256::digest(serde_json::to_vec(&(abi,versions,&args,&hashes)).map_err(|e|e.to_string())?));
  let link_reused=self.link.as_ref().is_some_and(|(k,h)|k==&link_key&&sha(&root.join(binary)).ok().as_ref()==Some(h));
  require(link_reused!=want_link,format!("{stage}: unexpected link reuse"))?;
@@ -130,11 +136,16 @@ pub fn bench(out:&Path)->R<Value>{
   let sibling=|i:usize| rows[i]["objects"][1]["sha256"].clone();require(sibling(pair.0)==sibling(pair.1),"unchanged sibling object changed")?;
  }
  let mismatch=differences(&out,&before,&work)?;
+ let mut effective=BTreeMap::new();
+ for p in before.keys(){effective.insert(p.clone(),binary_metadata(&fixture_bytes(&work.join(p))?));}
+ let metadata_verified=if cfg!(target_os="macos"){
+  effective["app"]["format"]=="Mach-O64LE"&&effective["app"]["lc_uuid"].is_null()&&(!cfg!(target_arch="aarch64")||effective["app"]["lc_code_signature"]["size"].as_u64().is_some_and(|size|size>0))
+ }else if cfg!(target_env="msvc"){["leaf.o","sibling.o","main.o"].iter().all(|p|effective[*p]["format"]=="COFF"&&effective[*p]["timestamp"]==0)}else{true};
  require(reproducible==arr(&mismatch)?.is_empty(),"diagnostic mismatch disagrees with stage hashes")?;
- let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","status":if reproducible{"verified"}else{"failed_reproducibility"},"graph_status":"verified","raw_reproducibility_mismatch":mismatch,"os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
+ let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","reproducibility_configuration":if cfg!(target_os="macos"){"fixture-only no_uuid; preserve product/dSYM UUID"}else if cfg!(target_env="msvc"){"compile nonincremental COFF; link Brepro"}else{"native toolchain defaults"},"effective_metadata":effective,"configuration_verified":metadata_verified,"status":if reproducible&&metadata_verified{"verified"}else{"failed_reproducibility"},"graph_status":"verified","raw_reproducibility_mismatch":mismatch,"os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible&&metadata_verified{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
  fs::write(out.join("native-build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  fs::remove_dir_all(work).map_err(|e|e.to_string())?;
- require(reproducible,"native C/C++ clean-repeat hash gate failed; raw diagnostics and receipt preserved")?;
+ require(reproducible&&metadata_verified,"native C/C++ clean-repeat hash or configured metadata gate failed; raw diagnostics and receipt preserved")?;
  Ok(r)
 }
 

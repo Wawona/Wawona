@@ -1,0 +1,575 @@
+{
+  "arch": "aarch64",
+  "compiler_versions": [
+    "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+    "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+  ],
+  "graph_status": "verified",
+  "kind": "native-c-cpp-compile-link-fixture",
+  "note": "Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation.",
+  "os": "macos",
+  "raw_reproducibility_mismatch": [
+    {
+      "different_positions": 47,
+      "file": "app",
+      "first_bytes": 33488,
+      "first_difference_offset": 896,
+      "first_metadata": {
+        "format": "Mach-O64LE",
+        "lc_code_signature": {
+          "offset": 33088,
+          "sha256": "329f9d2aa7c59c81a9a5026673ddabef7755fe54ac1381f384cda93ffafc0d26",
+          "size": 400
+        },
+        "lc_uuid": "b0eccef4ea9644249a08cce9595b28bf"
+      },
+      "first_sha256": "c0114ed7bb4669cca6644e92a37706bb2bca516a318b21ed262fa91abb71f51f",
+      "repeat_bytes": 33488,
+      "repeat_metadata": {
+        "format": "Mach-O64LE",
+        "lc_code_signature": {
+          "offset": 33088,
+          "sha256": "1304c00e3fa52685d9fed9d2a571b7d943e64b2d17ef8abea1ff7e2ffae90cbe",
+          "size": 400
+        },
+        "lc_uuid": "fa7d6800dba14476a51c6083db70b769"
+      },
+      "repeat_sha256": "27d9336cbe9b9c448911568bbf9b2c0a4e27143cd6df53712c2f356e1190d4e1"
+    }
+  ],
+  "reproducibility_status": "failed",
+  "reproducible_object_and_binary_hash": false,
+  "schema": 1,
+  "scope": "synthetic_not_product_benchmark",
+  "stages": [
+    {
+      "actual_stdout": "17",
+      "executable_sha256": "c7f25720adab557ef0912dd1d70e9d9235aeb17ea1a32fe37c9e5fcb7f7924c9",
+      "expected_stdout": "17",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O2"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 82,
+      "link_key": "cde1e30a175a5c24d8c2cb6b8a6410714181848134adcbeced1474a07f22481b",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 201,
+          "compiler": "clang",
+          "input_key": "56b246495109de650d8d594caf0f776ed5ea2d641b04500d345c3df91c98445d",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "fc5463c01ff5106c950df2f0adc15eed66bb19cdbdb86bd4184c515196cae678"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 51,
+          "compiler": "clang++",
+          "input_key": "4775207a5044d2c1dd7ca6672e0ef772e1dd221fce0ef78c9769984843e4f517",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 185,
+          "compiler": "clang++",
+          "input_key": "58aa8a392ded7bd64c80a857e42575e4fab5937f41e16b9c6516915ff506445e",
+          "name": "main",
+          "reused": false,
+          "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "cold"
+    },
+    {
+      "actual_stdout": "17",
+      "executable_sha256": "c7f25720adab557ef0912dd1d70e9d9235aeb17ea1a32fe37c9e5fcb7f7924c9",
+      "expected_stdout": "17",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O2"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": null,
+      "link_key": "cde1e30a175a5c24d8c2cb6b8a6410714181848134adcbeced1474a07f22481b",
+      "link_reused": true,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "56b246495109de650d8d594caf0f776ed5ea2d641b04500d345c3df91c98445d",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "fc5463c01ff5106c950df2f0adc15eed66bb19cdbdb86bd4184c515196cae678"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "4775207a5044d2c1dd7ca6672e0ef772e1dd221fce0ef78c9769984843e4f517",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "58aa8a392ded7bd64c80a857e42575e4fab5937f41e16b9c6516915ff506445e",
+          "name": "main",
+          "reused": true,
+          "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "no-op"
+    },
+    {
+      "actual_stdout": "18",
+      "executable_sha256": "80134c5c03773531bedc47e52010c349a109647d0f06370e24b635bb6ca8b9be",
+      "expected_stdout": "18",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O2"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 59,
+      "link_key": "3dec6025d6c5367aa7c2a6f12dc1e7bf7a7966b1f237deec9dc56f4625a3b749",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 32,
+          "compiler": "clang",
+          "input_key": "76ac046efc69628f11c07f5e0f730e6b32b24fb402a969986b3ba078cc782634",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "8a1cbf9101eca69522b1958c9c360c5b2b148503d49ed228a205dbe9733d5e37"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "4775207a5044d2c1dd7ca6672e0ef772e1dd221fce0ef78c9769984843e4f517",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "58aa8a392ded7bd64c80a857e42575e4fab5937f41e16b9c6516915ff506445e",
+          "name": "main",
+          "reused": true,
+          "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "leaf-source"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "4b9cda8154104c97f171bd7438cff2e3a03e4dc33d786b55c373750494cd6595",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O2"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 72,
+      "link_key": "36fbbc02522201ea9505713dc5e8edfea2259c30821fddd91245a99e38caca6c",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 33,
+          "compiler": "clang",
+          "input_key": "28667806cc5440960359eee9d07f1611f62e5355ee7d0103b30a4e7af95bfe8d",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "4775207a5044d2c1dd7ca6672e0ef772e1dd221fce0ef78c9769984843e4f517",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O2"
+          ],
+          "compile_driver_wall_ms": 52,
+          "compiler": "clang++",
+          "input_key": "a3a663c4195f0b67a0fdde8df70d359a2eb40cd1e7fa48520097b7577dd1658e",
+          "name": "main",
+          "reused": false,
+          "sha256": "8f10e2927d23d2d8bc81b2536dce669d1f789a43caf94db823745660d81528a9"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "header"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "36f59c51202fdcff40b13e50b18a627859966627408448d31f57b0131905a5a3",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O0"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 67,
+      "link_key": "3607bcf43e922e39a00f3c77c4a4362195f924ea33976300527731459f8b18c6",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 41,
+          "compiler": "clang",
+          "input_key": "6b739313253e495cb80f4112bf58ef0d359f7a0f83d09f04d91a27cc8c72567d",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 28,
+          "compiler": "clang++",
+          "input_key": "864df0c3b51b928da86e103cee781ded29e8cd7cc4e116f52881653101e7b1e9",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 35,
+          "compiler": "clang++",
+          "input_key": "1fbc18cc6dcdc4f9f1f354c8f5638c2ee219faf323120df593d6603e71b533c0",
+          "name": "main",
+          "reused": false,
+          "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "compiler-flag"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "36f59c51202fdcff40b13e50b18a627859966627408448d31f57b0131905a5a3",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O0"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": null,
+      "link_key": "3607bcf43e922e39a00f3c77c4a4362195f924ea33976300527731459f8b18c6",
+      "link_reused": true,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "6b739313253e495cb80f4112bf58ef0d359f7a0f83d09f04d91a27cc8c72567d",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "864df0c3b51b928da86e103cee781ded29e8cd7cc4e116f52881653101e7b1e9",
+          "name": "sibling",
+          "reused": true,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "1fbc18cc6dcdc4f9f1f354c8f5638c2ee219faf323120df593d6603e71b533c0",
+          "name": "main",
+          "reused": true,
+          "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "flag-no-op"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "c0114ed7bb4669cca6644e92a37706bb2bca516a318b21ed262fa91abb71f51f",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O0"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 49,
+      "link_key": "3607bcf43e922e39a00f3c77c4a4362195f924ea33976300527731459f8b18c6",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang",
+          "input_key": "6b739313253e495cb80f4112bf58ef0d359f7a0f83d09f04d91a27cc8c72567d",
+          "name": "leaf",
+          "reused": true,
+          "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 40,
+          "compiler": "clang++",
+          "input_key": "864df0c3b51b928da86e103cee781ded29e8cd7cc4e116f52881653101e7b1e9",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": null,
+          "compiler": "clang++",
+          "input_key": "1fbc18cc6dcdc4f9f1f354c8f5638c2ee219faf323120df593d6603e71b533c0",
+          "name": "main",
+          "reused": true,
+          "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "tampered-cache"
+    },
+    {
+      "actual_stdout": "20",
+      "executable_sha256": "27d9336cbe9b9c448911568bbf9b2c0a4e27143cd6df53712c2f356e1190d4e1",
+      "expected_stdout": "20",
+      "link_command": [
+        "leaf.o",
+        "sibling.o",
+        "main.o",
+        "-o",
+        "app",
+        "-O0"
+      ],
+      "link_driver": "clang++",
+      "link_driver_wall_ms": 65,
+      "link_key": "3607bcf43e922e39a00f3c77c4a4362195f924ea33976300527731459f8b18c6",
+      "link_reused": false,
+      "objects": [
+        {
+          "command": [
+            "-c",
+            "leaf.c",
+            "-o",
+            "leaf.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 29,
+          "compiler": "clang",
+          "input_key": "6b739313253e495cb80f4112bf58ef0d359f7a0f83d09f04d91a27cc8c72567d",
+          "name": "leaf",
+          "reused": false,
+          "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998"
+        },
+        {
+          "command": [
+            "-c",
+            "sibling.cpp",
+            "-o",
+            "sibling.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 28,
+          "compiler": "clang++",
+          "input_key": "864df0c3b51b928da86e103cee781ded29e8cd7cc4e116f52881653101e7b1e9",
+          "name": "sibling",
+          "reused": false,
+          "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1"
+        },
+        {
+          "command": [
+            "-c",
+            "main.cpp",
+            "-o",
+            "main.o",
+            "-O0"
+          ],
+          "compile_driver_wall_ms": 46,
+          "compiler": "clang++",
+          "input_key": "1fbc18cc6dcdc4f9f1f354c8f5638c2ee219faf323120df593d6603e71b533c0",
+          "name": "main",
+          "reused": false,
+          "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220"
+        }
+      ],
+      "runtime_exit": 0,
+      "stage": "clean-repeat"
+    }
+  ],
+  "status": "failed_reproducibility"
+}
