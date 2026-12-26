@@ -1,0 +1,73 @@
+name: Wawona North Star orchestration laboratory
+on:
+  pull_request:
+    paths:
+      - 'verification/lab/**'
+      - 'verification/north-star/**'
+      - 'platforms.json'
+      - 'docs/compliance/**'
+      - 'NORTH_STAR.md'
+      - '.github/workflows/wawona-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wwn-lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy-and-build-graph:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            expected: linux
+          - runner: macos-latest
+            expected: macos
+          - runner: windows-latest
+            expected: windows
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      WWN_LAB_EXPECTED_OS: ${{ matrix.expected }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned compiler
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Run standalone policy tools natively on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Only these standalone verification crates need no product dylib slice.
+          # Do not change the repository's actual product runner or SDK linkage.
+          printf '%s\n' 'CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=/usr/bin/env' 'CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER=/usr/bin/env' >> "$GITHUB_ENV"
+      - name: Validate registry and planner tests
+        run: cargo test --locked --manifest-path verification/lab/Cargo.toml
+      - name: Actual native OS policy validation (not target runtime)
+        run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- run-policy . lab-proof/policy
+      - name: Verify hash-bound receipt
+        run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- verify-receipt lab-proof/policy
+      - name: Actual linked multi-crate invalidation and cache fixture
+        run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- bench-build lab-proof/build
+      - name: Compile native C/C++ objects and separate linker driver
+        run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- bench-native lab-proof/native
+      - name: Preserve bounded proof receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wwn-lab-${{ matrix.expected }}
+          path: |
+            lab-proof/policy/
+            lab-proof/build/*.json
+            lab-proof/build/*.jsonl
+            lab-proof/build/*.log
+            lab-proof/native/*.json
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "lane": "android-arm64",
+  "classification": "development_evidence",
+  "release_claim": false,
+  "physical_device": false,
+  "source": {
+    "wawona": "ee8521aeeddd0a6f00538a29f30f47e7baf1a8c7",
+    "shared_product": "1d60412135635341837a82720fd02f6baad29656",
+    "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+    "workflow": ".github/workflows/android-exact3-core.yml",
+    "workflow_git_blob_sha1": "712e3b1935a33800408e8ed19031aaa874b4a9bb",
+    "product_pr": 261,
+    "workflow_branch_head": "aabe08c6723d1df4e4628ffb914cf135ca1b8f56"
+  },
+  "workflow_run": 51903405545,
+  "workflow_job_results": [
+    {
+      "id": 160471898186,
+      "name": "core",
+      "conclusion": "success"
+    },
+    {
+      "id": 160474553664,
+      "name": "apk",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17896970499,
+      "sha256": "60d6d8a51b76091f4c4528e7e55ee2c1933994786d9b7653a951059dadd98060",
+      "bytes": 18045581,
+      "purpose": "signed real Wawona product APK"
+    },
+    {
+      "id": 17893999238,
+      "sha256": "4cc127bf6b7bb98aaf76d4615b062fbcfd07a1f8a5cea21604f7d1f51c547c59",
+      "bytes": 3678554,
+      "purpose": "native compositor core"
+    }
+  ],
+  "commands": [
+    "cargo xtask deps get android --build",
+    "cargo xtask backend android --profile release",
+    "cargo xtask build android",
+    "zipalign -c -P 16 4 <staged apk>",
+    "apksigner verify --verbose <staged apk>"
+  ],
+  "scope": {
+    "runner": "GitHub hosted Linux cross compile, NDK29/27, build-tools37, SDK36",
+    "abi": "arm64-v8a",
+    "apk_sha256": "0f7985d94794cf8a9dbdc58ce14b8892a9e415035dcb2c27bf46e4931db5cf54",
+    "apk_bytes": 32457703,
+    "core_sha256": "f821256dbc69de3a426cbbdb6ff31655dd335c899da68b96c2099b4ab7ab86cc",
+    "core_bytes": 14903024,
+    "embedded_core_byte_identical": true,
+    "elf_e_machine": 183,
+    "limitations": [
+      "actual synthetic merge product tree; do not transfer claim to new source",
+      "APK package proof only; JNI load, launch, real Wayland pixels, input/IME and handset/tablet not-run",
+      "hardware GPU import and physical device not-run"
+    ]
+  },
+  "gates": {
+    "build": "verified",
+    "package": "verified",
+    "launch": "not-run",
+    "interaction": "not-run",
+    "input": "not-run",
+    "frame": "not-run",
+    "physical_device": "not-run",
+    "gpu": "not-run"
+  },
+  "upstream_receipt": "https://github.com/Wawona/Wawona/blob/9643c3d877b774364db761519a95b9fa0d1f0b01/docs/android-exact3/evidence-004.json"
+}

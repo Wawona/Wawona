@@ -1,0 +1,243 @@
+{
+  "schema": 1,
+  "canonical": {
+    "platforms": "platforms.json",
+    "policy": "docs/compliance/north-star-policy.json",
+    "ledger": "docs/compliance/north-star-evidence.json",
+    "north_star": "NORTH_STAR.md"
+  },
+  "limits": {
+    "max_parallel": 2,
+    "max_planned_jobs": 3,
+    "timeout_minutes": 65,
+    "artifact_retention_days": 7
+  },
+  "runners": [
+    "ubuntu-24.04",
+    "macos-latest",
+    "windows-latest"
+  ],
+  "shared_prefixes": [
+    "apps/wawona-exact3/",
+    "src/core/",
+    "src/ffi/",
+    "crates/wawona-bridge/",
+    "third_party/smithay/",
+    "xtask/",
+    "Cargo.toml",
+    "Cargo.lock",
+    "exact3-integration.toml",
+    "deps.sources.toml",
+    "platforms.json",
+    "docs/compliance/",
+    "verification/",
+    "NORTH_STAR.md"
+  ],
+  "lanes": [
+    {
+      "id": "macos-product",
+      "target": "macos",
+      "kind": "local_native",
+      "repo": "Wawona/Wawona",
+      "pr": 257,
+      "reference": "apps/wawona-exact3/app.contract",
+      "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "gate": "native_interaction",
+      "limitations": "macOS v54 screenshot source may differ; pointer and persisted changes need actual build/launch; TCC permission and matched native references.",
+      "source": "1d60412135635341837a82720fd02f6baad29656",
+      "branch": "feat/exact3-bridge-matrix-guide",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/257",
+      "status": "development_only",
+      "runner": "macos-latest",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "src/platform/macos/",
+        "host/macos/"
+      ]
+    },
+    {
+      "id": "web-wayland",
+      "target": "web",
+      "kind": "browser_emulation",
+      "repo": "Wawona/Wawona",
+      "pr": 260,
+      "workflow": ".github/workflows/web-exact3.yml",
+      "job": "real-wayland",
+      "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51848115337/artifacts/17873935396",
+      "proof_source": "5fe857a485266467a2cc8cb5a93851547e5e6bee",
+      "limitations": "Actual browser/Wayland client CPU SHM pixels and authenticated left-pointer interaction on 3 engines, desktop and phone emulation. Keyboard, scrolling, native touch, GPU, accessibility and physical devices remain separate.",
+      "source": "5fe857a485266467a2cc8cb5a93851547e5e6bee",
+      "branch": "ben/web-exact3-authenticated-presentation",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/260",
+      "status": "development_only",
+      "runner": "ubuntu-24.04",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "apps/wawona-exact3/tests/browser-",
+        "src/bin/wawona-bridge-wayland-guest.rs"
+      ],
+      "proof_exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "proof_repository": "Wawona/Wawona"
+    },
+    {
+      "id": "android-arm64",
+      "target": "android",
+      "kind": "cross_compile",
+      "repo": "Wawona/Wawona",
+      "pr": 261,
+      "workflow": ".github/workflows/android-exact3-core.yml",
+      "job": "core",
+      "limitations": "Actual signed ARM64 Wawona product APK, byte-identical native core; synthetic merge tree tested; launch, native JNI load, pixels, input, hardware and physical device not run.",
+      "source": "aabe08c6723d1df4e4628ffb914cf135ca1b8f56",
+      "branch": "ben/android-exact3-native-package",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/261",
+      "status": "development_only",
+      "runner": "ubuntu-24.04",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "src/platform/android/",
+        "xtask/src/android_run.rs"
+      ],
+      "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "proof_source": "ee8521aeeddd0a6f00538a29f30f47e7baf1a8c7",
+      "proof_exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "proof_repository": "Wawona/Wawona",
+      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51903405545/artifacts/17896970499"
+    },
+    {
+      "id": "windows-host",
+      "target": "windows",
+      "kind": "hosted_virtual",
+      "repo": "Wawona/Wawona",
+      "pr": 256,
+      "workflow": ".github/workflows/windows-host.yml",
+      "job": "windows-host",
+      "limitations": "Existing workflow stubs some unrelated workspace entries; must replace with real pinned dependency closure for release; VM GPU is not physical evidence.",
+      "source": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+      "branch": "cursor/windows-native-wayland-present",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/256",
+      "status": "development_only",
+      "runner": "windows-latest",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "crates/wawona-windows-host/",
+        "crates/wawona-portable-io/"
+      ]
+    },
+    {
+      "id": "linux-gtk",
+      "target": "linux",
+      "kind": "virtual_display",
+      "repo": "Wawona/Wawona",
+      "pr": 258,
+      "workflow": ".github/workflows/exact3-linux-candidate.yml",
+      "job": "native-accessibility",
+      "exact": "8fe5afddb6dfd8d171fc210c00f75fcaee6f0c53",
+      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51843751272/artifacts/17871742777",
+      "proof_source": "18961d24b1dd1f91179797c7f9fdd6d3858602c7",
+      "limitations": "GTK/Wayland virtual display and native lab captures; separate product linkage and AT-SPI open.",
+      "source": "18961d24b1dd1f91179797c7f9fdd6d3858602c7",
+      "branch": "ben/linux-exact3-product",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/258",
+      "status": "development_only",
+      "runner": "ubuntu-24.04",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "host/linux/",
+        "docs/linux-exact3/"
+      ],
+      "proof_repository": "Wawona/Wawona",
+      "proof_exact": "8fe5afddb6dfd8d171fc210c00f75fcaee6f0c53"
+    },
+    {
+      "id": "asteroid-qml",
+      "target": "asteroidos",
+      "kind": "software_qpa",
+      "repo": "Wawona/Wawona",
+      "pr": 262,
+      "workflow": ".github/workflows/asteroidos-exact-native-proof.yml",
+      "job": "square-desktop-reference",
+      "exact": "04dab40f60e2e4aa27e1d0ec4c6b3ed1e40e720b",
+      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51841624090",
+      "proof_source": "55443d40731541e918c52ee7763ac482ba6f69c9",
+      "limitations": "Native toolkit on desktop offscreen; masks diagnostic not physical watch; stock app reference and all demos separate.",
+      "source": "85bf5337fadcee8643f547615f78711bd8c84423",
+      "branch": "ben/asteroidos-native-reference-proof",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/262",
+      "status": "development_only",
+      "runner": "ubuntu-24.04",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "host/asteroid/",
+        "docs/asteroidos/"
+      ],
+      "proof_repository": "Wawona/exact",
+      "proof_exact": "55443d40731541e918c52ee7763ac482ba6f69c9"
+    },
+    {
+      "id": "wear-native",
+      "target": "wearos",
+      "kind": "emulator_candidate",
+      "repo": "Wawona/Wawona",
+      "pr": 265,
+      "workflow": ".github/workflows/wearos-framework-proof.yml",
+      "job": "exact",
+      "exact": "8a8d8cc01b86f0bf3774494d80c5629945def157",
+      "limitations": "Actual stock Material3 APK build; native emulator capture gated on SDK image and host KVM; no physical claims.",
+      "source": "52b22a25e8638d5ae9ee29a5e589613a9987c4aa",
+      "branch": "ben/wearos-exact3-proof",
+      "pr_url": "https://github.com/Wawona/Wawona/pull/265",
+      "status": "development_only",
+      "runner": "ubuntu-24.04",
+      "cost": "standard-public-runner",
+      "prefixes": [
+        "docs/wearos-exact3/"
+      ]
+    }
+  ],
+  "planned_profiles": {
+    "ios": [
+      "iPhone compact/safe areas",
+      "physical iPhone"
+    ],
+    "ipados": [
+      "iPad split/resizable simulator",
+      "physical iPad + keyboard/pointer"
+    ],
+    "visionos": [
+      "2D panel simulator",
+      "physical spatial/gaze"
+    ],
+    "tvos": [
+      "focus/remote simulator",
+      "physical TV + remote"
+    ],
+    "watchos": [
+      "watch simulator shape",
+      "physical crown/touch/power"
+    ],
+    "carplay": [
+      "approved templates only",
+      "physical head unit"
+    ],
+    "android_auto": [
+      "approved templates only",
+      "physical head unit"
+    ],
+    "external_display": [
+      "per-host mirror/extended, attach/detach"
+    ],
+    "iphone_duo": [
+      "planned inner/outer/fold posture"
+    ],
+    "android_foldables": [
+      "foldable emulator posture",
+      "physical hinge"
+    ],
+    "android_xr": [
+      "2D panel emulator",
+      "physical headset"
+    ]
+  }
+}

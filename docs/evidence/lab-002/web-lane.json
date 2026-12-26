@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "lane": "web-wayland",
+  "classification": "development_evidence",
+  "release_claim": false,
+  "physical_device": false,
+  "source": {
+    "wawona": "5fe857a485266467a2cc8cb5a93851547e5e6bee",
+    "shared_product": "1d60412135635341837a82720fd02f6baad29656",
+    "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+    "workflow": ".github/workflows/web-exact3.yml",
+    "workflow_git_blob_sha1": "049884ef9dd3b5ab3bd0fe4206109b60f97f0c2d",
+    "product_pr": 260
+  },
+  "workflow_run": 51848115337,
+  "workflow_job_results": [
+    {
+      "name": "transport (chromium)",
+      "conclusion": "success"
+    },
+    {
+      "name": "product",
+      "conclusion": "success"
+    },
+    {
+      "name": "transport (webkit)",
+      "conclusion": "success"
+    },
+    {
+      "name": "transport (firefox)",
+      "conclusion": "success"
+    },
+    {
+      "name": "Actual Wayland client to built browser product",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17873935396,
+      "sha256": "5a5be1cdd7993f695ffe46ceec8452a6a7cf87b7139a474e044bdf0e0c48d868",
+      "purpose": "real Wayland frame and pointer proof",
+      "bytes": 1747085
+    },
+    {
+      "id": 17872793409,
+      "sha256": "38abdf784cddb729e14a296e28df16591f6d4cc990a8ccb334662d096c8c9348",
+      "purpose": "static product publication",
+      "bytes": 4280484
+    },
+    {
+      "id": 17872344004,
+      "sha256": "f8889c659400458465a767d9631c0da996d22ab37bec9b590204f4c2da860675",
+      "purpose": "product evidence",
+      "bytes": 1771344
+    }
+  ],
+  "commands": [
+    "cargo +1.100.1 build --locked -p exact-cli --bin exact",
+    "target/debug/exact check web \"$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3/app.contract\" --json",
+    "target/debug/exact --static-web build \"$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3\" --out \"$RUNNER_TEMP/web-dist\" --json",
+    "cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client",
+    "cargo +1.100.1 build --locked -p wawona-bridge --bin wawona-bridge-host",
+    "WWN_WEB_POINTER_TEST=0/1 node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs (use workflow arguments and runtime environment)"
+  ],
+  "scope": {
+    "runner": "GitHub-hosted Ubuntu; Chromium, Firefox, WebKit",
+    "profiles": [
+      "desktop",
+      "touch-phone emulation"
+    ],
+    "native_client": "real xdg-shell/wl_shm Wayland guest, actual server and bridge",
+    "frames": "actual client pixels with buffer ownership and lifecycle",
+    "input": "six pointer clients; wl_pointer press/release caused magenta SHM pixels; six read-only profiles sent zero input",
+    "verified_screenshot_hashes": 60,
+    "limitations": [
+      "phone emulation is not physical handset",
+      "emulated touch maps pointer; not native wl_touch",
+      "keyboard, scroll, multitouch, GPU and physical-device claims not established",
+      "build command includes linking; separate linker duration not measured"
+    ]
+  },
+  "earlier_receipt": {
+    "source": "4c3c92f90e2595e8a381ce5f69029713c3c0c372",
+    "run": 51846353855,
+    "manifest": "https://github.com/Wawona/Wawona/blob/c4be5f423417e47920f3182150630bd66b0788c1/docs/evidence/exact3-web-009/manifest.json",
+    "git_blob_sha1": "e311eac97be41ad544dcd48da0a48b09d80ff819",
+    "artifact": 17873021830,
+    "sha256": "9921ea5f78934254bb7a46abe8205317fcc1147c76a5d3bfe85a872b2de98bb2",
+    "note": "Different source revision; do not combine gates across revisions as current release proof."
+  },
+  "gates": {
+    "contract": "verified in scoped workflow",
+    "build": "verified in scoped workflow",
+    "package": "verified static product publication",
+    "launch": "verified in virtual browser",
+    "interaction": "partial",
+    "input": "partial",
+    "frame": "verified scoped CPU shared-memory client",
+    "transport": "verified scoped authenticated bridge",
+    "physical_device": "not-run",
+    "gpu": "not-run",
+    "accessibility": "not-run"
+  },
+  "reuse": {
+    "runner": "Use existing web proof workflow at source pin; do not duplicate browser harness or dispatch expensive jobs by default.",
+    "artifact_reuse": "Keep static publication and adjacent build receipt as independent immutable outputs; verify artifact SHA-256 before reuse.",
+    "atlas": "Do not synthesize release evidence or promote canonical ledger from this observation."
+  }
+}
