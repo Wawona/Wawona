@@ -1,0 +1,7 @@
+# New-only bounded daily reader
+
+This source-only reader opt-in is `GALLERY_NEW_ONLY=YES_NEW_RECEIPTS_ONLY`. It requires full scan mode, cap one or two, and refuses diagnostic/profile retries or recent-only mode. Existing sanitized and quarantine receipt keys are skipped before any attachment refresh/download, even if their metadata fingerprint changes. A separate aggregate count flags held existing changes without exposing source identity. Neither the previous receipt index nor existing candidate bytes are modified. Full witnessed metadata reconciliation remains available for review, with any absence treated as a finding rather than deletion.
+
+This candidate stacks on the independently tested empty-handoff guard. The existing public archive command defaults to its former behavior unless the explicit opt-in is set. A private worker must still authenticate exact bot scope, gate each scheduled batch on the previous durable archive receipt, cap aggregate transfer, persist the resumable checkpoint, and independently review final ZIP and receipt before next staging. This source change does not activate, schedule, authorize, or publish anything.
+
+Synthetic tests prove a changed historical receipt cannot trigger a download and the new image alone stages; replay after receipt insertion sends no image requests. The policy also rejects new-only candidate caps exceeding two, recent mode, and explicit retry modes before any HTTP request. Existing independently verified fixture tests and guard tests remain required.
