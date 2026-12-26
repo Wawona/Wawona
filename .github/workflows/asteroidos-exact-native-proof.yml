@@ -1,4 +1,4 @@
-name: AsteroidOS Settings geometry and actual About navigation
+name: AsteroidOS native Settings measured scroll and About route
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: 089b6f96dc4d07ae6035e365e85a2672d9c1e64c
+          ref: 36f9b797d26b34171fb0b3434b645faac3535459
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
