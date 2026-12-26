@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "scope": "Exact Wear framework native APK packaging and static admission only; stock official app package; no emulator or device pass",
+  "framework": "8a8d8cc01b86f0bf3774494d80c5629945def157",
+  "proof_workflow": "21696da03cf16478737a354d1099fa3c2c61bad9",
+  "reference_source": "38242717a0b173bf7e1fd562e14277907056da91",
+  "run": "https://github.com/Wawona/Wawona/actions/runs/51903496540",
+  "jobs": [
+    {
+      "id": 160472185564,
+      "name": "exact",
+      "conclusion": "success"
+    },
+    {
+      "id": 160472185379,
+      "name": "stock",
+      "conclusion": "failure",
+      "blocked": "SDK installed signed Wear x86_64 image; adb missing in PATH before launch"
+    },
+    {
+      "id": 160479882635,
+      "name": "paired-arm64",
+      "conclusion": "failure",
+      "blocked": "ARM64 runner has no KVM (exact blocked.txt independently downloaded)"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17894999373,
+      "bytes": 2156486,
+      "sha256": "7d0080727ea5f55067749835a2bf2114b0066c4d899356637a52a62dc9b3205b",
+      "purpose": "Exact native APK/Contract admission"
+    },
+    {
+      "id": 17894722917,
+      "bytes": 11380355,
+      "sha256": "8232cae3479cd29e9cf76ac570c3246a86b8e45119b7890497d8d00f87a8b2ec",
+      "purpose": "Official stock ComposeStarter APK and capture failure"
+    },
+    {
+      "id": 17894484770,
+      "bytes": 162,
+      "sha256": "14406712460cb43630a8d220d0ec580de3afda593f7df98ace928cef26283fb6",
+      "purpose": "Actual ARM64 KVM blocker"
+    }
+  ],
+  "package": {
+    "sha256": "da0b8bec7344746a211dccd4e5981b4cb39ea545fe294be25e639b4c41308488",
+    "bytes": 4321748,
+    "packaged_source": "apps/hello/app.contract",
+    "contract_sha256": "726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf",
+    "android_package": "com.exact.hello",
+    "activity": "exact.android.ExactActivity",
+    "watch_feature": "android.hardware.type.watch",
+    "min_sdk": 29,
+    "target_sdk": 36,
+    "abi": "arm64-v8a",
+    "native_member": {
+      "path": "lib/arm64-v8a/libexact_android.so",
+      "bytes": 4003576,
+      "sha256": "0d9f933234e6564da6d6a15d3b94f5d0bd34faba5d814e6b39e397e496b79438",
+      "elf_e_machine": 183,
+      "meaning": "AArch64"
+    },
+    "signature": "APK v3 verified by hosted apksigner, staged Exact verifier exit0",
+    "zipalign": "hosted zipalign -c -P 16 4 exit0"
+  },
+  "stock_package": {
+    "sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+    "bytes": 11690555,
+    "native_abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ]
+  },
+  "admission": {
+    "scope": "static Android-target only; no Wear runtime claims",
+    "total": 263,
+    "pass": 226,
+    "refused": 37,
+    "launch_not_run": 263,
+    "interaction_not_run": 263
+  },
+  "viewport_model": {
+    "profile_or_invalid_input_cases_passed": 11,
+    "rotary_cases_passed": 8
+  },
+  "independent_verification": "Downloaded all three original ZIPs and matched artifact SHA-256; compared APK and Contract hash receipt, read actual APK embedded ELF header and digest; inspected blocker member.",
+  "physical_device": false,
+  "release_claim": false,
+  "matched_native_capture": false
+}
