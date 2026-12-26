@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: wear-material3-pair-${{ github.ref }}
+  group: wear-material3-lifecycle-pair-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   matched-material:
