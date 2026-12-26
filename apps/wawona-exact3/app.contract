@@ -2276,7 +2276,7 @@ component Wawona:
                     text "Unknown route"
           // Gear-cover: one Machines tab only (no Machines|Settings tab strip). Hidden
           // tablist still links `panel-*` so routes sit in a linked tabpanel (shelf).
-        row role="tablist" aria-label="Root" appearance="none" display="none" testId="wawona-root-tabs":
+        row role="tablist" aria-label="Root" appearance="none" display="none" opacity=0 pointer-events="none" testId="wawona-root-tabs":
           for t in nav.tabs key=t.name:
             button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectRootTab(t.name):
               text t.name

@@ -1,0 +1,18 @@
+{
+  "directive": "EXACT3-INTEGRATION-031",
+  "exact_commit": "debe8bd674e04b2c72a31ac35958ccbbd48e63bc",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "root_cause": "Hidden wawona-root-tabs (row role=tablist display=none, app.contract:2279) painted its collapsed machines and settings tab buttons at (0,0) behind the iOS/iPadOS status bar because UIKit ApplierApply.swift did not hide display:none containers on mount/gate and the row lacked opacity=0 pointer-events=none.",
+  "fixes": [
+    "Exact PR #2 (debe8bd674): apple/swift/ApplierApply.swift hides SceneState.displayNone nodes on both gate and mount/style passes (matching macOS Applier.swift:1090)",
+    "Wawona PR #257: added opacity=0 pointer-events=none on hidden wawona-root-tabs (app.contract:2279)"
+  ],
+  "verified_captures": {
+    "ios_031c_iphone16pro.png": "iPhone 16 Pro (pid 43526): status bar 9:42 spotless, zero overlap, Apple Container -> Container, Desktop Linux/Travel laptop/Lab box -> Remote",
+    "ios_031c_ipadpro.png": "iPad Pro 11-inch (pid 43590): status bar 9:42 AM Sat Dec 26 spotless, zero overlap, full split sidebar + inspector"
+  },
+  "remaining_next": [
+    "Link verified arm64 simulator libwawona.a directly into Exact 3 iOS simulator binary and prove real CPU wl_shm frames, buffer release, teardown, and touch input"
+  ]
+}
