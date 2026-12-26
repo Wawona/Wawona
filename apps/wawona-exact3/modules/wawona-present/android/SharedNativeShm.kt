@@ -3,6 +3,8 @@ package exact.local.wawona_present
 import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Surface
+import android.view.MotionEvent
+import android.view.InputDevice
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.TextView
@@ -17,6 +19,8 @@ internal class SharedNativeShm(
     private external fun nativeResize(handle: Long, width: Int, height: Int): Boolean
     private external fun nativeStatus(handle: Long): Int
     private external fun nativeStop(handle: Long): Int
+    private external fun nativeTouch(handle: Long, action: Int, id: Int, x: Float, y: Float,
+                                     width: Int, height: Int, eventTime: Long): Boolean
 
     private var enabled = false
     private var disposed = false
@@ -29,6 +33,25 @@ internal class SharedNativeShm(
     init {
         surface.holder.setFormat(PixelFormat.RGBA_8888)
         surface.holder.addCallback(this)
+        if (AndroidShmProofConfig.inputEnabled) {
+            surface.setOnTouchListener { view, event ->
+                val ready = lastStatus != Int.MIN_VALUE && (lastStatus and 255) == 2 &&
+                    ((lastStatus shr 8) and 15) == 15
+                if (!ready || handle == 0L || disposed || failed ||
+                    !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
+                    false
+                } else if (event.pointerCount != 1 || event.actionMasked !in
+                    listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)) {
+                    fail("Native touch diagnostic refused non-single-contact sequence")
+                    false
+                } else {
+                    val accepted = nativeTouch(handle, event.actionMasked, event.getPointerId(0),
+                        event.x, event.y, view.width, view.height, event.eventTime)
+                    if (!accepted) fail("Native touch diagnostic ingress refused")
+                    accepted
+                }
+            }
+        }
     }
 
     /** Main-thread callback after real native XKB/startup preflight. */
@@ -81,8 +104,9 @@ internal class SharedNativeShm(
         if (observed != lastStatus) {
             lastStatus = observed
             val posted = observed and 255
-            val progress = (observed shr 8) and 15
+            val progress = (observed shr 8) and 127
             status.text = when {
+                posted == 3 && progress == 127 -> "Local Wayland SHM: native touch produced third client frame"
                 posted == 2 && progress == 15 -> "Local Wayland SHM: two client frames posted and released"
                 posted == 1 && (progress and 3) == 3 -> "Local Wayland SHM: first client frame posted and released"
                 else -> "Local Wayland SHM proof: waiting for actual client"
@@ -120,6 +144,7 @@ internal class SharedNativeShm(
     fun close() {
         disposed = true
         surface.holder.removeCallback(this)
+        if (AndroidShmProofConfig.inputEnabled) surface.setOnTouchListener(null)
         stopActive()
     }
 }

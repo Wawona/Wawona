@@ -1,14 +1,16 @@
 //! Android proof-only adapter: actual WawonaCore local Wayland SHM client
 //! and stock ANativeWindow CPU buffer queue. No remote bridge, scene/window
-//! management, input, GPU import or physical scanout claim.
+//! management, GPU import or physical scanout claim. Explicit input proof
+//! admits one single-contact gesture through the shared compositor seat.
 use super::{
     api::WawonaCore,
-    cpu_shm::{byte_span, copy_shm32_to_rgba, Shm32Format},
+    cpu_shm::{byte_span, copy_shm32_to_rgba, map_view_to_client, Shm32Format},
     local_shm_probe,
-    types::{BufferData, BufferFormat},
+    types::{BufferData, BufferFormat, WindowId},
 };
 use anyhow::{bail, Context, Result};
 use std::{
+    collections::VecDeque,
     ffi::c_void,
     net::Shutdown,
     os::fd::FromRawFd,
@@ -148,12 +150,23 @@ impl NativeWindow {
     }
 }
 
+#[derive(Clone, Copy)]
+struct TouchEvent {
+    action: i32,
+    id: i32,
+    x: f64,
+    y: f64,
+    time: u32,
+}
+
 struct Shared {
     stop: Arc<AtomicBool>,
     client: Arc<AtomicU32>,
     posted: AtomicI32,
     cleaned: AtomicI32,
     dimensions: AtomicU64,
+    touches: Mutex<VecDeque<TouchEvent>>,
+    touch_refused: AtomicBool,
 }
 fn pack_size(w: i32, h: i32) -> Option<u64> {
     (w > 0 && h > 0 && w <= MAX_DIM && h <= MAX_DIM).then_some((w as u64) << 32 | h as u64)
@@ -187,6 +200,11 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
     let (w, h) = unpack_size(extent);
     core.0.set_output_size(w, h, 1.0);
     core.0.start(Some(format!("wawona-shm-proof-{id}")))?;
+    let input_proof = cfg!(feature = "android-local-shm-input-proof");
+    if input_proof {
+        core.0.set_host_seat_mode(0);
+        core.0.set_touch_pointer_emulation(false);
+    }
     let (fd, _client_id) = core.0.create_test_client_socket()?;
     // The API transfers ownership of this admitted connected fd.
     let socket = unsafe { UnixStream::from_raw_fd(fd) };
@@ -209,8 +227,10 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
     };
     let socket_path = std::path::PathBuf::from(core.0.get_socket_path());
     let result = (|| -> Result<()> {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + Duration::from_secs(if input_proof { 100 } else { 30 });
+        let expected = if input_proof { 3 } else { 2 };
         let mut selected_surface = None;
+        let mut active_touch: Option<(i32, WindowId)> = None;
         while !shared.stop.load(Ordering::Acquire) {
             let size = shared.dimensions.load(Ordering::Acquire);
             if size != extent {
@@ -219,6 +239,54 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
                 core.0.set_output_size(w, h, 1.0);
             }
             core.0.process_events();
+            if input_proof {
+                if shared.touch_refused.load(Ordering::Acquire) {
+                    bail!("native touch ingress refused");
+                }
+                let events = {
+                    let mut queue = shared
+                        .touches
+                        .lock()
+                        .map_err(|_| anyhow::anyhow!("native touch queue poisoned"))?;
+                    queue.drain(..).collect::<Vec<_>>()
+                };
+                for event in events {
+                    match event.action {
+                        0 => {
+                            if active_touch.is_some() {
+                                bail!("duplicate diagnostic touch down");
+                            }
+                            let target = selected_surface.context("no presented touch target")?;
+                            let windows: Vec<_> = core
+                                .0
+                                .get_windows()
+                                .into_iter()
+                                .filter(|id| {
+                                    core.0
+                                        .get_window_info(*id)
+                                        .is_some_and(|info| info.surface_id.id == target)
+                                })
+                                .collect();
+                            if windows.len() != 1 {
+                                bail!("ambiguous actual touch surface ownership");
+                            }
+                            let id = windows[0];
+                            core.0
+                                .inject_touch_down(id, event.id, event.x, event.y, event.time)?;
+                            active_touch = Some((event.id, id));
+                        }
+                        2 if active_touch.is_some_and(|(id, _)| id == event.id) => core
+                            .0
+                            .inject_touch_motion(event.id, event.x, event.y, event.time)?,
+                        1 if active_touch.is_some_and(|(id, _)| id == event.id) => {
+                            core.0.inject_touch_up(event.id, event.time)?;
+                            active_touch = None;
+                        }
+                        _ => bail!("invalid single-contact event sequence"),
+                    }
+                    core.0.inject_touch_frame();
+                }
+            }
             for _ in 0..8 {
                 let Some(event) = core.0.pop_pending_buffer() else {
                     break;
@@ -244,7 +312,8 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
                     BufferFormat::Xrgb8888 => Shm32Format::Xrgb8888,
                     _ => bail!("local CPU proof refuses non-admitted pixel format"),
                 };
-                if shared.posted.load(Ordering::Acquire) >= 2 || width != 96 || height != 64 {
+                if shared.posted.load(Ordering::Acquire) >= expected || width != 96 || height != 64
+                {
                     bail!("unexpected actual local SHM client buffer");
                 }
                 window.post(&pixels, width, height, stride, format)?;
@@ -262,7 +331,9 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
                 bail!("real Wayland client failed");
             }
             if Instant::now() > deadline
-                && (progress & 15 != 15 || shared.posted.load(Ordering::Acquire) != 2)
+                && (progress & (if input_proof { 127 } else { 15 })
+                    != (if input_proof { 127 } else { 15 })
+                    || shared.posted.load(Ordering::Acquire) != expected)
             {
                 bail!("real local SHM commit/release deadline exceeded");
             }
@@ -332,6 +403,8 @@ pub extern "system" fn Java_exact_local_wawona_1present_SharedNativeShm_nativeSt
         posted: AtomicI32::new(0),
         cleaned: AtomicI32::new(0),
         dimensions: AtomicU64::new(size),
+        touches: Mutex::new(VecDeque::new()),
+        touch_refused: AtomicBool::new(false),
     });
     let worker = shared.clone();
     let (tx, done) = mpsc::sync_channel(1);
@@ -395,8 +468,60 @@ pub extern "system" fn Java_exact_local_wawona_1present_SharedNativeShm_nativeSt
     if posted < 0 {
         return -1;
     }
-    posted | ((s.shared.client.load(Ordering::Acquire) & 15) as i32) << 8
+    posted | ((s.shared.client.load(Ordering::Acquire) & 127) as i32) << 8
 }
+#[no_mangle]
+pub extern "system" fn Java_exact_local_wawona_1present_SharedNativeShm_nativeTouch(
+    _env: *mut c_void,
+    _receiver: *mut c_void,
+    session: i64,
+    action: i32,
+    id: i32,
+    x: f32,
+    y: f32,
+    width: i32,
+    height: i32,
+    event_time: i64,
+) -> u8 {
+    if !cfg!(feature = "android-local-shm-input-proof") {
+        return 0;
+    }
+    let Ok(current) = registry().lock() else {
+        return 0;
+    };
+    let Some(s) = current.as_ref().filter(|s| s.id == session) else {
+        return 0;
+    };
+    let ready = s.shared.posted.load(Ordering::Acquire) == 2
+        && s.shared.client.load(Ordering::Acquire) & 15 == 15;
+    if !ready {
+        return 0;
+    }
+    let Some((x, y)) = map_view_to_client(x, y, width, height, 96, 64) else {
+        s.shared.touch_refused.store(true, Ordering::Release);
+        return 0;
+    };
+    if !matches!(action, 0 | 1 | 2) || id < 0 || event_time < 0 {
+        s.shared.touch_refused.store(true, Ordering::Release);
+        return 0;
+    }
+    let Ok(mut queue) = s.shared.touches.lock() else {
+        return 0;
+    };
+    if queue.len() >= 128 {
+        s.shared.touch_refused.store(true, Ordering::Release);
+        return 0;
+    }
+    queue.push_back(TouchEvent {
+        action,
+        id,
+        x,
+        y,
+        time: event_time as u32,
+    });
+    1
+}
+
 #[no_mangle]
 pub extern "system" fn Java_exact_local_wawona_1present_SharedNativeShm_nativeStop(
     _env: *mut c_void,

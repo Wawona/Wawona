@@ -145,6 +145,20 @@ if [ "${WWN_ANDROID_SHM_REPLAY:-0}" = 1 ]; then
     java "$color_helper" yellow "$out/shm-first.png" | tee "$out/shm-first-color.txt"
     capture shm-second 'Local Wayland SHM: two client frames posted and released'
     java "$color_helper" quadrants "$out/shm-second.png" | tee "$out/shm-second-color.txt"
+    if [ "${WWN_ANDROID_SHM_INPUT_REPLAY:-0}" = 1 ]; then
+        dump "$out/pre-touch.xml"
+        has "$out/pre-touch.xml" 'Local Wayland SHM: two client frames posted and released'
+        coords=$(java "$helper" surface-swipe "$out/pre-touch.xml" "$pkg" android.view.SurfaceView)
+        read -r x1 y1 x2 y2 <<< "$coords"
+        dims=$(sed -n 's/^Physical size: //p' "$out/size.txt" | tr -d '\r')
+        IFS=x read -r w h <<< "$dims"
+        [[ "$x1" =~ ^[0-9]+$ && "$y1" =~ ^[0-9]+$ && "$x2" =~ ^[0-9]+$ && "$y2" =~ ^[0-9]+$ ]]
+        [ "$x1" -lt "$x2" ] && [ "$y1" -lt "$y2" ] && [ "$x2" -lt "$w" ] && [ "$y2" -lt "$h" ]
+        printf 'native-touch-swipe\t%s\t%s\t%s\t%s\n' "$x1" "$y1" "$x2" "$y2" >> "$out/input.tsv"
+        adb shell input touchscreen swipe "$x1" "$y1" "$x2" "$y2" 500
+        capture shm-touch-causal 'Local Wayland SHM: native touch produced third client frame'
+        java "$color_helper" magenta "$out/shm-touch-causal.png" | tee "$out/shm-touch-color.txt"
+    fi
     tap 'Close session'
     capture machines-after-close Machines '^Apple Container'
     adb logcat -d -s WawonaPresent > "$out/native-jni.log"
@@ -154,7 +168,12 @@ if [ "${WWN_ANDROID_SHM_REPLAY:-0}" = 1 ]; then
     grep -F 'Local SHM proof native_posted=1 client_protocol_progress=3; no scanout claim' "$out/native-jni.log"
     grep -F 'Local SHM proof native_posted=2 client_protocol_progress=15; no scanout claim' "$out/native-jni.log"
     grep -F 'Local SHM proof worker stopped and native socket removed' "$out/native-jni.log"
-    echo 'actual-package-launch=verified; native-core=verified; local-Wayland-client-SHM=verified; native-window-post=verified; visible-client-pixels=verified; teardown=verified; remote-transport=not-run; Wayland-input=not-run; GPU-import=not-run; physical-device=not-run' > "$out/status.txt"
+    if [ "${WWN_ANDROID_SHM_INPUT_REPLAY:-0}" = 1 ]; then
+        grep -F 'Local SHM proof native_posted=3 client_protocol_progress=127; no scanout claim' "$out/native-jni.log"
+        echo 'actual-package-launch=verified; native-core=verified; local-Wayland-client-SHM=verified; native-touch-down-motion-up-frame=verified; causal-third-client-release=verified; visible-client-pixels=verified; teardown=verified; touch-cancel=not-run; multitouch=not-run; remote-transport=not-run; GPU-import=not-run; physical-device=not-run' > "$out/status.txt"
+    else
+        echo 'actual-package-launch=verified; native-core=verified; local-Wayland-client-SHM=verified; native-window-post=verified; visible-client-pixels=verified; teardown=verified; remote-transport=not-run; Wayland-input=not-run; GPU-import=not-run; physical-device=not-run' > "$out/status.txt"
+    fi
     exit 0
 elif [ "${WWN_ANDROID_STARTUP_REPLAY:-0}" = 1 ]; then
     capture core-probe 'Native Wayland core started and stopped; no Wayland client attached'

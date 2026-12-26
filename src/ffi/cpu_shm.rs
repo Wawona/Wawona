@@ -139,3 +139,53 @@ mod tests {
         assert_eq!(dst, [0xCC; 16]);
     }
 }
+
+/// Convert coordinates reported by a real native view, not its buffer
+/// geometry, to the client image coordinate space.
+pub fn map_view_to_client(
+    x: f32,
+    y: f32,
+    width: i32,
+    height: i32,
+    client_width: u32,
+    client_height: u32,
+) -> Option<(f64, f64)> {
+    if !x.is_finite()
+        || !y.is_finite()
+        || width <= 0
+        || height <= 0
+        || width > 16384
+        || height > 16384
+        || client_width == 0
+        || client_height == 0
+        || x < 0.0
+        || y < 0.0
+        || f64::from(x) >= f64::from(width)
+        || f64::from(y) >= f64::from(height)
+    {
+        return None;
+    }
+    Some((
+        f64::from(x) * f64::from(client_width) / f64::from(width),
+        f64::from(y) * f64::from(client_height) / f64::from(height),
+    ))
+}
+
+#[cfg(test)]
+mod input_geometry_tests {
+    use super::map_view_to_client;
+    #[test]
+    fn maps_actual_view_extent_not_native_buffer_geometry() {
+        assert_eq!(
+            map_view_to_client(250.0, 500.0, 1000, 2000, 96, 64),
+            Some((24.0, 16.0))
+        );
+        assert_eq!(
+            map_view_to_client(1500.0, 750.0, 2000, 1000, 96, 64),
+            Some((72.0, 48.0))
+        );
+        assert!(map_view_to_client(f32::NAN, 1.0, 100, 100, 96, 64).is_none());
+        assert!(map_view_to_client(100.0, 1.0, 100, 100, 96, 64).is_none());
+        assert!(map_view_to_client(1.0, 1.0, 0, 100, 96, 64).is_none());
+    }
+}

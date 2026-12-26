@@ -42,6 +42,22 @@ public final class AndroidUiEvidence {
         if(args.length<4) throw new IllegalArgumentException("has|tap XML package label...");
         String op=args[0],pkg=args[2];
         var nodes=parse(args[1]).getElementsByTagName("node");
+        if(op.equals("surface-swipe")){
+            if(args.length!=4 || !args[3].equals("android.view.SurfaceView")) System.exit(2);
+            Set<String> paths=new HashSet<>();
+            int count=0;
+            for(int i=0;i<nodes.getLength();i++){
+                var e=(Element)nodes.item(i);
+                if(!owns(e,pkg) || !e.getAttribute("class").equals(args[3]) ||
+                    !e.getAttribute("enabled").equals("true")) continue;
+                var r=rect(e); int w=r.x2-r.x1,h=r.y2-r.y1;
+                if(w<200 || h<200 || r.x1<0 || r.y1<0) System.exit(2);
+                count++;
+                paths.add((r.x1+w/4)+" "+(r.y1+h/4)+" "+(r.x1+3*w/4)+" "+(r.y1+3*h/4));
+            }
+            if(count!=1 || paths.size()!=1) System.exit(2);
+            System.out.println(paths.iterator().next()); return;
+        }
         if(op.equals("system-wait")){
             if(!pkg.equals("android") || args.length!=4 || !args[3].equals("System UI isn't responding")) System.exit(2);
             boolean title=false;

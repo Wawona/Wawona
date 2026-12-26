@@ -21,18 +21,26 @@ public final class AndroidShmColorEvidence {
         return ((p>>16)&255)>=230 && ((p>>8)&255)>=230 && (p&255)>=230;
     }
     public static void main(String[] args)throws Exception {
-        if(args.length!=2||!(args[0].equals("yellow")||args[0].equals("quadrants"))) System.exit(2);
+        if(args.length!=2||!(args[0].equals("yellow")||args[0].equals("quadrants")||args[0].equals("magenta"))) System.exit(2);
         BufferedImage frame=ImageIO.read(Path.of(args[1]).toFile());
         if(frame==null||frame.getWidth()<200||frame.getHeight()<200) System.exit(2);
         int w=frame.getWidth(),h=frame.getHeight();
         long all=(long)w*h;
-        Region yellow=new Region(),red=new Region(),green=new Region(),blue=new Region();
+        Region yellow=new Region(),red=new Region(),green=new Region(),blue=new Region(),magenta=new Region();
         for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
             int p=frame.getRGB(x,y),r=(p>>16)&255,g=(p>>8)&255,b=p&255;
             if(r>=230&&g>=230&&b<=25)yellow.add(x,y);
+            if(r>=230&&g<=25&&b>=230)magenta.add(x,y);
             if(r>=230&&g<=25&&b<=25)red.add(x,y);
             if(g>=230&&r<=25&&b<=25)green.add(x,y);
             if(b>=230&&r<=25&&g<=25)blue.add(x,y);
+        }
+        if(args[0].equals("magenta")) {
+            if(magenta.count<all/5 || magenta.maxX-magenta.minX<w/2 || magenta.maxY-magenta.minY<h/3)
+                throw new AssertionError("No large actual causal magenta client region");
+            System.out.printf("magenta pixels=%d fraction=%.4f bounds=%d,%d..%d,%d%n",
+                magenta.count,(double)magenta.count/all,magenta.minX,magenta.minY,magenta.maxX,magenta.maxY);
+            return;
         }
         if(args[0].equals("yellow")) {
             if(yellow.count<all/5 || yellow.maxX-yellow.minX<w/2 || yellow.maxY-yellow.minY<h/3) {
