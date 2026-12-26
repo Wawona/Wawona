@@ -13,12 +13,12 @@ const SOURCES:[(&str,&str);5]=[
 ];
 const STAGES:[&str;6]=["machines","red","green_touch","blue_rotated","stopped","purple_restart"];
 
-fn git(root:&Path,args:&[&str])->R<String>{
+pub(crate) fn git(root:&Path,args:&[&str])->R<String>{
  let out=Command::new("git").args(args).current_dir(root).output().map_err(|e|e.to_string())?;
  require(out.status.success(),format!("Git source input refused: {}",args.join(" ")))?;
  String::from_utf8(out.stdout).map_err(|e|e.to_string()).map(|s|s.trim().to_owned())
 }
-fn source_head(root:&Path)->R<String>{
+pub(crate) fn source_head(root:&Path)->R<String>{
  let top=git(root,&["rev-parse","--show-toplevel"])?;
  require(Path::new(&top).canonicalize().map_err(|e|e.to_string())?==root.canonicalize().map_err(|e|e.to_string())?,"checkout root required")?;
  let head=git(root,&["rev-parse","HEAD"])?;
@@ -26,11 +26,11 @@ fn source_head(root:&Path)->R<String>{
  git(root,&["diff","--quiet","HEAD","--"])?;
  Ok(head)
 }
-fn tracked(root:&Path,path:&str)->R<PathBuf>{
+pub(crate) fn tracked(root:&Path,path:&str)->R<PathBuf>{
  git(root,&["ls-files","--error-unmatch","--",path])?;
  safe_child(root,path)
 }
-fn exact_pin(text:&str)->R<String>{
+pub(crate) fn exact_pin(text:&str)->R<String>{
  let mut in_framework=false;let mut found=None;
  for l in text.lines().map(str::trim){
   if l.starts_with('['){in_framework=l=="[framework]";continue}

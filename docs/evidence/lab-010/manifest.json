@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "kind": "shared_product_structural_admission_lab",
+  "base_lab_commit": "c89c9cd603708a9cb3cc5c2f323fad601745bd56",
+  "unit_tests": {
+    "command": "cargo test --locked --offline --manifest-path verification/lab/Cargo.toml",
+    "toolchain": "1.100.1",
+    "host": "Linux",
+    "passed": 14,
+    "failed": 0,
+    "exit_status": 0
+  },
+  "source_sha256": {
+    "verification/lab/src/main.rs": "ff778f97aeb00641afc27e6599fe5b053afddc0cb6380ef20d541feb7ef44c62",
+    "verification/lab/src/apple_receipt.rs": "6dac1c36a85cd8be7c5a8f304b74bd7a5de195a1632d898d340810311fee0d49",
+    "verification/lab/src/shared_product.rs": "a96ac4e1c3c8faed43a8bbb208969b28a9fd493dfaf8379f102e1c9c2d1d7081"
+  },
+  "receipts": [
+    {
+      "file": "apple-receipt.json",
+      "sha256": "b54bbc0e9e50ad56de8834cc2c9e19f89d4e063c4609c7b2a8bd8bc58a072ccc",
+      "source_kind": "immutable_upstream_snapshot",
+      "exit_status": 1
+    },
+    {
+      "file": "composed-fixture-receipt.json",
+      "sha256": "5507e2d73c6e48994c040162f675cd73f91d2ffb4b7401c9c4c61843d1de6d20",
+      "source_kind": "local_synthetic_fixture",
+      "exit_status": 0
+    },
+    {
+      "file": "duplicate-receipt.json",
+      "sha256": "02a7ca676b8b17cdaf12526da9e7059c8948869e7c910ab708a1ba769d5e5878",
+      "source_kind": "local_synthetic_fixture",
+      "exit_status": 1
+    },
+    {
+      "file": "linux-receipt.json",
+      "sha256": "5cee283cbbc7619c044788121cfabbdfedc9da97a3c83140214936f0746d8d17",
+      "source_kind": "immutable_upstream_snapshot",
+      "exit_status": 1
+    },
+    {
+      "file": "v54-receipt.json",
+      "sha256": "4b3621dd7d17d081921e9c8a0d4193d3b382ff3f6a6ecca5aac93536e42b8809",
+      "source_kind": "immutable_upstream_snapshot",
+      "exit_status": 1
+    },
+    {
+      "file": "wire-receipt.json",
+      "sha256": "90b7eb8ad277a036007d00b4d7e888ca44056de9556f38c3639785819085ed0b",
+      "source_kind": "immutable_upstream_snapshot",
+      "exit_status": 1
+    }
+  ],
+  "compiler_verified": false,
+  "independent_runtime_verified": false,
+  "release_claim": false
+}
