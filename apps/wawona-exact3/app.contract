@@ -805,7 +805,7 @@ component Wawona:
                     button id="settings-done" appearance="none" press=closeSettings aria-label="Done" title="Done" testId="settings-done" padding="4px 10px" border-radius=6:
                       text "Done" color="AccentColor"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
-                    column testId="wawona-settings-sidebar" overflow="hidden" width=216 min-width=190 flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
+                    column testId="wawona-settings-sidebar" overflow="hidden" width=(page.platform == "macos" ? 216 : 272) min-width=(page.platform == "macos" ? 190 : 240) flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
                       column padding="8px 10px 6px" box-sizing="border-box" width="100%":
                         input type="search"
                           value=settingsQuery
@@ -1627,7 +1627,7 @@ component Wawona:
                     button id="toolbar-settings" appearance="none" press=openSettings aria-keyshortcuts="Meta+, Control+," aria-label="Settings" title="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
                       image "symbol:settings" width=20 height=20 color="-exact-label"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
-                    column testId="wawona-machines-sidebar" overflow="hidden" width=216 min-width=190 flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
+                    column testId="wawona-machines-sidebar" overflow="hidden" width=(page.platform == "macos" ? 216 : 272) min-width=(page.platform == "macos" ? 190 : 240) flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
                       column padding="8px 10px 8px" box-sizing="border-box" width="100%":
                         input type="search"
                           value=machineQuery
@@ -1856,7 +1856,7 @@ component Wawona:
                                     image "symbol:stop-fill" alt="" width=10 height=10 color="-exact-label" flex-shrink=0
                                     text font="-exact-subheadline" color="-exact-label" "Stop"
                                 else:
-                                  text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
+                                  text font="-exact-subheadline" color="-exact-secondary-label" (page.platform == "macos" ? "Guest must connect to this Mac" : "Guest must connect to this device")
                               row align-items="center" gap=8 width="100%":
                                 if m.tag != "":
                                   row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
@@ -1949,10 +1949,10 @@ component Wawona:
                               image "symbol:settings" width=18 height=18 color="-exact-label"
                           elif browsingMachines:
                             h1 "Machines" flex=1 min-width=0
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:settings" width=20 height=20 color="-exact-label"
-                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:add" width=20 height=20 color="-exact-label"
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
+                              image "symbol:settings" width=22 height=22 color="AccentColor"
+                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
+                              image "symbol:add" width=22 height=22 color="AccentColor"
                           else:
                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                             button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
