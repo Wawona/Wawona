@@ -5,17 +5,22 @@ Never writes the bridge pool or creates a frame. No live user machine/contact.
 import hashlib,json,os,re,secrets,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 
-host,guest,client,probe,out=map(lambda x:Path(x).resolve(),sys.argv[1:])
+if len(sys.argv) not in (6,8):
+    raise SystemExit("usage: HOST GUEST CLIENT PROBE OUT [PRODUCT_DRIVER PRODUCT_CONTRACT]")
+host,guest,client,probe,out=map(lambda x:Path(x).resolve(),sys.argv[1:6])
+product_mode=len(sys.argv)==8
+if product_mode:
+    driver,contract=map(lambda x:Path(x).resolve(),sys.argv[6:8])
 out.mkdir(parents=True,exist_ok=True)
 token=secrets.token_hex(24)
 jobs=[]
 class Job:
-    def __init__(self,name,args,env=None):
+    def __init__(self,name,args,env=None,pass_fds=()):
         self.name=name
         self.path=out/(name+".log")
         self.log=""
         self.process=subprocess.Popen(list(map(str,args)),env=env,stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,text=True,bufsize=1)
+            stderr=subprocess.STDOUT,text=True,bufsize=1,pass_fds=pass_fds)
         jobs.append(self)
         def read():
             with self.path.open("w") as file:
@@ -52,21 +57,50 @@ try:
         await_condition(lambda:"scope=one-cpu-surface read-only" in g.log,[h,g],"actual read-only Wawona Wayland socket")
         environment={k:v for k,v in os.environ.items() if not k.startswith("WWN_WEB_") and not k.startswith("WAWONA_NATIVE_FRAME_TOKEN")}
         endpoint=f"ws://127.0.0.1:{port}/ws/{session}"
-        p=Job("native",[probe,endpoint,session,out],{**environment,"WAWONA_NATIVE_FRAME_TOKEN":token})
-        await_condition(lambda:"wrong token refused with no frame" in p.log and "authorized awaiting actual client frame" in p.log,[h,g,p],"actual scoped authentication")
+        if product_mode:
+            # Native credentials over a one-shot inherited pipe, not argv,
+            # QML props, Rust driver environment or a persistent file.
+            read_fd,write_fd=os.pipe()
+            try:
+                os.write(write_fd,json.dumps({"endpoint":endpoint,"session":session,
+                    "token":token,"output":str(out)}).encode())
+                os.close(write_fd);write_fd=-1
+                product_home=root/"product-home";product_home.mkdir(mode=0o700)
+                p=Job("native",[probe,"--exact-adaptive",driver,contract,out/"product-return.png","",
+                    "Start Apple Container","wait:5000","Close session"],
+                    {**environment,"HOME":str(product_home),"XDG_CONFIG_HOME":str(product_home),
+                     "XDG_DATA_HOME":str(product_home),"WWN_NATIVE_CREDENTIAL_FD":str(read_fd)},(read_fd,))
+            finally:
+                os.close(read_fd)
+                if write_fd>=0:os.close(write_fd)
+            await_condition(lambda:"actual Wawona product native provider mounted" in p.log and
+                "actual product native viewer authorized" in p.log,[h,g,p],"actual Wawona product mount and scoped authorization")
+        else:
+            p=Job("native",[probe,endpoint,session,out],{**environment,"WAWONA_NATIVE_FRAME_TOKEN":token})
+            await_condition(lambda:"wrong token refused with no frame" in p.log and "authorized awaiting actual client frame" in p.log,[h,g,p],"actual scoped authentication")
         c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0"})
-        await_condition(lambda:"actual first native client frame correct" in p.log and "actual second native client frame correct" in p.log,[h,g,p,c],"actual native first and second client pixels")
+        first="actual first product native client frame correct" if product_mode else "actual first native client frame correct"
+        second="actual second product native client frame correct" if product_mode else "actual second native client frame correct"
+        await_condition(lambda:first in p.log and second in p.log,[h,g,p,c],"actual native first and second client pixels")
         await_condition(lambda:"actual yellow commit" in c.log and "actual quadrant commit after release" in c.log,[h,g,p,c],"actual client causal receipts")
         g.stop() # producer drops -> authenticated viewer must clear the native frame.
         assert p.process.wait(15)==0,"native viewer did not verify revocation"
         p.thread.join(timeout=2)
-        assert "actual producer revocation cleared native frame" in p.log
+        if product_mode:
+            assert "actual product native producer revocation cleared frame" in p.log
+            assert "actual Wawona product native provider retired" in p.log
+            assert 'native target "Close session"' in p.log and p.log.count('native pair result "Applied"')>=2
+            assert (out/"product-return.png").is_file()
+        else:
+            assert "actual producer revocation cleared native frame" in p.log
 finally:
     for job in reversed(jobs):job.stop()
 
-files=["first.png","quadrants.png","revoked.png","host.log","guest.log","client.log","native.log"]
-receipt={"scope":"actual read-only Linux WawonaCore xdg-shell/wl_shm client to native desktop Qt Wawona provider",
-    "actual_client_commits":2,"wrong_token_refused":True,"revocation_cleared":True,
+files=["product-first.png","product-quadrants.png","product-revoked.png","product-return.png"] if product_mode else ["first.png","quadrants.png","revoked.png"]
+files+=["host.log","guest.log","client.log","native.log"]
+receipt={"scope":"actual Wawona Contract product native mounting on desktop Qt" if product_mode else "actual read-only Linux WawonaCore xdg-shell/wl_shm client to native desktop Qt Wawona provider",
+    "actual_client_commits":2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
+    "product_mount_return":True if product_mode else "not-run",
     "input":"not-run","physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
 (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print(json.dumps(receipt,sort_keys=True))
