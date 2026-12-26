@@ -1,0 +1,10 @@
+Source archive: Exact 04d34ceb0da93bcfb6b87556e0e6561807dfaf84 (immutable source; native tables and census files unchanged in provider correction 7bc6b45b130f16b941ee918df5d33be271aaa3dc).
+Toolchain: rustc 1.100.1 (20ddd0171 2026-11-25).
+Command: RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --nocapture
+Actual exit: 0.
+Actual compiler time: 8m42s, two local jobs.
+running 1 test
+test review_native_document_title_requires_its_scene_row ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+Raw local compiler/test log SHA256: b7692e999b1938bc766845ce5dfc684ca25f0513f6d69e88207927376dbee38d.
+This verifies the existing real core scene admission behavior with both flags, not actual GTK product launch. The dynamic native host title and generated package run 51934621550 remain pending.
