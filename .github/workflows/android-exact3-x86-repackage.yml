@@ -13,7 +13,7 @@ jobs:
   native-x86-ui-package:
     # New UI package only. Reuse the previously verified exact native core input.
     # No fresh compositor link or product-runtime claim.
-    if: github.head_ref == 'ben/android-x86_64-native-product' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Immutable UI package verified; avoid duplicate cumulative PR build.
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
