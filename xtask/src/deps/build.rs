@@ -107,7 +107,7 @@ fn toolchain(sdk: &str) -> Result<Toolchain> {
             sizeof_long: if sdk.starts_with("watch") && !a.simulator { 4 } else { 8 },
         });
     }
-    if sdk == "android" {
+    if s.android_abi().is_some() {
         let bin = crate::backend::android_ndk_llvm(&root())?.join("bin");
         return Ok(Toolchain {
             cc: vec![bin.join("clang").display().to_string(), format!("--target={}{}", s.triple, s.min_os)],
@@ -135,7 +135,9 @@ pub fn build(sdk: &str, dst: &Path) -> Result<()> {
         );
     }
     let tc = toolchain(sdk)?;
-    let cache = root().join("target/deps-src");
+    let cache = if sdk == "android-x86_64" {
+        root().join("target/deps-src/android-x86_64")
+    } else { root().join("target/deps-src") };
     std::fs::create_dir_all(dst.join("pkg"))?;
     let mut built = Vec::new();
     for name in want {
@@ -143,7 +145,7 @@ pub fn build(sdk: &str, dst: &Path) -> Result<()> {
         build_pkg(sdk, name, r, &tc, &cache, &dst.join("pkg").join(name))?;
         built.push(name.as_str());
     }
-    write_slice_json(dst, &built)?;
+    write_slice_json(sdk, dst, &built)?;
     let _ = std::fs::remove_file(dst.join(".sha256"));
     eprintln!("{sdk}: {} ({})", dst.display(), built.join(" "));
     Ok(())
@@ -174,7 +176,30 @@ fn recipe_id(sdk: &str, r: &Recipe) -> Result<String> {
 }
 
 fn build_pkg(sdk: &str, name: &str, r: &Recipe, tc: &Toolchain, cache: &Path, out: &Path) -> Result<()> {
-    let id = recipe_id(sdk, r)?;
+    let mut id = recipe_id(sdk, r)?;
+    if sdk == "android-x86_64" {
+        // Content and actual toolchain identity, not preserved source mtimes.
+        let mut h = Sha256::new();
+        h.update(id.as_bytes());
+        h.update(serde_json::to_vec(&(&tc.cc, &tc.ar, tc.sizeof_long))?);
+        h.update(output(cmd(&tc.cc[0]).arg("--version"))?.as_bytes());
+        h.update(output(cmd(&tc.ar[0]).arg("--version"))?.as_bytes());
+        if let Some(rel) = &r.overlay {
+            let overlay = root().join(rel);
+            let mut files = Vec::new();
+            for entry in walkdir::WalkDir::new(&overlay) {
+                let entry = entry?;
+                if entry.file_type().is_symlink() { bail!("unsupported source overlay symlink"); }
+                if entry.file_type().is_file() { files.push(entry.into_path()); }
+            }
+            files.sort();
+            for file in files {
+                h.update(file.strip_prefix(&overlay)?.to_string_lossy().as_bytes());
+                h.update(super::sha256_file(&file)?.as_bytes());
+            }
+        }
+        id = super::hex(&h.finalize());
+    }
     if read(out.join(".recipe")).ok().as_deref() == Some(id.as_str()) {
         eprintln!("{sdk}/{name}: up to date");
         return Ok(());
@@ -333,14 +358,17 @@ fn unpack(name: &str, r: &Recipe, cache: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
-fn write_slice_json(dst: &Path, pkgs: &[&str]) -> Result<()> {
+fn write_slice_json(sdk: &str, dst: &Path, pkgs: &[&str]) -> Result<()> {
     let p = |n: &str, sub: &str| format!("@SLICE@/pkg/{n}/{sub}");
-    let j = serde_json::json!({
+    let mut j = serde_json::json!({
         "include_dirs": pkgs.iter().map(|n| p(n, "include")).collect::<Vec<_>>(),
         "lib_dirs": pkgs.iter().map(|n| p(n, "lib")).collect::<Vec<_>>(),
         "pkgconfig_dirs": pkgs.iter().map(|n| p(n, "lib/pkgconfig")).collect::<Vec<_>>(),
         "env": {},
     });
+    if sdk == "android-x86_64" {
+        j["target_triple"] = serde_json::json!(crate::slices::get(sdk)?.triple);
+    }
     write(dst.join("slice.json"), format!("{}\n", serde_json::to_string_pretty(&j)?))
 }
 
@@ -362,7 +390,7 @@ mod tests {
     #[test]
     fn committed_iphoneos_slice_names_only_packages_with_recipes() {
         let all = super::sources().expect("deps.sources.toml");
-        for sdk in ["iphoneos", "iphonesimulator", "macosx", "android"] {
+        for sdk in ["iphoneos", "iphonesimulator", "macosx", "android", "android-x86_64"] {
             let want = all.slices.get(sdk).unwrap();
             let missing = missing_recipes(want, |name| all.pkg.contains_key(name));
             assert!(missing.is_empty(), "{sdk}: {missing:?}");

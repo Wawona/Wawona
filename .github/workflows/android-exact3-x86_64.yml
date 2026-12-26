@@ -1,0 +1,163 @@
+name: Android Exact 3 native x86_64 emulator package proof
+on:
+  pull_request:
+    branches: [feat/exact3-bridge-matrix-guide]
+    paths:
+      - '.github/workflows/android-exact3-x86_64.yml'
+      - 'xtask/src/slices.rs'
+      - 'xtask/src/backend.rs'
+      - 'xtask/src/deps/build.rs'
+      - 'xtask/src/exact_host.rs'
+      - 'docs/android-exact3/x86_64-framework-pin.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-exact3-x86_64-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-x86-package:
+    # One canonical dependency+core+package build in the same workspace.
+    # Record real native core and signed package gates independently.
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'ben/android-x86_64-native-product'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-10-23
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      ANDROID_NDK_VERSION: '29.0.14206865'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Exact and Android build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" x86_64-linux-android
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-linux-android wasm32-unknown-unknown
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" 'ndk;27.1.12297006' 'platforms;android-36' 'build-tools;37.0.0'
+          sdk="$RUNNER_TEMP/wawona-android-sdk"
+          mkdir -p "$sdk/ndk" "$sdk/platforms" "$sdk/build-tools"
+          ln -s "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" "$sdk/ndk/$ANDROID_NDK_VERSION"
+          # Hybrid packaging uses newest NDK 29; its pinned verifier resolves NDK 27 explicitly.
+          ln -s "$ANDROID_HOME/ndk/27.1.12297006" "$sdk/ndk/27.1.12297006"
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
+          curl --fail --location --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.0/kotlin-compiler-2.3.0.zip -o "$RUNNER_TEMP/kotlin.zip"
+          echo "ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+          # Use the checked-out product tree's immutable framework pin. PR CI
+          # builds a merge commit, whose base can advance independently.
+          # Candidate pin is checked again against both shared and x86 manifest by xtask.
+          exact_sha=710f60b1c9832243a1d5fce3bc41ff1498f27e54
+          [[ "$exact_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "Product tree: $(git rev-parse HEAD); Exact pin: $exact_sha"
+          for spec in "exact $exact_sha" 'framebuffer-replace 5ae418aafcb011153f3fdefa19e8cc741f1918b7'; do
+            read -r repo sha <<< "$spec"
+            git init "$GITHUB_WORKSPACE/../$repo"
+            git -C "$GITHUB_WORKSPACE/../$repo" remote add origin "https://github.com/Wawona/$repo.git"
+            git -C "$GITHUB_WORKSPACE/../$repo" fetch --depth=1 origin "$sha"
+            git -C "$GITHUB_WORKSPACE/../$repo" checkout --detach FETCH_HEAD
+            test "$(git -C "$GITHUB_WORKSPACE/../$repo" rev-parse HEAD)" = "$sha"
+          done
+          echo "EXACT_ROOT=$GITHUB_WORKSPACE/../exact" >> "$GITHUB_ENV"
+          (
+            cd "$GITHUB_WORKSPACE/../exact"
+            cargo +1.100.1 fetch --locked --target x86_64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
+          )
+      - name: Install Exact native TypeScript tool pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exact's pinned source documentation requires the native driver
+          # alongside its versioned esbuild/TypeScript binaries. Do not use
+          # web's optional type-check skip for the Android native product.
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/exact/ts-tools"
+          root="$tools/esbuild-0.28.2-tsc-7.0.2"
+          mkdir -p "$root"
+          printf '{}\n' > "$root/package.json"
+          npm install --prefix "$root" --ignore-scripts --save-exact @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
+          cp -R "$root/node_modules/@esbuild/linux-x64/bin" "$root/bin"
+          cp -R "$root/node_modules/@typescript/typescript-linux-x64/lib" "$root/lib"
+          (
+            cd "$EXACT_ROOT"
+            cargo +1.100.1 install --locked --path js/ts-build --root "$tools" --target-dir "$PWD/target" --profile host-dev
+          )
+          test -x "$tools/bin/exact-ts-build"
+          "$root/bin/esbuild" --version
+          "$root/lib/tsc" --version
+          # Leave EXACT_TS_TOOLS_DIR unset: driver and bundled tools have
+          # different default cache roots in this precise framework revision.
+          unset EXACT_TS_TOOLS_DIR
+      - name: Native slice and ABI admission helper tests
+        run: cargo test --locked --manifest-path xtask/Cargo.toml android_
+      - name: Build actual native x86_64 Wawona product APK (one canonical build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/android-x86_64
+          cargo xtask build android-x86_64 2>&1 | tee dist/android-x86_64/build.log
+      - name: Audit actual native x86_64 compositor core even if packaging failed
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/android-x86_64
+          so=.build/backend/android-x86_64/jniLibs/x86_64/libwawona.so
+          if [ ! -s "$so" ]; then
+            echo 'core=not-run-or-failed' > dist/android-x86_64/core-status.txt
+            exit 0
+          fi
+          ndk="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$ndk/llvm-readelf" -h -l -d "$so" > dist/android-x86_64/core-elf.txt
+          "$ndk/llvm-nm" --dynamic --defined-only "$so" > dist/android-x86_64/core-symbols.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' dist/android-x86_64/core-elf.txt
+          grep -Eq 'Type: +DYN' dist/android-x86_64/core-elf.txt
+          for fn in WWNCoreNew WWNCoreStart WWNCoreFree WWNCorePopPendingBuffer Java_exact_local_wawona_1present_CoreLibrary_nativeProbeCore; do
+            grep -Eq "[[:space:]]$fn$" dist/android-x86_64/core-symbols.txt
+          done
+          awk '/^[[:space:]]+LOAD[[:space:]]/ { n++; if ($NF !~ /^0x(4000|8000|10000|20000|40000|80000|100000|200000)$/) bad=1 } END {exit (n == 0 || bad)}' dist/android-x86_64/core-elf.txt
+          cp "$so" dist/android-x86_64/libwawona.so
+          sha256sum "$so" > dist/android-x86_64/core-sha256.txt
+          echo 'core=verified-native-elf-only' > dist/android-x86_64/core-status.txt
+          printf 'product=%s\nexact=%s\nabi=x86_64\nproof=cross-compile-and-elf-only\n' "$(git rev-parse HEAD)" "$(git -C "$EXACT_ROOT" rev-parse HEAD)" > dist/android-x86_64/profile.txt
+      - name: Audit signed native x86_64 APK, package only
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=.build/exact3-android-x86_64/wawona.apk
+          test -s "$apk"
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/apksigner" verify --verbose "$apk" | tee dist/android-x86_64/signature.txt
+          "$bt/aapt2" dump badging "$apk" > dist/android-x86_64/badging.txt
+          grep -Fx "native-code: 'x86_64'" dist/android-x86_64/badging.txt
+          unzip -p "$apk" lib/x86_64/libwawona.so > "$RUNNER_TEMP/packaged-core.so"
+          cmp "$RUNNER_TEMP/packaged-core.so" dist/android-x86_64/libwawona.so
+          unzip -p "$apk" lib/x86_64/libexact_android.so > "$RUNNER_TEMP/packaged-exact.so"
+          readelf -h "$RUNNER_TEMP/packaged-exact.so" | tee dist/android-x86_64/exact-elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' dist/android-x86_64/exact-elf.txt
+          cp "$apk" dist/android-x86_64/wawona.apk
+          sha256sum dist/android-x86_64/{wawona.apk,libwawona.so} > dist/android-x86_64/sha256.txt
+          echo 'package=verified-signed-native-x86_64' > dist/android-x86_64/package-status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-exact3-native-x86_64
+          path: dist/android-x86_64/
+          if-no-files-found: warn
+          retention-days: 7

@@ -14,10 +14,16 @@ import exact.android.ExactNativeView
 // Packaging readiness only. A successfully loaded library is not a connected
 // Wayland session, a rendered frame, or a working input transport.
 private object CoreLibrary {
+    private external fun nativeProbeCore(): Int
+
     val loaded: Boolean by lazy {
         try {
             System.loadLibrary("wawona")
-            true
+            // Exercise the real native construction/free path, not only DSO loading.
+            // This does not start a compositor or attach a Wayland client.
+            val result = nativeProbeCore()
+            android.util.Log.i("WawonaPresent", "Idle native core JNI probe result=$result")
+            result == 1
         } catch (error: UnsatisfiedLinkError) {
             android.util.Log.e("WawonaPresent", "Native core load failed", error)
             false
@@ -42,9 +48,9 @@ private class WawonaPresentInstance(
         ))
         status.gravity = Gravity.CENTER
         status.text = if (CoreLibrary.loaded) {
-            "Native library loaded; no Wayland client attached"
+            "Native core JNI probe passed; no Wayland client attached"
         } else {
-            "Native compositor library could not be loaded"
+            "Native compositor library or JNI probe failed"
         }
         container.addView(status, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,

@@ -9,7 +9,7 @@ const BUNDLE_ID: &str = "com.aspauldingcode.Wawona";
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// macos, ios, ipados, ios-modeb, tvos, visionos, watchos, android,
+    /// macos, ios, ipados, ios-modeb, tvos, visionos, watchos, android, android-x86_64,
     /// wearos, web, windows, linux, asteroidos, or `all` (test only).
     pub target: String,
     /// Build for a device instead of the simulator (macOS is always native).
@@ -243,6 +243,11 @@ fn pick_simulator(runtime: &str, device: &str) -> Result<String> {
 }
 
 pub fn build(a: Args) -> Result<()> {
+    if a.target == "android-x86_64" {
+        let apk = exact_host::build_android_x86_64()?;
+        println!("{}", apk.display());
+        return Ok(());
+    }
     if a.target == "android" || a.target == "wearos" {
         let apk = exact_host::build_android(false, a.target == "wearos")?;
         println!("{}", apk.display());

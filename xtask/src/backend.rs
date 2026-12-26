@@ -25,6 +25,8 @@ pub struct SliceJson {
     pub env: BTreeMap<String, String>,
     #[serde(default)]
     pub link_libs: Vec<String>,
+    #[serde(default)]
+    pub target_triple: Option<String>,
 }
 
 impl SliceJson {
@@ -55,7 +57,7 @@ pub fn main(a: Args) -> Result<()> {
     // Android's product graph no longer uses the exported waypipe path crate.
     // Its pinned Cargo.lock and committed third_party patch are source closure.
     // Do not require a retired waypipe tree or overlay stale source slices.
-    let required_dirs = if s.name == "android" { vec![&deps] } else { vec![&deps, &src] };
+    let required_dirs = if s.android_abi().is_some() { vec![&deps] } else { vec![&deps, &src] };
     for d in required_dirs {
         let need = if d == &src { "waypipe" } else { "slice.json" };
         if !d.join(need).exists() {
@@ -67,10 +69,15 @@ pub fn main(a: Args) -> Result<()> {
             );
         }
     }
-    if s.name == "android" {
+    if s.android_abi().is_some() {
         ensure_android_terminal_abi(&root)?;
     }
     let j = SliceJson::load(&deps)?;
+    if s.android_abi() == Some(slices::AndroidAbi::X86_64)
+        && j.target_triple.as_deref() != Some(s.triple)
+    {
+        bail!("x86_64 dependency slice target metadata mismatch; rebuild android-x86_64 from pinned recipes");
+    }
     let profile = a.profile.unwrap_or_else(|| match std::env::var("CONFIGURATION").as_deref() {
         Ok("Release") => "release".into(),
         Ok(_) => "dev".into(),
@@ -80,7 +87,7 @@ pub fn main(a: Args) -> Result<()> {
     let min = s.min_os;
     let out = a.out.unwrap_or_else(|| root.join(".build/backend").join(s.name));
 
-    crate::deps::link_path_crates(s.name == "android")?;
+    crate::deps::link_path_crates(s.android_abi().is_some())?;
 
     let triple = if s.name == "linux" { host_triple()? } else { s.triple.to_string() };
     let u = triple.replace('-', "_");
@@ -119,22 +126,44 @@ pub fn main(a: Args) -> Result<()> {
             .env(format!("CARGO_TARGET_{upper}_LINKER"), &cc)
             .env(format!("BINDGEN_EXTRA_CLANG_ARGS_{u}"), format!("--target={target} -isysroot {sdkroot}{incs}"))
             .env("LIBCLANG_PATH", xcode_libclang()?);
-    } else if s.name == "android" {
+    } else if s.android_abi().is_some() {
         let llvm = android_ndk_llvm(&root)?;
         let bin = llvm.join("bin");
-        let cc = bin.join(format!("aarch64-linux-android{min}-clang"));
+        let cc = bin.join(format!("{triple}{min}-clang"));
+        if s.android_abi() == Some(slices::AndroidAbi::X86_64) {
+            // Metadata or path names cannot establish native ABI. Check every
+            // actual C static-archive member before linking the Rust core.
+            let mut archives = 0usize;
+            for dir in &j.lib_dirs {
+                for entry in std::fs::read_dir(dir)? {
+                    let entry = entry?;
+                    let path = entry.path();
+                    if path.extension().is_none_or(|ext| ext != "a") { continue; }
+                    let headers = output(cmd(bin.join("llvm-readelf")).arg("-h").arg(&path))?;
+                    let machines: Vec<_> = headers.lines().filter_map(|l| l.trim().strip_prefix("Machine:").map(str::trim)).collect();
+                    if machines.is_empty() || machines.iter().any(|m| *m != "Advanced Micro Devices X86-64") {
+                        bail!("dependency archive {} contains wrong/unknown ELF machine", path.display());
+                    }
+                    archives += 1;
+                }
+            }
+            if archives == 0 { bail!("x86_64 dependency slice contains no native static archive"); }
+        }
         // libclang, unlike the clang driver, does not find the NDK sysroot.
         let sysroot = llvm.join("sysroot");
         c.env(format!("CC_{u}"), &cc)
-            .env(format!("CXX_{u}"), bin.join(format!("aarch64-linux-android{min}-clang++")))
+            .env(format!("CXX_{u}"), bin.join(format!("{triple}{min}-clang++")))
             .env(format!("AR_{u}"), bin.join("llvm-ar"))
             .env(format!("CARGO_TARGET_{upper}_LINKER"), &cc)
             .env(
                 "BINDGEN_EXTRA_CLANG_ARGS",
-                format!("--target=aarch64-linux-android{min} --sysroot={}{incs}", sysroot.display()),
+                format!("--target={triple}{min} --sysroot={}{incs}", sysroot.display()),
             )
             .env("LIBCLANG_PATH", llvm.join("lib"));
         cflags += " -fPIC";
+        if s.android_abi() == Some(slices::AndroidAbi::X86_64) {
+            rustflags += " -C link-arg=-Wl,-z,max-page-size=16384";
+        }
     } else {
         c.env("BINDGEN_EXTRA_CLANG_ARGS", incs.trim());
     }
@@ -142,17 +171,32 @@ pub fn main(a: Args) -> Result<()> {
 
     // Resolve against a copy of the lockfile, refreshed when the committed
     // one changes, so the patches below never touch it.
-    let lock = root.join("target/wawona-lock/Cargo.lock");
     let committed = root.join("Cargo.lock");
-    if !lock.exists() || mtime(&committed)? > mtime(&lock)? {
-        std::fs::create_dir_all(lock.parent().unwrap())?;
-        std::fs::copy(&committed, &lock)?;
-    }
+    let lock = if s.android_abi() == Some(slices::AndroidAbi::X86_64) {
+        use sha2::{Digest, Sha256};
+        let dir = root.join("target/wawona-lock/android-x86_64");
+        let lock = dir.join("Cargo.lock");
+        let stamp = dir.join("source.sha256");
+        let source = format!("{:x}", Sha256::digest(std::fs::read(&committed)?));
+        if !lock.exists() || std::fs::read_to_string(&stamp).ok().as_deref() != Some(source.as_str()) {
+            std::fs::create_dir_all(&dir)?;
+            std::fs::copy(&committed, &lock)?;
+            std::fs::write(&stamp, source)?;
+        }
+        lock
+    } else {
+        let lock = root.join("target/wawona-lock/Cargo.lock");
+        if !lock.exists() || mtime(&committed)? > mtime(&lock)? {
+            std::fs::create_dir_all(lock.parent().unwrap())?;
+            std::fs::copy(&committed, &lock)?;
+        }
+        lock
+    };
     c.args(["rustc", "--lib", "--crate-type", if s.cdylib { "staticlib,cdylib" } else { "staticlib" }])
         .args(["--target", &triple, "--profile", &profile, "--no-default-features"])
         .args(["--features", &s.features.join(" ")])
         .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
-    let patches = if s.name == "android" { Vec::new() } else { patched_crates(&src)? };
+    let patches = if s.android_abi().is_some() { Vec::new() } else { patched_crates(&src)? };
     for (key, package, dir) in patches {
         c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
             .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
@@ -410,14 +454,15 @@ fn stage(s: &Slice, root: &Path, triple: &str, profile: &str, out: &Path, tools:
             .arg(out.join("uniffi").join(lang)))
         .with_context(|| format!("uniffi {lang} bindings"))?;
     }
-    if s.name == "android" {
-        // Gradle's jniLibs source set wants an ABI directory.
+    if let Some(abi) = s.android_abi() {
+        // Stage exactly one ABI, not a relabeled or mixed native library.
         if !built.join("libwawona.so").is_file() {
             bail!("Android backend did not produce a shared library at {}", built.join("libwawona.so").display());
         }
-        let abi = out.join("jniLibs/arm64-v8a");
-        std::fs::create_dir_all(&abi)?;
-        std::fs::copy(&lib, abi.join("libwawona.so"))?;
+        abi.validate_shared(&std::fs::read(&lib)?)?;
+        let abi_dir = out.join("jniLibs").join(abi.apk_abi());
+        std::fs::create_dir_all(&abi_dir)?;
+        std::fs::copy(&lib, abi_dir.join("libwawona.so"))?;
     } else if s.apple.is_some() {
         // WawonaModel imports the bindings from .deps/uniffi.
         symlink(out.join("uniffi/swift"), root.join(".deps/uniffi"))?;

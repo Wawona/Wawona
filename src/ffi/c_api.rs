@@ -20,6 +20,25 @@ pub extern "C" fn WWNCoreNew() -> *mut WWNCore {
     Arc::into_raw(core) as *mut WWNCore
 }
 
+/// Exact Android native module's real JNI boundary probe. This creates and
+/// releases an idle WawonaCore, without starting a compositor or claiming a
+/// client, surface, frame, input, or hardware import. The receiver/env are
+/// opaque JNI pointers; no Java object access or external resource is needed.
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub extern "system" fn Java_exact_local_wawona_1present_CoreLibrary_nativeProbeCore(
+    _env: *mut std::ffi::c_void,
+    _receiver: *mut std::ffi::c_void,
+) -> i32 {
+    let core = WWNCoreNew();
+    if core.is_null() {
+        return 0;
+    }
+    let idle = !WWNCoreIsRunning(core);
+    WWNCoreFree(core);
+    if idle { 1 } else { 0 }
+}
+
 /// Start the compositor
 #[no_mangle]
 pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -> bool {

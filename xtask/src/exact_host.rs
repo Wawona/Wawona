@@ -762,45 +762,42 @@ pub fn build_host(name: &str) -> Result<PathBuf> {
     }
 }
 
-/// Validate the actual shared object's ELF identity before admission into the APK.
-fn android_arm64_shared(bytes: &[u8]) -> Result<()> {
-    if bytes.len() < 64 || bytes[..7] != [0x7f, b'E', b'L', b'F', 2, 1, 1]
-        || u16::from_le_bytes([bytes[16], bytes[17]]) != 3
-        || u16::from_le_bytes([bytes[18], bytes[19]]) != 183
-    {
-        bail!("expected an Android arm64-v8a ELF64 shared object (ET_DYN, EM_AARCH64)");
-    }
-    Ok(())
-}
-
 /// Stage the product-owned Contract separately from the pinned framework checkout.
 /// Never admit stale JNI binaries copied from the original product tree.
-fn build_android_exact3(exact: &Path) -> Result<PathBuf> {
+fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi) -> Result<PathBuf> {
     use std::io::Read;
     let root = root();
     let pin: toml::Value = toml::from_str(&fs::read_to_string(root.join("exact3-integration.toml"))?)?;
-    let expected = pin["framework"]["pinned_commit"].as_str().context("missing Exact 3 framework pin")?;
+    let shared = pin["framework"]["pinned_commit"].as_str().context("missing Exact 3 framework pin")?;
+    let x86_pin: toml::Value;
+    let expected = if abi == crate::slices::AndroidAbi::X86_64 {
+        x86_pin = toml::from_str(&fs::read_to_string(root.join("docs/android-exact3/x86_64-framework-pin.toml"))?)?;
+        if x86_pin["shared_base"].as_str() != Some(shared) {
+            bail!("x86_64 framework candidate no longer based on current shared Exact pin; converge first");
+        }
+        x86_pin["pinned_commit"].as_str().context("missing x86_64 framework candidate pin")?
+    } else { shared };
     let revision = cmd("git").args(["rev-parse", "HEAD"]).current_dir(exact).output()?;
     if !revision.status.success() || String::from_utf8_lossy(&revision.stdout).trim() != expected {
         bail!("Exact source checkout must match pinned revision {expected}");
     }
     let _lock = ExactStageLock::acquire()?;
     deps::get(deps::GetArgs {
-        sdks: vec!["android".into()],
+        sdks: vec![abi.slice_name().into()],
         build: true,
         out: None,
     })?;
     backend::main(backend::Args {
-        slice: "android".into(),
+        slice: abi.slice_name().into(),
         profile: Some("release".into()),
         out: None,
     })?;
-    let core = root.join(".build/backend/android/jniLibs/arm64-v8a/libwawona.so");
+    let core = root.join(".build/backend").join(abi.slice_name()).join("jniLibs").join(abi.apk_abi()).join("libwawona.so");
     let core_bytes = fs::read(&core)?;
-    android_arm64_shared(&core_bytes)?;
+    abi.validate_shared(&core_bytes)?;
 
     let source = root.join("apps/wawona-exact3");
-    let staged = root.join(".build/exact3-android-app");
+    let staged = root.join(format!(".build/exact3-{}-app", abi.slice_name()));
     if staged.exists() {
         fs::remove_dir_all(&staged)?;
     }
@@ -830,22 +827,39 @@ fn build_android_exact3(exact: &Path) -> Result<PathBuf> {
         doc["dependencies"][name]["path"] = toml_edit::value(path);
         fs::write(manifest, doc.to_string())?;
     }
-    let jni = staged.join("modules/wawona-present/android/jniLibs/arm64-v8a");
+    let jni = staged.join("modules/wawona-present/android/jniLibs").join(abi.apk_abi());
     fs::create_dir_all(&jni)?;
     fs::copy(&core, jni.join("libwawona.so"))?;
-    let apk = root.join(".build/exact3-android/wawona.apk");
+    let apk = root.join(format!(".build/exact3-{}/wawona.apk", abi.slice_name()));
     fs::create_dir_all(apk.parent().unwrap())?;
     // No prior APK can satisfy this build.
     if apk.exists() { fs::remove_file(&apk)?; }
-    run(cmd("sh").current_dir(exact).arg("android/hybrid/build.sh")
+    let mut build = cmd("sh");
+    build.current_dir(exact).arg("android/hybrid/build.sh")
         .arg(&staged).arg("--out").arg(&apk).args(["--profile", "release", "--core"])
-        .env_remove("RUSTUP_TOOLCHAIN"))?;
+        .env_remove("RUSTUP_TOOLCHAIN");
+    // Legacy default ARM command path remains byte-for-byte compatible.
+    if abi == crate::slices::AndroidAbi::X86_64 { build.args(["--abi", abi.apk_abi()]); }
+    run(&mut build)?;
     let mut archive = zip::ZipArchive::new(fs::File::open(&apk)?)?;
+    let lib_prefix = format!("lib/{}/", abi.apk_abi());
+    // Never accept mixed-ABI libraries or stale relabeled native payload.
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i)?;
+        if entry.name().starts_with("lib/") && entry.name().ends_with(".so") {
+            if !entry.name().starts_with(&lib_prefix) {
+                bail!("mixed Android ABI member {}", entry.name());
+            }
+            let mut bytes = Vec::new();
+            entry.read_to_end(&mut bytes)?;
+            abi.validate_shared(&bytes)?;
+        }
+    }
     for name in ["libwawona.so", "libexact_android.so"] {
-        let mut entry = archive.by_name(&format!("lib/arm64-v8a/{name}"))?;
+        let mut entry = archive.by_name(&format!("{lib_prefix}{name}"))?;
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes)?;
-        android_arm64_shared(&bytes)?;
+        abi.validate_shared(&bytes)?;
         if name == "libwawona.so" && bytes != core_bytes {
             bail!("packaged Wawona core differs from the freshly linked library");
         }
@@ -858,19 +872,29 @@ mod android_exact3_tests {
     use super::*;
 
     #[test]
-    fn android_package_refuses_non_arm64_or_non_shared_binaries() {
+    fn android_package_refuses_wrong_native_abi_or_non_shared_binaries() {
+        use crate::slices::AndroidAbi::{Arm64, X86_64};
         let mut elf = vec![0; 64];
         elf[..7].copy_from_slice(&[0x7f, b'E', b'L', b'F', 2, 1, 1]);
         elf[16] = 3;
         elf[18] = 183;
-        assert!(android_arm64_shared(&elf).is_ok());
+        assert!(Arm64.validate_shared(&elf).is_ok());
         elf[18] = 62;
-        assert!(android_arm64_shared(&elf).is_err());
+        assert!(Arm64.validate_shared(&elf).is_err());
+        assert!(X86_64.validate_shared(&elf).is_ok());
         elf[18] = 183;
+        assert!(X86_64.validate_shared(&elf).is_err());
         elf[16] = 1;
-        assert!(android_arm64_shared(&elf).is_err());
-        assert!(android_arm64_shared(b"!<arch>").is_err());
+        assert!(Arm64.validate_shared(&elf).is_err());
+        assert!(Arm64.validate_shared(b"!<arch>").is_err());
     }
+}
+
+/// Explicit x86_64 emulator source build, never selected implicitly for devices.
+pub fn build_android_x86_64() -> Result<PathBuf> {
+    let exact = exact_root()?;
+    if !exact.join("android/hybrid/build.sh").is_file() { bail!("x86_64 requires Exact 3 source hybrid builder"); }
+    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64)
 }
 
 /// Exact Android APK or AAB. `wear` sets the watch feature and standalone meta-data.
@@ -880,7 +904,7 @@ pub fn build_android(aab: bool, wear: bool) -> Result<PathBuf> {
         if aab || wear {
             bail!("Exact 3 Android handset/tablet APK is the supported package path; AAB/Wear OS require their own verified recipes");
         }
-        return build_android_exact3(&exact);
+        return build_android_exact3(&exact, crate::slices::AndroidAbi::Arm64);
     }
     deps::get(deps::GetArgs {
         sdks: vec!["android".into()],

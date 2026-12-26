@@ -23,6 +23,8 @@ macosx = ["xkbcommon"]
 # Android uses the same pure-Rust Wayland backend and transitive XKB C
 # library. Build the archive with the NDK, not the host compiler.
 android = ["xkbcommon"]
+# Independent native x86_64 emulator C archive, never reuse the ARM64 slice.
+android-x86_64 = ["xkbcommon"]
 
 [pkg.zlib]
 version = "1.3.1"
