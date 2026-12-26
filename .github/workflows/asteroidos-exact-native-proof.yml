@@ -1,4 +1,4 @@
-name: AsteroidOS native adaptive active viewer title and drawable pixel proof
+name: AsteroidOS native actual Settings and About navigation
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -11,7 +11,7 @@ concurrency:
   group: asteroid-native-reference-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  real-native-frame:
+  native-settings-navigation:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -24,35 +24,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 848e05efdc45deb11f8e9a63010bf23d182361d5
+          ref: df73b66ca79daf51c81268460cb4730526345b1f
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: b605452f2d97aeceba310477b20145a7a87bf9a0
+          ref: 2f562c5ac24cd235c164f07b18c8fab8c554a3be
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Wawona/Wawona
-          ref: e072ab792cf7d7268edb5c84d7c90dd02ec29c30
-          path: source/wawona
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Wawona/framebuffer-replace
-          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
-          path: source/framebuffer-replace
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Wawona/Terminal
-          ref: 607f3f12acdc910726e4d852207d034510207cd7
-          path: source/wawona/.deps/src/terminal
-          persist-credentials: false
-      - name: Prepare pinned native and real Core inputs
+      - name: Prepare pinned native Qt inputs
         run: |
           set -euxo pipefail
           sudo apt-get update
@@ -65,13 +47,7 @@ jobs:
           {
             git -C exact-sdk rev-parse HEAD
             git -C provider rev-parse HEAD
-            git -C source/wawona rev-parse HEAD
-            git -C source/framebuffer-replace rev-parse HEAD
-            git -C source/wawona/.deps/src/terminal rev-parse HEAD
           } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
-      - name: Validate independent measured geometry harness
-        run: |
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/test_native_geometry_gate.py
       - name: Build actual Wawona DataSource and shared native route driver
         run: |
           set -eo pipefail
@@ -81,23 +57,10 @@ jobs:
             if test -f "$RUNNER_TEMP/native-product-driver/$file"; then cp "$RUNNER_TEMP/native-product-driver/$file" "$RUNNER_TEMP/native-frame-evidence/"; fi
           done
           exit "$code"
-      - name: Build actual app-owned Qt provider
+      - name: Build actual stock toolkit and native Exact runner
         run: |
           set -euxo pipefail
           python3 exact-sdk/host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
-          python3 - <<'PY'
-          import hashlib,json,os,subprocess
-          from pathlib import Path
-          import py7zr
-          root=Path(os.environ["RUNNER_TEMP"])
-          module=Path("provider/apps/wawona-exact3/modules/wawona-present/asteroidos")
-          lock=json.loads((module/"qtwebsockets-lock.json").read_text())
-          archive=root/"asteroid-sdk/archives"/lock["filename"]
-          subprocess.run(["curl","-fLsS","--connect-timeout","10","--max-time","180",lock["vendor_url"],"-o",str(archive)],check=True)
-          data=archive.read_bytes()
-          assert len(data)==lock["bytes"] and hashlib.sha1(data).hexdigest()==lock["vendor_sha1"] and hashlib.sha256(data).hexdigest()==lock["sha256"]
-          with py7zr.SevenZipFile(archive) as z:z.extractall(root/"asteroid-sdk/qt-sdk")
-          PY
           qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
           icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
           export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
@@ -127,33 +90,10 @@ jobs:
           cmake -S "$work/qml-asteroid" -B "$work/toolkit-build" "${flags[@]}" "-DCMAKE_INSTALL_PREFIX=$work/toolkit-prefix" "-DQT_INSTALL_QML=$work/toolkit-prefix/qml" -DWITH_ASTEROIDAPP=OFF -DWITH_CMAKE_MODULES=OFF
           cmake --build "$work/toolkit-build" --parallel 2
           cmake --install "$work/toolkit-build"
-          cmake -S provider/apps/wawona-exact3/modules/wawona-present/asteroidos -B "$RUNNER_TEMP/native-provider-build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt;$RUNNER_TEMP/asteroid-sdk/debian-dev-prefix/usr" "-DOPENGL_INCLUDE_DIR=$RUNNER_TEMP/asteroid-sdk/debian-dev-prefix/usr/include" -DOPENGL_gl_LIBRARY=/lib/x86_64-linux-gnu/libGL.so.1 -DOpenGL_GL_PREFERENCE=LEGACY "-DEXACT_ASTEROID_REFERENCE_DIR=$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native"
-          cmake --build "$RUNNER_TEMP/native-provider-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/provider-build.log"
-          sha256sum "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" > "$RUNNER_TEMP/native-frame-evidence/provider-binary.sha256"
-          # Digest only immutable checked-out source paths, not transient
-          # Python caches, untracked files or directories produced by testing.
-          git -C provider diff --exit-code -- apps/wawona-exact3/modules/wawona-present/asteroidos
-          git -C provider ls-files -z -- apps/wawona-exact3/modules/wawona-present/asteroidos | (cd provider && xargs -0 -r sha256sum) > "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
-          test -s "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
-      - name: Build the pinned real WawonaCore producer and client
-        working-directory: source/wawona
-        env:
-          CARGO_TARGET_DIR: ${{ runner.temp }}/native-frame-core-target
-        run: |
-          set -eo pipefail
-          mkdir -p "$RUNNER_TEMP/native-frame-evidence"
-          test "$(git rev-parse HEAD)" = e072ab792cf7d7268edb5c84d7c90dd02ec29c30
-          test "$(git -C ../framebuffer-replace rev-parse HEAD)" = 5ae418aafcb011153f3fdefa19e8cc741f1918b7
-          test "$(git -C .deps/src/terminal rev-parse HEAD)" = 607f3f12acdc910726e4d852207d034510207cd7
-          # Clean content-specific target; same pinned licensed Smithay overlay
-          # as independently verified Web #260. Input remains disabled here.
-          python3 scripts/prepare-smithay-touch-cancel.py "$PWD" "$RUNNER_TEMP/smithay-touch-overlay" | tee "$RUNNER_TEMP/native-frame-evidence/smithay-overlay.json"
-          trap 'cp "$RUNNER_TEMP/smithay-touch-overlay/Cargo.lock.original" Cargo.lock' EXIT
-          cfg="$RUNNER_TEMP/smithay-touch-overlay/cargo-overlay.toml"
-          cargo +1.100.1 --config "$cfg" build --locked --bin wawona-bridge-wayland-guest --example web-shm-client 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/core-build.log"
-          cargo +1.100.1 --config "$cfg" build --locked -p wawona-bridge --bin wawona-bridge-host 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/bridge-build.log"
-          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" > "$RUNNER_TEMP/native-frame-evidence/producer-binaries.sha256"
-      - name: Real authenticated Wayland client to native Qt pixels
+          cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
+          cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
+          sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
+      - name: Native Settings/ About touch navigation and scroll
         run: |
           set -eo pipefail
           qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
@@ -162,13 +102,12 @@ jobs:
           export QT_QPA_PLATFORM="offscreen:configfile=$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native/offscreen-square.json"
           export QT_QUICK_BACKEND=software
           export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-frame-probe" "$RUNNER_TEMP/native-frame-evidence/independent-readonly" | tee "$RUNNER_TEMP/native-frame-evidence/independent-readonly.log"
-          export WWN_SHAPE_EVIDENCE="$RUNNER_TEMP/native-frame-evidence/product-shapes"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-product-shapes.py "$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/product-shapes.log"
+          export WWN_SETTINGS_EVIDENCE="$RUNNER_TEMP/native-frame-evidence/settings-navigation"
+          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-settings-navigation.py "$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native" "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/settings-navigation.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: asteroid-real-product-native-frame
+          name: asteroid-native-settings-navigation
           path: ${{ runner.temp }}/native-frame-evidence/
           retention-days: 7
           if-no-files-found: warn
