@@ -1,0 +1,19 @@
+{
+  "tracked_changes": [
+    "src/term/cell.rs",
+    "src/term/ffi_surface.rs",
+    "third_party/smithay/src/input/touch/mod.rs"
+  ],
+  "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "verified_control": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+  "protected_file_count": 1055,
+  "changed_protected_paths": [
+    "third_party/smithay/src/input/touch/mod.rs"
+  ],
+  "actual_touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+  "windows_manifest_lock_and_portable_sources_identical": true,
+  "windows_smithay_manifest_sha256": "48a4011f630212aec5e5f55a03e3bc8eab066d6cf4561fde25d097c86a7c579c",
+  "windows_root_manifest_sha256": "8c6fd2ffb5a0cd1b24536f2db3774f364464bc7dd608bb36ef8bcefad014048d",
+  "windows_root_lock_sha256": "883010388525e9922dc550da061f412c2004e32fcef37c13559d44ca11e60619",
+  "wayland_backend_lock_sha256": "8a617d56e2a39541521b3e8425e4356cc5f76686ac7de6ae460ae919947f6783"
+}

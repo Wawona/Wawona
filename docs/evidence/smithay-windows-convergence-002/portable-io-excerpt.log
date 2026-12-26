@@ -1,0 +1,65 @@
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> crates\wawona-portable-io\Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+25 ~ ] }
+26 + [lints]
+27 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+25 ~ ] }
+26 + [lints]
+   |
+warning: `wawona-portable-io` (manifest) generated 1 warning
+   Compiling windows-sys v0.61.2
+   Compiling wawona-portable-io v26.12.7 (D:\a\Wawona\Wawona\source\windows\crates\wawona-portable-io)
+warning: unused import: `crate::AsRawFd`
+   --> crates\wawona-portable-io\src\windows.rs:673:21
+    |
+669 | macro_rules! impl_as_socket {
+...
+673 |                 use crate::AsRawFd;
+    |                     ^^^^^^^^^^^^^^
+...
+689 | impl_as_socket!(OwnedFd);
+    | ------------------------ in this macro invocation
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `stream_owner` is never read
+   --> crates\wawona-portable-io\src\windows.rs:551:5
+    |
+549 | pub struct Incoming<'a> {
+    |            -------- field in this struct
+550 |     listener: Option<&'a UnixListener>,
+551 |     stream_owner: Option<&'a UnixStream>,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `wawona-portable-io` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized] target(s) in 1.76s
+     Running tests\windows_peer.rs (D:\a\_temp/smithay-convergence-target\debug\build\wawona-portable-io/6c0d55e9d51238f0\out\windows_peer-6c0d55e9d51238f0.exe)
+
+running 3 tests
+test peer_pid_matches_the_connected_process ... ok
+test concurrent_socket_pairs_do_not_share_a_path ... ok
+test duplicate_into_peer_creates_a_live_handle ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\windows_transfer.rs (D:\a\_temp/smithay-convergence-target\debug\build\wawona-portable-io/61d4906b6d475d28\out\windows_transfer-61d4906b6d475d28.exe)
+
+running 4 tests
+test oversized_transfer_fails_closed ... ok
+test open_writer_does_not_complete_a_partial_transfer ... ok
+test producer_pause_does_not_complete_before_eof ... ok
+test continuous_data_still_hits_the_deadline ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.02s
+

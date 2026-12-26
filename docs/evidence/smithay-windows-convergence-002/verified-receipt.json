@@ -1,0 +1,112 @@
+{
+  "source": "02654c2ebf7c94c7a8c33b2b5aafdb59f65dc41f",
+  "run": 51960911130,
+  "job": 160653728242,
+  "artifact": 17917182324,
+  "artifact_sha256": "50c9cabd9897e2ada6802deac1a0bb229864520e67c6fd5f9d1d7381168fb1fd",
+  "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "control": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+  "actual_unpatched_touch": {
+    "compiled": true,
+    "executed": true,
+    "exit": 101,
+    "passed": 0,
+    "failed": 2,
+    "test_names": [
+      "framed_and_unframed_cancellation_repeated_and_reused_slot",
+      "multi_contact_cancel_notifies_each_active_target_once"
+    ]
+  },
+  "actual_patched_touch": {
+    "recompiled": true,
+    "passed": 2,
+    "failed": 0,
+    "test_names": [
+      "framed_and_unframed_cancellation_repeated_and_reused_slot",
+      "multi_contact_cancel_notifies_each_active_target_once"
+    ]
+  },
+  "portable_abi": {
+    "peer": 3,
+    "transfer": 4,
+    "paired_rust_c_frames": 24,
+    "failed": 0
+  },
+  "protected_file_count": 1055,
+  "unchanged_protected_file_count": 1054,
+  "changed_protected_paths": [
+    "third_party/smithay/src/input/touch/mod.rs"
+  ],
+  "before_touch": {
+    "actual_blob": "723148b225d721980fbba12d2b1b77f06ab41d00",
+    "sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+    "tracked_blob": "723148b225d721980fbba12d2b1b77f06ab41d00",
+    "tracked_mode": "100644"
+  },
+  "after_touch": {
+    "actual_blob": "dea5ac5286580d66dbd213f1c60fed8c86670f9d",
+    "sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+    "tracked_blob": "723148b225d721980fbba12d2b1b77f06ab41d00",
+    "tracked_mode": "100644"
+  },
+  "manifest_locks_portable_bytes_unchanged": true,
+  "source_only_stock_tree_sha256": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3",
+  "prepare": {
+    "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+    "verified_control": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+    "terminal": "607f3f12acdc910726e4d852207d034510207cd7",
+    "framebuffer": "5ae418aafcb011153f3fdefa19e8cc741f1918b7",
+    "terminal_sources": [
+      {
+        "path": "src/term/cell.rs",
+        "tracked_link_blob": "543ed7b75bb153d5659e882f514394b552d1ac7c",
+        "actual_pinned_source": "src\\cell.rs",
+        "sha256": "c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a"
+      },
+      {
+        "path": "src/term/ffi_surface.rs",
+        "tracked_link_blob": "3b9432511005d7cc7d7b98e4b372b67bb8579ce6",
+        "actual_pinned_source": "src\\ffi_surface.rs",
+        "sha256": "81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267"
+      }
+    ],
+    "test_blob": "42dbcc29c1c84f04dc95518caec25844f8894552",
+    "protected_file_count": 1055,
+    "stock_tree": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3",
+    "windows_touch_before_sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+    "windows_touch_after_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+    "no_fake_sources": true
+  },
+  "convergence_source": {
+    "tracked_changes": [
+      "src/term/cell.rs",
+      "src/term/ffi_surface.rs",
+      "third_party/smithay/src/input/touch/mod.rs"
+    ],
+    "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+    "verified_control": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+    "protected_file_count": 1055,
+    "changed_protected_paths": [
+      "third_party/smithay/src/input/touch/mod.rs"
+    ],
+    "actual_touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+    "windows_manifest_lock_and_portable_sources_identical": true,
+    "windows_smithay_manifest_sha256": "48a4011f630212aec5e5f55a03e3bc8eab066d6cf4561fde25d097c86a7c579c",
+    "windows_root_manifest_sha256": "8c6fd2ffb5a0cd1b24536f2db3774f364464bc7dd608bb36ef8bcefad014048d",
+    "windows_root_lock_sha256": "883010388525e9922dc550da061f412c2004e32fcef37c13559d44ca11e60619",
+    "wayland_backend_lock_sha256": "8a617d56e2a39541521b3e8425e4356cc5f76686ac7de6ae460ae919947f6783"
+  },
+  "artifact_file_sha256": {
+    "common-source.json": "12ffc8be27627d0794a00899e874dd9af539f20a2a0dc30c7abaf3f362f7c302",
+    "convergence-source.json": "0b858be91bf61e6e7bfa6cc41dcbd7ad326dccc335f05c5edcfb7d105e4c5ffa",
+    "patched-touch.log": "c7bd53fb8496d000ad9f2eb069130f4dbdce7ed8582c67aa3f8ccc32b0a9e152",
+    "portable-io.log": "3098b672905bffe79d8a50f58e9539efaf97c585615295bf0c91ca8ce8d7f07f",
+    "prepare.json": "f2811d8ff985a60b1227da9c3e17f252e8b9f0a461080d24c61ab75d76ee8118",
+    "protected-after.json": "dbc74f2caebf325430d62ec7b1878cf4d411663de87a500478f3429d2f2d9fc1",
+    "protected-before.json": "e3fcfb0f9ed2b4ba7b3f310e723fbcff74591fa3b09513bb35bdcebc9c11bd8c",
+    "toolchain.txt": "853dfc8bf80c70492df852b04753e21ee1c9be92f99cc19484496c28b30724d7",
+    "unpatched-touch.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "unpatched-touch.log": "eeab320641d6144507146f25714ae27cdba269f690bc24f58eb305ff49235a7c",
+    "wayland-frames.log": "a48e69d507eb17c9df438d0584832f4034ed5542c37e38e14e0c5c6cff5ac75e"
+  }
+}
