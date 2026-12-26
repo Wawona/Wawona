@@ -10,12 +10,14 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
 const playwright = require('playwright');
+const playwrightVersion = require('playwright/package.json').version;
 const [origin, output, engine, hostPath, guestPath, clientPath] = process.argv.slice(2);
 const pointerMode=process.env.WWN_WEB_POINTER_TEST==='1';
 const scrollMode=process.env.WWN_WEB_SCROLL_TEST==='1';
 const keyboardMode=process.env.WWN_WEB_KEYBOARD_TEST==='1';
 const touchMode=process.env.WWN_WEB_TOUCH_TEST==='1';
 assert.ok(!touchMode||(pointerMode&&!scrollMode&&!keyboardMode));
+if(touchMode) assert.equal(playwrightVersion,'1.62.0','native test driver relies on exact pinned engine protocols');
 assert.ok(!keyboardMode||scrollMode);
 assert.ok(!scrollMode || pointerMode);
 assert.ok(origin && output && ['chromium','firefox','webkit'].includes(engine)
@@ -151,7 +153,7 @@ let version;
       assert.equal(await url.isVisible(),false);
       const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
-      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath,WWN_BROWSER_TOUCH_EXPECTED:touchExpectedPath,WWN_WEB_TOUCH_CANCEL_TEST:touchMode&&engine==='chromium'?'1':'0'});
+      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath,WWN_BROWSER_TOUCH_EXPECTED:touchExpectedPath,WWN_WEB_TOUCH_CANCEL_TEST:touchMode?'1':'0'});
       const sample=()=>canvas.evaluate(c=>{
         const w=96,h=64,scale=Math.min(c.width/w,c.height/h);
         const x=(c.width-w*scale)/2,y=(c.height-h*scale)/2;
@@ -358,17 +360,35 @@ let version;
           assert.ok(client.log.includes('exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation'));
           touchProof={trusted_native_events:native,expected_surface_coordinates:expected,actual_client_tap:true,synthetic_refused:true,mouse_emulation_absent:true,stage_height_ratio:await stageRatio(),cancel:null};
           await screenshot(page,name+'-native-touch-client-commit');
-          if(engine==='chromium'){
-            // Chromium's native touch injection can keep one contact held;
-            // other engines currently prove actual trusted tap only.
+          {
+            // Test-only browser-native input. Public Playwright touchscreen
+            // is tap-only; pinned private engine protocols expose held contacts.
+            // Do not dispatch JS events, expose production capability, or relax
+            // the actual isTrusted + client callback + causal pixel checks.
             await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
-            const cdp=await context.newCDPSession(page);
-            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx,y:cy,id:1}]});
+            let session, protocol, point, cancelPoints;
+            if(engine==='chromium'){
+              session=await context.newCDPSession(page);
+              protocol='Input.dispatchTouchEvent';
+              point={x:cx,y:cy,id:1}; cancelPoints=[];
+            } else {
+              const delegate=page._connection.toImpl(page).delegate;
+              const firefox=engine==='firefox';
+              session=firefox?delegate._session:delegate._pageProxySession;
+              assert.equal(session.constructor.name,firefox?'FFSession':'WKSession');
+              protocol=firefox?'Page.dispatchTouchEvent':'Input.dispatchTouchEvent';
+              // Gecko and WPE receive the cancelled contact, not an empty
+              // array. Reuse the independently observed trusted tap position.
+              point={x:native[0].x,y:native[0].y,...(firefox?{}:{id:1})};
+              cancelPoints=[point];
+            }
+            const nativeInput=(type,touchPoints)=>session.send(protocol,{type,touchPoints,modifiers:0});
+            await nativeInput('touchStart',[point]);
             await eventually(()=>[...client.log.matchAll(/actual wl_touch down id=/g)].length===2,'actual held native contact reached Wayland client',[host,guest,client]);
-            await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+            await nativeInput('touchCancel',cancelPoints);
             await eventually(async()=>await page.evaluate(()=>nativeTouchEvents.some(e=>e.type==='pointercancel'&&e.isTrusted)),'actual trusted native pointercancel');
             const cancelTrace=await page.evaluate(()=>({events:nativeTouchEvents.slice(),sends:touchSends.slice()}));
-            await writeFile(join(output,engine+'-wayland-'+name+'-native-cancel-trace.json'),JSON.stringify(cancelTrace,null,2)+'\n');
+            await writeFile(join(output,engine+'-wayland-'+name+'-native-cancel-trace.json'),JSON.stringify({protocol,playwrightVersion,...cancelTrace},null,2)+'\n');
             assert.deepEqual(cancelTrace.events.map(e=>e.type),['pointerdown','pointercancel']);
             assert.deepEqual(cancelTrace.sends,[{type:'touch_down',...expected},{type:'touch_cancel'}]);
             const blue=Array(4).fill([0,128,255,255]);
@@ -378,9 +398,9 @@ let version;
             assert.ok(cancelEvents.every(e=>e.isTrusted));
             assert.deepEqual(await page.evaluate(()=>touchSends.slice()),[{type:'touch_down',...expected},{type:'touch_cancel'}]);
             assert.ok(client.log.includes('actual held wl_touch cancel triggered blue commit'));
-            touchProof.cancel={trusted_native_events:cancelEvents,actual_client_cancel:true};
+            touchProof.cancel={protocol,playwright_version:playwrightVersion,trusted_native_events:cancelEvents,actual_client_cancel:true};
             await screenshot(page,name+'-native-touch-cancel-commit');
-            await cdp.detach();
+            if(engine==='chromium') await session.detach();
           }
           // Explicit release must stop native touch while the original pointer
           // lease may still emulate a later actual tap as a mouse button.
@@ -597,7 +617,7 @@ let version;
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version,scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; cancel proof Chromium only; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, authenticated_native_touch_cancel:touchMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.cancel?.actual_client_cancel===true), seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 
