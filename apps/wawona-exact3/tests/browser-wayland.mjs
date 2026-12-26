@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
@@ -56,14 +56,18 @@ async function screenshot(page, name) {
   const bytes = await page.screenshot({path:join(output,file)});
   receipts.push({file,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
 }
-const browser = await playwright[engine].launch();
-try {
+let version;
   for (const mobile of [false,true]) {
+    // Browser-level Gecko zoom preferences can outlive a context. Every
+    // actual profile uses a fresh browser process, including desktop/phone.
+    const browser=await playwright[engine].launch();
+    version??=browser.version();
     const name = mobile ? 'phone' : 'desktop';
     const run = await mkdtemp(join(tmpdir(),'wawona-wayland-'));
     const runtime = join(run,'runtime');
     await mkdir(runtime,{mode:0o700});
     const control=join(run,'control.sock'), pool=join(run,'pool');
+    const axisExpectedPath=join(run,'axis-expected.txt');
     const token = randomBytes(24).toString('hex');
     const seatToken = randomBytes(24).toString('hex');
     const keyboardToken=randomBytes(24).toString('hex');
@@ -76,7 +80,22 @@ try {
     await page.addInitScript(()=>{
       const send=WebSocket.prototype.send;
       globalThis.applicationSends=0;
-      WebSocket.prototype.send=function(...args){globalThis.applicationSends++;return send.apply(this,args);};
+      globalThis.nativeWheels=[];
+      globalThis.axisSends=[];
+      WebSocket.prototype.send=function(...args){
+        globalThis.applicationSends++;
+        // Collect only fixture axis fields; never retain credentials or keys.
+        try{const m=JSON.parse(args[0]);if(m.type==='scroll_pointer')axisSends.push({horizontal:m.horizontal,vertical:m.vertical});}catch{}
+        return send.apply(this,args);
+      };
+      window.addEventListener('wheel',event=>{
+        if(!(event.target instanceof HTMLCanvasElement))return;
+        const mode=event.deltaMode; // Read mode before Gecko deltas, as specified.
+        const rect=event.target.getBoundingClientRect();
+        const item={mode,dx:event.deltaX,dy:event.deltaY,width:rect.width,height:rect.height,
+          ctrl:event.ctrlKey,meta:event.metaKey,alt:event.altKey,cancelable:event.cancelable,isTrusted:event.isTrusted};
+        setTimeout(()=>nativeWheels.push({...item,defaultPrevented:event.defaultPrevented}),0);
+      },{capture:true,passive:true});
     });
     let host,guest,client;
     try {
@@ -121,7 +140,7 @@ try {
       assert.equal(await url.isVisible(),false);
       const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
-      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0'});
+      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath});
       const sample=()=>canvas.evaluate(c=>{
         const w=96,h=64,scale=Math.min(c.width/w,c.height/h);
         const x=(c.width-w*scale)/2,y=(c.height-h*scale)/2;
@@ -152,6 +171,8 @@ try {
       assert.ok(sockets.every(s=>!s.includes(token)&&!s.includes('?')));
       await screenshot(page,name+'-resized');
       let pointerStageRatio=null;
+      let scrollProof=null;
+      const readAxes=()=>[...client.log.matchAll(/actual axis receipt (horizontal|vertical)=(-?\d+(?:\.\d+)?)/g)].map(m=>[m[1],Number(m[2])]);
       if(pointerMode) {
         const enable=page.getByRole('button',{name:'Enable pointer control'});
         const seat=page.getByLabel('Pointer control token');
@@ -176,24 +197,56 @@ try {
         assert.ok(client.log.includes('actual wl_pointer press/release triggered magenta commit'));
         await screenshot(page,name+'-pointer-client-commit');
         if(scrollMode) {
-          // Actual emulated browser wheel over the image, plus protected
-          // browser zoom gesture. Only the real wl_pointer axis should change client pixels.
+          // Real browser wheel over the actual image. Compute the exact
+          // independent expectation from native DOM event readback, not from
+          // application messages or whatever the client eventually receives.
           const box=await canvas.boundingBox();
-          await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-          await delay(100);
-          let before=await page.evaluate(()=>applicationSends);
-          await page.keyboard.down('Control');
+          const imageScale=Math.min(box.width/96,box.height/64);
+          const gapX=(box.width-96*imageScale)/2, gapY=(box.height-64*imageScale)/2;
+          assert.ok(gapX>5||gapY>5,'fixture must expose a letterbox region for outside-image negative');
+          const outside={x:box.x+(gapX>5?gapX/2:box.width/2),y:box.y+(gapX>5?box.height/2:gapY/2)};
+          await page.mouse.move(outside.x,outside.y);
+          await page.evaluate(()=>{nativeWheels.length=0;axisSends.length=0;});
           await page.mouse.wheel(0,80);
-          await page.keyboard.up('Control');
+          await eventually(async()=>await page.evaluate(()=>nativeWheels.length>0),'native wheel outside image observed',[host,guest,client]);
           await delay(100);
-          assert.equal(await page.evaluate(()=>applicationSends),before,'browser zoom gesture leaked into remote seat');
+          const outsideEvents=await page.evaluate(()=>nativeWheels.slice());
+          assert.ok(outsideEvents.every(e=>e.isTrusted&&!e.defaultPrevented),'outside-image browser wheel should remain uncancelled');
+          assert.equal(await page.evaluate(()=>axisSends.length),0,'outside-image wheel entered remote seat');
+          const imageBox=await canvas.boundingBox();
+          await page.mouse.move(imageBox.x+imageBox.width/2,imageBox.y+imageBox.height/2);
+          await delay(100);
+          await page.evaluate(()=>{nativeWheels.length=0;axisSends.length=0;});
           await page.mouse.wheel(0,80);
+          await eventually(async()=>await page.evaluate(()=>nativeWheels.length>0),'native vertical wheel observed',[host,guest,client]);
           await delay(150);
+          const initialCount=await page.evaluate(()=>nativeWheels.length);
           await page.mouse.wheel(40,0);
+          await eventually(async()=>await page.evaluate(n=>nativeWheels.length>n,initialCount),'native horizontal wheel observed',[host,guest,client]);
+          await delay(150);
+          const native=await page.evaluate(()=>nativeWheels.slice());
+          assert.ok(native.every(e=>e.isTrusted&&!e.ctrl&&!e.alt&&!e.meta));
+          const normalize=(delta,mode,pageSize)=>Math.max(-256,Math.min(256,Math.round(delta*(mode===1?16:mode===2?pageSize:1))));
+          const expectedMessages=native.flatMap(e=>{
+            const m={horizontal:normalize(e.dx,e.mode,e.width),vertical:normalize(e.dy,e.mode,e.height)};
+            const eligible=e.cancelable&&(m.horizontal!==0||m.vertical!==0);
+            assert.equal(e.defaultPrevented,eligible,'browser event cancellation must correspond to independently eligible nonzero wheel input');
+            return eligible?[m]:[];
+          });
+          const expectedAxes=expectedMessages.flatMap(e=>[...(e.horizontal?[['horizontal',e.horizontal]]:[]),...(e.vertical?[['vertical',e.vertical]]:[])]);
+          assert.ok(expectedAxes.length>=2&&expectedAxes.every(([,v])=>v>0&&v<=256)&&expectedAxes.some(([a])=>a==='horizontal')&&expectedAxes.some(([a])=>a==='vertical'));
+          assert.deepEqual(await page.evaluate(()=>axisSends.slice()),expectedMessages,'browser app must forward exactly independently normalized native deltas');
+          // Atomic fixture-only expectation, established before observing
+          // the client result. Client must receive exact ordered real axis
+          // callbacks and release the previous buffer before cyan commit.
+          await writeFile(axisExpectedPath+'.tmp',expectedAxes.map(([axis,value])=>axis+' '+value).join('\n')+'\n');
+          await rename(axisExpectedPath+'.tmp',axisExpectedPath);
           const cyan=Array(4).fill([0,255,255,255]);
           await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(cyan),
-            'real wl_pointer horizontal and vertical axes caused client commit',[host,guest,client],30000);
-          assert.ok(client.log.includes('actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit'));
+            'exact ordered native browser axes matched real wl_pointer callbacks and caused client commit',[host,guest,client],30000);
+          assert.ok(client.log.includes('exact ordered browser axis expectation matched actual wl_pointer callbacks; cyan commit'));
+          assert.deepEqual(readAxes(),expectedAxes,'actual raw Wayland axis receipt must exactly match independently recorded browser values');
+          scrollProof={requested:[[0,80],[40,0]],outside_image_native_events:outsideEvents,outside_image_remote_sends:0,native_events:native,expected_axes:expectedAxes,actual_client_axes:readAxes()};
           await screenshot(page,name+'-scroll-client-commit');
           if(keyboardMode) {
             const keyDetails=page.locator('details').filter({has:page.locator('summary',{hasText:'Keyboard control (optional)'})});
@@ -230,6 +283,28 @@ try {
             assert.equal(await page.evaluate(()=>applicationSends),beforeAfterKey,'key sent after focus release');
             await screenshot(page,name+'-keyboard-release');
           }
+          // Test the protected browser zoom gesture AFTER all causal frame
+          // and keyboard assertions: Gecko may change actual browser zoom.
+          const beforeProtected=await page.evaluate(()=>({events:nativeWheels.length,sends:axisSends.length}));
+          const protectedResult=await canvas.evaluate(c=>{
+            const event=new WheelEvent('wheel',{deltaY:80,ctrlKey:true,bubbles:true,cancelable:true});
+            c.dispatchEvent(event);return event.defaultPrevented;
+          });
+          assert.equal(protectedResult,false,'Ctrl-wheel DOM modifier must remain uncancelled');
+          const zoomBefore=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,visualScale:visualViewport?.scale}));
+          const zoomBox=await canvas.boundingBox();
+          await page.mouse.move(zoomBox.x+zoomBox.width/2,zoomBox.y+zoomBox.height/2);
+          await page.keyboard.down('Control');
+          await page.mouse.wheel(0,80);
+          await page.keyboard.up('Control');
+          await delay(200);
+          const protection=await page.evaluate(n=>({events:nativeWheels.slice(n.events),sends:axisSends.length}),beforeProtected);
+          assert.equal(protection.sends,beforeProtected.sends,'browser protected zoom leaked scroll into seat');
+          assert.ok(protection.events.every(e=>e.ctrl&&!e.defaultPrevented),'protected browser wheel event was cancelled');
+          assert.deepEqual(readAxes(),expectedAxes,'protected browser zoom changed client axis receipt');
+          const zoomAfter=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,visualScale:visualViewport?.scale,scrollWidth:document.documentElement.scrollWidth}));
+          assert.ok(zoomAfter.scrollWidth<=zoomAfter.width+1,'horizontal document overflow after native zoom');
+          scrollProof.protected_zoom={synthetic_dom_default_prevented:protectedResult,native_events:protection.events,viewport_before:zoomBefore,viewport_after:zoomAfter,remote_axis_unchanged:true};
         }
         await page.getByRole('button',{name:'Release pointer control'}).click();
         await eventually(async()=> (await status.textContent()).includes('read-only'),
@@ -239,6 +314,7 @@ try {
         const beforeRelease=await page.evaluate(()=>applicationSends);
         await page.mouse.wheel(0,80);
         assert.equal(await page.evaluate(()=>applicationSends),beforeRelease,'released pointer leaked scroll');
+        if(scrollProof){await delay(100);assert.deepEqual(readAxes(),scrollProof.actual_client_axes,'actual client received axes after pointer release');scrollProof.post_release_client_axes_unchanged=true;}
       }
       await terminate(client);
       await eventually(()=>guest.exit,'actual guest window lifecycle end',[host],15000);
@@ -250,7 +326,7 @@ try {
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio,scroll_proof:scrollProof});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
@@ -264,13 +340,13 @@ try {
         await writeFile(join(output,`${engine}-wayland-${name}-${role}.log`),
           p.log.replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]'));
       }
-      await context.close();await rm(run,{recursive:true,force:true});
+      await context.close();await browser.close();await rm(run,{recursive:true,force:true});
     }
   }
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
-    engine,version:browser.version(),scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
+    engine,version,scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
     authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, seat_scope:keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
-} finally {await browser.close();}
+

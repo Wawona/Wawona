@@ -113,11 +113,12 @@ function createSessionViewer(el, raw) {
   Object.assign(el.style, {
     display: 'flex', flexDirection: 'column', width: '100%', height: '100%',
     minWidth: '0', minHeight: '0', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif',
-    background: 'Canvas', color: 'CanvasText', overflow: 'hidden',
+    background: 'Canvas', color: 'CanvasText', overflowX: 'hidden', overflowY: 'auto', maxWidth: '100%',
   });
 
   const bar = node('form', {
     display: 'flex', alignItems: 'end', flexWrap: 'wrap', gap: '10px',
+    flex: '0 0 auto', width: '100%', maxWidth: '100%', minWidth: '0', boxSizing: 'border-box',
     padding: '10px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
   });
   bar.setAttribute('aria-label', 'Connect to Wayland bridge');
@@ -168,7 +169,7 @@ function createSessionViewer(el, raw) {
   canvas.setAttribute('aria-label', 'Read-only Wayland frame stream');
   const empty = node('div', {
     position: 'absolute', inset: '0', display: 'grid', placeContent: 'center',
-    padding: '24px', textAlign: 'center',
+    padding: '24px', textAlign: 'center', pointerEvents: 'none',
   }, 'Connect to an authenticated Wawona bridge. Pointer control requires a separate grant.');
   stage.append(canvas, empty);
   el.append(bar, stage);

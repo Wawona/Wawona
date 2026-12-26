@@ -30,8 +30,7 @@ mod probe {
         pointer: Option<wl_pointer::WlPointer>,
         pointer_presses: u32,
         pointer_releases: u32,
-        axis_horizontal: f64,
-        axis_vertical: f64,
+        axes: Vec<(String, f64)>,
         keyboard: Option<wl_keyboard::WlKeyboard>,
         key_a_press: u32,
         key_a_release: u32,
@@ -159,8 +158,14 @@ mod probe {
             } = e
             {
                 match axis {
-                    wl_pointer::Axis::HorizontalScroll => s.axis_horizontal += value,
-                    wl_pointer::Axis::VerticalScroll => s.axis_vertical += value,
+                    wl_pointer::Axis::HorizontalScroll => {
+                        s.axes.push(("horizontal".into(), value));
+                        eprintln!("[wl-shm-client] actual axis receipt horizontal={value}");
+                    }
+                    wl_pointer::Axis::VerticalScroll => {
+                        s.axes.push(("vertical".into(), value));
+                        eprintln!("[wl-shm-client] actual axis receipt vertical={value}");
+                    }
                     _ => {}
                 }
             } else if let wl_pointer::Event::Button {
@@ -306,21 +311,51 @@ mod probe {
             conn.flush()?;
             eprintln!("[wl-shm-client] actual wl_pointer press/release triggered magenta commit");
             if std::env::var("WWN_WEB_SCROLL_TEST").is_ok_and(|s| s == "1") {
-                // Real, separate axis callbacks on the selected client, after
-                // magenta buffer release. Exact deltas come from the harness.
-                loop {
-                    q.blocking_dispatch(&mut s)?;
-                    if s.axis_horizontal == 40.0 && s.axis_vertical == 80.0 && s.releases >= 3 {
-                        break;
+                // Fixture-only expectation is an exact ordered sequence
+                // derived independently from actual native browser WheelEvents.
+                // It cannot manufacture a single compositor event: only the
+                // actual wl_pointer callback handler fills s.axes.
+                let path = std::env::var("WWN_BROWSER_AXIS_EXPECTED")
+                    .context("browser axis expectation path")?;
+                let mut expected: Option<Vec<(String, f64)>> = None;
+                let mut matched = false;
+                for _ in 0..1500 {
+                    q.roundtrip(&mut s)?;
+                    if expected.is_none() && std::path::Path::new(&path).exists() {
+                        let text = std::fs::read_to_string(&path)?;
+                        let mut sequence = Vec::new();
+                        for line in text.lines() {
+                            let (axis, value) =
+                                line.split_once(' ').context("invalid axis expectation")?;
+                            let delta: i16 = value.parse()?;
+                            anyhow::ensure!(
+                                (axis == "horizontal" || axis == "vertical")
+                                    && delta > 0
+                                    && delta <= 256,
+                                "invalid test axis expectation"
+                            );
+                            sequence.push((axis.to_string(), f64::from(delta)));
+                        }
+                        anyhow::ensure!(
+                            sequence.len() >= 2
+                                && sequence.len() <= 32
+                                && sequence.iter().any(|(a, _)| a == "horizontal")
+                                && sequence.iter().any(|(a, _)| a == "vertical"),
+                            "two-axis expectation required"
+                        );
+                        expected = Some(sequence);
                     }
-                    anyhow::ensure!(
-                        s.axis_horizontal >= 0.0
-                            && s.axis_horizontal <= 40.0
-                            && s.axis_vertical >= 0.0
-                            && s.axis_vertical <= 80.0,
-                        "unexpected scroll received"
-                    );
+                    if let Some(ref sequence) = expected {
+                        anyhow::ensure!(s.axes.len()<=sequence.len() && s.axes.as_slice()==&sequence[..s.axes.len()],
+                            "actual wl_pointer axes differ from independently recorded browser expectation");
+                        if s.axes == *sequence && s.releases >= 3 {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
                 }
+                anyhow::ensure!(matched,"exact ordered browser axis expectation not matched by actual Wayland client callbacks");
                 let pixels = [255, 255, 0, 0].repeat((W * H) as usize);
                 file.seek(SeekFrom::Start(0))?;
                 file.write_all(&pixels)?;
@@ -328,7 +363,7 @@ mod probe {
                 surface.damage_buffer(0, 0, W, H);
                 surface.commit();
                 conn.flush()?;
-                eprintln!("[wl-shm-client] actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit");
+                eprintln!("[wl-shm-client] exact ordered browser axis expectation matched actual wl_pointer callbacks; cyan commit");
                 if std::env::var("WWN_WEB_KEYBOARD_TEST").is_ok_and(|s| s == "1") {
                     loop {
                         q.blocking_dispatch(&mut s)?;
