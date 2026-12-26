@@ -1,0 +1,78 @@
+{
+  "scope": "native emulator app visibility and scoped stock action; not physical hardware, full interaction parity or shipping",
+  "serial": "emulator-5554",
+  "fingerprint": "google/sdk_gwear_x86_64/emu64xa:16/BP2A.250605.006.E4/13659021:user/release-keys",
+  "model": "sdk_gwear_x86_64",
+  "sdk": "36",
+  "size": "Physical size: 454x454",
+  "density": "Physical density: 320",
+  "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw227dp-w227dp-h227dp-small-notlong-round-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-454x454-v36\nabi: x86_64,arm64-v8a",
+  "font_scale": "1.0",
+  "stock_source": "38242717a0b173bf7e1fd562e14277907056da91",
+  "exact_source_declared": "24637ec80ea6f0f48c1eea41c90f29511142649d",
+  "exact_contract_sha256": "726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf",
+  "artifact_source_binding": "caller declares APK provenance; hashes bind captures to supplied APKs",
+  "captures": {
+    "stock": {
+      "component": "com.example.android.wearable.composestarter/.presentation.MainActivity",
+      "apk_sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+      "visible_app": true,
+      "launch": "Starting: Intent { cmp=com.example.android.wearable.composestarter/.presentation.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.example.android.wearable.composestarter/.presentation.MainActivity\nTotalTime: 1241\nWaitTime: 1252\nComplete",
+      "png_sha256": "a9f4706125e09564c45e42c0083fe581f751be356c86abb0b58c09109349296f",
+      "pixel_dimensions": [
+        454,
+        454
+      ],
+      "hierarchy_sha256": "e9791f933a5ea4a1467e4d5035263f603a5abd68179d54f47eaf53b6c447745c",
+      "foreground_packages": [
+        "com.example.android.wearable.composestarter"
+      ],
+      "after_hierarchy_sha256": "e9791f933a5ea4a1467e4d5035263f603a5abd68179d54f47eaf53b6c447745c",
+      "reported_resumed": true
+    },
+    "exact": {
+      "component": "com.exact.hello/exact.android.ExactActivity",
+      "apk_sha256": "c41a8ea2e4dfa5fd0c690e21071302d78043b5d5d6c709808d661fa35adf1adf",
+      "visible_app": true,
+      "launch": "Starting: Intent { cmp=com.exact.hello/exact.android.ExactActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.exact.hello/exact.android.ExactActivity\nTotalTime: 293\nWaitTime: 298\nComplete",
+      "png_sha256": "a38d6a72299733ec007633dedc1615b75cc9f55242b1a7a17acb236059a7db24",
+      "pixel_dimensions": [
+        454,
+        454
+      ],
+      "hierarchy_sha256": "52ab6ad84fe4f092e8231abfdd550e8c7921ed19fa15aa1928ed5d9e4fe68b8c",
+      "foreground_packages": [
+        "com.exact.hello"
+      ],
+      "after_hierarchy_sha256": "52ab6ad84fe4f092e8231abfdd550e8c7921ed19fa15aa1928ed5d9e4fe68b8c",
+      "reported_resumed": true
+    }
+  },
+  "interactions": {
+    "stock_show_list": {
+      "status": "not-run",
+      "reason": "No unique visible clickable stock Show list node"
+    },
+    "exact_hello": {
+      "status": "not-applicable",
+      "reason": "Pinned Hello Contract is static text only"
+    }
+  },
+  "onboarding": {
+    "mode": "normal UI only, no system setting or authentication bypass",
+    "wait_seconds": 20.1,
+    "initial_observation": {
+      "png_sha256": "b4488f58f542d9934d50f7236a1e8e9ea4c5397366c3ed61b88a1f490bbf38a5",
+      "pixel_dimensions": [
+        454,
+        454
+      ],
+      "hierarchy_sha256": "e77c3927daba5109ca13d1e8d4dae24b7267ccd5af582af7db775f13a398b252",
+      "foreground_packages": [
+        "com.google.android.wearable.sysui"
+      ]
+    },
+    "progress_still_visible": false
+  },
+  "matched_app_capture": true
+}
