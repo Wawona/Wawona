@@ -114,31 +114,45 @@ function createSessionViewer(el, raw) {
     display: 'flex', flexDirection: 'column', width: '100%', height: '100%',
     minWidth: '0', minHeight: '0', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif',
     background: 'Canvas', color: 'CanvasText', overflowX: 'hidden', overflowY: 'auto', maxWidth: '100%',
+    containerType: 'inline-size',
   });
 
   const bar = node('form', {
     display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px',
     flex: '0 0 auto', width: '100%', maxWidth: '100%', minWidth: '0', boxSizing: 'border-box',
-    padding: '6px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
+    fontSize: '0.875rem', padding: '4px 12px', borderBottom: '1px solid color-mix(in srgb, CanvasText 18%, Canvas)',
   });
   bar.setAttribute('aria-label', 'Connect to Wayland bridge');
-  const status = node('div', { flex: '1 1 100%', minWidth: '0', fontSize: '0.9375rem', fontWeight: '600', alignSelf: 'center' }, 'Disconnected');
+  bar.dataset.wawonaViewerToolbar='';
+  // The native details element and container layout respond to available
+  // width without JavaScript resize listeners or focus-changing reparenting.
+  const densityStyle=node('style',null,`
+    [data-wawona-viewer-toolbar]>[data-wawona-viewer-status]{flex:1 1 100%}
+    [data-wawona-viewer-toolbar]>details{flex:1 1 100%}
+    [data-wawona-viewer-toolbar][data-live]>[data-wawona-viewer-status]{flex-basis:9rem}
+    [data-wawona-viewer-toolbar][data-live]>details:not([open]){flex:0 0 auto}
+    @container (max-width:35rem){
+      [data-wawona-viewer-toolbar][data-live]>[data-wawona-viewer-status]{flex-basis:100%}
+    }`);
+  const status = node('div', {minWidth:'0',fontWeight:'600',alignSelf:'center'}, 'Disconnected');
+  status.dataset.wawonaViewerStatus='';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   const bridge = field('Bridge WebSocket URL', 'url');
   const token = field('Session token', 'password');
   const button = node('button', {
-    font: 'inherit', minHeight: '44px', padding: '8px 14px',
+    font: 'inherit', minHeight: '44px', minWidth: '44px', padding: '7px 12px',
   }, 'Connect');
   button.type = 'submit';
   const actions = node('div', {display:'flex', flexWrap:'wrap', alignItems:'center', gap:'6px', minWidth:'0'});
-  const releaseButton = node('button', {font:'inherit', minHeight:'44px', padding:'8px 12px', display:'none'}, 'Release control');
+  const releaseButton = node('button', {font:'inherit', minHeight:'44px', minWidth:'44px', padding:'7px 12px', display:'none'}, 'Release control');
   releaseButton.type='button';
   releaseButton.setAttribute('aria-label','Release pointer control');
   actions.append(releaseButton,button);
-  const details = node('details', {flexBasis: '100%', minWidth: '0'});
+  const details = node('details', {minWidth:'0',maxWidth:'100%'});
   details.open = true;
-  const summary = node('summary', {fontSize: '0.875rem', cursor: 'pointer', minHeight: '44px', lineHeight: '44px'}, 'Bridge connection');
+  const summary = node('summary', {font:'inherit', cursor:'pointer', minWidth:'44px', minHeight:'44px', lineHeight:'44px'}, 'Bridge connection');
+  summary.setAttribute('aria-label','Bridge connection & controls');
   const connectionFields = node('div', {display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px'});
   connectionFields.append(bridge.label,token.label);
   details.append(summary,connectionFields);
@@ -180,7 +194,7 @@ function createSessionViewer(el, raw) {
     padding: '24px', textAlign: 'center', pointerEvents: 'none',
   }, 'Connect to an authenticated Wawona bridge. Pointer control requires a separate grant.');
   stage.append(canvas, empty);
-  el.append(bar, stage);
+  el.append(densityStyle,bar,stage);
   const ctx = canvas.getContext('2d');
 
   let connection = null;
@@ -322,7 +336,7 @@ function createSessionViewer(el, raw) {
     token.input.disabled = false;
     token.input.value = '';
     button.textContent = 'Connect';
-    status.style.flexBasis = '100%';
+    delete bar.dataset.live;
     bar.insertBefore(details,actions);
     summary.textContent='Bridge connection';
     details.open = true;
@@ -432,8 +446,8 @@ function createSessionViewer(el, raw) {
           const focusedConnectionField = details.contains(document.activeElement);
           details.open = false;
           bar.append(details);
-          summary.textContent='Bridge connection & controls';
-          status.style.flexBasis = '10rem';
+          summary.textContent='Controls';
+          bar.dataset.live='';
           token.label.style.display = 'none';
           if (focusedConnectionField) button.focus({preventScroll:true});
           pointerAvailable = msg.pointer_available === true;

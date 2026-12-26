@@ -1954,7 +1954,10 @@ component Wawona:
                             button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                               image "symbol:add" width=20 height=20 color="-exact-label"
                           else:
-                            h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+                            if page.platform == "web":
+                              h1 tabLabel(activeClientTab) font="-exact-title2" font-weight=600 flex=1 min-width=0 line-clamp=1
+                            else:
+                              h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                             button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=(page.platform == "web" ? 44 : 48) min-height=(page.platform == "web" ? 44 : 48) border-radius=999:
                               image "symbol:close" width=20 height=20 color="-exact-label"
                             button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=(page.platform == "web" ? 44 : 48) min-height=(page.platform == "web" ? 44 : 48) border-radius=999:
