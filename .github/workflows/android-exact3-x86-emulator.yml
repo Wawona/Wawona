@@ -1,4 +1,4 @@
-name: Android native x86_64 Wawona tablet retry
+name: Android native x86_64 Wawona tablet bounded System UI recovery
 on:
   pull_request:
     paths: ['.github/workflows/android-exact3-x86-emulator.yml']

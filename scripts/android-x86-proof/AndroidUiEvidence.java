@@ -42,6 +42,22 @@ public final class AndroidUiEvidence {
         if(args.length<4) throw new IllegalArgumentException("has|tap XML package label...");
         String op=args[0],pkg=args[2];
         var nodes=parse(args[1]).getElementsByTagName("node");
+        if(op.equals("system-wait")){
+            if(!pkg.equals("android") || args.length!=4 || !args[3].equals("System UI isn't responding")) System.exit(2);
+            boolean title=false;
+            Set<String> waits=new HashSet<>();
+            for(int i=0;i<nodes.getLength();i++){
+                var e=(Element)nodes.item(i);
+                if(!owns(e,pkg)) continue;
+                if(e.getAttribute("resource-id").equals("android:id/alertTitle") && words(e,args[3])) title=true;
+                if(e.getAttribute("resource-id").equals("android:id/aerr_wait") && words(e,"Wait")
+                    && e.getAttribute("enabled").equals("true") && e.getAttribute("clickable").equals("true")){
+                    var r=rect(e);waits.add(r.x()+" "+r.y());
+                }
+            }
+            if(!title || waits.size()!=1) System.exit(2);
+            System.out.println(waits.iterator().next());return;
+        }
         Set<String> discovered=new HashSet<>();
         Set<String> centers=new HashSet<>();
         for(int i=0;i<nodes.getLength();i++){

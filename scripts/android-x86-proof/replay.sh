@@ -36,10 +36,36 @@ dump() {
     mv "$tmp" "$1"
 }
 has() { java "$helper" has "$1" "$pkg" "${@:2}"; }
+system_waits=0
+wait_for_system_ui() {
+    local xml="$1" center x y
+    [ "$system_waits" -lt 2 ] || return 1
+    center=$(java "$helper" system-wait "$xml" android "System UI isn't responding") || return 1
+    read -r x y <<< "$center"
+    local dims w h
+    dims=$(sed -n 's/^Physical size: //p' "$out/size.txt" | tr -d '\r')
+    IFS=x read -r w h <<< "$dims"
+    [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ && "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || return 1
+    [ "$x" -lt "$w" ] && [ "$y" -lt "$h" ] || return 1
+    system_waits=$((system_waits+1))
+    cp "$xml" "$out/system-ui-anr-$system_waits.xml" || return 1
+    adb exec-out screencap -p > "$out/system-ui-anr-$system_waits.png" || return 1
+    sha256sum "$out/system-ui-anr-$system_waits.png" "$out/system-ui-anr-$system_waits.xml" >> "$out/system-ui-recovery-hashes.txt" || return 1
+    printf 'system-ui-anr-wait\t%s\t%s\n' "$x" "$y" >> "$out/system-ui-recovery.tsv"
+    adb shell input tap "$x" "$y" || return 1
+    sleep 15
+}
 capture() {
     local stage="$1"; shift
     for _ in $(seq 1 30); do
-        if dump "$out/$stage.xml" && has "$out/$stage.xml" "$@"; then
+        if ! dump "$out/$stage.xml"; then
+            sleep 3
+            continue
+        fi
+        if wait_for_system_ui "$out/$stage.xml"; then
+            continue
+        fi
+        if has "$out/$stage.xml" "$@"; then
             adb exec-out screencap -p > "$out/$stage.png"
             test "$(od -An -tx1 -N8 "$out/$stage.png" | tr -d ' \n')" = 89504e470d0a1a0a
             if dump "$out/$stage-after.xml" && has "$out/$stage-after.xml" "$@"; then
