@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "scope": "Hosted synthetic compile/link and lab policy fixtures only",
+  "source": "36574f074fdb3656ec6e30674b352096b1d129e2",
+  "run": 52010820891,
+  "release_claim": false,
+  "physical_device": false,
+  "archives": [
+    {
+      "id": 17937946386,
+      "name": "wwn-lab-macos",
+      "sha256": "074f1e59a6292ee778ab9241ecf6d25484469aee01ec7fc39a02eed13fc08eea",
+      "bytes": 23354
+    },
+    {
+      "id": 17936945248,
+      "name": "wwn-lab-windows",
+      "sha256": "b561c3628c549a4b3aa23563b10bd5e8e468d24c61319f5b80fc859f6f9ff31d",
+      "bytes": 23576
+    },
+    {
+      "id": 17936099584,
+      "name": "wwn-lab-linux",
+      "sha256": "bb3ba492fa1b6a99d821c8d406c853d79c618ec1ea02f84657d7b66a29b04c85",
+      "bytes": 23105
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160812522017,
+      "name": "policy-and-build-graph (windows-latest, windows)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160812522333,
+      "name": "policy-and-build-graph (macos-latest, macos)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160812522540,
+      "name": "policy-and-build-graph (ubuntu-24.04, linux)",
+      "conclusion": "success"
+    }
+  ],
+  "summary": {
+    "macos": {
+      "stages": 8,
+      "native_runtime_exit_zero": 8,
+      "codesign_exit_zero": 8,
+      "raw_repeat_binary_sha256": "df47a1fb431f383e5aa0a66b57b058b737dabc7b2a08ebd7da5d1edf899e2ba2",
+      "raw_repeat_object_sha256": [
+        "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+        "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+        "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220"
+      ],
+      "effective_metadata": {
+        "app": {
+          "format": "Mach-O64LE",
+          "lc_code_signature": {
+            "offset": 33088,
+            "sha256": "4599115eda56e84ea424e9c29859764d6c3b42867023518686f128e25e9d87ac",
+            "size": 400
+          },
+          "lc_uuid": "d6288af9fed1366abc177af743dfe861"
+        },
+        "leaf.o": {
+          "format": "Mach-O64LE",
+          "lc_code_signature": null,
+          "lc_uuid": null
+        },
+        "main.o": {
+          "format": "Mach-O64LE",
+          "lc_code_signature": null,
+          "lc_uuid": null
+        },
+        "sibling.o": {
+          "format": "Mach-O64LE",
+          "lc_code_signature": null,
+          "lc_uuid": null
+        }
+      },
+      "compile_link_ms": [
+        {
+          "stage": "cold",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 338,
+          "linked": true,
+          "link_driver_ms": 43
+        },
+        {
+          "stage": "no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "leaf-source",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 26,
+          "linked": true,
+          "link_driver_ms": 39
+        },
+        {
+          "stage": "header",
+          "actual_compilation_count": 2,
+          "compile_driver_sum_ms": 61,
+          "linked": true,
+          "link_driver_ms": 40
+        },
+        {
+          "stage": "compiler-flag",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 87,
+          "linked": true,
+          "link_driver_ms": 47
+        },
+        {
+          "stage": "flag-no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "tampered-cache",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 25,
+          "linked": true,
+          "link_driver_ms": 40
+        },
+        {
+          "stage": "clean-repeat",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 83,
+          "linked": true,
+          "link_driver_ms": 41
+        }
+      ],
+      "raw_hash_equality": true,
+      "policy_member_hashes_verified": 2,
+      "rust_graph_reproducibility": "verified"
+    },
+    "windows": {
+      "stages": 8,
+      "native_runtime_exit_zero": 8,
+      "codesign_exit_zero": 0,
+      "raw_repeat_binary_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+      "raw_repeat_object_sha256": [
+        "1f20b2892a02eac7f12a5d4ca3853fb81fa7881f60080ef550bd5145eac65f22",
+        "7f9d421c7eaf89e0419f10e9f538de1420b29d10fc5dd901a8acda382c30431e",
+        "770ad232b4ef2ac855af43b2240ff2bbc1e9de28f4520ba29280faef44d82099"
+      ],
+      "effective_metadata": {
+        "app.exe": {
+          "coff_timestamp": 3788462902,
+          "format": "PE"
+        },
+        "leaf.o": {
+          "format": "COFF",
+          "timestamp": 0
+        },
+        "main.o": {
+          "format": "COFF",
+          "timestamp": 0
+        },
+        "sibling.o": {
+          "format": "COFF",
+          "timestamp": 0
+        }
+      },
+      "compile_link_ms": [
+        {
+          "stage": "cold",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 3488,
+          "linked": true,
+          "link_driver_ms": 1234
+        },
+        {
+          "stage": "no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "leaf-source",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 27,
+          "linked": true,
+          "link_driver_ms": 57
+        },
+        {
+          "stage": "header",
+          "actual_compilation_count": 2,
+          "compile_driver_sum_ms": 66,
+          "linked": true,
+          "link_driver_ms": 58
+        },
+        {
+          "stage": "compiler-flag",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 336,
+          "linked": true,
+          "link_driver_ms": 60
+        },
+        {
+          "stage": "flag-no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "tampered-cache",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 26,
+          "linked": true,
+          "link_driver_ms": 58
+        },
+        {
+          "stage": "clean-repeat",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 84,
+          "linked": true,
+          "link_driver_ms": 56
+        }
+      ],
+      "raw_hash_equality": true,
+      "policy_member_hashes_verified": 2,
+      "rust_graph_reproducibility": "verified"
+    },
+    "linux": {
+      "stages": 8,
+      "native_runtime_exit_zero": 8,
+      "codesign_exit_zero": 0,
+      "raw_repeat_binary_sha256": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+      "raw_repeat_object_sha256": [
+        "c2ff7a0ff2b9967ee62b408b77c50fd391352a20cebd375027e2eff34a23235f",
+        "e123711decacbe22389fc2d326f8526fb68c38be1de1ca2a76f4acea8ffc6b6d",
+        "eae7461312a4ae4d29fb0305b74f112fb681bc88f2b0bf6b4bcf8796bc1fa236"
+      ],
+      "effective_metadata": {
+        "app": {
+          "format": "unclassified"
+        },
+        "leaf.o": {
+          "format": "unclassified"
+        },
+        "main.o": {
+          "format": "unclassified"
+        },
+        "sibling.o": {
+          "format": "unclassified"
+        }
+      },
+      "compile_link_ms": [
+        {
+          "stage": "cold",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 2401,
+          "linked": true,
+          "link_driver_ms": 103
+        },
+        {
+          "stage": "no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "leaf-source",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 28,
+          "linked": true,
+          "link_driver_ms": 65
+        },
+        {
+          "stage": "header",
+          "actual_compilation_count": 2,
+          "compile_driver_sum_ms": 60,
+          "linked": true,
+          "link_driver_ms": 64
+        },
+        {
+          "stage": "compiler-flag",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 103,
+          "linked": true,
+          "link_driver_ms": 64
+        },
+        {
+          "stage": "flag-no-op",
+          "actual_compilation_count": 0,
+          "compile_driver_sum_ms": 0,
+          "linked": false,
+          "link_driver_ms": null
+        },
+        {
+          "stage": "tampered-cache",
+          "actual_compilation_count": 1,
+          "compile_driver_sum_ms": 26,
+          "linked": true,
+          "link_driver_ms": 65
+        },
+        {
+          "stage": "clean-repeat",
+          "actual_compilation_count": 3,
+          "compile_driver_sum_ms": 82,
+          "linked": true,
+          "link_driver_ms": 65
+        }
+      ],
+      "raw_hash_equality": true,
+      "policy_member_hashes_verified": 2,
+      "rust_graph_reproducibility": "verified"
+    }
+  },
+  "convergence_plan_raw_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+  "proof_boundary": "All three original ZIPs independently matched API digest. Raw fixture artifact equality is computed inside the pinned native runner directly from unmodified binaries; independent receipt audit compared both stages and mismatch counts. Successful binary files themselves were not uploaded. No source normalization, postprocessing, product compile flag change or real product speed claim. Text files only normalized terminal LF, hashes of original and archived bytes both present."
+}

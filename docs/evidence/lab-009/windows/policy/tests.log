@@ -1,0 +1,29 @@
+
+running 9 tests
+test tests::artifact_validation_rejects_traversal_and_missing_bytes ... ok
+test tests::no_optional_escape_for_mandatory_gates ... ok
+test tests::false_protocol_green_and_artifact_tampering_fail ... ok
+test tests::demo_matrix_rejects_missing_or_unverified_demos ... ok
+test tests::scope_and_status_primitives ... ok
+test tests::design_dimensions_require_independent_reference_review ... ok
+test tests::repository_snapshot_and_release_denial ... ok
+test tests::unavailable_requires_negative_check_and_scope_cannot_disappear ... ok
+test tests::release_coverage_requires_every_gate_and_protocol_at_same_pins ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling wawona-north-star v0.1.0 (D:\a\Wawona\Wawona\verification\north-star)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.79s
+     Running unittests src\lib.rs (verification\north-star\target\debug\build\wawona-north-star/bb445e227a6533fc\out\wawona_north_star-bb445e227a6533fc.exe)
+     Running unittests src\main.rs (verification\north-star\target\debug\build\wawona-north-star/71c6b1c16a14742e\out\wawona_north_star-71c6b1c16a14742e.exe)
+   Doc-tests wawona_north_star
