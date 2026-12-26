@@ -333,9 +333,11 @@ jobs:
           test "$ready" = 1
           verdict=0
           for engine in chromium firefox webkit; do
-            for pointer_mode in 0 1; do
-            output="$RUNNER_TEMP/real-evidence"; if [ "$pointer_mode" = 1 ]; then output="$output/pointer"; fi
-            WWN_WEB_POINTER_TEST="$pointer_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
+            for mode in 0 1 2; do
+            output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0
+            if [ "$mode" = 1 ]; then output="$output/pointer"; pointer_mode=1; fi
+            if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi
+            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
               http://127.0.0.1:8765/ "$output" "$engine" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \

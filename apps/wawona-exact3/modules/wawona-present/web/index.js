@@ -165,6 +165,7 @@ function createSessionViewer(el, raw) {
   let pointerLease = null;
   let pointerHeld = false;
   let pointerAvailable = false;
+  let scrollAvailable = false;
   let pointerPending = false;
   let pointerId = null;
 
@@ -226,6 +227,7 @@ function createSessionViewer(el, raw) {
   function disconnect(message = 'Disconnected') {
     releasePointer();
     pointerAvailable = false;
+    scrollAvailable = false;
     pointerGroup.style.display = 'none';
     generation += 1;
     const old = connection;
@@ -282,7 +284,7 @@ function createSessionViewer(el, raw) {
         frameCount += 1;
         canvas.dataset.frameCount = String(frameCount);
         empty.style.display = 'none';
-        setStatus(pointerLease === null ? 'Live (read-only)' : 'Live (pointer control; keyboard unavailable)');
+        setStatus(pointerLease === null ? 'Live (read-only)' : scrollAvailable ? 'Live (pointer and scroll control; keyboard unavailable)' : 'Live (pointer control; keyboard unavailable)');
         paint();
       }
     } finally {
@@ -360,12 +362,13 @@ function createSessionViewer(el, raw) {
           token.label.style.display = 'none';
           if (focusedConnectionField) button.focus({preventScroll:true});
           pointerAvailable = msg.pointer_available === true;
+          scrollAvailable = pointerAvailable && msg.scroll_available === true;
           pointerGroup.style.display = pointerAvailable ? 'flex' : 'none';
           clearTimeout(welcomeTimer);
           setStatus('Authenticated (awaiting frames, read-only)');
         } else if (msg.type === 'pointer_granted' && pointerPending) {
           if (!Number.isSafeInteger(msg.lease) || msg.lease < 1 || !bitmap ||
-              msg.width !== bitmap.width || msg.height !== bitmap.height) {
+              msg.width !== bitmap.width || msg.height !== bitmap.height || (msg.scroll_available === true) !== scrollAvailable) {
             releasePointer(); return;
           }
           pointerLease = msg.lease;
@@ -373,11 +376,12 @@ function createSessionViewer(el, raw) {
           pointerButton.disabled = false;
           pointerButton.textContent = 'Release pointer control';
           pointerToken.label.style.display = 'none';
-          pointerFeedback.textContent='Keyboard and scrolling unavailable.';
+          pointerFeedback.textContent=scrollAvailable ? 'Keyboard unavailable.' : 'Keyboard and scrolling unavailable.';
           canvas.style.pointerEvents = 'auto';
-          canvas.style.touchAction = 'none';
+          // Keep browser pan and pinch zoom. Pointer cancellation releases the lease.
+          canvas.style.touchAction = 'manipulation';
           canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
-          setStatus('Live (pointer control; keyboard unavailable)');
+          setStatus(scrollAvailable ? 'Live (pointer and scroll control; keyboard unavailable)' : 'Live (pointer control; keyboard unavailable)');
         } else if (msg.type === 'pointer_denied') {
           releasePointer(pointerLease !== null);
           pointerFeedback.textContent='Pointer control denied or expired. Check the separate control token.';
@@ -448,6 +452,21 @@ function createSessionViewer(el, raw) {
     if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     pointerId=null;
   });
+  canvas.addEventListener('wheel', event => {
+    // Keep browser/system zoom and shortcut gestures; never capture outside
+    // the actual letterboxed image or before explicit pointer opt-in.
+    if (!scrollAvailable || pointerLease === null || !event.cancelable ||
+        event.ctrlKey || event.metaKey || event.altKey) return;
+    const at=pointerCoordinates(event);
+    if (!at) return;
+    const mode=event.deltaMode;
+    const rect=canvas.getBoundingClientRect();
+    const delta=(n,page)=>Number.isFinite(n) ? Math.max(-256,Math.min(256,Math.round(n*(mode===1?16:mode===2?page:1)))) : 0;
+    const horizontal=delta(event.deltaX,rect.width);
+    const vertical=delta(event.deltaY,rect.height);
+    if (!horizontal && !vertical) return;
+    if (sendPointer({type:'scroll_pointer',lease:pointerLease,...at,horizontal,vertical})) event.preventDefault();
+  }, {passive:false});
   canvas.addEventListener('pointercancel', () => releasePointer());
   canvas.addEventListener('lostpointercapture', () => {if(pointerHeld)releasePointer();});
   const hide=()=>{if(document.hidden)releasePointer();};

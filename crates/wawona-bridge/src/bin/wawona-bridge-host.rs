@@ -192,7 +192,7 @@ fn handle_stream(
     };
     if link.seat_enabled() {
         if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
-            if !hub.enable_producer_seat(session_id, prod.generation) {
+            if !hub.enable_producer_seat(session_id, prod.generation, link.scroll_enabled()) {
                 return;
             }
         } else {

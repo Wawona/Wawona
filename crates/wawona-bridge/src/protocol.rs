@@ -37,6 +37,14 @@ pub enum ControlMessage {
         version: u32,
         pool_bytes: u64,
     },
+    // Explicit scroll capability: a pointer-only producer must never receive axis events.
+    ScrollSeatHello {
+        version: u32,
+    },
+    ScrollSeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+    },
     SeatPoll,
     SeatReply {
         event: Option<SeatEvent>,
@@ -64,8 +72,21 @@ pub struct SeatEvent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SeatAction {
-    Move { x: u32, y: u32 },
-    Button { x: u32, y: u32, pressed: bool },
+    Move {
+        x: u32,
+        y: u32,
+    },
+    Button {
+        x: u32,
+        y: u32,
+        pressed: bool,
+    },
+    Axis {
+        x: u32,
+        y: u32,
+        horizontal: i16,
+        vertical: i16,
+    },
     Reset,
 }
 

@@ -284,6 +284,7 @@ struct SessionState {
     clients: Vec<Arc<ClientHandle>>,
     seat: SeatQueue,
     seat_enabled: bool,
+    scroll_enabled: bool,
     last_frame: Option<Arc<Vec<u8>>>,
     /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
     latest_accepted_key: Option<FrameKey>,
@@ -305,6 +306,7 @@ impl SessionState {
             clients: Vec::new(),
             seat: SeatQueue::default(),
             seat_enabled: false,
+            scroll_enabled: false,
             last_frame: None,
             latest_accepted_key: None,
             latest_accepted_seq: 0,
@@ -359,6 +361,7 @@ impl Drop for ProducerGuard {
                     sess.producer_active = false;
                     sess.seat.clear();
                     sess.seat_enabled = false;
+                    sess.scroll_enabled = false;
                     sess.last_frame = None;
                     sess.latest_accepted_key = None;
                     sess.disconnected_since = Some(Instant::now());
@@ -532,6 +535,7 @@ impl WsHub {
         sess.producer_active = true;
         sess.seat.clear();
         sess.seat_enabled = false;
+        sess.scroll_enabled = false;
         sess.latest_accepted_key = None;
         sess.latest_accepted_seq = 0;
         sess.last_encoded_seq = 0;
@@ -550,7 +554,12 @@ impl WsHub {
             .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
     }
 
-    pub fn enable_producer_seat(&self, session: &str, generation: u64) -> bool {
+    pub fn enable_producer_seat(
+        &self,
+        session: &str,
+        generation: u64,
+        scroll_enabled: bool,
+    ) -> bool {
         if !self.seat_allowed(session) {
             return false;
         }
@@ -560,10 +569,11 @@ impl WsHub {
         let Some(s) = st.sessions.get_mut(session) else {
             return false;
         };
-        if !s.producer_active || s.active_generation != generation {
+        if !s.producer_active || s.active_generation != generation || s.seat_enabled {
             return false;
         }
         s.seat_enabled = true;
+        s.scroll_enabled = scroll_enabled;
         true
     }
 
@@ -646,7 +656,7 @@ impl WsHub {
                 let Some(l) = s.seat.claim(client.id) else {
                     return denied();
                 };
-                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height})
+                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled})
             }
             SeatRequest::MovePointer { lease, x, y } => {
                 if s.seat.enqueue(client.id, lease, SeatAction::Move { x, y }) {
@@ -663,6 +673,30 @@ impl WsHub {
             } => {
                 if s.seat
                     .enqueue(client.id, lease, SeatAction::Button { x, y, pressed })
+                {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ScrollPointer {
+                lease,
+                x,
+                y,
+                horizontal,
+                vertical,
+            } => {
+                if s.scroll_enabled
+                    && s.seat.enqueue(
+                        client.id,
+                        lease,
+                        SeatAction::Axis {
+                            x,
+                            y,
+                            horizontal,
+                            vertical,
+                        },
+                    )
                 {
                     serde_json::Value::Null
                 } else {
@@ -897,6 +931,7 @@ impl WsHub {
             "session": session,
             "input": "unsupported",
             "pointer_available": sess.seat_enabled && self.seat_allowed(session),
+            "scroll_available": sess.seat_enabled && sess.scroll_enabled && self.seat_allowed(session),
             "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
         let mut mailbox = ClientMailbox {
@@ -1498,6 +1533,13 @@ enum SeatRequest {
         x: u32,
         y: u32,
         pressed: bool,
+    },
+    ScrollPointer {
+        lease: u64,
+        x: u32,
+        y: u32,
+        horizontal: i16,
+        vertical: i16,
     },
     ReleasePointer,
 }
@@ -2205,7 +2247,7 @@ mod tests {
             hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"))["type"],
             "pointer_denied"
         );
-        assert!(hub.enable_producer_seat("seat", generation));
+        assert!(hub.enable_producer_seat("seat", generation, false));
         hub.set_seat_scope(
             "seat",
             SeatScope {
@@ -2242,6 +2284,17 @@ mod tests {
             hub.seat_request("seat", &other.handle, button())["type"],
             "pointer_denied"
         );
+        let scroll = || SeatRequest::ScrollPointer {
+            lease,
+            x: 1,
+            y: 1,
+            horizontal: 0,
+            vertical: 40,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, scroll())["type"],
+            "pointer_denied"
+        );
         assert!(hub.seat_request("seat", &viewer.handle, button()).is_null());
         assert!(matches!(
             hub.poll_seat("seat", generation).unwrap().action,
@@ -2258,6 +2311,87 @@ mod tests {
         );
         drop(producer);
         assert!(hub.poll_seat("seat", generation).is_none());
+    }
+
+    #[test]
+    fn explicitly_negotiated_scroll_cannot_cross_client_or_outlive_release() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "scroll", "view-token-123456789");
+        cfg.seat_grants.push(SessionGrant {
+            session: "scroll".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: Some(Instant::now() + Duration::from_secs(60)),
+        });
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("scroll").unwrap();
+        let generation = producer.generation;
+        assert!(hub.enable_producer_seat("scroll", generation, true));
+        assert!(!hub.enable_producer_seat("scroll", generation, false));
+        hub.set_seat_scope(
+            "scroll",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("scroll", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("scroll").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let viewer = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "scroll")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "scroll")
+            .unwrap();
+        let granted = hub.seat_request(
+            "scroll",
+            &viewer.handle,
+            SeatRequest::ClaimPointer {
+                token: "seat-token-123456789".into(),
+                width: 2,
+                height: 2,
+            },
+        );
+        assert_eq!(granted["scroll_available"], true);
+        let lease = granted["lease"].as_u64().unwrap();
+        let scroll = || SeatRequest::ScrollPointer {
+            lease,
+            x: 1,
+            y: 1,
+            horizontal: 40,
+            vertical: -80,
+        };
+        assert_eq!(
+            hub.seat_request("scroll", &other.handle, scroll())["type"],
+            "pointer_denied"
+        );
+        assert!(hub
+            .seat_request("scroll", &viewer.handle, scroll())
+            .is_null());
+        assert_eq!(
+            hub.poll_seat("scroll", generation).unwrap().action,
+            SeatAction::Axis {
+                x: 1,
+                y: 1,
+                horizontal: 40,
+                vertical: -80
+            }
+        );
+        hub.seat_request("scroll", &viewer.handle, SeatRequest::ReleasePointer);
+        assert_eq!(
+            hub.poll_seat("scroll", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        assert_eq!(
+            hub.seat_request("scroll", &viewer.handle, scroll())["type"],
+            "pointer_denied"
+        );
+        drop(producer);
+        assert!(hub.poll_seat("scroll", generation).is_none());
     }
 
     #[test]

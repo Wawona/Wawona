@@ -138,21 +138,34 @@ pub struct ProducerSession<S> {
     last_seq: Option<u64>,
     poisoned: bool,
     seat_enabled: bool,
+    scroll_enabled: bool,
 }
 
 impl<S: Read + Write> ProducerSession<S> {
     pub fn connect(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, false)
+        Self::connect_mode(io, pool_size, false, false)
     }
 
     /// Only explicitly opted-in producers may request the pointer seat.
     pub fn connect_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, true)
+        Self::connect_mode(io, pool_size, true, false)
     }
 
-    fn connect_mode(io: S, pool_size: u64, seat_enabled: bool) -> Result<Self, TransportError> {
+    pub fn connect_scroll_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::connect_mode(io, pool_size, true, true)
+    }
+    fn connect_mode(
+        io: S,
+        pool_size: u64,
+        seat_enabled: bool,
+        scroll_enabled: bool,
+    ) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        channel.send(&if seat_enabled {
+        channel.send(&if scroll_enabled {
+            ControlMessage::ScrollSeatHello {
+                version: PROTOCOL_VERSION,
+            }
+        } else if seat_enabled {
             ControlMessage::SeatHello {
                 version: PROTOCOL_VERSION,
             }
@@ -161,7 +174,12 @@ impl<S: Read + Write> ProducerSession<S> {
                 version: PROTOCOL_VERSION,
             }
         })?;
-        let expected = if seat_enabled {
+        let expected = if scroll_enabled {
+            ControlMessage::ScrollSeatHelloAck {
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
+        } else if seat_enabled {
             ControlMessage::SeatHelloAck {
                 version: PROTOCOL_VERSION,
                 pool_bytes: pool_size,
@@ -181,6 +199,7 @@ impl<S: Read + Write> ProducerSession<S> {
             last_seq: None,
             poisoned: false,
             seat_enabled,
+            scroll_enabled,
         })
     }
 
@@ -228,6 +247,11 @@ impl<S: Read + Write> ProducerSession<S> {
         let ControlMessage::SeatReply { event } = self.channel.receive()? else {
             return Err(TransportError::InvalidControl("unexpected seat reply"));
         };
+        if !self.scroll_enabled
+            && event.is_some_and(|e| matches!(e.action, crate::SeatAction::Axis { .. }))
+        {
+            return Err(TransportError::InvalidControl("scroll not negotiated"));
+        }
         self.poisoned = false;
         Ok(event)
     }
@@ -260,6 +284,7 @@ pub struct ConsumerSession<S> {
     last_seq: Option<u64>,
     terminated: bool,
     seat_enabled: bool,
+    scroll_enabled: bool,
 }
 
 impl<S: Read + Write> ConsumerSession<S> {
@@ -274,10 +299,15 @@ impl<S: Read + Write> ConsumerSession<S> {
 
     fn accept_mode(io: S, pool_size: u64, allow_seat: bool) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        let seat_enabled = match channel.receive()? {
-            ControlMessage::Hello { version } if version == PROTOCOL_VERSION => false,
+        let (seat_enabled, scroll_enabled) = match channel.receive()? {
+            ControlMessage::Hello { version } if version == PROTOCOL_VERSION => (false, false),
             ControlMessage::SeatHello { version } if version == PROTOCOL_VERSION && allow_seat => {
-                true
+                (true, false)
+            }
+            ControlMessage::ScrollSeatHello { version }
+                if version == PROTOCOL_VERSION && allow_seat =>
+            {
+                (true, true)
             }
             ControlMessage::Hello { version } => {
                 return Err(TransportError::VersionMismatch {
@@ -287,7 +317,12 @@ impl<S: Read + Write> ConsumerSession<S> {
             }
             _ => return Err(TransportError::InvalidControl("Hello required")),
         };
-        channel.send(&if seat_enabled {
+        channel.send(&if scroll_enabled {
+            ControlMessage::ScrollSeatHelloAck {
+                version: PROTOCOL_VERSION,
+                pool_bytes: pool_size,
+            }
+        } else if seat_enabled {
             ControlMessage::SeatHelloAck {
                 version: PROTOCOL_VERSION,
                 pool_bytes: pool_size,
@@ -304,6 +339,7 @@ impl<S: Read + Write> ConsumerSession<S> {
             last_seq: None,
             terminated: false,
             seat_enabled,
+            scroll_enabled,
         })
     }
 
@@ -319,6 +355,9 @@ impl<S: Read + Write> ConsumerSession<S> {
 
     pub fn seat_enabled(&self) -> bool {
         self.seat_enabled
+    }
+    pub fn scroll_enabled(&self) -> bool {
+        self.scroll_enabled
     }
 
     /// The callback must return only already-authenticated, generation-scoped
@@ -340,8 +379,13 @@ impl<S: Read + Write> ConsumerSession<S> {
             match self.channel.receive()? {
                 ControlMessage::Ping => {}
                 ControlMessage::SeatPoll if self.seat_enabled => {
-                    self.channel
-                        .send(&ControlMessage::SeatReply { event: next_seat() })?;
+                    let event = next_seat();
+                    if !self.scroll_enabled
+                        && event.is_some_and(|e| matches!(e.action, crate::SeatAction::Axis { .. }))
+                    {
+                        return Err(TransportError::InvalidControl("scroll not negotiated"));
+                    }
+                    self.channel.send(&ControlMessage::SeatReply { event })?;
                 }
                 ControlMessage::Goodbye => return Ok(None),
                 ControlMessage::SurfaceCommit(commit) => {
@@ -533,6 +577,47 @@ mod tests {
         assert_eq!(p.poll_seat().unwrap(), None);
         p.finish().unwrap();
         host.join().unwrap();
+    }
+
+    #[test]
+    fn scroll_requires_explicit_negotiation() {
+        use crate::SeatAction;
+        let (pi, ci) = pair();
+        let worker =
+            std::thread::spawn(move || assert!(ConsumerSession::accept(ci, 4096).is_err()));
+        assert!(ProducerSession::connect_scroll_seat(pi, 4096).is_err());
+        worker.join().unwrap();
+        let (pi, ci) = pair();
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("pool");
+        let mut pool = SharedPool::create_or_open(&path, 4096).unwrap();
+        let event = SeatEvent {
+            generation: 1,
+            lease: 1,
+            sequence: 1,
+            surface_id: 3,
+            width: 2,
+            height: 2,
+            action: SeatAction::Axis {
+                x: 1,
+                y: 1,
+                horizontal: 0,
+                vertical: 40,
+            },
+        };
+        let worker = std::thread::spawn(move || {
+            let mut link = ConsumerSession::accept_seat(ci, 4096).unwrap();
+            assert!(link.scroll_enabled());
+            let mut e = Some(event);
+            assert!(link
+                .next_frame_and_seat(&mut pool, 4096, || e.take())
+                .unwrap()
+                .is_none());
+        });
+        let mut p = ProducerSession::connect_scroll_seat(pi, 4096).unwrap();
+        assert_eq!(p.poll_seat().unwrap(), Some(event));
+        p.finish().unwrap();
+        worker.join().unwrap();
     }
 
     #[test]

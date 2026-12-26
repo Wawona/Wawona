@@ -12,6 +12,8 @@ const require = createRequire(import.meta.url);
 const playwright = require('playwright');
 const [origin, output, engine, hostPath, guestPath, clientPath] = process.argv.slice(2);
 const pointerMode=process.env.WWN_WEB_POINTER_TEST==='1';
+const scrollMode=process.env.WWN_WEB_SCROLL_TEST==='1';
+assert.ok(!scrollMode || pointerMode);
 assert.ok(origin && output && ['chromium','firefox','webkit'].includes(engine)
   && hostPath && guestPath && clientPath);
 await mkdir(output, {recursive:true});
@@ -81,8 +83,8 @@ try {
       const port=await eventually(()=>host.log.match(/ws listening ws:\/\/127\.0\.0\.1:(\d+)\/ws\/<session>/)?.[1],
         'actual host websocket listener',[host]);
       await eventually(()=>host.log.includes('listening control='),'actual Unix control listener',[host]);
-      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[])]);
-      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
+      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[]),...(scrollMode?['--scroll-seat']:[])]);
+      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(scrollMode?'pointer-scroll-opt-in':pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
       await page.goto(origin);
       const row=page.getByTestId('wwn.machines.row.apple-container');
       await row.waitFor();
@@ -142,6 +144,7 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       await canvas.click({force:true});
       await page.keyboard.press('a');
+      await page.mouse.wheel(0,80);
       assert.equal(await page.evaluate(()=>applicationSends),0,'read-only path must not send seat input');
       assert.ok(sockets.every(s=>!s.includes(token)&&!s.includes('?')));
       await screenshot(page,name+'-resized');
@@ -157,7 +160,7 @@ try {
         assert.equal(JSON.stringify(await sample()),JSON.stringify(quadrants));
         await seat.fill(seatToken);
         await enable.click();
-        await eventually(async()=> (await status.textContent()).includes('pointer control; keyboard unavailable'),
+        await eventually(async()=> (await status.textContent()).includes(scrollMode?'pointer and scroll control; keyboard unavailable':'pointer control; keyboard unavailable'),
           'authenticated pointer lease acknowledged',[host,guest,client]);
         assert.equal(await seat.isVisible(),false,'control credential field should hide after grant');
         pointerStageRatio=await stageRatio();
@@ -169,11 +172,35 @@ try {
           'actual Wayland pointer press and release caused client commit',[host,guest,client],30000);
         assert.ok(client.log.includes('actual wl_pointer press/release triggered magenta commit'));
         await screenshot(page,name+'-pointer-client-commit');
+        if(scrollMode) {
+          // Actual emulated browser wheel over the image, plus protected
+          // browser zoom gesture. Only the real wl_pointer axis should change client pixels.
+          const box=await canvas.boundingBox();
+          await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+          await delay(100);
+          let before=await page.evaluate(()=>applicationSends);
+          await page.keyboard.down('Control');
+          await page.mouse.wheel(0,80);
+          await page.keyboard.up('Control');
+          await delay(100);
+          assert.equal(await page.evaluate(()=>applicationSends),before,'browser zoom gesture leaked into remote seat');
+          await page.mouse.wheel(0,80);
+          await delay(150);
+          await page.mouse.wheel(40,0);
+          const cyan=Array(4).fill([0,255,255,255]);
+          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(cyan),
+            'real wl_pointer horizontal and vertical axes caused client commit',[host,guest,client],30000);
+          assert.ok(client.log.includes('actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit'));
+          await screenshot(page,name+'-scroll-client-commit');
+        }
         await page.getByRole('button',{name:'Release pointer control'}).click();
         await eventually(async()=> (await status.textContent()).includes('read-only'),
           'explicit pointer lease released',[host,guest,client]);
         assert.equal(await canvas.getAttribute('aria-label'),'Read-only Wayland frame stream');
         assert.equal(await seat.isVisible(),true,'control credential available after explicit release');
+        const beforeRelease=await page.evaluate(()=>applicationSends);
+        await page.mouse.wheel(0,80);
+        assert.equal(await page.evaluate(()=>applicationSends),beforeRelease,'released pointer leaked scroll');
       }
       await terminate(client);
       await eventually(()=>guest.exit,'actual guest window lifecycle end',[host],15000);
@@ -185,7 +212,7 @@ try {
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:false,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:false,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
@@ -205,7 +232,7 @@ try {
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version:browser.version(),scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, seat_scope:pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, seat_scope:scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 } finally {await browser.close();}

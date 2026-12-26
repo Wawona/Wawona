@@ -11,7 +11,8 @@ mod guest {
     use std::sync::{mpsc, Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
     use wawona::{
-        BufferData, BufferFormat, ButtonState, PointerButton, WawonaCore, WindowEvent, WindowId,
+        AxisSource, BufferData, BufferFormat, ButtonState, PointerAxis, PointerButton, WawonaCore,
+        WindowEvent, WindowId,
     };
     use wawona_bridge::{
         BufferKind, OwnedFrame, ProducerSession, SeatAction, SeatEvent, SharedPool, SurfaceCommit,
@@ -41,6 +42,9 @@ mod guest {
         /// Opt-in pointer-only seat for this single dedicated compositor.
         #[arg(long)]
         pointer_seat: bool,
+        /// Explicitly permit browser wheel axis events as continuous scroll.
+        #[arg(long, requires = "pointer_seat")]
+        scroll_seat: bool,
     }
 
     #[derive(Default)]
@@ -237,7 +241,9 @@ mod guest {
                 return Ok(());
             }
             let (x, y) = match event.action {
-                SeatAction::Move { x, y } | SeatAction::Button { x, y, .. } => (x, y),
+                SeatAction::Move { x, y }
+                | SeatAction::Button { x, y, .. }
+                | SeatAction::Axis { x, y, .. } => (x, y),
                 SeatAction::Reset => unreachable!(),
             };
             ensure!(
@@ -263,6 +269,40 @@ mod guest {
                     stamp,
                 );
                 self.pressed = pressed;
+            } else if let SeatAction::Axis {
+                horizontal,
+                vertical,
+                ..
+            } = event.action
+            {
+                ensure!(
+                    (horizontal != 0 || vertical != 0)
+                        && horizontal.unsigned_abs() <= 256
+                        && vertical.unsigned_abs() <= 256,
+                    "invalid axis delta"
+                );
+                // Browser wheel deltas do not reliably identify physical wheel
+                // vs trackpad. Use continuous logical deltas, no invented v120.
+                if horizontal != 0 {
+                    core.inject_pointer_axis(
+                        window,
+                        PointerAxis::Horizontal,
+                        f64::from(horizontal),
+                        0,
+                        AxisSource::Continuous,
+                        stamp,
+                    );
+                }
+                if vertical != 0 {
+                    core.inject_pointer_axis(
+                        window,
+                        PointerAxis::Vertical,
+                        f64::from(vertical),
+                        0,
+                        AxisSource::Continuous,
+                        stamp,
+                    );
+                }
             }
             Ok(())
         }
@@ -391,7 +431,9 @@ mod guest {
             UnixStream::connect(&args.control).context("connect trusted bridge control")?;
         stream.set_read_timeout(Some(Duration::from_secs(10)))?;
         stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-        let producer = if args.pointer_seat {
+        let producer = if args.scroll_seat {
+            ProducerSession::connect_scroll_seat(stream, pool.size())?
+        } else if args.pointer_seat {
             ProducerSession::connect_seat(stream, pool.size())?
         } else {
             ProducerSession::connect(stream, pool.size())?
@@ -404,7 +446,9 @@ mod guest {
         eprintln!(
             "[wayland-guest] ready path={} scope=one-cpu-surface {}",
             core.get_socket_path(),
-            if args.pointer_seat {
+            if args.scroll_seat {
+                "pointer-scroll-opt-in"
+            } else if args.pointer_seat {
                 "pointer-opt-in"
             } else {
                 "read-only"

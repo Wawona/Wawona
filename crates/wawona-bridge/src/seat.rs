@@ -27,6 +27,7 @@ pub struct SeatLease {
 #[derive(Default)]
 pub struct SeatQueue {
     scope: Option<SeatScope>,
+    invalid_scope: bool,
     owner: Option<(u64, SeatLease)>,
     next_lease: u64,
     sequence: u64,
@@ -46,6 +47,20 @@ impl SeatQueue {
             // pending events into the replacement generation.
             self.clear();
         }
+        if self.invalid_scope {
+            return;
+        }
+        if self
+            .scope
+            .is_some_and(|old| old.surface_id != scope.surface_id)
+        {
+            // A single-surface producer may resize but may never switch to
+            // another target under the same generation. Keep old scope for
+            // its reset; no new lease until a fresh producer.
+            self.revoke();
+            self.invalid_scope = true;
+            return;
+        }
         if self.scope != Some(scope) {
             self.revoke();
             self.scope = Some(scope);
@@ -57,7 +72,7 @@ impl SeatQueue {
     }
 
     pub fn claim(&mut self, controller: u64) -> Option<SeatLease> {
-        if self.owner.is_some() || !self.pending.is_empty() {
+        if self.invalid_scope || self.owner.is_some() || !self.pending.is_empty() {
             return None;
         }
         let scope = self.scope?;
@@ -101,6 +116,17 @@ impl SeatQueue {
         let (x, y) = match action {
             SeatAction::Move { x, y } => (x, y),
             SeatAction::Button { x, y, pressed } if pressed != self.pressed => (x, y),
+            SeatAction::Axis {
+                x,
+                y,
+                horizontal,
+                vertical,
+            } if (horizontal != 0 || vertical != 0)
+                && horizontal.unsigned_abs() <= 256
+                && vertical.unsigned_abs() <= 256 =>
+            {
+                (x, y)
+            }
             _ => return false,
         };
         if x >= lease.scope.width || y >= lease.scope.height {
@@ -270,6 +296,67 @@ mod tests {
         assert!(q.poll(2).is_none());
         assert_eq!(q.claim(2).unwrap().scope.generation, 2);
     }
+    #[test]
+    fn surface_switch_within_generation_revokes_permanently() {
+        let mut q = SeatQueue::default();
+        q.set_scope(scope());
+        let l = q.claim(1).unwrap();
+        assert!(q.enqueue(
+            1,
+            l.id,
+            SeatAction::Button {
+                x: 1,
+                y: 1,
+                pressed: true
+            }
+        ));
+        q.set_scope(SeatScope {
+            surface_id: 9,
+            ..scope()
+        });
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+        q.set_scope(scope());
+        assert!(q.claim(1).is_none());
+        q.set_scope(SeatScope {
+            generation: 2,
+            surface_id: 9,
+            ..scope()
+        });
+        assert!(q.claim(2).is_some());
+    }
+
+    #[test]
+    fn scroll_coordinates_deltas_and_controller_are_bounded() {
+        let mut q = SeatQueue::default();
+        q.set_scope(scope());
+        let l = q.claim(1).unwrap();
+        let axis = |horizontal, vertical| SeatAction::Axis {
+            x: 1,
+            y: 1,
+            horizontal,
+            vertical,
+        };
+        assert!(!q.enqueue(2, l.id, axis(0, 1)));
+        assert!(!q.enqueue(1, l.id, axis(0, 0)));
+        assert!(!q.enqueue(1, l.id, axis(i16::MIN, 0)));
+        assert!(!q.enqueue(1, l.id, axis(0, 257)));
+        assert!(!q.enqueue(
+            1,
+            l.id,
+            SeatAction::Axis {
+                x: 100,
+                y: 1,
+                horizontal: 1,
+                vertical: 0
+            }
+        ));
+        assert!(q.enqueue(1, l.id, axis(12, -40)));
+        assert_eq!(q.poll(1).unwrap().action, axis(12, -40));
+        q.release(1);
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+        assert!(!q.enqueue(1, l.id, axis(1, 1)));
+    }
+
     #[test]
     fn idle_and_rate_limit_release_the_pointer() {
         let mut q = SeatQueue::default();

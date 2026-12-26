@@ -30,6 +30,8 @@ mod probe {
         pointer: Option<wl_pointer::WlPointer>,
         pointer_presses: u32,
         pointer_releases: u32,
+        axis_horizontal: f64,
+        axis_vertical: f64,
     }
 
     impl Dispatch<wl_registry::WlRegistry, ()> for State {
@@ -137,7 +139,18 @@ mod probe {
             _: &Connection,
             _: &QueueHandle<Self>,
         ) {
-            if let wl_pointer::Event::Button {
+            if let wl_pointer::Event::Axis {
+                axis: wayland_client::WEnum::Value(axis),
+                value,
+                ..
+            } = e
+            {
+                match axis {
+                    wl_pointer::Axis::HorizontalScroll => s.axis_horizontal += value,
+                    wl_pointer::Axis::VerticalScroll => s.axis_vertical += value,
+                    _ => {}
+                }
+            } else if let wl_pointer::Event::Button {
                 button: 0x110,
                 state: wayland_client::WEnum::Value(state),
                 ..
@@ -248,6 +261,31 @@ mod probe {
             surface.commit();
             conn.flush()?;
             eprintln!("[wl-shm-client] actual wl_pointer press/release triggered magenta commit");
+            if std::env::var("WWN_WEB_SCROLL_TEST").is_ok_and(|s| s == "1") {
+                // Real, separate axis callbacks on the selected client, after
+                // magenta buffer release. Exact deltas come from the harness.
+                loop {
+                    q.blocking_dispatch(&mut s)?;
+                    if s.axis_horizontal == 40.0 && s.axis_vertical == 80.0 && s.releases >= 3 {
+                        break;
+                    }
+                    anyhow::ensure!(
+                        s.axis_horizontal >= 0.0
+                            && s.axis_horizontal <= 40.0
+                            && s.axis_vertical >= 0.0
+                            && s.axis_vertical <= 80.0,
+                        "unexpected scroll received"
+                    );
+                }
+                let pixels = [255, 255, 0, 0].repeat((W * H) as usize);
+                file.seek(SeekFrom::Start(0))?;
+                file.write_all(&pixels)?;
+                surface.attach(Some(&buffer), 0, 0);
+                surface.damage_buffer(0, 0, W, H);
+                surface.commit();
+                conn.flush()?;
+                eprintln!("[wl-shm-client] actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit");
+            }
         }
         // Keep the real client surface alive until the harness terminates us.
         loop {
