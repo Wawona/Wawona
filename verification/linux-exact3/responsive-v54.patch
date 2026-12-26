@@ -1,5 +1,16 @@
 --- a/apps/wawona-exact3/app.contract
 +++ b/apps/wawona-exact3/app.contract
+@@ -158,8 +158,8 @@
+ fn profileSubtitleForConnect(method: string) -> string = method == "helper" ? "pairing helper · bridge" : method == "bridge" ? "wawona-bridge · socket" : method == "container" ? "Apple Container · bridge" : method == "ssh" ? "ssh · bridge advanced" : "remote"
+ 
+ // runningMachine and clientTabEncs track local UI session tabs, not live transport state.
+-// Until authoritative bridge telemetry is exposed, idle status stays Unknown.
+-fn connectionLabel(hasTab: bool, kind: string) -> string = hasTab ? "Tab Open" : kind == "PORT" ? "Local" : "Unknown"
++// A tab is known; transport connectivity is not inferred from profile kind.
++fn connectionLabel(hasTab: bool) -> string = hasTab ? "Tab Open" : "No open session"
+ fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
+ 
+ fn machineSidebarIcon(icon: string) -> string = icon == "symbol:shippingbox" ? "symbol:package" : icon == "symbol:laptopcomputer" ? "symbol:open-app" : icon == "symbol:link" ? "symbol:link" : icon == "symbol:desktopcomputer" || icon == "" ? "symbol:layers" : icon
 @@ -352,8 +352,9 @@
    derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
    derive isTelevision = page.platform == "tvos"
@@ -30,16 +41,80 @@
                                row align-items="center" gap=8 width="100%":
                                  if m.tag != "":
                                    row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-@@ -1951,7 +1952,7 @@
-                             h1 "Machines" flex=1 min-width=0
-                             button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                               image "symbol:settings" width=20 height=20 color="-exact-label"
+@@ -1912,7 +1913,7 @@
+                             row align-items="center" gap=8:
+                               row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                 image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+-                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind)
++                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab)
+                             column class=GroupedCard:
+                               text font="-exact-headline" "Connection"
+                               text m.subtitle
+@@ -1935,50 +1936,62 @@
+                   if e.name == "machines":
+                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
+                       header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
+-                        row display="flex" align-items="center" gap=8 width="100%":
+-                          if isWearable && browsingMachines:
+-                            text "Machines" font="-exact-headline"
+-                              color="-exact-label"
+-                              role="heading"
+-                              aria-level=1
+-                              testId="wear-machines-title"
+-                              flex=1
+-                              min-width=0
+-                              line-clamp=1
+-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+-                              image "symbol:settings" width=18 height=18 color="-exact-label"
+-                          elif browsingMachines:
+-                            h1 "Machines" flex=1 min-width=0
+-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+-                              image "symbol:settings" width=20 height=20 color="-exact-label"
 -                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-+                            button appearance="none" press=openAdd testId="machine-add" aria-label=(page.platform == "linux" ? "Add Machine" : "Pair remote") flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                        if page.platform == "linux":
++                          text (browsingMachines ? "Machines" : tabLabel(activeClientTab)) role="heading" aria-level=1 flex=1 min-width=0
++                          if browsingMachines:
++                            button appearance="none" press=openAdd testId="machine-add" aria-label="Add Machine" title="Add Machine" width=36 height=36:
                                image "symbol:add" width=20 height=20 color="-exact-label"
                            else:
-                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
-@@ -1966,19 +1967,13 @@
+-                            h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+-                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" title="Close session" width=36 height=36:
+                               image "symbol:close" width=20 height=20 color="-exact-label"
+-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+-                              image "symbol:settings" width=20 height=20 color="-exact-label"
+-                        if !isWearable && clientTabEncs.length > 0:
++                          button appearance="none" press=openSettings aria-label="Settings" title="Settings" testId="toolbar-settings" width=36 height=36:
++                            image "symbol:settings" width=20 height=20 color="-exact-label"
++                        else:
++                          row display="flex" align-items="center" gap=8 width="100%":
++                            if isWearable && browsingMachines:
++                              text "Machines" font="-exact-headline"
++                                color="-exact-label"
++                                role="heading"
++                                aria-level=1
++                                testId="wear-machines-title"
++                                flex=1
++                                min-width=0
++                                line-clamp=1
++                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
++                                image "symbol:settings" width=18 height=18 color="-exact-label"
++                            elif browsingMachines:
++                              h1 "Machines" flex=1 min-width=0
++                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                                image "symbol:settings" width=20 height=20 color="-exact-label"
++                              button appearance="none" press=openAdd testId="machine-add" aria-label=(page.platform == "linux" ? "Add Machine" : "Pair remote") flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                                image "symbol:add" width=20 height=20 color="-exact-label"
++                            else:
++                              h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
++                              button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                                image "symbol:close" width=20 height=20 color="-exact-label"
++                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
++                                image "symbol:settings" width=20 height=20 color="-exact-label"
++                        if !isWearable && page.platform != "linux" && clientTabEncs.length > 0:
+                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
+                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                               text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
                              for enc in clientTabEncs key=enc:
                                button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
                                  text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
@@ -58,6 +133,13 @@
 -                            background-color="-exact-fill"
 +                        if browsingMachines && !isWearable && page.platform != "linux":
 +                          CompactMachineSearch(query=machineQuery, update=searchMachines)
++                      if page.platform == "linux" && clientTabEncs.length > 0:
++                        row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
++                          button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
++                            text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
++                          for enc in clientTabEncs key=enc:
++                            button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
++                              text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
 +                      if browsingMachines && page.platform == "linux":
 +                        // GTK extracts header actions into native titlebar chrome.
 +                        // Search belongs to the scrollable catalog content instead.
@@ -66,7 +148,19 @@
                        column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                          if browsingMachines:
                            scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
-@@ -2721,6 +2716,25 @@
+@@ -2017,9 +2030,9 @@
+                                     section:
+                                       for m in shownMachines key=m.id:
+                                         let hasTab = machineHasClientTab(m.id, clientTabEncs)
+-                                        let statusText = connectionLabel(hasTab, m.kind)
++                                        let statusText = connectionLabel(hasTab)
+                                         button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}`:
+-                                          row align-items="center" gap=12 min-height=56 width="100%":
++                                          row align-items="center" gap=12 min-height=(page.platform == "linux" ? 42 : 56) width="100%":
+                                             if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
+                                               image "symbol:package" width=24
+                                                 height=24
+@@ -2721,6 +2734,25 @@
          for p in parts key=p.i:
            text flex-shrink=0 background-color=(p.hit ? "-exact-system-yellow" : "transparent") color="-exact-label" p.ch
  

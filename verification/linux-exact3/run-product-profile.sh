@@ -3,12 +3,21 @@
 set -euo pipefail
 profile=$1
 display_num=$2
-width=$3
-height=$4
-shell=$5
-theme=${6:-Adwaita}
+target_width=$3
+width=2048
+height=1200
+shell=desktop-shell.so
+theme=${4:-Adwaita}
 out="$GITHUB_WORKSPACE/evidence/$profile"
 mkdir -p "$out"
+# Real per-session GNOME interface preference informs Exact's native appearance
+# watcher; GTK_THEME selects the matching toolkit theme, not a separate palette.
+test "$XDG_CONFIG_HOME" = "$RUNNER_TEMP/$profile-config"
+test "$(stat -c %a "$XDG_CONFIG_HOME")" = 700
+test "$theme" = Adwaita:dark && scheme=prefer-dark || scheme=prefer-light
+gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+test "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'$scheme'"
+gsettings get org.gnome.desktop.interface color-scheme > "$out/desktop-color-scheme.txt"
 export DISPLAY=":$display_num"
 Xvfb "$DISPLAY" -screen 0 "${width}x${height}x24" -nolisten tcp -ac > "$out/xvfb.log" 2>&1 &
 xvfb=$!
@@ -22,8 +31,8 @@ cleanup() {
 trap cleanup EXIT
 for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
 xdpyinfo >/dev/null
-export XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland"
-mkdir -m 700 "$XDG_RUNTIME_DIR"
+test "$XDG_RUNTIME_DIR" = "$RUNNER_TEMP/$profile-wayland"
+test "$(stat -c %a "$XDG_RUNTIME_DIR")" = 700
 export WAYLAND_DISPLAY="$profile-wayland"
 weston --backend=x11-backend.so --shell="$shell" --socket="$WAYLAND_DISPLAY" --width="$width" --height="$height" --idle-time=0 --no-config --use-pixman --log="$out/weston.log" &
 weston_pid=$!
@@ -42,12 +51,12 @@ app=$!
 sleep 5
 kill -0 "$app"
 xwininfo -root -tree > "$out/outer-native-window.txt"
-import -window root "$out/product-first-frame.png"
 outer=$(awk '/"Weston Compositor - screen[0-9]+"/ {print $1; exit}' "$out/outer-native-window.txt")
 test -n "$outer"
 # No EWMH window-name preflight: the actual observed XID is passed to the
 # accessible harness; only its keyboard step needs to focus Weston.
 printf '%s\n' "$outer" > "$out/outer-window-id.txt"
+/usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width"
 /usr/bin/python3 verification/linux-exact3/native-interaction.py "$out" "$profile" "$outer"
 test "$native_rc" -eq 0
 kill -0 "$app"

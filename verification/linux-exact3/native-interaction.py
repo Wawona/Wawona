@@ -132,16 +132,76 @@ def button(predicate):
     return lambda r: r["role"] in ("push button", "toggle button", "button") and predicate(r)
 
 
+def focus_search(search):
+    # First use the actual AT-SPI focus API. Some GTK SearchEntry delegate
+    # objects expose text but refuse grabFocus; then send real pointer input,
+    # derived from the measured actual native window and accessible bounds.
+    try:
+        if search.queryComponent().grabFocus():
+            RECEIPT["steps"].append({"action": "native AT-SPI focus"})
+            return
+    except (RuntimeError, GLibError, NotImplementedError) as error:
+        RECEIPT["steps"].append({"state": "AT-SPI focus refused", "reason": str(error)})
+    bounds = json.loads((OUT / "native-window-geometry.json").read_text())["after"]
+    x, y = bounds["left"] + 90, bounds["top"] + 76
+    method = "observed window + stock Search field geometry"
+    try:
+        rect = search.queryComponent().getExtents(pyatspi.WINDOW_COORDS)
+        rx, ry, rw, rh = rect.x, rect.y, rect.width, rect.height
+        if 0 <= rx < bounds["width"] and 0 <= ry < 250 and rw > 40 and rh > 10:
+            x = bounds["left"] + rx + min(rw // 2, 80)
+            y = bounds["top"] + ry + rh // 2
+            method = "actual AT-SPI local search extents"
+    except (RuntimeError, GLibError, NotImplementedError, AttributeError):
+        pass
+    keyboard("mousemove", str(x), str(y), "click", "1")
+    RECEIPT["steps"].append({"action": "native pointer focus", "method": method, "position": [x,y]})
+
+
 def product():
     compact = MODE.startswith("product-compact")
     wait(button(name("Add Machine")), "native-toolbar-add")
     wait(button(name("Settings")), "native-toolbar-settings")
     wait(name("Search machines"), "native-search")
     capture("product-machines")
-    # Actual search and filtering must work before the detail route changes.
+    # Run native transport-independent route actions before the separate
+    # physical keyboard test. No profile or preference mutation is saved.
+    click(button(name("Add Machine")), "native-toolbar-add-action")
+    wait(name("Machine name"), "add-machine-name")
+    capture("product-add")
+    click(button(name("Cancel")), "add-cancel")
+    wait(name("Search machines"), "library-after-add")
+    click(button(lambda r: r["name"].startswith("Desktop Linux,")), "desktop-linux-row")
+    if compact:
+        _, chosen = wait(name("Desktop Linux"), "compact-detail-heading")
+        wait(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "compact-detail-edit")
+        if any(visible(r) and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"] for _, r in walk()):
+            raise RuntimeError("compact presentation unexpectedly retained the wide sidebar")
+    else:
+        _, chosen = wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "desktop-linux-current")
+    RECEIPT["steps"].append({"state": "actual selected machine", "presentation": "compact-detail" if compact else "wide-sidebar", "control": chosen})
+    capture("product-desktop-linux")
+    click(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "edit-machine")
+    wait(name("Machine name"), "edit-machine-name")
+    capture("product-edit")
+    click(button(name("Cancel")), "edit-cancel")
+    if compact and not any(visible(r) and r["name"] == "Search machines" for _, r in walk()):
+        click(button(lambda r: r["name"] in ("Back to Machines", "Machines", "Back")), "detail-back")
+    wait(name("Search machines"), "library-after-edit")
+    click(button(name("Settings")), "native-toolbar-settings-action")
+    _, display = wait(button(name("Display")), "settings-catalog")
+    RECEIPT["steps"].append({"state": "actual Settings catalog", "control": display})
+    capture("product-settings")
+    click(button(name("Display")), "settings-display")
+    wait(lambda r: "Force Server-Side Decorations" in r["name"], "display-decorations")
+    capture("product-display")
+    if compact:
+        click(button(lambda r: r["name"] in ("Back to Settings", "Settings", "Back")), "settings-back")
+    click(button(lambda r: r["name"] in ("Done", "Close Settings")), "settings-close")
+    wait(name("Search machines"), "library-after-settings")
+    # Genuine physical keyboard input through the observed nested native XID.
     search, _ = wait(name("Search machines"), "search-focus")
-    if not search.queryComponent().grabFocus():
-        raise RuntimeError("native search refused focus")
+    focus_search(search)
     time.sleep(0.2)
     keyboard("key", "ctrl+a")
     keyboard("type", "--delay", "35", "Travel laptop")
@@ -159,39 +219,6 @@ def product():
     search, _ = wait(name("Search machines"), "search-cleared")
     if editable_text(search) != "":
         raise RuntimeError("native search did not clear")
-    # Compact mode uses one-pane list/detail. Wide preserves real sidebar selection.
-    click(button(lambda r: r["name"].startswith("Desktop Linux,")), "desktop-linux-row")
-    if compact:
-        _, chosen = wait(name("Desktop Linux"), "compact-detail-heading")
-        wait(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "compact-detail-edit")
-        if any(visible(r) and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"] for _, r in walk()):
-            raise RuntimeError("compact presentation unexpectedly retained the wide sidebar")
-    else:
-        _, chosen = wait(lambda r: r["name"].startswith("Desktop Linux,") and "Current item" in r["description"], "desktop-linux-current")
-    RECEIPT["steps"].append({"state": "actual selected machine", "presentation": "compact-detail" if compact else "wide-sidebar", "control": chosen})
-    capture("product-desktop-linux")
-    click(button(lambda r: r["name"] in ("Edit machine", "Edit", "Edit…")), "edit-machine")
-    wait(name("Machine name"), "edit-machine-name")
-    capture("product-edit")
-    click(button(name("Cancel")), "edit-cancel")
-    if compact:
-        # Returning from editing retains the actual route, or returns to the
-        # library if the authoritative Contract intentionally routes there.
-        if not any(visible(r) and r["name"] == "Search machines" for _, r in walk()):
-            click(button(lambda r: r["name"] in ("Back to Machines", "Machines", "Back")), "detail-back")
-    wait(name("Search machines"), "library-after-edit")
-    click(button(name("Add Machine")), "native-toolbar-add-action")
-    wait(name("Machine name"), "add-machine-name")
-    capture("product-add")
-    click(button(name("Cancel")), "add-cancel")
-    wait(name("Search machines"), "library-after-add")
-    click(button(name("Settings")), "native-toolbar-settings-action")
-    _, display = wait(button(name("Display")), "settings-catalog")
-    RECEIPT["steps"].append({"state": "actual Settings catalog", "control": display})
-    capture("product-settings")
-    click(button(name("Display")), "settings-display")
-    wait(lambda r: "Force Server-Side Decorations" in r["name"], "display-decorations")
-    capture("product-display")
 
 def fixture():
     app_pid = int(sys.argv[3])
