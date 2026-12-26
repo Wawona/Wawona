@@ -14,6 +14,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   exact-abi-tests:
+    # Immutable source16e842a3 already passed all three tests in 51914059172.
+    # Preserve manual replay without duplicating unchanged host compilation.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -134,8 +137,33 @@ jobs:
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           unset ANDROID_SDK_HOME || true
+          umask 077
           mkdir -p "$ANDROID_AVD_HOME"
-          "$sdk/emulator/emulator" -accel-check | tee dist/pairs/acceleration.txt
+          # The prior signed emulator booted but ADB loaded a different key.
+          # Generate an ephemeral key in the emulator's own configuration
+          # directory and explicitly load it in this runner's own ADB server.
+          adb kill-server || true
+          adb keygen "$ANDROID_USER_HOME/adbkey"
+          chmod 600 "$ANDROID_USER_HOME/adbkey"
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          test -s "$ANDROID_USER_HOME/adbkey.pub"
+          trap 'adb kill-server >/dev/null 2>&1 || true; rm -f "$ANDROID_USER_HOME/adbkey" "$ANDROID_USER_HOME/adbkey.pub"' EXIT
+          adb start-server
+          # Keep normal guest authentication. Never force no-auth or embed
+          # private keys in APKs, artifacts or logs. Hash public keys only.
+          expected_pubkey=$(awk '{print $1; exit}' "$ANDROID_USER_HOME/adbkey.pub")
+          test -n "$expected_pubkey"
+          ensure_kvm() {
+            test -e /dev/kvm
+            if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              command -v setfacl >/dev/null
+              sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            fi
+            test -r /dev/kvm && test -w /dev/kvm
+            stat -c 'KVM mode %a owner %U group %G' /dev/kvm
+            "$sdk/emulator/emulator" -accel-check
+          }
+          ensure_kvm | tee dist/pairs/acceleration.txt
           "$avdmanager" list device > dist/pairs/devices.txt
           mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/pairs/devices.txt | sort -u)
           attempted=0; failed=0
@@ -146,6 +174,9 @@ jobs:
             (
               set -euo pipefail
               name="proof-$device"
+              # The first guest booted, but subsequent emulator starts lost
+              # KVM access on the same runner. Recheck at every profile start.
+              ensure_kvm | tee "dist/pairs/$device-acceleration.txt"
               export ANDROID_SERIAL=emulator-5554
               printf 'no\n' | "$avdmanager" create avd --force --name "$name" --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/$name.avd" | tee "dist/pairs/$device-create.txt"
               "$avdmanager" list avd | tee "dist/pairs/$device-manager.txt"
@@ -156,9 +187,21 @@ jobs:
               trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; "$avdmanager" delete avd --name "$name" >/dev/null 2>&1 || true' EXIT
               for n in $(seq 1 180); do
                 kill -0 "$emulator_pid" 2>/dev/null || { echo 'Emulator exited before boot' >&2; exit 1; }
-                if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+                if [ "$(adb get-state 2>/dev/null || true)" = device ] &&
+                   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+                # The emulator reports the public boot key. If it differs
+                # from the ADB server key, record hash mismatch promptly.
+                boot_pubkey=$(sed -n 's/.*androidboot.qemu.adb.pubkey=//p' "dist/pairs/$device-emulator.log" | head -1 | awk '{print $1}' || true)
+                if [ -n "$boot_pubkey" ] && [ "$boot_pubkey" != "$expected_pubkey" ]; then
+                  printf '%s' "$expected_pubkey" | sha256sum > "dist/pairs/$device-expected-public-key.sha256"
+                  printf '%s' "$boot_pubkey" | sha256sum > "dist/pairs/$device-guest-public-key.sha256"
+                  echo 'Emulator boot public key does not match disposable ADB key' >&2
+                  exit 1
+                fi
                 sleep 2
               done
+              adb devices -l | tee "dist/pairs/$device-adb-status.txt"
+              test "$(adb get-state 2>/dev/null || true)" = device
               test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
               test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
               adb shell getprop ro.product.cpu.abilist | tee "dist/pairs/$device-abilist.txt"
