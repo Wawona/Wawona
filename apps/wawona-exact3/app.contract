@@ -968,9 +968,9 @@ component Wawona:
                                     row align-items="center" width="100%":
                                       text tagItem.name flex=1 text-align="left" color="-exact-label"
                                   button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
-                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                                    image "symbol:chevron-up" width=14 height=14 color="-exact-secondary-label"
                                   button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
-                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                                    image "symbol:chevron-down" width=14 height=14 color="-exact-secondary-label"
                             section:
                               header:
                                 text (editingTag == "" ? "New Tag" : "Edit Tag")
@@ -1360,9 +1360,9 @@ component Wawona:
                                 row align-items="center" width="100%":
                                   text tagItem.name flex=1 text-align="left" color="-exact-label"
                               button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
-                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                                image "symbol:chevron-up" width=14 height=14 color="-exact-secondary-label"
                               button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
-                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                                image "symbol:chevron-down" width=14 height=14 color="-exact-secondary-label"
                         section:
                           header:
                             text (editingTag == "" ? "New Tag" : "Edit Tag")
