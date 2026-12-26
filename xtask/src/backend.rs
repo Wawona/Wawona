@@ -52,7 +52,11 @@ pub fn main(a: Args) -> Result<()> {
     let root = root();
     let deps = root.join(".deps").join(slices::deps_name(s.name));
     let src = root.join(".deps/src");
-    for d in [&deps, &src] {
+    // Android's product graph no longer uses the exported waypipe path crate.
+    // Its pinned Cargo.lock and committed third_party patch are source closure.
+    // Do not require a retired waypipe tree or overlay stale source slices.
+    let required_dirs = if s.name == "android" { vec![&deps] } else { vec![&deps, &src] };
+    for d in required_dirs {
         let need = if d == &src { "waypipe" } else { "slice.json" };
         if !d.join(need).exists() {
             bail!(
@@ -62,6 +66,9 @@ pub fn main(a: Args) -> Result<()> {
                 slices::deps_name(s.name)
             );
         }
+    }
+    if s.name == "android" {
+        ensure_android_terminal_abi(&root)?;
     }
     let j = SliceJson::load(&deps)?;
     let profile = a.profile.unwrap_or_else(|| match std::env::var("CONFIGURATION").as_deref() {
@@ -113,8 +120,7 @@ pub fn main(a: Args) -> Result<()> {
             .env(format!("BINDGEN_EXTRA_CLANG_ARGS_{u}"), format!("--target={target} -isysroot {sdkroot}{incs}"))
             .env("LIBCLANG_PATH", xcode_libclang()?);
     } else if s.name == "android" {
-        let ndk = android_ndk(&root)?;
-        let llvm = ndk.join("toolchains/llvm/prebuilt/darwin-x86_64");
+        let llvm = android_ndk_llvm(&root)?;
         let bin = llvm.join("bin");
         let cc = bin.join(format!("aarch64-linux-android{min}-clang"));
         // libclang, unlike the clang driver, does not find the NDK sysroot.
@@ -146,7 +152,8 @@ pub fn main(a: Args) -> Result<()> {
         .args(["--target", &triple, "--profile", &profile, "--no-default-features"])
         .args(["--features", &s.features.join(" ")])
         .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
-    for (key, package, dir) in patched_crates(&src)? {
+    let patches = if s.name == "android" { Vec::new() } else { patched_crates(&src)? };
+    for (key, package, dir) in patches {
         c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
             .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
     }
@@ -405,9 +412,12 @@ fn stage(s: &Slice, root: &Path, triple: &str, profile: &str, out: &Path, tools:
     }
     if s.name == "android" {
         // Gradle's jniLibs source set wants an ABI directory.
+        if !built.join("libwawona.so").is_file() {
+            bail!("Android backend did not produce a shared library at {}", built.join("libwawona.so").display());
+        }
         let abi = out.join("jniLibs/arm64-v8a");
         std::fs::create_dir_all(&abi)?;
-        std::fs::copy(&lib, abi.join("libwawona_core.so"))?;
+        std::fs::copy(&lib, abi.join("libwawona.so"))?;
     } else if s.apple.is_some() {
         // WawonaModel imports the bindings from .deps/uniffi.
         symlink(out.join("uniffi/swift"), root.join(".deps/uniffi"))?;
@@ -443,6 +453,70 @@ pub fn android_ndk(root: &Path) -> Result<PathBuf> {
         bail!("NDK {ver} is missing. Install it from Android Studio (SDK Manager, SDK Tools, NDK) or: sdkmanager \"ndk;{ver}\"");
     }
     Ok(ndk)
+}
+
+/// The compositor no longer ships a terminal, but existing C/UniFFI symbols
+/// still use two ABI files committed as links to the external source slice.
+/// Retrieve only those actual source files by immutable revision and hash;
+/// do not make Android depend on the retired waypipe / terminal engine bundle.
+fn ensure_android_terminal_abi(root: &Path) -> Result<()> {
+    use sha2::{Digest, Sha256};
+    const REV: &str = "607f3f12acdc910726e4d852207d034510207cd7";
+    const FILES: &[(&str, &str)] = &[
+        ("cell.rs", "c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a"),
+        ("ffi_surface.rs", "81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267"),
+    ];
+    let out = root.join(".deps/src/terminal/src");
+    std::fs::create_dir_all(&out)?;
+    for (file, expected) in FILES {
+        let path = out.join(file);
+        if path.exists() {
+            let bytes = std::fs::read(&path)?;
+            if format!("{:x}", Sha256::digest(&bytes)) != *expected {
+                bail!("{} is not the pinned Android ABI source at Terminal {REV}; use a clean build workspace", path.display());
+            }
+            continue;
+        }
+        let url = format!("https://raw.githubusercontent.com/Wawona/Terminal/{REV}/src/{file}");
+        let bytes = ureq::get(&url).call().with_context(|| format!("GET {url}"))?
+            .into_body().read_to_vec()?;
+        if format!("{:x}", Sha256::digest(&bytes)) != *expected {
+            bail!("Android ABI source checksum mismatch for {url}");
+        }
+        std::fs::write(&path, bytes)?;
+    }
+    Ok(())
+}
+
+/// The pinned NDK ships host-specific binaries. A Linux runner must never
+/// attempt to execute the Darwin LLVM toolchain (or silently select host cc).
+pub fn android_ndk_llvm(root: &Path) -> Result<PathBuf> {
+    let host = android_ndk_host(std::env::consts::OS, std::env::consts::ARCH)?;
+    let llvm = android_ndk(root)?.join("toolchains/llvm/prebuilt").join(host);
+    if !llvm.join("bin/clang").is_file() || !llvm.join("sysroot").is_dir() {
+        bail!("NDK host toolchain incomplete: {}", llvm.display());
+    }
+    Ok(llvm)
+}
+
+fn android_ndk_host(os: &str, arch: &str) -> Result<&'static str> {
+    match (os, arch) {
+        ("linux", "x86_64") => Ok("linux-x86_64"),
+        ("macos", "x86_64" | "aarch64") => Ok("darwin-x86_64"),
+        _ => bail!("Android NDK host not configured: {os}/{arch}"),
+    }
+}
+
+#[cfg(test)]
+mod android_ndk_tests {
+    use super::android_ndk_host;
+    #[test]
+    fn resolve_only_supported_host_toolchains() {
+        assert_eq!(android_ndk_host("linux", "x86_64").unwrap(), "linux-x86_64");
+        assert_eq!(android_ndk_host("macos", "aarch64").unwrap(), "darwin-x86_64");
+        assert!(android_ndk_host("linux", "aarch64").is_err());
+        assert!(android_ndk_host("windows", "x86_64").is_err());
+    }
 }
 
 fn ndk_version_pin(root: &Path) -> Result<String> {

@@ -108,7 +108,7 @@ fn toolchain(sdk: &str) -> Result<Toolchain> {
         });
     }
     if sdk == "android" {
-        let bin = crate::backend::android_ndk(&root())?.join("toolchains/llvm/prebuilt/darwin-x86_64/bin");
+        let bin = crate::backend::android_ndk_llvm(&root())?.join("bin");
         return Ok(Toolchain {
             cc: vec![bin.join("clang").display().to_string(), format!("--target={}{}", s.triple, s.min_os)],
             ar: vec![bin.join("llvm-ar").display().to_string(), "rcsD".into()],
@@ -362,7 +362,7 @@ mod tests {
     #[test]
     fn committed_iphoneos_slice_names_only_packages_with_recipes() {
         let all = super::sources().expect("deps.sources.toml");
-        for sdk in ["iphoneos", "iphonesimulator", "macosx"] {
+        for sdk in ["iphoneos", "iphonesimulator", "macosx", "android"] {
             let want = all.slices.get(sdk).unwrap();
             let missing = missing_recipes(want, |name| all.pkg.contains_key(name));
             assert!(missing.is_empty(), "{sdk}: {missing:?}");

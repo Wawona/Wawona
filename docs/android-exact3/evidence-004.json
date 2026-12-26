@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "scope": "native Android arm64-v8a Wawona product package, no runtime claim",
+  "workflow_branch_head": "aabe08c6723d1df4e4628ffb914cf135ca1b8f56",
+  "tested_product_tree": "ee8521aeeddd0a6f00538a29f30f47e7baf1a8c7",
+  "tested_exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+  "run": "https://github.com/Wawona/Wawona/actions/runs/51903405545",
+  "jobs": [
+    {
+      "id": 160471898186,
+      "name": "core",
+      "conclusion": "success"
+    },
+    {
+      "id": 160474553664,
+      "name": "apk",
+      "conclusion": "success"
+    }
+  ],
+  "toolchain": {
+    "rust": "1.100.1",
+    "android_ndk_build": "29.0.14206865",
+    "android_ndk_verification": "27.1.12297006",
+    "build_tools": "37.0.0",
+    "target_sdk": 36
+  },
+  "artifacts": [
+    {
+      "id": 17893999238,
+      "sha256": "4cc127bf6b7bb98aaf76d4615b062fbcfd07a1f8a5cea21604f7d1f51c547c59",
+      "bytes": 3678554,
+      "purpose": "real Rust ARM64 compositor core"
+    },
+    {
+      "id": 17896970499,
+      "sha256": "60d6d8a51b76091f4c4528e7e55ee2c1933994786d9b7653a951059dadd98060",
+      "bytes": 18045581,
+      "purpose": "signed actual Wawona APK and core receipt"
+    }
+  ],
+  "apk": {
+    "bytes": 32457703,
+    "sha256": "0f7985d94794cf8a9dbdc58ce14b8892a9e415035dcb2c27bf46e4931db5cf54",
+    "signature": "actual hosted apksigner v3 verified",
+    "alignment": "hosted zipalign -c -P 16 4 exit0",
+    "libraries": [
+      {
+        "path": "lib/arm64-v8a/libexact_android.so",
+        "bytes": 12590984,
+        "sha256": "a4549a900b1cc5c3468bfa78f5541edcd258c989d12de1893d175ed8b5a9decc",
+        "e_machine": 183
+      },
+      {
+        "path": "lib/arm64-v8a/libwawona.so",
+        "bytes": 14903024,
+        "sha256": "f821256dbc69de3a426cbbdb6ff31655dd335c899da68b96c2099b4ab7ab86cc",
+        "e_machine": 183,
+        "identical_to_staged_core": true
+      }
+    ]
+  },
+  "commands": [
+    "cargo xtask deps get android --build",
+    "cargo xtask backend android --profile release",
+    "cargo xtask build android",
+    "zipalign -c -P 16 4 <staged-apk>",
+    "apksigner verify --verbose <staged-apk>"
+  ],
+  "independent_verification": "Downloaded original APK artifact ZIP, matched actual SHA-256, extracted native member bytes in memory, matched APK and native core hash receipts, independently matched packaged libwawona.so byte-for-byte to distinct staged core file, read AArch64 ELF machine field of both native libs.",
+  "gates": {
+    "build": "verified",
+    "package": "verified",
+    "launch": "not-run",
+    "jni_load_runtime": "not-run",
+    "real_wayland_client_pixels": "not-run",
+    "ime_input": "not-run",
+    "handset_tablet": "not-run",
+    "gpu_import": "not-run",
+    "physical_device": "not-run"
+  },
+  "physical_device": false,
+  "release_claim": false
+}

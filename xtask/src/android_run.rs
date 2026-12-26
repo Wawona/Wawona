@@ -22,18 +22,25 @@ pub fn run(target: &str, do_build: bool) -> Result<()> {
 
     let apk = resolve_apk(wear, do_build)?;
     let pkg = exact_android_package()?;
-    let activity = format!("{pkg}.MainActivity");
 
     let serial = ensure_device(wear)?;
     std::env::set_var("ANDROID_SERIAL", &serial);
     eprintln!("adb serial {serial}");
 
-    let _ = try_output(cmd("adb").args(["-s", &serial, "shell", "pm", "uninstall", &pkg]));
     run_cmd(
         cmd("adb")
             .args(["-s", &serial, "install", "-r"])
             .arg(&apk),
     )?;
+    // Resolve the installed package's actual launcher; Exact 3 uses its own
+    // activity rather than the removed product Gradle MainActivity.
+    let resolved = output(cmd("adb").args([
+        "-s", &serial, "shell", "cmd", "package", "resolve-activity", "--brief",
+        "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", &pkg,
+    ]))?;
+    let prefix = format!("{pkg}/");
+    let activity = resolved.lines().find(|line| line.starts_with(&prefix))
+        .context("installed APK has no launcher activity")?.trim();
     let _ = try_output(cmd("adb").args(["-s", &serial, "shell", "am", "force-stop", &pkg]));
     run_cmd(cmd("adb").args([
         "-s",
@@ -43,7 +50,7 @@ pub fn run(target: &str, do_build: bool) -> Result<()> {
         "start",
         "-W",
         "-n",
-        &format!("{pkg}/{activity}"),
+        activity,
     ]))?;
 
     let alive = wait_for(45, 1000, || {
@@ -89,8 +96,13 @@ fn exact_android_package() -> Result<String> {
         }
     }
     let exact = exact_host::exact_root()?;
-    let raw = std::fs::read_to_string(exact.join("apps/wawona/app.json"))
-        .context("read apps/wawona/app.json")?;
+    let manifest = if exact.join("android/hybrid/build.sh").is_file() {
+        root().join("apps/wawona-exact3/app.json")
+    } else {
+        exact.join("apps/wawona/app.json")
+    };
+    let raw = std::fs::read_to_string(&manifest)
+        .with_context(|| format!("read {}", manifest.display()))?;
     let v: serde_json::Value = serde_json::from_str(&raw)?;
     let id = v
         .pointer("/android/id")

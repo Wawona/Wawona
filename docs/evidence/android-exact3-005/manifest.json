@@ -1,0 +1,30 @@
+{
+  "schema": "wawona-android-package-checkpoint-v1",
+  "prior_checkpoint_commit": "4d45401d12ccb4090f7b426b52272c395082fff8",
+  "hosted_run": 51817937984,
+  "product_merge_tree": "cbe78be77e98ba417f1c5e70261acbf5c5764a19",
+  "product_base": "b642a60681a5f02388d0fda62db7a0be3a5f69c8",
+  "hosted_core": {
+    "id": 160197909348,
+    "conclusion": "success",
+    "artifact": 17860184420,
+    "sha256": "f821256dbc69de3a426cbbdb6ff31655dd335c899da68b96c2099b4ab7ab86cc"
+  },
+  "hosted_apk": {
+    "id": 160200665239,
+    "conclusion": "failure",
+    "native_ts_toolpack": "passed: exact-ts-build + esbuild 0.28.2 + TypeScript 7.0.2",
+    "error": "Exact source checkout must match pinned revision fc0a6b169737457aa6c69f2273b056a2aad2369b",
+    "checkout_actual": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+    "apk_exists": false
+  },
+  "correction": "Read immutable framework.pinned_commit from checked-out product merge tree; validate 40-character SHA; fetch and verify matching Exact HEAD; record actual product and framework revisions. No framework pin gate weakened.",
+  "gates": {
+    "core": "verified-cross-compile-only",
+    "package": "blocked-pin-mismatch",
+    "contract": "not-reached",
+    "launch": "not-run",
+    "interaction": "not-run",
+    "frame": "not-run"
+  }
+}
