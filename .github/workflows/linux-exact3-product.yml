@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: ae11a967c1ff31a5ab05c51e7978816b85f4a0ae
+          ref: a9ae252a9a1db937d81dfe2d437c315de22c435e
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -79,6 +79,17 @@ jobs:
           ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
           ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+      - name: Native toolbar admission and worker regression (early gate)
+        working-directory: exact-candidate
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          # Pull immutable lock dependencies once before the offline native test.
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_native_toolbar_actions_respect_visit_generation_and_disabled_state -- --nocapture 2>&1 | tee ../evidence/native-toolbar-runtime.txt
+          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_toolbar_spec_fields_preserve_authored_utf8_and_reject_malformed -- --nocapture 2>&1 | tee ../evidence/native-toolbar-spec.txt
       - name: Canonical actual Rust compositor link
         env:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
@@ -102,16 +113,12 @@ jobs:
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
           cargo test --locked -p exact-cli --lib seeded_provider_incremental_compile_and_direct_input_closure -- --nocapture 2>&1 | tee ../evidence/provider-recovery-test.txt
           cargo test --locked -p exact-cli --lib seeded_provider_missing_receipt_refuses_existing_invalid_cache -- --nocapture 2>&1 | tee ../evidence/provider-invalid-cache-test.txt
-          # The CLI alone does not depend on GTK's native provider crates.
-          # Populate the immutable root-lock host target cache without compiling
-          # another GTK host; the SDK stage still resolves and verifies offline.
-          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          # The early native test already populated the root-lock host cache.
+          # SDK materialization still resolves and verifies offline.
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
           # Match the generated native-view provider's actual compile flags.
           RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --nocapture 2>&1 | tee ../evidence/native-title-admission.txt
           RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --test desktop seeded_native_provider_document_title_tracks_state -- --nocapture 2>&1 | tee ../evidence/native-title-runtime.txt
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_native_toolbar_actions_respect_visit_generation_and_disabled_state -- --nocapture 2>&1 | tee ../evidence/native-toolbar-runtime.txt
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_toolbar_spec_fields_preserve_authored_utf8_and_reject_malformed -- --nocapture 2>&1 | tee ../evidence/native-toolbar-spec.txt
       - name: Stage actual Wawona Contract and generated Linux module
         run: |
           set -euo pipefail
