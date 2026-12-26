@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 8fe5afddb6dfd8d171fc210c00f75fcaee6f0c53
+          ref: 5bd0d5fdd560ffaf1dfbac1338a1969efa775bdf
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -61,7 +61,14 @@ jobs:
           cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_stock_button_styles_select_gtk_presenter 2>&1 | tee ../evidence/direct-fallback.txt
           cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_current_description_does_not_conflate_selection 2>&1 | tee ../evidence/current-description.txt
           cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib root_settings 2>&1 | tee ../evidence/root-settings.txt
+      - name: Verify actual incremental provider compiler and closure
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          cargo test --locked -p exact-cli --lib seeded_staging_ -- --nocapture 2>&1 | tee ../evidence/provider-staging.txt
+          cargo test --locked -p exact-cli --lib seeded_provider_incremental_compile_and_direct_input_closure -- --nocapture 2>&1 | tee ../evidence/provider-incremental.txt
       - name: Native GTK on actual Weston Wayland display (virtual output)
+        if: always()
         working-directory: exact-candidate
         run: |
           set -euo pipefail
@@ -91,6 +98,7 @@ jobs:
             test -s "../evidence/native-button-comparison-$theme.png"
           done
       - name: Install the pinned TypeScript tooling for the actual product check
+        if: always()
         run: |
           set -euo pipefail
           tools="$RUNNER_TEMP/exact-ts-tools"
@@ -102,6 +110,7 @@ jobs:
           "$tools/bin/tsc" --version | tee evidence/typescript.txt
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
       - name: Check actual Wawona Contract against candidate, without repinning
+        if: always()
         working-directory: exact-candidate
         run: |
           set -euo pipefail
