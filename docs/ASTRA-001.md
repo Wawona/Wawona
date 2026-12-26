@@ -31,3 +31,33 @@ Snapshot from GitHub PR metadata. Base is the reported PR base SHA, not a proven
 Use Tests/ios-xcuitest/README.md on dedicated simulators. Treat the local exit file and SHA256SUMS as raw evidence only. Lab dispatch and independent hosted verification remain pending. Invalidate linked product on ABI, archive, resource, manifest or Contract changes. Never cache UI sessions as build results.
 
 Finder exposed an outline with expandable groups and selected row. System Settings exposed a split group with selected sidebar list row and a search field outside the scrolling list. UIKit reference source uses tiled double column, primary navigation controller, large titles and persistent search. Live mobile comparison is outstanding.
+
+## Local evidence, December 26
+
+Xcode 27.3 (27C47), iPhoneOS and iPhoneSimulator SDK 27.3. Base #257
+323e19d1 and Exact #2 26bc873f. Original simulator executable SHA256
+862c0712df3eda9377a453fd2a6e1ba58e00925680a784558e00983afbb118bd.
+The checks below use historical captures, not a fresh device session.
+
+    (cd docs/evidence/exact3-037 && shasum -c SHA256SUMS)
+    swiftc Tests/ios-xcuitest/VerifyFrames.swift -o /tmp/verify-frames
+    /tmp/verify-frames docs/evidence/exact3-037 iphone
+    /tmp/verify-frames docs/evidence/exact3-037 ipad
+    xcodebuild build-for-testing -project Tests/ios-xcuitest/WawonaXCUITest.xcodeproj -scheme WawonaProductUITests -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    env -u XDG_RUNTIME_DIR cargo test --offline --lib --no-default-features --features profile-store-safe-remote owned_shm_
+
+16 hashes and 8 samples matched. Swapping green for red returned exit 1.
+The test bundle built. CoreSimulatorService refused simctl (61). Xcode
+reported a 27.2 iPad Pro 11-inch M5 but no interaction evidence was obtained.
+The Rust command exited 101. Registry round trip passed. Private directory
+rejection checks reached the valid bind, which failed with EPERM. Independent
+AF_UNIX bind probes failed in the checkout, /tmp and the default temp directory.
+Retest exclusive bind and unlink on a host permitting Unix listeners.
+
+Exact CLI check passed ios, macos and web, failed android (missing Android
+presenter in pinned product). Exact stamp rejected 15.0 against its 16.0
+minimum. Original product manifest retains 17.0 pending framework support.
+Packaging runs interrupted under resource pressure. No signing, physical
+device, macOS launch, interactive UI comparison or hosted verification claim.
+The #270 verifier accepts only orchestration_policy_only with policy.log and
+tests.log. Add a distinct typed Apple scope there before consuming raw results.

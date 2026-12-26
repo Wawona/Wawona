@@ -81,7 +81,13 @@ impl SocketManager {
 
         tracing::info!("Binding primary socket: {}", socket_path.display());
 
-        let socket = ListeningSocket::bind(&socket_path).context(format!(
+        // bind() consults XDG_RUNTIME_DIR even when given an absolute path.
+        let socket = if socket_path.is_absolute() {
+            ListeningSocket::bind_absolute(socket_path.clone())
+        } else {
+            ListeningSocket::bind(&socket_path)
+        }
+        .context(format!(
             "Failed to bind primary socket at {}",
             socket_path.display()
         ))?;
