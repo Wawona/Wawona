@@ -73,6 +73,10 @@ jobs:
           git -C wear-exact fetch --depth=1 origin 24637ec80ea6f0f48c1eea41c90f29511142649d
           git -C wear-exact checkout --detach FETCH_HEAD
           test "$(git -C wear-exact rev-parse HEAD)" = 24637ec80ea6f0f48c1eea41c90f29511142649d
+          # Only use the newer capture helper from its independent immutable
+          # pin; leave the exact APK source checkout at its actual older build.
+          git -C wear-exact fetch --depth=1 origin 339bb2016c150670b173ecd70c0dc95012af7630
+          git -C wear-exact show 339bb2016c150670b173ecd70c0dc95012af7630:docs/wearos-exact3/capture_pair.py > "$RUNNER_TEMP/wear-capture-pair.py"
           git init wear-exact/stock-pinned
           git -C wear-exact/stock-pinned remote add origin https://github.com/android/wear-os-samples.git
           git -C wear-exact/stock-pinned fetch --depth=1 origin 38242717a0b173bf7e1fd562e14277907056da91
@@ -100,6 +104,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/pairs
+          printf '%s\n' 339bb2016c150670b173ecd70c0dc95012af7630 > dist/pairs/capture-harness-pin.txt
+          sha256sum "$RUNNER_TEMP/wear-capture-pair.py" > dist/pairs/capture-harness-sha256.txt
           test "$(cat proof/exact/exact-commit.txt)" = "$(git rev-parse HEAD)"
           test "$(cat proof/stock/source-commit.txt)" = "$(git -C stock-pinned rev-parse HEAD)"
           printf '%s  %s\n' c41a8ea2e4dfa5fd0c690e21071302d78043b5d5d6c709808d661fa35adf1adf proof/exact/exact-hello-wear-x86_64.apk 16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f proof/stock/compose-starter.apk 726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf apps/hello/app.contract | sha256sum -c | tee dist/pairs/input-hashes.txt
@@ -205,7 +211,7 @@ jobs:
               test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
               test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
               adb shell getprop ro.product.cpu.abilist | tee "dist/pairs/$device-abilist.txt"
-              python3 docs/wearos-exact3/capture_pair.py --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/exact-hello-wear-x86_64.apk --exact-component com.exact.hello/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/hello/app.contract --out "dist/pairs/$device"
+              python3 "$RUNNER_TEMP/wear-capture-pair.py" --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/exact-hello-wear-x86_64.apk --exact-component com.exact.hello/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/hello/app.contract --out "dist/pairs/$device"
             )
             rc=$?
             set -e
