@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 617bfe7a693efb844afdfbeaccdccc742546a5d9
+          ref: fd61f3151ebd6fc4bab51c1781b6eb1eb5bb6fd5
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -104,30 +104,61 @@ jobs:
           set -e
           # The final required gate enforces the actual exit. Independent product
           # launch/visually observed evidence is still preserved if it failed.
-      - name: Download exact prior immutable canonical Linux core
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: linux-native-core-reuse
-          run-id: 51962317949
-          github-token: ${{ github.token }}
-          path: core-reuse
-      - name: Verify unchanged core source closure and actual native shared library
+      - name: Canonical actual Rust compositor link with authenticated viewer
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
         run: |
           set -euo pipefail
-          (cd core-reuse && sha256sum -c SHA256SUMS)
-          python3 verification/linux-exact3/reuse-native-core.py | tee evidence/core-reuse.log
-          mkdir -p .build/backend/linux/lib
-          cp core-reuse/libwawona.so .build/backend/linux/lib/libwawona.so
-          cp core-reuse/build-receipt.json evidence/core-build-previous.json
+          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-build.txt
+          cp .build/backend/linux/build-receipt.json evidence/core-build.json
           so=.build/backend/linux/lib/libwawona.so
           sha256sum "$so" > evidence/core-sha256.txt
           readelf -hW "$so" > evidence/core-elf.txt
           grep -q 'ELF64' evidence/core-elf.txt
           grep -q 'Advanced Micro Devices X86-64' evidence/core-elf.txt
           nm -D --defined-only "$so" > evidence/core-symbols.txt
-          grep -E '[[:space:]]WWNCoreStartIsolated$' evidence/core-symbols.txt
+          for symbol in WWNCoreStartIsolated WWNBridgeViewerStart WWNBridgeViewerStatus WWNBridgeViewerPopFrame WWNBridgeViewerFrameFree WWNBridgeViewerCancel WWNBridgeViewerFree; do
+            grep -E "[[:space:]]$symbol\$" evidence/core-symbols.txt
+          done
           ldd "$so" | tee evidence/core-ldd.txt
           ! grep -q 'not found' evidence/core-ldd.txt
+          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-noop.txt
+          cp .build/backend/linux/build-receipt.json evidence/core-noop.json
+          sha256sum -c evidence/core-sha256.txt
+          python3 - <<'PY'
+          import json
+          v=json.load(open("evidence/core-noop.json"))
+          assert v["core_fresh"] and v["compiler_artifacts_rebuilt"]==0
+          PY
+      - name: Actual shared native-viewer and Wawona wire regression
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib read_only_viewer -- --nocapture 2>&1 | tee evidence/bridge-viewer-unit.txt
+          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --test read_only_viewer_host -- --nocapture 2>&1 | tee evidence/bridge-viewer-real-host.txt
+          cargo build --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --bin wawona-bridge-host
+          cargo rustc --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --example linux_native_cpu_producer -- -L native="$GITHUB_WORKSPACE/.build/backend/linux/lib" -C link-arg="-Wl,-rpath,$GITHUB_WORKSPACE/.build/backend/linux/lib"
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          ldd "$base/examples/linux_native_cpu_producer" | tee evidence/bridge-real-producer-ldd.txt
+          grep -F "$GITHUB_WORKSPACE/.build/backend/linux/lib/libwawona.so" evidence/bridge-real-producer-ldd.txt
+          sha256sum "$base/wawona-bridge-host" "$base/examples/linux_native_cpu_producer" > evidence/bridge-real-binaries.sha256
+      - name: Preserve exact native core for future unchanged-source UI checkpoints
+        run: |
+          set -euo pipefail
+          mkdir core-reuse
+          cp .build/backend/linux/lib/libwawona.so core-reuse/
+          cp .build/backend/linux/build-receipt.json core-reuse/
+          cp evidence/terminal-abi-files.txt core-reuse/
+          git rev-parse HEAD > core-reuse/wawona-source-sha.txt
+          git ls-tree --full-tree -r HEAD > core-reuse/wawona-git-tree.txt
+          (cd core-reuse && sha256sum libwawona.so build-receipt.json terminal-abi-files.txt wawona-source-sha.txt wawona-git-tree.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-native-core-reuse
+          path: core-reuse/
+          retention-days: 7
+          if-no-files-found: error
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
         env:
@@ -273,6 +304,46 @@ jobs:
           kill -0 "$app"
           kill "$app"; wait "$app" || true
           SH
+      - name: Actual product Start, authenticated bridge CPU client frame, and Close session
+        if: always() && env.WAWONA_NATIVE_APP != ''
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          test -x "$base/wawona-bridge-host"
+          test -x "$base/examples/linux_native_cpu_producer"
+          source_run="$RUNNER_TEMP/actual-native-producer"
+          mkdir -m 700 "$source_run" "$source_run/runtime"
+          out="$GITHUB_WORKSPACE/evidence/product-bridge-1280"
+          mkdir -p "$out"
+          token=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          printf "::add-mask::%s\n" "$token"
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          "$base/wawona-bridge-host" --control "$source_run/control.sock" --pool "$source_run/pool" --ws "127.0.0.1:$port" --ws-session desk --ws-token "$token" > "$out/bridge-host.log" 2>&1 &
+          bridge=$!
+          producer=
+          cleanup() {
+            touch "$source_run/stop"
+            if test -n "$producer"; then kill "$producer" 2>/dev/null || true; wait "$producer" || true; fi
+            kill "$bridge" 2>/dev/null || true; wait "$bridge" || true
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 100); do test -S "$source_run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
+          test -S "$source_run/control.sock"
+          "$base/examples/linux_native_cpu_producer" "$source_run/control.sock" "$source_run/pool" "$source_run/runtime" "$out" "$source_run/stop" > "$out/actual-producer.log" 2>&1 &
+          producer=$!
+          for i in $(seq 1 300); do test -s "$out/actual-wayland-source.json" && break; kill -0 "$producer"; sleep .1; done
+          test -s "$out/actual-wayland-source.json"
+          sha256sum "$out/actual-wayland-source.png" > "$out/actual-source-sha256.txt"
+          mkdir -m 700 "$RUNNER_TEMP/product-bridge-1280-config" "$RUNNER_TEMP/product-bridge-1280-wayland"
+          env XDG_CONFIG_HOME="$RUNNER_TEMP/product-bridge-1280-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/product-bridge-1280-wayland" \
+            WWN_NATIVE_TEST_ENDPOINT="ws://127.0.0.1:$port/ws/desk" WWN_NATIVE_TEST_TOKEN="$token" WWN_NATIVE_TEST_SOURCE="$out/actual-wayland-source.png" \
+            dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-bridge-1280 105 1280
+          unset token
+          touch "$source_run/stop"
+          wait "$producer"
+          producer=
+          # The actual guest closed and its isolated compositor was freed.
+          ! ss -Htn state established | grep -F ":$port"
       - name: Enforce native semantic symbol gate
         if: always()
         run: test "$(cat evidence/native-symbol-exit.txt)" = 0
