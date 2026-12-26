@@ -41,7 +41,7 @@ jobs:
       - name: Fetch pinned Exact binder only
         run: |
           set -euo pipefail
-          pin=92bb35dee24177ec997417f6a5e881269f89f61a
+          pin=f58c5d68e6b6a11067c5e3ac399190fbdecaffc3
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
           git -C wear-exact fetch --depth=1 origin "$pin"
