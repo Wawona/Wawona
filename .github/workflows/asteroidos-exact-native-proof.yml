@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: 3a44bbd879b741b4e048901352f24914069e3095
+          ref: dfc05771e769f4af1f7b0f3ed2f3b47f9a7b9158
           path: product
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
@@ -59,7 +59,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/asteroid-sdk/captures"
           test "$(git rev-parse HEAD)" = c9b6699ab4857f60b83701d0074546990ac09f35
           git rev-parse HEAD > "$RUNNER_TEMP/asteroid-sdk/captures/head.txt"
-          test "$(git -C "$GITHUB_WORKSPACE/product" rev-parse HEAD)" = 3a44bbd879b741b4e048901352f24914069e3095
+          test "$(git -C "$GITHUB_WORKSPACE/product" rev-parse HEAD)" = dfc05771e769f4af1f7b0f3ed2f3b47f9a7b9158
           LD_LIBRARY_PATH="$RUNNER_TEMP/asteroid-sdk/qt-sdk/lib" ldd "$RUNNER_TEMP/asteroid-sdk/qt-sdk/plugins/platforms/libqxcb.so" | tee "$RUNNER_TEMP/asteroid-sdk/captures/xcb-ldd.log"
           cargo +1.101.0 test --locked -p exact-schema --lib 2>&1 | tee "$RUNNER_TEMP/asteroid-sdk/captures/schema-tests.log"
           cargo +1.101.0 test --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$RUNNER_TEMP/asteroid-sdk/captures/icon-geometry-tests.log"
