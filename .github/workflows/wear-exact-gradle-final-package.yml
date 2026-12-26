@@ -62,7 +62,7 @@ jobs:
       - name: Fetch pinned packager and verification compiler only
         run: |
           set -euo pipefail
-          pin=329311a5f239b27872c04a62ccb65f4234d4c506
+          pin=aad9cedfd9dbd6c5e95d4f3d9a06f2f202f803ae
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
           git -C wear-exact fetch --depth=1 origin "$pin"
