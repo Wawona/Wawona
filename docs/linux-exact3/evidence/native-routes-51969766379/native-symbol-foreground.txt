@@ -1,0 +1,43 @@
+warning: unused variable: `presenter`
+   --> host/linux/api/src/live.rs:265:39
+    |
+265 |     pub(super) fn parse(bytes: &[u8], presenter: Provider) -> Result<(Self, &[u8]), String> {
+    |                                       ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_presenter`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `exact-linux-api` (lib) generated 1 warning (run `cargo fix --lib -p exact-linux-api` to apply 1 suggestion)
+warning: field `1` is never read
+   --> host/linux/src/desktop/worker/input.rs:173:20
+    |
+173 |     Submit(Target, u64),
+    |     ------         ^^^
+    |     |
+    |     field in this variant
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+    |
+173 -     Submit(Target, u64),
+173 +     Submit(Target, ()),
+    |
+
+warning: `exact-linux` (lib test) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/debug/build/exact-linux/5b7b03ac12a5c857/out/exact_linux-5b7b03ac12a5c857)
+
+running 1 test
+
+thread 'desktop::worker::seeded_symbol_foreground_resolves_actual_authored_accent_role' (14544) panicked at host/linux/src/desktop/worker.rs:110:5:
+called `Result::unwrap()` on an `Err` value: CompileError { pass: "lower", id: "lower-control-image-unnamed", message: "this button shows only an image with no name: the web reads it as just \"button\", and VoiceOver by the symbol's own name, not what it does. Name it: `aria-label=\"Add\"` on it, beside its `image`", span: Span { line: 8, col: 7, end_col: 13, source_id: 0 }, file: None, related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test desktop::worker::seeded_symbol_foreground_resolves_actual_authored_accent_role ... FAILED
+
+failures:
+
+failures:
+    desktop::worker::seeded_symbol_foreground_resolves_actual_authored_accent_role
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p exact-linux --lib`

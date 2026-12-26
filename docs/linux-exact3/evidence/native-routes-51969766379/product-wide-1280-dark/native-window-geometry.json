@@ -1,0 +1,22 @@
+{
+  "profile": "product-wide-1280-dark",
+  "method": "Weston desktop-shell Super+right-button real resize",
+  "before": {
+    "left": 677,
+    "right": 1217,
+    "width": 540,
+    "top": 646,
+    "screenWidth": 2048,
+    "screenHeight": 1200,
+    "supportingRows": 74
+  },
+  "after": {
+    "left": 677,
+    "right": 1957,
+    "width": 1280,
+    "top": 610,
+    "screenWidth": 2048,
+    "screenHeight": 1200,
+    "supportingRows": 7
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "mode": "product-compact-540",
+  "steps": [
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Add Machine",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Cancel",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Desktop Linux, pairing helper \u00b7 bridge, No open session",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual selected machine",
+      "presentation": "compact-detail",
+      "control": {
+        "name": "Desktop Linux",
+        "role": "label",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      }
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Edit machine",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Cancel",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Back",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Settings",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual Settings catalog",
+      "control": {
+        "name": "Display",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      }
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Display",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Back",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Close Settings",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "AT-SPI focus refused",
+      "reason": "atspi_error:  (1)"
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "778",
+        "727",
+        "click",
+        "1"
+      ]
+    },
+    {
+      "action": "native pointer focus",
+      "method": "actual AT-SPI local search extents",
+      "position": [
+        778,
+        727
+      ]
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "key",
+        "ctrl+a"
+      ]
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "type",
+        "--delay",
+        "35",
+        "Travel laptop"
+      ]
+    }
+  ],
+  "staleObservationRetries": 1,
+  "error": "actual native search value ''"
+}
