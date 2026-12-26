@@ -31,7 +31,8 @@ impl Graph {
  }
  require(compiled==want_compile.iter().copied().collect(),format!("{stage}: unexpected compilation {compiled:?}"))?;
  let binary=if env::consts::OS=="windows"{"app.exe"}else{"app"};
- let args=vec!["leaf.o".into(),"sibling.o".into(),"main.o".into(),"-o".into(),binary.into(),flag.into()];
+ let mut args=vec!["leaf.o".into(),"sibling.o".into(),"main.o".into(),"-o".into(),binary.into(),flag.into()];
+ if cfg!(target_env="msvc"){args.push("-Wl,/Brepro".into());}
  let link_key=format!("{:x}",Sha256::digest(serde_json::to_vec(&(abi,versions,&args,&hashes)).map_err(|e|e.to_string())?));
  let link_reused=self.link.as_ref().is_some_and(|(k,h)|k==&link_key&&sha(&root.join(binary)).ok().as_ref()==Some(h));
  require(link_reused!=want_link,format!("{stage}: unexpected link reuse"))?;
@@ -70,10 +71,16 @@ pub fn bench(out:&Path)->R<Value>{
  // invalidation and deliberately tamper executable to require relinking.
  fs::write(work.join(if env::consts::OS=="windows"{"app.exe"}else{"app"}),b"corrupt").map_err(|e|e.to_string())?;
  rows.push(g.stage(&work,"tampered-cache","-O0","default",&versions,&names,20,&["sibling"],true)?);
+ // A separate clean graph re-compiles every object and links again. The
+ // actual executable and object hashes (not post-processed outputs) must agree.
+ for p in ["leaf.o","sibling.o","main.o",if env::consts::OS=="windows"{"app.exe"}else{"app"}]{fs::remove_file(work.join(p)).map_err(|e|e.to_string())?;}
+ let mut clean=Graph{objects:BTreeMap::new(),link:None};
+ rows.push(clean.stage(&work,"clean-repeat","-O0","default",&versions,&names,20,&all,true)?);
+ let reproducible=rows[6]["executable_sha256"]==rows[7]["executable_sha256"]&&rows[6]["objects"].as_array().unwrap().iter().zip(rows[7]["objects"].as_array().unwrap()).all(|(a,b)|a["sha256"]==b["sha256"]);
  for pair in [(0,1),(1,2),(2,3)]{
   let sibling=|i:usize| rows[i]["objects"][1]["sha256"].clone();require(sibling(pair.0)==sibling(pair.1),"unchanged sibling object changed")?;
  }
- let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","status":"verified","os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
+ let r=json!({"schema":1,"kind":"native-c-cpp-compile-link-fixture","scope":"synthetic_not_product_benchmark","status":"verified","os":env::consts::OS,"arch":env::consts::ARCH,"compiler_versions":versions,"reproducible_object_and_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"stages":rows,"note":"Compiler driver -c and separate linker driver commands measured wall time. Object hashes and actual binary output checked. Cache fixture is not a production cache or actual linker-internals instrumentation."});
  fs::write(out.join("native-build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  fs::remove_dir_all(work).map_err(|e|e.to_string())?;
  Ok(r)
