@@ -846,9 +846,10 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi) -> Result<
     // Never accept mixed-ABI libraries or stale relabeled native payload.
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
-        if entry.name().starts_with("lib/") && entry.name().ends_with(".so") {
-            if !entry.name().starts_with(&lib_prefix) {
-                bail!("mixed Android ABI member {}", entry.name());
+        let name = entry.name().context("invalid APK member name")?;
+        if name.starts_with("lib/") && name.ends_with(".so") {
+            if !name.starts_with(&lib_prefix) {
+                bail!("mixed Android ABI member {name}");
             }
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
