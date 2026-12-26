@@ -1,0 +1,7 @@
+[wl-shm-client] actual yellow commit
+[wl-shm-client] actual quadrant commit after release
+[wl-shm-client] actual wl_pointer press/release triggered magenta commit
+[wl-shm-client] actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit
+[wl-shm-client] actual focused wl_keyboard press/release triggered amber commit
+[wl-shm-client] actual held-key down received
+[wl-shm-client] actual held key release and keyboard leave triggered purple commit
