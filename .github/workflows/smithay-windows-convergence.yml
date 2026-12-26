@@ -1,0 +1,135 @@
+name: Smithay Windows portable convergence
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-windows-smithay-convergence.py'
+      - '.github/workflows/smithay-windows-convergence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+      CARGO_TARGET_DIR: ${{ runner.temp }}/smithay-convergence-target
+    steps:
+      - name: Preserve exact Git bytes in this disposable runner
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: driver
+          sparse-checkout: scripts/verify-windows-smithay-convergence.py
+          sparse-checkout-cone: false
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7b2667fda6fcd6c04c43add94ea7d4aefe922c4a
+          path: source/control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7bdc3b9dd6144b393382b850a171f5a2904d7d36
+          path: source/windows
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/framebuffer-replace
+          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          path: source/framebuffer-replace
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/windows/.deps/src/terminal
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/control/.deps/src/terminal
+          persist-credentials: false
+      - name: Build actual verified common source on Windows
+        working-directory: source/control
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          mkdir -p "$evidence"
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -Vv > "$evidence/toolchain.txt"
+          curl --fail --location --retry 2 --max-time 90 https://static.crates.io/crates/smithay/smithay-0.7.0.crate -o "$RUNNER_TEMP/smithay-0.7.0.crate"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive "$RUNNER_TEMP/smithay-0.7.0.crate" --destination "$RUNNER_TEMP/common-smithay-source" > "$evidence/common-source.json"
+          git diff --exit-code -- Cargo.toml Cargo.lock
+      - name: Verify Windows portable source, materialize actual Terminal links and exact tests
+        run: |
+          set -euo pipefail
+          python driver/scripts/verify-windows-smithay-convergence.py prepare --windows source/windows --control source/control --materialized "$RUNNER_TEMP/common-smithay-source" --source-receipt "$RUNNER_TEMP/smithay-windows-evidence/common-source.json" --evidence "$RUNNER_TEMP/smithay-windows-evidence"
+      - name: Demonstrate unpatched actual Windows TouchHandle defect
+        working-directory: source/windows
+        run: |
+          set -uo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          cargo +1.100.1 test --locked -p wawona --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$evidence/unpatched-touch.log"
+          status=${PIPESTATUS[0]}
+          printf '%s\n' "$status" > "$evidence/unpatched-touch.exit"
+          set -e
+          test "$status" = 101
+          grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*FAILED' "$evidence/unpatched-touch.log"
+          grep -q 'test multi_contact_cancel_notifies_each_active_target_once .*FAILED' "$evidence/unpatched-touch.log"
+          grep -q 'test result: FAILED. 0 passed; 2 failed' "$evidence/unpatched-touch.log"
+      - name: Copy verified common touch source only
+        run: |
+          set -euo pipefail
+          python driver/scripts/verify-windows-smithay-convergence.py patch --windows source/windows --control source/control --materialized "$RUNNER_TEMP/common-smithay-source" --source-receipt "$RUNNER_TEMP/smithay-windows-evidence/common-source.json" --evidence "$RUNNER_TEMP/smithay-windows-evidence"
+      - name: Actual patched Windows TouchHandle regression
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          cargo +1.100.1 test --locked -p wawona --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$evidence/patched-touch.log"
+          grep -q 'Compiling smithay v0.7.0' "$evidence/patched-touch.log"
+          grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*ok' "$evidence/patched-touch.log"
+          grep -q 'test multi_contact_cancel_notifies_each_active_target_once .*ok' "$evidence/patched-touch.log"
+          grep -q 'test result: ok. 2 passed; 0 failed' "$evidence/patched-touch.log"
+      - name: Existing Windows portable I/O handle and transfer ABI
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          cargo +1.100.1 test --locked -p wawona-portable-io --test windows_peer --test windows_transfer 2>&1 | tee "$evidence/portable-io.log"
+          grep -q 'test result: ok. 3 passed; 0 failed' "$evidence/portable-io.log"
+          grep -q 'test result: ok. 4 passed; 0 failed' "$evidence/portable-io.log"
+      - name: Existing paired Rust and C Windows Wayland frame ABI
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          cargo +1.100.1 test --locked --manifest-path third_party/wayland-backend/Cargo.toml --test windows_frames 2>&1 | tee "$evidence/wayland-frames.log"
+          grep -q 'test result: ok. 24 passed; 0 failed' "$evidence/wayland-frames.log"
+      - name: Verify immutable Windows portability sources and locks after actual tests
+        if: always()
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-windows-evidence"
+          if [ -f "$evidence/prepare.json" ]; then
+            python driver/scripts/verify-windows-smithay-convergence.py verify --windows source/windows --control source/control --materialized "$RUNNER_TEMP/common-smithay-source" --source-receipt "$evidence/common-source.json" --evidence "$evidence"
+          else
+            echo 'Source preparation did not complete. No Windows compatibility is claimed.' | tee "$evidence/verification-boundary.log"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: smithay-windows-convergence-evidence
+          path: ${{ runner.temp }}/smithay-windows-evidence/
+          retention-days: 14
