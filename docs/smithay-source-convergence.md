@@ -8,13 +8,15 @@ Stock Smithay 0.7.0 drops cancellation after a touch was framed. Actual Web proo
 
 ## Candidate
 
-Use the existing independent Rust xtask, no added Cargo dependencies:
+Use the existing independent Rust xtask library and its dedicated source-only binary, no added Cargo dependencies:
 
-`cargo xtask source-patch smithay --archive /path/to/smithay-0.7.0.crate`
+`cargo run --locked --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive /path/to/smithay-0.7.0.crate`
+
+The ordinary `cargo xtask source-patch smithay --archive ...` is equivalent on hosts where the complete native-product xtask builds. Windows currently has pre-existing UNIX-specific xtask compilation failures; the dedicated Rust source binary is intentionally independent of that full CLI, and does not claim it is ported. On macOS the root cargo target runner expects a native slice sidecar for product executables. The source-only CI lane uses an explicit `env` runner solely for the bootstrap tool and its library tests, before native slices exist; the existing root product runner is unmodified.
 
 The default destination is .deps/src/smithay-0.7.0. Existing output is verified against all source bytes, not replaced. `--check` verifies without writes; explicit `--fetch` can acquire a missing archive at its exact content-addressed cache path, and default operation is offline. It refuses a bad root lock, archive, patch, wrong or incomplete tree, same-mtime tampering, symlink/special paths, path traversal, duplicate/case collision, and unrecognized platform patch stack. It applies the one exact hunk with Rust string matching and hash checks, not an external patch binary. Output is staged and renamed only after the full bytes pass. Receipts pin archive, patch, original/patched touch file, bootstrap source, root lock, every actual file and deterministic full-tree SHA. Source-only proof is not compositor ABI or runtime proof.
 
-A local earlier prototype of the Rust module compiled against the current xtask direct dependency versions; subsequent root-lock and bootstrap-source identity checks are included in this candidate and must be compiled by CI. Local registry archive retry was blocked by network and cloud executor disconnect; do not claim materialization passed for this new Rust implementation yet. Existing Python overlay and actual 30-profile Web proof remain valid.
+Initial hosted run 51945401398 verified Linux actual bootstrap and ordinary xtask CLI, 270 files, tree SHA 37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3, including 29.115 ms fresh and 16.550 ms existing validation. macOS compiled the test but did not run it because the inherited native product runner required a missing slice. Windows failed compiling the unrelated full UNIX-only xtask binary. The independent library and dedicated binary address those architectural blockers without changing source materialization or the root product runner. Three-host new source-only verification remains pending. Existing Python overlay and actual 30-profile Web proof remain valid.
 
 ## Canonical adoption, after this source gate
 

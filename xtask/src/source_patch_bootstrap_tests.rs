@@ -1,9 +1,6 @@
 //! Actual registry archive tests for the isolated source bootstrap.
 //! Run explicitly with WWN_SMITHAY_ARCHIVE and --ignored.
-#[path = "../src/source_patches.rs"]
-mod source_patches;
-
-use source_patches::{materialize, SourcePatchArgs};
+use crate::source_patches::{materialize, SourcePatchArgs};
 use std::{fs, path::{Path, PathBuf}, time::Instant};
 
 struct Temp(PathBuf);

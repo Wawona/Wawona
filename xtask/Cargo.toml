@@ -3,12 +3,17 @@ name = "xtask"
 version = "0.0.0"
 edition = "2021"
 publish = false
+default-run = "xtask"
 
 [workspace]
 
 [[bin]]
 name = "xtask"
 path = "src/main.rs"
+
+[[bin]]
+name = "source-patch-bootstrap"
+path = "src/bin/source-patch-bootstrap.rs"
 
 [dependencies]
 wawona-bridge = { path = "../crates/wawona-bridge" }

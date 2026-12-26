@@ -4,7 +4,11 @@ on:
     paths:
       - 'xtask/src/source_patches.rs'
       - 'xtask/src/main.rs'
-      - 'xtask/tests/source-patch-bootstrap.rs'
+      - 'xtask/src/source_patch_bootstrap_tests.rs'
+      - 'xtask/src/lib.rs'
+      - 'xtask/src/bin/source-patch-bootstrap.rs'
+      - 'xtask/Cargo.toml'
+      - 'xtask/Cargo.lock'
       - 'third_party/smithay-touch-cancel.patch'
       - '.github/workflows/smithay-source-bootstrap.yml'
   workflow_dispatch:
@@ -51,13 +55,19 @@ jobs:
           WWN_SMITHAY_ARCHIVE: ${{ runner.temp }}/smithay-0.7.0.crate
           CARGO_INCREMENTAL: '0'
           CARGO_PROFILE_DEV_DEBUG: '0'
+          # Source-only tools must run before native product slices exist.
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: env
+          CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER: env
         working-directory: source/wawona
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/smithay-bootstrap-evidence"
-          cargo +1.100.1 test --locked --manifest-path xtask/Cargo.toml --test source-patch-bootstrap -- --ignored --nocapture 2>&1 | tee "$evidence/test.log"
-          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml -- source-patch smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" > "$evidence/cli-first.json"
-          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml -- source-patch smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" --check > "$evidence/cli-reuse.json"
+          cargo +1.100.1 test --locked --manifest-path xtask/Cargo.toml --lib -- source_patch_bootstrap_tests::actual_registry_archive_reproducible_and_tamper_refused --ignored --nocapture 2>&1 | tee "$evidence/test.log"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" > "$evidence/cli-first.json"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" --check > "$evidence/cli-reuse.json"
+          if [ "${{ runner.os }}" != Windows ]; then
+            cargo +1.100.1 xtask source-patch smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" --check > "$evidence/xtask-compatibility.json"
+          fi
           git diff --exit-code -- Cargo.toml Cargo.lock
           git rev-parse HEAD > "$evidence/product-head.txt"
           rustc +1.100.1 -Vv > "$evidence/toolchain.txt"
@@ -66,6 +76,9 @@ jobs:
           d=pathlib.Path(os.environ['RUNNER_TEMP'])/'smithay-bootstrap-evidence'
           a,b=(json.loads((d/f).read_text()) for f in ('cli-first.json','cli-reuse.json'))
           assert not a['cache_hit'] and b['cache_hit'] and a['tree_sha256']==b['tree_sha256'] and a['files']==b['files']
+          compat=d/'xtask-compatibility.json'
+          if compat.exists():
+              c=json.loads(compat.read_text()); assert c['cache_hit'] and c['tree_sha256']==a['tree_sha256'] and c['files']==a['files']
           lines=[line for line in (d/'test.log').read_text().splitlines() if line.startswith('SOURCE_BOOTSTRAP_RECEIPT=')]
           assert len(lines)==1
           test=json.loads(lines[0].split('=',1)[1])

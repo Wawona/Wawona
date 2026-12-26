@@ -25,7 +25,6 @@ mod prove;
 mod secrets;
 mod ship;
 mod slices;
-mod source_patches;
 mod testflight;
 mod tip;
 mod toolchain;
@@ -42,6 +41,7 @@ mod xcode;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use xtask::source_patches;
 
 #[derive(Parser)]
 #[command(name = "cargo xtask", about = "Wawona build and repository tasks")]
