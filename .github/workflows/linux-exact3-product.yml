@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 6e84d18fed3fd8ee606a33ed5ea94c8275e330cd
+          ref: 04d34ceb0da93bcfb6b87556e0e6561807dfaf84
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
