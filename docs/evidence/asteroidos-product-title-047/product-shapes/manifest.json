@@ -1,0 +1,906 @@
+{
+  "baseline": "run51978897491/046/raw-product-touch-cancel.png",
+  "scope": "actual shared Wawona Contract and real Wayland client on pinned desktop Qt QPA device profiles; not physical watch",
+  "profiles": [
+    {
+      "id": "square-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "square",
+      "scope": "synthetic canonical desktop square profile from checkpoint 008",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "11a2692d7be732775df69fc4a37a4d398feb8798d9849cbbadbb2737258c6f43",
+      "viewport": [
+        0,
+        44,
+        240,
+        196
+      ],
+      "silhouette_pixels": 57600,
+      "viewport_fraction": 0.8166666666666667,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "0319961532efb05f825f9789956862c6a2ef645e893fbbdee8c0850765c78409",
+          "mask_diagnostic_sha256": "4e4bfbeba5367751d67bb37f2662869b63fcfb3677481587883b47f2b0a66e53"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "df9d744f7039389588a474d1041048dfa83e5119538eabfa8fd343e1eb42e27b",
+          "mask_diagnostic_sha256": "4d7fef42acfa72c9f18a2f3e410b9907e5fb99bc89040fc6061c1575ebbc7662"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "83254dc7c6cd8fb224f0bf96f3c4470d4343afffc96fb7e0fb1c38843d36c04a",
+          "mask_diagnostic_sha256": "4be37c4ffb0d254839e8cac85c227eaf08fc0c81730727310da87524f2766ff1"
+        },
+        "product-return.png": {
+          "raw_sha256": "d33b39411f3a5ae0e04c08d30d5941bdedf29d2dfcca7a71ed92918281fcd49e",
+          "mask_diagnostic_sha256": "d046471662086266090507d19269521a0afc89706672ceb0938584ba7932f85b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "bdc4e11683a9ef00a83b06e03c9c9885f4a07320d463ef164aa96564bb65a7ba",
+          "mask_diagnostic_sha256": "7e061bc083a4d5877a17bca6e3d96fd7fcd0bb752b0b73d7add8d5f012d8e8da"
+        },
+        "product-touch.png": {
+          "raw_sha256": "72d5e7c3a2fc2949f976c3cafcdfa9f4b65c3081803f13e50e685fc7aadb77e6",
+          "mask_diagnostic_sha256": "0893e1108521324b4d1363fea8eef09b68ec0169d26f4cc9775346b2233f216a"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "024419ab1e5d60355aa22f5d0b2d604e07d802cedfb2220890ded58348274b38",
+          "mask_diagnostic_sha256": "94f49b999941bef2e2b817e6221d37fd51e269fddb94dcce7ac3da332e454276"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          4,
+          11,
+          184,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        0,
+        62,
+        240,
+        222
+      ],
+      "exact_blue_pixels": 38380,
+      "baseline_drawable_bbox": [
+        0,
+        70,
+        240,
+        230
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "square-320",
+      "machine": "rinato",
+      "size": [
+        320,
+        320
+      ],
+      "shape": "square",
+      "scope": "SDK KMS mode 320x320 and ROUND=false; experimental port; no device run",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "0a06d8fa1439592805dbbc89ee3d36bd823790ad9a09fbf397513000e655f24d",
+      "viewport": [
+        0,
+        44,
+        320,
+        276
+      ],
+      "silhouette_pixels": 102400,
+      "viewport_fraction": 0.8625,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "5dd53a6e78e9512582ffa0b82a4f0fa92bcfa5247679eb6b7f1da2489d9831e1",
+          "mask_diagnostic_sha256": "65c307bae25a8a94f715cbe6fe8330d972c931dd189d2348fd7391e430c3bb0a"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "938a9b1e830b5deb9d949a570c369b7b9395577c7211612b274e43f25bc4eb1e",
+          "mask_diagnostic_sha256": "42aac7488cd608521c6bb764ecf73939812532ffb558840960861227978ba59d"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "da5f0e17a2e0f9835be8c402fc22608b99cc9dc3e0e95978d122d9a9d01cb169",
+          "mask_diagnostic_sha256": "11ad3f1710ed8c85d24426d10f3ff8b9be5e2dd4f2473a9487fc7f6131c8a6c6"
+        },
+        "product-return.png": {
+          "raw_sha256": "84659a3beb6f16be03662a7add5760824a14b2717f322092c6dd435e90009d0a",
+          "mask_diagnostic_sha256": "58aa58bbbb5d5c997a43c3d0bdbf827739b641481f4801574af7c54484f3738f"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "69069b537425eaea2f6c6250141cd1b86e15d7b7a013678ccf9c76395d6c72d5",
+          "mask_diagnostic_sha256": "0984f4e478699e353be2df073b44dd8f10450700691052819c4de4a08c0b1b75"
+        },
+        "product-touch.png": {
+          "raw_sha256": "07b931eed3082945e62756b380ad67b521cdf25b4a1a9c208a7cf9a350ad1a6b",
+          "mask_diagnostic_sha256": "cc0c1470be7efc5c83adcd326c8f3e7e29de8144319d57c27ca8a841b09a9e6f"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "b7870ee202a34548c8a3a837cca10e8f46d4165d9ea077dbc946826608811925",
+          "mask_diagnostic_sha256": "23e673d4b98b8709791984a262928f83ea06709166c26bb0f4fa8a731e5618d3"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          4,
+          11,
+          264,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        0,
+        75,
+        320,
+        289
+      ],
+      "exact_blue_pixels": 68455,
+      "baseline_drawable_bbox": [
+        0,
+        83,
+        320,
+        297
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "round-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "round",
+      "scope": "synthetic constrained circular profile",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "ae406dc8953ac21cfc63d96729dfc10ce61b0eb3c1c6532c42ae1164774004b9",
+      "viewport": [
+        35,
+        80,
+        170,
+        124
+      ],
+      "silhouette_pixels": 45244,
+      "viewport_fraction": 0.46591813279108835,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "6b5fbd844a700893a7bb374c352193259921eb2c9806c40b0466e1e5e2b52192",
+          "mask_diagnostic_sha256": "a63413571726faa76d545430ae514c2e7edf7e636ea63cd64c08391c65d71e56"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "807e132b0aed45ec9777fd38c7c6ef12f303f36a839385306bc78acffc4555ef",
+          "mask_diagnostic_sha256": "cd1d628232a7cefddaa8a4a969170627e08012adc5bf3001c7f2123adfb50459"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "9d3217fb42e8ab0431e6d24a95fc83f5dba078b3f9fb1f1ba30a3dab25da29f0",
+          "mask_diagnostic_sha256": "2e07e332a1f3511c26233febd792e1e83b86bd1b036428eb16b4ef219ab7a550"
+        },
+        "product-return.png": {
+          "raw_sha256": "e6779f0cd9171fe245c7e18f830efce1dd15c74bea299b905a2ead763312a6e5",
+          "mask_diagnostic_sha256": "5aeb233591ce4dd82fc43da0943f95ad08ca1a6b437e46cbf44f57ae466ce6ee"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "4db9293f565b18903ab463019bc980e1e02e302541237da1b63aefa3e8b7f70e",
+          "mask_diagnostic_sha256": "47b08b0bc31b6f6ac4a8792a2d6da296cd6eac9ca20869291b9a20b866fa966a"
+        },
+        "product-touch.png": {
+          "raw_sha256": "2299a88e44a0973d0744b4352ba1490bdcc47695ae83a37b58a89151d0a994c0",
+          "mask_diagnostic_sha256": "be2d95d582c3b2a7051fca20c506789eb3cc83266f96b9f0a76391ecdfbbd780"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "77af5f6373c6f5d261b10e2f3fc1f6715ccb448b1ceb9e9a1f01a86beb420159",
+          "mask_diagnostic_sha256": "556133f99ef864e4e018c3407c96911594dc834066509fc8e878eaaea24b92e5"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 112.578125,
+        "elide": 1,
+        "rect": [
+          39,
+          47,
+          114,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        35,
+        85,
+        205,
+        199
+      ],
+      "exact_blue_pixels": 19380,
+      "baseline_drawable_bbox": [
+        39,
+        96,
+        201,
+        204
+      ],
+      "drawable_area_change_percent": 10.768175582990391
+    },
+    {
+      "id": "round-400",
+      "machine": "sturgeon",
+      "size": [
+        400,
+        400
+      ],
+      "shape": "round",
+      "scope": "SDK round flag from sturgeon; 400x400 lab physical pixels, no measured device resolution claim",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "cb626c13bac34eeb0eee976d65f036ffdf8a5d5c47d70dd6977002222ad66f9b",
+      "viewport": [
+        59,
+        103,
+        282,
+        238
+      ],
+      "silhouette_pixels": 125676,
+      "viewport_fraction": 0.5340399121550654,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "2284860eeab4086612c27b45e67b7113e5b63a86df6ff03fb79ea70153e6b451",
+          "mask_diagnostic_sha256": "a029cbb2b1b0662ebda1fcdc765965bade87f2c174844a760f1088b597a52d85"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "e6d1e6748ced8c069c590d648fbdbb583996e83046dfd29a476044192d73ffb2",
+          "mask_diagnostic_sha256": "0ba15c85b18700789d550db080cbbd3ad89240b0389232c6880a3d8947ebd7bb"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "553e26f42b284c1589ae4554db8b1af092d8213a1b1f60abf64925862c48d310",
+          "mask_diagnostic_sha256": "56917b07ab251183439b5e5abe38d36bd09ce96d92f754288d13b9e19424fc06"
+        },
+        "product-return.png": {
+          "raw_sha256": "5149b06156663fac833e5a4418a65c856e369e03404dd765fb3946ceaad8936c",
+          "mask_diagnostic_sha256": "fbc25cffc4258049d3968345ffa976cb88adb7d6dd6e3727e1897cd9781fa198"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "ab5b532701b8015460b11fba83feb7ddfce23eaaaad961b02b282a14d0433878",
+          "mask_diagnostic_sha256": "644301ef956007dfa7bb4a69e767345fa90db1487e0db703d6225f9f34e0bbb2"
+        },
+        "product-touch.png": {
+          "raw_sha256": "145f22b3d74524e4937bb57bfba9812e5094cfbd4e2f6381390d2f32b6b2d9c4",
+          "mask_diagnostic_sha256": "84745e3a42bb3112c72eb840c49810ac53422e860844761c81a91585d47483ba"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "44805ef40e8b0b7aeb382ed8834e4d01e04aa8e5929e1dbaec69bfbf2436c5d9",
+          "mask_diagnostic_sha256": "b98fc34beb94466beed36c9dad4f3a471d54a570b589194003beaaaed89b3fee"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          63,
+          70,
+          226,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        59,
+        128,
+        341,
+        316
+      ],
+      "exact_blue_pixels": 53016,
+      "baseline_drawable_bbox": [
+        59,
+        136,
+        341,
+        324
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "flat-tire-20",
+      "machine": "medaka",
+      "size": [
+        320,
+        300
+      ],
+      "shape": "flat-tire:20",
+      "scope": "SDK round flag and FLAT_TIRE=20 from medaka/koi; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 20,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "82c412c3a53428300783cf5ec08459f28d10cd45e01abe58802ccfa2f7a9e2f8",
+      "viewport": [
+        47,
+        91,
+        226,
+        182
+      ],
+      "silhouette_pixels": 78354,
+      "viewport_fraction": 0.524950864027363,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "d24f9f04c60aef438438cc7d4d618a3a25bd140fccc44ac7e180dbe237300bab",
+          "mask_diagnostic_sha256": "801cacd6c2d65a17617b6359b572d171b4f2828556861ccf1d7fc5c81415c8aa"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "884fc95abfffd4a8a964997199a1a802f6b7eb7c0eb8bb8401ad7b55ca652d6a",
+          "mask_diagnostic_sha256": "62e222a5ea362386da0a3d5e17008533e5f0ea3ef9905c7f13d8d4b9c25fe9fb"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "1e2db908eba9836e333d1e78fa0f31c26cf626f3c971eaa25e6176be0e91d80b",
+          "mask_diagnostic_sha256": "ed7aca846c9f39a28fee952d171ce893f89d8ffcb98eab8a0f7ce8fb3e53467e"
+        },
+        "product-return.png": {
+          "raw_sha256": "e9de5583ab69dd8ed727773a22840074677befe60459ad535047814c534c7a03",
+          "mask_diagnostic_sha256": "2dcb2a173cf3c184317c0f58bc8bac1d456c74daf79bc5400ec63e07872a784b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "54c227112d4cb36baf7a2a11712467bac2f31fec02fd0443b40529283f055b1b",
+          "mask_diagnostic_sha256": "530891bcaa077dc0b81887a3bd5a57c4c0d9dbcb5fcf5a9bc82c7c58f90fda59"
+        },
+        "product-touch.png": {
+          "raw_sha256": "9d49e819b598cc0a8e734ba3ad9759eef88463cd95ebbfa46021bfa6f8bb6967",
+          "mask_diagnostic_sha256": "bc5c077cb926123b52d663e46243c6ff529f38aee1eafec64c5c98e8699062ab"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "c167cc91dfc9428da25c7dba865c08111a591ad4e1b4aa5927f60b841ba00063",
+          "mask_diagnostic_sha256": "6382bb604b6d954ceed9cff5446870523d038001b837b65b631decdeb222610f"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          51,
+          58,
+          170,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        47,
+        107,
+        273,
+        257
+      ],
+      "exact_blue_pixels": 33900,
+      "baseline_drawable_bbox": [
+        47,
+        115,
+        273,
+        265
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "flat-tire-30",
+      "machine": "minnow",
+      "size": [
+        320,
+        290
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true and FLAT_TIRE=30; experimental minnow; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "59f82cc47a67587f4e651c081b37784ba0432028e4ccd93489efb3100089dfb2",
+      "viewport": [
+        47,
+        91,
+        226,
+        182
+      ],
+      "silhouette_pixels": 76640,
+      "viewport_fraction": 0.5366910229645094,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "07d85b96a0ebbbdf82ae78e7fa8c5083fd395290eecf2d75899c72d93f4af145",
+          "mask_diagnostic_sha256": "4b7d3476be6859965f150b7c55a3aec034275bb7245d9ac12139d1f221c3cabd"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "9c53c807c710cd790c04ef4a49b89ad3a9a9ba4edd724560b2ce32b260d8ef02",
+          "mask_diagnostic_sha256": "5d0c688e8d00400235f26c5b63f4d4d7134ca364198d91d67d19a7c502281e99"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "4598d0622d2bd4d40049e260c96bd87e5e04e8e61ef31cc0d06769cf646169e0",
+          "mask_diagnostic_sha256": "22291c67fdda40b69420803314254d1a0efa64fe25c1c1fbf61f85f9a1dff79f"
+        },
+        "product-return.png": {
+          "raw_sha256": "20e9104e1d6b14a809ad001fb65f4affcd9a419897af848e61d203dc1bed246d",
+          "mask_diagnostic_sha256": "475175714812d455da4aebe1bd90d4f9e7c18e4c7541accc6fcfed3ef97cf892"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "dd8a9968de40e2d190a6542e4e10d485789e22adba6a7ef981a508725973ce94",
+          "mask_diagnostic_sha256": "8d9a601c5870932a36ea2e9bc77c06c7a67ef97a9fdccbdbeeeed3c16d6f78fc"
+        },
+        "product-touch.png": {
+          "raw_sha256": "1403abca0a7fe58ce1d7fd4f38b7c4f5690bc82697f7386609155a6e194b000d",
+          "mask_diagnostic_sha256": "70ecad9955ebb901b70e19b1d5e30ddc65110498b98d2a5c9e124cf0ec845ac7"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "70c15dccc5bc08cb686698e2906f7cbc6aa5ff224e3f8858b3e4d3f0bfd14486",
+          "mask_diagnostic_sha256": "59a225b49d687037893b27e704fecc4388771e3ef7bf4c81391ecec282b4b22a"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          51,
+          58,
+          170,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        47,
+        107,
+        273,
+        257
+      ],
+      "exact_blue_pixels": 33900,
+      "baseline_drawable_bbox": [
+        47,
+        115,
+        273,
+        265
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "flat-tire-30-wide-gesture",
+      "machine": "smelt",
+      "size": [
+        360,
+        330
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true, FLAT_TIRE=30 and BORDER_GESTURE_WIDTH=0.2; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.2
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "fd5499f9043984d694390383394f859033db85b795bc812a39b9b743db81388e",
+      "viewport": [
+        53,
+        97,
+        254,
+        210
+      ],
+      "silhouette_pixels": 97732,
+      "viewport_fraction": 0.5457782507264765,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "26deda4c4b1afaa6f4fe336395b913fd01b5ca0945354b531e18bbf33b1eb22c",
+          "mask_diagnostic_sha256": "55fb741b97ce08332b303b35fee653277fdc10fc65c81d1e90ad0baa2f8f44c3"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "ac04e5ca41b71fcdd8930e60d55480ffa26cb4259eb3473955b82eab0c092151",
+          "mask_diagnostic_sha256": "08ed91612ce2a731e455e8dc6dead6b2520411b69778592cdf382a14b131862e"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "2ff06c0430ff7fd58712da9ce79fb182310efd111f8aa99071b7010ab69ef404",
+          "mask_diagnostic_sha256": "b30f99fae03cb00d68f73a095c50777f059e49231e2f2636c6893129e8cf4b98"
+        },
+        "product-return.png": {
+          "raw_sha256": "9a68abd53fd24842c2d2bb936d73e71e27570e06e9eccbefc71f22ab081a2281",
+          "mask_diagnostic_sha256": "5512ac2d5b4db976ec9990a9d5af76eb1a4d352e41a20b704d33ac28f282d984"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "8c996548607920f935d4692f3e2f0d9557baaf28c716e183ec558c83a5f67240",
+          "mask_diagnostic_sha256": "1588182606203c73a72341bf9fb258931ebd089759caccd510dd6831c4d69901"
+        },
+        "product-touch.png": {
+          "raw_sha256": "2191028d2223fe448652da97fbe6d366c560f971ccc60e1b6693a2c929bfece8",
+          "mask_diagnostic_sha256": "dec20cd2aa9be1790479592ae556dc7f8f245b2e6120fc6f499dee5dc146082a"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "117382e899ce1a541172918d803de6402a3cab46347c7af0b679b0d58688d15a",
+          "mask_diagnostic_sha256": "039930e74b8ce9cae74cc7190cef9f9b6e2de934cdc5e6410ec28df1e009888a"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          57,
+          64,
+          198,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        53,
+        117,
+        307,
+        287
+      ],
+      "exact_blue_pixels": 43180,
+      "baseline_drawable_bbox": [
+        53,
+        125,
+        307,
+        295
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rectangle",
+      "scope": "SDK no round field (non-round default); lab physical pixels. No SDK radius available.",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "4f0427b664a500adb03ff04d7736ba86f4f8a68f4cab802218771e257dac18d9",
+      "viewport": [
+        0,
+        44,
+        320,
+        316
+      ],
+      "silhouette_pixels": 115200,
+      "viewport_fraction": 0.8777777777777778,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "e3c721e4ccd21a52a4f44d2dbebbc4553152e37bbaed219e18318ae5f6b3bb70",
+          "mask_diagnostic_sha256": "5c7333ea6f2f5a57c9164574840d9c29e4bd18274dff892588889411bd4ddc82"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "9544efd2204f70beed6ffe3705342d70dc835eae7679b04be9fcef0de75917de",
+          "mask_diagnostic_sha256": "f793bafd3d0a3aa5db9288394e980300e86b7b1c0728ef7c76fcb66ce1dc21f2"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "99871cba1e2a7f556cf210cc08cf74b379e203a381984ddf96930e715980e57d",
+          "mask_diagnostic_sha256": "0da5ec610c2f4a0e5943152aabee4ae856ff2e9502ea4d61148d4802651c6979"
+        },
+        "product-return.png": {
+          "raw_sha256": "afd624dac3bcf1fb42bbe6b138cffeee4b1a54507d325f69be9ae70fcafaade0",
+          "mask_diagnostic_sha256": "b7787827e57ff038e0bbbfdc94ffd31047c7c2c2718f85179b0ae77f1f365bd7"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "df2796078a5c2dcfbcfbef4d6bdbb5cd3694ab545cd623ca7c72d41aad62e112",
+          "mask_diagnostic_sha256": "0bb757d3cd50968e6655eeec0c849fe1a657e8ac123f9929d87620f8b7a82bf2"
+        },
+        "product-touch.png": {
+          "raw_sha256": "553ddcdde30deb0ad507df3be0e0d6a94c831c9d85f2320be4fa5ee0e99be101",
+          "mask_diagnostic_sha256": "f884ab49987c87c9cc3ef8003d407c667426e4e8f97099ec8a3ef14e2200dbd9"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "3f6334f8dd040abd8c5c5438102225ce3564a40362b141e602bbbcc913ed5f14",
+          "mask_diagnostic_sha256": "d8adec24f90b7fcf6240b618eb6cba3079aa94f56e5004148f8a74e1a2805a40"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          4,
+          11,
+          264,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        0,
+        95,
+        320,
+        309
+      ],
+      "exact_blue_pixels": 68455,
+      "baseline_drawable_bbox": [
+        0,
+        103,
+        320,
+        317
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "rounded-rectangle",
+      "machine": "beluga",
+      "size": [
+        320,
+        360
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile with same non-round toolkit setting; not SDK/device radius proof",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "a4530b85232e8a247657db75bde2d1df96cd0c1263ce8d2adcef07acef2146fc",
+      "viewport": [
+        9,
+        54,
+        302,
+        296
+      ],
+      "silhouette_pixels": 114332,
+      "viewport_fraction": 0.7818633453451352,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "f2e356f76f7fa7b0adc1b6bcdd3d65d2a2dd6779ccc6882e5690ba74be6185ee",
+          "mask_diagnostic_sha256": "2ff3a9ada21f610a55b531ddf3212746ca97485c8816bc8d5567d5513f0a4bf7"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "0a0b63dcad5afb09fcb0f78932f0a49ab4978db9304d9842e5cc019ee240efb7",
+          "mask_diagnostic_sha256": "436005357f72211c56da7c88921242b3eeb64b011911fffbb98232556f41ef14"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "458884431d3bb558f403520f49c7c837e6fc77ab351e5edc107c25c49a374638",
+          "mask_diagnostic_sha256": "6ff410b2af6ec7e47509cf0089ce19c6422a8a69e3230c4b604d1d2db079640b"
+        },
+        "product-return.png": {
+          "raw_sha256": "7b9d8ffa47cb0efa718f39a62c0592a0e78bf13990057503969ec5d03cbe68e5",
+          "mask_diagnostic_sha256": "40851d83b25608a1a4ee1da0ea2ca69de86adb1b987e872928a8ffc6af63fbc8"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "a17fae219c500d63e3e10c03b029f6d029489604d678ddc8b5645c5f23c1d9cc",
+          "mask_diagnostic_sha256": "903bd5e8e2e6ab409c4c53a90ea9aa93c985b7f601844781c7f4cab5a9c458bc"
+        },
+        "product-touch.png": {
+          "raw_sha256": "27c7b5557cc8e19c1a2b347b5b9773c49046728733f916ecff55a6dedc594f3b",
+          "mask_diagnostic_sha256": "e2123c3adca76d922d80ea7637ba4d7901f510afdc333bdc76570979fc550d18"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "155d304a1740abab165b6e3a29971454fd882a064b4fc49b3843a8085b85adfb",
+          "mask_diagnostic_sha256": "26ee3b9ba86f93679374d063f9ce1ae3a49f3e43ffbb80ceb1535cfea5a362e6"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          13,
+          21,
+          246,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        9,
+        101,
+        311,
+        303
+      ],
+      "exact_blue_pixels": 61004,
+      "baseline_drawable_bbox": [
+        9,
+        109,
+        311,
+        311
+      ],
+      "drawable_area_change_percent": 0.0
+    },
+    {
+      "id": "rounded-square",
+      "machine": null,
+      "size": [
+        320,
+        320
+      ],
+      "shape": "rounded:32",
+      "scope": "explicit synthetic 32px radius stress profile; no SDK radius claim",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "status": "pass",
+      "exit": 0,
+      "harness_sha256": "95973be546a1b4a640a21c57533b5d8b9cf355eb75f13f6797eb19189ba3de34",
+      "viewport": [
+        9,
+        54,
+        302,
+        256
+      ],
+      "silhouette_pixels": 101532,
+      "viewport_fraction": 0.7614545168025844,
+      "actual_commits": 5,
+      "letterbox": "verified",
+      "touch_expected": [
+        48,
+        32
+      ],
+      "captures": {
+        "product-first.png": {
+          "raw_sha256": "09b0022d73fb2eaabafc95405a7dfedb36e607b7a3cc4c54fbd495dd2a7cb097",
+          "mask_diagnostic_sha256": "3541c3c6104e46e9c7ea1d984d9bb6c48a61cae8ef4adac7dbe324f847562686"
+        },
+        "product-quadrants.png": {
+          "raw_sha256": "f34914d4d486351a06c35d549fde9ef36af2ca90ce52a9c9d9b21682c395f8bf",
+          "mask_diagnostic_sha256": "31e6f596f191452c0ad3aa767d7971f010b764423fd46860212a0dc87d6f6f7f"
+        },
+        "product-revoked.png": {
+          "raw_sha256": "3a28047a3fe2ad1f15c3ba1686fd3caa3f19cc60eb829dd5a9b4dd4da031cc0f",
+          "mask_diagnostic_sha256": "0ac04ca5be9d165818c5a4710eee881ef936dc411217d39004666e22d483e870"
+        },
+        "product-return.png": {
+          "raw_sha256": "3956497931b18a69cdc564bd90928a5eb9b3902bafd2600800082f7fa3445438",
+          "mask_diagnostic_sha256": "7d4290f8045088f47eb2fb69d26dfb089ba0aeace45812909bb240bbbb2fd01b"
+        },
+        "product-pointer.png": {
+          "raw_sha256": "94c476ed4e589086da2683ea3998a9db2e412b1d65bd42a077823723a94ef049",
+          "mask_diagnostic_sha256": "28964a637c111fd6185d065de70efc57d78aee8b339012d055b4a9135fe21321"
+        },
+        "product-touch.png": {
+          "raw_sha256": "7b87593850808b58ffea3069c1d93e70b194200b50006a1313156c8a8f204cf9",
+          "mask_diagnostic_sha256": "573ded1770fad15cf26ce4ccd255f178665424e7e288f57f5c30faee2d74c740"
+        },
+        "product-touch-cancel.png": {
+          "raw_sha256": "9cbdc1eb8029fad5d16c68f0dc0df041d1bd76d7bf0af1a50e808c63643793ec",
+          "mask_diagnostic_sha256": "72d919ab01e27b3eb56d1e58b21cd7171a5fe4f36816ecbd79a29c514f7c0414"
+        }
+      },
+      "active_title": {
+        "accessible": "Apple Container",
+        "clip": true,
+        "content_width": 128.765625,
+        "elide": 1,
+        "rect": [
+          13,
+          21,
+          246,
+          18
+        ],
+        "title": "Apple Container",
+        "truncated": false
+      },
+      "actual_drawable_bbox": [
+        9,
+        81,
+        311,
+        283
+      ],
+      "exact_blue_pixels": 61004,
+      "baseline_drawable_bbox": [
+        9,
+        89,
+        311,
+        291
+      ],
+      "drawable_area_change_percent": 0.0
+    }
+  ]
+}

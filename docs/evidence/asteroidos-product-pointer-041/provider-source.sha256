@@ -1,0 +1,10 @@
+6c52161d1b2aef951dbd1fbaa7dda56703ed71b4337f32c82d1146555d4250bc  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/CMakeLists.txt
+ff0443efb5a1ea22f3ece2491ecb1f9eaf6ae17d6516de22b540da790102d35b  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/POINTER.md
+10b1a99177f02ed866b331d8d621b483339660e6737bf97017f1961d151a7ed4  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/README.md
+e1e24e9fc5802b6b5494233dee847dc7bcf3ba8ccd0dae8d4e6241e46ed67cfa  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.cpp
+cc7f32f188874fc8c0f780118f8ce5125c02ef67512c8ddc08a262bac37e6b9b  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.hpp
+b320568fd2961f7cca93ec8c7193036f2133848a3384dfe18737ffee14b098a1  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh
+0a7f2674caa97ecefcf073b366cd5ade7b9004cc11942cce7f14e05391bfb66f  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/native-frame-probe.cpp
+b2e4d9f7d69919e8bf3d2854ae5baa4127420d6314397b52e53d46a04608eb2e  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/native-product-mount.cpp
+aa817894781d16e61689097442004001eaf7b238fe972c07f7806516b426d2de  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/qtwebsockets-lock.json
+8fabf8dd95cf6d9f5bb214079c62832b0ba62101dff4ca7bcae414ec14f251cf  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py

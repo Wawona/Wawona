@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/runner/work/Wawona/Wawona/provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py", line 113, in <module>
+    await_condition(lambda:"actual native touch client orange frame" in p.log and
+  File "/home/runner/work/Wawona/Wawona/provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py", line 48, in await_condition
+    if any(x.process.poll() is not None for x in required):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Wawona/Wawona/provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py", line 48, in <genexpr>
+    if any(x.process.poll() is not None for x in required):
+           ^^^^^^^^^
+AttributeError: 'float' object has no attribute 'process'

@@ -1,0 +1,5 @@
+native screen QSize(240, 240) QSize(240, 240) DPR 1 DPI 96
+toolkit DeviceSpecs false 0 0.1 host layout shape "square"
+qml: native reference shape false 0
+native stock toolkit foreground "#ffffff" shared appearance dark
+"shared watch boot refused: implement missing format-7 constructs: {\"node.Head\": 2, \"prop.headTitle\": 2}"

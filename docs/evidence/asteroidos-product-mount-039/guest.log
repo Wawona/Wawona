@@ -1,0 +1,23 @@
+2026-12-26 13:34:05 [FFI] Creating Wawona compositor (FFI)
+2026-12-26 13:34:05 [FFI] Output size: 1280x800 @ 1x
+2026-12-26 13:34:05 [FFI] Output resized 1920x1080@1x → 1280x800@1x (wl_output broadcast; fill-primary toplevels reconfigured)
+2026-12-26 13:34:05 [FFI] FFI: set_force_ssd(true)
+2026-12-26 13:34:05 [FFI] Updating 0 toplevel decorations (0 KDE)
+2026-12-26 13:34:05 [FFI] Starting compositor on socket: wawona-web-0
+2026-12-26 13:34:05 [STATE] Updated primary output: 1280x800 @ 1x
+2026-12-26 13:34:05 [COMPOSITOR] Registered xdg_system_bell_v1 (store-safe)
+2026-12-26 13:34:05 [COMPOSITOR] Registered desktop-only XDG protocols via Smithay delegates (decoration, foreign, activation, dialog, system bell, icons, tags, toplevel drag)
+2026-12-26 13:34:05 [COMPOSITOR] Registered all wlroots-compatible protocols
+2026-12-26 13:34:05 [COMPOSITOR] Registered org_kde_kwin_server_decoration_manager (KDE fallback)
+2026-12-26 13:34:05 [COMPOSITOR] Registered KDE/Plasma globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered Hyprland protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered River protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered COSMIC protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered treeland protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered external protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Registered experimental protocol globals
+2026-12-26 13:34:05 [COMPOSITOR] Fullscreen shell advertised (user setting enabled)
+2026-12-26 13:34:05 [COMPOSITOR] wp_drm_lease_device_v1 not advertised (no DRM node)
+2026-12-26 13:34:05 [COMPOSITOR] Registered extension protocols
+2026-12-26 13:34:05 [FFI] Compositor started successfully
+[wayland-guest] ready path=/tmp/wawona-native-frame-qbpxeiig/runtime/wawona-web-0 scope=one-cpu-surface read-only

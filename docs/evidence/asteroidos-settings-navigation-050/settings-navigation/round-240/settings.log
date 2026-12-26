@@ -1,0 +1,39 @@
+native screen QSize(240, 240) QSize(240, 240) DPR 1 DPI 96
+toolkit DeviceSpecs true 0 0.1 host layout shape "round"
+qml: native reference shape true 0
+native stock toolkit foreground "#ffffff" shared appearance dark
+product data source machineProfiles -> ok
+
+product data source machineTags -> ok
+product data source checkProfile -> ok
+
+product data source sidebarSnapshot -> ok
+
+product data source machineSearchHits -> ok
+
+product data source matchNameHighlights -> ok
+
+native icon fits "ios-settings" QRectF(160,59 18x18)
+native caption fits "Apple Container" QRectF(61,106 118x18) content 112.578 17
+native caption fits "Apple Container · bridge" QRectF(61,124 118x36) content 109.781 11
+native caption fits "Desktop Linux" QRectF(61,178 118x18) content 106.953 18
+native caption fits "pairing helper · bridge" QRectF(61,196 118x36) content 111.344 12
+native caption fits "Travel laptop" QRectF(61,250 118x18) content 96.7344 18
+native caption fits "wawona-bridge · socket" QRectF(61,268 118x36) content 106.609 11
+native caption fits "Lab box" QRectF(61,322 118x18) content 58.9063 18
+native caption fits "ssh · bridge advanced" QRectF(61,340 118x36) content 110.266 12
+native safe projected key rects 5 accessible button names 5
+native target "Settings" QPointF(169,68) rect QRectF(149,48 40x40)
+native synthetic touch action "Settings"
+product data source machineProfiles -> ok
+
+product data source machineTags -> ok
+
+product data source sidebarSnapshot -> ok
+
+product data source machineSearchHits -> ok
+
+product data source matchNameHighlights -> ok
+
+native pair result "Applied"
+"native scroll item 68 undersized: Rect { x: 35, y: 36, w: 0, h: 0 }, action=true, scrolling=false, item=Action(NativeActionRow { target: NativeActionTarget { scene: NativeSceneIdentity { session: 1, generation: 2, revision: 2, overlay_serial: 0 }, node: 68, generation: 1 }, label: \"Close Settings\", enabled: true, kind: Command }), port=Rect { x: 35, y: 36, w: 170, h: 168 }"

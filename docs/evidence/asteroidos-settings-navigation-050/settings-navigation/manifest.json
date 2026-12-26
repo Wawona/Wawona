@@ -1,0 +1,302 @@
+{
+  "scope": "shared Wawona product with pinned real native desktop Qt toolkit; Settings/About only; no physical watch, Display/Input, or production persistence claims",
+  "profiles": [
+    {
+      "id": "square-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "square",
+      "scope": "synthetic canonical desktop square profile from checkpoint 008",
+      "toolkit": {
+        "round": false,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "cases": [
+        {
+          "case": "settings",
+          "expected": "Settings",
+          "actions": [
+            "touch:Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "a043a43999ceb04214f24008a8d3dbdc3ed051e5b059afe026a7e7904d058411",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "about",
+          "expected": "About",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "fc78298670f44ee0dc36adbfbf370c5a358b7fe939bdc13b2e0b12261a5cf8fc",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "changed",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "fc78298670f44ee0dc36adbfbf370c5a358b7fe939bdc13b2e0b12261a5cf8fc",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "reopened",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "c9dc3dd8e905fce326e42934aade726714dcdbe56de917603bfd6cfd1f550518",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "machines",
+          "expected": "Machines",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top",
+            "touch:Back to Settings",
+            "touch:Close Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "22c9ab33af7629d0ccc3683abb781f04dd298148c9abe876dbb3ddb9ff3656af",
+          "failure": "native route refused or action failed"
+        }
+      ]
+    },
+    {
+      "id": "round-240",
+      "machine": null,
+      "size": [
+        240,
+        240
+      ],
+      "shape": "round",
+      "scope": "synthetic constrained circular profile",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 0,
+        "gesture_fraction": 0.1
+      },
+      "cases": [
+        {
+          "case": "settings",
+          "expected": "Settings",
+          "actions": [
+            "touch:Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "2d56284fb1e0c419b4a89d43928c1325cdac485bf79f56dc7843b70ee5113db5",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "about",
+          "expected": "About",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "65f73e5205ffad1ac295f06e91cdad50b1d84a56fc046d2f7e04147b045b7fe3",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "changed",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "a7998bc924bc209199c53bef69893ee9205028941f0ef87afc264aa55d33e20d",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "reopened",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "551d42b4d684c4d88387fdb632015a2ffbae2c0191b66c9fe00f41dd6a151e01",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "machines",
+          "expected": "Machines",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top",
+            "touch:Back to Settings",
+            "touch:Close Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "78b461c922322ff336bacbe7a43c6fec40336453196a2cbc29647f6aa2e05975",
+          "failure": "native route refused or action failed"
+        }
+      ]
+    },
+    {
+      "id": "flat-tire-30-wide-gesture",
+      "machine": "smelt",
+      "size": [
+        360,
+        330
+      ],
+      "shape": "flat-tire:30",
+      "scope": "SDK ROUND=true, FLAT_TIRE=30 and BORDER_GESTURE_WIDTH=0.2; lab physical pixels",
+      "toolkit": {
+        "round": true,
+        "flat_tire": 30,
+        "gesture_fraction": 0.2
+      },
+      "cases": [
+        {
+          "case": "settings",
+          "expected": "Settings",
+          "actions": [
+            "touch:Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "627a8a3e6b8b4416c10c649006f05f9802d50065948b4f2a97ca44e8ae0332be",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "about",
+          "expected": "About",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "82deffcb62e992a987764688cce2ae46dcaad5bc6bd50f7a2024d38d7edeb449",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "changed",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "5d698ad15a6cbb67d2d20c7e517954fce15ebba9a5e77959c8396f837278cfbc",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "reopened",
+          "expected": "Log level: debug",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "82deffcb62e992a987764688cce2ae46dcaad5bc6bd50f7a2024d38d7edeb449",
+          "failure": "native route refused or action failed"
+        },
+        {
+          "case": "machines",
+          "expected": "Machines",
+          "actions": [
+            "touch:Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:bottom",
+            "touch:Set log level to debug",
+            "scroll:top",
+            "touch:Back to Settings",
+            "scroll:bottom",
+            "touch:About",
+            "scroll:top",
+            "touch:Back to Settings",
+            "touch:Close Settings"
+          ],
+          "status": "failed",
+          "exit": 5,
+          "log_sha256": "f618d5a13ddd2a4b7456a8216d8660c38d5d043471e6556d95717effeb362554",
+          "failure": "native route refused or action failed"
+        }
+      ]
+    }
+  ]
+}

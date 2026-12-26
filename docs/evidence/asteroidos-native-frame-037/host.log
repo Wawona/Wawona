@@ -1,0 +1,8 @@
+[wawona-bridge-host] ws listening ws://127.0.0.1:33137/ws/<session> grants=1 (loopback-only)
+[wawona-bridge-host] listening control=/tmp/wawona-native-frame-3p2vn1em/control.sock pool=/tmp/wawona-native-frame-3p2vn1em/pool shm_mb=256
+[host] v2 hello ok (listen) session=apple-container
+[ws] connected session=apple-container
+[host] owned commit (listen) session=apple-container surface=1 seq=1 bytes=24576 n=1
+[host] owned commit (listen) session=apple-container surface=1 seq=2 bytes=24576 n=2
+[host] control refused (listen): io: bridge control closed
+[ws] disconnected session=apple-container code=1000

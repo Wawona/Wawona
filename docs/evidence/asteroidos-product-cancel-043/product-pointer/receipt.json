@@ -1,0 +1,27 @@
+{
+  "scope": "actual Wawona Contract product native mounting on desktop Qt",
+  "actual_client_commits": 3,
+  "wrong_token_refused": "separately proved by independent provider 037",
+  "revocation_cleared": true,
+  "product_mount_return": true,
+  "input": "actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit",
+  "held_touch_cancel": false,
+  "stale_release_suppressed": false,
+  "separate_touch_grant": false,
+  "touch_native_expected": null,
+  "separate_pointer_grant": true,
+  "letterbox_refused": true,
+  "physical_watch": "not-run",
+  "gpu": "not-run",
+  "files": {
+    "product-first.png": "47aa9127dc16ce76325ad6a7116c61fa242235e24bd2fda3f16cb71589f6091f",
+    "product-quadrants.png": "c9f85fc010ab336792cfa4193175b1d56df7e40268d7c65d3ba4cd6589947278",
+    "product-revoked.png": "c6510df163dc339ca7d994d4f109a5dcc2dd1add440c9b451970aef74edbd0a1",
+    "product-return.png": "d33b39411f3a5ae0e04c08d30d5941bdedf29d2dfcca7a71ed92918281fcd49e",
+    "product-pointer.png": "5a7f8fcd30aa56fb15e3d09a44f6c79174ad3ad103a635cf74ba461716612ea9",
+    "host.log": "b9a3074377daae8999642514ae4e061d9bd45fad41c1e0eb6e984a4193c378f8",
+    "guest.log": "0b68b08f055076b3f5dd4d9857e25c6a6ef26b61b5fde978d72240c83528ab5c",
+    "client.log": "697383ad53b82affa55bb05e62edd41d66db5b6fab951a8e6f6a10986f300c87",
+    "native.log": "8e5333eca496b72fa1c79d3c40e05118e2d62a525378e211b9da91d71b5026c9"
+  }
+}

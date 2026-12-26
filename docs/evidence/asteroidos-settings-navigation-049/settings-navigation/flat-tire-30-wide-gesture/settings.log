@@ -1,0 +1,33 @@
+native screen QSize(360, 330) QSize(360, 330) DPR 1 DPI 96
+toolkit DeviceSpecs true 30 0.2 host layout shape "flat-tire:30"
+qml: native reference shape true 30
+native stock toolkit foreground "#ffffff" shared appearance dark
+product data source machineProfiles -> ok
+product data source machineTags -> ok
+product data source checkProfile -> ok
+product data source sidebarSnapshot -> ok
+product data source machineSearchHits -> ok
+product data source matchNameHighlights -> ok
+
+native icon fits "ios-settings" QRectF(262,76 18x18)
+native caption fits "Apple Container" QRectF(79,123 202x18) content 121.656 18
+native caption fits "Apple Container · bridge" QRectF(79,141 202x18) content 134.141 13
+native caption fits "Desktop Linux" QRectF(79,177 202x18) content 106.953 18
+native caption fits "pairing helper · bridge" QRectF(79,195 202x18) content 122.453 13
+native caption fits "Travel laptop" QRectF(79,231 202x18) content 96.7344 18
+native caption fits "wawona-bridge · socket" QRectF(79,249 202x18) content 131.313 13
+native caption fits "Lab box" QRectF(79,285 202x18) content 58.9063 18
+native caption fits "ssh · bridge advanced" QRectF(79,303 202x18) content 121.266 13
+native safe projected key rects 5 accessible button names 5
+native target "Settings" QPointF(271,85) rect QRectF(251,65 40x40)
+native synthetic touch action "Settings"
+product data source machineProfiles -> ok
+
+product data source machineTags -> ok
+
+product data source sidebarSnapshot -> ok
+product data source machineSearchHits -> ok
+product data source matchNameHighlights -> ok
+
+native pair result "Applied"
+"native scroll item 67 undersized: Rect { x: 53, y: 53, w: 0, h: 0 }, action=false, scrolling=false, item=Text { node: 67, label: \"Settings\" }, port=Rect { x: 53, y: 53, w: 254, h: 254 }"

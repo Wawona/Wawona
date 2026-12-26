@@ -1,0 +1,38 @@
+2026-12-26 12:45:00 [FFI] Creating Wawona compositor (FFI)
+2026-12-26 12:45:00 [FFI] Output size: 1280x800 @ 1x
+2026-12-26 12:45:00 [FFI] Output resized 1920x1080@1x → 1280x800@1x (wl_output broadcast; fill-primary toplevels reconfigured)
+2026-12-26 12:45:00 [FFI] FFI: set_force_ssd(true)
+2026-12-26 12:45:00 [FFI] Updating 0 toplevel decorations (0 KDE)
+2026-12-26 12:45:00 [FFI] Starting compositor on socket: wawona-web-0
+2026-12-26 12:45:00 [STATE] Updated primary output: 1280x800 @ 1x
+2026-12-26 12:45:00 [COMPOSITOR] Registered xdg_system_bell_v1 (store-safe)
+2026-12-26 12:45:00 [COMPOSITOR] Registered desktop-only XDG protocols via Smithay delegates (decoration, foreign, activation, dialog, system bell, icons, tags, toplevel drag)
+2026-12-26 12:45:00 [COMPOSITOR] Registered all wlroots-compatible protocols
+2026-12-26 12:45:00 [COMPOSITOR] Registered org_kde_kwin_server_decoration_manager (KDE fallback)
+2026-12-26 12:45:00 [COMPOSITOR] Registered KDE/Plasma globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered Hyprland protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered River protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered COSMIC protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered treeland protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered external protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Registered experimental protocol globals
+2026-12-26 12:45:00 [COMPOSITOR] Fullscreen shell advertised (user setting enabled)
+2026-12-26 12:45:00 [COMPOSITOR] wp_drm_lease_device_v1 not advertised (no DRM node)
+2026-12-26 12:45:00 [COMPOSITOR] Registered extension protocols
+2026-12-26 12:45:00 [FFI] Compositor started successfully
+[wayland-guest] ready path=/tmp/wawona-native-frame-3p2vn1em/runtime/wawona-web-0 scope=one-cpu-surface read-only
+2026-12-26 12:45:00 [COMPOSITOR] new_toplevel: window_id=1 surface_id=1 0x0 configure_serial=1 host_locked=false
+2026-12-26 12:45:00 [COMPOSITOR] new_toplevel: pushed WindowCreated pending (window_id=1)
+2026-12-26 12:45:00 [STATE] SizeAuthority hold: window=1 reason=ignore_non_positive_commit committed=0x0 expected_toplevel=Some((0, 0)) pending_serial=1 tl_pending_serial=1
+2026-12-26 12:45:00 [FFI] WindowCreated queued: window_id=1 0x0 host_locked=false fills_host=false
+[wayland-guest] actual xdg window=1 created
+2026-12-26 12:45:00 [COMPOSITOR] flush_deferred_toplevel_configure: none pending for xdg_surface=3
+2026-12-26 12:45:00 [WAYLAND] R6-SHM site=commit-contents buffer_id=10 pool_size=24576 width=96 height=64 stride=384 format=1 offset=0 fd=unavailable
+2026-12-26 12:45:00 [WAYLAND] R6-SHM site=ffi-present-contents buffer_id=10 pool_size=24576 width=96 height=64 stride=384 format=1 offset=0 fd=unavailable
+2026-12-26 12:45:00 [FFI] R6-TXN site=ffi-rawcopy surface=1 buffer=10 result=shm 96x64 window=Some(1)
+2026-12-26 12:45:00 [FFI] R6-TXN site=buffer-consumed surface=1 buffer=10 display_feedback=false
+[wayland-guest] host copied actual Wayland surface=1 seq=1
+2026-12-26 12:45:02 [WAYLAND] R6-SHM site=ffi-present-contents buffer_id=10 pool_size=24576 width=96 height=64 stride=384 format=1 offset=0 fd=unavailable
+2026-12-26 12:45:02 [FFI] R6-TXN site=ffi-rawcopy surface=1 buffer=10 result=shm 96x64 window=Some(1)
+2026-12-26 12:45:02 [FFI] R6-TXN site=buffer-consumed surface=1 buffer=10 display_feedback=false
+[wayland-guest] host copied actual Wayland surface=1 seq=2

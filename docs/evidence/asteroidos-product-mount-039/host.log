@@ -1,0 +1,3 @@
+[wawona-bridge-host] ws listening ws://127.0.0.1:45977/ws/<session> grants=1 (loopback-only)
+[wawona-bridge-host] listening control=/tmp/wawona-native-frame-qbpxeiig/control.sock pool=/tmp/wawona-native-frame-qbpxeiig/pool shm_mb=256
+[host] v2 hello ok (listen) session=apple-container

@@ -1,0 +1,5 @@
+wrong token refused with no frame
+authorized awaiting actual client frame
+actual first native client frame correct
+actual second native client frame correct
+actual producer revocation cleared native frame

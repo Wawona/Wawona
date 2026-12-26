@@ -1,0 +1,7 @@
+bb65bf0521ded093b80f36758915729af7ce7b3d6e53e7a332523600e7d9fcbf  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/CMakeLists.txt
+10b1a99177f02ed866b331d8d621b483339660e6737bf97017f1961d151a7ed4  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/README.md
+42f7e46fe2cb338b026b6cb1d30a3f4114e73a687c39a2395a7eac3e316b5b65  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.cpp
+e8e2944f61421da2e1ea016c22e04602d86023b42dd09fb1670cc6ca6298e5a5  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.hpp
+0a7f2674caa97ecefcf073b366cd5ade7b9004cc11942cce7f14e05391bfb66f  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/native-frame-probe.cpp
+aa817894781d16e61689097442004001eaf7b238fe972c07f7806516b426d2de  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/qtwebsockets-lock.json
+d212bb628704bbea63931c624f5455673e7515fe91f2746dc9a1df3e30a48fcd  provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py

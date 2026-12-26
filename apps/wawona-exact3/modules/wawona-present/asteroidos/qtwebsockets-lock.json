@@ -1,0 +1,9 @@
+{
+  "qt": "6.10.0",
+  "filename": "6.10.0-0-202510021201qtwebsockets-Linux-RHEL_9_4-GCC-Linux-RHEL_9_4-X86_64.7z",
+  "vendor_url": "https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6100/qt6_6100/qt.qt6.6100.addons.qtwebsockets.linux_gcc_64/6.10.0-0-202510021201qtwebsockets-Linux-RHEL_9_4-GCC-Linux-RHEL_9_4-X86_64.7z",
+  "vendor_sha1": "cdc1f6bf290796e06c38675254f203f31d51be43",
+  "sha256": "4f459af01930f13e8f14661012d2288fc00d1732475c83e86ba1d54b3a2c8c39",
+  "bytes": 106475,
+  "scope": "official checked Linux x86_64 desktop Qt addon; not physical watch SDK"
+}

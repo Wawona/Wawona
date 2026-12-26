@@ -1,0 +1,7 @@
+# 049 native Settings navigation — strict refusal, preserved
+
+Run 51996916427, job 160767810761, workflow eae178b94e95bce90c3400480ffe8f47b24111a7. Actual Exact adb8ac1e0bf33f5dd8af517146f1321a31a719a2 and Wawona 089b6f96dc4d07ae6035e365e85a2672d9c1e64c. Original artifact SHA-256 c22206cb593e484034352fe182fed813fe4552604b6f8c191af4dc3156f152a7. All 15 log hashes independently matched.
+
+Actual DataSource and native toolkit built. All 15 native Settings touch actions returned Applied, followed by strict refusal of Text "Settings" at zero-width/zero-height, fixed outside scroll. Scroll port occupied entire safe area (round [35,36,170,168], square [0,0,240,240], flat-tire-wide [53,53,254,254]). Explicit header height and child size did not produce measured geometry. 0/15 full cases and no destination screenshots. No preference, Back, Close or hardware claim.
+
+050 restores known-good 035 Settings header structure (actual native Done previously verified) and places the title inside the one measured scroll content column. About uses a normal fixed row rather than a semantic header. This is a structural change justified by the actual measured zero-size header-associated text, not a minimum-size override. No native scroll admission weakening. Other platform Settings body is unchanged. Candidate is unverified until actual native results; if refused again, preserve blocker and stop for structural design convergence.
