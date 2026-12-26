@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Run only against a freshly booted disposable emulator with the verified APK.
+set -euo pipefail
+serial="$1"; apk="$2"; out="$3"; helper="$4"
+pkg=com.aspauldingcode.wawona.exact
+component="$pkg/exact.android.ExactActivity"
+mkdir -p "$out"
+adb() { command adb -s "$serial" "$@"; }
+[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
+[ "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64 ]
+[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+adb shell getprop ro.build.fingerprint > "$out/fingerprint.txt"
+adb shell wm size > "$out/size.txt"
+adb shell wm density > "$out/density.txt"
+adb shell am get-config > "$out/config.txt"
+adb shell settings get system font_scale > "$out/font-scale.txt"
+sha256sum "$apk" > "$out/apk-sha256.txt"
+adb install -r "$apk" | tee "$out/install.txt"
+grep -Fx Success "$out/install.txt"
+adb shell am force-stop "$pkg"
+adb shell am start -W -n "$component" | tee "$out/launch.txt"
+grep -F 'Status: ok' "$out/launch.txt"
+adb shell dumpsys activity activities > "$out/activities.txt"
+grep -E '(ResumedActivity|topResumedActivity).*com.aspauldingcode.wawona.exact' "$out/activities.txt"
+
+dump() {
+    adb shell rm -f /data/local/tmp/wwn-ui.xml
+    adb shell uiautomator dump /data/local/tmp/wwn-ui.xml >/dev/null
+    adb exec-out cat /data/local/tmp/wwn-ui.xml > "$1"
+    adb shell rm -f /data/local/tmp/wwn-ui.xml
+}
+has() { java "$helper" has "$1" "$pkg" "${@:2}"; }
+capture() {
+    local stage="$1"; shift
+    for _ in $(seq 1 30); do
+        if dump "$out/$stage.xml" && has "$out/$stage.xml" "$@"; then
+            adb exec-out screencap -p > "$out/$stage.png"
+            test "$(od -An -tx1 -N8 "$out/$stage.png" | tr -d ' \n')" = 89504e470d0a1a0a
+            if dump "$out/$stage-after.xml" && has "$out/$stage-after.xml" "$@"; then
+                sha256sum "$out/$stage.png" "$out/$stage.xml" "$out/$stage-after.xml" >> "$out/capture-hashes.txt"
+                printf '%s\tverified\n' "$stage" >> "$out/stages.tsv"
+                return 0
+            fi
+            mv "$out/$stage.png" "$out/$stage-blocked.png"
+        fi
+        sleep 3
+    done
+    printf '%s\tblocked\n' "$stage" >> "$out/stages.tsv"
+    return 1
+}
+tap() {
+    local label="$1"; shift
+    dump "$out/current.xml"
+    local target x y
+    target=$(java "$helper" tap "$out/current.xml" "$pkg" "$label" "$@") || return 1
+    read -r x y <<< "$target"
+    local dims w h
+    dims=$(sed -n 's/^Physical size: //p' "$out/size.txt" | tr -d '\r')
+    IFS=x read -r w h <<< "$dims"
+    [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ && "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]]
+    [ "$x" -lt "$w" ] && [ "$y" -lt "$h" ]
+    printf '%s\t%s\t%s\n' "$label" "$x" "$y" >> "$out/input.tsv"
+    adb shell input tap "$x" "$y"
+}
+back() { adb shell input keyevent KEYCODE_BACK; }
+
+# Use only the built-in public sample catalog in fresh disposable app data.
+# This native candidate only mounts the idle JNI probe surface, does not
+# connect a remote host or emit client frame events.
+capture machines Machines '^Apple Container'
+tap Settings
+capture settings Settings Display
+tap Display
+capture display Display 'Color Operations / HDR'
+if ! tap 'Back to Settings'; then back; fi
+# On tablets Display may remain visible in the Settings sidebar.
+if ! tap Done 'Close Settings'; then back; fi
+capture machines-return Machines '^Apple Container'
+tap '^Apple Container'
+capture machine '^Apple Container' '^Start'
+tap 'Start Bridge' Start
+capture core-probe 'Native core JNI probe passed; no Wayland client attached'
+adb logcat -d -s WawonaPresent > "$out/native-jni.log"
+grep -F 'Idle native core JNI probe result=1' "$out/native-jni.log"
+echo 'actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run' > "$out/status.txt"

@@ -19,7 +19,7 @@ jobs:
   native-x86-package:
     # One canonical dependency+core+package build in the same workspace.
     # Record real native core and signed package gates independently.
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'ben/android-x86_64-native-product'
+    if: github.event_name == 'workflow_dispatch' # Proven immutable package; avoid duplicated PR-path builds.
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:

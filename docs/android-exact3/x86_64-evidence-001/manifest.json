@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "scope": "Actual native x86_64 Android Wawona core and signed product APK package proof only",
+  "run": 51926138112,
+  "artifact": 17904329912,
+  "artifact_sha256": "4d0b8b54ac56b7626e5dbb00d2969485b0cef2a076efea4e1c6bd730744955a0",
+  "workflow_source": "add926ef65294db28eb6ec0087864103bf89dbb1",
+  "actual_ci_merge": "966fdc4b700b16d59028429e6bc8c26f4d520547",
+  "actual_ci_tree": "b011d934cb9b4f9de88d6a3fefccf713bbdde0a4",
+  "tree_binding": "CI merge tree equals independently retrieved actual branch head tree b011d934cb9b4f9de88d6a3fefccf713bbdde0a4",
+  "exact": "710f60b1c9832243a1d5fce3bc41ff1498f27e54",
+  "device_kind": "cross-compiled hosted package, no emulator or hardware runtime",
+  "apk": {
+    "package": "com.aspauldingcode.wawona.exact",
+    "size": 34341857,
+    "sha256": "7f38433dd8584a8c3a106749066aafc56ea782eaf97b1bd8b88f2588894c5a07",
+    "signature": "v3",
+    "abi": "x86_64",
+    "zipalign": "16KiB verified"
+  },
+  "libraries": [
+    {
+      "name": "lib/x86_64/libexact_android.so",
+      "size": 14901864,
+      "sha256": "de54c28abf42e2b23197abafabd27052b41fb392873aceefee62969f7240af45",
+      "elf_machine": 62,
+      "load_alignment": [
+        16384,
+        16384,
+        16384,
+        16384
+      ],
+      "stored": true
+    },
+    {
+      "name": "lib/x86_64/libwawona.so",
+      "size": 14478624,
+      "sha256": "9c5d88d6d39caec13064df491fc633926e7af7066b4674cfc5b3a3e657aebb6b",
+      "elf_machine": 62,
+      "load_alignment": [
+        16384,
+        16384,
+        16384
+      ],
+      "stored": true,
+      "independent_core_identical": true,
+      "exports": [
+        "Java_exact_local_wawona_1present_CoreLibrary_nativeProbeCore",
+        "WWNCoreNew",
+        "WWNCoreStart",
+        "WWNCoreFree",
+        "WWNCorePopPendingBuffer"
+      ]
+    }
+  ],
+  "gates": {
+    "xtask_admission": "verified",
+    "canonical_native_package": "verified",
+    "native_core_elf": "verified",
+    "signed_apk": "verified",
+    "emulator_launch": "not-run",
+    "idle_jni_probe": "not-run",
+    "wayland_client_pixels": "not-run",
+    "input_and_ime": "not-run",
+    "material3_expressive_ui": "not-run",
+    "physical_device": "not-run"
+  }
+}

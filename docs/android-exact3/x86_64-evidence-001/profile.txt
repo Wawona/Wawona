@@ -1,0 +1,4 @@
+product=966fdc4b700b16d59028429e6bc8c26f4d520547
+exact=710f60b1c9832243a1d5fce3bc41ff1498f27e54
+abi=x86_64
+proof=cross-compile-and-elf-only

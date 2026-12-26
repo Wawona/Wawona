@@ -1,0 +1,133 @@
+name: Android native x86_64 Wawona emulator replay
+on:
+  pull_request:
+    paths: ['.github/workflows/android-exact3-x86-emulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: android-exact3-x86-emulator-replay
+  cancel-in-progress: false
+jobs:
+  android-emulator:
+    if: github.head_ref == 'ben/android-x86_64-native-product' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-exact3-native-x86_64
+          repository: Wawona/Wawona
+          run-id: 51926138112
+          github-token: ${{ github.token }}
+          path: proof/package
+      - name: Validate immutable actual signed native package
+        run: |
+          set -euo pipefail
+          mkdir -p proof/emulator
+          printf '%s  %s\n' 7f38433dd8584a8c3a106749066aafc56ea782eaf97b1bd8b88f2588894c5a07 proof/package/wawona.apk 9c5d88d6d39caec13064df491fc633926e7af7066b4674cfc5b3a3e657aebb6b proof/package/libwawona.so | sha256sum -c
+          grep -Fx product=966fdc4b700b16d59028429e6bc8c26f4d520547 proof/package/profile.txt
+          grep -Fx exact=710f60b1c9832243a1d5fce3bc41ff1498f27e54 proof/package/profile.txt
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install 'build-tools;37.0.0'
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/apksigner" verify --verbose proof/package/wawona.apk | tee proof/emulator/package-signature.txt
+          "$bt/zipalign" -c -P 16 4 proof/package/wawona.apk
+          "$bt/aapt2" dump badging proof/package/wawona.apk > proof/emulator/package-badging.txt
+          grep -Fx "native-code: 'x86_64'" proof/emulator/package-badging.txt
+          unzip -p proof/package/wawona.apk lib/x86_64/libwawona.so > "$RUNNER_TEMP/apk-core.so"
+          cmp "$RUNNER_TEMP/apk-core.so" proof/package/libwawona.so
+      - name: Actual native Android x86_64 handset and tablet SDK profiles
+        run: |
+          set -euo pipefail
+          dest="$GITHUB_WORKSPACE/proof/emulator"
+          test -e /dev/kvm || { echo 'Runner lacks KVM' > "$dest/blocked.txt"; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            command -v setfacl >/dev/null || exit 1
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          sdk="$ANDROID_HOME"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
+          image='system-images;android-36;google_apis;x86_64'
+          "$sdkmanager" --list > "$dest/sdk-list.txt"
+          grep -F "$image" "$dest/sdk-list.txt" || { echo 'Official x86_64 Android API36 image unavailable' > "$dest/blocked.txt"; exit 1; }
+          "$sdkmanager" --install emulator platform-tools "$image"
+          export PATH="$sdk/platform-tools:$PATH"
+          adb version | tee "$dest/adb-version.txt"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-x86-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME || true
+          umask 077
+          mkdir -p "$ANDROID_AVD_HOME"
+          adb kill-server || true
+          adb keygen "$ANDROID_USER_HOME/adbkey"
+          chmod 600 "$ANDROID_USER_HOME/adbkey"
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          trap 'adb kill-server >/dev/null 2>&1 || true; rm -f "$ANDROID_USER_HOME/adbkey" "$ANDROID_USER_HOME/adbkey.pub"' EXIT
+          adb start-server
+          expected_pubkey=$(awk '{print $1; exit}' "$ANDROID_USER_HOME/adbkey.pub")
+          test -n "$expected_pubkey"
+          ensure_kvm() {
+            test -e /dev/kvm
+            if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              command -v setfacl >/dev/null
+              sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            fi
+            test -r /dev/kvm && test -w /dev/kvm
+            "$sdk/emulator/emulator" -accel-check
+          }
+          "$avdmanager" list device > "$dest/devices.txt"
+          failed=0
+          for device in pixel_7 pixel_tablet; do
+            set +e
+            (
+              set -euo pipefail
+              ensure_kvm > "$dest/$device-acceleration.txt"
+              grep -F "or \"$device\"" "$dest/devices.txt"
+              name="proof-$device"
+              export ANDROID_SERIAL=emulator-5554
+              printf 'no\n' | "$avdmanager" create avd --force --name "$name" --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/$name.avd" | tee "$dest/$device-create.txt"
+              "$avdmanager" list avd | tee "$dest/$device-manager.txt"
+              "$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$dest/$device-emulator.log" 2>&1 &
+              pid=$!
+              trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; "$avdmanager" delete avd --name "$name" >/dev/null 2>&1 || true' EXIT
+              for n in $(seq 1 180); do
+                kill -0 "$pid" 2>/dev/null || exit 1
+                if [ "$(adb get-state 2>/dev/null || true)" = device ] &&
+                   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+                boot_pubkey=$(sed -n 's/.*androidboot.qemu.adb.pubkey=//p' "$dest/$device-emulator.log" | head -1 | awk '{print $1}' || true)
+                if [ -n "$boot_pubkey" ] && [ "$boot_pubkey" != "$expected_pubkey" ]; then
+                  echo 'Disposable ADB public key mismatch' > "$dest/$device-blocked.txt"
+                  exit 1
+                fi
+                sleep 2
+              done
+              adb devices -l | tee "$dest/$device-adb-status.txt"
+              test "$(adb get-state 2>/dev/null || true)" = device
+              test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+              test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+              bash scripts/android-x86-proof/replay.sh emulator-5554 proof/package/wawona.apk "$dest/$device" scripts/android-x86-proof/AndroidUiEvidence.java
+            )
+            rc=$?
+            set -e
+            printf 'exit=%s\n' "$rc" > "$dest/$device-result.txt"
+            if [ "$rc" -ne 0 ]; then failed=$((failed+1)); fi
+          done
+          printf 'attempted=2\nfailed=%s\n' "$failed" | tee "$dest/summary.txt"
+          test "$failed" = 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-native-x86-emulator
+          path: proof/emulator/
+          retention-days: 7
+          if-no-files-found: warn
