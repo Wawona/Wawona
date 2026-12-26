@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 6c1071791d980a94c77f425a39d75445b0b87377
+          ref: 774ddb1fc7ed8213d3e07324cc694dbb0cb66cf6
           path: exact
           persist-credentials: false
       - name: Prepare pinned toolchain
@@ -27,7 +27,7 @@ jobs:
           cargo -V
           Get-CimInstance Win32_OperatingSystem | Select Caption,Version,BuildNumber
           New-Item -ItemType Directory -Force evidence | Out-Null
-          if ((git rev-parse HEAD).Trim() -ne '6c1071791d980a94c77f425a39d75445b0b87377') { throw 'Exact pin mismatch' }
+          if ((git rev-parse HEAD).Trim() -ne '774ddb1fc7ed8213d3e07324cc694dbb0cb66cf6') { throw 'Exact pin mismatch' }
           git rev-parse HEAD | Set-Content evidence/exact-head.txt
       - name: Compile check (no link)
         shell: pwsh
@@ -67,6 +67,16 @@ jobs:
           $plan=(Resolve-Path evidence/reference.plan).Path
           Get-FileHash -Algorithm SHA256 $stock,$exact,$plan | ConvertTo-Json | Set-Content evidence/binaries.json
           ./labs/native-ui-ref/windows/capture.ps1 -Stock $stock -Exact $exact -Plan $plan -Output evidence
+      - name: Portable symbol registry regression
+        shell: pwsh
+        run: |
+          cargo test --locked -p exact-schema 2>&1 | Tee-Object evidence/schema-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing document outline navigation regression
+        shell: pwsh
+        run: |
+          cargo test --locked -p exact-windows-form --features apps,documents --bin exact-windows-form seeded_save_retries_a_locked_note_without_closing -- --ignored --nocapture --test-threads=1 2>&1 | Tee-Object evidence/document-outline-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain actual gate receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
