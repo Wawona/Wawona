@@ -78,6 +78,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="wawona-core-proof-") as runtime:
         os.chmod(runtime, 0o700)
         os.environ["XDG_RUNTIME_DIR"] = runtime
+        # This local proof must not bind the process-global bridge listener.
+        os.environ["WWN_BRIDGE_PRESENT"] = "0"
         os.environ.pop("WAYLAND_SOCKET", None)
         core = new()
         if not core:

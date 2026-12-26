@@ -11,8 +11,10 @@ fn main() {
     // `cargo xtask deps get src`). Does not download slices.
     soft_link_path_crates();
 
-    // Rerun if wlroots protocols change
-    println!("cargo:rerun-if-changed=protocols/wlroots/");
+    // Track the real protocol source directory, including additions/removals.
+    // Watching the retired nonexistent wlroots directory made every Cargo
+    // invocation dirty and forced Wawona and consumers to recompile/relink.
+    println!("cargo:rerun-if-changed=protocols/");
     println!("cargo:rerun-if-env-changed=WAWONA_BUILD_NUMBER");
     println!("cargo:rerun-if-changed=src/core/wayland/catalog.rs");
     println!("cargo:rerun-if-changed=src/core/wayland/protocol_proofs.rs");

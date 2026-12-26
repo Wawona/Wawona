@@ -7,6 +7,7 @@ on:
       - 'xtask/src/backend/**'
       - 'xtask/src/backend.rs'
       - 'xtask/src/main.rs'
+      - 'build.rs'
       - 'xtask/scripts/linux-*'
   pull_request:
     paths:
@@ -55,7 +56,11 @@ jobs:
           set -euo pipefail
           build() {
             local label="$1"
-            cargo xtask backend linux --profile dev 2>&1 | tee "evidence/$label-build.log"
+            if [ "$label" = noop ]; then
+              CARGO_LOG=cargo::core::compiler::fingerprint=info cargo xtask backend linux --profile dev 2>&1 | tee "evidence/$label-build.log"
+            else
+              cargo xtask backend linux --profile dev 2>&1 | tee "evidence/$label-build.log"
+            fi
             cp .build/backend/linux/build-receipt.json "evidence/$label.json"
             cp .build/backend/linux/link-trace.tsv "evidence/$label-links.tsv"
             sha256sum .build/backend/linux/lib/libwawona.so .build/backend/linux/lib/libwawona.a > "evidence/$label-sha256.txt"
@@ -82,6 +87,7 @@ jobs:
           print("real root compiler/link invalidation and no-op artifact reuse verified")
           PY
       - name: Verify actual ELF and Wayland client transport
+        if: always()
         run: |
           set -euo pipefail
           so=.build/backend/linux/lib/libwawona.so
@@ -95,7 +101,10 @@ jobs:
               grep -Eq "[[:space:]]$fn$" evidence/symbols.txt
           done
           ! grep -q 'not found' evidence/ldd.txt
-          python3 xtask/scripts/linux-core-frame-proof.py "$so" evidence
+          mkdir -p evidence/core
+          cp "$so" evidence/core/libwawona.so
+          sha256sum evidence/core/libwawona.so > evidence/core-sha256.txt
+          timeout 45s python3 xtask/scripts/linux-core-frame-proof.py "$so" evidence
       - name: Hash actual evidence
         if: always()
         run: |
