@@ -218,12 +218,14 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
     private let metaLabel = UILabel()
 
     private var core: UnsafeMutableRawPointer?
+    private var sessionGeneration: UInt64 = 0
     private var displayLink: CADisplayLink?
     private var bgObserver: NSObjectProtocol?
     private var activeMachineId: String = ""
     private var ownedRuntimeDir: URL?
     private var activeSocketPath: String?
     private var activeWindowId: UInt64 = 0
+    private var activeSurfaceId: UInt32 = 0
     private var lastBufferPixelSize: CGSize = .zero
     private var lastBufferScale: UInt32 = 1
     private var activeTouches: [ObjectIdentifier: ActiveTouch] = [:]
@@ -359,6 +361,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
 
     private func resetSessionState() {
         activeWindowId = 0
+        activeSurfaceId = 0
         lastBufferPixelSize = .zero
         lastBufferScale = 1
         activeTouches.removeAll()
@@ -375,6 +378,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
     }
 
     private func startCompositor(sessionKey: String) {
+        sessionGeneration &+= 1
         resetSessionState()
         let socketName = "wayland-0"
         guard let runtimeDir = WawonaRuntimeEnv.makeOwnedRuntimeDirectory(socketName: socketName) else {
@@ -453,6 +457,12 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         guard let dir = ownedRuntimeDir else { return }
         // Only remove socket/lock files strictly inside the directory this instance created.
         if let path = activeSocketPath, path.hasPrefix(dir.path + "/") {
+            let marker = FileManager.default.temporaryDirectory.appendingPathComponent("wawona-active-socket.txt")
+            if let recorded = try? String(contentsOf: marker, encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
+               recorded == path {
+                try? FileManager.default.removeItem(at: marker)
+            }
             try? FileManager.default.removeItem(atPath: path)
             try? FileManager.default.removeItem(atPath: path + ".lock")
         }
@@ -462,6 +472,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
     }
 
     private func stopCompositor(reason: String) {
+        sessionGeneration &+= 1
         displayLink?.invalidate()
         displayLink = nil
         if let c = core {
@@ -527,15 +538,21 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         }
 
         // Bounded drain: process at most maxBuffersPerTick queued buffers per frame.
+        // Keep activeSurfaceId pinned so a queued buffer from a different surface
+        // never silently replaces the active target's pixels or touch geometry.
         var drained: [UnsafeMutablePointer<WWNCBufferData>] = []
         while drained.count < WawonaRuntimeEnv.maxBuffersPerTick, let ptr = WWNCorePopPendingBuffer(c) {
             drained.append(ptr)
         }
         if !drained.isEmpty {
             let nowMs = self.nowMs()
+            let targetSurface = activeSurfaceId != 0 ? activeSurfaceId : drained.last!.pointee.surfaceId
+            var latestForTargetIdx: Int?
+            for (idx, ptr) in drained.enumerated() where ptr.pointee.surfaceId == targetSurface {
+                latestForTargetIdx = idx
+            }
             for (idx, ptr) in drained.enumerated() {
-                let isLatest = (idx == drained.count - 1)
-                if isLatest {
+                if idx == latestForTargetIdx {
                     presentBuffer(core: c, data: ptr)
                 } else {
                     let buf = ptr.pointee
@@ -612,17 +629,23 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         }
 
         activeWindowId = buf.windowId
+        activeSurfaceId = buf.surfaceId
         lastBufferPixelSize = CGSize(width: w, height: h)
         lastBufferScale = max(1, buf.bufferScale)
 
         let surfaceId = buf.surfaceId
         let contentSeq = buf.contentSeq
+        let expectedGen = sessionGeneration
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         // Report layer commit completion (not hardware scanout; refresh_ns = 0).
+        // Reject stale callbacks from prior sessions even if core pointers are reused.
         CATransaction.setCompletionBlock { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, let liveCore = self.core else { return }
+                guard let self,
+                      self.sessionGeneration == expectedGen,
+                      self.activeSurfaceId == surfaceId,
+                      let liveCore = self.core else { return }
                 let commitNs = DispatchTime.now().uptimeNanoseconds
                 WWNCoreNotifyDisplayed(liveCore, surfaceId, contentSeq, commitNs, 0)
             }
