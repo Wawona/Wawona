@@ -3,6 +3,8 @@
 //! Hosts persist the JSON blob (UserDefaults, SharedPreferences, or
 //! `~/.config/wawona/machine-profiles-v1.json`). Mutations and decode live here.
 
+pub mod exact_catalog;
+
 use super::error::DomainError;
 use super::machine_profile::MachineProfile;
 use super::validation::{is_igetty_console_not_a_machine, validate_profile};

@@ -126,6 +126,25 @@ type ProfileAck = {
   name: string,
 }
 
+// The request's immutable inputs travel with its pending reply. Never save
+// profile-related state or navigate away until the catalog acknowledges it.
+type ProfileMutation = {
+  operation: string,
+  id: string,
+  routeId: number,
+  notice: string,
+  socket: string,
+  host: string,
+  port: string,
+  user: string,
+  touch: string,
+  emulation: string,
+  graphics: string,
+  scale: string,
+  launch: string,
+  decoration: string,
+}
+
 type SidebarData = {
   payload: string,
 }
@@ -181,6 +200,7 @@ component Wawona:
   // Machines store: pure app.ts over catalogState (web-safe) or wawona-data store.rs on macOS.
   resource machines = machineProfiles(catalogState) as shape Machine[] else empty()
   mutation profileSaved as shape ProfileAck refreshes sidebar, machines, tags, searchHits, nameHighlights then afterProfileSaved
+  state pendingProfileMutation: ProfileMutation? = none
   resource tags = machineTags(catalogState) as shape MachineTag[] else empty()
   mutation tagChanged as shape ProfileAck refreshes sidebar, machines, tags, searchHits then afterTagChanged
   derive cappedMachines = machines.slice(0, 64)
@@ -588,26 +608,10 @@ component Wawona:
     editHydratedRouteId = top(nextNav).id
     nav = nextNav
   action deleteMachine(id: string):
-    aimedMachine = ""
-    if tabMachineId(activeClientTab) == id:
-      activeClientTab = ""
-    if runningMachine == id:
-      runningMachine = ""
-    clientTabEncs = clientTabEncs.filter(t => tabMachineId(t) != id)
-    hostOverrides = hostOverrides.filter(v => tabMachineId(v) != id)
-    userOverrides = userOverrides.filter(v => tabMachineId(v) != id)
-    portOverrides = portOverrides.filter(v => tabMachineId(v) != id)
-    socketOverrides = socketOverrides.filter(v => tabMachineId(v) != id)
-    launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id)
-    decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id)
-    profileTouch = profileTouch.filter(v => tabMachineId(v) != id)
-    profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id)
-    profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id)
-    profileScale = profileScale.filter(v => tabMachineId(v) != id)
-    send profileSaved = machineProfileDelete(catalogState, id)
-    machinesNotice = `Removed ${id}.`
-    if (top(nav).name == "machine" && editorRouteId == id) || (top(nav).name == "detail" && top(nav).params.id == id):
-      nav = go(select(nav, "machines"), "/")
+    if !pending(profileSaved):
+      pendingProfileMutation = some(ProfileMutation(operation="delete", id=id, routeId=top(nav).id, notice=`Removed ${id}.`, socket="", host="", port="", user="", touch="", emulation="", graphics="", scale="", launch="", decoration=""))
+      send profileSaved = machineProfileDelete(catalogState, id)
+      machinesNotice = "Removing…"
   action setDraftName(v: string):
     draftName = v
   action setDraftConnect(v: string):
@@ -648,19 +652,12 @@ component Wawona:
       let safeHost = draftHost.replaceAll("|", "")
       let safePort = draftPort.replaceAll("|", "")
       let safeUser = draftUser.replaceAll("|", "")
-      socketOverrides = socketOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeSock}`]).slice(0, 32)
-      hostOverrides = hostOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeHost}`]).slice(0, 32)
-      portOverrides = portOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safePort}`]).slice(0, 32)
-      userOverrides = userOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeUser}`]).slice(0, 32)
-      profileTouch = profileTouch.filter(v => tabMachineId(v) != id).concat([`${id}|${draftTouch}`]).slice(0, 32)
-      profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id).concat([`${id}|${draftEmulation}`]).slice(0, 32)
-      profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id).concat([`${id}|${draftGraphics}`]).slice(0, 32)
-      profileScale = profileScale.filter(v => tabMachineId(v) != id).concat([`${id}|${draftScale}`]).slice(0, 32)
-      launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
-      decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
+      pendingProfileMutation = some(ProfileMutation(operation="save", id=id, routeId=top(nav).id, notice=(editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`), socket=safeSock, host=safeHost, port=safePort, user=safeUser, touch=draftTouch, emulation=draftEmulation, graphics=draftGraphics, scale=draftScale, launch=draftLaunch, decoration=draftDecoration))
       send profileSaved = machineProfilePut(catalogState, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, pinnedMachines.some(m => m.id == id), draftTag.trim(), tagColor)
-      machinesNotice = editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
+      machinesNotice = "Saving…"
   action afterProfileSaved:
+    let submitted = pendingProfileMutation
+    pendingProfileMutation = none
     match failure(profileSaved):
       case some(f):
         machinesNotice = f.message
@@ -668,14 +665,52 @@ component Wawona:
         match profileSaved:
           case some(ack):
             if ack.name != "":
-              catalogState = ack.name
+              match submitted:
+                case some(p):
+                  catalogState = ack.name
+                  machinesNotice = p.notice
+                  if p.operation == "save":
+                    socketOverrides = socketOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.socket}`]).slice(0, 32)
+                    hostOverrides = hostOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.host}`]).slice(0, 32)
+                    portOverrides = portOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.port}`]).slice(0, 32)
+                    userOverrides = userOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.user}`]).slice(0, 32)
+                    profileTouch = profileTouch.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.touch}`]).slice(0, 32)
+                    profileEmulation = profileEmulation.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.emulation}`]).slice(0, 32)
+                    profileGraphics = profileGraphics.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.graphics}`]).slice(0, 32)
+                    profileScale = profileScale.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.scale}`]).slice(0, 32)
+                    launchOverrides = launchOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.launch}`]).slice(0, 32)
+                    decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != p.id).concat([`${p.id}|${p.decoration}`]).slice(0, 32)
+                    if top(nav).id == p.routeId && (top(nav).name == "add" || top(nav).name == "machine"):
+                      editHydratedFor = ""
+                      editHydratedRouteId = 0
+                      editorId = ""
+                      nav = back(nav)
+                  elif p.operation == "delete":
+                    if aimedMachine == p.id:
+                      aimedMachine = ""
+                    if tabMachineId(activeClientTab) == p.id:
+                      activeClientTab = ""
+                    if runningMachine == p.id:
+                      runningMachine = ""
+                    clientTabEncs = clientTabEncs.filter(t => tabMachineId(t) != p.id)
+                    hostOverrides = hostOverrides.filter(v => tabMachineId(v) != p.id)
+                    userOverrides = userOverrides.filter(v => tabMachineId(v) != p.id)
+                    portOverrides = portOverrides.filter(v => tabMachineId(v) != p.id)
+                    socketOverrides = socketOverrides.filter(v => tabMachineId(v) != p.id)
+                    launchOverrides = launchOverrides.filter(v => tabMachineId(v) != p.id)
+                    decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != p.id)
+                    profileTouch = profileTouch.filter(v => tabMachineId(v) != p.id)
+                    profileEmulation = profileEmulation.filter(v => tabMachineId(v) != p.id)
+                    profileGraphics = profileGraphics.filter(v => tabMachineId(v) != p.id)
+                    profileScale = profileScale.filter(v => tabMachineId(v) != p.id)
+                    if top(nav).id == p.routeId && ((top(nav).name == "machine" && editorRouteId == p.id) || (top(nav).name == "detail" && top(nav).params.id == p.id)):
+                      nav = go(select(nav, "machines"), "/")
+                case none:
+                  machinesNotice = "No matching profile operation."
+            else:
+              machinesNotice = "Profile reply did not include the catalog."
           case none:
-            catalogState = catalogState
-        if top(nav).name == "add" || top(nav).name == "machine":
-          editHydratedFor = ""
-          editHydratedRouteId = 0
-          editorId = ""
-          nav = back(nav)
+            machinesNotice = "No profile acknowledgement."
   action clearMachinesNotice:
     machinesNotice = ""
   action searchMachines(v: string):

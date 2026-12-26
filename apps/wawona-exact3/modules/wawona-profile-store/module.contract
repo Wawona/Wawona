@@ -1,0 +1,3 @@
+module:
+  async loadCatalog() -> string
+  async commitCatalog(expectedRevision: string, payload: string) -> string

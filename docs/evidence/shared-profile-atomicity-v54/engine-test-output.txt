@@ -1,0 +1,16 @@
+web: save refusal preserves all 10 overrides, store, editor and draft
+web: acknowledged save commits all 10 override values and reloads them
+web: refused delete preserves all 10 values; acknowledged delete clears and reloads
+linux: save refusal preserves all 10 overrides, store, editor and draft
+linux: acknowledged save commits all 10 override values and reloads them
+linux: refused delete preserves all 10 values; acknowledged delete clears and reloads
+macos: save refusal preserves all 10 overrides, store, editor and draft
+macos: acknowledged save commits all 10 override values and reloads them
+macos: refused delete preserves all 10 values; acknowledged delete clears and reloads
+ios: save refusal preserves all 10 overrides, store, editor and draft
+ios: acknowledged save commits all 10 override values and reloads them
+ios: refused delete preserves all 10 values; acknowledged delete clears and reloads
+android: save refusal preserves all 10 overrides, store, editor and draft
+android: acknowledged save commits all 10 override values and reloads them
+android: refused delete preserves all 10 values; acknowledged delete clears and reloads
+PASS: five shared engine style columns; no native runtime or physical durability claim
