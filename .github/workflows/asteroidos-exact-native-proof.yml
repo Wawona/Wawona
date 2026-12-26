@@ -1,4 +1,4 @@
-name: AsteroidOS ten native product form-factor proof with tracked-source receipts
+name: AsteroidOS native adaptive active viewer title and drawable pixel proof
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,13 +24,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: a8506d311dbb1d8f9cc064f6aebcb1590cff9698
+          ref: 848e05efdc45deb11f8e9a63010bf23d182361d5
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: d3f9ccc920a4146cc99d5a95e94e6a797bd9b473
+          ref: b605452f2d97aeceba310477b20145a7a87bf9a0
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
