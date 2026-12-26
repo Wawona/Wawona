@@ -34,6 +34,9 @@ bool validToken(const QByteArray &token) {
 WawonaFrameView::WawonaFrameView(QQuickItem *parent):QQuickPaintedItem(parent) {
     setAntialiasing(false);
     setAcceptedMouseButtons(Qt::NoButton); // read-only; no synthesized Wayland input.
+    // Consume touches only with their separately granted native capability.
+    // Reject emulated mouse events even before that grant.
+    setAcceptTouchEvents(true);
 }
 WawonaFrameView::~WawonaFrameView() { resetSocket(); }
 void WawonaFrameView::setState(State state) {
@@ -58,7 +61,7 @@ void WawonaFrameView::resetSocket() {
         socket_=nullptr;
     }
     session_.clear();
-    pointerAvailable_=false;viewTokenDigest_.clear();pointerButtons_=0;clearPointer();
+    pointerAvailable_=false;viewTokenDigest_.clear();pointerButtons_=0;touchEvents_=0;clearPointer();
 }
 void WawonaFrameView::closeSession() {
     resetSocket();clearFrame();setState(State::Disconnected);
@@ -116,7 +119,7 @@ void WawonaFrameView::receiveControl(const QString &message,quint64 epoch) {
         if(lease<=0||object.value("width").toInt(-1)!=pointerScope_.width()
             ||object.value("height").toInt(-1)!=pointerScope_.height()
             ||pointerScope_!=frameSize()){fail();return;}
-        pointerRequestPending_=false;pointerLease_=lease;
+        pointerRequestPending_=false;pointerLease_=lease;touchAvailable_=object.value("touch_available").toBool(false);
         setAcceptedMouseButtons(Qt::LeftButton);
         emit pointerControlChanged();return;
     }
@@ -126,6 +129,13 @@ void WawonaFrameView::receiveControl(const QString &message,quint64 epoch) {
     if(type=="pointer_released" && pointerReleasePending_){
         clearPointer();return;
     }
+    if(type=="touch_granted" && touchPending_ && pointerLease_>0 && object.value("lease").toInteger(-1)==pointerLease_){
+        touchPending_=false;touchGranted_=true;emit touchControlChanged();return;
+    }
+    if(type=="touch_denied" && (touchPending_||touchGranted_||touchReleasePending_)){
+        clearTouch();return;
+    }
+    if(type=="touch_released" && touchReleasePending_){clearTouch();return;}
     fail();
 }
 
@@ -166,6 +176,7 @@ void WawonaFrameView::sendControl(const QJsonObject &body){
 void WawonaFrameView::clearPointer(){
     const bool changed=pointerLease_>0||pointerRequestPending_||pointerReleasePending_;
     pointerLease_=0;pointerRequestPending_=false;pointerReleasePending_=false;
+    touchAvailable_=false;pointerTokenDigest_.clear();clearTouch();
     pointerHeld_=false;pointerScope_=QSize();setAcceptedMouseButtons(Qt::NoButton);
     if(changed)emit pointerControlChanged();
 }
@@ -176,6 +187,7 @@ bool WawonaFrameView::requestPointerControl(const QByteArray &seatToken){
     const QSize scope=frameSize();
     if(!scope.isValid())return false;
     pointerScope_=scope;pointerRequestPending_=true;
+    pointerTokenDigest_=QCryptographicHash::hash(seatToken,QCryptographicHash::Sha256);
     sendControl({{"type","claim_pointer"},{"token",QString::fromLatin1(seatToken)},
         {"width",scope.width()},{"height",scope.height()}});
     return true;
@@ -185,6 +197,7 @@ void WawonaFrameView::releasePointerControl(){
     // The bridge tears down held buttons with the native lease. Disable local
     // event delivery immediately; do not wait for the acknowledgement.
     pointerLease_=0;pointerHeld_=false;pointerRequestPending_=false;
+    touchAvailable_=false;clearTouch();
     pointerReleasePending_=true;pointerScope_=QSize();setAcceptedMouseButtons(Qt::NoButton);
     sendControl({{"type","release_pointer"}});
     emit pointerControlChanged();
@@ -211,12 +224,12 @@ bool WawonaFrameView::sendPointerButton(bool pressed,const QPoint &point){
 }
 void WawonaFrameView::mousePressEvent(QMouseEvent *event){
     QPoint point;
-    if(event->button()!=Qt::LeftButton||pointerHeld_||!mapPointer(event->position(),point)
+    if(event->source()!=Qt::MouseEventNotSynthesized||event->button()!=Qt::LeftButton||pointerHeld_||!mapPointer(event->position(),point)
         ||!sendPointerButton(true,point)){event->ignore();return;}
     lastPointer_=point;pointerHeld_=true;event->accept();
 }
 void WawonaFrameView::mouseMoveEvent(QMouseEvent *event){
-    if(!pointerHeld_){event->ignore();return;}
+    if(event->source()!=Qt::MouseEventNotSynthesized||!pointerHeld_){event->ignore();return;}
     QPoint point;
     if(!mapPointer(event->position(),point)){releasePointerControl();event->accept();return;}
     lastPointer_=point;
@@ -224,7 +237,7 @@ void WawonaFrameView::mouseMoveEvent(QMouseEvent *event){
     event->accept();
 }
 void WawonaFrameView::mouseReleaseEvent(QMouseEvent *event){
-    if(!pointerHeld_||event->button()!=Qt::LeftButton){event->ignore();return;}
+    if(event->source()!=Qt::MouseEventNotSynthesized||!pointerHeld_||event->button()!=Qt::LeftButton){event->ignore();return;}
     QPoint point;
     if(!mapPointer(event->position(),point))point=lastPointer_;
     pointerHeld_=false;
@@ -234,4 +247,62 @@ void WawonaFrameView::mouseReleaseEvent(QMouseEvent *event){
 void WawonaFrameView::mouseUngrabEvent(){
     if(pointerHeld_)releasePointerControl();
     QQuickPaintedItem::mouseUngrabEvent();
+}
+
+void WawonaFrameView::clearTouch(){
+    const bool changed=touchGranted_||touchPending_||touchReleasePending_;
+    touchGranted_=false;touchPending_=false;touchReleasePending_=false;touchId_=-1;
+    if(changed)emit touchControlChanged();
+}
+bool WawonaFrameView::requestTouchControl(const QByteArray &touchToken){
+    const auto digest=QCryptographicHash::hash(touchToken,QCryptographicHash::Sha256);
+    if(state_!=State::Live||pointerLease_<=0||!touchAvailable_||touchGranted_||touchPending_
+        ||touchReleasePending_||!validToken(touchToken)||digest==viewTokenDigest_||digest==pointerTokenDigest_)return false;
+    touchPending_=true;
+    sendControl({{"type","claim_touch"},{"lease",pointerLease_},{"token",QString::fromLatin1(touchToken)}});
+    return true;
+}
+void WawonaFrameView::cancelTouch(){
+    if(touchId_<0)return;
+    touchId_=-1;
+    if(touchGranted_&&pointerLease_>0){
+        sendControl({{"type","touch_cancel"},{"lease",pointerLease_}});++touchEvents_;
+    }
+}
+void WawonaFrameView::releaseTouchControl(){
+    if(pointerLease_<=0||(!touchGranted_&&!touchPending_))return;
+    touchGranted_=false;touchPending_=false;touchId_=-1;touchReleasePending_=true;
+    sendControl({{"type","release_touch"},{"lease",pointerLease_}});
+    emit touchControlChanged();
+}
+void WawonaFrameView::touchEvent(QTouchEvent *event){
+    if(!touchGranted_||pointerLease_<=0){event->ignore();return;}
+    if(event->type()==QEvent::TouchCancel){cancelTouch();event->accept();return;}
+    const auto points=event->points();
+    if(points.size()!=1){
+        cancelTouch();event->accept();return; // single-contact only
+    }
+    const auto &contact=points.first();
+    QPoint mapped;
+    if(contact.state()==QEventPoint::State::Pressed){
+        if(touchId_>=0||!mapPointer(contact.position(),mapped)){event->ignore();return;}
+        touchId_=contact.id();
+        sendControl({{"type","touch_down"},{"lease",pointerLease_},{"x",mapped.x()},{"y",mapped.y()}});
+        ++touchEvents_;event->accept();return;
+    }
+    if(touchId_<0||contact.id()!=touchId_){event->ignore();return;}
+    if(contact.state()==QEventPoint::State::Released){
+        touchId_=-1;sendControl({{"type","touch_up"},{"lease",pointerLease_}});
+        ++touchEvents_;event->accept();return;
+    }
+    if(contact.state()==QEventPoint::State::Updated){
+        if(!mapPointer(contact.position(),mapped)){cancelTouch();event->accept();return;}
+        sendControl({{"type","touch_move"},{"lease",pointerLease_},{"x",mapped.x()},{"y",mapped.y()}});
+        ++touchEvents_;
+    }
+    event->accept();
+}
+void WawonaFrameView::touchUngrabEvent(){
+    cancelTouch();
+    QQuickPaintedItem::touchUngrabEvent();
 }

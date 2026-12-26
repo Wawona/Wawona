@@ -7,6 +7,7 @@
 #include <QUrl>
 #include <QWebSocket>
 #include <QMouseEvent>
+#include <QTouchEvent>
 #include <QJsonObject>
 
 // App-owned native Wayland frame provider, read-only until explicit pointer grant.
@@ -25,6 +26,10 @@ public:
     bool requestPointerControl(const QByteArray &seatToken);
     void releasePointerControl();
     bool pointerGranted() const { return pointerLease_>0; }
+    bool requestTouchControl(const QByteArray &touchToken);
+    void releaseTouchControl();
+    bool touchGranted() const { return touchGranted_; }
+    quint64 touchEventsSent() const { return touchEvents_; }
     quint64 pointerButtonsSent() const { return pointerButtons_; }
     State state() const { return state_; }
     bool hasFrame() const;
@@ -35,17 +40,22 @@ signals:
     void stateChanged();
     void frameChanged();
     void pointerControlChanged();
+    void touchControlChanged();
 protected:
     void mousePressEvent(QMouseEvent *) override;
     void mouseMoveEvent(QMouseEvent *) override;
     void mouseReleaseEvent(QMouseEvent *) override;
     void mouseUngrabEvent() override;
+    void touchEvent(QTouchEvent *) override;
+    void touchUngrabEvent() override;
 private:
     QRectF destinationRect(const QSize &) const;
     bool mapPointer(const QPointF &,QPoint &) const;
     bool sendPointerButton(bool,const QPoint &);
     void sendControl(const QJsonObject &);
     void clearPointer();
+    void clearTouch();
+    void cancelTouch();
     void setState(State state);
     void resetSocket();
     void clearFrame();
@@ -62,7 +72,10 @@ private:
     quint64 pointerButtons_=0;
     QSize pointerScope_;
     QPoint lastPointer_;
-    QByteArray viewTokenDigest_;
+    QByteArray viewTokenDigest_, pointerTokenDigest_;
+    bool touchAvailable_=false, touchPending_=false, touchReleasePending_=false, touchGranted_=false;
+    int touchId_=-1;
+    quint64 touchEvents_=0;
     mutable QMutex pixelsLock_;
     QImage pixels_;
 };

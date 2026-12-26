@@ -5,16 +5,18 @@ Never writes the bridge pool or creates a frame. No live user machine/contact.
 import hashlib,json,os,re,secrets,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 
-if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1]!="--pointer"):
+if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1] not in ("--pointer","--touch")):
     raise SystemExit("usage: HOST GUEST CLIENT PROBE OUT [PRODUCT_DRIVER PRODUCT_CONTRACT]")
 host,guest,client,probe,out=map(lambda x:Path(x).resolve(),sys.argv[1:6])
 product_mode=len(sys.argv)>=8
 pointer_mode=len(sys.argv)==9
+touch_mode=pointer_mode and sys.argv[-1]=="--touch"
 if product_mode:
     driver,contract=map(lambda x:Path(x).resolve(),sys.argv[6:8])
 out.mkdir(parents=True,exist_ok=True)
 token=secrets.token_hex(24)
 seat_token=secrets.token_hex(24) if pointer_mode else None
+touch_token=secrets.token_hex(24) if touch_mode else None
 jobs=[]
 class Job:
     def __init__(self,name,args,env=None,pass_fds=()):
@@ -29,6 +31,7 @@ class Job:
                 for line in self.process.stdout:
                     line=line.replace(token,"[redacted]")
                     if seat_token:line=line.replace(seat_token,"[redacted]")
+                    if touch_token:line=line.replace(touch_token,"[redacted]")
                     self.log=(self.log+line)[-262144:]
                     file.write(line);file.flush()
         self.thread=threading.Thread(target=read,daemon=True);self.thread.start()
@@ -53,11 +56,11 @@ try:
         os.umask(0o077)
         control=root/"control.sock";pool=root/"pool";session="apple-container"
         h=Job("host",[host,"--control",control,"--pool",pool,"--ws","127.0.0.1:0",
-            "--ws-session",session,"--ws-token",token]+(["--ws-seat-grant",f"{session}={seat_token}"] if pointer_mode else []))
+            "--ws-session",session,"--ws-token",token]+(["--ws-seat-grant",f"{session}={seat_token}"] if pointer_mode else [])+(["--ws-touch-grant",f"{session}={touch_token}"] if touch_mode else []))
         port=await_condition(lambda:re.search(r"ws listening ws://127\.0\.0\.1:(\d+)/ws/<session>",h.log),[h],"real scoped host listener").group(1)
         await_condition(lambda:"listening control=" in h.log,[h],"actual Unix listener")
-        g=Job("guest",[guest,"--control",control,"--pool",pool,"--runtime-dir",runtime]+(["--pointer-seat"] if pointer_mode else []))
-        await_condition(lambda:("scope=one-cpu-surface pointer-opt-in" if pointer_mode else "scope=one-cpu-surface read-only") in g.log,[h,g],"actual read-only Wawona Wayland socket")
+        g=Job("guest",[guest,"--control",control,"--pool",pool,"--runtime-dir",runtime]+(["--pointer-seat"] if pointer_mode else [])+(["--touch-seat"] if touch_mode else []))
+        await_condition(lambda:("scope=one-cpu-surface pointer-touch-opt-in" if touch_mode else "scope=one-cpu-surface pointer-opt-in" if pointer_mode else "scope=one-cpu-surface read-only") in g.log,[h,g],"actual read-only Wawona Wayland socket")
         environment={k:v for k,v in os.environ.items() if not k.startswith("WWN_WEB_") and not k.startswith("WAWONA_NATIVE_FRAME_TOKEN")}
         endpoint=f"ws://127.0.0.1:{port}/ws/{session}"
         if product_mode:
@@ -66,11 +69,11 @@ try:
             read_fd,write_fd=os.pipe()
             try:
                 os.write(write_fd,json.dumps({"endpoint":endpoint,"session":session,
-                    "token":token,"output":str(out),**({"seat_token":seat_token} if pointer_mode else {})}).encode())
+                    "token":token,"output":str(out),**({"seat_token":seat_token} if pointer_mode else {}),**({"touch_token":touch_token} if touch_mode else {})}).encode())
                 os.close(write_fd);write_fd=-1
                 product_home=root/"product-home";product_home.mkdir(mode=0o700)
                 p=Job("native",[probe,"--exact-adaptive",driver,contract,out/"product-return.png","",
-                    "Start Apple Container","wait:5000","Close session"],
+                    "Start Apple Container","wait:5000"]+(["wait:5000"] if touch_mode else [])+["Close session"],
                     {**environment,"HOME":str(product_home),"XDG_CONFIG_HOME":str(product_home),
                      "XDG_DATA_HOME":str(product_home),"WWN_NATIVE_CREDENTIAL_FD":str(read_fd)},(read_fd,))
             finally:
@@ -81,7 +84,9 @@ try:
         else:
             p=Job("native",[probe,endpoint,session,out],{**environment,"WAWONA_NATIVE_FRAME_TOKEN":token})
             await_condition(lambda:"wrong token refused with no frame" in p.log and "authorized awaiting actual client frame" in p.log,[h,g,p],"actual scoped authentication")
-        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0",**({"WWN_WEB_POINTER_TEST":"1"} if pointer_mode else {})})
+        expected=root/"touch-expected.txt"
+        if touch_mode:expected.write_text("48 32\n")
+        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0",**({"WWN_WEB_POINTER_TEST":"1"} if pointer_mode else {}),**({"WWN_WEB_TOUCH_TEST":"1","WWN_BROWSER_TOUCH_EXPECTED":str(expected)} if touch_mode else {})})
         first="actual first product native client frame correct" if product_mode else "actual first native client frame correct"
         second="actual second product native client frame correct" if product_mode else "actual second native client frame correct"
         await_condition(lambda:first in p.log and second in p.log,[h,g,p,c],"actual native first and second client pixels")
@@ -94,6 +99,14 @@ try:
             assert "actual native separate pointer lease granted" in p.log
             assert "native black letterbox click refused" in p.log
             assert "actual native QTest pointer press/release sent" in p.log
+        if touch_mode:
+            await_condition(lambda:"actual native touch client orange frame" in p.log and
+                "exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation" in c.log,
+                [h,g,p,c],"actual native touch callbacks caused real client commit")
+            assert "native touch before grant refused without mouse emulation" in p.log
+            assert "actual native wrong touch token refused" in p.log
+            assert "actual native separate touch granted" in p.log
+            assert "actual native QTest single touch down/up sent without mouse emulation" in p.log
         g.stop() # producer drops -> authenticated viewer and pointer lease must clear.
         assert p.process.wait(15)==0,"native viewer did not verify revocation"
         p.thread.join(timeout=2)
@@ -109,11 +122,13 @@ finally:
 
 files=["product-first.png","product-quadrants.png","product-revoked.png","product-return.png"] if product_mode else ["first.png","quadrants.png","revoked.png"]
 if pointer_mode:files+=["product-pointer.png"]
+if touch_mode:files+=["product-touch.png"]
 files+=["host.log","guest.log","client.log","native.log"]
 receipt={"scope":"actual Wawona Contract product native mounting on desktop Qt" if product_mode else "actual read-only Linux WawonaCore xdg-shell/wl_shm client to native desktop Qt Wawona provider",
-    "actual_client_commits":3 if pointer_mode else 2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
+    "actual_client_commits":4 if touch_mode else 3 if pointer_mode else 2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
     "product_mount_return":True if product_mode else "not-run",
-    "input":"actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
+    "input":"actual native Qt offscreen QTest single touch down/up/frame wl_touch causal commit with distinct capability, no mouse emulation" if touch_mode else "actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
+    "separate_touch_grant":touch_mode,"touch_native_expected":[48,32] if touch_mode else None,
     "separate_pointer_grant":pointer_mode,"letterbox_refused":pointer_mode,"physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
 (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print(json.dumps(receipt,sort_keys=True))
