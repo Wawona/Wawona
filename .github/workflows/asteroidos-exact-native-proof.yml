@@ -1,4 +1,4 @@
-name: AsteroidOS native held-touch cancellation and stale release proof
+name: AsteroidOS real Wawona product ten form-factor proof
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: b12774368ce5a5e2019ba421dd9a4c59ee816c9e
+          ref: a836ec780bbb8be0f6184dce8509fbe670cacfc0
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
@@ -58,7 +58,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data libgl1 libegl1 libdrm2 libvulkan1 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 libx11-xcb1 libsm6 libice6
           rustup toolchain install 1.100.1 1.101.0 --profile minimal
           python3 -m venv "$RUNNER_TEMP/asteroid-venv"
-          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4'
+          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4' 'Pillow==12.0.0'
           echo "$RUNNER_TEMP/asteroid-venv/bin" >> "$GITHUB_PATH"
           mkdir -p "$RUNNER_TEMP/native-frame-evidence"
           {
@@ -155,10 +155,8 @@ jobs:
           export QT_QUICK_BACKEND=software
           export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-frame-probe" "$RUNNER_TEMP/native-frame-evidence/independent-readonly" | tee "$RUNNER_TEMP/native-frame-evidence/independent-readonly.log"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-readonly" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/product-readonly.log"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-pointer" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" --pointer | tee "$RUNNER_TEMP/native-frame-evidence/product-pointer.log"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-touch" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" --touch | tee "$RUNNER_TEMP/native-frame-evidence/product-touch.log"
-          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-frame-evidence/product-touch-cancel" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" --touch-cancel | tee "$RUNNER_TEMP/native-frame-evidence/product-touch-cancel.log"
+          export WWN_SHAPE_EVIDENCE="$RUNNER_TEMP/native-frame-evidence/product-shapes"
+          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-product-shapes.py "$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-host" "$RUNNER_TEMP/native-frame-core-target/debug/wawona-bridge-wayland-guest" "$RUNNER_TEMP/native-frame-core-target/debug/examples/web-shm-client" "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/product-shapes.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
