@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 5bd0d5fdd560ffaf1dfbac1338a1969efa775bdf
+          ref: d6f789f95b2ee44066a6a39921adf02077b30b47
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -67,6 +67,7 @@ jobs:
           set -euo pipefail
           cargo test --locked -p exact-cli --lib seeded_staging_ -- --nocapture 2>&1 | tee ../evidence/provider-staging.txt
           cargo test --locked -p exact-cli --lib seeded_provider_incremental_compile_and_direct_input_closure -- --nocapture 2>&1 | tee ../evidence/provider-incremental.txt
+          cargo test --locked -p exact-cli --lib seeded_native_library_ -- --nocapture 2>&1 | tee ../evidence/native-library.txt
       - name: Native GTK on actual Weston Wayland display (virtual output)
         if: always()
         working-directory: exact-candidate
@@ -146,6 +147,14 @@ jobs:
           cat ../evidence/product-original.json ../evidence/product-scratch.json
           # This is an admission check, not a product launch or frame proof.
           test "$scratch_rc" -eq 0
+      - name: Materialize verified provider SDK from the actual CLI source
+        if: always()
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk-receipt.json
+          python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk-reuse-receipt.json
+          python3 -c 'import json; assert json.load(open("../evidence/sdk-reuse-receipt.json"))["reused"]'
       - name: Hash evidence
         if: always()
         run: |
