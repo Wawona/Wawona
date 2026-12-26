@@ -24,7 +24,7 @@ jobs:
       - name: Fetch pinned Exact exporter and actual candidate Contract
         run: |
           set -euo pipefail
-          pin=9960cf56129abb50c03d171c008b2cfbe91030b4
+          pin=2c861dc0032592f7a1815b5ab76aa377dc96c9c1
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
           git -C wear-exact fetch --depth=1 origin "$pin"
