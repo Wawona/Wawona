@@ -16,8 +16,10 @@
 // neither endpoint credentials nor token; a production host must supply its
 // own verified session broker. Never infer authorization from Contract props.
 namespace {
-struct Credential { QUrl endpoint; QString session; QByteArray token; QString output; QByteArray seatToken; QByteArray touchToken; };
+struct Credential { QUrl endpoint; QString session; QByteArray token; QString output; QByteArray seatToken; QByteArray touchToken; bool cancelTest=false; };
 std::unique_ptr<Credential> credential;
+int expectedFrames(){return credential->seatToken.isEmpty()?2:credential->touchToken.isEmpty()?3:credential->cancelTest?5:4;}
+QPointingDevice *testTouchDevice(){static auto *device=QTest::createTouchDevice(QInputDevice::DeviceType::TouchScreen);return device;}
 int checkAndSave(QQuickItem *item,const QString &name,int stage){
     auto *window=item->window();
     if(!window||!credential)return 1;
@@ -27,11 +29,11 @@ int checkAndSave(QQuickItem *item,const QString &name,int stage){
     QSizeF fit(96,64);fit.scale(rect.size(),Qt::KeepAspectRatio);
     const QRectF content(rect.center()-QPointF(fit.width()/2,fit.height()/2),fit);
     const QColor orange(255,128,0);
-    const QColor expected[5][4]={{Qt::yellow,Qt::yellow,Qt::yellow,Qt::yellow},
+    const QColor blue(0,128,255);
+    const QColor expected[6][4]={{Qt::yellow,Qt::yellow,Qt::yellow,Qt::yellow},
         {Qt::red,Qt::green,Qt::blue,Qt::white},{Qt::magenta,Qt::magenta,Qt::magenta,Qt::magenta},
-        {orange,orange,orange,orange},{Qt::black,Qt::black,Qt::black,Qt::black}};
-    const int last=credential->seatToken.isEmpty()?2:credential->touchToken.isEmpty()?3:4;
-    const int palette=stage==last?4:stage;
+        {orange,orange,orange,orange},{blue,blue,blue,blue},{Qt::black,Qt::black,Qt::black,Qt::black}};
+    const int palette=stage==expectedFrames()?5:stage;
     for(int i=0;i<4;++i){
         const QPoint point(qRound(content.x()+content.width()*(i%2?0.75:0.25)),
             qRound(content.y()+content.height()*(i/2?0.75:0.25)));
@@ -54,9 +56,8 @@ public:
         QObject::connect(&frame_,&WawonaFrameView::frameChanged,this,[this]{
             if(frame_.hasFrame()){
                 const auto number=frame_.deliveredFrames();
-                const int last=credential->seatToken.isEmpty()?2:credential->touchToken.isEmpty()?3:4;
-                if(number<=quint64(last))capture(int(number-1));
-            }else if(presented_==(credential->seatToken.isEmpty()?2:credential->touchToken.isEmpty()?3:4))capture(presented_);
+                if(number<=quint64(expectedFrames()))capture(int(number-1));
+            }else if(presented_==expectedFrames())capture(presented_);
         });
         QObject::connect(&frame_,&WawonaFrameView::pointerControlChanged,this,[this]{
             if(pointerPhase_==1){
@@ -116,7 +117,7 @@ private:
             if(step!=presented_)return;
             const bool pointerMode=!credential->seatToken.isEmpty();
             const bool touchMode=!credential->touchToken.isEmpty();
-            const QString name=step==0?"product-first":step==1?"product-quadrants":step==2&&pointerMode?"product-pointer":step==3&&touchMode?"product-touch":"product-revoked";
+            const QString name=step==0?"product-first":step==1?"product-quadrants":step==2&&pointerMode?"product-pointer":step==3&&touchMode?"product-touch":step==4&&credential->cancelTest?"product-touch-cancel":"product-revoked";
             const int result=checkAndSave(&frame_,name,step);
             if(result){qCritical()<<"actual native product frame verification failed"<<step<<result;QCoreApplication::exit(35);return;}
             ++presented_;
@@ -140,8 +141,12 @@ private:
                     if(!frame_.requestTouchControl(QByteArray(48,'y')))QCoreApplication::exit(38);
                 }
             }
-            if(step==3&&touchMode)qInfo()<<"actual native touch client orange frame";
-            if(step==(touchMode?4:pointerMode?3:2)){
+            if(step==3&&touchMode){
+                qInfo()<<"actual native touch client orange frame";
+                if(credential->cancelTest)QTimer::singleShot(40,this,[this]{exerciseCancel();});
+            }
+            if(step==4&&credential->cancelTest)qInfo()<<"actual native cancelled held touch client blue frame";
+            if(step==expectedFrames()){
                 if(frame_.pointerGranted()||frame_.touchGranted()){QCoreApplication::exit(37);return;}
                 qInfo()<<"actual product native producer revocation cleared frame";
             }
@@ -166,7 +171,7 @@ private:
     void exerciseTouch(bool granted){
         auto *window=frame_.window();
         if(!window||frame_.touchGranted()!=granted){QCoreApplication::exit(38);return;}
-        static auto *device=QTest::createTouchDevice(QInputDevice::DeviceType::TouchScreen);
+        auto *device=testTouchDevice();
         // The independently provisioned client expects center (48,32) on
         // 96x64. Real Qt touches are sent to the actual mounted window, not
         // to the provider's protocol functions.
@@ -179,6 +184,33 @@ private:
         }
         if(granted)qInfo()<<"actual native QTest single touch down/up sent without mouse emulation";
         else qInfo()<<"native touch before grant refused without mouse emulation";
+    }
+    void exerciseCancel(){
+        auto *window=frame_.window();
+        if(!window||!frame_.touchGranted()||frame_.touchEventsSent()!=2){QCoreApplication::exit(39);return;}
+        auto *device=testTouchDevice();
+        const QPoint center=frame_.mapToScene(QPointF(frame_.width()/2,frame_.height()/2)).toPoint();
+        QTest::touchEvent(window,device).press(0,center,window);
+        if(frame_.touchEventsSent()!=3||frame_.pointerButtonsSent()!=2){QCoreApplication::exit(39);return;}
+        qInfo()<<"actual native QTest contact held before cancellation";
+        // Qt 6.10 QTest has no cancel sequence API. Deliver its documented
+        // native QTouchEvent to the actual QQuickWindow; the delivery agent
+        // must find the held grabber and route cancellation, not call the
+        // provider's cancelTouch() or write WebSocket messages directly.
+        QTimer::singleShot(100,this,[this,window,device,center]{
+            QTouchEvent cancel(QEvent::TouchCancel,device);
+            QCoreApplication::sendEvent(window,&cancel);
+            if(frame_.touchEventsSent()!=4||frame_.pointerButtonsSent()!=2){
+                qCritical()<<"native Qt held cancel dispatch mismatch"<<frame_.touchEventsSent()<<frame_.pointerButtonsSent();
+                QCoreApplication::exit(39);return;
+            }
+            qInfo()<<"actual Qt window TouchCancel routed to held native view without mouse emulation";
+            // A stale platform release after cancellation must not emit an up
+            // or a synthesized mouse button; also release QTest device state.
+            QTest::touchEvent(window,device).release(0,center,window);
+            if(frame_.touchEventsSent()!=4||frame_.pointerButtonsSent()!=2){QCoreApplication::exit(39);return;}
+            qInfo()<<"native stale release after cancellation suppressed";
+        });
     }
     WawonaFrameView frame_;
     QVariantMap row_;
@@ -197,10 +229,10 @@ int main(int argc,char **argv){
     pipe.close();
     if(input.size()>4096)return 36;
     auto record=QJsonDocument::fromJson(input).object();
-    if(record.size()<4||record.size()>6)return 36;
+    if(record.size()<4||record.size()>7)return 36;
     credential=std::make_unique<Credential>(Credential{
         QUrl(record.value("endpoint").toString()),record.value("session").toString(),
-        record.value("token").toString().toLatin1(),record.value("output").toString(),record.value("seat_token").toString().toLatin1(),record.value("touch_token").toString().toLatin1()});
+        record.value("token").toString().toLatin1(),record.value("output").toString(),record.value("seat_token").toString().toLatin1(),record.value("touch_token").toString().toLatin1(),record.value("cancel_test").toBool(false)});
     if(credential->token.isEmpty()||credential->output.isEmpty())return 36;
     return runExactNativePair(argc,argv,[](QQmlEngine *engine){
         qmlRegisterType<WawonaFrameMount>("Wawona.NativeFrame",1,0,"FrameMount");

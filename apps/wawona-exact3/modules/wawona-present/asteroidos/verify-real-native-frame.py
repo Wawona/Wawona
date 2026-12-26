@@ -5,12 +5,13 @@ Never writes the bridge pool or creates a frame. No live user machine/contact.
 import hashlib,json,os,re,secrets,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 
-if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1] not in ("--pointer","--touch")):
+if len(sys.argv) not in (6,8,9) or (len(sys.argv)==9 and sys.argv[-1] not in ("--pointer","--touch","--touch-cancel")):
     raise SystemExit("usage: HOST GUEST CLIENT PROBE OUT [PRODUCT_DRIVER PRODUCT_CONTRACT]")
 host,guest,client,probe,out=map(lambda x:Path(x).resolve(),sys.argv[1:6])
 product_mode=len(sys.argv)>=8
 pointer_mode=len(sys.argv)==9
-touch_mode=pointer_mode and sys.argv[-1]=="--touch"
+touch_mode=pointer_mode and sys.argv[-1] in ("--touch","--touch-cancel")
+cancel_mode=touch_mode and sys.argv[-1]=="--touch-cancel"
 if product_mode:
     driver,contract=map(lambda x:Path(x).resolve(),sys.argv[6:8])
 out.mkdir(parents=True,exist_ok=True)
@@ -69,7 +70,7 @@ try:
             read_fd,write_fd=os.pipe()
             try:
                 os.write(write_fd,json.dumps({"endpoint":endpoint,"session":session,
-                    "token":token,"output":str(out),**({"seat_token":seat_token} if pointer_mode else {}),**({"touch_token":touch_token} if touch_mode else {})}).encode())
+                    "token":token,"output":str(out),**({"seat_token":seat_token} if pointer_mode else {}),**({"touch_token":touch_token} if touch_mode else {}),**({"cancel_test":True} if cancel_mode else {})}).encode())
                 os.close(write_fd);write_fd=-1
                 product_home=root/"product-home";product_home.mkdir(mode=0o700)
                 p=Job("native",[probe,"--exact-adaptive",driver,contract,out/"product-return.png","",
@@ -86,7 +87,7 @@ try:
             await_condition(lambda:"wrong token refused with no frame" in p.log and "authorized awaiting actual client frame" in p.log,[h,g,p],"actual scoped authentication")
         expected=root/"touch-expected.txt"
         if touch_mode:expected.write_text("48 32\n")
-        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0",**({"WWN_WEB_POINTER_TEST":"1"} if pointer_mode else {}),**({"WWN_WEB_TOUCH_TEST":"1","WWN_BROWSER_TOUCH_EXPECTED":str(expected)} if touch_mode else {})})
+        c=Job("client",[client],{**environment,"XDG_RUNTIME_DIR":str(runtime),"WAYLAND_DISPLAY":"wawona-web-0",**({"WWN_WEB_POINTER_TEST":"1"} if pointer_mode else {}),**({"WWN_WEB_TOUCH_TEST":"1","WWN_BROWSER_TOUCH_EXPECTED":str(expected)} if touch_mode else {}),**({"WWN_WEB_TOUCH_CANCEL_TEST":"1"} if cancel_mode else {})})
         first="actual first product native client frame correct" if product_mode else "actual first native client frame correct"
         second="actual second product native client frame correct" if product_mode else "actual second native client frame correct"
         await_condition(lambda:first in p.log and second in p.log,[h,g,p,c],"actual native first and second client pixels")
@@ -107,6 +108,13 @@ try:
             assert "actual native wrong touch token refused" in p.log
             assert "actual native separate touch granted" in p.log
             assert "actual native QTest single touch down/up sent without mouse emulation" in p.log
+        if cancel_mode:
+            await_condition(lambda:"actual native cancelled held touch client blue frame" in p.log and
+                "actual held wl_touch cancel triggered blue commit" in c.log,
+                [h,g,p,c],"actual native held cancellation caused real client blue commit")
+            assert "actual native QTest contact held before cancellation" in p.log
+            assert "actual Qt window TouchCancel routed to held native view without mouse emulation" in p.log
+            assert "native stale release after cancellation suppressed" in p.log
         g.stop() # producer drops -> authenticated viewer and pointer lease must clear.
         assert p.process.wait(15)==0,"native viewer did not verify revocation"
         p.thread.join(timeout=2)
@@ -123,12 +131,13 @@ finally:
 files=["product-first.png","product-quadrants.png","product-revoked.png","product-return.png"] if product_mode else ["first.png","quadrants.png","revoked.png"]
 if pointer_mode:files+=["product-pointer.png"]
 if touch_mode:files+=["product-touch.png"]
+if cancel_mode:files+=["product-touch-cancel.png"]
 files+=["host.log","guest.log","client.log","native.log"]
 receipt={"scope":"actual Wawona Contract product native mounting on desktop Qt" if product_mode else "actual read-only Linux WawonaCore xdg-shell/wl_shm client to native desktop Qt Wawona provider",
-    "actual_client_commits":4 if touch_mode else 3 if pointer_mode else 2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
+    "actual_client_commits":5 if cancel_mode else 4 if touch_mode else 3 if pointer_mode else 2,"wrong_token_refused":"separately proved by independent provider 037" if product_mode else True,"revocation_cleared":True,
     "product_mount_return":True if product_mode else "not-run",
-    "input":"actual native Qt offscreen QTest single touch down/up/frame wl_touch causal commit with distinct capability, no mouse emulation" if touch_mode else "actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
-    "separate_touch_grant":touch_mode,"touch_native_expected":[48,32] if touch_mode else None,
+    "input":"actual native Qt window TouchCancel of held QTest contact, wl_touch cancel causal blue commit, stale release suppressed" if cancel_mode else "actual native Qt offscreen QTest single touch down/up/frame wl_touch causal commit with distinct capability, no mouse emulation" if touch_mode else "actual native Qt offscreen QTest pointer press/release to wl_pointer causal commit" if pointer_mode else "not-run",
+    "held_touch_cancel":cancel_mode,"stale_release_suppressed":cancel_mode,"separate_touch_grant":touch_mode,"touch_native_expected":[48,32] if touch_mode else None,
     "separate_pointer_grant":pointer_mode,"letterbox_refused":pointer_mode,"physical_watch":"not-run","gpu":"not-run","files":{f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in files}}
 (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
 print(json.dumps(receipt,sort_keys=True))
