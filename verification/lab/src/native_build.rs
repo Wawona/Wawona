@@ -52,7 +52,7 @@ pub fn bench(out:&Path)->R<Value>{
  text(&work,"api.h","#define OFFSET 3\n")?;
  text(&work,"leaf.c","#include \"api.h\"\nint leaf(void){return 1+OFFSET;}\n")?;
  text(&work,"sibling.cpp","extern \"C\" int sibling(){return 10;}\n")?;
- text(&work,"main.cpp","#include <cstdio>\n#include \"api.h\"\nextern \"C\" int leaf();extern \"C\" int sibling();int main(){std::printf(\"%d\\n\",leaf()+sibling()+OFFSET);}\n")?;
+ text(&work,"main.cpp","#include <stdio.h>\n#include \"api.h\"\nextern \"C\" int leaf();extern \"C\" int sibling();int main(){printf(\"%d\\n\",leaf()+sibling()+OFFSET);}\n")?;
  let mut g=Graph{objects:BTreeMap::new(),link:None};let mut rows=Vec::new();
  let all=["leaf","sibling","main"];
  rows.push(g.stage(&work,"cold","-O2","default",&versions,&names,17,&all,true)?);
