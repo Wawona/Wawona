@@ -37,23 +37,23 @@ Program Headers:
 
  Section to Segment mapping:
   Segment Sections...
-   00     
-   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .gcc_except_table .eh_frame_hdr .eh_frame .text .plt 
-   02     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
-   03     .data .bss 
-   04     .dynamic 
-   05     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding 
-   06     .eh_frame_hdr 
-   07     
-   08     .note.android.ident 
-   None   .comment .symtab .shstrtab .strtab 
+   00
+   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .gcc_except_table .eh_frame_hdr .eh_frame .text .plt
+   02     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding
+   03     .data .bss
+   04     .dynamic
+   05     .data.rel.ro .fini_array .dynamic .got .got.plt .relro_padding
+   06     .eh_frame_hdr
+   07
+   08     .note.android.ident
+   None   .comment .symtab .shstrtab .strtab
 Dynamic section at offset 0x8d9828 contains 24 entries:
   Tag                Type           Name/Value
   0x0000000000000001 (NEEDED)       Shared library: [libandroid.so]
   0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
   0x0000000000000001 (NEEDED)       Shared library: [libc.so]
-  0x000000000000001e (FLAGS)        BIND_NOW 
-  0x000000006ffffffb (FLAGS_1)      NOW 
+  0x000000000000001e (FLAGS)        BIND_NOW
+  0x000000006ffffffb (FLAGS_1)      NOW
   0x0000000000000007 (RELA)         0x11de8
   0x0000000000000008 (RELASZ)       701064 (bytes)
   0x0000000000000009 (RELAENT)      24 (bytes)
