@@ -22,10 +22,24 @@ fn fixture(root:&Path)->R<()>{
  let o=Command::new("cargo").args(["generate-lockfile","--offline"]).current_dir(root).output().map_err(|e|e.to_string())?;
  require(o.status.success(),"fixture lock failed")
 }
+fn pe_timestamp(path:&Path)->R<Value>{
+ if !cfg!(windows){return Ok(Value::Null);}
+ let bytes=fs::read(path).map_err(|e|e.to_string())?;
+ require(bytes.get(..2)==Some(b"MZ"),"missing PE DOS signature")?;
+ let offset=u32::from_le_bytes(bytes.get(0x3c..0x40).ok_or("missing PE offset")?.try_into().unwrap()) as usize;
+ let sig_end=offset.checked_add(4).ok_or("PE offset overflow")?;
+ require(bytes.get(offset..sig_end)==Some(b"PE\x00\x00"),"missing PE signature")?;
+ let end=offset.checked_add(12).ok_or("PE timestamp overflow")?;
+ let start=end-4;
+ Ok(json!(u32::from_le_bytes(bytes.get(start..end).ok_or("missing PE timestamp")?.try_into().unwrap())))
+}
 fn build(root:&Path,target:&Path,name:&str,flags:&str,offset:&str,expect:u32,expected_fresh:&[&str],receipt_out:&Path)->R<Value>{
+ // Rust upstream reproducibility tests use /Brepro on Windows MSVC. Do not
+ // alter binary bytes after linking; the produced executable itself is hashed.
+ let flags=if cfg!(target_env="msvc"){format!("-C link-arg=/Brepro {flags}")}else{flags.to_owned()};
  let args=["build","--offline","--locked","--release","--message-format=json","-p","lab-consumer","--target-dir"];
  let start=Instant::now();
- let o=Command::new("cargo").args(args).arg(target).env("RUSTFLAGS",flags).env("LAB_OFFSET",offset).env("CARGO_INCREMENTAL","0").current_dir(root).output().map_err(|e|e.to_string())?;
+ let o=Command::new("cargo").args(args).arg(target).env("RUSTFLAGS",&flags).env("LAB_OFFSET",offset).env("CARGO_INCREMENTAL","0").current_dir(root).output().map_err(|e|e.to_string())?;
  let elapsed=start.elapsed().as_millis();
  fs::write(receipt_out.join(format!("{name}.jsonl")),&o.stdout).map_err(|e|e.to_string())?;
  fs::write(receipt_out.join(format!("{name}.log")),&o.stderr).map_err(|e|e.to_string())?;
@@ -48,7 +62,7 @@ fn build(root:&Path,target:&Path,name:&str,flags:&str,offset:&str,expect:u32,exp
  let result=Command::new(&exe).output().map_err(|e|e.to_string())?;
  let output=String::from_utf8_lossy(&result.stdout).trim().to_owned();
  require(result.status.success()&&output==expect.to_string(),format!("{name}: stale or incorrect executable"))?;
- Ok(json!({"stage":name,"cargo_args":args,"target_dir_kind":"isolated_fixture_cache","rustflags":flags,"build_script_env_offset":offset,"elapsed_ms":elapsed,"compiler_artifacts_fresh":units,"exit":0,"linked_executable_sha256":sha(&exe)?,"runtime_exit":result.status.code(),"expected_stdout":expect.to_string(),"actual_stdout":output,"artifacts":[artifact(receipt_out,&format!("{name}.jsonl"))?,artifact(receipt_out,&format!("{name}.log"))?]}))
+ Ok(json!({"stage":name,"cargo_args":args,"target_dir_kind":"isolated_fixture_cache","rustflags":flags,"build_script_env_offset":offset,"elapsed_ms":elapsed,"compiler_artifacts_fresh":units,"exit":0,"linked_executable_sha256":sha(&exe)?,"pe_coff_timestamp":pe_timestamp(&exe)?,"runtime_exit":result.status.code(),"expected_stdout":expect.to_string(),"actual_stdout":output,"artifacts":[artifact(receipt_out,&format!("{name}.jsonl"))?,artifact(receipt_out,&format!("{name}.log"))?]}))
 }
 pub fn bench(out:&Path)->R<Value>{
  require(!out.exists(),"benchmark output already exists")?;
@@ -68,7 +82,7 @@ pub fn bench(out:&Path)->R<Value>{
  stages.push(build(&root,&target,"flag-no-op","-C opt-level=1","1",17,&["lab-consumer","lab-leaf","lab-sibling"],&out)?);
  stages.push(build(&root,&out.join("clean-cache"),"clean-repeat","-C opt-level=1","1",17,&[],&out)?);
  let reproducible=stages[6]["linked_executable_sha256"]==stages[7]["linked_executable_sha256"];
- let r=json!({"schema":1,"kind":"compile-link-invalidation-fixture","scope":"synthetic_build_graph_not_product_benchmark","status":"verified","reproducible_binary_hash":reproducible,"toolchain":String::from_utf8_lossy(&Command::new("rustc").arg("-Vv").output().map_err(|e|e.to_string())?.stdout).trim(),"os":env::consts::OS,"arch":env::consts::ARCH,"stages":stages,"note":"Cargo JSON compiler-artifact fresh is unit-level reuse, actual executable ran each stage. Timing is whole cargo build wall clock, not isolated compiler/linker duration. No product speedup claim."});
+ let r=json!({"schema":1,"kind":"compile-link-invalidation-fixture","scope":"synthetic_build_graph_not_product_benchmark","status":"verified","reproducible_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"toolchain":String::from_utf8_lossy(&Command::new("rustc").arg("-Vv").output().map_err(|e|e.to_string())?.stdout).trim(),"os":env::consts::OS,"arch":env::consts::ARCH,"stages":stages,"note":"Cargo JSON compiler-artifact fresh is unit-level reuse, actual executable ran each stage. Timing is whole cargo build wall clock, not isolated compiler/linker duration. No product speedup claim."});
  fs::write(out.join("build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  // Remove transient benchmark caches; keep small evidence logs and source.
  fs::remove_dir_all(&target).map_err(|e|e.to_string())?;
