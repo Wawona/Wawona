@@ -6,6 +6,9 @@
 //! build resolves against a copy so the `[patch]` entries for the patched
 //! crates never rewrite it.
 
+mod linux;
+mod terminal_abi;
+
 use crate::slices::{self, Slice};
 use crate::util::*;
 use anyhow::{bail, Context, Result};
@@ -50,6 +53,9 @@ pub struct Args {
 pub fn main(a: Args) -> Result<()> {
     let s = slices::get(&a.slice)?;
     let root = root();
+    if s.name == "linux" {
+        return linux::build(a, s, &root);
+    }
     let deps = root.join(".deps").join(slices::deps_name(s.name));
     let src = root.join(".deps/src");
     for d in [&deps, &src] {

@@ -1,0 +1,109 @@
+name: Linux Exact 3 canonical core and incremental build
+on:
+  push:
+    branches: [ben/linux-exact3-product]
+    paths:
+      - '.github/workflows/linux-exact3-core.yml'
+      - 'xtask/src/backend/**'
+      - 'xtask/src/backend.rs'
+      - 'xtask/scripts/linux-*'
+  pull_request:
+    paths:
+      - '.github/workflows/linux-exact3-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-exact3-core-candidate
+  cancel-in-progress: true
+jobs:
+  core:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/linux-exact3-product') || github.ref == 'refs/heads/ben/linux-exact3-product'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      RUSTUP_TOOLCHAIN: nightly-2026-10-23
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned compiler and native host dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          # Same actual immutable dev-dependency closure as Android #261.
+          git init "$GITHUB_WORKSPACE/../framebuffer-replace"
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
+          mkdir -p evidence
+          rustc -vV > evidence/rustc.txt
+          cc --version > evidence/linker.txt
+          pkg-config --modversion xkbcommon gtk4 > evidence/sdk.txt
+          git rev-parse HEAD > evidence/product-sha.txt
+      - name: Test incremental staging
+        run: cargo test --locked --manifest-path xtask/Cargo.toml linux_stage_unchanged_core_preserves_mtime
+      - name: Canonical cold, no-op, actual changed-source and restored build
+        run: |
+          set -euo pipefail
+          build() {
+            local label="$1"
+            cargo xtask backend linux --profile dev 2>&1 | tee "evidence/$label-build.log"
+            cp .build/backend/linux/build-receipt.json "evidence/$label.json"
+            cp .build/backend/linux/link-trace.tsv "evidence/$label-links.tsv"
+            sha256sum .build/backend/linux/lib/libwawona.so .build/backend/linux/lib/libwawona.a > "evidence/$label-sha256.txt"
+          }
+          build cold
+          build noop
+          # A real source edit in the disposable CI checkout, restored before
+          # final artifact proof. Do not change the product commit.
+          printf '\n// CI incremental invalidation probe\n' >> src/lib.rs
+          build changed
+          git restore -- src/lib.rs
+          build restored
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          def receipt(label):
+              return json.loads(Path(f"evidence/{label}.json").read_text())
+          cold, noop, changed = map(receipt, ["cold", "noop", "changed"])
+          assert not cold["core_fresh"], cold
+          assert noop["core_fresh"] and noop["artifacts_copied"] == 0, noop
+          assert not changed["core_fresh"], changed
+          assert len(Path("evidence/noop-links.tsv").read_text().splitlines()) == 1
+          assert any("libwawona" in l and l.endswith("\t0") for l in Path("evidence/cold-links.tsv").read_text().splitlines()[1:])
+          print("real root compiler/link invalidation and no-op artifact reuse verified")
+          PY
+      - name: Verify actual ELF and Wayland client transport
+        run: |
+          set -euo pipefail
+          so=.build/backend/linux/lib/libwawona.so
+          test -s "$so"
+          readelf -h -d "$so" > evidence/elf.txt
+          nm -D --defined-only "$so" > evidence/symbols.txt
+          ldd "$so" > evidence/ldd.txt
+          grep -Eq 'Type: +DYN' evidence/elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' evidence/elf.txt
+          for fn in WWNCoreNew WWNCoreStart WWNCorePopPendingBuffer; do
+              grep -Eq "[[:space:]]$fn$" evidence/symbols.txt
+          done
+          ! grep -q 'not found' evidence/ldd.txt
+          python3 xtask/scripts/linux-core-frame-proof.py "$so" evidence
+      - name: Hash actual evidence
+        if: always()
+        run: |
+          if test -d evidence; then
+            find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-exact3-canonical-core
+          path: evidence/
+          if-no-files-found: warn
