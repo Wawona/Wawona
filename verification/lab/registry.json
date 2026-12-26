@@ -64,10 +64,10 @@
       "workflow": ".github/workflows/web-exact3.yml",
       "job": "real-wayland",
       "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
-      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51844503756/artifacts/17870874861",
-      "proof_source": "59e4baf29af616b6506397b2d300043daa883c33",
-      "limitations": "Actual browser/Wayland client pixels; physical devices, seat input and GPU remain separate.",
-      "source": "a1ee66af40dc721704e4ad16cdbfc0646a008982",
+      "receipt": "https://github.com/Wawona/Wawona/actions/runs/51848115337/artifacts/17873935396",
+      "proof_source": "5fe857a485266467a2cc8cb5a93851547e5e6bee",
+      "limitations": "Actual browser/Wayland client CPU SHM pixels and authenticated left-pointer interaction on 3 engines, desktop and phone emulation. Keyboard, scrolling, native touch, GPU, accessibility and physical devices remain separate.",
+      "source": "5fe857a485266467a2cc8cb5a93851547e5e6bee",
       "branch": "ben/web-exact3-authenticated-presentation",
       "pr_url": "https://github.com/Wawona/Wawona/pull/260",
       "status": "development_only",
@@ -77,7 +77,7 @@
         "apps/wawona-exact3/tests/browser-",
         "src/bin/wawona-bridge-wayland-guest.rs"
       ],
-      "proof_exact": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "proof_exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
       "proof_repository": "Wawona/Wawona"
     },
     {
