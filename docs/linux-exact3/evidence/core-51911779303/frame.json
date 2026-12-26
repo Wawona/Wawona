@@ -1,0 +1,15 @@
+{
+  "proof": "actual Wayland GTK client SHM buffer, not native presentation",
+  "client": "gtk4-demo",
+  "width": 828,
+  "height": 629,
+  "stride": 3312,
+  "format": 0,
+  "bufferScale": 1,
+  "windowId": 1,
+  "surfaceId": 2,
+  "contentSeq": 2,
+  "topOriginRowReverse": false,
+  "rawSha256": "4d7e0fc7e585cf77ce8bd96bc52f6d8cea81ab76d4034712607b92d816379d7e",
+  "pngSha256": "c868ac5e57d9bfbbc6adff5c36989293bc3f476a199dc043d5f13de3681edae5"
+}

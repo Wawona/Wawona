@@ -1,0 +1,15 @@
+{
+  "artifacts_copied": 2,
+  "cargo_compile_link_ms": 174439,
+  "compiler_artifacts_fresh": 0,
+  "compiler_artifacts_rebuilt": 202,
+  "core_fresh": false,
+  "features": [
+    "smithay-protocols",
+    "desktop-protocols"
+  ],
+  "package_copy_ms": 70,
+  "profile": "dev",
+  "target": "x86_64-unknown-linux-gnu",
+  "xkbcommon": "1.6.0"
+}
