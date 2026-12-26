@@ -1,0 +1,1 @@
+actual-native-host=verified; actual-Kotlin-host-provider-classes=verified; bound-module-release-marker=verified-in-classfile; AGP-final-APK=not-run; runtime=not-run
