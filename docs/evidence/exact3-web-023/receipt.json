@@ -1,0 +1,801 @@
+{
+  "source": "e072ab792cf7d7268edb5c84d7c90dd02ec29c30",
+  "framework": "ad05d6d434de4e95d33581c97669ef8b73fb6c1c",
+  "framebuffer": "5ae418aafcb011153f3fdefa19e8cc741f1918b7",
+  "terminal": "607f3f12acdc910726e4d852207d034510207cd7",
+  "run": 51941918020,
+  "job": 160594955871,
+  "artifact": 17909404433,
+  "artifact_sha256": "6f73ea65245085eb8a9c7792f607a83997366a9c67a1a07ad102ce67dae2628d",
+  "scope": "30 real browser/WawonaCore/Wayland client profiles; single touch tap6/6, Chromium native emulated cancel2/2; Gecko/WebKit cancel not tested; no physical touchscreen/multitouch/IME/GPU claim",
+  "profiles": [
+    {
+      "mode": "read-only",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "read-only",
+      "engine": "firefox",
+      "version": "153.0",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "read-only",
+      "engine": "webkit",
+      "version": "26.5",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "pointer",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "pointer",
+      "engine": "firefox",
+      "version": "153.0",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "pointer",
+      "engine": "webkit",
+      "version": "26.5",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "scroll",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "scroll",
+      "engine": "firefox",
+      "version": "153.0",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "scroll",
+      "engine": "webkit",
+      "version": "26.5",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "keyboard",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "keyboard",
+      "engine": "firefox",
+      "version": "153.0",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "keyboard",
+      "engine": "webkit",
+      "version": "26.5",
+      "completed": 2,
+      "native_touch": false,
+      "touch_proof": []
+    },
+    {
+      "mode": "touch",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "completed": 2,
+      "native_touch": true,
+      "touch_proof": [
+        {
+          "device": "desktop",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416.5,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416.5,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 32
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.775,
+          "cancel": {
+            "trusted_native_events": [
+              {
+                "type": "pointerdown",
+                "isTrusted": true,
+                "primary": true,
+                "x": 470,
+                "y": 416.5,
+                "rect": {
+                  "left": 0,
+                  "top": 153,
+                  "width": 940,
+                  "height": 527
+                }
+              },
+              {
+                "type": "pointercancel",
+                "isTrusted": true,
+                "primary": true,
+                "x": 470,
+                "y": 416.5,
+                "rect": {
+                  "left": 0,
+                  "top": 153,
+                  "width": 940,
+                  "height": 527
+                }
+              }
+            ],
+            "actual_client_cancel": true
+          },
+          "post_release_pointer_emulation_only": true
+        },
+        {
+          "device": "phone",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477.5,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477.5,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 32
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.7756410256410257,
+          "cancel": {
+            "trusted_native_events": [
+              {
+                "type": "pointerdown",
+                "isTrusted": true,
+                "primary": true,
+                "x": 215,
+                "y": 477.5,
+                "rect": {
+                  "left": 0,
+                  "top": 175,
+                  "width": 430,
+                  "height": 605
+                }
+              },
+              {
+                "type": "pointercancel",
+                "isTrusted": true,
+                "primary": true,
+                "x": 215,
+                "y": 477.5,
+                "rect": {
+                  "left": 0,
+                  "top": 175,
+                  "width": 430,
+                  "height": 605
+                }
+              }
+            ],
+            "actual_client_cancel": true
+          },
+          "post_release_pointer_emulation_only": true
+        }
+      ]
+    },
+    {
+      "mode": "touch",
+      "engine": "firefox",
+      "version": "153.0",
+      "completed": 2,
+      "native_touch": true,
+      "touch_proof": [
+        {
+          "device": "desktop",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 417,
+              "rect": {
+                "left": 0,
+                "top": 154,
+                "width": 940,
+                "height": 526
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 417,
+              "rect": {
+                "left": 0,
+                "top": 154,
+                "width": 940,
+                "height": 526
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 32
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.7735294117647059,
+          "cancel": null,
+          "post_release_pointer_emulation_only": true
+        },
+        {
+          "device": "phone",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 478,
+              "rect": {
+                "left": 0,
+                "top": 177,
+                "width": 430,
+                "height": 603
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 478,
+              "rect": {
+                "left": 0,
+                "top": 177,
+                "width": 430,
+                "height": 603
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 31
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.7730769230769231,
+          "cancel": null,
+          "post_release_pointer_emulation_only": true
+        }
+      ]
+    },
+    {
+      "mode": "touch",
+      "engine": "webkit",
+      "version": "26.5",
+      "completed": 2,
+      "native_touch": true,
+      "touch_proof": [
+        {
+          "device": "desktop",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 31
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.775,
+          "cancel": null,
+          "post_release_pointer_emulation_only": true
+        },
+        {
+          "device": "phone",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            },
+            {
+              "type": "pointerup",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            }
+          ],
+          "expected_surface_coordinates": {
+            "x": 48,
+            "y": 31
+          },
+          "actual_client_tap": true,
+          "synthetic_refused": true,
+          "mouse_emulation_absent": true,
+          "stage_height_ratio": 0.7756410256410257,
+          "cancel": null,
+          "post_release_pointer_emulation_only": true
+        }
+      ]
+    }
+  ],
+  "screenshot_sha256": {
+    "chromium-wayland-desktop-first.png": "85c929b104eabd0c5f1acf11b97f5a3d7adf8bf5e49fc12050bd29270cfcc16f",
+    "chromium-wayland-desktop-quadrants.png": "ec3801f4b52a9debbe2ab5935a113428b0dd1643c1f79014334be25f5623c58a",
+    "chromium-wayland-desktop-resized.png": "77e287ed8903ca1d291bb0b3e1d856e1618c7b984b8c4134e6c9c097c23a2f5e",
+    "chromium-wayland-desktop-revoked.png": "afd62d91c91b3cf3c4a74ce68e08a0d475c9cc45b3a48e29f6df67ae06d1878f",
+    "chromium-wayland-phone-first.png": "298c6469d6a04d064830f91a95ceccc0cba80eec24d3fc9f7757a26ac26491e8",
+    "chromium-wayland-phone-quadrants.png": "73afb205b322ee594fe2f349ab25874a19c4376c44fb0dae3ebb0ff0ade3c0d0",
+    "chromium-wayland-phone-resized.png": "3fa02424defecc561362738ff349a76e670befd56910d4604529a50a55c4eed1",
+    "chromium-wayland-phone-revoked.png": "314c1504691e44ac816eaf473420b2f8274a9229f4688426a8cd650390dff1cb",
+    "firefox-wayland-desktop-first.png": "a73a0b71490f5412373417de0da577c64ab7fda32a50dbba7d94d4e82ad1b74e",
+    "firefox-wayland-desktop-quadrants.png": "ffc585798947089ddadf467071d85286719b97f724bfd2c5a1e4610348e5e846",
+    "firefox-wayland-desktop-resized.png": "a6ef2e7f108da61da6c2731d32aa5164291e113e6dccdd8de437df7c3c870753",
+    "firefox-wayland-desktop-revoked.png": "2bc3dc5e6bd42bf5d77defa0a356b1b5341b3406d7c437f22cd18146d89f824f",
+    "firefox-wayland-phone-first.png": "c15b5b0a608eb8bcfa5e87b4f2c5f0799e8c6703130fcdb03f85d4469928430c",
+    "firefox-wayland-phone-quadrants.png": "9ca1276732780b44792154abccbc02319623323affc064350c54807e6e3dc999",
+    "firefox-wayland-phone-resized.png": "680e5d9e9f24e5c935b670a4db25391fa300941b7e1039c6ad45ccf937719a4f",
+    "firefox-wayland-phone-revoked.png": "1d6f6d81c92930b8f7f5321119c7c844655563d6b8d52cc5ae48759e673a344e",
+    "webkit-wayland-desktop-first.png": "7294915a4db09942cbac3e398abb724131d396c286653487a0c1a8e7726f169d",
+    "webkit-wayland-desktop-quadrants.png": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162",
+    "webkit-wayland-desktop-resized.png": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac",
+    "webkit-wayland-desktop-revoked.png": "9e83cf3b9e05d0b4ff75c30721d6ba0b287ac74cb5b9121285c4742f6a556f0d",
+    "webkit-wayland-phone-first.png": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501",
+    "webkit-wayland-phone-quadrants.png": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd",
+    "webkit-wayland-phone-resized.png": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521",
+    "webkit-wayland-phone-revoked.png": "e6ef0de4a10bb206db8164d2560b5c1d06a3c2124de9e4a3a42012e4dd112784",
+    "pointer/chromium-wayland-desktop-first.png": "85c929b104eabd0c5f1acf11b97f5a3d7adf8bf5e49fc12050bd29270cfcc16f",
+    "pointer/chromium-wayland-desktop-quadrants.png": "ec3801f4b52a9debbe2ab5935a113428b0dd1643c1f79014334be25f5623c58a",
+    "pointer/chromium-wayland-desktop-resized.png": "77e287ed8903ca1d291bb0b3e1d856e1618c7b984b8c4134e6c9c097c23a2f5e",
+    "pointer/chromium-wayland-desktop-pointer-enabled.png": "40163be9499d8b5522bfccbb189fb201b9a1dc9c007ea00d72bdbfe3e99b88d2",
+    "pointer/chromium-wayland-desktop-pointer-client-commit.png": "5147347c1fc0f03bb00dc268b8bfe7149937ffded1ea47501314246977b81376",
+    "pointer/chromium-wayland-desktop-live-dark.png": "612e27684d9878218b15bfcd1ac999c828d948f69a4633c5dab50b4ec126e232",
+    "pointer/chromium-wayland-desktop-live-light.png": "5147347c1fc0f03bb00dc268b8bfe7149937ffded1ea47501314246977b81376",
+    "pointer/chromium-wayland-desktop-live-forced-colors.png": "c33ebe5e152ea34ceeb15ee17132fe9e742a4cefccf043b9f9cee66343514637",
+    "pointer/chromium-wayland-desktop-revoked.png": "464e897d6ee23fbb5b7571829e44a6006902cdaa71eccdb6430001ba86ae1054",
+    "pointer/chromium-wayland-phone-first.png": "298c6469d6a04d064830f91a95ceccc0cba80eec24d3fc9f7757a26ac26491e8",
+    "pointer/chromium-wayland-phone-quadrants.png": "73afb205b322ee594fe2f349ab25874a19c4376c44fb0dae3ebb0ff0ade3c0d0",
+    "pointer/chromium-wayland-phone-resized.png": "3fa02424defecc561362738ff349a76e670befd56910d4604529a50a55c4eed1",
+    "pointer/chromium-wayland-phone-pointer-enabled.png": "4f3e62f1a4860ce955f6720d93aad2b945f2e47fbf21f508a5da5ebfb48e0c98",
+    "pointer/chromium-wayland-phone-pointer-client-commit.png": "2ae0810465f49ec5799e973038e194f6e7143f4b838224965a9fb32ce17575f9",
+    "pointer/chromium-wayland-phone-live-dark.png": "5183691ca73aa38a1c5badafc283793bb03a004811ff3b745e163345a133812d",
+    "pointer/chromium-wayland-phone-live-light.png": "2ae0810465f49ec5799e973038e194f6e7143f4b838224965a9fb32ce17575f9",
+    "pointer/chromium-wayland-phone-live-forced-colors.png": "a0b9190fb82cc6e660d2c18cb42c308dd633e4819c663dfca45c1bce3e2a048e",
+    "pointer/chromium-wayland-phone-revoked.png": "c48c639870bb2c1a28806b1f226f83962c09f3edd090b1581852258ff4b6884c",
+    "pointer/firefox-wayland-desktop-first.png": "a73a0b71490f5412373417de0da577c64ab7fda32a50dbba7d94d4e82ad1b74e",
+    "pointer/firefox-wayland-desktop-quadrants.png": "ffc585798947089ddadf467071d85286719b97f724bfd2c5a1e4610348e5e846",
+    "pointer/firefox-wayland-desktop-resized.png": "a6ef2e7f108da61da6c2731d32aa5164291e113e6dccdd8de437df7c3c870753",
+    "pointer/firefox-wayland-desktop-pointer-enabled.png": "bc0e988e91db184a6bd2b559c5c7dcf328a30b47057a82953e22509476818877",
+    "pointer/firefox-wayland-desktop-pointer-client-commit.png": "b1af5be8cac9fbbee48015763022478978f3355582946adaa18468ae0f280e52",
+    "pointer/firefox-wayland-desktop-live-dark.png": "509be6d11e8360ca9a89930d32fa801b85cd5b5aac7b31a435d2bf76eb955d9b",
+    "pointer/firefox-wayland-desktop-live-light.png": "b1af5be8cac9fbbee48015763022478978f3355582946adaa18468ae0f280e52",
+    "pointer/firefox-wayland-desktop-live-forced-colors.png": "b5dc58dcc0084f6e72dbfaf4dcfa8fb131578ac2a70bf54bac841127f087123d",
+    "pointer/firefox-wayland-desktop-revoked.png": "15b4cd9dd5756a547322c1c6c5377d769a56ea1f3e0502a4f88008558b79c7d5",
+    "pointer/firefox-wayland-phone-first.png": "c15b5b0a608eb8bcfa5e87b4f2c5f0799e8c6703130fcdb03f85d4469928430c",
+    "pointer/firefox-wayland-phone-quadrants.png": "9ca1276732780b44792154abccbc02319623323affc064350c54807e6e3dc999",
+    "pointer/firefox-wayland-phone-resized.png": "680e5d9e9f24e5c935b670a4db25391fa300941b7e1039c6ad45ccf937719a4f",
+    "pointer/firefox-wayland-phone-pointer-enabled.png": "c64612dce669b70ce61bceb76100dc9f2de317593a5829a59e479d1923543fc0",
+    "pointer/firefox-wayland-phone-pointer-client-commit.png": "284c59207949b2202dc87de4e02afdb82eed15ad35cc2a09d8ae5ea356e5dbbb",
+    "pointer/firefox-wayland-phone-live-dark.png": "b46a423fdeb7035990a152ccd1c8d7090d82ff5107c3de68f890227fec22cf94",
+    "pointer/firefox-wayland-phone-live-light.png": "284c59207949b2202dc87de4e02afdb82eed15ad35cc2a09d8ae5ea356e5dbbb",
+    "pointer/firefox-wayland-phone-live-forced-colors.png": "272a249c122cf429db4799491492dbbd55f6924424a78c29b061dc62ddd83116",
+    "pointer/firefox-wayland-phone-revoked.png": "4dbf35d926f5a696c0f072d742d5f70751ba019cccfea2819b46a86caf767012",
+    "pointer/webkit-wayland-desktop-first.png": "64c37bb7c93fc090e3d56737d39898486e3a2995979fe899bdba596ef5f1599d",
+    "pointer/webkit-wayland-desktop-quadrants.png": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162",
+    "pointer/webkit-wayland-desktop-resized.png": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac",
+    "pointer/webkit-wayland-desktop-pointer-enabled.png": "7e8e9522896b7ceef49e5f62b31d17119cbc02782e573c304731e30652d94b65",
+    "pointer/webkit-wayland-desktop-pointer-client-commit.png": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255",
+    "pointer/webkit-wayland-desktop-live-dark.png": "88b82d9af3cdde4473bfd2be5e624d8c86fe7d2a3d3c9fe1eed81d9f3d66637d",
+    "pointer/webkit-wayland-desktop-live-light.png": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255",
+    "pointer/webkit-wayland-desktop-live-forced-colors.png": "b63a42534da29d5d5a1d0dcd6a1e47b30089033e801b3bdc080e585f2f222a39",
+    "pointer/webkit-wayland-desktop-revoked.png": "1d9a1aad6686d9bb2097a3b08e22180c4802f0d602aad74a9f56424d92538d04",
+    "pointer/webkit-wayland-phone-first.png": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501",
+    "pointer/webkit-wayland-phone-quadrants.png": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd",
+    "pointer/webkit-wayland-phone-resized.png": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521",
+    "pointer/webkit-wayland-phone-pointer-enabled.png": "f805e50d102031caa74cd80c013bc487787dadf3a088e11b1de37aa3945b188a",
+    "pointer/webkit-wayland-phone-pointer-client-commit.png": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa",
+    "pointer/webkit-wayland-phone-live-dark.png": "ffc72c883322a378b0c7e94306c178850f03f763a88ce11c4f05a4789359d846",
+    "pointer/webkit-wayland-phone-live-light.png": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa",
+    "pointer/webkit-wayland-phone-live-forced-colors.png": "6c2864464692dcf01d107c13b619fc17e7f010fefa7936ff2f1ed393b8343c79",
+    "pointer/webkit-wayland-phone-revoked.png": "51f3cefbd9a2283f66cef9766d51bee7a26736a1c9b6c58335b33f6b024f78a4",
+    "scroll/chromium-wayland-desktop-first.png": "85c929b104eabd0c5f1acf11b97f5a3d7adf8bf5e49fc12050bd29270cfcc16f",
+    "scroll/chromium-wayland-desktop-quadrants.png": "ec3801f4b52a9debbe2ab5935a113428b0dd1643c1f79014334be25f5623c58a",
+    "scroll/chromium-wayland-desktop-resized.png": "77e287ed8903ca1d291bb0b3e1d856e1618c7b984b8c4134e6c9c097c23a2f5e",
+    "scroll/chromium-wayland-desktop-pointer-enabled.png": "afcead7557d4d5ed3ced52fcc28724afe3d23c0beeabafafb44e1c363bbfc59d",
+    "scroll/chromium-wayland-desktop-pointer-client-commit.png": "af9bf46dbdca83f537ad8306775a2f49891a2498d2965523ced3136200406106",
+    "scroll/chromium-wayland-desktop-live-dark.png": "e24ce3ca3dd29e6973967886e7ee6f8954760c5bf85819786761abb8e9f6b09d",
+    "scroll/chromium-wayland-desktop-live-light.png": "af9bf46dbdca83f537ad8306775a2f49891a2498d2965523ced3136200406106",
+    "scroll/chromium-wayland-desktop-live-forced-colors.png": "759229f49b28c02e780c4108ad250715b64eef700df2468fb3f9c865fbc26033",
+    "scroll/chromium-wayland-desktop-scroll-client-commit.png": "f4b29e8376f504aba32d05f6bcfcc037f6f43b0234228fc872c8e2f1c036d08a",
+    "scroll/chromium-wayland-desktop-revoked.png": "a70a6b53e328ca0195f313da4ff2e15ac3aacff8d94290be6c641e0d9032e457",
+    "scroll/chromium-wayland-phone-first.png": "bf82d538aa319f20c93f2b6e9806fb71cbc37e81d11fd8bd7f2a9762a0b90647",
+    "scroll/chromium-wayland-phone-quadrants.png": "73afb205b322ee594fe2f349ab25874a19c4376c44fb0dae3ebb0ff0ade3c0d0",
+    "scroll/chromium-wayland-phone-resized.png": "3fa02424defecc561362738ff349a76e670befd56910d4604529a50a55c4eed1",
+    "scroll/chromium-wayland-phone-pointer-enabled.png": "8ff0afe3e9783d14422acf144fb1141e7b83070d49804fe86b6592bde8590ce5",
+    "scroll/chromium-wayland-phone-pointer-client-commit.png": "120d15fdf0e919d1ba1e271d3acae6eb96a1023a08a4b4240e20e42a4e97f709",
+    "scroll/chromium-wayland-phone-live-dark.png": "eedfd7ed9a811c5bff463c93a537506d83b84876cca8026af5b5021c6b7a9fc8",
+    "scroll/chromium-wayland-phone-live-light.png": "120d15fdf0e919d1ba1e271d3acae6eb96a1023a08a4b4240e20e42a4e97f709",
+    "scroll/chromium-wayland-phone-live-forced-colors.png": "765b65e251a3aaa84ccc40a7b358198c52616b30ec8720df05325ebe60663fec",
+    "scroll/chromium-wayland-phone-scroll-client-commit.png": "15b2580a7723c8d0a4d851983123816e723f3850060a115fcab3f1ebbe7e913f",
+    "scroll/chromium-wayland-phone-revoked.png": "1400d32be034c8195ceb9d506c92ac0006c35e87d42888d1be880f49834e54b6",
+    "scroll/firefox-wayland-desktop-first.png": "a73a0b71490f5412373417de0da577c64ab7fda32a50dbba7d94d4e82ad1b74e",
+    "scroll/firefox-wayland-desktop-quadrants.png": "ffc585798947089ddadf467071d85286719b97f724bfd2c5a1e4610348e5e846",
+    "scroll/firefox-wayland-desktop-resized.png": "a6ef2e7f108da61da6c2731d32aa5164291e113e6dccdd8de437df7c3c870753",
+    "scroll/firefox-wayland-desktop-pointer-enabled.png": "6fa6bab577414710766e6a3850c76508b13e7cd3c5719c3ea6bbfd44f814b53f",
+    "scroll/firefox-wayland-desktop-pointer-client-commit.png": "9300f8db04f71a543f5bebfd8019e70bdd19fd7519c90a044a145761d8b7f9ff",
+    "scroll/firefox-wayland-desktop-live-dark.png": "7e9d85f894d8f3215146ae8550319d34d1756fb7f407c95186dae34377a5efde",
+    "scroll/firefox-wayland-desktop-live-light.png": "9300f8db04f71a543f5bebfd8019e70bdd19fd7519c90a044a145761d8b7f9ff",
+    "scroll/firefox-wayland-desktop-live-forced-colors.png": "a36fdd83329b284593b7fc3d956d60494a9e631edd1f58d8b0e99aa7c9401979",
+    "scroll/firefox-wayland-desktop-scroll-client-commit.png": "867b3058089a797ebd6985606a8592f6bd199fd49093fcccfe9143b7c8fc6d7d",
+    "scroll/firefox-wayland-desktop-revoked.png": "9bb63afd34e89b47fc92d9e33d45cf13f17b119204eacca08e32ea11215bdd87",
+    "scroll/firefox-wayland-phone-first.png": "c15b5b0a608eb8bcfa5e87b4f2c5f0799e8c6703130fcdb03f85d4469928430c",
+    "scroll/firefox-wayland-phone-quadrants.png": "9ca1276732780b44792154abccbc02319623323affc064350c54807e6e3dc999",
+    "scroll/firefox-wayland-phone-resized.png": "680e5d9e9f24e5c935b670a4db25391fa300941b7e1039c6ad45ccf937719a4f",
+    "scroll/firefox-wayland-phone-pointer-enabled.png": "86e80db9917393faf99fc7cb4d314759688829240311bfd1d16dc994a7eb5d01",
+    "scroll/firefox-wayland-phone-pointer-client-commit.png": "2021d8e9aa12461cd2d8b9e3cbe676ae29629ff02d222392a39b1ca01ebef9ff",
+    "scroll/firefox-wayland-phone-live-dark.png": "81705b06595e0bce4c9be96f134332d988de785e55aa6b0e48b21b015aa05a14",
+    "scroll/firefox-wayland-phone-live-light.png": "2021d8e9aa12461cd2d8b9e3cbe676ae29629ff02d222392a39b1ca01ebef9ff",
+    "scroll/firefox-wayland-phone-live-forced-colors.png": "18941256a204a8218f8a0760ff156eb64374e9b19f444dd9322f0a6600b55378",
+    "scroll/firefox-wayland-phone-scroll-client-commit.png": "2be907c1b605b92171066c25d30e69779d35c55f2ca82adc029a22570424ff43",
+    "scroll/firefox-wayland-phone-revoked.png": "dd8385299a9d1cc06030dc151bcd0e007c5962ab84bf241958db2a8326eb077d",
+    "scroll/webkit-wayland-desktop-first.png": "64c37bb7c93fc090e3d56737d39898486e3a2995979fe899bdba596ef5f1599d",
+    "scroll/webkit-wayland-desktop-quadrants.png": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162",
+    "scroll/webkit-wayland-desktop-resized.png": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac",
+    "scroll/webkit-wayland-desktop-pointer-enabled.png": "eb7a50c09cba3c39eaa0c0672fcced2acc473cfffb7d66f2c8c309b4539f41d2",
+    "scroll/webkit-wayland-desktop-pointer-client-commit.png": "3dc2d9c467ab268e7d1eb2acd27c1be69698cf1fd2b6e000399337c3acae7f9d",
+    "scroll/webkit-wayland-desktop-live-dark.png": "365dbbb8c0668685712af66bf947f80318b5eb3a956ea06f91ce17a729269410",
+    "scroll/webkit-wayland-desktop-live-light.png": "3dc2d9c467ab268e7d1eb2acd27c1be69698cf1fd2b6e000399337c3acae7f9d",
+    "scroll/webkit-wayland-desktop-live-forced-colors.png": "1d752cc48803319c3af5a4ca9ec83ec463ec243264b51579e9a5df2615c5ef1d",
+    "scroll/webkit-wayland-desktop-scroll-client-commit.png": "b53ff7decc581d5b15763fac09b792725a7e701bce62e9e2e1a33b8e55ca109b",
+    "scroll/webkit-wayland-desktop-revoked.png": "0d8273be969809be36ab03f69a2705c4ace1d70b3b9dd1000af7b96231a737fb",
+    "scroll/webkit-wayland-phone-first.png": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501",
+    "scroll/webkit-wayland-phone-quadrants.png": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd",
+    "scroll/webkit-wayland-phone-resized.png": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521",
+    "scroll/webkit-wayland-phone-pointer-enabled.png": "ca0ecb0d317a65864511a235074d19ccb46e9fafce154f3bb7e795ee79222dff",
+    "scroll/webkit-wayland-phone-pointer-client-commit.png": "54849165624d49404a36011a8534639511d71414f1ff790020c01c639fc38be5",
+    "scroll/webkit-wayland-phone-live-dark.png": "125b7376af82d08299adf1ae7780ba74b4b7df78dcdf4138e56c4071523ae8f4",
+    "scroll/webkit-wayland-phone-live-light.png": "54849165624d49404a36011a8534639511d71414f1ff790020c01c639fc38be5",
+    "scroll/webkit-wayland-phone-live-forced-colors.png": "945f531357687af6eb778a91f06d598b03e376d8a44fc2075d75350a4a57b0f6",
+    "scroll/webkit-wayland-phone-scroll-client-commit.png": "8d51ccdb61c533c52f31551b1e33ce6aac61b6eb590baf6b0683b04f87478cd9",
+    "scroll/webkit-wayland-phone-revoked.png": "2696a9e0d9a586e7437b683c74c8a7a1e66a4f732b8f3087955083a7be3c3bc7",
+    "keyboard/chromium-wayland-desktop-first.png": "10209c0fad6470edbac73601496648bf4bd9e43825469715d975b88428e62113",
+    "keyboard/chromium-wayland-desktop-quadrants.png": "a6624c8cfa01cea0d5d1a58ff59f27ea84bdb0e0a1ef6609eb6cd5b4f36cc16d",
+    "keyboard/chromium-wayland-desktop-resized.png": "77e287ed8903ca1d291bb0b3e1d856e1618c7b984b8c4134e6c9c097c23a2f5e",
+    "keyboard/chromium-wayland-desktop-pointer-enabled.png": "afcead7557d4d5ed3ced52fcc28724afe3d23c0beeabafafb44e1c363bbfc59d",
+    "keyboard/chromium-wayland-desktop-pointer-client-commit.png": "af9bf46dbdca83f537ad8306775a2f49891a2498d2965523ced3136200406106",
+    "keyboard/chromium-wayland-desktop-live-dark.png": "e24ce3ca3dd29e6973967886e7ee6f8954760c5bf85819786761abb8e9f6b09d",
+    "keyboard/chromium-wayland-desktop-live-light.png": "af9bf46dbdca83f537ad8306775a2f49891a2498d2965523ced3136200406106",
+    "keyboard/chromium-wayland-desktop-live-forced-colors.png": "759229f49b28c02e780c4108ad250715b64eef700df2468fb3f9c865fbc26033",
+    "keyboard/chromium-wayland-desktop-scroll-client-commit.png": "f4b29e8376f504aba32d05f6bcfcc037f6f43b0234228fc872c8e2f1c036d08a",
+    "keyboard/chromium-wayland-desktop-keyboard-client-commit.png": "6a0e26b1e39395bf131e9d8e1d87220e795b653569198c56e527a6587bff9e2c",
+    "keyboard/chromium-wayland-desktop-keyboard-live-dark.png": "283a1cc250fc595157341a3035a94248656b13ce1c0652dedfa7a0a8874c18d3",
+    "keyboard/chromium-wayland-desktop-keyboard-live-light.png": "5628f04532a938530e1dffb738b59860fafa2361b902eaa2303b55e938a2aa33",
+    "keyboard/chromium-wayland-desktop-keyboard-browser-shortcut-selection.png": "9d6b6872c6814c62644f84d1df4f866e2930e8b8791c68df04e7713536f2d677",
+    "keyboard/chromium-wayland-desktop-keyboard-release.png": "c7502bf63c30027972dbf3fa6d9be40f7eab568ee6e40587c4df28d0cdaf5cd7",
+    "keyboard/chromium-wayland-desktop-revoked.png": "3a644ff1d0961218865c052d9a54c8a1159f4044c094cb7a1170ba0e0b7cf6fd",
+    "keyboard/chromium-wayland-phone-first.png": "bf82d538aa319f20c93f2b6e9806fb71cbc37e81d11fd8bd7f2a9762a0b90647",
+    "keyboard/chromium-wayland-phone-quadrants.png": "73afb205b322ee594fe2f349ab25874a19c4376c44fb0dae3ebb0ff0ade3c0d0",
+    "keyboard/chromium-wayland-phone-resized.png": "3fa02424defecc561362738ff349a76e670befd56910d4604529a50a55c4eed1",
+    "keyboard/chromium-wayland-phone-pointer-enabled.png": "8ff0afe3e9783d14422acf144fb1141e7b83070d49804fe86b6592bde8590ce5",
+    "keyboard/chromium-wayland-phone-pointer-client-commit.png": "120d15fdf0e919d1ba1e271d3acae6eb96a1023a08a4b4240e20e42a4e97f709",
+    "keyboard/chromium-wayland-phone-live-dark.png": "eedfd7ed9a811c5bff463c93a537506d83b84876cca8026af5b5021c6b7a9fc8",
+    "keyboard/chromium-wayland-phone-live-light.png": "120d15fdf0e919d1ba1e271d3acae6eb96a1023a08a4b4240e20e42a4e97f709",
+    "keyboard/chromium-wayland-phone-live-forced-colors.png": "765b65e251a3aaa84ccc40a7b358198c52616b30ec8720df05325ebe60663fec",
+    "keyboard/chromium-wayland-phone-scroll-client-commit.png": "15b2580a7723c8d0a4d851983123816e723f3850060a115fcab3f1ebbe7e913f",
+    "keyboard/chromium-wayland-phone-keyboard-client-commit.png": "b7e4c72010f8e08ea80b172a0fc22e64fb19aef2bcc3cec5dac36d9437db9bac",
+    "keyboard/chromium-wayland-phone-keyboard-live-dark.png": "a3d91c4009c438b37828d9ffb7ef253cf26953188973ab45b542f6b944213cd1",
+    "keyboard/chromium-wayland-phone-keyboard-live-light.png": "d6c8323a187e12bcb24225938ba55912d5af42516aad8bbb02505178c0c51ab3",
+    "keyboard/chromium-wayland-phone-keyboard-browser-shortcut-selection.png": "f384f912de829084ec9e5f61b14147a191dadf7788033497e454968cbb7ca1c1",
+    "keyboard/chromium-wayland-phone-keyboard-release.png": "a2d6c7c5186b1b3c014d6a93d286ca436ec0ad4d962b0d26954261d692c17094",
+    "keyboard/chromium-wayland-phone-revoked.png": "593bcdfb8a7b27f6589130e63285bafa5636394308f3e01b54d68690f33ed5ee",
+    "keyboard/firefox-wayland-desktop-first.png": "a73a0b71490f5412373417de0da577c64ab7fda32a50dbba7d94d4e82ad1b74e",
+    "keyboard/firefox-wayland-desktop-quadrants.png": "ffc585798947089ddadf467071d85286719b97f724bfd2c5a1e4610348e5e846",
+    "keyboard/firefox-wayland-desktop-resized.png": "a6ef2e7f108da61da6c2731d32aa5164291e113e6dccdd8de437df7c3c870753",
+    "keyboard/firefox-wayland-desktop-pointer-enabled.png": "6fa6bab577414710766e6a3850c76508b13e7cd3c5719c3ea6bbfd44f814b53f",
+    "keyboard/firefox-wayland-desktop-pointer-client-commit.png": "9300f8db04f71a543f5bebfd8019e70bdd19fd7519c90a044a145761d8b7f9ff",
+    "keyboard/firefox-wayland-desktop-live-dark.png": "7e9d85f894d8f3215146ae8550319d34d1756fb7f407c95186dae34377a5efde",
+    "keyboard/firefox-wayland-desktop-live-light.png": "9300f8db04f71a543f5bebfd8019e70bdd19fd7519c90a044a145761d8b7f9ff",
+    "keyboard/firefox-wayland-desktop-live-forced-colors.png": "a36fdd83329b284593b7fc3d956d60494a9e631edd1f58d8b0e99aa7c9401979",
+    "keyboard/firefox-wayland-desktop-scroll-client-commit.png": "867b3058089a797ebd6985606a8592f6bd199fd49093fcccfe9143b7c8fc6d7d",
+    "keyboard/firefox-wayland-desktop-keyboard-client-commit.png": "945cbb1dcb636518703599fc8270b7bb2db5ca09625b89263756ac8e35c9c17d",
+    "keyboard/firefox-wayland-desktop-keyboard-live-dark.png": "06b00efe4d534bdd68a58b5c7d5923fcf6472ddef090d8564620ed80fd148e22",
+    "keyboard/firefox-wayland-desktop-keyboard-live-light.png": "945cbb1dcb636518703599fc8270b7bb2db5ca09625b89263756ac8e35c9c17d",
+    "keyboard/firefox-wayland-desktop-keyboard-browser-shortcut-selection.png": "27631da983430ef2c47daec09df385f0478d91fd1c81c6a17a425b038e4b5714",
+    "keyboard/firefox-wayland-desktop-keyboard-release.png": "9a5ca6f4e24589dfcbf97368529194bfb5e42c2f04a8fff34decc1f308160ea4",
+    "keyboard/firefox-wayland-desktop-revoked.png": "ee7461838d048a79271b398b22e860d50c69aa89c982e2db9f6feae754348abe",
+    "keyboard/firefox-wayland-phone-first.png": "c15b5b0a608eb8bcfa5e87b4f2c5f0799e8c6703130fcdb03f85d4469928430c",
+    "keyboard/firefox-wayland-phone-quadrants.png": "9ca1276732780b44792154abccbc02319623323affc064350c54807e6e3dc999",
+    "keyboard/firefox-wayland-phone-resized.png": "680e5d9e9f24e5c935b670a4db25391fa300941b7e1039c6ad45ccf937719a4f",
+    "keyboard/firefox-wayland-phone-pointer-enabled.png": "86e80db9917393faf99fc7cb4d314759688829240311bfd1d16dc994a7eb5d01",
+    "keyboard/firefox-wayland-phone-pointer-client-commit.png": "2021d8e9aa12461cd2d8b9e3cbe676ae29629ff02d222392a39b1ca01ebef9ff",
+    "keyboard/firefox-wayland-phone-live-dark.png": "81705b06595e0bce4c9be96f134332d988de785e55aa6b0e48b21b015aa05a14",
+    "keyboard/firefox-wayland-phone-live-light.png": "2021d8e9aa12461cd2d8b9e3cbe676ae29629ff02d222392a39b1ca01ebef9ff",
+    "keyboard/firefox-wayland-phone-live-forced-colors.png": "18941256a204a8218f8a0760ff156eb64374e9b19f444dd9322f0a6600b55378",
+    "keyboard/firefox-wayland-phone-scroll-client-commit.png": "2be907c1b605b92171066c25d30e69779d35c55f2ca82adc029a22570424ff43",
+    "keyboard/firefox-wayland-phone-keyboard-client-commit.png": "ef870294772b6be26732c259c8780c65274340f42db8abc326f806d74ce704f1",
+    "keyboard/firefox-wayland-phone-keyboard-live-dark.png": "17a6dc7fd666676d6a152c1b48c0d934814b76dd097ed997c62e526553cc1049",
+    "keyboard/firefox-wayland-phone-keyboard-live-light.png": "ef870294772b6be26732c259c8780c65274340f42db8abc326f806d74ce704f1",
+    "keyboard/firefox-wayland-phone-keyboard-browser-shortcut-selection.png": "c74bdc3f87517785b323317f6f3ed3b170bcd41faf62660fa73c39507eb30115",
+    "keyboard/firefox-wayland-phone-keyboard-release.png": "3a3920432d60ef7656baba9d08c72363e4a5a9dca68232ffbe976353437e8ae2",
+    "keyboard/firefox-wayland-phone-revoked.png": "0ea4141472424bbcbf1dc62a2cf972a6557e190414363eecaa05a98f144b0714",
+    "keyboard/webkit-wayland-desktop-first.png": "64c37bb7c93fc090e3d56737d39898486e3a2995979fe899bdba596ef5f1599d",
+    "keyboard/webkit-wayland-desktop-quadrants.png": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162",
+    "keyboard/webkit-wayland-desktop-resized.png": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac",
+    "keyboard/webkit-wayland-desktop-pointer-enabled.png": "eb7a50c09cba3c39eaa0c0672fcced2acc473cfffb7d66f2c8c309b4539f41d2",
+    "keyboard/webkit-wayland-desktop-pointer-client-commit.png": "3dc2d9c467ab268e7d1eb2acd27c1be69698cf1fd2b6e000399337c3acae7f9d",
+    "keyboard/webkit-wayland-desktop-live-dark.png": "365dbbb8c0668685712af66bf947f80318b5eb3a956ea06f91ce17a729269410",
+    "keyboard/webkit-wayland-desktop-live-light.png": "3dc2d9c467ab268e7d1eb2acd27c1be69698cf1fd2b6e000399337c3acae7f9d",
+    "keyboard/webkit-wayland-desktop-live-forced-colors.png": "1d752cc48803319c3af5a4ca9ec83ec463ec243264b51579e9a5df2615c5ef1d",
+    "keyboard/webkit-wayland-desktop-scroll-client-commit.png": "b53ff7decc581d5b15763fac09b792725a7e701bce62e9e2e1a33b8e55ca109b",
+    "keyboard/webkit-wayland-desktop-keyboard-client-commit.png": "f6c1db7a3e9d92739c95485229ed403339ee9b8af0c5f44032a5bd4907d4fbfe",
+    "keyboard/webkit-wayland-desktop-keyboard-live-dark.png": "3190d486ff8728c03fa4622e15e58db105233c7c355caf0b73dcff40c2d97180",
+    "keyboard/webkit-wayland-desktop-keyboard-live-light.png": "f6c1db7a3e9d92739c95485229ed403339ee9b8af0c5f44032a5bd4907d4fbfe",
+    "keyboard/webkit-wayland-desktop-keyboard-browser-shortcut-selection.png": "f6c1db7a3e9d92739c95485229ed403339ee9b8af0c5f44032a5bd4907d4fbfe",
+    "keyboard/webkit-wayland-desktop-keyboard-release.png": "fb1a8d2bea3f9866d3f4b753be8fabdbd4025bb71e0fde838b23360c12af89ac",
+    "keyboard/webkit-wayland-desktop-revoked.png": "04b36dd71328f8c1d16251b3e47a2f8da1e3484e656612f1095a305d7e0c7eee",
+    "keyboard/webkit-wayland-phone-first.png": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501",
+    "keyboard/webkit-wayland-phone-quadrants.png": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd",
+    "keyboard/webkit-wayland-phone-resized.png": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521",
+    "keyboard/webkit-wayland-phone-pointer-enabled.png": "ca0ecb0d317a65864511a235074d19ccb46e9fafce154f3bb7e795ee79222dff",
+    "keyboard/webkit-wayland-phone-pointer-client-commit.png": "54849165624d49404a36011a8534639511d71414f1ff790020c01c639fc38be5",
+    "keyboard/webkit-wayland-phone-live-dark.png": "125b7376af82d08299adf1ae7780ba74b4b7df78dcdf4138e56c4071523ae8f4",
+    "keyboard/webkit-wayland-phone-live-light.png": "54849165624d49404a36011a8534639511d71414f1ff790020c01c639fc38be5",
+    "keyboard/webkit-wayland-phone-live-forced-colors.png": "945f531357687af6eb778a91f06d598b03e376d8a44fc2075d75350a4a57b0f6",
+    "keyboard/webkit-wayland-phone-scroll-client-commit.png": "8d51ccdb61c533c52f31551b1e33ce6aac61b6eb590baf6b0683b04f87478cd9",
+    "keyboard/webkit-wayland-phone-keyboard-client-commit.png": "bc087b65607ad21a2e58dc360e0ba333ee18b34a7233513e3e054f24f178e604",
+    "keyboard/webkit-wayland-phone-keyboard-live-dark.png": "3c56bc7ee44f86a6dfe0169bebaef8ae176a2167a09e2977836d413abc4fd09e",
+    "keyboard/webkit-wayland-phone-keyboard-live-light.png": "bc087b65607ad21a2e58dc360e0ba333ee18b34a7233513e3e054f24f178e604",
+    "keyboard/webkit-wayland-phone-keyboard-browser-shortcut-selection.png": "bc087b65607ad21a2e58dc360e0ba333ee18b34a7233513e3e054f24f178e604",
+    "keyboard/webkit-wayland-phone-keyboard-release.png": "9603108a3770ba686f54a2fed5a212679103e37fecddddb197bffbf38342f1fb",
+    "keyboard/webkit-wayland-phone-revoked.png": "55e9870467635c9aa1a575c618b53ff27aaad49fcb686bc1ce22132d6a79ca0b",
+    "touch/chromium-wayland-desktop-first.png": "85c929b104eabd0c5f1acf11b97f5a3d7adf8bf5e49fc12050bd29270cfcc16f",
+    "touch/chromium-wayland-desktop-quadrants.png": "ec3801f4b52a9debbe2ab5935a113428b0dd1643c1f79014334be25f5623c58a",
+    "touch/chromium-wayland-desktop-resized.png": "77e287ed8903ca1d291bb0b3e1d856e1618c7b984b8c4134e6c9c097c23a2f5e",
+    "touch/chromium-wayland-desktop-pointer-enabled.png": "40163be9499d8b5522bfccbb189fb201b9a1dc9c007ea00d72bdbfe3e99b88d2",
+    "touch/chromium-wayland-desktop-pointer-client-commit.png": "5147347c1fc0f03bb00dc268b8bfe7149937ffded1ea47501314246977b81376",
+    "touch/chromium-wayland-desktop-live-dark.png": "612e27684d9878218b15bfcd1ac999c828d948f69a4633c5dab50b4ec126e232",
+    "touch/chromium-wayland-desktop-live-light.png": "5147347c1fc0f03bb00dc268b8bfe7149937ffded1ea47501314246977b81376",
+    "touch/chromium-wayland-desktop-live-forced-colors.png": "c33ebe5e152ea34ceeb15ee17132fe9e742a4cefccf043b9f9cee66343514637",
+    "touch/chromium-wayland-desktop-native-touch-client-commit.png": "23dd2e783e18e253714b4c096074590eca1da4ef5d13738fbf4751ad80a6ceff",
+    "touch/chromium-wayland-desktop-native-touch-cancel-commit.png": "20623d6995133783570a6b302246117c512fc9363d23ce9b8913c88277d2e5d9",
+    "touch/chromium-wayland-desktop-revoked.png": "24c4ce6323bbc8e303d0884f3ed665e96cab41018403df8f80c7e85fed8098ea",
+    "touch/chromium-wayland-phone-first.png": "bf82d538aa319f20c93f2b6e9806fb71cbc37e81d11fd8bd7f2a9762a0b90647",
+    "touch/chromium-wayland-phone-quadrants.png": "73afb205b322ee594fe2f349ab25874a19c4376c44fb0dae3ebb0ff0ade3c0d0",
+    "touch/chromium-wayland-phone-resized.png": "3fa02424defecc561362738ff349a76e670befd56910d4604529a50a55c4eed1",
+    "touch/chromium-wayland-phone-pointer-enabled.png": "4f3e62f1a4860ce955f6720d93aad2b945f2e47fbf21f508a5da5ebfb48e0c98",
+    "touch/chromium-wayland-phone-pointer-client-commit.png": "2ae0810465f49ec5799e973038e194f6e7143f4b838224965a9fb32ce17575f9",
+    "touch/chromium-wayland-phone-live-dark.png": "5183691ca73aa38a1c5badafc283793bb03a004811ff3b745e163345a133812d",
+    "touch/chromium-wayland-phone-live-light.png": "2ae0810465f49ec5799e973038e194f6e7143f4b838224965a9fb32ce17575f9",
+    "touch/chromium-wayland-phone-live-forced-colors.png": "a0b9190fb82cc6e660d2c18cb42c308dd633e4819c663dfca45c1bce3e2a048e",
+    "touch/chromium-wayland-phone-native-touch-client-commit.png": "292f014d7b099115e57bd5e5d399dd18c5271dd0863efef5cc3b835e4c2d6b59",
+    "touch/chromium-wayland-phone-native-touch-cancel-commit.png": "e1e1a04e78375557c02f2060f9d05ec62530edc35ca6b20b18db6cc951fe2aeb",
+    "touch/chromium-wayland-phone-revoked.png": "b97012b1473fd6b2fef60e6fe1484d411470451875297cd867c6e207182d9ff8",
+    "touch/firefox-wayland-desktop-first.png": "a73a0b71490f5412373417de0da577c64ab7fda32a50dbba7d94d4e82ad1b74e",
+    "touch/firefox-wayland-desktop-quadrants.png": "ffc585798947089ddadf467071d85286719b97f724bfd2c5a1e4610348e5e846",
+    "touch/firefox-wayland-desktop-resized.png": "a6ef2e7f108da61da6c2731d32aa5164291e113e6dccdd8de437df7c3c870753",
+    "touch/firefox-wayland-desktop-pointer-enabled.png": "bc0e988e91db184a6bd2b559c5c7dcf328a30b47057a82953e22509476818877",
+    "touch/firefox-wayland-desktop-pointer-client-commit.png": "b1af5be8cac9fbbee48015763022478978f3355582946adaa18468ae0f280e52",
+    "touch/firefox-wayland-desktop-live-dark.png": "509be6d11e8360ca9a89930d32fa801b85cd5b5aac7b31a435d2bf76eb955d9b",
+    "touch/firefox-wayland-desktop-live-light.png": "b1af5be8cac9fbbee48015763022478978f3355582946adaa18468ae0f280e52",
+    "touch/firefox-wayland-desktop-live-forced-colors.png": "b5dc58dcc0084f6e72dbfaf4dcfa8fb131578ac2a70bf54bac841127f087123d",
+    "touch/firefox-wayland-desktop-native-touch-client-commit.png": "dcee4aedfbf1aead35b6425a49104844711340a736205bcb1965870a29bb2342",
+    "touch/firefox-wayland-desktop-revoked.png": "17c292a7052088aeb28df243e172f8ac5d81a467b5262847c18f777d9ff4addd",
+    "touch/firefox-wayland-phone-first.png": "c15b5b0a608eb8bcfa5e87b4f2c5f0799e8c6703130fcdb03f85d4469928430c",
+    "touch/firefox-wayland-phone-quadrants.png": "9ca1276732780b44792154abccbc02319623323affc064350c54807e6e3dc999",
+    "touch/firefox-wayland-phone-resized.png": "680e5d9e9f24e5c935b670a4db25391fa300941b7e1039c6ad45ccf937719a4f",
+    "touch/firefox-wayland-phone-pointer-enabled.png": "c64612dce669b70ce61bceb76100dc9f2de317593a5829a59e479d1923543fc0",
+    "touch/firefox-wayland-phone-pointer-client-commit.png": "284c59207949b2202dc87de4e02afdb82eed15ad35cc2a09d8ae5ea356e5dbbb",
+    "touch/firefox-wayland-phone-live-dark.png": "b46a423fdeb7035990a152ccd1c8d7090d82ff5107c3de68f890227fec22cf94",
+    "touch/firefox-wayland-phone-live-light.png": "284c59207949b2202dc87de4e02afdb82eed15ad35cc2a09d8ae5ea356e5dbbb",
+    "touch/firefox-wayland-phone-live-forced-colors.png": "272a249c122cf429db4799491492dbbd55f6924424a78c29b061dc62ddd83116",
+    "touch/firefox-wayland-phone-native-touch-client-commit.png": "d3e87faa7eff033be24367bcd79b4be622e954f482ab53781fa398bbb84da99d",
+    "touch/firefox-wayland-phone-revoked.png": "7b41ff0dcc828fa141337cfb6e462b6723321d0cacf310e090d95bac328ed29e",
+    "touch/webkit-wayland-desktop-first.png": "64c37bb7c93fc090e3d56737d39898486e3a2995979fe899bdba596ef5f1599d",
+    "touch/webkit-wayland-desktop-quadrants.png": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162",
+    "touch/webkit-wayland-desktop-resized.png": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac",
+    "touch/webkit-wayland-desktop-pointer-enabled.png": "7e8e9522896b7ceef49e5f62b31d17119cbc02782e573c304731e30652d94b65",
+    "touch/webkit-wayland-desktop-pointer-client-commit.png": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255",
+    "touch/webkit-wayland-desktop-live-dark.png": "88b82d9af3cdde4473bfd2be5e624d8c86fe7d2a3d3c9fe1eed81d9f3d66637d",
+    "touch/webkit-wayland-desktop-live-light.png": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255",
+    "touch/webkit-wayland-desktop-live-forced-colors.png": "b63a42534da29d5d5a1d0dcd6a1e47b30089033e801b3bdc080e585f2f222a39",
+    "touch/webkit-wayland-desktop-native-touch-client-commit.png": "eae5f084099247b57dba4aabebeb6cd2b09bf1e0fd15f81556430961ca054bab",
+    "touch/webkit-wayland-desktop-revoked.png": "304974fa25d468d2c406014432261ae880bb64b678da0933f1646337accfc651",
+    "touch/webkit-wayland-phone-first.png": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501",
+    "touch/webkit-wayland-phone-quadrants.png": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd",
+    "touch/webkit-wayland-phone-resized.png": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521",
+    "touch/webkit-wayland-phone-pointer-enabled.png": "f805e50d102031caa74cd80c013bc487787dadf3a088e11b1de37aa3945b188a",
+    "touch/webkit-wayland-phone-pointer-client-commit.png": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa",
+    "touch/webkit-wayland-phone-live-dark.png": "ffc72c883322a378b0c7e94306c178850f03f763a88ce11c4f05a4789359d846",
+    "touch/webkit-wayland-phone-live-light.png": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa",
+    "touch/webkit-wayland-phone-live-forced-colors.png": "6c2864464692dcf01d107c13b619fc17e7f010fefa7936ff2f1ed393b8343c79",
+    "touch/webkit-wayland-phone-native-touch-client-commit.png": "8cdd838b46497cdf9a370ef405fa488f743d620422e60fe362bd09b40a6cf91f",
+    "touch/webkit-wayland-phone-revoked.png": "b061ce6e7a5b1191ba9ff637c34c618b589c88901bbe731ffd94775fcd82ea57"
+  },
+  "receipt_sha256": {
+    "chromium-wayland-receipt.json": "daf20c8e8431da9bc621c51d829078440f1d81e2312887228e99c832abca39ed",
+    "firefox-wayland-receipt.json": "b4821ad44d05b8e2a4917035f803c09f1a3584821f5a15cfd97a546620ce3e8f",
+    "webkit-wayland-receipt.json": "60abb40a35bb7c6e0911c2fda64a09f9a89f119bb4f6faa4d301f40318d130dc",
+    "pointer/chromium-wayland-receipt.json": "0b60597a31d0ae7866af29deea6e6a2effa9258743a3009f7ff194989771be96",
+    "pointer/firefox-wayland-receipt.json": "5f029b455c4e17adbaa9f1dd7f57e4b6eec0e858397cede0ee3384104faceddb",
+    "pointer/webkit-wayland-receipt.json": "bf1d4dee6a9e4cf008a1c2c39c745ee4c48adc366bd3cc8826747b1c8724c9d1",
+    "scroll/chromium-wayland-receipt.json": "9084547923372021b222da4910bac6d0093cae27429ad4db1a04725c5ecf9dc2",
+    "scroll/firefox-wayland-receipt.json": "df8775f08bdb00b12cca061f7b0924e5d346867fbd7f3386b5c631379529e3b1",
+    "scroll/webkit-wayland-receipt.json": "bcc072e8fb000462b24d94ee2a6d0c53a5e5f6f4a7ffbee12460673ec7c7daee",
+    "keyboard/chromium-wayland-receipt.json": "a1a09cc30ad161e360a657c19671f9b1e2300a6d0ad082309ff8edcef6ef7e52",
+    "keyboard/firefox-wayland-receipt.json": "6c93d42a4c0da97e696c02f0e9bd4064989e6cd02ac228bdee697b17fe66863f",
+    "keyboard/webkit-wayland-receipt.json": "337cff4dc33b61858369bfe051148d27b5e7d466ef560e8c39c3f73eebb14673",
+    "touch/chromium-wayland-receipt.json": "4ca32360e6e2ddd535a3fa1bdee6983faa70dfb915b990dfdd468b40bb8e6710",
+    "touch/firefox-wayland-receipt.json": "c1b9a6c311826024d726e5e81a489d1905a68d5947e76cfc490afc4eda113dce",
+    "touch/webkit-wayland-receipt.json": "b5a11ba3c738843941f3c572d04577d4a7338fccae527bbaf7ab9a8eb3ec58a4"
+  },
+  "client_log_sha256": {
+    "chromium-wayland-desktop-client.log": "e4ae0643c0a98a9395191c19ab95aaee61a9bfc897d025763b717ca4e6534dd2",
+    "chromium-wayland-phone-client.log": "e4ae0643c0a98a9395191c19ab95aaee61a9bfc897d025763b717ca4e6534dd2",
+    "firefox-wayland-desktop-client.log": "a60a5f4aba0bdc3441dfab12955ee1f7b401cdbd20a6e118b5cad0c773f7ae98",
+    "firefox-wayland-phone-client.log": "13b3f0b575a6becdf25a13b5f07096961c2f3db24d00a98d2b7d0b5927373013",
+    "webkit-wayland-desktop-client.log": "13b3f0b575a6becdf25a13b5f07096961c2f3db24d00a98d2b7d0b5927373013",
+    "webkit-wayland-phone-client.log": "13b3f0b575a6becdf25a13b5f07096961c2f3db24d00a98d2b7d0b5927373013"
+  },
+  "native_cancel_trace_sha256": {
+    "chromium-wayland-desktop-native-cancel-trace.json": "4a43ba77bbcef41a3a6882f934ce446bff158a7efa6ad23fdbd6e5ae286a393d",
+    "chromium-wayland-phone-native-cancel-trace.json": "6439140dfb78005eb1d606095d14e5f9d2a4374fd0ca2480b48b79801c4e98f8"
+  },
+  "linked_noop": {
+    "wall_seconds": 0.147,
+    "cargo_seconds": 0.12,
+    "no_compilation": true,
+    "linked_hashes": [
+      "e41ee9520430d9365fc8e166c81201dabca3ef0edd3aabfad4dc9f5071257e3d  /home/runner/work/_temp/core-target/debug/wawona-bridge-wayland-guest",
+      "7091103f3bf32fd475f08fe44441d7def25cfd79e52578c280d21836ebcf1f3a  /home/runner/work/_temp/core-target/debug/examples/web-shm-client"
+    ]
+  },
+  "smithay_overlay": {
+    "upstream": "https://github.com/Smithay/smithay/tree/v0.7.0",
+    "license": "MIT",
+    "version": "0.7.0",
+    "archive_sha256": "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98",
+    "original_touch_sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+    "patched_touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+    "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+    "original_lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+    "patched_lock_sha256": "a675ee9633a2005ac538e2bf0ba48367007a0a67f53a0c6bacfd719002775051"
+  },
+  "smithay_resolved": {
+    "id": "path+file:///home/runner/work/_temp/smithay-touch-overlay/smithay-0.7.0#smithay@0.7.0",
+    "manifest_path": "/home/runner/work/_temp/smithay-touch-overlay/smithay-0.7.0/Cargo.toml",
+    "source": null,
+    "version": "0.7.0"
+  },
+  "smithay_regression": {
+    "unpatched": {
+      "passed": 0,
+      "failed": 2
+    },
+    "patched": {
+      "passed": 2,
+      "failed": 0
+    },
+    "original_log_sha256": "2c8448f87b0eb49186849260ca4b53d12e9c160535edc6fe3cfbeafbccb250ff",
+    "patched_log_sha256": "9629f9ef00021813f1ae9b6063fb0f0814bfa486221fe38e62f057f7dabe004a"
+  }
+}

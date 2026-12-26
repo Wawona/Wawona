@@ -1,0 +1,60 @@
+  --> src/term/cell.rs:15:11
+   |
+15 | pub const ATTR_ITALIC: u32 = 4;
+   |           ^^^^^^^^^^^
+
+warning: constant `ATTR_UNDERLINE` is never used
+  --> src/term/cell.rs:16:11
+   |
+16 | pub const ATTR_UNDERLINE: u32 = 8;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BLINK` is never used
+  --> src/term/cell.rs:17:11
+   |
+17 | pub const ATTR_BLINK: u32 = 16;
+   |           ^^^^^^^^^^
+
+warning: constant `ATTR_STRIKE` is never used
+  --> src/term/cell.rs:18:11
+   |
+18 | pub const ATTR_STRIKE: u32 = 32;
+   |           ^^^^^^^^^^^
+
+warning: `wawona` (lib) generated 258 warnings (run `cargo fix --lib -p wawona` to apply 199 suggestions)
+warning: unused dependency `wayland-scanner`
+   --> Cargo.toml:166:1
+    |
+166 | wayland-scanner = "0.31.8"
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `wayland-scanner`
+warning: `wawona` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 2m 36s
+     Running tests/smithay-touch-cancel.rs (/home/runner/work/_temp/core-target/debug/build/wawona/e8a42da497704ad4/out/smithay_touch_cancel-e8a42da497704ad4)
+
+running 2 tests
+
+thread 'framed_and_unframed_cancellation_repeated_and_reused_slot' (7525) panicked at tests/smithay-touch-cancel.rs:59:5:
+assertion `left == right` failed
+  left: [(1, "down"), (1, "frame"), (1, "up"), (1, "frame")]
+ right: [(1, "down"), (1, "frame"), (1, "cancel")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'multi_contact_cancel_notifies_each_active_target_once' (7526) panicked at tests/smithay-touch-cancel.rs:91:5:
+assertion `left == right` failed
+  left: [(2, "down"), (2, "frame")]
+ right: [(2, "down"), (2, "frame"), (2, "cancel")]
+test framed_and_unframed_cancellation_repeated_and_reused_slot ... FAILED
+test multi_contact_cancel_notifies_each_active_target_once ... FAILED
+
+failures:
+
+failures:
+    framed_and_unframed_cancellation_repeated_and_reused_slot
+    multi_contact_cancel_notifies_each_active_target_once
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test smithay-touch-cancel`

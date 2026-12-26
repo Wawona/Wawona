@@ -1,0 +1,16 @@
+[wl-shm-client] actual yellow commit
+[wl-shm-client] actual quadrant commit after release
+[wl-shm-client] actual wl_pointer press count=1
+[wl-shm-client] actual wl_pointer release count=1
+[wl-shm-client] actual wl_pointer press/release triggered magenta commit
+[wl-shm-client] actual wl_touch down id=0 x=48 y=32
+[wl-shm-client] actual wl_touch frame
+[wl-shm-client] actual wl_touch up id=0
+[wl-shm-client] actual wl_touch frame
+[wl-shm-client] exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation
+[wl-shm-client] actual wl_touch down id=0 x=48 y=32
+[wl-shm-client] actual wl_touch frame
+[wl-shm-client] actual wl_touch cancel
+[wl-shm-client] actual held wl_touch cancel triggered blue commit
+[wl-shm-client] actual wl_pointer press count=2
+[wl-shm-client] actual wl_pointer release count=2
