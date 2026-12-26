@@ -21,7 +21,7 @@ jobs:
       - name: Fetch exact immutable assembler and locked Wear SDK
         run: |
           set -euo pipefail
-          pin=1d9aa29386ff0f4b1612e9f31be8b467fdf2d4a6
+          pin=44cb9339acc5f680064cadaceda6517107c9ec31
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
           git -C wear-exact fetch --depth=1 origin "$pin"
