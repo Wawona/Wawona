@@ -11,6 +11,9 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'build.rs'
+      - 'third_party/smithay-touch-cancel.patch'
+      - 'scripts/prepare-smithay-touch-cancel.py'
+      - 'tests/smithay-touch-cancel.rs'
       - 'exact3-integration.toml'
       - '.github/workflows/web-exact3.yml'
   workflow_dispatch:
@@ -301,9 +304,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ${{ runner.temp }}/core-target
-          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-${{ steps.core-identity.outputs.source }}
+          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock','source/wawona/third_party/smithay-touch-cancel.patch','source/wawona/scripts/prepare-smithay-touch-cancel.py') }}-${{ steps.core-identity.outputs.source }}
           restore-keys: |
-            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-
+            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock','source/wawona/third_party/smithay-touch-cancel.patch','source/wawona/scripts/prepare-smithay-touch-cancel.py') }}-
       - name: Build actual WawonaCore guest and real Wayland client
         env:
           CARGO_INCREMENTAL: '0'
@@ -343,12 +346,42 @@ jobs:
           else
             echo "clean target" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
           fi
-          { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-linked.log"
+          # Prove the actual upstream public TouchHandle regression fails before
+          # using the licensed, hash-checked path overlay. No source spoofing.
+          set +e
+          cargo +1.100.1 test --locked --test smithay-touch-cancel -- --nocapture > "$RUNNER_TEMP/real-evidence/smithay-original-test.log" 2>&1
+          original_status=$?
+          set -e
+          cat "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          test "$original_status" = 101
+          grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*FAILED' "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          grep -q 'test result: FAILED' "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          python3 scripts/prepare-smithay-touch-cancel.py "$PWD" "$RUNNER_TEMP/smithay-touch-overlay" | tee "$RUNNER_TEMP/real-evidence/smithay-overlay-receipt.json"
+          # Preserve the committed source lock after this isolated build. The
+          # generated lock changes only the authenticated Smithay path source.
+          restore_lock() { cp "$RUNNER_TEMP/smithay-touch-overlay/Cargo.lock.original" Cargo.lock; }
+          trap restore_lock EXIT
+          cfg="$RUNNER_TEMP/smithay-touch-overlay/cargo-overlay.toml"
+          cargo +1.100.1 --config "$cfg" metadata --locked --format-version 1 > "$RUNNER_TEMP/smithay-metadata.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          base=Path(os.environ["RUNNER_TEMP"])
+          metadata=json.loads((base/"smithay-metadata.json").read_text())
+          packages=[p for p in metadata["packages"] if p["name"]=="smithay"]
+          assert len(packages)==1 and packages[0]["version"]=="0.7.0" and packages[0]["source"] is None
+          assert Path(packages[0]["manifest_path"]).resolve()==(base/"smithay-touch-overlay/smithay-0.7.0/Cargo.toml").resolve()
+          (base/"real-evidence/smithay-resolved.json").write_text(json.dumps({"id":packages[0]["id"],"manifest_path":packages[0]["manifest_path"],"source":packages[0]["source"],"version":packages[0]["version"]},indent=2)+"\n")
+          PY
+          cargo +1.100.1 --config "$cfg" test --locked --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$RUNNER_TEMP/real-evidence/smithay-patched-test.log"
+          { time cargo +1.100.1 --config "$cfg" build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-linked.log"
           sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" > "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
-          { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-noop.log"
+          { time cargo +1.100.1 --config "$cfg" build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-noop.log"
           ! grep -E '^ +Compiling ' "$RUNNER_TEMP/real-evidence/build-noop.log"
           sha256sum -c "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
-          cargo +1.100.1 build --locked -p wawona-bridge --bin wawona-bridge-host
+          cargo +1.100.1 --config "$cfg" build --locked -p wawona-bridge --bin wawona-bridge-host
+          restore_lock
+          trap - EXIT
           cargo +1.100.1 build --locked --manifest-path crates/wawona-guest-agent/Cargo.toml
           sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" "$CARGO_TARGET_DIR/debug/wawona-guest-agent" > "$RUNNER_TEMP/real-evidence/binaries.sha256"
           printf '%s\n' "$source_key" > "$CARGO_TARGET_DIR/.wwn-core-source"
