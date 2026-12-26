@@ -172,9 +172,14 @@ pub fn main(a: Args) -> Result<()> {
     // Resolve against a copy of the lockfile, refreshed when the committed
     // one changes, so the patches below never touch it.
     let committed = root.join("Cargo.lock");
+    let input_proof = std::env::var("WAWONA_ANDROID_LOCAL_SHM_INPUT_PROOF").as_deref() == Ok("1");
+    if input_proof && (s.android_abi() != Some(slices::AndroidAbi::X86_64)
+        || std::env::var("WAWONA_ANDROID_LOCAL_SHM_PROOF").as_deref() != Ok("1")) {
+        bail!("explicit input proof requires native Android x86_64 local SHM proof");
+    }
     let lock = if s.android_abi() == Some(slices::AndroidAbi::X86_64) {
         use sha2::{Digest, Sha256};
-        let dir = root.join("target/wawona-lock/android-x86_64");
+        let dir = root.join(if input_proof { "target/wawona-lock/android-x86_64-touch-proof" } else { "target/wawona-lock/android-x86_64" });
         let lock = dir.join("Cargo.lock");
         let stamp = dir.join("source.sha256");
         let source = format!("{:x}", Sha256::digest(std::fs::read(&committed)?));
@@ -197,11 +202,21 @@ pub fn main(a: Args) -> Result<()> {
         if s.android_abi().is_none() { bail!("local SHM proof is only admitted for Android native slices"); }
         features.push_str(" android-local-shm-proof");
     }
+    if input_proof { features.push_str(" android-local-shm-input-proof"); }
     c.args(["rustc", "--lib", "--crate-type", if s.cdylib { "staticlib,cdylib" } else { "staticlib" }])
         .args(["--target", &triple, "--profile", &profile, "--no-default-features"])
         .args(["--features", &features])
         .args(["--config", &format!("resolver.lockfile-path={:?}", lock.to_string_lossy())]);
-    let patches = if s.android_abi().is_some() { Vec::new() } else { patched_crates(&src)? };
+    let patches = if input_proof {
+        use sha2::{Digest, Sha256};
+        let path = std::fs::canonicalize(std::env::var_os("WAWONA_ANDROID_PROOF_SMITHAY_SOURCE")
+            .context("input proof requires the verified common Smithay source bootstrap")?)?;
+        let touch = std::fs::read(path.join("src/input/touch/mod.rs"))?;
+        if format!("{:x}", Sha256::digest(touch)) != "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5" {
+            bail!("input proof requires the exact patched common Smithay touch source");
+        }
+        vec![("smithay".to_owned(), "smithay".to_owned(), path)]
+    } else if s.android_abi().is_some() { Vec::new() } else { patched_crates(&src)? };
     for (key, package, dir) in patches {
         c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
             .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);

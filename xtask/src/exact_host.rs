@@ -783,6 +783,8 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi, prepared_c
     }
     let _lock = ExactStageLock::acquire()?;
     let proof = std::env::var("WAWONA_ANDROID_LOCAL_SHM_PROOF").as_deref() == Ok("1");
+    let input_proof = std::env::var("WAWONA_ANDROID_LOCAL_SHM_INPUT_PROOF").as_deref() == Ok("1");
+    if input_proof && !proof { bail!("Android input proof requires explicit local SHM proof"); }
     if proof && prepared_core.is_some() { bail!("local SHM proof requires a freshly linked native core"); }
     let core = if let Some(path) = prepared_core {
         path.to_owned()
@@ -835,7 +837,7 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi, prepared_c
     }
     crate::android_xkb::stage(&root, &staged.join("modules/wawona-present/android"))?;
     fs::write(staged.join("modules/wawona-present/android/AndroidShmProofConfig.kt"),
-        format!("package exact.local.wawona_present\ninternal object AndroidShmProofConfig {{ const val enabled = {proof} }}\n"))?;
+        format!("package exact.local.wawona_present\ninternal object AndroidShmProofConfig {{ const val enabled = {proof}; const val inputEnabled = {input_proof} }}\n"))?;
     let jni = staged.join("modules/wawona-present/android/jniLibs").join(abi.apk_abi());
     fs::create_dir_all(&jni)?;
     fs::copy(&core, jni.join("libwawona.so"))?;
