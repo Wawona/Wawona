@@ -1,0 +1,7 @@
+# Search observer diagnosis
+
+Dark original [failure capture](product-wide-1280-dark/product-wide-1280-dark-failure.png) visibly contains Travel laptop and the filtered Results list; Desktop Linux has disappeared. The test receipt nonetheless returned an empty string. The stock GTK 4.14.5 [AT-SPI editable GetText implementation](https://github.com/GNOME/gtk/blob/4.14.5/gtk/a11y/gtkatspitext.c#L1167-L1194) clamps both bounds to [0,len]. GetText(0,-1) always returns empty for GtkEntry, independent of real typing. The corrected observer requests actual CharacterCount then GetText(0,count). The text/clear checks are still strict.
+
+The four light captures recorded width scanner top y646 but actual GTK titlebar top y605; the dark scanner returned y610. Independently replaying titlebar detection against all five original screenshots measured y605 for every profile. The corrected physical input uses this observed titlebar origin plus actual AT-SPI window-local field extents. The original light test clicked y727 instead of the actual field near y685.
+
+Local validation: exact original Git blobs checked; Python AST/YAML parsed. Actual captured screenshot replay 5/5; explicit count tests cover empty, nonempty, Unicode with upstream clamping behavior modeled; these are not native product retests. Native CI still required. Fixture-only image button admission corrected in Exact `617bfe7a693efb844afdfbeaccdccc742546a5d9` with an actual aria-label; production widget semantic tests remain unchanged.

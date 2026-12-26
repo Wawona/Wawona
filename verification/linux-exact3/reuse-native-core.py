@@ -41,7 +41,7 @@ allowed = {
     "verification/linux-exact3/reuse-native-core.py",
 }
 for path in changed:
-    if path not in allowed and not path.startswith("docs/linux-exact3/evidence/native-resize-51962317949/"):
+    if path not in allowed and not path.startswith(("docs/linux-exact3/evidence/native-resize-51962317949/", "docs/linux-exact3/evidence/native-routes-51969766379/")):
         raise RuntimeError(f"core source closure changed: {path}")
 if (CORE / "terminal-abi-files.txt").read_bytes() != Path("evidence/terminal-abi-files.txt").read_bytes():
     raise RuntimeError("pinned Terminal ABI bytes differ")

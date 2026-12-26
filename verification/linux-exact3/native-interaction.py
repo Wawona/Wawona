@@ -134,16 +134,60 @@ def keyboard(*args):
 
 
 def editable_text(obj):
+    # GTK 4.14.5 editable GetText clamps end to [0,len], so -1
+    # unconditionally returns empty. Query the actual CharacterCount first.
+    def read(candidate):
+        text = candidate.queryText()
+        count = text.characterCount
+        value = text.getText(0, count)
+        if len(value) != count:
+            raise RuntimeError("native text count mismatch")
+        return value
     try:
-        return obj.queryText().getText(0, -1)
+        return read(obj)
     except (NotImplementedError, RuntimeError, GLibError):
         for index in range(obj.childCount):
             try:
                 child = obj.getChildAtIndex(index)
-                return child.queryText().getText(0, -1)
+                if child is not None:
+                    return read(child)
             except (NotImplementedError, RuntimeError, GLibError):
                 pass
         raise RuntimeError("native search exposes no actual text interface")
+
+
+def surface_origin(frame, bounds):
+    # The width scan detects a flat full-width body row, not necessarily
+    # GTK's titlebar origin. The actual titlebar is flat across an interior
+    # strip; the Weston background is patterned. Confirm four contiguous
+    # rows, rather than adding an assumed decoration height.
+    import runpy
+    pixels = runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))["pixels"]
+    width, height, raw = pixels(frame)
+    x, y = bounds["left"], bounds["top"]
+    if width != bounds["screenWidth"] or height != bounds["screenHeight"]:
+        raise RuntimeError("native focus frame geometry changed")
+    flat = set()
+    for row in range(max(40, y-85), min(height, y+8)):
+        sample = raw[(row*width+x+24)*3:(row*width+x+144)*3]
+        if len(sample) == 360 and all(max(sample[c::3])-min(sample[c::3]) <= 2 for c in range(3)):
+            flat.add(row)
+    candidates = [row for row in flat if all(row+i in flat for i in range(4))]
+    if not candidates:
+        raise RuntimeError("cannot observe actual GTK titlebar origin")
+    return min(candidates)
+
+
+def wait_search_value(expected):
+    deadline = time.monotonic() + 5
+    value = None
+    while time.monotonic() < deadline:
+        search, _ = wait(name("Search machines"), "search-value")
+        value = editable_text(search)
+        if value == expected:
+            return value
+        time.sleep(0.1)
+    raise RuntimeError(f"actual native search value {value!r}, expected {expected!r}")
 
 
 def name(expected):
@@ -165,20 +209,18 @@ def focus_search(search):
     except (RuntimeError, GLibError, NotImplementedError) as error:
         RECEIPT["steps"].append({"state": "AT-SPI focus refused", "reason": str(error)})
     bounds = json.loads((OUT / "native-window-geometry.json").read_text())["after"]
-    x, y = bounds["left"] + 90, bounds["top"] + 76
-    method = "observed window + stock Search field geometry"
-    try:
-        rect = search.queryComponent().getExtents(pyatspi.WINDOW_COORDS)
-        rx, ry, rw, rh = rect.x, rect.y, rect.width, rect.height
-        if 0 <= rx < bounds["width"] and 0 <= ry < 250 and rw > 40 and rh > 10:
-            x = bounds["left"] + rx + min(rw // 2, 80)
-            y = bounds["top"] + ry + rh // 2
-            method = "actual AT-SPI local search extents"
-    except (RuntimeError, GLibError, NotImplementedError, AttributeError):
-        pass
+    frame = OUT / "product-search-focus-observation.png"
+    subprocess.run(["import", "-window", "root", str(frame)], check=True)
+    origin = surface_origin(frame, bounds)
+    rect = search.queryComponent().getExtents(pyatspi.WINDOW_COORDS)
+    rx, ry, rw, rh = rect.x, rect.y, rect.width, rect.height
+    if not (0 <= rx < bounds["width"] and 0 <= ry < 250 and rw > 40 and rh > 10):
+        raise RuntimeError("actual native search extents invalid")
+    x = bounds["left"] + rx + min(rw // 2, 80)
+    y = origin + ry + rh // 2
     keyboard("mousemove", str(x), str(y), "click", "1")
-    RECEIPT["steps"].append({"action": "native pointer focus", "method": method, "position": [x,y]})
-
+    RECEIPT["steps"].append({"action": "native pointer focus", "method": "measured GTK titlebar origin + actual AT-SPI WINDOW extents",
+        "position": [x,y], "observedFrameOrigin": origin, "widthScanTop": bounds["top"], "localBounds": [rx,ry,rw,rh]})
 
 def product():
     compact = MODE.startswith("product-compact")
@@ -228,19 +270,16 @@ def product():
     keyboard("key", "ctrl+a")
     keyboard("type", "--delay", "35", "Travel laptop")
     wait(button(lambda r: r["name"].startswith("Travel laptop,")), "search-result")
-    search, _ = wait(name("Search machines"), "search-value")
-    text = editable_text(search)
-    if text != "Travel laptop":
-        raise RuntimeError(f"actual native search value {text!r}")
+    text = wait_search_value("Travel laptop")
     if any(visible(r) and r["name"].startswith("Desktop Linux,") for _, r in walk()):
         raise RuntimeError("nonmatching Desktop Linux remains visible in native search")
     RECEIPT["steps"].append({"state": "actual GTK search text", "value": text})
     capture("product-search")
     keyboard("key", "ctrl+a", "BackSpace")
     wait(button(lambda r: r["name"].startswith("Desktop Linux,")), "search-restored")
-    search, _ = wait(name("Search machines"), "search-cleared")
-    if editable_text(search) != "":
-        raise RuntimeError("native search did not clear")
+    wait_search_value("")
+    RECEIPT["steps"].append({"state": "actual GTK search cleared", "value": ""})
+    capture("product-search-cleared")
 
 def fixture():
     app_pid = int(sys.argv[3])
