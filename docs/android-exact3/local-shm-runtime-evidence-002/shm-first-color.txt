@@ -1,0 +1,1 @@
+yellow pixels=1915920 fraction=0.7392 bounds=0,563..1079,2336
