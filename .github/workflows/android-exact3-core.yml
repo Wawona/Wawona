@@ -105,15 +105,17 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal
           rustup target add --toolchain 1.100.1 aarch64-linux-android wasm32-unknown-unknown
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" 'platforms;android-36' 'build-tools;36.1.0'
+          "$sdkmanager" --install "ndk;$ANDROID_NDK_VERSION" 'ndk;27.1.12297006' 'platforms;android-36' 'build-tools;37.0.0'
           sdk="$RUNNER_TEMP/wawona-android-sdk"
           mkdir -p "$sdk/ndk" "$sdk/platforms" "$sdk/build-tools"
           ln -s "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" "$sdk/ndk/$ANDROID_NDK_VERSION"
+          # Hybrid packaging uses newest NDK 29; its pinned verifier resolves NDK 27 explicitly.
+          ln -s "$ANDROID_HOME/ndk/27.1.12297006" "$sdk/ndk/27.1.12297006"
           ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
-          ln -s "$ANDROID_HOME/build-tools/36.1.0" "$sdk/build-tools/36.1.0"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
-          echo "R8_JAR=$sdk/build-tools/36.1.0/lib/d8.jar" >> "$GITHUB_ENV"
+          echo "R8_JAR=$sdk/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
           curl --fail --location --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.0/kotlin-compiler-2.3.0.zip -o "$RUNNER_TEMP/kotlin.zip"
           echo "ea16ab1cab29d419bf41b60ecc0e305d449fa661d9c05fbcc5b2a6672505456a  $RUNNER_TEMP/kotlin.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
@@ -169,7 +171,7 @@ jobs:
           cargo xtask build android 2>&1 | tee dist/android-apk/build.log
           apk=.build/exact3-android/wawona.apk
           test -s "$apk"
-          build_tools="$ANDROID_HOME/build-tools/36.1.0"
+          build_tools="$ANDROID_HOME/build-tools/37.0.0"
           "$build_tools/zipalign" -c -P 16 4 "$apk"
           "$build_tools/apksigner" verify --verbose "$apk"
           unzip -p "$apk" lib/arm64-v8a/libwawona.so > dist/android-apk/libwawona.so
