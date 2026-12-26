@@ -439,6 +439,22 @@ pub fn build_apple_ui_live(t: &ExactTarget, url: &str) -> Result<PathBuf> {
 
 fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -> Result<PathBuf> {
     let exact = exact_root()?;
+    if matches!(t.name, "ios" | "ios-device" | "ipados")
+        && !matches!(link, ExactLink::UiOnly)
+    {
+        let exact = exact.canonicalize()?;
+        let _lock = ExactStageLock::acquire()?;
+        let kind = if t.device { "device" } else { "simulator" };
+        let gate = |action: &str| {
+            let mut command = cmd(root().join("scripts/exact3-apple.sh"));
+            command.env("EXACT_ROOT", &exact).args([action, kind]);
+            run(&mut command)
+        };
+        gate("preflight")?;
+        prepare_link_inner(t.sdk, matches!(link, ExactLink::Quick))?;
+        gate("build")?;
+        return Ok(exact.join(format!("target/skelios/{kind}-wawona-core-release/Wawona.app")));
+    }
     let link_args = match link {
         ExactLink::Full => prepare_link(t.sdk)?,
         ExactLink::Quick => prepare_link_quick(t.sdk)?,

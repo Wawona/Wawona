@@ -2568,3 +2568,9 @@ pub extern "C" fn WWNCoreInjectDragLeave(core: *mut WWNCore, window_id: u64) {
         core.inject_drag_leave(WindowId { id: window_id });
     }));
 }
+
+// The iOS link explicitly retains this provenance record from libwawona.a.
+#[cfg(target_os = "ios")]
+#[no_mangle]
+pub static WWNExactFrameworkPin: [u8; 51] =
+    *concat!("WWN_EXACT=", env!("WWN_EXACT_PIN"), "\0").as_bytes().first_chunk::<51>().unwrap();

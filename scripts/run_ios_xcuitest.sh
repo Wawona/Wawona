@@ -25,6 +25,9 @@ finish() {
     exit "$rc"
 }
 trap finish EXIT
+export EXACT_ROOT="${WWN_EXACT_ROOT:-$root/../exact}"
+"$root/scripts/exact3-apple.sh" verify simulator "$app"
+cp "$app.astra-receipt" "$out/build.receipt"
 bundle=com.aspauldingcode.wawona.exact
 {
     echo "$udid $prefix"
@@ -74,7 +77,7 @@ live() { [[ -s "$hint" && -S "$(cat "$hint")" ]]; }
 watcher=$!
 TEST_RUNNER_WWN_SHOT_PREFIX="$prefix" TEST_RUNNER_WWN_RUN_DIR="$out" TEST_RUNNER_WWN_PROFILE="$profile" \
     xcodebuild test -project "$runner/WawonaXCUITest.xcodeproj" -scheme WawonaProductUITests \
-    -destination "id=$udid" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" \
+    -destination "id=$udid" -only-testing:WawonaProductUITests/WawonaProductUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" \
     -resultBundlePath "$out/$prefix.xcresult" > "$out/test.log" 2>&1
 wait "$watcher"
 watcher=''
