@@ -558,6 +558,7 @@ pub struct LiveResult {
     pub diagnostic_attempted: usize,
     pub profile_retry_attempted: usize,
     pub deferred_candidates: usize,
+    pub held_existing_changes: usize,
     pub observed: usize,
     pub complete: bool,
 }
@@ -579,6 +580,33 @@ pub fn ingest(
     cfg: &LiveConfig,
     skip: &BTreeMap<String, Receipt>,
     prior: Option<Checkpoint>,
+) -> Result<LiveResult> {
+    ingest_with_policy(t, cfg, skip, prior, false)
+}
+
+/// Daily intake never re-fetches an existing receipt, even when edited.
+pub fn ingest_new_only(
+    t: &mut impl Transport,
+    cfg: &LiveConfig,
+    skip: &BTreeMap<String, Receipt>,
+    prior: Option<Checkpoint>,
+) -> Result<LiveResult> {
+    require(
+        !cfg.recent_only
+            && !cfg.diagnose_quarantine
+            && !cfg.retry_embedded_profile
+            && (1..=2).contains(&cfg.max_candidates),
+        "new-only intake requires full scan and one or two candidates",
+    )?;
+    ingest_with_policy(t, cfg, skip, prior, true)
+}
+
+fn ingest_with_policy(
+    t: &mut impl Transport,
+    cfg: &LiveConfig,
+    skip: &BTreeMap<String, Receipt>,
+    prior: Option<Checkpoint>,
+    new_only: bool,
 ) -> Result<LiveResult> {
     validate_scope(&cfg.source)?;
     require(
@@ -760,15 +788,24 @@ pub fn ingest(
     let mut quarantined = BTreeMap::new();
     let mut output_bytes = 0;
     let mut deferred_candidates = 0;
+    let mut held_existing_changes = 0;
     let mut downloaded = 0;
     let mut attempted = 0;
     // Refresh exact source messages; the checkpoint contains no stale URL.
     for (key, locator) in &state.locators {
         let row = &state.entries[key];
+        let receipt = skip.get(key);
+        if new_only {
+            if let Some(receipt) = receipt {
+                if receipt.fingerprint != row.fingerprint {
+                    held_existing_changes += 1;
+                }
+                continue;
+            }
+        }
         if !row.admissible_metadata {
             continue;
         }
-        let receipt = skip.get(key);
         if targeted {
             // Never re-fetch a new, edited or already sanitized source in either mode.
             if !receipt
@@ -952,6 +989,7 @@ pub fn ingest(
             0
         },
         deferred_candidates,
+        held_existing_changes,
         observed,
         complete,
     })
@@ -1090,7 +1128,22 @@ pub fn run_from_env() -> Result<()> {
         )?;
         plan(inventory, None)?;
     }
-    let out = ingest(&mut transport, &cfg, &receipts, checkpoint)?;
+    let new_only = match std::env::var("GALLERY_NEW_ONLY").as_deref() {
+        Ok("YES_NEW_RECEIPTS_ONLY") => true,
+        Err(std::env::VarError::NotPresent) => false,
+        _ => return Err("invalid new-only opt-in"),
+    };
+    let out = if new_only {
+        ingest_new_only(&mut transport, &cfg, &receipts, checkpoint)?
+    } else {
+        ingest(&mut transport, &cfg, &receipts, checkpoint)?
+    };
+    if new_only {
+        println!(
+            "gallery new-only held existing changes: {}",
+            out.held_existing_changes
+        );
+    }
     let mut report = None;
     if let Some(observed) = out.inventory {
         if cfg.diagnose_quarantine || cfg.retry_embedded_profile {

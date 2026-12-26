@@ -837,3 +837,76 @@ fn oversized_cdn_rate_limit_body_is_fatal_not_an_attachment_quarantine() {
     assert_eq!(error, "Discord rate-limit response exceeds byte limit");
     t.finish();
 }
+
+#[test]
+fn daily_new_only_holds_existing_edits_without_download() {
+    let mut t = Mock::new();
+    t.preflight();
+    t.push(history(None), api(json!([witness()])));
+    t.push(history(Some("300")), api(json!([])));
+    t.push(wreq(), api(witness()));
+    let old = ingest(&mut t, &config(2, 0, false), &BTreeMap::new(), None)
+        .unwrap()
+        .inventory
+        .unwrap();
+    t.finish();
+    let key = old.entries.keys().next().unwrap().clone();
+    let previous = Receipt {
+        fingerprint: "b".repeat(64),
+        state: ReceiptState::Sanitized,
+        reason: None,
+    };
+    let receipts = BTreeMap::from([(key.clone(), previous)]);
+    let mut t = Mock::new();
+    full_history(&mut t);
+    let new = msg("500", "700", png().len());
+    t.push(
+        Request::Witness("200".into(), "500".into()),
+        api(new.clone()),
+    );
+    t.push(
+        Request::Cdn(new["attachments"][0]["url"].as_str().unwrap().into()),
+        Response {
+            bytes: png(),
+            status: 200,
+            oversized: false,
+            retry_after: None,
+            remaining: None,
+            reset_after: None,
+        },
+    );
+    let out = ingest_new_only(&mut t, &config(2, 1, false), &receipts, None).unwrap();
+    t.finish();
+    assert_eq!(out.held_existing_changes, 1);
+    assert_eq!(out.candidates.len(), 1);
+    assert_ne!(out.candidates[0].0.source_key, key);
+    assert!(out.quarantined.is_empty());
+    let candidate = &out.candidates[0].0;
+    let mut next = receipts;
+    next.insert(
+        candidate.source_key.clone(),
+        Receipt {
+            fingerprint: candidate.fingerprint.clone(),
+            state: ReceiptState::Sanitized,
+            reason: None,
+        },
+    );
+    let mut t = Mock::new();
+    full_history(&mut t);
+    let replay = ingest_new_only(&mut t, &config(2, 1, false), &next, None).unwrap();
+    t.finish();
+    assert!(replay.candidates.is_empty());
+    assert_eq!(replay.held_existing_changes, 1);
+    assert_eq!(replay.deferred_candidates, 0);
+}
+
+#[test]
+fn daily_new_only_enforces_cap_and_never_combines_retry_modes() {
+    let mut t = Mock::new();
+    assert!(ingest_new_only(&mut t, &config(2, 3, false), &BTreeMap::new(), None).is_err());
+    assert!(ingest_new_only(&mut t, &config(2, 1, true), &BTreeMap::new(), None).is_err());
+    let mut cfg = config(2, 1, false);
+    cfg.retry_embedded_profile = true;
+    assert!(ingest_new_only(&mut t, &cfg, &BTreeMap::new(), None).is_err());
+    assert_eq!(t.requests, 0);
+}
