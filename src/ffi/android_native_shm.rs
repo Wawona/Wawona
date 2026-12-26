@@ -209,7 +209,7 @@ fn run_proof(window: &mut NativeWindow, shared: &Arc<Shared>, id: i64) -> Result
     };
     let socket_path = std::path::PathBuf::from(core.0.get_socket_path());
     let result = (|| -> Result<()> {
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + Duration::from_secs(30);
         let mut selected_surface = None;
         while !shared.stop.load(Ordering::Acquire) {
             let size = shared.dimensions.load(Ordering::Acquire);

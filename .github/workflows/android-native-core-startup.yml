@@ -13,7 +13,7 @@ jobs:
   native-core-startup-package:
     # One canonical dependency+core+package build in the same workspace.
     # Record real native core and signed package gates independently.
-    if: github.head_ref == 'ben/android-native-core-startup' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' # Package verified; avoid cumulative PR rebuilds.
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:

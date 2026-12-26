@@ -182,7 +182,7 @@ pub fn run(socket: UnixStream, stop: Arc<AtomicBool>, progress: Arc<AtomicU32>) 
     progress.fetch_or(2, Ordering::Release);
     // A finite visible interval for independent product screenshot proof.
     // Do not reuse the client's SHM allocation before actual release.
-    for _ in 0..150 {
+    for _ in 0..400 {
         if stop.load(Ordering::Acquire) {
             return Ok(());
         }

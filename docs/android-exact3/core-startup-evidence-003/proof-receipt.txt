@@ -1,0 +1,36 @@
+attempted=1
+failed=0
+machines	verified
+machines-resume	verified
+settings	verified
+display	verified
+machines-return	verified
+machine	verified
+core-probe	verified
+actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; native-core-start-bind-stop-remove=verified; XKB-runtime-resource=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run
+--------- beginning of main
+12-26 12:30:37.049  2469  5500 I WawonaPresent: Native XKB rules installed entries=294 payload_sha256=df7397ad3636b7a6c59d9efbc2ba7c3a95714fc27444691cfe98703178cb5f38; private runtime selected
+12-26 12:30:37.141  2469  5500 I WawonaPresent: Idle native core JNI probe result=1
+12-26 12:30:37.141  2469  5500 I WawonaPresent: Native core startup/teardown probe result=1
+google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys
+352e87df7ce5ce90a8f78454600e4d32d3c00916a482c7753f5b04c97cd26b62  pixel_7/machines.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-after.xml
+e15b25685a32ce8b721908981e461c8ace11e0a6b5f9d89234406741102a03ba  pixel_7/machines-resume.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-resume.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-resume-after.xml
+649c7591d7ac32b2b585d087aab15456b37a2209b44bf198f9b79940a85a8d4e  pixel_7/settings.png
+a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1  pixel_7/settings.xml
+a620eccf7c6e8cf20412a8ba1a9dbe9662dfa55fb4db38172e92fc675b03f3c1  pixel_7/settings-after.xml
+9ef7ec714a548b864efd7354b7a994425ab1b25bd00919fc609c7181dabc2ff9  pixel_7/display.png
+166630fc9e752cd802f09f6b097e68c3c189b6a2410c0702dbe74280c1009ee0  pixel_7/display.xml
+166630fc9e752cd802f09f6b097e68c3c189b6a2410c0702dbe74280c1009ee0  pixel_7/display-after.xml
+55911025d00cf10c0740a585ea18d31e65a8f395211c678e634b26477307db6e  pixel_7/machines-return.png
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-return.xml
+657a9c14b503b9ba7d6ff5d8f8c6457f45a11f49dae115e17f7867ef7582796c  pixel_7/machines-return-after.xml
+2a39037cf3cdd27546e895d011044d48ad5e95248d51492038f16c8122e8fe45  pixel_7/machine.png
+0814a8c5197cb6aa079703a548ee34c9fdeab9bb8f9e6997d6c61e9e79fef10d  pixel_7/machine.xml
+0814a8c5197cb6aa079703a548ee34c9fdeab9bb8f9e6997d6c61e9e79fef10d  pixel_7/machine-after.xml
+fcbdcc6121b665d477662019d8a6d6012cc624a20557cd6c985ebd3b8bbfa24a  pixel_7/core-probe.png
+81d13a23c6e1b8201e8ee5cb01c8e7bf8219522a52359810634d03e17fa7efdc  pixel_7/core-probe.xml
+81d13a23c6e1b8201e8ee5cb01c8e7bf8219522a52359810634d03e17fa7efdc  pixel_7/core-probe-after.xml

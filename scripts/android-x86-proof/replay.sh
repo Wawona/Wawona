@@ -139,7 +139,17 @@ if [ "${WWN_ANDROID_SEMANTIC_REPLAY:-0}" = 1 ]; then
     java "$helper" absent "$out/machine.xml" "$pkg" "Guest must connect to this Mac" "Local container" "^Default · New Window" "^Default · Client"
 fi
 tap 'Start Bridge' Start
-capture core-probe 'Native core JNI probe passed; no Wayland client attached'
+if [ "${WWN_ANDROID_STARTUP_REPLAY:-0}" = 1 ]; then
+    capture core-probe 'Native Wayland core started and stopped; no Wayland client attached'
+else
+    capture core-probe 'Native core JNI probe passed; no Wayland client attached'
+fi
 adb logcat -d -s WawonaPresent > "$out/native-jni.log"
 grep -F 'Idle native core JNI probe result=1' "$out/native-jni.log"
-echo 'actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run' > "$out/status.txt"
+if [ "${WWN_ANDROID_STARTUP_REPLAY:-0}" = 1 ]; then
+    grep -F 'Native XKB rules installed entries=294 payload_sha256=df7397ad3636b7a6c59d9efbc2ba7c3a95714fc27444691cfe98703178cb5f38; private runtime selected' "$out/native-jni.log"
+    grep -F 'Native core startup/teardown probe result=1' "$out/native-jni.log"
+    echo 'actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; native-core-start-bind-stop-remove=verified; XKB-runtime-resource=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run' > "$out/status.txt"
+else
+    echo 'actual-package-launch=verified; UI-navigation=verified; native-idle-core-JNI=verified; Wayland-client-frame=not-run; Wayland-input=not-run; physical-device=not-run' > "$out/status.txt"
+fi
