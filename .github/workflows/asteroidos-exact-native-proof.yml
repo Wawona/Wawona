@@ -1,4 +1,4 @@
-name: AsteroidOS actual Wawona product native Wayland mount proof
+name: AsteroidOS product native scene admission and Wayland mount proof
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -23,13 +23,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 954c0ef81c33823368f101ed8e001d4fd6afcaa7
+          ref: a8506d311dbb1d8f9cc064f6aebcb1590cff9698
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: b6d3658da00a93635d00596c4cccdd8e933c0763
+          ref: 35c8333e8d25b181216741c23048128b13c2e0e8
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
@@ -68,6 +68,15 @@ jobs:
             git -C source/framebuffer-replace rev-parse HEAD
             git -C source/wawona/.deps/src/terminal rev-parse HEAD
           } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
+      - name: Build actual Wawona DataSource and shared native route driver
+        run: |
+          set -eo pipefail
+          code=0
+          bash provider/apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh exact-sdk provider/apps/wawona-exact3 "$RUNNER_TEMP/native-product-driver" || code=$?
+          for file in native-scene-tests.log build.log driver-Cargo.lock source-binary.sha256; do
+            if test -f "$RUNNER_TEMP/native-product-driver/$file"; then cp "$RUNNER_TEMP/native-product-driver/$file" "$RUNNER_TEMP/native-frame-evidence/"; fi
+          done
+          exit "$code"
       - name: Build actual app-owned Qt provider
         run: |
           set -euxo pipefail
@@ -118,11 +127,6 @@ jobs:
           cmake --build "$RUNNER_TEMP/native-provider-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/provider-build.log"
           sha256sum "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" > "$RUNNER_TEMP/native-frame-evidence/provider-binary.sha256"
           sha256sum provider/apps/wawona-exact3/modules/wawona-present/asteroidos/* > "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
-      - name: Build actual Wawona DataSource and shared native route driver
-        run: |
-          set -eo pipefail
-          bash provider/apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh exact-sdk provider/apps/wawona-exact3 "$RUNNER_TEMP/native-product-driver"
-          cp "$RUNNER_TEMP/native-product-driver/build.log" "$RUNNER_TEMP/native-product-driver/driver-Cargo.lock" "$RUNNER_TEMP/native-product-driver/source-binary.sha256" "$RUNNER_TEMP/native-frame-evidence/"
       - name: Build the pinned real WawonaCore producer and client
         working-directory: source/wawona
         env:
