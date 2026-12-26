@@ -1,0 +1,268 @@
+{
+  "source": "c4317d7abc64c28bc13597dce00f43b7cc70e6a0",
+  "run": 51987222595,
+  "job": 160740266454,
+  "artifact": 17927579665,
+  "zip_sha256": "5ce383aa4cfd61d686c55d6b1b2875de64009ec68056e2b50cbf975be108f671",
+  "profiles": {
+    "chromium-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "d38c587a88003ffd7b5d34dd83325769d3c1e9a474fe05d1c02de93be07b0477"
+    },
+    "firefox-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "aaa1e4f086ab9b2f776ea942ab2fb5486f253444d17483f049ce5d9fc4c39eba"
+    },
+    "keyboard/chromium-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "6612570b069ea26ad81283dfe321c53fe07197363e51edf361e9092112a1c4f8"
+    },
+    "keyboard/firefox-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "e98e1d9b9d8935d9e35ed8dfa3e5e6bf939d939efa01ed00327bc21f2c559adc"
+    },
+    "keyboard/webkit-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "251f799b714c0845390dc97c16c3993e7ba4bbbb637b53130319e1402ae8b318"
+    },
+    "pointer/chromium-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "b32bf1beb6ae451729659fc6fa89072df7f847e18a4b4550936cb5f59c4fc240"
+    },
+    "pointer/firefox-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "d58d82ee8ef63a530620218089e688b25dcc43bfb56c09a40a99a74f62dd6a2f"
+    },
+    "pointer/webkit-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "46dc114de93580904849e701cf8b48a97cb73c140a0f92fdf966bab522464a9f"
+    },
+    "scroll/chromium-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "0fec536b6bb9307068fea57032d49e5d21527bd6b9caf9595de39635d631964c"
+    },
+    "scroll/firefox-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "f243db236e47302de5fad4de6b4f4ad9ea5c24826a1a9f312c91061b011e266e"
+    },
+    "scroll/webkit-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "e355c775b21b26f2388799c6b08caea40734bdb57ae2fb0a45bf2ba594a14f87"
+    },
+    "touch/chromium-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "888f542b8ecce6e78a1b87db14e8fa4f9f45c4fcb1069751c29a61536cbd3f01"
+    },
+    "touch/firefox-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "b103a810369174c9e0ed3cec1ee4c4cfa7d9f4fc87a106a38a5d5fde2469eb80"
+    },
+    "touch/webkit-wayland-receipt.json": {
+      "success": [],
+      "failures": [
+        {
+          "device": "desktop",
+          "error": "Error: Timeout: native touch separate grant released"
+        },
+        {
+          "device": "phone",
+          "error": "Error: Timeout: native touch separate grant released"
+        }
+      ],
+      "screenshot_manifest_sha256": "559dc608ee14ab0ff8012771c500590976792effe46771167976aed294e56a75"
+    },
+    "webkit-wayland-receipt.json": {
+      "success": [
+        "desktop",
+        "phone"
+      ],
+      "failures": [],
+      "screenshot_manifest_sha256": "320a59bcda01c6c31e2d5e4e09ab3a84ef206286e63e2357f731efcba1cf9159"
+    }
+  },
+  "cancel": {
+    "touch/chromium-wayland-desktop": {
+      "protocol": "Input.dispatchTouchEvent",
+      "trace_sha256": "632f91f5d9c4dfbf27383ce14bd66b7ddd06e70e635f96028448a5ec81bf3b34",
+      "client_sha256": "e4ae0643c0a98a9395191c19ab95aaee61a9bfc897d025763b717ca4e6534dd2",
+      "screenshot_sha256": "20623d6995133783570a6b302246117c512fc9363d23ce9b8913c88277d2e5d9",
+      "pixel_coordinate": [
+        470,
+        416
+      ],
+      "actual_image_size": [
+        940,
+        680
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    },
+    "touch/chromium-wayland-phone": {
+      "protocol": "Input.dispatchTouchEvent",
+      "trace_sha256": "b703c51d0cdc672ddd550eb8b9967dfba738bb3e751e074ab33b5a6e9835aff5",
+      "client_sha256": "e4ae0643c0a98a9395191c19ab95aaee61a9bfc897d025763b717ca4e6534dd2",
+      "screenshot_sha256": "e1e1a04e78375557c02f2060f9d05ec62530edc35ca6b20b18db6cc951fe2aeb",
+      "pixel_coordinate": [
+        215,
+        477
+      ],
+      "actual_image_size": [
+        430,
+        780
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    },
+    "touch/firefox-wayland-desktop": {
+      "protocol": "Page.dispatchTouchEvent",
+      "trace_sha256": "aaaa1c2411d0fe2cb27ab73cee99a3ead946132b183e64dd3460a8b1125c6e90",
+      "client_sha256": "e4ae0643c0a98a9395191c19ab95aaee61a9bfc897d025763b717ca4e6534dd2",
+      "screenshot_sha256": "669f309caee469d549f8635b90d4f62e864ec7b85b0261fb9eedfa28228c2971",
+      "pixel_coordinate": [
+        470,
+        417
+      ],
+      "actual_image_size": [
+        940,
+        680
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    },
+    "touch/firefox-wayland-phone": {
+      "protocol": "Page.dispatchTouchEvent",
+      "trace_sha256": "f90f9ccf740915b5476bc277d396fd855a6d02ba144cda660ea7a99189cab6ad",
+      "client_sha256": "7d7f56683ee6689557d8079eed4ac33616817485c8ea31fa1955946b910d3bc9",
+      "screenshot_sha256": "b6a4b204add6e04ef8562f64b6d2fd0efe67f887d26c76b8a879eda5bcb194f5",
+      "pixel_coordinate": [
+        215,
+        478
+      ],
+      "actual_image_size": [
+        430,
+        780
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    },
+    "touch/webkit-wayland-desktop": {
+      "protocol": "Input.dispatchTouchEvent",
+      "trace_sha256": "060a8a2fcdfdfa4d27abf6a4ebbf65cf39dba83c6285e7b98ef92bbecc5d5000",
+      "client_sha256": "6e0ddee6ac90ae2861c99317d70698337e5b2031e8c8136e5337df315aa1fcf5",
+      "screenshot_sha256": "0c9dd83e86c1a1a248413b2102b06a1ec635fddf40801efba2ce8f82b7b05703",
+      "pixel_coordinate": [
+        470,
+        416
+      ],
+      "actual_image_size": [
+        940,
+        680
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    },
+    "touch/webkit-wayland-phone": {
+      "protocol": "Input.dispatchTouchEvent",
+      "trace_sha256": "cdb02373ef8542694fbc3738dc12200dce6eaa9b02beaba8be1d82c6244b3e25",
+      "client_sha256": "6e0ddee6ac90ae2861c99317d70698337e5b2031e8c8136e5337df315aa1fcf5",
+      "screenshot_sha256": "416fc5f8a89d74cf70de6c014f2e896f6f13333a0966dd67a60726527477fbbf",
+      "pixel_coordinate": [
+        215,
+        477
+      ],
+      "actual_image_size": [
+        430,
+        780
+      ],
+      "actual_center_pixel": [
+        0,
+        128,
+        255
+      ],
+      "native_trusted_cancel": true,
+      "actual_callback_and_blue_commit": true
+    }
+  },
+  "screenshot_count_verified": 294,
+  "scope": "isolated previous core source and branch product; actual PR merge not tested",
+  "full_profiles_passed": 28,
+  "full_profiles_failed": 2
+}
+

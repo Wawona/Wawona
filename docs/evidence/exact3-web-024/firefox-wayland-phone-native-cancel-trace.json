@@ -1,0 +1,42 @@
+{
+  "protocol": "Page.dispatchTouchEvent",
+  "playwrightVersion": "1.62.0",
+  "events": [
+    {
+      "type": "pointerdown",
+      "isTrusted": true,
+      "primary": true,
+      "x": 215,
+      "y": 478,
+      "rect": {
+        "left": 0,
+        "top": 177,
+        "width": 430,
+        "height": 603
+      }
+    },
+    {
+      "type": "pointercancel",
+      "isTrusted": true,
+      "primary": true,
+      "x": 215,
+      "y": 478,
+      "rect": {
+        "left": 0,
+        "top": 177,
+        "width": 430,
+        "height": 603
+      }
+    }
+  ],
+  "sends": [
+    {
+      "type": "touch_down",
+      "x": 48,
+      "y": 31
+    },
+    {
+      "type": "touch_cancel"
+    }
+  ]
+}
