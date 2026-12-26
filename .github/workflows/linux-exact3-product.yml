@@ -36,6 +36,19 @@ jobs:
           ref: 1d60412135635341837a82720fd02f6baad29656
           path: product-candidate
           persist-credentials: false
+      # Materialize only the two immutable legacy ABI files by Git transport.
+      # The canonical backend validates their already-pinned byte hashes again.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: .deps/src/terminal
+          sparse-checkout: |
+            src/cell.rs
+            src/ffi_surface.rs
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
       - name: Provision pinned native SDKs
         run: |
           set -euo pipefail
@@ -50,6 +63,12 @@ jobs:
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
           mkdir -p evidence
+          test "$(git -C .deps/src/terminal rev-parse HEAD)" = 607f3f12acdc910726e4d852207d034510207cd7
+          git -C .deps/src/terminal rev-parse HEAD | tee evidence/terminal-abi-sha.txt
+          printf '%s  %s\n' \
+            c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a .deps/src/terminal/src/cell.rs \
+            81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267 .deps/src/terminal/src/ffi_surface.rs | sha256sum -c | tee evidence/terminal-abi-check.txt
+          sha256sum .deps/src/terminal/src/cell.rs .deps/src/terminal/src/ffi_surface.rs | tee evidence/terminal-abi-files.txt
           git rev-parse HEAD > evidence/adapter-core-sha.txt
           git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
           git -C product-candidate rev-parse HEAD > evidence/contract-sha.txt
