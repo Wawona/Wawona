@@ -1,0 +1,26 @@
+{
+  "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "control": "625aa252cce3c0bebb646ef9c21516864892075b",
+  "profile_tree_sha256": "1e317844619d017459ca9d53cae283ce393953f2e44edd4e021fd04d77af843b",
+  "effective_tree_sha256": "f652dfc5b8bb665c065c59e390eaee38b504a24a6a6698fec42f931f871e6bb2",
+  "protected_original_count": 1055,
+  "protected_unchanged": 1053,
+  "intended_common_touch_change": "third_party/smithay/src/input/touch/mod.rs",
+  "omitted_legacy_metadata": "third_party/smithay/.cargo-ok",
+  "added_authenticated_metadata": [
+    "Cargo.lock",
+    "LICENSE.txt"
+  ],
+  "portable_manifest_locks_unchanged": true,
+  "original_vendor_backup_unchanged": true,
+  "actual_profile_file_count": 270,
+  "effective_source_file_count": 268,
+  "tracked_changes": [
+    "src/term/cell.rs",
+    "src/term/ffi_surface.rs",
+    "third_party/smithay/.cargo-ok",
+    "third_party/smithay/src/input/touch/mod.rs"
+  ],
+  "license_sha256": "331891ba7afe9ea12e7f9834bdb37db7abd9131183ed85215f6b4109b0303877",
+  "self_lock_sha256": "35b5817c77bf9c89d014c702a21aa698a2f80e3eb6125843b47c609e442e8f14"
+}

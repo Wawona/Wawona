@@ -1,0 +1,7 @@
+# Generated Windows profile native verification
+
+Source candidate 625aa252cce3c0bebb646ef9c21516864892075b; pinned Windows product 7bdc3b9dd6144b393382b850a171f5a2904d7d36. [Native job](https://github.com/Wawona/Wawona/actions/runs/51969296417/job/160680258588), [source-only regression](https://github.com/Wawona/Wawona/actions/runs/51969296410), artifact 17920108536 (SHA-256 41c39ddc20b5ed1c628f299fbced258c51c459ebaec3f98c2ec06baa79d884b8).
+
+Independent artifact inspection compared all effective source hashes with generated protected file records: 268 equivalent files, 270 including restored upstream license and dependency self-lock. Of 1055 original protected records, exactly 1053 unchanged, one intended touch correction, one omitted vendor cache marker. All portable manifest and lock identities retained. Actual native Windows tests passed: 2 touch cancellation, 3 peer, 4 transfer, 24 paired Rust/C frame tests (33 total, not double-counting focused frame precheck). Source bootstrap stock behavior also passed on Linux, macOS, Windows: all 270 file hashes equal and source key unchanged. Windows symlink refusal not tested; Linux/macOS tested. Full raw archive hashes retained in independent receipt. Raw selected files here preserve exact artifact bytes; touch extract is not full log.
+
+This is source and scoped ABI verification only, not native Windows product launch, touchscreen, graphics, IME or release proof. No default lock or owner branch change. No merge.

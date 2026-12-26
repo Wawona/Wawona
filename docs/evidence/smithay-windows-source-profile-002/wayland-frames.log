@@ -1,0 +1,246 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded thiserror-impl v2.0.20
+  Downloaded defmt-macros v1.1.1
+  Downloaded jiff-core v0.1.0
+  Downloaded concat-idents v1.1.5
+  Downloaded env_filter v2.0.0
+  Downloaded smallvec v1.15.2
+  Downloaded thiserror v2.0.20
+  Downloaded env_logger v0.11.11
+  Downloaded defmt v1.1.1
+  Downloaded log v0.4.33
+  Downloaded syn v3.0.3
+  Downloaded jiff v0.2.35
+  Downloaded bitflags v2.13.1
+  Downloaded errno v0.3.14
+  Downloaded unicode-ident v1.0.24
+  Downloaded defmt-parser v1.0.0
+   Compiling windows-link v0.2.1
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling memchr v2.8.3
+   Compiling proc-macro2 v1.0.107
+   Compiling windows-sys v0.61.2
+   Compiling windows-targets v0.52.6
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling regex-syntax v0.8.11
+   Compiling aho-corasick v1.1.5
+   Compiling pkg-config v0.3.34
+   Compiling wayland-sys v0.31.11 (D:\a\Wawona\Wawona\source\windows\third_party\wayland-sys)
+   Compiling regex-automata v0.4.18
+   Compiling windows-sys v0.52.0
+   Compiling once_cell_polyfill v1.70.2
+   Compiling rustix v1.1.6
+   Compiling utf8parse v0.2.2
+   Compiling anstyle v1.0.14
+   Compiling anstyle-parse v1.0.0
+   Compiling anstyle-wincon v3.0.11
+   Compiling socket2 v0.5.10
+   Compiling errno v0.3.14
+   Compiling anstyle-query v1.1.5
+   Compiling regex v1.13.1
+   Compiling bitflags v2.13.1
+   Compiling wayland-backend v0.3.17 (D:\a\Wawona\Wawona\source\windows\third_party\wayland-backend)
+   Compiling colorchoice v1.0.5
+   Compiling jiff-core v0.1.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling log v0.4.33
+   Compiling anstream v1.0.0
+   Compiling env_filter v2.0.0
+   Compiling wawona-portable-io v26.12.7 (D:\a\Wawona\Wawona\source\windows\crates\wawona-portable-io)
+warning: unused import: `crate::AsRawFd`
+   --> D:\a\Wawona\Wawona\source\windows\crates\wawona-portable-io\src\windows.rs:673:21
+    |
+669 | macro_rules! impl_as_socket {
+...
+673 |                 use crate::AsRawFd;
+    |                     ^^^^^^^^^^^^^^
+...
+689 | impl_as_socket!(OwnedFd);
+    | ------------------------ in this macro invocation
+    |
+    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `stream_owner` is never read
+   --> D:\a\Wawona\Wawona\source\windows\crates\wawona-portable-io\src\windows.rs:551:5
+    |
+549 | pub struct Incoming<'a> {
+    |            -------- field in this struct
+550 |     listener: Option<&'a UnixListener>,
+551 |     stream_owner: Option<&'a UnixStream>,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `wawona-portable-io` (lib) generated 2 warnings
+   Compiling syn v2.0.119
+   Compiling jiff v0.2.35
+   Compiling smallvec v1.15.2
+   Compiling downcast-rs v1.2.1
+   Compiling scoped-tls v1.0.1
+warning: unused imports: `IoSliceMut` and `IoSlice`
+ --> src\rs\socket.rs:4:26
+  |
+4 | use std::io::{ErrorKind, IoSlice, IoSliceMut, Result as IoResult};
+  |                          ^^^^^^^  ^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::mem::MaybeUninit`
+ --> src\rs\socket.rs:5:5
+  |
+5 | use std::mem::MaybeUninit;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::slice`
+ --> src\rs\socket.rs:6:5
+  |
+6 | use std::slice;
+  |     ^^^^^^^^^^
+
+warning: unused import: `AsRawFd`
+ --> src\rs\server_impl\common_poll.rs:2:26
+  |
+2 | use wawona_portable_io::{AsRawFd, BorrowedFd, OwnedFd};
+  |                          ^^^^^^^
+
+warning: unused variable: `client`
+   --> src\rs\server_impl\handle.rs:356:13
+    |
+356 |         let client = self.clients.get_client(id.clone()).unwrap();
+    |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_client`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated items `as_u64` and `from_u64` are never used
+  --> src\rs\server_impl\mod.rs:86:8
+   |
+85 | impl InnerClientId {
+   | ------------------ associated items in this implementation
+86 |     fn as_u64(&self) -> u64 {
+   |        ^^^^^^
+...
+90 |     fn from_u64(t: u64) -> Self {
+   |        ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: missing documentation for a method
+   --> src\rs\socket.rs:832:5
+    |
+832 |     pub fn set_max_buffer_size(&mut self, max_buffer_size: Option<usize>) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> src\lib.rs:47:9
+    |
+ 47 | #![warn(missing_docs, missing_debug_implementations)]
+    |         ^^^^^^^^^^^^
+
+warning: `wayland-backend` (lib) generated 7 warnings (run `cargo fix --lib -p wayland-backend` to apply 4 suggestions)
+   Compiling env_logger v0.11.11
+   Compiling concat-idents v1.1.5
+warning: unused import: `AsRawFd`
+  --> tests\windows_frames.rs:98:30
+   |
+98 |     use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+   |                              ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `AsRawFd`
+   --> tests\windows_frames.rs:203:30
+    |
+203 |     use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+    |                              ^^^^^^^
+
+warning: unused import: `AsRawFd`
+   --> tests\windows_frames.rs:377:30
+    |
+377 |     use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+    |                              ^^^^^^^
+
+warning: unused import: `wawona_portable_io::AsRawFd`
+   --> tests\windows_frames.rs:635:9
+    |
+635 |     use wawona_portable_io::AsRawFd;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wawona_portable_io::AsRawFd`
+   --> tests\windows_frames.rs:720:9
+    |
+720 |     use wawona_portable_io::AsRawFd;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `AsRawFd`
+   --> tests\windows_frames.rs:902:30
+    |
+902 |     use wawona_portable_io::{AsRawFd, UnixListener};
+    |                              ^^^^^^^
+
+warning: unused import: `wawona_portable_io::AsRawFd`
+   --> tests\windows_frames.rs:957:9
+    |
+957 |     use wawona_portable_io::AsRawFd;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `AsRawFd`
+    --> tests\windows_frames.rs:1021:30
+     |
+1021 |     use wawona_portable_io::{AsRawFd, UnixListener};
+     |                              ^^^^^^^
+
+warning: unused import: `wawona_portable_io::AsRawFd`
+    --> tests\windows_frames.rs:1357:9
+     |
+1357 |     use wawona_portable_io::AsRawFd;
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `wayland-backend` (test "windows_frames") generated 9 warnings
+    Finished `test` profile [unoptimized] target(s) in 12.63s
+     Running tests\windows_frames.rs (D:\a\_temp/smithay-profile-target\debug\build\wayland-backend/f414896b0017fafa\out\windows_frames-f414896b0017fafa.exe)
+
+running 24 tests
+test both_sides_send_handles_at_the_same_time ... ok
+test ack_consumed_on_receive_is_not_reopened_before_send_retry ... ok
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.46
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+test acknowledgement_follows_a_partial_frame ... ok
+[vcvarsall.bat] Environment initialized for: 'x64'
+windows_c_peer.c
+test delayed_receiver_still_duplicates_the_held_handle ... ok
+test duplicate_ack_shuts_the_socket_down ... ok
+test handle_count_returns_after_acknowledgement ... ok
+test handle_roundtrip_does_not_adopt_the_sender_handle ... ok
+D:\a\Wawona\Wawona\source\windows\third_party\wayland-backend\tests/windows_c_peer.c(25): warning C4996: 'strncpy': This function or variable may be unsafe. Consider using strncpy_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+wayland-win32.c
+Generating Code...
+test c_and_rust_exchange_handles_together ... ok
+test missing_ack_shuts_the_socket_down ... ok
+test partial_ack_waits_until_the_frame_is_complete ... ok
+
+running 1 test
+test peer_cannot_name_a_handle_owned_by_the_receiver ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+test peer_cannot_name_a_handle_owned_by_the_receiver ... ok
+test peer_exit_during_transfer_fails_closed ... ok
+test pending_ack_flushes_without_a_following_message ... ok
+test rejects_a_handle_the_peer_does_not_own ... ok
+test rejects_bad_magic ... ok
+test rejects_oversized_fd_count ... ok
+test rejects_sender_pid_that_is_not_the_peer ... ok
+test rejects_truncated_frame_until_complete ... ok
+test sender_may_close_its_handle_after_send ... ok
+test stalled_peer_returns_would_block_without_waiting ... ok
+test wrong_ack_sequence_shuts_the_socket_down ... ok
+test c_peer_receives_a_handle_after_delay ... ok
+test c_peer_sends_a_handle_after_delay ... ok
+test oversized_ack_queue_returns_would_block ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.69s
+
