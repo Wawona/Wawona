@@ -764,7 +764,7 @@ pub fn build_host(name: &str) -> Result<PathBuf> {
 
 /// Stage the product-owned Contract separately from the pinned framework checkout.
 /// Never admit stale JNI binaries copied from the original product tree.
-fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi) -> Result<PathBuf> {
+fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi, prepared_core: Option<&Path>) -> Result<PathBuf> {
     use std::io::Read;
     let root = root();
     let pin: toml::Value = toml::from_str(&fs::read_to_string(root.join("exact3-integration.toml"))?)?;
@@ -782,17 +782,21 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi) -> Result<
         bail!("Exact source checkout must match pinned revision {expected}");
     }
     let _lock = ExactStageLock::acquire()?;
-    deps::get(deps::GetArgs {
-        sdks: vec![abi.slice_name().into()],
-        build: true,
-        out: None,
-    })?;
-    backend::main(backend::Args {
-        slice: abi.slice_name().into(),
-        profile: Some("release".into()),
-        out: None,
-    })?;
-    let core = root.join(".build/backend").join(abi.slice_name()).join("jniLibs").join(abi.apk_abi()).join("libwawona.so");
+    let core = if let Some(path) = prepared_core {
+        path.to_owned()
+    } else {
+        deps::get(deps::GetArgs {
+            sdks: vec![abi.slice_name().into()],
+            build: true,
+            out: None,
+        })?;
+        backend::main(backend::Args {
+            slice: abi.slice_name().into(),
+            profile: Some("release".into()),
+            out: None,
+        })?;
+        root.join(".build/backend").join(abi.slice_name()).join("jniLibs").join(abi.apk_abi()).join("libwawona.so")
+    };
     let core_bytes = fs::read(&core)?;
     abi.validate_shared(&core_bytes)?;
 
@@ -862,7 +866,7 @@ fn build_android_exact3(exact: &Path, abi: crate::slices::AndroidAbi) -> Result<
         entry.read_to_end(&mut bytes)?;
         abi.validate_shared(&bytes)?;
         if name == "libwawona.so" && bytes != core_bytes {
-            bail!("packaged Wawona core differs from the freshly linked library");
+            bail!("packaged Wawona core differs from its admitted input library");
         }
     }
     Ok(apk)
@@ -891,11 +895,67 @@ mod android_exact3_tests {
     }
 }
 
+// Explicit proof-only replay of the published 001 x86_64 core receipt.
+// This is not a release build or a fresh native-core compilation.
+const VERIFIED_X86_CORE_SOURCE: &str = "add926ef65294db28eb6ec0087864103bf89dbb1";
+const VERIFIED_X86_CORE_SHA256: &str = "9c5d88d6d39caec13064df491fc633926e7af7066b4674cfc5b3a3e657aebb6b";
+
+fn x86_core_replay_path(path: &str) -> bool {
+    matches!(path,
+        "apps/wawona-exact3/app.contract" |
+        "xtask/src/main.rs" |
+        "xtask/src/exact_host.rs" |
+        ".github/workflows/android-exact3-x86_64.yml" |
+        ".github/workflows/android-exact3-x86-emulator.yml" |
+        ".github/workflows/android-exact3-x86-repackage.yml")
+        || path.starts_with("docs/android-exact3/x86_64-evidence-")
+        || path.starts_with("scripts/android-x86-proof/")
+}
+
+pub fn repackage_verified_android_x86_64(core: &Path) -> Result<PathBuf> {
+    use sha2::{Digest, Sha256};
+    let root = root();
+    let exact = exact_root()?;
+    let core = core.canonicalize()?;
+    let bytes = fs::read(&core)?;
+    crate::slices::AndroidAbi::X86_64.validate_shared(&bytes)?;
+    if format!("{:x}", Sha256::digest(&bytes)) != VERIFIED_X86_CORE_SHA256 {
+        bail!("core is not the immutable x86_64 evidence-001 artifact");
+    }
+    let status = cmd("git").args(["status", "--porcelain", "--untracked-files=all"]).current_dir(&root).output()?;
+    if !status.status.success() || !status.stdout.is_empty() {
+        bail!("verified core replay requires a clean product checkout");
+    }
+    let changed = cmd("git").args(["diff", "--name-only", "--no-renames", "-z", VERIFIED_X86_CORE_SOURCE, "HEAD"]).current_dir(&root).output()?;
+    if !changed.status.success() { bail!("cannot compare actual verified core source"); }
+    for path in std::str::from_utf8(&changed.stdout)?.split('\0').filter(|p| !p.is_empty()) {
+        if !x86_core_replay_path(path) {
+            bail!("core source closure changed at {path}; use canonical fresh backend build");
+        }
+    }
+    println!("verified-core-reuse=proof-only; source={VERIFIED_X86_CORE_SOURCE}; sha256={VERIFIED_X86_CORE_SHA256}");
+    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64, Some(&core))
+}
+
+#[cfg(test)]
+mod x86_core_replay_tests {
+    #[test]
+    fn android_x86_core_replay_rejects_core_dependency_changes() {
+        use super::x86_core_replay_path;
+        for path in ["apps/wawona-exact3/app.contract", "docs/android-exact3/x86_64-evidence-004/status.txt", "xtask/src/exact_host.rs"] {
+            assert!(x86_core_replay_path(path));
+        }
+        for path in ["Cargo.lock", "Cargo.toml", "src/lib.rs", "protocols/wayland.xml", "build.rs", "xtask/src/backend.rs", "xtask/src/deps/build.rs", "docs/android-exact3/x86_64-framework-pin.toml", "apps/wawona-exact3/modules/wawona-present/android/CoreLibrary.kt", "exact3-integration.toml"] {
+            assert!(!x86_core_replay_path(path));
+        }
+    }
+}
+
 /// Explicit x86_64 emulator source build, never selected implicitly for devices.
 pub fn build_android_x86_64() -> Result<PathBuf> {
     let exact = exact_root()?;
     if !exact.join("android/hybrid/build.sh").is_file() { bail!("x86_64 requires Exact 3 source hybrid builder"); }
-    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64)
+    build_android_exact3(&exact, crate::slices::AndroidAbi::X86_64, None)
 }
 
 /// Exact Android APK or AAB. `wear` sets the watch feature and standalone meta-data.
@@ -905,7 +965,7 @@ pub fn build_android(aab: bool, wear: bool) -> Result<PathBuf> {
         if aab || wear {
             bail!("Exact 3 Android handset/tablet APK is the supported package path; AAB/Wear OS require their own verified recipes");
         }
-        return build_android_exact3(&exact, crate::slices::AndroidAbi::Arm64);
+        return build_android_exact3(&exact, crate::slices::AndroidAbi::Arm64, None);
     }
     deps::get(deps::GetArgs {
         sdks: vec!["android".into()],

@@ -106,10 +106,25 @@ tap() {
 # This native candidate only mounts the idle JNI probe surface, does not
 # connect a remote host or emit client frame events.
 capture machines Machines '^Apple Container'
+if [ "${WWN_ANDROID_SEMANTIC_REPLAY:-0}" = 1 ]; then
+    adb shell dumpsys window windows > "$out/cold-window-flags.txt"
+    adb shell dumpsys window displays > "$out/cold-display-flags.txt"
+    adb shell input keyevent KEYCODE_HOME
+    adb shell am start -W -n "$component" > "$out/resume-launch.txt"
+    grep -F 'Status: ok' "$out/resume-launch.txt"
+    adb shell dumpsys activity activities > "$out/resume-activities.txt"
+    grep -E '(ResumedActivity|topResumedActivity).*com.aspauldingcode.wawona.exact' "$out/resume-activities.txt"
+    capture machines-resume Machines '^Apple Container'
+    adb shell dumpsys window windows > "$out/resume-window-flags.txt"
+    adb shell dumpsys window displays > "$out/resume-display-flags.txt"
+fi
 tap Settings
 capture settings Settings Display
 tap Display
 capture display Display 'Color Operations / HDR'
+if [ "${WWN_ANDROID_SEMANTIC_REPLAY:-0}" = 1 ]; then
+    java "$helper" absent "$out/display.xml" "$pkg" "Force Server-Side Decorations"
+fi
 # Wide Settings keeps a visible Done action even on a detail. From
 # compact detail, use its actual Back to Settings control first.
 # Never send a speculative OS Back: on wide layout that exits the app.
@@ -120,6 +135,9 @@ fi
 capture machines-return Machines '^Apple Container'
 tap '^Apple Container'
 capture machine '^Apple Container' '^Start'
+if [ "${WWN_ANDROID_SEMANTIC_REPLAY:-0}" = 1 ]; then
+    java "$helper" absent "$out/machine.xml" "$pkg" "Guest must connect to this Mac" "Local container" "^Default · New Window" "^Default · Client"
+fi
 tap 'Start Bridge' Start
 capture core-probe 'Native core JNI probe passed; no Wayland client attached'
 adb logcat -d -s WawonaPresent > "$out/native-jni.log"

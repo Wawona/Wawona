@@ -78,6 +78,8 @@ public final class AndroidUiEvidence {
         }
         if(op.equals("has")){
             if(discovered.size()!=args.length-3) System.exit(2);
+        } else if(op.equals("absent")){
+            if(!discovered.isEmpty()) System.exit(2);
         } else if(op.equals("tap")){
             if(centers.size()!=1) System.exit(2);
             System.out.println(centers.iterator().next());

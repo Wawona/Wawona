@@ -63,6 +63,8 @@ enum Cmd {
     },
     /// Build an app via Exact bun host (simulator unless --device).
     Build(product::Args),
+    /// Proof-only Android x86_64 UI repackaging from the immutable verified core (not a release build).
+    AndroidRepackageVerified { core: std::path::PathBuf },
     /// Build Exact tip then launch. macOS / Apple sims / Wear / Android. `--no-rebuild` skips the build.
     Run(product::RunArgs),
     /// Contract UI loop: Exact rebuild + open. No deps, no libwawona, no backend.
@@ -169,6 +171,11 @@ fn main() -> Result<()> {
         Cmd::Backend(a) => backend::main(a),
         Cmd::Deps { cmd, get } => deps::main(cmd.unwrap_or(deps::Cmd::Get(get))),
         Cmd::Build(a) => product::build(a),
+        Cmd::AndroidRepackageVerified { core } => {
+            let apk = exact_host::repackage_verified_android_x86_64(&core)?;
+            println!("{}", apk.display());
+            Ok(())
+        },
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
