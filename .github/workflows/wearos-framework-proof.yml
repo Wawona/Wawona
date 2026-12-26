@@ -33,9 +33,9 @@ jobs:
           set -euo pipefail
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
-          git -C wear-exact fetch --depth=1 origin 8a8d8cc01b86f0bf3774494d80c5629945def157
+          git -C wear-exact fetch --depth=1 origin 24637ec80ea6f0f48c1eea41c90f29511142649d
           git -C wear-exact checkout --detach FETCH_HEAD
-          test "$(git -C wear-exact rev-parse HEAD)" = 8a8d8cc01b86f0bf3774494d80c5629945def157
+          test "$(git -C wear-exact rev-parse HEAD)" = 24637ec80ea6f0f48c1eea41c90f29511142649d
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           rustup toolchain install 1.100.1 --profile minimal
-          rustup target add --toolchain 1.100.1 aarch64-linux-android wasm32-unknown-unknown
+          rustup target add --toolchain 1.100.1 aarch64-linux-android x86_64-linux-android wasm32-unknown-unknown
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdkmanager" --install 'ndk;29.0.14206865' 'ndk;27.1.12297006' 'platforms;android-36' 'build-tools;37.0.0'
           sdk="$RUNNER_TEMP/wear-exact-sdk"
@@ -62,7 +62,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
           echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
           echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
-          cargo +1.100.1 fetch --locked --target aarch64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
+          cargo +1.100.1 fetch --locked --target aarch64-linux-android --target x86_64-linux-android --target x86_64-unknown-linux-gnu --target wasm32-unknown-unknown
           tools="${XDG_CACHE_HOME:-$HOME/.cache}/exact/ts-tools"
           root="$tools/esbuild-0.28.2-tsc-7.0.2"
           mkdir -p "$root"
@@ -77,7 +77,7 @@ jobs:
           mkdir -p dist/wear
           "$KOTLINC" -jvm-target 17 -cp "$ANDROID_HOME/platforms/android-36/android.jar" android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt -d dist/wear/viewport-tests.jar
           java -cp "dist/wear/viewport-tests.jar:$ANDROID_HOME/platforms/android-36/android.jar:$KOTLIN_STDLIB" exact.android.WearViewportTest | tee dist/wear/viewport.log
-      - name: Build original Hello Contract in real Wear package
+      - name: Build original Hello Contract in native x86_64 Wear emulator package
         run: |
           set -euo pipefail
           mkdir -p dist/wear
@@ -95,16 +95,26 @@ jobs:
           p.write_text(json.dumps(a, indent=2)+"\n")
           PY
           cmp apps/hello/app.contract apps/.wear-proof-hello/app.contract
-          sh android/hybrid/build.sh "$PWD/apps/.wear-proof-hello" --out "$PWD/dist/wear/exact-hello-wear.apk" --profile release --core 2>&1 | tee dist/wear/package.log
-          apk=dist/wear/exact-hello-wear.apk
+          sh android/hybrid/build.sh "$PWD/apps/.wear-proof-hello" --out "$PWD/dist/wear/exact-hello-wear-x86_64.apk" --profile release --core --abi x86_64 2>&1 | tee dist/wear/package.log
+          apk=dist/wear/exact-hello-wear-x86_64.apk
           test -s "$apk"
           bt="$ANDROID_HOME/build-tools/37.0.0"
           "$bt/zipalign" -c -P 16 4 "$apk"
           "$bt/apksigner" verify --verbose "$apk"
           "$bt/aapt2" dump badging "$apk" > dist/wear/badging.txt
           grep -q 'android.hardware.type.watch' dist/wear/badging.txt
+          grep -Fx "native-code: 'x86_64'" dist/wear/badging.txt
+          unzip -p "$apk" lib/x86_64/libexact_android.so > "$RUNNER_TEMP/wear-exact-x86.so"
+          "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$RUNNER_TEMP/wear-exact-x86.so" | tee dist/wear/native-elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' dist/wear/native-elf.txt
+          sha256sum "$RUNNER_TEMP/wear-exact-x86.so" > dist/wear/native-sha256.txt
           sha256sum "$apk" apps/hello/app.contract > dist/wear/sha256.txt
           git rev-parse HEAD > dist/wear/exact-commit.txt
+      - name: Exercise typed ABI host verifier positive and negative tests
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 test --locked --profile host-dev -p exact-android-tool --lib explicit_x86_64_hybrid_verifier_rejects_wrong_and_mixed_elf_abi 2>&1 | tee dist/wear/abi-verifier-tests.log
+          cargo +1.100.1 test --locked --profile host-dev -p exact-android-tool --lib hybrid_abi_cli_is_explicit_and_rejects_duplicates 2>&1 | tee -a dist/wear/abi-verifier-tests.log
       - name: Record every original Contract Android-target admission result
         if: always()
         run: |
@@ -170,10 +180,14 @@ jobs:
       - name: Record stock native captures only on a real Wear emulator
         run: |
           set -euo pipefail
-          # Exact's current APK is ARM64, so an x86_64 reference run is
-          # stock-only, never a matched Exact device comparison.
+          # Stock-only reference on native x86_64 emulator. A separate paired
+          # job compares both apps on the same actual emulator/profile.
           test -e /dev/kvm || { echo 'Cannot boot stock emulator: /dev/kvm absent' > dist/stock/capture-blocked.txt; exit 1; }
-          sudo chmod 666 /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            command -v setfacl >/dev/null || { echo "KVM permission unavailable without ACL tool" >&2; exit 1; }
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
           image='system-images;android-36;android-wear-signed;x86_64'
@@ -183,6 +197,12 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           test -x "$ANDROID_HOME/platform-tools/adb"
           adb version | tee dist/stock/adb-version.txt
+          export ANDROID_USER_HOME="$RUNNER_TEMP/wear-stock-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME || true
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/emulator/emulator" -accel-check | tee dist/stock/acceleration.txt
           "$avdmanager" list device > dist/stock/devices.txt
           mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/stock/devices.txt | sort -u)
           (("${#devices[@]}" > 0)) || { echo 'No SDK-provided Wear device profile' > dist/stock/capture-blocked.txt; exit 1; }
@@ -190,14 +210,17 @@ jobs:
             case "$device" in *round*|*square*|*rect*) ;; *) continue ;; esac
             out="dist/stock/$device"
             mkdir -p "$out"
-            printf 'no\n' | "$avdmanager" create avd --force --name stock-wear --package "$image" --device "$device"
+            printf 'no\n' | "$avdmanager" create avd --force --name stock-wear --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/stock-wear.avd"
+            "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$out/avds.txt"
+            grep -Fx stock-wear "$out/avds.txt"
+            "$avdmanager" list avd | tee "$out/avd-manager.txt"
             "$ANDROID_HOME/emulator/emulator" -avd stock-wear -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
             emulator_pid=$!
             export ANDROID_SERIAL=emulator-5554
             trap 'adb -s emulator-5554 emu kill || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
-            timeout 180 adb wait-for-device
-            for n in $(seq 1 120); do
-              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            for n in $(seq 1 180); do
+              kill -0 "$emulator_pid" 2>/dev/null || { echo "Emulator exited before boot" >&2; exit 1; }
+              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
               sleep 2
             done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
@@ -228,13 +251,12 @@ jobs:
           path: dist/stock/
           if-no-files-found: warn
 
-  paired-arm64:
-    # The same ARM64 APK and unmodified stock example on the same ACTUAL
-    # emulator. This runner may lack nested KVM or an ARM64 Wear image; report
-    # that external blocker instead of using an incompatible x86 emulator.
+  paired-x86_64:
+    # Native x86_64 Exact and stock, matched on the same actual x86_64 emulator.
+    # No ARM translation, synthetic masking, physical watch or release claim.
     needs: [exact, stock]
     if: always() && needs.exact.result == 'success'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     defaults:
       run:
@@ -246,9 +268,9 @@ jobs:
           set -euo pipefail
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
-          git -C wear-exact fetch --depth=1 origin 8a8d8cc01b86f0bf3774494d80c5629945def157
+          git -C wear-exact fetch --depth=1 origin 24637ec80ea6f0f48c1eea41c90f29511142649d
           git -C wear-exact checkout --detach FETCH_HEAD
-          test "$(git -C wear-exact rev-parse HEAD)" = 8a8d8cc01b86f0bf3774494d80c5629945def157
+          test "$(git -C wear-exact rev-parse HEAD)" = 24637ec80ea6f0f48c1eea41c90f29511142649d
       - uses: actions/download-artifact@v8
         with:
           name: exact-wear-native-admission
@@ -257,21 +279,30 @@ jobs:
         with:
           name: stock-wear-material3-reference
           path: wear-exact/proof/stock
-      - name: Require real ARM64 Wear emulator and capture paired originals
+      - name: Require real x86_64 Wear emulator and capture paired originals
         run: |
           set -euo pipefail
           mkdir -p dist/pairs
-          test -e /dev/kvm || { echo 'ARM64 runner has no KVM' > dist/pairs/blocked.txt; exit 1; }
-          sudo chmod 666 /dev/kvm
+          test -e /dev/kvm || { echo 'x86_64 runner has no KVM' > dist/pairs/blocked.txt; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            command -v setfacl >/dev/null || { echo "KVM permission unavailable without ACL tool" >&2; exit 1; }
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          test -n "$sdk" && test -x "$sdk/cmdline-tools/latest/bin/sdkmanager" || { echo 'ARM64 Android SDK tools unavailable' > dist/pairs/blocked.txt; exit 1; }
+          test -n "$sdk" && test -x "$sdk/cmdline-tools/latest/bin/sdkmanager" || { echo 'x86_64 Android SDK tools unavailable' > dist/pairs/blocked.txt; exit 1; }
           sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
-          image='system-images;android-36;android-wear-signed;arm64-v8a'
+          image='system-images;android-36;android-wear-signed;x86_64'
           "$sdkmanager" --list > dist/pairs/sdk-list.txt
-          grep -F "$image" dist/pairs/sdk-list.txt || { echo 'Pinned ARM64 Wear image unavailable' > dist/pairs/blocked.txt; exit 1; }
+          grep -F "$image" dist/pairs/sdk-list.txt || { echo 'Pinned x86_64 Wear image unavailable' > dist/pairs/blocked.txt; exit 1; }
           "$sdkmanager" --install emulator platform-tools "$image"
           export PATH="$sdk/platform-tools:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/wear-paired-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME || true
+          mkdir -p "$ANDROID_AVD_HOME"
           "$sdk/emulator/emulator" -accel-check | tee dist/pairs/acceleration.txt
           git init stock-pinned
           git -C stock-pinned remote add origin https://github.com/android/wear-os-samples.git
@@ -282,19 +313,22 @@ jobs:
           mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/pairs/devices.txt | sort -u)
           for device in "${devices[@]}"; do
             case "$device" in *round*|*square*|*rect*) ;; *) continue ;; esac
-            printf 'no\n' | "$avdmanager" create avd --force --name exact-wear --package "$image" --device "$device"
+            printf 'no\n' | "$avdmanager" create avd --force --name exact-wear --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/exact-wear.avd"
+            "$sdk/emulator/emulator" -list-avds | tee "dist/pairs/$device-avds.txt"
+            grep -Fx exact-wear "dist/pairs/$device-avds.txt"
             "$sdk/emulator/emulator" -avd exact-wear -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "dist/pairs/$device-emulator.log" 2>&1 &
             emulator_pid=$!
             export ANDROID_SERIAL=emulator-5554
             trap 'adb -s emulator-5554 emu kill || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
-            timeout 180 adb wait-for-device
-            for n in $(seq 1 120); do
-              [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            for n in $(seq 1 180); do
+              kill -0 "$emulator_pid" 2>/dev/null || { echo "Emulator exited before boot" >&2; exit 1; }
+              [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
               sleep 2
             done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-            adb shell getprop ro.product.cpu.abilist | grep -q arm64-v8a
-            python3 docs/wearos-exact3/capture_pair.py --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/exact-hello-wear.apk --exact-component com.exact.hello/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/hello/app.contract --out "dist/pairs/$device"
+            test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+            adb shell getprop ro.product.cpu.abilist | tee "dist/pairs/$device-abilist.txt"
+            python3 docs/wearos-exact3/capture_pair.py --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/exact-hello-wear-x86_64.apk --exact-component com.exact.hello/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/hello/app.contract --out "dist/pairs/$device"
             adb emu kill
             wait "$emulator_pid" || true
             trap - EXIT
