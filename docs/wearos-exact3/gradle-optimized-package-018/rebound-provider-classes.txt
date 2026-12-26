@@ -1,0 +1,14 @@
+META-INF/
+META-INF/exact-app-modules.kotlin_module
+exact/
+exact/android/
+exact/android/app/
+exact/android/app/GeneratedExactModuleEntry$create$1.class
+exact/android/app/GeneratedExactModuleEntry.class
+exact/local/
+exact/local/wear_material3/
+exact/local/wear_material3/WearMaterialModule$special$$inlined$of$default$1.class
+exact/local/wear_material3/WearMaterialModule.class
+exact/local/wear_material3/Provider_0_0Kt.class
+exact/local/wear_material3/WearMaterialInstance.class
+exact/android/app/ExactModuleRelease_c6e94ce8ffebec98e5a409df8cdecb8d3cba2d6b6546c214e39fc0df9ad926ba.class

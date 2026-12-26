@@ -1,0 +1,8 @@
+# Actual signed x86_64 Wear Material3 reference package
+
+Run [51979845934](https://github.com/Wawona/Wawona/actions/runs/51979845934), job 160713535842, artifact 17924553189. Exact source 055637ae4d30d03c3a47ecaba868b7d719949bc7. ZIP SHA256 4d114881c4ceb51f23ad8844f9ea14f94fc7d2ea1caae9356acc14cc5abde609; APK SHA256 dc9be32f2284e9b4e0cdb185c6dbf378e2a694f4c3aebf453fb6061f2f7b9675.
+
+- Actual optimized-resource table comparison passed, preserving resource IDs and values. Stale previous receipt was explicitly refused. Two focused strict tests passed. Recompiled only the canonical release marker while retaining all 13 other provider entries byte-identically.
+- Independent readback: 85/85 compressed resource payload digests and uncompressed sizes match ExactResources.json (SHA256 f770e4f200b7e2153e7c7b5dbf998500df9974078e3399c21af568788038dc1b); embedded modules and plan match pinned originals; actual DEX includes new release marker c6e94ce8ffebec98e5a409df8cdecb8d3cba2d6b6546c214e39fc0df9ad926ba. Original signed candidate and final decoded manifest and optimized AAPT2 table are byte-identical. Actual Exact x86_64 ELF c717d80857fefc1a35b5fbfe8987ffe1f2598e1486cf998b83385162ef94c8f4 and AndroidX graphics-path ELF 4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0 retained and 16 KiB ZIP-aligned. Both baseline profiles are present (3111/378 bytes); hosted v3 signature and strict payload verifier pass.
+
+This is a signed native Exact reference APK, not Wawona product or physical watch proof. Emulator launch, actual native reference visual comparison and interactions are separately gated. No global platform support claim.
