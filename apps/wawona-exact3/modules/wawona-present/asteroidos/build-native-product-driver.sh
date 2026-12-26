@@ -53,8 +53,11 @@ fn main(){
 }
 EOF
 cp "$exact/Cargo.lock" "$crate/Cargo.lock"
-export RUSTFLAGS="--cfg exact_native"
+export RUSTFLAGS="--cfg exact_native --cfg exact_scene_admission"
 export CARGO_TARGET_DIR="$out/target"
+# Head metadata is admitted only with the native scene catalogue and its
+# actual DocumentTitle reader; prove the route and provider regression first.
+(cd "$exact" && cargo +1.101.0 test --locked -p exact-asteroid --features native-views --lib native_views::tests) 2>&1 | tee "$out/native-scene-tests.log"
 cargo +1.101.0 build --manifest-path "$crate/Cargo.toml" 2>&1 | tee "$out/build.log"
 cp "$crate/Cargo.lock" "$out/driver-Cargo.lock"
 sha256sum "$out/target/debug/wawona-asteroid-product-frame-driver" "$product/app.contract" "$product/data/src/lib.rs" "$product/modules/wawona-present/module.contract" > "$out/source-binary.sha256"
