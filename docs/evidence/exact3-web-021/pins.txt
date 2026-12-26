@@ -1,0 +1,4 @@
+product=b2adab9b0dadebff55c325e94d1bcc8c1ed71ccb
+framebuffer=5ae418aafcb011153f3fdefa19e8cc741f1918b7
+terminal=607f3f12acdc910726e4d852207d034510207cd7
+exact=ad05d6d434de4e95d33581c97669ef8b73fb6c1c
