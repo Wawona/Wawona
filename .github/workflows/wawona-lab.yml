@@ -41,6 +41,13 @@ jobs:
           persist-credentials: false
       - name: Install pinned compiler
         run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Run standalone policy tools natively on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # Only these standalone verification crates need no product dylib slice.
+          # Do not change the repository's actual product runner or SDK linkage.
+          printf '%s\n' 'CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=/usr/bin/env' 'CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER=/usr/bin/env' >> "$GITHUB_ENV"
       - name: Validate registry and planner tests
         run: cargo test --locked --manifest-path verification/lab/Cargo.toml
       - name: Actual native OS policy validation (not target runtime)
