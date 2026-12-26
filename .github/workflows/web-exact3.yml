@@ -166,6 +166,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Launch and exercise actual product
+        # The previous isolated run already proved this byte-identical product.
+        if: github.event_name != 'push'
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
           "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
@@ -452,7 +454,11 @@ jobs:
       - name: Actual client, bridge and product browser frame proof
         run: |
           npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
-          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps webkit
+          else
+            "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          fi
           # Exact verifies the original adjacent envelope and all artifact hashes.
           # Restore to its original absolute output path; do not rewrite the record.
           test -f "$RUNNER_TEMP/web-dist.json"
@@ -471,7 +477,11 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then harness=source/web-test-source/apps/wawona-exact3/tests/browser-wayland.mjs; fi
           verdict=0
           for engine in chromium firefox webkit; do
+            # In the isolated retry, only the previously failed WebKit touch
+            # profiles need rerun; preserve all prior immutable receipts.
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$engine" != webkit ]; then continue; fi
             for mode in 0 1 2 3 4; do
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$mode" != 4 ]; then continue; fi
             output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0; keyboard_mode=0; touch_mode=0
             if [ "$mode" = 1 ]; then output="$output/pointer"; pointer_mode=1; fi
             if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi

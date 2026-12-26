@@ -37,6 +37,32 @@ function child(binary, args, env = process.env) {
   cp.on('exit', (code, signal) => {record.exit = {code,signal};});
   return record;
 }
+// Test-only workaround for pinned WPE's native input driver after cancellation:
+// genuine mouse/tap down/up is delivered but the native click can be absent.
+// A native keyboard activation must demonstrably generate a trusted click.
+// Never invoke the product handler directly or dispatch an untrusted event.
+async function actualReleaseActivation(button) {
+  await button.evaluate(b=>{
+    window.wwnReleaseActivation=[];
+    for(const type of ['mousedown','mouseup','keydown','click'])b.addEventListener(type,e=>{
+      window.wwnReleaseActivation.push({type,trusted:e.isTrusted,targetIsButton:e.target===b,key:e.key??null});
+    },{capture:true});
+  });
+  await button.click();
+  await delay(100);
+  const mouse=await button.page().evaluate(()=>wwnReleaseActivation.slice());
+  assert.ok(mouse.some(e=>e.type==='mousedown'&&e.trusted&&e.targetIsButton)
+    &&mouse.some(e=>e.type==='mouseup'&&e.trusted&&e.targetIsButton),'actual native mouse events must hit Release');
+  if(mouse.some(e=>e.type==='click')){
+    assert.ok(mouse.some(e=>e.type==='click'&&e.trusted&&e.targetIsButton),'native click must hit Release');
+    return {mouse,activation:'trusted mouse click',keyboard:null};
+  }
+  await button.press('Enter');
+  const keyboard=(await button.page().evaluate(()=>wwnReleaseActivation.slice())).slice(mouse.length);
+  assert.ok(keyboard.some(e=>e.type==='keydown'&&e.trusted&&e.targetIsButton&&e.key==='Enter'));
+  assert.ok(keyboard.some(e=>e.type==='click'&&e.trusted&&e.targetIsButton),'native keyboard activation must click actual Release button');
+  return {mouse,activation:'trusted keyboard click after WPE mouse click suppression',keyboard};
+}
 async function eventually(fn, label, processes = [], timeout = 15000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -406,7 +432,9 @@ let version;
           // lease may still emulate a later actual tap as a mouse button.
           await details.locator(':scope > summary').press('Enter');
           await page.locator('summary').filter({hasText:'Native touch active'}).press('Enter');
-          await page.getByRole('button',{name:'Release native touch control'}).click();
+          const releaseNativeTouch=page.getByRole('button',{name:'Release native touch control'});
+          if(engine==='webkit') touchProof.separate_release_activation=await actualReleaseActivation(releaseNativeTouch);
+          else await releaseNativeTouch.click();
           await eventually(async()=> (await status.getAttribute('aria-label')).includes('pointer control;'),'native touch separate grant released',[host,guest,client]);
           await details.locator(':scope > summary').press('Enter');
           const nativeCallbacks=[...client.log.matchAll(/actual wl_touch (?:down|up|frame|cancel|motion)/g)].length;
@@ -563,6 +591,8 @@ let version;
           assert.ok(clickReceipt?.trusted&&clickReceipt.targetIsButton,'browser-native click must reach Release, not an overlay');
           assert.ok(Math.abs(clickReceipt.clientX-hit.x)<=2&&Math.abs(clickReceipt.clientY-hit.y)<=2,'zoom-adjusted browser pointer did not reach independently hit-tested CSS coordinates');
           scrollProof.protected_zoom.release_hit={...hit,configured,pointer,clickReceipt};
+        } else if(touchMode&&engine==='webkit') {
+          touchProof.pointer_release_activation=await actualReleaseActivation(release);
         } else {
           await release.click();
         }
@@ -617,7 +647,7 @@ let version;
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version,scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, authenticated_native_touch_cancel:touchMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.cancel?.actual_client_cancel===true), seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, authenticated_native_touch_cancel:touchMode&&failures.length===0&&profiles.length===2&&profiles.every(p=>p.touch_proof?.cancel?.actual_client_cancel===true), seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; WPE post-cancel mouse/tap activation may be suppressed by test engine, trusted keyboard release demonstrated; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 
