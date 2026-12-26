@@ -54,6 +54,9 @@ pub enum ControlMessage {
         pool_bytes: u64,
         scroll: bool,
     },
+    // Explicit single-contact touch, independent of scroll/keyboard opt-ins.
+    TouchSeatHello { version: u32 },
+    TouchSeatHelloAck { version: u32, pool_bytes: u64 },
     SeatPoll,
     SeatReply {
         event: Option<SeatEvent>,
@@ -102,7 +105,19 @@ pub enum SeatAction {
         pressed: bool,
     },
     KeyboardReset,
+    TouchGrant,
+    TouchDown { x: u32, y: u32 },
+    TouchMove { x: u32, y: u32 },
+    TouchUp,
+    TouchCancel,
+    TouchReset,
     Reset,
+}
+
+impl SeatAction {
+    pub fn is_touch(self) -> bool {
+        matches!(self, Self::TouchGrant | Self::TouchDown { .. } | Self::TouchMove { .. } | Self::TouchUp | Self::TouchCancel | Self::TouchReset)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

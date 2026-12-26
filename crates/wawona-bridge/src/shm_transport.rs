@@ -140,27 +140,31 @@ pub struct ProducerSession<S> {
     seat_enabled: bool,
     scroll_enabled: bool,
     keyboard_enabled: bool,
+    touch_enabled: bool,
 }
 
 impl<S: Read + Write> ProducerSession<S> {
     pub fn connect(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, false, false, false)
+        Self::connect_mode(io, pool_size, false, false, false, false)
     }
 
     /// Only explicitly opted-in producers may request the pointer seat.
     pub fn connect_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, true, false, false)
+        Self::connect_mode(io, pool_size, true, false, false, false)
     }
 
     pub fn connect_scroll_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, true, true, false)
+        Self::connect_mode(io, pool_size, true, true, false, false)
     }
     pub fn connect_keyboard_seat(
         io: S,
         pool_size: u64,
         scroll: bool,
     ) -> Result<Self, TransportError> {
-        Self::connect_mode(io, pool_size, true, scroll, true)
+        Self::connect_mode(io, pool_size, true, scroll, true, false)
+    }
+    pub fn connect_touch_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
+        Self::connect_mode(io, pool_size, true, false, false, true)
     }
     fn connect_mode(
         io: S,
@@ -168,9 +172,12 @@ impl<S: Read + Write> ProducerSession<S> {
         seat_enabled: bool,
         scroll_enabled: bool,
         keyboard_enabled: bool,
+        touch_enabled: bool,
     ) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        channel.send(&if keyboard_enabled {
+        channel.send(&if touch_enabled {
+            ControlMessage::TouchSeatHello { version: PROTOCOL_VERSION }
+        } else if keyboard_enabled {
             ControlMessage::KeyboardSeatHello {
                 version: PROTOCOL_VERSION,
                 scroll: scroll_enabled,
@@ -188,7 +195,9 @@ impl<S: Read + Write> ProducerSession<S> {
                 version: PROTOCOL_VERSION,
             }
         })?;
-        let expected = if keyboard_enabled {
+        let expected = if touch_enabled {
+            ControlMessage::TouchSeatHelloAck { version: PROTOCOL_VERSION, pool_bytes: pool_size }
+        } else if keyboard_enabled {
             ControlMessage::KeyboardSeatHelloAck {
                 version: PROTOCOL_VERSION,
                 pool_bytes: pool_size,
@@ -221,6 +230,7 @@ impl<S: Read + Write> ProducerSession<S> {
             seat_enabled,
             scroll_enabled,
             keyboard_enabled,
+            touch_enabled,
         })
     }
 
@@ -268,6 +278,9 @@ impl<S: Read + Write> ProducerSession<S> {
         let ControlMessage::SeatReply { event } = self.channel.receive()? else {
             return Err(TransportError::InvalidControl("unexpected seat reply"));
         };
+        if !self.touch_enabled && event.is_some_and(|e| e.action.is_touch()) {
+            return Err(TransportError::InvalidControl("touch not negotiated"));
+        }
         if !self.keyboard_enabled
             && event.is_some_and(|e| {
                 matches!(
@@ -319,44 +332,50 @@ pub struct ConsumerSession<S> {
     seat_enabled: bool,
     scroll_enabled: bool,
     keyboard_enabled: bool,
+    touch_enabled: bool,
 }
 
 impl<S: Read + Write> ConsumerSession<S> {
     pub fn accept(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::accept_mode(io, pool_size, false, false)
+        Self::accept_mode(io, pool_size, false, false, false)
     }
 
     /// Allow a seat-aware producer only when the host has a configured sink.
     pub fn accept_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::accept_mode(io, pool_size, true, false)
+        Self::accept_mode(io, pool_size, true, false, false)
     }
 
     pub fn accept_keyboard_seat(io: S, pool_size: u64) -> Result<Self, TransportError> {
-        Self::accept_mode(io, pool_size, true, true)
+        Self::accept_mode(io, pool_size, true, true, false)
+    }
+    pub fn accept_seat_capabilities(io: S, pool_size: u64, allow_keyboard: bool, allow_touch: bool) -> Result<Self, TransportError> {
+        Self::accept_mode(io, pool_size, true, allow_keyboard, allow_touch)
     }
     fn accept_mode(
         io: S,
         pool_size: u64,
         allow_seat: bool,
         allow_keyboard: bool,
+        allow_touch: bool,
     ) -> Result<Self, TransportError> {
         let mut channel = Channel::new(io);
-        let (seat_enabled, scroll_enabled, keyboard_enabled) = match channel.receive()? {
+        let (seat_enabled, scroll_enabled, keyboard_enabled, touch_enabled) = match channel.receive()? {
+            ControlMessage::TouchSeatHello { version } if version == PROTOCOL_VERSION && allow_touch => (true, false, false, true),
             ControlMessage::Hello { version } if version == PROTOCOL_VERSION => {
-                (false, false, false)
+                (false, false, false, false)
             }
             ControlMessage::KeyboardSeatHello { version, scroll }
                 if version == PROTOCOL_VERSION && allow_keyboard =>
             {
-                (true, scroll, true)
+                (true, scroll, true, false)
             }
             ControlMessage::SeatHello { version } if version == PROTOCOL_VERSION && allow_seat => {
-                (true, false, false)
+                (true, false, false, false)
             }
             ControlMessage::ScrollSeatHello { version }
                 if version == PROTOCOL_VERSION && allow_seat =>
             {
-                (true, true, false)
+                (true, true, false, false)
             }
             ControlMessage::Hello { version } => {
                 return Err(TransportError::VersionMismatch {
@@ -366,7 +385,9 @@ impl<S: Read + Write> ConsumerSession<S> {
             }
             _ => return Err(TransportError::InvalidControl("Hello required")),
         };
-        channel.send(&if keyboard_enabled {
+        channel.send(&if touch_enabled {
+            ControlMessage::TouchSeatHelloAck { version: PROTOCOL_VERSION, pool_bytes: pool_size }
+        } else if keyboard_enabled {
             ControlMessage::KeyboardSeatHelloAck {
                 version: PROTOCOL_VERSION,
                 pool_bytes: pool_size,
@@ -396,6 +417,7 @@ impl<S: Read + Write> ConsumerSession<S> {
             seat_enabled,
             scroll_enabled,
             keyboard_enabled,
+            touch_enabled,
         })
     }
 
@@ -418,6 +440,7 @@ impl<S: Read + Write> ConsumerSession<S> {
     pub fn keyboard_enabled(&self) -> bool {
         self.keyboard_enabled
     }
+    pub fn touch_enabled(&self) -> bool { self.touch_enabled }
 
     /// The callback must return only already-authenticated, generation-scoped
     /// events. The read-only accept path does not negotiate this extension.
@@ -439,6 +462,9 @@ impl<S: Read + Write> ConsumerSession<S> {
                 ControlMessage::Ping => {}
                 ControlMessage::SeatPoll if self.seat_enabled => {
                     let event = next_seat();
+                    if !self.touch_enabled && event.is_some_and(|e| e.action.is_touch()) {
+                        return Err(TransportError::InvalidControl("touch not negotiated"));
+                    }
                     if !self.keyboard_enabled
                         && event.is_some_and(|e| {
                             matches!(
@@ -648,6 +674,28 @@ mod tests {
         assert_eq!(p.poll_seat().unwrap(), None);
         p.finish().unwrap();
         host.join().unwrap();
+    }
+
+    #[test]
+    fn touch_requires_its_own_optional_negotiation() {
+        let (pi, ci) = pair();
+        let worker = std::thread::spawn(move || assert!(ConsumerSession::accept_seat(ci, 4096).is_err()));
+        assert!(ProducerSession::connect_touch_seat(pi, 4096).is_err());
+        worker.join().unwrap();
+        let (pi, ci) = pair();
+        let dir = tempdir().unwrap();
+        let mut pool = SharedPool::create_or_open(&dir.path().join("pool"), 4096).unwrap();
+        let event = SeatEvent { generation:1, lease:1, sequence:1, surface_id:3, width:2, height:2, action:crate::SeatAction::TouchDown { x:1, y:1 } };
+        let worker = std::thread::spawn(move || {
+            let mut link=ConsumerSession::accept_seat_capabilities(ci,4096,false,true).unwrap();
+            assert!(link.touch_enabled() && !link.scroll_enabled() && !link.keyboard_enabled());
+            let mut e=Some(event);
+            assert!(link.next_frame_and_seat(&mut pool,4096,||e.take()).unwrap().is_none());
+        });
+        let mut p=ProducerSession::connect_touch_seat(pi,4096).unwrap();
+        assert_eq!(p.poll_seat().unwrap(),Some(event));
+        p.finish().unwrap();
+        worker.join().unwrap();
     }
 
     #[test]

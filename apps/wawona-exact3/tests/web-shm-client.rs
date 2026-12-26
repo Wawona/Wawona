@@ -11,7 +11,7 @@ mod probe {
     use wayland_client::{
         protocol::{
             wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm,
-            wl_shm_pool, wl_surface,
+            wl_shm_pool, wl_surface, wl_touch,
         },
         Connection, Dispatch, QueueHandle,
     };
@@ -19,6 +19,9 @@ mod probe {
 
     const W: i32 = 96;
     const H: i32 = 64;
+
+    #[derive(Debug,Clone,Copy,PartialEq)]
+    enum TouchReceipt { Down(i32,f64,f64), Up(i32), Motion(i32,f64,f64), Frame, Cancel }
 
     #[derive(Default)]
     struct State {
@@ -38,6 +41,8 @@ mod probe {
         key_b_release: u32,
         keyboard_enters: u32,
         keyboard_leaves: u32,
+        touch: Option<wl_touch::WlTouch>,
+        touch_events: Vec<TouchReceipt>,
     }
 
     impl Dispatch<wl_registry::WlRegistry, ()> for State {
@@ -138,6 +143,9 @@ mod probe {
                 {
                     s.keyboard = Some(seat.get_keyboard(qh, ()));
                 }
+                if std::env::var("WWN_WEB_TOUCH_TEST").is_ok_and(|s|s=="1") && c.contains(wl_seat::Capability::Touch) && s.touch.is_none() {
+                    s.touch=Some(seat.get_touch(qh,()));
+                }
             }
         }
     }
@@ -175,8 +183,8 @@ mod probe {
             } = e
             {
                 match state {
-                    wl_pointer::ButtonState::Pressed => s.pointer_presses += 1,
-                    wl_pointer::ButtonState::Released => s.pointer_releases += 1,
+                    wl_pointer::ButtonState::Pressed => {s.pointer_presses += 1;if std::env::var("WWN_WEB_TOUCH_TEST").is_ok_and(|v|v=="1"){eprintln!("[wl-shm-client] actual wl_pointer press count={}",s.pointer_presses);}},
+                    wl_pointer::ButtonState::Released => {s.pointer_releases += 1;if std::env::var("WWN_WEB_TOUCH_TEST").is_ok_and(|v|v=="1"){eprintln!("[wl-shm-client] actual wl_pointer release count={}",s.pointer_releases);}},
                     _ => {}
                 }
             }
@@ -211,6 +219,20 @@ mod probe {
                 },
                 _ => {}
             }
+        }
+    }
+
+    impl Dispatch<wl_touch::WlTouch, ()> for State {
+        fn event(s:&mut Self,_:&wl_touch::WlTouch,e:wl_touch::Event,_:&(),_:&Connection,_:&QueueHandle<Self>) {
+            let receipt=match e {
+                wl_touch::Event::Down {id,x,y,..} => {eprintln!("[wl-shm-client] actual wl_touch down id={id} x={x} y={y}");TouchReceipt::Down(id,x,y)},
+                wl_touch::Event::Up {id,..} => {eprintln!("[wl-shm-client] actual wl_touch up id={id}");TouchReceipt::Up(id)},
+                wl_touch::Event::Motion {id,x,y,..} => {eprintln!("[wl-shm-client] actual wl_touch motion id={id} x={x} y={y}");TouchReceipt::Motion(id,x,y)},
+                wl_touch::Event::Frame => {eprintln!("[wl-shm-client] actual wl_touch frame");TouchReceipt::Frame},
+                wl_touch::Event::Cancel => {eprintln!("[wl-shm-client] actual wl_touch cancel");TouchReceipt::Cancel},
+                _ => return,
+            };
+            s.touch_events.push(receipt);
         }
     }
 
@@ -310,6 +332,51 @@ mod probe {
             surface.commit();
             conn.flush()?;
             eprintln!("[wl-shm-client] actual wl_pointer press/release triggered magenta commit");
+            if std::env::var("WWN_WEB_TOUCH_TEST").is_ok_and(|v|v=="1") {
+                anyhow::ensure!(s.touch.is_some(),"actual wl_touch capability absent");
+                let path=std::env::var("WWN_BROWSER_TOUCH_EXPECTED").context("touch expectation path")?;
+                let mut expected=None;
+                let mut matched=false;
+                for _ in 0..1500 {
+                    q.roundtrip(&mut s)?;
+                    if expected.is_none()&&std::path::Path::new(&path).exists(){
+                        let text=std::fs::read_to_string(&path)?;
+                        let (x,y)=text.trim().split_once(' ').context("invalid touch expectation")?;
+                        let x:u32=x.parse()?;let y:u32=y.parse()?;
+                        anyhow::ensure!(x<W as u32&&y<H as u32,"touch coordinate outside actual surface");
+                        expected=Some(vec![TouchReceipt::Down(0,f64::from(x),f64::from(y)),TouchReceipt::Frame,TouchReceipt::Up(0),TouchReceipt::Frame]);
+                    }
+                    if let Some(ref seq)=expected {
+                        anyhow::ensure!(s.touch_events.len()<=seq.len()&&s.touch_events.as_slice()==&seq[..s.touch_events.len()],"actual wl_touch tap callbacks differ from independent native browser expectation");
+                        anyhow::ensure!(s.pointer_presses==1&&s.pointer_releases==1,"native touch leaked mouse emulation");
+                        if s.touch_events==*seq&&s.releases>=3 {matched=true;break;}
+                    }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                anyhow::ensure!(matched,"actual native touch down/up/frame not observed");
+                file.seek(SeekFrom::Start(0))?;
+                file.write_all(&[0,128,255,0].repeat((W*H) as usize))?;
+                surface.attach(Some(&buffer),0,0);surface.damage_buffer(0,0,W,H);surface.commit();conn.flush()?;
+                eprintln!("[wl-shm-client] exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation");
+                if std::env::var("WWN_WEB_TOUCH_CANCEL_TEST").is_ok_and(|v|v=="1") {
+                    let mut seq=expected.take().unwrap();
+                    let (x,y)=match seq[0]{TouchReceipt::Down(_,x,y)=>(x,y),_=>unreachable!()};
+                    seq.extend([TouchReceipt::Down(0,x,y),TouchReceipt::Frame,TouchReceipt::Cancel]);
+                    let mut cancelled=false;
+                    for _ in 0..1500 {
+                        q.roundtrip(&mut s)?;
+                        anyhow::ensure!(s.touch_events.len()<=seq.len()&&s.touch_events.as_slice()==&seq[..s.touch_events.len()],"actual held touch cancellation sequence differs");
+                        anyhow::ensure!(s.pointer_presses==1&&s.pointer_releases==1,"touch cancel leaked mouse emulation");
+                        if s.touch_events==seq&&s.releases>=4 {cancelled=true;break;}
+                        std::thread::sleep(Duration::from_millis(20));
+                    }
+                    anyhow::ensure!(cancelled,"actual held contact cancel not observed");
+                    file.seek(SeekFrom::Start(0))?;
+                    file.write_all(&[255,128,0,0].repeat((W*H) as usize))?;
+                    surface.attach(Some(&buffer),0,0);surface.damage_buffer(0,0,W,H);surface.commit();conn.flush()?;
+                    eprintln!("[wl-shm-client] actual held wl_touch cancel triggered blue commit");
+                }
+            }
             if std::env::var("WWN_WEB_SCROLL_TEST").is_ok_and(|s| s == "1") {
                 // Fixture-only expectation is an exact ordered sequence
                 // derived independently from actual native browser WheelEvents.

@@ -14,6 +14,8 @@ const [origin, output, engine, hostPath, guestPath, clientPath] = process.argv.s
 const pointerMode=process.env.WWN_WEB_POINTER_TEST==='1';
 const scrollMode=process.env.WWN_WEB_SCROLL_TEST==='1';
 const keyboardMode=process.env.WWN_WEB_KEYBOARD_TEST==='1';
+const touchMode=process.env.WWN_WEB_TOUCH_TEST==='1';
+assert.ok(!touchMode||(pointerMode&&!scrollMode&&!keyboardMode));
 assert.ok(!keyboardMode||scrollMode);
 assert.ok(!scrollMode || pointerMode);
 assert.ok(origin && output && ['chromium','firefox','webkit'].includes(engine)
@@ -68,10 +70,12 @@ let version;
     await mkdir(runtime,{mode:0o700});
     const control=join(run,'control.sock'), pool=join(run,'pool');
     const axisExpectedPath=join(run,'axis-expected.txt');
+    const touchExpectedPath=join(run,'touch-expected.txt');
     const token = randomBytes(24).toString('hex');
     const seatToken = randomBytes(24).toString('hex');
     const keyboardToken=randomBytes(24).toString('hex');
-    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1100,height:760},hasTouch:mobile});
+    const touchToken=randomBytes(24).toString('hex');
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1100,height:760},hasTouch:mobile||touchMode});
     const page=await context.newPage();
     const errors=[];
     const sockets=[];
@@ -82,12 +86,19 @@ let version;
       globalThis.applicationSends=0;
       globalThis.nativeWheels=[];
       globalThis.axisSends=[];
+      globalThis.nativeTouchEvents=[];
+      globalThis.touchSends=[];
       WebSocket.prototype.send=function(...args){
         globalThis.applicationSends++;
         // Collect only fixture axis fields; never retain credentials or keys.
-        try{const m=JSON.parse(args[0]);if(m.type==='scroll_pointer')axisSends.push({horizontal:m.horizontal,vertical:m.vertical});}catch{}
+        try{const m=JSON.parse(args[0]);if(m.type==='scroll_pointer')axisSends.push({horizontal:m.horizontal,vertical:m.vertical});if(['touch_down','touch_move','touch_up','touch_cancel'].includes(m.type))touchSends.push({type:m.type,...(m.x===undefined?{}:{x:m.x,y:m.y})});}catch{}
         return send.apply(this,args);
       };
+      for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])window.addEventListener(type,event=>{
+        if(event.pointerType!=='touch'||!(event.target instanceof HTMLCanvasElement))return;
+        const r=event.target.getBoundingClientRect();
+        nativeTouchEvents.push({type,isTrusted:event.isTrusted,primary:event.isPrimary,x:event.clientX,y:event.clientY,rect:{left:r.left,top:r.top,width:r.width,height:r.height}});
+      },{capture:true,passive:true});
       window.addEventListener('wheel',event=>{
         if(!(event.target instanceof HTMLCanvasElement))return;
         const mode=event.deltaMode; // Read mode before Gecko deltas, as specified.
@@ -101,12 +112,12 @@ let version;
     try {
       host=child(hostPath,['--control',control,'--pool',pool,'--ws','127.0.0.1:0',
         '--ws-session','apple-container','--ws-token',token,'--ws-allowed-origin',new URL(origin).origin,
-        ...(pointerMode?['--ws-seat-grant','apple-container='+seatToken]:[]),...(keyboardMode?['--ws-keyboard-grant','apple-container='+keyboardToken]:[])]);
+        ...(pointerMode?['--ws-seat-grant','apple-container='+seatToken]:[]),...(keyboardMode?['--ws-keyboard-grant','apple-container='+keyboardToken]:[]),...(touchMode?['--ws-touch-grant','apple-container='+touchToken]:[])]);
       const port=await eventually(()=>host.log.match(/ws listening ws:\/\/127\.0\.0\.1:(\d+)\/ws\/<session>/)?.[1],
         'actual host websocket listener',[host]);
       await eventually(()=>host.log.includes('listening control='),'actual Unix control listener',[host]);
-      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[]),...(scrollMode?['--scroll-seat']:[]),...(keyboardMode?['--keyboard-seat']:[])]);
-      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(keyboardMode?'pointer-scroll-keyboard-opt-in':scrollMode?'pointer-scroll-opt-in':pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
+      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[]),...(scrollMode?['--scroll-seat']:[]),...(keyboardMode?['--keyboard-seat']:[]),...(touchMode?['--touch-seat']:[])]);
+      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(touchMode?'pointer-touch-opt-in':keyboardMode?'pointer-scroll-keyboard-opt-in':scrollMode?'pointer-scroll-opt-in':pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
       await page.goto(origin);
       const row=page.getByTestId('wwn.machines.row.apple-container');
       await row.waitFor();
@@ -140,7 +151,7 @@ let version;
       assert.equal(await url.isVisible(),false);
       const stageRatio=()=>canvas.evaluate(c=>c.getBoundingClientRect().height/innerHeight);
       // The probe is supplied only the dedicated Wayland socket, not a bridge pool path.
-      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath});
+      client=child(clientPath,[],{...process.env,XDG_RUNTIME_DIR:runtime,WAYLAND_DISPLAY:'wawona-web-0',WWN_BROWSER_AXIS_EXPECTED:axisExpectedPath,WWN_BROWSER_TOUCH_EXPECTED:touchExpectedPath,WWN_WEB_TOUCH_CANCEL_TEST:touchMode&&engine==='chromium'?'1':'0'});
       const sample=()=>canvas.evaluate(c=>{
         const w=96,h=64,scale=Math.min(c.width/w,c.height/h);
         const x=(c.width-w*scale)/2,y=(c.height-h*scale)/2;
@@ -171,6 +182,7 @@ let version;
       assert.ok(sockets.every(s=>!s.includes(token)&&!s.includes('?')));
       await screenshot(page,name+'-resized');
       let pointerStageRatio=null;
+      let touchProof=null;
       let scrollProof=null;
       let themes=[];
       let densityReceipt=null;
@@ -305,6 +317,83 @@ let version;
           await page.emulateMedia({forcedColors:'none'});
         }else themeReceipts.push({theme:'forced-colors',mode:'pointer',supported:false});
         await page.emulateMedia({colorScheme:'light'});
+        if(touchMode){
+          assert.ok(!client.log.includes('actual wl_touch down'),'pointer emulation before touch grant must not emit wl_touch');
+          await details.locator(':scope > summary').press('Enter');
+          const touchSummary=page.locator('summary').filter({hasText:'Native touch (optional)'});
+          await touchSummary.press('Enter');
+          const field=page.getByLabel('Native touch control token');
+          const enableTouch=page.getByRole('button',{name:'Enable native touch control'});
+          await field.fill(seatToken);await enableTouch.click();
+          await eventually(()=>enableTouch.isEnabled(),'pointer token refused for native touch',[host,guest,client]);
+          assert.equal(await field.inputValue(),'');
+          await field.fill(touchToken);await enableTouch.click();
+          await eventually(async()=> (await status.getAttribute('aria-label')).includes('native single-touch control'),'separate native touch grant acknowledged',[host,guest,client]);
+          assert.ok(await stageRatio()>=.72);
+          assert.equal(await field.isVisible(),false);
+          // Synthetic DOM pointer events are not trusted touch input.
+          const beforeSynthetic=await page.evaluate(()=>applicationSends);
+          await canvas.evaluate(c=>{
+            const r=c.getBoundingClientRect();
+            for(const type of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:999,isPrimary:true,button:0,bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+          });
+          assert.equal(await page.evaluate(()=>applicationSends),beforeSynthetic,'synthetic touch must not enter native seat');
+          await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
+          const box=await canvas.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+          await page.touchscreen.tap(cx,cy);
+          await eventually(async()=>await page.evaluate(()=>nativeTouchEvents.some(e=>e.type==='pointerup')),'trusted native tap observed',[host,guest,client]);
+          const native=await page.evaluate(()=>nativeTouchEvents.slice());
+          assert.deepEqual(native.map(e=>e.type),['pointerdown','pointerup']);
+          assert.ok(native.every(e=>e.isTrusted&&e.primary));
+          const down=native[0],r=down.rect,scale=Math.min(r.width/96,r.height/64);
+          const expected={x:Math.floor((down.x-r.left-(r.width-96*scale)/2)/scale),y:Math.floor((down.y-r.top-(r.height-64*scale)/2)/scale)};
+          assert.ok(expected.x>=0&&expected.x<96&&expected.y>=0&&expected.y<64);
+          assert.deepEqual(await page.evaluate(()=>touchSends.slice()),[{type:'touch_down',...expected},{type:'touch_up'}]);
+          // Establish fixture-only exact coordinate expectation before observing
+          // the actual client result. Only actual wl_touch callbacks fill it.
+          await writeFile(touchExpectedPath+'.tmp',expected.x+' '+expected.y+'\n');
+          await rename(touchExpectedPath+'.tmp',touchExpectedPath);
+          const orange=Array(4).fill([255,128,0,255]);
+          await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(orange),'real wl_touch down/frame/up/frame causal client pixels',[host,guest,client],30000);
+          assert.ok(client.log.includes('exact actual wl_touch down/frame/up/frame triggered orange commit without mouse emulation'));
+          touchProof={trusted_native_events:native,expected_surface_coordinates:expected,actual_client_tap:true,synthetic_refused:true,mouse_emulation_absent:true,stage_height_ratio:await stageRatio(),cancel:null};
+          await screenshot(page,name+'-native-touch-client-commit');
+          if(engine==='chromium'){
+            // Chromium's native touch injection can keep one contact held;
+            // other engines currently prove actual trusted tap only.
+            await page.evaluate(()=>{nativeTouchEvents.length=0;touchSends.length=0;});
+            const cdp=await context.newCDPSession(page);
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx,y:cy,id:1}]});
+            await eventually(()=>[...client.log.matchAll(/actual wl_touch down id=/g)].length===2,'actual held native contact reached Wayland client',[host,guest,client]);
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+            const blue=Array(4).fill([0,128,255,255]);
+            await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(blue),'actual native contact cancel causal client pixels',[host,guest,client],30000);
+            const cancelEvents=await page.evaluate(()=>nativeTouchEvents.slice());
+            assert.deepEqual(cancelEvents.map(e=>e.type),['pointerdown','pointercancel']);
+            assert.ok(cancelEvents.every(e=>e.isTrusted));
+            assert.deepEqual(await page.evaluate(()=>touchSends.slice()),[{type:'touch_down',...expected},{type:'touch_cancel'}]);
+            assert.ok(client.log.includes('actual held wl_touch cancel triggered blue commit'));
+            touchProof.cancel={trusted_native_events:cancelEvents,actual_client_cancel:true};
+            await screenshot(page,name+'-native-touch-cancel-commit');
+            await cdp.detach();
+          }
+          // Explicit release must stop native touch while the original pointer
+          // lease may still emulate a later actual tap as a mouse button.
+          await details.locator(':scope > summary').press('Enter');
+          await page.locator('summary').filter({hasText:'Native touch active'}).press('Enter');
+          await page.getByRole('button',{name:'Release native touch control'}).click();
+          await eventually(async()=> (await status.getAttribute('aria-label')).includes('pointer control;'),'native touch separate grant released',[host,guest,client]);
+          await details.locator(':scope > summary').press('Enter');
+          const nativeCallbacks=[...client.log.matchAll(/actual wl_touch (?:down|up|frame|cancel|motion)/g)].length;
+          await page.evaluate(()=>{touchSends.length=0;});
+          await canvas.tap();
+          await eventually(()=>client.log.includes('actual wl_pointer release count=2'),'actual post-release tap remains pointer emulation only',[host,guest,client]);
+          assert.equal(await page.evaluate(()=>touchSends.length),0,'released native touch must not send touch events');
+          assert.equal([...client.log.matchAll(/actual wl_touch (?:down|up|frame|cancel|motion)/g)].length,nativeCallbacks,'native client touch callback changed after separate release');
+          touchProof.post_release_pointer_emulation_only=true;
+        }else{
+          assert.equal(await page.getByLabel('Native touch control token').isVisible(),false,'unnegotiated native touch must not expose control');
+        }
         if(scrollMode) {
           // Real browser wheel over the actual image. Compute the exact
           // independent expectation from native DOM event readback, not from
@@ -483,19 +572,19 @@ let version;
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio,scroll_proof:scrollProof,theme_receipts:themes,density_receipt:densityReceipt,browser_shortcut_receipt:shortcutReceipt});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio,scroll_proof:scrollProof,theme_receipts:themes,density_receipt:densityReceipt,browser_shortcut_receipt:shortcutReceipt,native_touch_seat:touchMode,touch_proof:touchProof});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
       await writeFile(join(output,`${engine}-wayland-${name}-failure.json`),JSON.stringify({
-        error:String(error),pageErrors:errors,html:(await page.content().catch(()=> '')).replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]'),
+        error:String(error),pageErrors:errors,html:(await page.content().catch(()=> '')).replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]').replaceAll(touchToken,'[redacted]'),
       },null,2)+'\n');
     } finally {
       await terminate(client);await terminate(guest);await terminate(host);
       // The token is ephemeral; nevertheless ensure it never enters artifacts.
       for(const [role,p] of Object.entries({host,guest,client})) if(p) {
         await writeFile(join(output,`${engine}-wayland-${name}-${role}.log`),
-          p.log.replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]'));
+          p.log.replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]').replaceAll(touchToken,'[redacted]'));
       }
       await context.close();await browser.close();await rm(run,{recursive:true,force:true});
     }
@@ -503,7 +592,7 @@ let version;
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version,scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, seat_scope:keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, authenticated_native_touch:touchMode&&failures.length===0&&profiles.length===2, seat_scope:touchMode?'separately authenticated single native wl_touch contact and pointer emulation distinction; cancel proof Chromium only; no multitouch or physical device':keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 

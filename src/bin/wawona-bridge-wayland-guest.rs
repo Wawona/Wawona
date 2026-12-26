@@ -49,6 +49,9 @@ mod guest {
         /// Explicit separate keyboard grant on the actual selected window.
         #[arg(long, requires = "pointer_seat")]
         keyboard_seat: bool,
+        /// Separately granted single native wl_touch contact; not pointer emulation.
+        #[arg(long, requires="pointer_seat", conflicts_with_all=["scroll_seat","keyboard_seat"])]
+        touch_seat: bool,
     }
 
     #[derive(Default)]
@@ -190,6 +193,8 @@ mod guest {
         entered: bool,
         keyboard_entered: bool,
         keyboard_keys: BTreeSet<u16>,
+        touch_granted: bool,
+        touch_down: bool,
     }
 
     impl PointerState {
@@ -202,8 +207,14 @@ mod guest {
             }
             self.keyboard_entered = false;
         }
+        fn reset_touch(&mut self, core: &WawonaCore) {
+            if self.touch_down { core.inject_touch_cancel(); }
+            self.touch_down=false;
+            self.touch_granted=false;
+        }
         fn reset(&mut self, core: &WawonaCore, window: WindowId, stamp: u32) {
             self.reset_keyboard(core, window, stamp);
+            self.reset_touch(core);
             if self.pressed {
                 core.inject_pointer_button(
                     window,
@@ -257,6 +268,41 @@ mod guest {
                 return Ok(());
             }
             match event.action {
+                SeatAction::TouchGrant => {
+                    ensure!(!self.touch_granted && !self.touch_down,"duplicate touch grant");
+                    self.touch_granted=true;
+                    return Ok(());
+                }
+                SeatAction::TouchDown { x,y } => {
+                    ensure!(self.touch_granted && !self.touch_down && x<width && y<height,"invalid touch down");
+                    core.inject_touch_down(window,0,f64::from(x),f64::from(y),stamp)?;
+                    core.inject_touch_frame();
+                    self.touch_down=true;
+                    return Ok(());
+                }
+                SeatAction::TouchMove { x,y } => {
+                    ensure!(self.touch_granted && self.touch_down && x<width && y<height,"invalid touch move");
+                    core.inject_touch_motion(0,f64::from(x),f64::from(y),stamp)?;
+                    core.inject_touch_frame();
+                    return Ok(());
+                }
+                SeatAction::TouchUp => {
+                    ensure!(self.touch_granted && self.touch_down,"invalid touch up");
+                    core.inject_touch_up(0,stamp)?;
+                    core.inject_touch_frame();
+                    self.touch_down=false;
+                    return Ok(());
+                }
+                SeatAction::TouchCancel => {
+                    ensure!(self.touch_granted && self.touch_down,"invalid touch cancel");
+                    core.inject_touch_cancel();
+                    self.touch_down=false;
+                    return Ok(());
+                }
+                SeatAction::TouchReset => {
+                    self.reset_touch(core);
+                    return Ok(());
+                }
                 SeatAction::KeyboardEnter => {
                     ensure!(!self.keyboard_entered, "duplicate keyboard focus");
                     core.inject_keyboard_enter(window, Vec::new());
@@ -305,7 +351,9 @@ mod guest {
                 SeatAction::Reset
                 | SeatAction::KeyboardEnter
                 | SeatAction::KeyboardReset
-                | SeatAction::Key { .. } => unreachable!(),
+                | SeatAction::Key { .. }
+                | SeatAction::TouchGrant | SeatAction::TouchDown { .. } | SeatAction::TouchMove { .. }
+                | SeatAction::TouchUp | SeatAction::TouchCancel | SeatAction::TouchReset => unreachable!(),
             };
             ensure!(
                 x < width && y < height,
@@ -492,7 +540,9 @@ mod guest {
             UnixStream::connect(&args.control).context("connect trusted bridge control")?;
         stream.set_read_timeout(Some(Duration::from_secs(10)))?;
         stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-        let producer = if args.keyboard_seat {
+        let producer = if args.touch_seat {
+            ProducerSession::connect_touch_seat(stream,pool.size())?
+        } else if args.keyboard_seat {
             ProducerSession::connect_keyboard_seat(stream, pool.size(), args.scroll_seat)?
         } else if args.scroll_seat {
             ProducerSession::connect_scroll_seat(stream, pool.size())?
@@ -505,11 +555,14 @@ mod guest {
         let core = WawonaCore::new();
         core.set_output_size(1280, 800, 1.0);
         core.set_force_ssd(true);
+        if args.touch_seat { core.set_touch_pointer_emulation(false); }
         core.start(Some(args.wayland_display.clone()))?;
         eprintln!(
             "[wayland-guest] ready path={} scope=one-cpu-surface {}",
             core.get_socket_path(),
-            if args.keyboard_seat {
+            if args.touch_seat {
+                "pointer-touch-opt-in"
+            } else if args.keyboard_seat {
                 if args.scroll_seat {
                     "pointer-scroll-keyboard-opt-in"
                 } else {

@@ -173,9 +173,19 @@ function createSessionViewer(el, raw) {
   keyboardFeedback.setAttribute('aria-live','polite');
   keyboardFields.append(keyboardToken.label,keyboardButton,keyboardFeedback);
   keyboardDetails.append(keyboardSummary,keyboardFields);
+  const touchDetails=node('details',{display:'none',minWidth:'0'});
+  const touchSummary=node('summary',{font:'inherit',cursor:'pointer',minHeight:'44px',lineHeight:'44px'},'Native touch (optional)');
+  const touchFields=node('div',{display:'flex',flexWrap:'wrap',gap:'6px 8px',alignItems:'center'});
+  const touchToken=field('Native touch control token','password');
+  const touchButton=node('button',{font:'inherit',minHeight:'44px',padding:'7px 12px'},'Enable native touch control');
+  touchButton.type='button';
+  const touchFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
+  touchFeedback.setAttribute('aria-live','polite');
+  touchFields.append(touchToken.label,touchButton,touchFeedback);
+  touchDetails.append(touchSummary,touchFields);
   const capabilityNote=node('p',{fontSize:'0.875rem',margin:'4px 0',display:'none'});
   const controlFields=node('div',{display:'flex',flexDirection:'column',gap:'8px',padding:'4px 0'});
-  controlFields.append(pointerGroup,capabilityNote,keyboardDetails);
+  controlFields.append(pointerGroup,capabilityNote,keyboardDetails,touchDetails);
   details.append(controlFields);
   bar.append(status,details,actions);
 
@@ -210,6 +220,10 @@ function createSessionViewer(el, raw) {
   let pointerHeld = false;
   let pointerAvailable = false;
   let scrollAvailable = false;
+  let touchAvailable=false;
+  let touchActive=false;
+  let touchPending=false;
+  let touchId=null;
   let keyboardAvailable=false;
   let keyboardActive=false;
   let keyboardPending=false;
@@ -226,12 +240,13 @@ function createSessionViewer(el, raw) {
     const concise=message.startsWith('Live (pointer and scroll control;')?'Live · Pointer + scroll':
       message.startsWith('Live (pointer control;')?'Live · Pointer':
       message==='Live (pointer, scroll and keyboard control)'?'Live · Pointer + scroll + keyboard':
-      message==='Live (pointer and keyboard control)'?'Live · Pointer + keyboard':message;
+      message==='Live (pointer and keyboard control)'?'Live · Pointer + keyboard':
+      message==='Live (pointer and native single-touch control)'?'Live · Pointer + native touch':message;
     status.textContent=concise;
   }
 
   function liveStatus() {
-    return pointerLease===null?'Live (read-only)':keyboardActive?(scrollAvailable?'Live (pointer, scroll and keyboard control)':'Live (pointer and keyboard control)'):`Live (${scrollAvailable?'pointer and scroll control':'pointer control'}; keyboard ${keyboardAvailable?'not granted':'unavailable'})`;
+    return pointerLease===null?'Live (read-only)':touchActive?'Live (pointer and native single-touch control)':keyboardActive?(scrollAvailable?'Live (pointer, scroll and keyboard control)':'Live (pointer and keyboard control)'):`Live (${scrollAvailable?'pointer and scroll control':'pointer control'}; keyboard ${keyboardAvailable?'not granted':'unavailable'})`;
   }
 
   function paint() {
@@ -273,8 +288,34 @@ function createSessionViewer(el, raw) {
     keyboardDetails.open=false;
     keyboardDetails.style.display=keyboardAvailable&&pointerLease!==null?'block':'none';
     if (pointerLease!==null&&keyboardAvailable) capabilityNote.textContent='Keyboard needs a separate grant.';
-    if (pointerLease!==null) canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
+    if (pointerLease!==null) canvas.setAttribute('aria-label',touchActive?'Wayland frame stream with pointer and native touch control':'Wayland frame stream with pointer control');
     if (notify&&shouldNotify&&lease!==null) sendPointer({type:'release_keyboard',lease});
+    if(bitmap&&welcomed)setStatus(liveStatus());
+  }
+
+  function cancelTouchContact(notify=true) {
+    const old=touchId;
+    touchId=null;
+    if(old===null)return;
+    if(notify&&touchActive&&pointerLease!==null)sendPointer({type:'touch_cancel',lease:pointerLease});
+    if(canvas.hasPointerCapture(old))canvas.releasePointerCapture(old);
+  }
+  function releaseTouch(notify=true) {
+    const active=touchActive||touchPending;
+    cancelTouchContact(false);
+    touchActive=false;touchPending=false;
+    touchToken.input.disabled=false;
+    touchToken.input.value='';
+    touchToken.label.style.display='flex';
+    touchButton.disabled=false;
+    touchButton.textContent='Enable native touch control';
+    touchSummary.textContent='Native touch (optional)';
+    touchFeedback.textContent='';
+    touchDetails.open=false;
+    touchDetails.style.display=touchAvailable&&pointerLease!==null?'block':'none';
+    if(pointerLease!==null&&touchAvailable)capabilityNote.textContent='Native single-touch control requires a separate grant; pointer emulation remains distinct.';
+    if(pointerLease!==null)canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
+    if(notify&&active&&pointerLease!==null)sendPointer({type:'release_touch',lease:pointerLease});
     if(bitmap&&welcomed)setStatus(liveStatus());
   }
 
@@ -282,8 +323,10 @@ function createSessionViewer(el, raw) {
     const socket = connection;
     const shouldNotify = pointerLease !== null || pointerPending;
     releaseKeyboard(false);
+    releaseTouch(false);
     pointerLease = null;
     keyboardDetails.style.display='none';
+    touchDetails.style.display='none';
     pointerPending = false;
     pointerHeld = false;
     if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
@@ -316,6 +359,8 @@ function createSessionViewer(el, raw) {
     pointerAvailable = false;
     scrollAvailable = false;
     keyboardAvailable=false;
+    touchAvailable=false;
+    touchDetails.style.display='none';
     keyboardDetails.style.display='none';
     pointerGroup.style.display = 'none';
     generation += 1;
@@ -453,6 +498,7 @@ function createSessionViewer(el, raw) {
           pointerAvailable = msg.pointer_available === true;
           scrollAvailable = pointerAvailable && msg.scroll_available === true;
           keyboardAvailable=pointerAvailable&&msg.keyboard_available===true;
+          touchAvailable=pointerAvailable&&msg.touch_available===true;
           pointerGroup.style.display = pointerAvailable ? 'flex' : 'none';
           clearTimeout(welcomeTimer);
           setStatus('Authenticated (awaiting frames, read-only)');
@@ -464,6 +510,8 @@ function createSessionViewer(el, raw) {
           pointerLease = msg.lease;
           pointerPending = false;
           keyboardAvailable=keyboardAvailable&&msg.keyboard_available===true;
+          touchAvailable=touchAvailable&&msg.touch_available===true;
+          touchDetails.style.display=touchAvailable?'block':'none';
           keyboardDetails.style.display=keyboardAvailable?'block':'none';
           pointerButton.disabled = false;
           const focusedControl=pointerGroup.contains(document.activeElement);
@@ -472,7 +520,7 @@ function createSessionViewer(el, raw) {
           pointerFeedback.textContent='';
           releaseButton.style.display='inline-block';
           capabilityNote.style.display='block';
-          capabilityNote.textContent=keyboardAvailable?'Keyboard needs a separate grant.':scrollAvailable?'Keyboard unavailable.':'Keyboard and scrolling unavailable.';
+          capabilityNote.textContent=touchAvailable?'Native single-touch control requires a separate grant; pointer emulation remains distinct.':keyboardAvailable?'Keyboard needs a separate grant.':scrollAvailable?'Keyboard unavailable.':'Keyboard and scrolling unavailable.';
           details.open=false;
           if(focusedControl)releaseButton.focus({preventScroll:true});
           canvas.style.pointerEvents = 'auto';
@@ -496,6 +544,23 @@ function createSessionViewer(el, raw) {
           canvas.focus({preventScroll:true});
           if(document.activeElement!==canvas) releaseKeyboard();
           else setStatus(liveStatus());
+        } else if(msg.type==='touch_granted'&&touchPending&&pointerLease!==null&&msg.lease===pointerLease) {
+          touchPending=false;touchActive=true;
+          const focusedTouch=touchDetails.contains(document.activeElement);
+          touchToken.label.style.display='none';touchButton.disabled=false;
+          touchButton.textContent='Release native touch control';
+          touchSummary.textContent='Native touch active';
+          touchFeedback.textContent='One native touch contact. Browser pan, pinch and system gestures stay local.';
+          capabilityNote.textContent='Native touch active; mouse pointer remains separately scoped.';
+          touchDetails.open=false;details.open=false;
+          if(focusedTouch)releaseButton.focus({preventScroll:true});
+          canvas.setAttribute('aria-label','Wayland frame stream with pointer and native touch control');
+          setStatus(liveStatus());
+        } else if(msg.type==='touch_denied') {
+          releaseTouch(touchActive);
+          if(touchAvailable&&pointerLease!==null){details.open=true;touchDetails.open=true;touchFeedback.textContent='Native touch denied or expired. Check its separate token.';}
+        } else if(msg.type==='touch_released') {
+          releaseTouch(false);
         } else if (msg.type==='keyboard_denied') {
           releaseKeyboard(keyboardActive);
           if(keyboardAvailable&&pointerLease!==null){details.open=true;keyboardDetails.open=true;keyboardFeedback.textContent='Keyboard control denied or expired. Check its separate token.';}
@@ -540,6 +605,16 @@ function createSessionViewer(el, raw) {
     if (!sendPointer({type:'claim_pointer',token,width:bitmap.width,height:bitmap.height})) releasePointer(false);
   });
 
+  touchButton.addEventListener('click',()=>{
+    if(touchActive||touchPending){releaseTouch();return;}
+    if(!touchAvailable||pointerLease===null||!TOKEN.test(touchToken.input.value)){
+      touchFeedback.textContent='Enter a valid separate native touch token.';return;
+    }
+    const secret=touchToken.input.value;
+    touchToken.input.value='';touchToken.input.disabled=true;touchPending=true;touchButton.disabled=true;
+    touchFeedback.textContent='Requesting native touch control…';
+    if(!sendPointer({type:'claim_touch',lease:pointerLease,token:secret}))releaseTouch(false);
+  });
   keyboardButton.addEventListener('click',()=>{
     if(keyboardActive||keyboardPending){releaseKeyboard();return;}
     if(!keyboardAvailable||pointerLease===null||!TOKEN.test(keyboardToken.input.value)){
@@ -585,6 +660,16 @@ function createSessionViewer(el, raw) {
     return x>=0 && y>=0 && x<bitmap.width && y<bitmap.height ? {x,y} : null;
   }
   canvas.addEventListener('pointerdown', event => {
+    if(!event.isTrusted)return;
+    if(event.pointerType==='touch'&&touchActive){
+      if(!event.isPrimary||touchId!==null){cancelTouchContact();return;}
+      const at=pointerCoordinates(event);
+      if(at&&sendPointer({type:'touch_down',lease:pointerLease,...at})){
+        touchId=event.pointerId;
+        try{canvas.setPointerCapture(event.pointerId);}catch{cancelTouchContact();}
+      }
+      return;
+    }
     if (!event.isPrimary || event.button!==0 || pointerHeld) return;
     const at=pointerCoordinates(event);
     if (!at) return;
@@ -595,11 +680,27 @@ function createSessionViewer(el, raw) {
     }
   });
   canvas.addEventListener('pointermove', event => {
+    if(!event.isTrusted)return;
+    if(event.pointerType==='touch'&&touchActive){
+      if(touchId!==event.pointerId)return;
+      const at=pointerCoordinates(event);
+      if(at)sendPointer({type:'touch_move',lease:pointerLease,...at});else cancelTouchContact();
+      return;
+    }
     if (!event.isPrimary) return;
     const at=pointerCoordinates(event);
     if (at) sendPointer({type:'move_pointer',lease:pointerLease,...at});
   });
   canvas.addEventListener('pointerup', event => {
+    if(!event.isTrusted)return;
+    if(event.pointerType==='touch'&&touchActive){
+      if(!event.isTrusted||touchId!==event.pointerId)return;
+      if(!pointerCoordinates(event)){cancelTouchContact();return;}
+      const old=touchId;touchId=null;
+      sendPointer({type:'touch_up',lease:pointerLease});
+      if(canvas.hasPointerCapture(old))canvas.releasePointerCapture(old);
+      return;
+    }
     if (!pointerHeld || pointerId!==event.pointerId) return;
     const at=pointerCoordinates(event);
     if (!at) {releasePointer();return;}
@@ -623,8 +724,15 @@ function createSessionViewer(el, raw) {
     if (!horizontal && !vertical) return;
     if (sendPointer({type:'scroll_pointer',lease:pointerLease,...at,horizontal,vertical})) event.preventDefault();
   }, {passive:false});
-  canvas.addEventListener('pointercancel', () => releasePointer());
-  canvas.addEventListener('lostpointercapture', () => {if(pointerHeld)releasePointer();});
+  canvas.addEventListener('pointercancel', event=>{
+    if(!event.isTrusted)return;
+    if(event.pointerType==='touch'&&touchActive){if(touchId===event.pointerId)cancelTouchContact();return;}
+    releasePointer();
+  });
+  canvas.addEventListener('lostpointercapture', event=>{
+    if(touchActive&&touchId===event.pointerId){cancelTouchContact();return;}
+    if(pointerHeld)releasePointer();
+  });
   const hide=()=>{if(document.hidden)releasePointer();};
   const blur=()=>releasePointer();
   document.addEventListener('visibilitychange',hide);

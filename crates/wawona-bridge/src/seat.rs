@@ -42,6 +42,8 @@ pub struct SeatQueue {
     pressed: bool,
     keyboard_active: bool,
     keyboard_keys: BTreeSet<u16>,
+    touch_active: bool,
+    touch_down: bool,
     pending: VecDeque<SeatEvent>,
     last_activity: Option<Instant>,
     rate_window: Option<(Instant, u16)>,
@@ -94,6 +96,8 @@ impl SeatQueue {
         self.pressed = false;
         self.keyboard_active = false;
         self.keyboard_keys.clear();
+        self.touch_active = false;
+        self.touch_down = false;
         let lease = SeatLease {
             id: self.next_lease,
             scope,
@@ -146,7 +150,7 @@ impl SeatQueue {
             .then_some(lease)
     }
 
-    fn push_keyboard(&mut self, lease: SeatLease, action: SeatAction) -> bool {
+    fn push_control(&mut self, lease: SeatLease, action: SeatAction) -> bool {
         if !self.charge() || self.pending.len() >= MAX_PENDING {
             self.revoke();
             return false;
@@ -171,7 +175,7 @@ impl SeatQueue {
         {
             return false;
         }
-        if !self.push_keyboard(lease, SeatAction::KeyboardEnter) {
+        if !self.push_control(lease, SeatAction::KeyboardEnter) {
             return false;
         }
         self.keyboard_active = true;
@@ -193,7 +197,7 @@ impl SeatQueue {
             self.release_keyboard(client, id);
             return false;
         }
-        if !self.push_keyboard(lease, SeatAction::Key { code, pressed }) {
+        if !self.push_control(lease, SeatAction::Key { code, pressed }) {
             return false;
         }
         if pressed {
@@ -236,6 +240,69 @@ impl SeatQueue {
         if let Some((client, lease)) = self.owner {
             self.release_keyboard(client, lease.id);
         }
+    }
+
+    /// A separate authenticated grant enables one contact, not mouse mirroring.
+    pub fn claim_touch(&mut self, client: u64, id: u64) -> bool {
+        let Some(lease) = self.owned_lease(client, id) else { return false; };
+        if self.touch_active || self.pending.iter().any(|e| matches!(e.action, SeatAction::TouchReset)) {
+            return false;
+        }
+        if !self.push_control(lease, SeatAction::TouchGrant) { return false; }
+        self.touch_active = true;
+        self.touch_down = false;
+        true
+    }
+
+    pub fn enqueue_touch(&mut self, client: u64, id: u64, action: SeatAction) -> bool {
+        let Some(lease) = self.owned_lease(client, id) else { return false; };
+        if !self.touch_active { return false; }
+        let inside = |x, y| x < lease.scope.width && y < lease.scope.height;
+        let valid = match action {
+            SeatAction::TouchDown { x, y } => !self.touch_down && inside(x, y),
+            SeatAction::TouchMove { x, y } => self.touch_down && inside(x, y),
+            SeatAction::TouchUp | SeatAction::TouchCancel => self.touch_down,
+            _ => false,
+        };
+        if !valid {
+            self.release_touch(client, id);
+            return false;
+        }
+        if matches!(action, SeatAction::TouchMove { .. })
+            && self.pending.back().is_some_and(|e| matches!(e.action, SeatAction::TouchMove { .. }))
+        {
+            self.pending.pop_back();
+        }
+        if !self.push_control(lease, action) { return false; }
+        match action {
+            SeatAction::TouchDown { .. } => self.touch_down = true,
+            SeatAction::TouchUp | SeatAction::TouchCancel => self.touch_down = false,
+            _ => {}
+        }
+        true
+    }
+
+    pub fn release_touch(&mut self, client: u64, id: u64) {
+        let Some(lease) = self.owned_lease(client, id) else { return; };
+        if !self.touch_active { return; }
+        self.touch_active = false;
+        self.touch_down = false;
+        // Drop only undelivered touch traffic, preserving ordered pointer and
+        // keyboard events; reset cancels any already-dispatched contact.
+        self.pending.retain(|e| !e.action.is_touch());
+        if self.pending.len() >= MAX_PENDING {
+            self.revoke();
+            return;
+        }
+        let Some(event) = self.event(lease, SeatAction::TouchReset) else {
+            self.revoke();
+            return;
+        };
+        self.pending.push_back(event);
+    }
+
+    pub fn revoke_touch(&mut self) {
+        if let Some((client, lease)) = self.owner { self.release_touch(client, lease.id); }
     }
 
     pub fn enqueue(&mut self, controller: u64, lease_id: u64, action: SeatAction) -> bool {
@@ -306,6 +373,8 @@ impl SeatQueue {
             self.pressed = false;
             self.keyboard_active = false;
             self.keyboard_keys.clear();
+            self.touch_active = false;
+            self.touch_down = false;
             self.last_activity = None;
             self.rate_window = None;
         }
@@ -551,4 +620,34 @@ mod tests {
         assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
         assert_eq!(q.claim(2).unwrap().scope.width, 200);
     }
+    #[test]
+    fn single_touch_requires_separate_owned_grant_and_cancels_invalid_contact() {
+        let mut q = SeatQueue::default();
+        q.set_scope(scope());
+        let lease = q.claim(1).unwrap();
+        let down = SeatAction::TouchDown { x: 12, y: 20 };
+        assert!(!q.enqueue_touch(1, lease.id, down));
+        assert!(!q.claim_touch(2, lease.id));
+        assert!(q.claim_touch(1, lease.id));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::TouchGrant);
+        assert!(q.enqueue_touch(1, lease.id, down));
+        assert!(!q.enqueue_touch(2, lease.id, SeatAction::TouchUp));
+        assert_eq!(q.poll(1).unwrap().action, down);
+        assert!(!q.enqueue_touch(1, lease.id, down));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::TouchReset);
+        assert!(!q.enqueue_touch(1, lease.id, SeatAction::TouchUp));
+        assert!(q.claim_touch(1, lease.id));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::TouchGrant);
+        assert!(q.enqueue_touch(1, lease.id, down));
+        assert!(q.enqueue_touch(1, lease.id, SeatAction::TouchMove { x:13,y:21 }));
+        assert!(q.enqueue_touch(1, lease.id, SeatAction::TouchMove { x:14,y:22 }));
+        assert!(q.enqueue_touch(1, lease.id, SeatAction::TouchCancel));
+        assert_eq!(q.poll(1).unwrap().action, down);
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::TouchMove { x:14,y:22 });
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::TouchCancel);
+        assert!(q.enqueue_touch(1, lease.id, down));
+        q.release(1);
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+    }
+
 }

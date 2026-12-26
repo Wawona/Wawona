@@ -78,6 +78,8 @@ pub struct WsConfig {
     pub seat_grants: Vec<SessionGrant>,
     /// Keyboard control needs a distinct expiring secret, never view or pointer token.
     pub keyboard_grants: Vec<SessionGrant>,
+    /// Separate expiring single-touch grant; never inferred from a pointer token.
+    pub touch_grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
     /// Delivery format for committed SHM buffers.
@@ -116,6 +118,7 @@ impl WsConfig {
             }],
             seat_grants: Vec::new(),
             keyboard_grants: Vec::new(),
+            touch_grants: Vec::new(),
             allowed_origins: Vec::new(),
             format: DeliveryFormat::CompressedPng,
             handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
@@ -196,6 +199,18 @@ impl WsConfig {
                     .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
             {
                 return Err("invalid, unbounded, duplicate or reused keyboard grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
+        let mut touch_sessions = HashSet::new();
+        for g in &self.touch_grants {
+            if !seat_sessions.contains(g.session.as_str())
+                || !touch_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens.iter().any(|t| constant_time_eq(t.as_bytes(),g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused touch grant".into());
             }
             seen_tokens.push(g.token.as_str());
         }
@@ -303,6 +318,7 @@ struct SessionState {
     seat_enabled: bool,
     scroll_enabled: bool,
     keyboard_enabled: bool,
+    touch_enabled: bool,
     last_frame: Option<Arc<Vec<u8>>>,
     /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
     latest_accepted_key: Option<FrameKey>,
@@ -326,6 +342,7 @@ impl SessionState {
             seat_enabled: false,
             scroll_enabled: false,
             keyboard_enabled: false,
+            touch_enabled: false,
             last_frame: None,
             latest_accepted_key: None,
             latest_accepted_seq: 0,
@@ -382,6 +399,7 @@ impl Drop for ProducerGuard {
                     sess.seat_enabled = false;
                     sess.scroll_enabled = false;
                     sess.keyboard_enabled = false;
+                    sess.touch_enabled = false;
                     sess.last_frame = None;
                     sess.latest_accepted_key = None;
                     sess.disconnected_since = Some(Instant::now());
@@ -557,6 +575,7 @@ impl WsHub {
         sess.seat_enabled = false;
         sess.scroll_enabled = false;
         sess.keyboard_enabled = false;
+                    sess.touch_enabled = false;
         sess.latest_accepted_key = None;
         sess.latest_accepted_seq = 0;
         sess.last_encoded_seq = 0;
@@ -584,6 +603,11 @@ impl WsHub {
                 .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
     }
 
+    pub fn touch_allowed(&self, session: &str) -> bool {
+        self.seat_allowed(session) && self.config.touch_grants.iter().any(|g|
+            g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
     pub fn enable_producer_seat(
         &self,
         session: &str,
@@ -591,7 +615,14 @@ impl WsHub {
         scroll_enabled: bool,
         keyboard_enabled: bool,
     ) -> bool {
-        if !self.seat_allowed(session) || (keyboard_enabled && !self.keyboard_allowed(session)) {
+        self.enable_producer_seat_capabilities(session,generation,scroll_enabled,keyboard_enabled,false)
+    }
+
+    pub fn enable_producer_seat_capabilities(
+        &self, session:&str, generation:u64, scroll_enabled:bool, keyboard_enabled:bool, touch_enabled:bool
+    ) -> bool {
+        if !self.seat_allowed(session) || (keyboard_enabled && !self.keyboard_allowed(session))
+            || (touch_enabled && (!self.touch_allowed(session) || scroll_enabled || keyboard_enabled)) {
             return false;
         }
         let Ok(mut st) = self.state.lock() else {
@@ -606,6 +637,7 @@ impl WsHub {
         s.seat_enabled = true;
         s.scroll_enabled = scroll_enabled;
         s.keyboard_enabled = keyboard_enabled;
+        s.touch_enabled = touch_enabled;
         true
     }
 
@@ -631,8 +663,9 @@ impl WsHub {
         }
         if view_expired || !self.seat_allowed(session) {
             s.seat.revoke();
-        } else if !self.keyboard_allowed(session) {
-            s.seat.revoke_keyboard();
+        } else {
+            if !self.keyboard_allowed(session) { s.seat.revoke_keyboard(); }
+            if !self.touch_allowed(session) { s.seat.revoke_touch(); }
         }
         s.seat.poll(generation)
     }
@@ -649,7 +682,8 @@ impl WsHub {
                 | SeatRequest::Key { .. }
                 | SeatRequest::ReleaseKeyboard { .. }
         );
-        let denied = || serde_json::json!({"type":if keyboard_request {"keyboard_denied"}else{"pointer_denied"}});
+        let touch_request=matches!(&request,SeatRequest::ClaimTouch { .. }|SeatRequest::TouchDown { .. }|SeatRequest::TouchMove { .. }|SeatRequest::TouchUp { .. }|SeatRequest::TouchCancel { .. }|SeatRequest::ReleaseTouch { .. });
+        let denied = || serde_json::json!({"type":if touch_request {"touch_denied"}else if keyboard_request {"keyboard_denied"}else{"pointer_denied"}});
 
         let Ok(mut st) = self.state.lock() else {
             return denied();
@@ -697,7 +731,7 @@ impl WsHub {
                 let Some(l) = s.seat.claim(client.id) else {
                     return denied();
                 };
-                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled,"keyboard_available":s.keyboard_enabled&&self.keyboard_allowed(session)})
+                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled,"keyboard_available":s.keyboard_enabled&&self.keyboard_allowed(session),"touch_available":s.touch_enabled&&self.touch_allowed(session)})
             }
             SeatRequest::MovePointer { lease, x, y } => {
                 if s.seat.enqueue(client.id, lease, SeatAction::Move { x, y }) {
@@ -776,6 +810,31 @@ impl WsHub {
             SeatRequest::ReleaseKeyboard { lease } => {
                 s.seat.release_keyboard(client.id, lease);
                 serde_json::json!({"type":"keyboard_released"})
+            }
+            SeatRequest::ClaimTouch { lease, token } => {
+                let valid=s.touch_enabled && token.len()<=256 && self.config.touch_grants.iter().any(|g|
+                    g.session==session && g.expires_at.is_some_and(|e|now<e) && constant_time_eq(g.token.as_bytes(),token.as_bytes()));
+                if valid && s.seat.claim_touch(client.id,lease) {
+                    serde_json::json!({"type":"touch_granted","lease":lease})
+                } else { denied() }
+            }
+            SeatRequest::TouchDown { lease, x, y } | SeatRequest::TouchMove { lease, x, y } => {
+                let action=if matches!(&request,SeatRequest::TouchDown { .. }) {SeatAction::TouchDown {x,y}} else {SeatAction::TouchMove {x,y}};
+                if !s.touch_enabled || !self.touch_allowed(session) {
+                    s.seat.revoke_touch(); return denied();
+                }
+                if s.seat.enqueue_touch(client.id,lease,action) {serde_json::Value::Null} else {denied()}
+            }
+            SeatRequest::TouchUp { lease } | SeatRequest::TouchCancel { lease } => {
+                let action=if matches!(&request,SeatRequest::TouchUp { .. }) {SeatAction::TouchUp} else {SeatAction::TouchCancel};
+                if !s.touch_enabled || !self.touch_allowed(session) {
+                    s.seat.revoke_touch(); return denied();
+                }
+                if s.seat.enqueue_touch(client.id,lease,action) {serde_json::Value::Null} else {denied()}
+            }
+            SeatRequest::ReleaseTouch { lease } => {
+                s.seat.release_touch(client.id,lease);
+                serde_json::json!({"type":"touch_released"})
             }
             SeatRequest::ReleasePointer => {
                 s.seat.release(client.id);
@@ -1007,6 +1066,7 @@ impl WsHub {
             "pointer_available": sess.seat_enabled && self.seat_allowed(session),
             "scroll_available": sess.seat_enabled && sess.scroll_enabled && self.seat_allowed(session),
             "keyboard_available":sess.seat_enabled&&sess.keyboard_enabled&&self.keyboard_allowed(session),
+            "touch_available":sess.seat_enabled&&sess.touch_enabled&&self.touch_allowed(session),
             "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
         let mut mailbox = ClientMailbox {
@@ -1628,6 +1688,12 @@ enum SeatRequest {
     ReleaseKeyboard {
         lease: u64,
     },
+    ClaimTouch { lease:u64, token:String },
+    TouchDown { lease:u64, x:u32, y:u32 },
+    TouchMove { lease:u64, x:u32, y:u32 },
+    TouchUp { lease:u64 },
+    TouchCancel { lease:u64 },
+    ReleaseTouch { lease:u64 },
     ReleasePointer,
 }
 
@@ -2582,6 +2648,44 @@ mod tests {
         );
         drop(p);
         assert!(hub.poll_seat("key", generation).is_none());
+    }
+
+    #[test]
+    fn touch_token_is_separate_and_held_contact_is_reset_on_owner_disconnect() {
+        let mut cfg=WsConfig::with_single_grant("127.0.0.1:0","touch","view-token-123456789");
+        let expiry=Some(Instant::now()+Duration::from_secs(60));
+        cfg.seat_grants.push(SessionGrant {session:"touch".into(),token:"seat-token-123456789".into(),expires_at:expiry});
+        cfg.touch_grants.push(SessionGrant {session:"touch".into(),token:"seat-token-123456789".into(),expires_at:expiry});
+        assert!(cfg.validate().is_err());
+        cfg.touch_grants[0].token="touch-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub=WsHub::new(cfg);
+        let p=hub.claim_producer("touch").unwrap();
+        let generation=p.generation;
+        assert!(hub.enable_producer_seat_capabilities("touch",generation,false,false,true));
+        hub.set_seat_scope("touch",SeatScope {generation,surface_id:3,width:2,height:2});
+        assert!(hub.publish_bgra_frame("touch",generation,1,&[255;16],2,2,8));
+        let deadline=Instant::now()+Duration::from_secs(2);
+        while !hub.session_stats("touch").5 { assert!(Instant::now()<deadline);thread::sleep(Duration::from_millis(5)); }
+        let owner=hub.upgrade_to_client(hub.reserve_handshake().unwrap(),"touch").unwrap();
+        let other=hub.upgrade_to_client(hub.reserve_handshake().unwrap(),"touch").unwrap();
+        let pointer=hub.seat_request("touch",&owner.handle,SeatRequest::ClaimPointer {token:"seat-token-123456789".into(),width:2,height:2});
+        assert_eq!(pointer["touch_available"],true);
+        let lease=pointer["lease"].as_u64().unwrap();
+        let claim=|token:&str|SeatRequest::ClaimTouch {lease,token:token.into()};
+        let down=||SeatRequest::TouchDown {lease,x:1,y:1};
+        assert_eq!(hub.seat_request("touch",&owner.handle,down())["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&owner.handle,claim("seat-token-123456789"))["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&other.handle,claim("touch-token-123456789"))["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&owner.handle,claim("touch-token-123456789"))["type"],"touch_granted");
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::TouchGrant);
+        assert!(hub.seat_request("touch",&owner.handle,down()).is_null());
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::TouchDown {x:1,y:1});
+        assert_eq!(hub.seat_request("touch",&other.handle,SeatRequest::TouchUp {lease})["type"],"touch_denied");
+        drop(owner);
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::Reset);
+        drop(p);
+        assert!(hub.poll_seat("touch",generation).is_none());
     }
 
     #[test]
