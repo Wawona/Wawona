@@ -1,0 +1,4 @@
+2026-12-26T16:36:40.8412881Z [110/110] Linking CXX shared library src/settings/libasteroidsettingsplugin.so
+2026-12-26T16:36:51.2260986Z [15/15] Linking CXX executable wawona-asteroid-native-product-probe
+2026-12-26T16:36:51.2307654Z sha256sum: provider/apps/wawona-exact3/modules/wawona-present/asteroidos/__pycache__: Is a directory
+2026-12-26T16:36:51.2325438Z ##[error]Process completed with exit code 1.
