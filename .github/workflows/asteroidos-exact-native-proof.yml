@@ -23,18 +23,20 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_BUILD_JOBS: '2'
       EXACT_RUN_SHAPE_MATRIX: '1'
+      EXACT_RUN_NATIVE_DEMO_MATRIX: '1'
+      EXACT_RUN_NATIVE_SHADER: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 641e447f9cd146165fb06b498e70d9f9638f3815
+          ref: 7e9e57095d18be96a3796473a25635a95d685129
           path: exact
           persist-credentials: false
       - name: Prepare genuine desktop SDK tooling and runtime libraries
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libdrm2 libvulkan1 libxkbcommon0 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0
+          sudo apt-get install -y libgl1 libegl1 libdrm2 libvulkan1 libxkbcommon0 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri mesa-utils xvfb xauth
           rustup toolchain install 1.101.0 --profile minimal
           python3 -m venv "$RUNNER_TEMP/asteroid-venv"
           "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4' 'Pillow==12.0.0'
@@ -47,7 +49,7 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/asteroid-sdk/captures"
-          test "$(git rev-parse HEAD)" = 641e447f9cd146165fb06b498e70d9f9638f3815
+          test "$(git rev-parse HEAD)" = 7e9e57095d18be96a3796473a25635a95d685129
           git rev-parse HEAD > "$RUNNER_TEMP/asteroid-sdk/captures/head.txt"
           bash host/asteroid/qt/pairs/native/verify-desktop.sh "$RUNNER_TEMP/asteroid-sdk" 2>&1 | tee "$RUNNER_TEMP/asteroid-sdk/captures/build-and-native.log"
       - name: Preserve actual native captures and diagnostic receipts
