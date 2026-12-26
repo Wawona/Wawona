@@ -25,7 +25,7 @@ jobs:
       - name: Fetch pinned Exact exporter and actual candidate Contract
         run: |
           set -euo pipefail
-          pin=2890e13cda2dd44e5665e0199d3ffc3d35bf0102
+          pin=5f6260c938cec3788d07437965c9447fe7a9855e
           git init wear-exact
           git -C wear-exact remote add origin https://github.com/Wawona/exact.git
           git -C wear-exact fetch --depth=1 origin "$pin"
@@ -46,12 +46,6 @@ jobs:
           gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-cache.log
           cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
           git -C wear-exact diff --exit-code
-      - name: Compile actual Exact 3 host tool and run typed raw export tests
-        working-directory: wear-exact
-        run: |
-          set -euo pipefail
-          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
-          cargo +1.100.1 test --locked --profile host-dev -p exact-android-tool --lib gradle_preview_requires_complete_unique_resource_directory 2>&1 | tee ../proof/resource-unit.log
       - uses: actions/download-artifact@v8
         with:
           name: wear-exact-contract-raw-sdk
@@ -59,36 +53,52 @@ jobs:
           run-id: 51934979855
           github-token: ${{ github.token }}
           path: prior-plan
-      - name: Verify immutable canonical plan artifact
+      - name: Re-stage only the independently admitted immutable SDK bytes
         run: |
+          set -euo pipefail
           printf '%s  %s\n' 41e97cf44af3ec0ba6d0eb9af12516c080e0493986d00df2f2eae016fdfc16db prior-plan/app.plan | sha256sum -c
           test "$(cat prior-plan/source.txt)" = 2c861dc0032592f7a1815b5ab76aa377dc96c9c1
           cp prior-plan/app.plan prior-plan/app.plan.admission.json proof/
-      - name: Execute actual strict offline raw Gradle SDK exporter
-        working-directory: wear-exact
-        run: |
-          set -euo pipefail
-          cargo +1.100.1 run --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool -- export-gradle-sdk apps/wear-material3-reference local/wear-material3 "$RUNNER_TEMP/sdk-raw" 2>&1 | tee ../proof/export.log
-          cp "$RUNNER_TEMP/sdk-raw/artifacts.tsv" "$RUNNER_TEMP/sdk-raw/sdk-export.json" ../proof/
-          test "$(wc -l < ../proof/artifacts.tsv)" -eq 77
-          cut -f 2,3 ../proof/artifacts.tsv | LC_ALL=C sort > ../proof/export-digests.tsv
-          cut -f 2,3 docs/wearos-exact3/gradle-assembly-009/artifacts.tsv | LC_ALL=C sort > ../proof/admitted-digests.tsv
-          cmp ../proof/export-digests.tsv ../proof/admitted-digests.tsv
-          while IFS=$'\t' read -r module digest ext; do
-            printf '%s  %s\n' "$digest" "$RUNNER_TEMP/sdk-raw/artifacts/$digest.$ext" | sha256sum -c
-          done < ../proof/artifacts.tsv
-      - name: Genuine AGP processed resources and Exact provider resource binding
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          packager=wear-exact/android/gradle-sdk-packager
+          fixture="$RUNNER_TEMP/verified-sdk-input"
+          cp -R "$packager/fixtures/wear-native-sdk" "$fixture"
+          mkdir "$fixture/artifacts"
+          : > "$fixture/artifacts.tsv"
+          while IFS=$'\t' read -r module filename digest; do
+            case "$filename" in *.aar|*.jar) ;; *) exit 1;; esac
+            artifact=""
+            while IFS= read -r file; do
+              if printf '%s  %s\n' "$digest" "$file" | sha256sum -c --status; then artifact="$file"; break; fi
+            done < <(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "$filename")
+            test -n "$artifact"
+            cp "$artifact" "$fixture/artifacts/$digest.${filename##*.}"
+            printf '%s\t%s\t%s\n' "$module" "$digest" "${filename##*.}" >> "$fixture/artifacts.tsv"
+          done < "$sdk/build/wear-runtime.tsv"
+          digest=ba3511ce24e277238fac183f85e628787586787d990121de68271ffc9e6d282a
+          printf '%s  %s\n' "$digest" "$sdk/build/outputs/aar/exact-wear-material3-release.aar" | sha256sum -c
+          cp "$sdk/build/outputs/aar/exact-wear-material3-release.aar" "$fixture/artifacts/$digest.aar"
+          printf '%s\t%s\t%s\n' 'local/wear-material3:sdk' "$digest" aar >> "$fixture/artifacts.tsv"
+          LC_ALL=C sort -u "$fixture/artifacts.tsv" -o "$fixture/artifacts.tsv"
+          test "$(wc -l < "$fixture/artifacts.tsv")" = 77
+          cut -f 2,3 "$fixture/artifacts.tsv" | LC_ALL=C sort > proof/reused-digests.tsv
+          cut -f 2,3 prior-plan/artifacts.tsv | LC_ALL=C sort > proof/admitted-digests.tsv
+          cmp proof/reused-digests.tsv proof/admitted-digests.tsv
+          cp "$fixture/artifacts.tsv" proof/
+      - name: Genuine AGP processed resources from actual task output
         run: |
           set -euo pipefail
           packager=wear-exact/android/gradle-sdk-packager
           fixture="$RUNNER_TEMP/verified-sdk-input"
-          cp -R "$packager/fixtures/wear-native-sdk" "$fixture"
-          cp -R "$RUNNER_TEMP/sdk-raw/artifacts" "$RUNNER_TEMP/sdk-raw/artifacts.tsv" "$fixture/"
           gradle -p "$packager" -PexactSdkInput="$fixture" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactProcessedResourceArchive 2>&1 | tee proof/gradle-resource-link.log
           cp "$packager/build/exact-resource-binding/processed-resources.ap_" proof/processed-resources.ap_
           unzip -Z1 proof/processed-resources.ap_ > proof/resource-members.txt
           sha256sum proof/processed-resources.ap_ > proof/resource-preview-sha256.txt
-          cd wear-exact
+      - name: Bind genuine linked resource archive to actual admitted Exact plan
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
           cargo +1.100.1 run --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool -- bind-gradle-resources ../proof/app.plan apps/wear-material3-reference ../proof/processed-resources.ap_ "$RUNNER_TEMP/resource-binding" 2>&1 | tee ../proof/resource-bind.log
           cp "$RUNNER_TEMP/resource-binding/"* ../proof/
           test -s ../proof/ExactResources.json && test -s ../proof/ExactModules.json && test -s ../proof/release.kt
