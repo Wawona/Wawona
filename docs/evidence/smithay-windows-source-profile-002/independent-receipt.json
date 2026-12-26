@@ -1,0 +1,97 @@
+{
+  "independent_verified": true,
+  "profile_files": 270,
+  "effective_files": 268,
+  "changed_delta_files": 68,
+  "protected_original_count": 1055,
+  "protected_after_count": 1054,
+  "unchanged_count": 1053,
+  "changed": [
+    "third_party/smithay/src/input/touch/mod.rs"
+  ],
+  "metadata_omitted": [
+    "third_party/smithay/.cargo-ok"
+  ],
+  "lock_sha256": {
+    "Cargo.lock": "883010388525e9922dc550da061f412c2004e32fcef37c13559d44ca11e60619",
+    "third_party/wayland-backend/Cargo.lock": "8a617d56e2a39541521b3e8425e4356cc5f76686ac7de6ae460ae919947f6783",
+    "third_party/wayland-client/Cargo.lock": "74804d2dae5953bda810645a487dc6516d0602812556c0d10fde481efbb5673f",
+    "third_party/wayland-protocols-hyprland/Cargo.lock": "a687ec00777028c75e6451804b5a498f74e0292ad71d0f4b3268ff7da0754f9d",
+    "third_party/wayland-protocols-misc/Cargo.lock": "4cb918bc6dbf2f18d57ff1648bbb7e726f6ece66e6af09b7afe704b7e3eb3f58",
+    "third_party/wayland-protocols-plasma/Cargo.lock": "d20647cdfa991e8e624e5c3e97468763afadbc10465342acf85d702b788101ec",
+    "third_party/wayland-protocols-wlr/Cargo.lock": "7526f97aae90f294e6a9f7f9bd23628cbec94f79bc1de6676fd710a07165a2d9",
+    "third_party/wayland-protocols/Cargo.lock": "36d669ea80c85c480dcdd73111099f102da5a3d2ed3addca8b708dcfa08ae864",
+    "third_party/wayland-scanner/Cargo.lock": "998fda68beed7420aa9c6b3271e22173a608eb8a90ee34762ad38733fdd3cf16",
+    "third_party/wayland-server/Cargo.lock": "744101bf1dbca84eb9fabc38ab2d87e4cd029ee4b80c46f97ff862c12e0a901c",
+    "third_party/wayland-sys/Cargo.lock": "4b4f8b4c1b4d9bf93977a30b83b5cfc8679ce7f07e2ea040888268ac7a386738"
+  },
+  "source_key": "2a2786a71fabad4c6aaadaddd1bb7152ad03eaf2d54eaa968adca75fd2b25aa0",
+  "profile_tree_sha256": "1e317844619d017459ca9d53cae283ce393953f2e44edd4e021fd04d77af843b",
+  "effective_tree_sha256": "f652dfc5b8bb665c065c59e390eaee38b504a24a6a6698fec42f931f871e6bb2",
+  "metadata": {
+    "license_sha256": "331891ba7afe9ea12e7f9834bdb37db7abd9131183ed85215f6b4109b0303877",
+    "omitted_vendor_cache_marker": ".cargo-ok",
+    "preserved_upstream_license": "LICENSE.txt",
+    "preserved_upstream_self_lock": "Cargo.lock",
+    "self_lock_sha256": "35b5817c77bf9c89d014c702a21aa698a2f80e3eb6125843b47c609e442e8f14",
+    "vendor_cache_marker_sha256": "afbf9d0f3560b0fd7795e81c42a0a79ee6b6fc67e064f77826aee642cad28d91"
+  },
+  "cache_reuse_equal": true,
+  "artifact_files": {
+    "checkout-bytes.log": "9adefdc7956f9f6c5d910c9b6ee057a103dd892d23d82deea999cdbe0b16da5a",
+    "portable-io.log": "3b5705a620c0244ad7fb04c7aabd757dab7170fd214e35cb4a2641bbdbcb90dd",
+    "prepare-profile.json": "64ee0f7327f43e147bf90a20e4099ba778e22bc54d5e347ab62cfe40c952aa2e",
+    "profile-equivalence.json": "fbc09d7457cc3772eb9c3625ae964009e1678bae1cd5f0745f6689fdce348308",
+    "profile-first.json": "01667b8ea5494bb7de04944559447ba31fe9b3faa6df05cdc9362a9f78720812",
+    "profile-reuse.json": "c118453778e0903ea5e2488b2572b6194d79e07f9d37daca75fbac47780ed70f",
+    "profile-touch.log": "2df9a3adae9fc22910811ecb41a8394c47a2757298ac33be07b186eeb7005d14",
+    "protected-before.json": "e3fcfb0f9ed2b4ba7b3f310e723fbcff74591fa3b09513bb35bdcebc9c11bd8c",
+    "protected-generated.json": "c6b3b2fadc373235c374a69d0027f5df7a3312d579f16ecc8364f17d07b5a704",
+    "toolchain.txt": "853dfc8bf80c70492df852b04753e21ee1c9be92f99cc19484496c28b30724d7",
+    "wayland-frames.log": "33b843a7847891c9254b17e0a77f75d7f237107c2a4741d15753854bfd2730b1"
+  },
+  "schema": "wwn-smithay-windows-profile-independent-receipt-v1",
+  "control_commit": "625aa252cce3c0bebb646ef9c21516864892075b",
+  "windows_commit": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "run": 51969296417,
+  "job": 160680258588,
+  "artifact": 17920108536,
+  "artifact_zip_sha256": "41c39ddc20b5ed1c628f299fbced258c51c459ebaec3f98c2ec06baa79d884b8",
+  "test_results": {
+    "touch": 2,
+    "portable_peer": 3,
+    "portable_transfer": 4,
+    "paired_wayland_frame": 24,
+    "total": 33
+  },
+  "source_only": {
+    "run": 51969296410,
+    "all_three_hosts_identical": true,
+    "comparison_job": 160683100294,
+    "source_key": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+    "tree_sha256": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3",
+    "artifacts": [
+      {
+        "id": 17920507073,
+        "host": "windows",
+        "sha256": "75be8b9fc996ece3fd52d260219abdb6067d2e798ea170347e6280e3ed4d681f"
+      },
+      {
+        "id": 17920243775,
+        "host": "macos",
+        "sha256": "0445b19ed145002c32fba996b5bbb63f130b39d6f741c48a124e48ac1fa5a18c"
+      },
+      {
+        "id": 17920193691,
+        "host": "linux",
+        "sha256": "65210f137ef5392e55e540239fe35c3744a739558ef308615440dab8f8589df5"
+      }
+    ],
+    "windows_symlink": "not-run"
+  },
+  "limits": [
+    "source/profile and ABI unit/integration tests only",
+    "not native host interaction, physical touch, GPU, IME or release proof",
+    "no default root lock change, no branch #256 change"
+  ]
+}

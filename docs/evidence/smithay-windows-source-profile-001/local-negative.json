@@ -1,0 +1,14 @@
+{
+  "same_mtime_existing_tree_refusal": {
+    "exit": 1,
+    "error": "Error: profile source content mismatch: src/input/touch/mod.rs"
+  },
+  "tampered_patch_refusal": {
+    "exit": 1,
+    "error": "Error: unrecognized Windows portability patch"
+  },
+  "wrong_lock_refusal": {
+    "exit": 1,
+    "error": "Error: unadmitted Windows product Cargo.lock; do not overwrite other patch stacks"
+  }
+}

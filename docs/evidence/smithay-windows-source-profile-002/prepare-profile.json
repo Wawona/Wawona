@@ -1,0 +1,26 @@
+{
+  "windows": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+  "control": "625aa252cce3c0bebb646ef9c21516864892075b",
+  "terminal": "607f3f12acdc910726e4d852207d034510207cd7",
+  "framebuffer": "5ae418aafcb011153f3fdefa19e8cc741f1918b7",
+  "terminal_sources": [
+    {
+      "path": "src/term/cell.rs",
+      "tracked_link_blob": "543ed7b75bb153d5659e882f514394b552d1ac7c",
+      "actual_pinned_source": "src\\cell.rs",
+      "sha256": "c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a"
+    },
+    {
+      "path": "src/term/ffi_surface.rs",
+      "tracked_link_blob": "3b9432511005d7cc7d7b98e4b372b67bb8579ce6",
+      "actual_pinned_source": "src\\ffi_surface.rs",
+      "sha256": "81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267"
+    }
+  ],
+  "test_blob": "42dbcc29c1c84f04dc95518caec25844f8894552",
+  "protected_file_count": 1055,
+  "profile_tree_sha256": "1e317844619d017459ca9d53cae283ce393953f2e44edd4e021fd04d77af843b",
+  "effective_tree_sha256": "f652dfc5b8bb665c065c59e390eaee38b504a24a6a6698fec42f931f871e6bb2",
+  "vendor_backup_created": true,
+  "no_fake_sources": true
+}

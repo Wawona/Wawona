@@ -17,3 +17,5 @@ VERSION text eol=lf
 /third_party/smithay-touch-cancel.patch text eol=lf
 /Cargo.lock text eol=lf
 /xtask/Cargo.lock text eol=lf
+/third_party/smithay-windows-portability.patch text eol=lf
+/third_party/smithay-upstream-LICENSE.txt text eol=lf
