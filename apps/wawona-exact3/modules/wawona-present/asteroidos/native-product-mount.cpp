@@ -1,6 +1,8 @@
 #include "WawonaFrameView.hpp"
+#include <QAccessible>
 #include <QFile>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQmlComponent>
@@ -20,12 +22,42 @@ struct Credential { QUrl endpoint; QString session; QByteArray token; QString ou
 std::unique_ptr<Credential> credential;
 int expectedFrames(){return credential->seatToken.isEmpty()?2:credential->touchToken.isEmpty()?3:credential->cancelTest?5:4;}
 QPointingDevice *testTouchDevice(){static auto *device=QTest::createTouchDevice(QInputDevice::DeviceType::TouchScreen);return device;}
+QQuickItem *activeTitle(QQuickItem *item){
+    if(!item||!item->isVisible())return nullptr;
+    if(item->objectName().startsWith("native-text-") &&
+        item->property("text").toString()==QStringLiteral("Apple Container"))return item;
+    for(auto *child:item->childItems())if(auto *title=activeTitle(child))return title;
+    return nullptr;
+}
+bool verifyActiveTitle(QQuickWindow *window){
+    auto *title=activeTitle(window->contentItem());
+    if(!title){qCritical()<<"missing native active session title";return false;}
+    const QString name=title->property("text").toString();
+    const auto rect=title->mapRectToScene(QRectF(0,0,title->width(),title->height()));
+    const int elide=title->property("elide").toInt();
+    // QQuickText exposes the resolved native truncation state. The accessible
+    // interface must retain the original complete name, never the painted
+    // truncated text. Qt::ElideRight is the stock platform behavior.
+    auto *a11y=QAccessible::queryAccessibleInterface(title);
+    const QString accessible=a11y?a11y->text(QAccessible::Name):QString{};
+    const double contentWidth=title->property("contentWidth").toDouble();
+    const bool truncated=title->property("truncated").toBool();
+    const bool clipped=title->clip();
+    qInfo().noquote()<<"native active title receipt"<<QString::fromUtf8(QJsonDocument(QJsonObject{
+        {"title",name},{"accessible",accessible},{"elide",elide},{"truncated",truncated},
+        {"clip",clipped},{"content_width",contentWidth},{"rect",QJsonArray{rect.x(),rect.y(),rect.width(),rect.height()}}
+    }).toJson(QJsonDocument::Compact));
+    return a11y && a11y->role()==QAccessible::StaticText && accessible==name &&
+        elide==Qt::ElideRight && clipped && rect.width()>0 && rect.height()>0 &&
+        (truncated || contentWidth<=rect.width()+0.5);
+}
 int checkAndSave(QQuickItem *item,const QString &name,int stage){
     auto *window=item->window();
     if(!window||!credential)return 1;
     const QImage image=window->grabWindow().convertToFormat(QImage::Format_RGB32);
     const QRectF rect=item->mapRectToScene(QRectF(0,0,item->width(),item->height()));
     if(image.isNull()||rect.width()<40||rect.height()<40)return 2;
+    if(stage==0 && !verifyActiveTitle(window))return 6;
     QSizeF fit(96,64);fit.scale(rect.size(),Qt::KeepAspectRatio);
     const QRectF content(rect.center()-QPointF(fit.width()/2,fit.height()/2),fit);
     const QColor orange(255,128,0);

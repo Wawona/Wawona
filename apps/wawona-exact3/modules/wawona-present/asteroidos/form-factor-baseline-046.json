@@ -1,0 +1,166 @@
+{
+  "source": "run51978897491/046/raw-product-touch-cancel.png",
+  "archive_sha256": "3d3a0af48f52f2389eeb1568143f401a9c64cfdbdf42e5342133c5da059dac28",
+  "profiles": {
+    "square-240": {
+      "viewport": [
+        0,
+        60,
+        240,
+        180
+      ],
+      "actual_drawable_bbox": [
+        0,
+        70,
+        240,
+        230
+      ],
+      "exact_blue_pixels": 38380,
+      "raw_sha256": "0556ff247b67b00ff35c843c41ea137ca103377ab40abd272e3ffbe39480c852"
+    },
+    "square-320": {
+      "viewport": [
+        0,
+        60,
+        320,
+        260
+      ],
+      "actual_drawable_bbox": [
+        0,
+        83,
+        320,
+        297
+      ],
+      "exact_blue_pixels": 68455,
+      "raw_sha256": "2edbba88d623e9a80306bef42c730582701114d2aa8388434c4726d12cca89cb"
+    },
+    "round-240": {
+      "viewport": [
+        35,
+        96,
+        170,
+        108
+      ],
+      "actual_drawable_bbox": [
+        39,
+        96,
+        201,
+        204
+      ],
+      "exact_blue_pixels": 17496,
+      "raw_sha256": "58255e4a6cdf1aa3df72d48d1bfbbf01f961417f9e11834f6b8d82233fee5f88"
+    },
+    "round-400": {
+      "viewport": [
+        59,
+        119,
+        282,
+        222
+      ],
+      "actual_drawable_bbox": [
+        59,
+        136,
+        341,
+        324
+      ],
+      "exact_blue_pixels": 53016,
+      "raw_sha256": "2f4d6414873f3806d3ad6edc65f17d9aa70431215cbc341d588a80343fd9d24c"
+    },
+    "flat-tire-20": {
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "actual_drawable_bbox": [
+        47,
+        115,
+        273,
+        265
+      ],
+      "exact_blue_pixels": 33900,
+      "raw_sha256": "25b92a6cba25c50702fd9f5fdec75d600f5bd543af8fce5c87ffbfd4869463f8"
+    },
+    "flat-tire-30": {
+      "viewport": [
+        47,
+        107,
+        226,
+        166
+      ],
+      "actual_drawable_bbox": [
+        47,
+        115,
+        273,
+        265
+      ],
+      "exact_blue_pixels": 33900,
+      "raw_sha256": "504cee6fdcbc6fdc16a46d6e5c5da210e40cfa42054d2ddcb3518b9540875ffa"
+    },
+    "flat-tire-30-wide-gesture": {
+      "viewport": [
+        53,
+        113,
+        254,
+        194
+      ],
+      "actual_drawable_bbox": [
+        53,
+        125,
+        307,
+        295
+      ],
+      "exact_blue_pixels": 43180,
+      "raw_sha256": "0b615308988982f792d5cbf162294cfe4897820291ff036cbe0e8e885c7edff6"
+    },
+    "rectangle": {
+      "viewport": [
+        0,
+        60,
+        320,
+        300
+      ],
+      "actual_drawable_bbox": [
+        0,
+        103,
+        320,
+        317
+      ],
+      "exact_blue_pixels": 68455,
+      "raw_sha256": "5503e690c02e4023ec005d60a952134cc7c373df0067dacc0f701fdb09d52571"
+    },
+    "rounded-rectangle": {
+      "viewport": [
+        9,
+        70,
+        302,
+        280
+      ],
+      "actual_drawable_bbox": [
+        9,
+        109,
+        311,
+        311
+      ],
+      "exact_blue_pixels": 61004,
+      "raw_sha256": "57371ee752b0e3ae1fd646246d5c03f56a01f98738b99daf9c1d00a75502c51b"
+    },
+    "rounded-square": {
+      "viewport": [
+        9,
+        70,
+        302,
+        240
+      ],
+      "actual_drawable_bbox": [
+        9,
+        89,
+        311,
+        291
+      ],
+      "exact_blue_pixels": 61004,
+      "raw_sha256": "bd131e280a59c50d2a99924b515143b641e45960bf277a29fb0e1e26feb060cc"
+    }
+  }
+}
