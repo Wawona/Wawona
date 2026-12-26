@@ -136,6 +136,18 @@ jobs:
           cd exact-web-pin
           target/debug/exact check web "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
           target/debug/exact --static-web build "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
+          # Verify canonical actual publication, not merely the helper unit.
+          python3 - "$RUNNER_TEMP/web-dist" <<'PYTHON'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          html = (root / 'index.html').read_text()
+          assert html.count('@supports (color:contrast-color(black))') == 1, 'missing or duplicate canonical native contrast sheet'
+          assert '@supports (color:color(from red xyz-d65 x y z)) and (opacity:sign(1))' in html, 'missing relative contrast fallback'
+          assert '@media (forced-colors:active){body :where([role=tab][aria-selected=true]:not(:focus-visible))' in html, 'missing forced-color selected state'
+          evidence = {'index_sha256':hashlib.sha256((root/'index.html').read_bytes()).hexdigest(),'native_contrast_sheet_count':1,'relative_fallback':True,'forced_colors_selected':True}
+          (root.parent/'web-evidence'/'accent-publication.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PYTHON
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: web-product-publication

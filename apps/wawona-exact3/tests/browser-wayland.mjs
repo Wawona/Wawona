@@ -225,7 +225,7 @@ let version;
           const lum=a=>a.slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
           const a=rgb(fg),b=rgb(bg),l1=lum(a),l2=lum(b),cs=getComputedStyle(t);
           return {fg,bg,rgba:[a,b],contrast:(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05),overflow:document.documentElement.scrollWidth>innerWidth+1,tabHeight:t.getBoundingClientRect().height,
-            nativeContrastFunction:CSS.supports('color','contrast-color(black)'),outline:{style:cs.outlineStyle,width:parseFloat(cs.outlineWidth),color:cs.outlineColor},selected:t.getAttribute('aria-selected')==='true'};
+            nativeContrastFunction:CSS.supports('color','contrast-color(black)'),outline:{style:cs.outlineStyle,width:parseFloat(cs.outlineWidth),color:cs.outlineColor},selected:t.getAttribute('aria-selected')==='true',forcedColorAdjust:cs.forcedColorAdjust};
         });
         const checkTheme=async(theme,mode,pixels)=>{
           await page.emulateMedia({colorScheme:theme});
@@ -236,6 +236,44 @@ let version;
           await screenshot(page,name+'-'+(mode==='keyboard'?'keyboard-':'')+'live-'+theme);
         };
         for(const theme of ['dark','light'])await checkTheme(theme,'pointer',magenta);
+        // Exercise the emitted role stylesheet with two local accent scopes
+        // and an explicit authored ink override. This is CSS-only capability
+        // proof, not a synthetic compositor frame or an old-browser claim.
+        const accentScoping=await page.evaluate(()=>{
+          const role='var(--exact-accent-text, var(--exact-accent-auto-text, AccentColorText))';
+          const scope=document.createElement('div'),probe=document.createElement('span');
+          Object.assign(scope.style,{position:'absolute',width:'0',height:'0',overflow:'hidden',visibility:'hidden',pointerEvents:'none'});
+          probe.style.color=role;scope.append(probe);document.body.append(scope);
+          const cx=document.createElement('canvas').getContext('2d');
+          const rgba=v=>{cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data);};
+          const ink=()=>rgba(getComputedStyle(probe).color);
+          const palette=[['#0075ff',[0,0,0,255]],['#102040',[255,255,255,255]],['#fce044',[0,0,0,255]]];
+          const samples=palette.map(([accent,expected])=>{scope.style.setProperty('--exact-accent',accent);return {accent,expected,observed:ink()};});
+          scope.style.setProperty('--exact-accent','#102040');
+          scope.style.setProperty('--exact-accent-text','#fefefe');
+          const override=ink();scope.style.removeProperty('--exact-accent-text');
+          // Read the actual relative-color declaration from the emitted CSS,
+          // then evaluate that branch directly even on a modern browser.
+          const walk=rules=>{for(const r of rules){const v=r.style?.getPropertyValue('--exact-accent-auto-text');if(v?.trim().startsWith('color(from'))return v;if(r.cssRules){const x=walk(r.cssRules);if(x)return x;}}};
+          let fallback;
+          for(const sheet of document.styleSheets){try{fallback=walk(sheet.cssRules)||fallback;}catch{}}
+          const relativeSupported=CSS.supports('color','color(from red xyz-d65 x y z)')&&CSS.supports('opacity','sign(1)');
+          const relative=[];
+          if(relativeSupported&&fallback){
+            probe.style.color=fallback;
+            for(const [accent,expected] of palette){scope.style.setProperty('--exact-accent',accent);relative.push({accent,expected,observed:ink()});}
+          }
+          scope.remove();
+          return {samples,override,relativeSupported,relativeDeclarationPresent:!!fallback,relative};
+        });
+        themeReceipts.push({theme:'accent-scope-lab',mode:'pointer',...accentScoping});
+        for(const v of accentScoping.samples)assert.deepEqual(v.observed,v.expected,'nested native accent role must track actual scope');
+        assert.deepEqual(accentScoping.override,[254,254,254,255],'explicit authored foreground must remain authoritative');
+        assert.ok(accentScoping.relativeDeclarationPresent,'relative contrast fallback must be in emitted stylesheet');
+        if(accentScoping.relativeSupported){
+          assert.equal(accentScoping.relative.length,3);
+          for(const v of accentScoping.relative)assert.deepEqual(v.observed,v.expected,'CSS-only relative contrast branch must produce correct ink');
+        }
         const forcedColorsSupported=await page.evaluate(()=>matchMedia('(forced-colors: none)').matches);
         if(forcedColorsSupported){
           await page.emulateMedia({colorScheme:'light',forcedColors:'active'});
@@ -243,7 +281,7 @@ let version;
           await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(magenta),'forced-colors retains actual Wayland client pixels',[host,guest,client]);
           const proof=await tabAppearance();
           themeReceipts.push({theme:'forced-colors',mode:'pointer',supported:true,...proof});
-          assert.ok(proof.selected&&!proof.overflow&&proof.outline.style!=='none'&&proof.outline.width>=2,'forced-colors selected native tab retains visible indicator: '+JSON.stringify(proof));
+          assert.ok(proof.selected&&!proof.overflow&&proof.outline.style!=='none'&&proof.outline.width>=2&&proof.forcedColorAdjust!=='none','forced-colors selected native tab retains visible indicator: '+JSON.stringify(proof));
           await screenshot(page,name+'-live-forced-colors');
           await page.emulateMedia({forcedColors:'none'});
         }else themeReceipts.push({theme:'forced-colors',mode:'pointer',supported:false});
