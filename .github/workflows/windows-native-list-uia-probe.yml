@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   stock-provider:
+    # One-time stock diagnostic already completed at this exact immutable head.
+    if: github.event.pull_request.head.sha == '19f6a2e58f68fafafed51fd81063a8073a95c477'
     runs-on: windows-2022
     timeout-minutes: 10
     defaults:
