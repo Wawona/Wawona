@@ -1,9 +1,11 @@
 // iOS/iPadOS compositor viewport for `local/wawona-present`.
 // Links directly to the static `libwawona.a` Rust Wayland compositor core,
-// creates a real Wayland Unix socket inside the app sandbox runtime dir,
-// presents genuine CPU `wl_shm` client buffers via CoreGraphics/CALayer,
-// forwards UIKit multi-touch events into the Wayland seat, and tears down
-// sessions/sockets cleanly on Stop or unmount.
+// creates a unique owned private Wayland Unix socket directory (serialized
+// around XDG_RUNTIME_DIR), validates and presents genuine CPU `wl_shm` client
+// buffers via CoreGraphics/CALayer, maps multi-touch events inside the
+// aspect-fit destination rectangle with per-contact window ownership, and
+// cleans up only resources owned by this session on Stop, disconnect,
+// backgrounding, or unmount.
 import CoreGraphics
 import Foundation
 import QuartzCore
@@ -104,6 +106,57 @@ private struct WWNCBufferData {
     var contentSeq: UInt64
 }
 
+private struct ActiveTouch {
+    let id: Int32
+    let windowId: UInt64
+}
+
+private enum WawonaRuntimeEnv {
+    static let startLock = NSLock()
+    static let maxDim: Int = 8192
+    static let maxBytes: Int = 128 * 1024 * 1024
+    static let maxBuffersPerTick: Int = 4
+    static let traceEnabled: Bool = (getenv("WWN_IOS_TRACE") != nil)
+
+    /// Creates a unique, private (0700) directory that fits inside the 103-byte AF_UNIX sun_path limit.
+    static func makeOwnedRuntimeDirectory(socketName: String) -> URL? {
+        let preferredBase = FileManager.default.temporaryDirectory
+        let preferredTemplate = preferredBase.appendingPathComponent("wwn-XXXXXX").path
+        let candidateTemplate: String
+        if preferredTemplate.utf8.count + 1 + socketName.utf8.count <= 100 {
+            candidateTemplate = preferredTemplate
+        } else {
+            candidateTemplate = "/tmp/wwnXXXXXX"
+        }
+        var bytes = Array(candidateTemplate.utf8CString)
+        let created = bytes.withUnsafeMutableBufferPointer { buf -> String? in
+            guard let ptr = buf.baseAddress, mkdtemp(ptr) != nil else { return nil }
+            return String(cString: ptr)
+        }
+        guard let dir = created else { return nil }
+        let url = URL(fileURLWithPath: dir, isDirectory: true)
+        try? FileManager.default.setAttributes([.posixPermissions: NSNumber(value: 0o700)], ofItemAtPath: url.path)
+        return url
+    }
+
+    static func withEnvVar(_ name: String, value: String?, _ body: () -> Void) {
+        let prev = getenv(name).map { String(cString: $0) }
+        if let value {
+            setenv(name, value, 1)
+        } else {
+            unsetenv(name)
+        }
+        defer {
+            if let prev {
+                setenv(name, prev, 1)
+            } else {
+                unsetenv(name)
+            }
+        }
+        body()
+    }
+}
+
 @MainActor
 final class WawonaPresentModule: ExactModule {
     override class var views: [String: ExactNativeFactory] {
@@ -166,16 +219,23 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
 
     private var core: UnsafeMutableRawPointer?
     private var displayLink: CADisplayLink?
+    private var bgObserver: NSObjectProtocol?
     private var activeMachineId: String = ""
+    private var ownedRuntimeDir: URL?
     private var activeSocketPath: String?
     private var activeWindowId: UInt64 = 0
-    private var activeTouchIds: [ObjectIdentifier: Int32] = [:]
+    private var lastBufferPixelSize: CGSize = .zero
+    private var lastBufferScale: UInt32 = 1
+    private var activeTouches: [ObjectIdentifier: ActiveTouch] = [:]
     private var nextTouchId: Int32 = 0
+    private var maxConcurrentContacts: Int = 0
     private var lastOutputWidth: UInt32 = 0
     private var lastOutputHeight: UInt32 = 0
     private var framesPresented: UInt64 = 0
     private var buffersReleased: UInt64 = 0
+    private var buffersDroppedInvalid: UInt64 = 0
     private var touchEventsSent: UInt64 = 0
+    private var touchesRejectedOutside: UInt64 = 0
     private var lastClientCount: UInt32 = 0
     private var currentTouchMode: String = "multi-touch"
     private var currentEndpointHint: String = ""
@@ -249,17 +309,30 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
             self?.handleTouchesEnded(touches)
         }
         container.onTouchesCancelled = { [weak self] _, _ in
-            self?.handleTouchesCancelled()
+            self?.cancelAllActiveTouches(reason: "uikit-cancel")
         }
         container.onWillMoveToSuperview = { [weak self] newSuperview in
             if newSuperview == nil {
                 self?.stopCompositor(reason: "unmount")
             }
         }
+        bgObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.cancelAllActiveTouches(reason: "background")
+            }
+        }
     }
 
     deinit {
         MainActor.assumeIsolated {
+            if let obs = bgObserver {
+                NotificationCenter.default.removeObserver(obs)
+                bgObserver = nil
+            }
             stopCompositor(reason: "deinit")
         }
     }
@@ -284,69 +357,77 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
 
     // MARK: - Compositor Lifecycle
 
-    private func sanitizedSocketStem(_ value: String) -> String {
-        let mapped = value.lowercased().map { ch -> Character in
-            ch.isLetter || ch.isNumber || ch == "-" ? ch : "-"
-        }
-        let stem = String(mapped).prefix(20)
-        return stem.isEmpty ? "wayland-0" : "wwn-\(stem)"
+    private func resetSessionState() {
+        activeWindowId = 0
+        lastBufferPixelSize = .zero
+        lastBufferScale = 1
+        activeTouches.removeAll()
+        nextTouchId = 0
+        maxConcurrentContacts = 0
+        lastOutputWidth = 0
+        lastOutputHeight = 0
+        framesPresented = 0
+        buffersReleased = 0
+        buffersDroppedInvalid = 0
+        touchEventsSent = 0
+        touchesRejectedOutside = 0
+        lastClientCount = 0
     }
 
     private func startCompositor(sessionKey: String) {
-        let stem = sanitizedSocketStem(sessionKey)
-        let preferredDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("wwn-\(stem)", isDirectory: true)
+        resetSessionState()
         let socketName = "wayland-0"
-        // macOS/iOS AF_UNIX sun_path max is 103 bytes (+ NUL). Simulator container paths exceed that.
-        let runtimeDir: URL
-        if preferredDir.appendingPathComponent(socketName).path.utf8.count <= 100 {
-            runtimeDir = preferredDir
-        } else {
-            runtimeDir = URL(fileURLWithPath: "/tmp/wwn-\(stem.prefix(8))", isDirectory: true)
-        }
-        do {
-            try FileManager.default.createDirectory(at: runtimeDir, withIntermediateDirectories: true, attributes: [
-                .posixPermissions: NSNumber(value: 0o700),
-            ])
-        } catch {
+        guard let runtimeDir = WawonaRuntimeEnv.makeOwnedRuntimeDirectory(socketName: socketName) else {
             badge.text = "  Error  "
-            detailLabel.text = "Failed to create XDG_RUNTIME_DIR: \(error.localizedDescription)"
+            detailLabel.text = "Failed to allocate private XDG_RUNTIME_DIR."
             return
         }
-        setenv("XDG_RUNTIME_DIR", runtimeDir.path, 1)
-        if getenv("WAWONA_XKB_DATAROOT") == nil, let res = Bundle.main.resourceURL {
+        ownedRuntimeDir = runtimeDir
+
+        var xkbRoot: String?
+        if let res = Bundle.main.resourceURL {
             for rel in ["xkb", "share/X11/xkb"] {
                 let candidate = res.appendingPathComponent(rel, isDirectory: true)
                 if FileManager.default.fileExists(atPath: candidate.path) {
-                    setenv("WAWONA_XKB_DATAROOT", candidate.path, 1)
+                    xkbRoot = candidate.path
                     break
                 }
             }
         }
 
-        guard let created = WWNCoreNew() else {
-            badge.text = "  Error  "
-            detailLabel.text = "WWNCoreNew returned null."
-            return
+        var created: UnsafeMutableRawPointer?
+        var started = false
+        WawonaRuntimeEnv.startLock.lock()
+        WawonaRuntimeEnv.withEnvVar("XDG_RUNTIME_DIR", value: runtimeDir.path) {
+            WawonaRuntimeEnv.withEnvVar("WAWONA_XKB_DATAROOT", value: xkbRoot) {
+                guard let c = WWNCoreNew() else { return }
+                let ok = socketName.withCString { WWNCoreStart(c, $0) }
+                if ok || WWNCoreIsRunning(c) {
+                    created = c
+                    started = true
+                } else {
+                    WWNCoreFree(c)
+                }
+            }
         }
+        WawonaRuntimeEnv.startLock.unlock()
 
-        let started = socketName.withCString { WWNCoreStart(created, $0) }
-        guard started || WWNCoreIsRunning(created) else {
-            WWNCoreFree(created)
+        guard started, let corePtr = created else {
+            cleanupOwnedRuntimeDir()
             badge.text = "  Error  "
             detailLabel.text = "WWNCoreStart failed for socket \(socketName)."
+            logEvent("START_FAILED session=\(sessionKey)")
             return
         }
 
-        core = created
-        if let cPath = WWNCoreGetSocketPath(created) {
+        core = corePtr
+        if let cPath = WWNCoreGetSocketPath(corePtr) {
             activeSocketPath = String(cString: cPath)
             WWNStringFree(cPath)
         } else {
             activeSocketPath = runtimeDir.appendingPathComponent(socketName).path
         }
 
-        // Write active socket path so external simulator tooling can attach a real wl_shm client.
         if let path = activeSocketPath {
             let marker = FileManager.default.temporaryDirectory.appendingPathComponent("wawona-active-socket.txt")
             try? path.write(to: marker, atomically: true, encoding: .utf8)
@@ -357,7 +438,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
 
         badge.text = "  Listening  "
         badge.backgroundColor = UIColor(red: 0.08, green: 0.34, blue: 0.22, alpha: 1.0)
-        detailLabel.text = "Wayland compositor running. Connect a wl_shm client to the sandbox socket."
+        detailLabel.text = "Wayland compositor running. Connect a wl_shm client to the private session socket."
         overlayStack.isHidden = false
 
         let link = CADisplayLink(target: self, selector: #selector(pumpTick))
@@ -368,24 +449,31 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         refreshMeta()
     }
 
+    private func cleanupOwnedRuntimeDir() {
+        guard let dir = ownedRuntimeDir else { return }
+        // Only remove socket/lock files strictly inside the directory this instance created.
+        if let path = activeSocketPath, path.hasPrefix(dir.path + "/") {
+            try? FileManager.default.removeItem(atPath: path)
+            try? FileManager.default.removeItem(atPath: path + ".lock")
+        }
+        try? FileManager.default.removeItem(at: dir)
+        ownedRuntimeDir = nil
+        activeSocketPath = nil
+    }
+
     private func stopCompositor(reason: String) {
         displayLink?.invalidate()
         displayLink = nil
         if let c = core {
+            cancelAllActiveTouches(reason: reason)
             let disconnected = WWNCoreDisconnectAllClients(c)
             let stopped = WWNCoreStop(c)
             WWNCoreFree(c)
             core = nil
-            logEvent("STOP reason=\(reason) disconnected=\(disconnected) stopped=\(stopped) frames=\(framesPresented) released=\(buffersReleased) touches=\(touchEventsSent)")
+            logEvent("STOP reason=\(reason) disconnected=\(disconnected) stopped=\(stopped) frames=\(framesPresented) released=\(buffersReleased) invalid=\(buffersDroppedInvalid) touches=\(touchEventsSent) rejected_outside=\(touchesRejectedOutside) max_contacts=\(maxConcurrentContacts)")
         }
-        if let path = activeSocketPath {
-            try? FileManager.default.removeItem(atPath: path)
-            try? FileManager.default.removeItem(atPath: path + ".lock")
-            activeSocketPath = nil
-        }
-        activeWindowId = 0
-        activeTouchIds.removeAll()
-        lastClientCount = 0
+        cleanupOwnedRuntimeDir()
+        resetSessionState()
         frameLayer.contents = nil
         overlayStack.isHidden = false
         badge.text = "  Not Mounted  "
@@ -402,8 +490,8 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         CATransaction.commit()
 
         guard let c = core, size.width >= 1, size.height >= 1 else { return }
-        let pxW = UInt32(max(1, Int((size.width * scale).rounded())))
-        let pxH = UInt32(max(1, Int((size.height * scale).rounded())))
+        let pxW = UInt32(max(1, min(WawonaRuntimeEnv.maxDim, Int((size.width * scale).rounded()))))
+        let pxH = UInt32(max(1, min(WawonaRuntimeEnv.maxDim, Int((size.height * scale).rounded()))))
         if pxW == lastOutputWidth && pxH == lastOutputHeight { return }
         lastOutputWidth = pxW
         lastOutputHeight = pxH
@@ -414,7 +502,7 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
         logEvent("RESIZE px=\(pxW)x\(pxH) scale=\(scale) windowId=\(activeWindowId)")
     }
 
-    // MARK: - Event Pump & Real wl_shm Presentation
+    // MARK: - Event Pump & Bounded wl_shm Presentation
 
     @objc private func pumpTick() {
         guard let c = core else { return }
@@ -426,26 +514,42 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
             lastClientCount = clients
             logEvent("CLIENTS prev=\(prev) now=\(clients)")
             if clients == 0 && prev > 0 {
+                cancelAllActiveTouches(reason: "disconnect")
                 activeWindowId = 0
+                lastBufferPixelSize = .zero
                 frameLayer.contents = nil
                 overlayStack.isHidden = false
                 badge.text = "  Listening  "
                 badge.backgroundColor = UIColor(red: 0.08, green: 0.34, blue: 0.22, alpha: 1.0)
-                detailLabel.text = "Client disconnected. Compositor still listening on sandbox socket."
+                detailLabel.text = "Client disconnected. Compositor still listening on private session socket."
             }
             refreshMeta()
         }
 
-        while let ptr = WWNCorePopPendingBuffer(c) {
-            presentBuffer(core: c, data: ptr)
-            WWNBufferDataFree(ptr)
+        // Bounded drain: process at most maxBuffersPerTick queued buffers per frame.
+        var drained: [UnsafeMutablePointer<WWNCBufferData>] = []
+        while drained.count < WawonaRuntimeEnv.maxBuffersPerTick, let ptr = WWNCorePopPendingBuffer(c) {
+            drained.append(ptr)
+        }
+        if !drained.isEmpty {
+            let nowMs = self.nowMs()
+            for (idx, ptr) in drained.enumerated() {
+                let isLatest = (idx == drained.count - 1)
+                if isLatest {
+                    presentBuffer(core: c, data: ptr)
+                } else {
+                    let buf = ptr.pointee
+                    WWNCoreNotifyBufferConsumed(c, buf.surfaceId, buf.bufferId, nowMs)
+                    buffersReleased += 1
+                }
+                WWNBufferDataFree(ptr)
+            }
         }
         WWNCoreFlushClients(c)
     }
 
     private func presentBuffer(core c: UnsafeMutableRawPointer, data ptr: UnsafeMutablePointer<WWNCBufferData>) {
         let buf = ptr.pointee
-        activeWindowId = buf.windowId
         let w = Int(buf.width)
         let h = Int(buf.height)
         let stride = Int(buf.stride)
@@ -457,13 +561,24 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
             buffersReleased += 1
         }
 
-        guard let pixels = buf.pixels, w > 0, h > 0, stride >= w * 4, buf.size >= stride * h else {
+        // Strict validation: dimensions, stride, format, and overflow-safe byte size.
+        guard let pixels = buf.pixels,
+              w > 0, w <= WawonaRuntimeEnv.maxDim,
+              h > 0, h <= WawonaRuntimeEnv.maxDim,
+              (buf.format == 0 || buf.format == 1),
+              stride >= w * 4, stride <= WawonaRuntimeEnv.maxDim * 4 else {
+            buffersDroppedInvalid += 1
+            return
+        }
+        let (byteCount, overflow) = stride.multipliedReportingOverflow(by: h)
+        guard !overflow, byteCount > 0, byteCount <= WawonaRuntimeEnv.maxBytes, buf.size >= byteCount else {
+            buffersDroppedInvalid += 1
             return
         }
 
         let copied: Data
         if buf.topOriginRowReverse != 0 {
-            var flipped = Data(count: stride * h)
+            var flipped = Data(count: byteCount)
             flipped.withUnsafeMutableBytes { dst in
                 guard let dstBase = dst.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
                 for row in 0..<h {
@@ -473,13 +588,11 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
             }
             copied = flipped
         } else {
-            copied = Data(bytes: pixels, count: stride * h)
+            copied = Data(bytes: pixels, count: byteCount)
         }
 
         let alphaInfo: CGImageAlphaInfo = (buf.format == 1) ? .noneSkipFirst : .premultipliedFirst
         let bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-
         guard let provider = CGDataProvider(data: copied as CFData),
               let image = CGImage(
                   width: w,
@@ -487,39 +600,72 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
                   bitsPerComponent: 8,
                   bitsPerPixel: 32,
                   bytesPerRow: stride,
-                  space: colorSpace,
+                  space: CGColorSpaceCreateDeviceRGB(),
                   bitmapInfo: bitmapInfo,
                   provider: provider,
                   decode: nil,
                   shouldInterpolate: false,
                   intent: .defaultIntent
               ) else {
+            buffersDroppedInvalid += 1
             return
         }
 
+        activeWindowId = buf.windowId
+        lastBufferPixelSize = CGSize(width: w, height: h)
+        lastBufferScale = max(1, buf.bufferScale)
+
+        let surfaceId = buf.surfaceId
+        let contentSeq = buf.contentSeq
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        // Report layer commit completion (not hardware scanout; refresh_ns = 0).
+        CATransaction.setCompletionBlock { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let liveCore = self.core else { return }
+                let commitNs = DispatchTime.now().uptimeNanoseconds
+                WWNCoreNotifyDisplayed(liveCore, surfaceId, contentSeq, commitNs, 0)
+            }
+        }
         frameLayer.contents = image
         CATransaction.commit()
 
         overlayStack.isHidden = true
         framesPresented += 1
-        WWNCoreNotifyDisplayed(c, buf.surfaceId, buf.contentSeq, nowNs, 0)
 
-        let b = copied[0]
-        let g = copied[1]
-        let r = copied[2]
-        logEvent("FRAME #\(framesPresented) win=\(buf.windowId) surf=\(buf.surfaceId) buf=\(buf.bufferId) seq=\(buf.contentSeq) size=\(w)x\(h) rgb=(\(r),\(g),\(b)) released=\(buffersReleased)")
+        if framesPresented <= 5 || WawonaRuntimeEnv.traceEnabled {
+            let b = copied[0], g = copied[1], r = copied[2]
+            logEvent("FRAME #\(framesPresented) win=\(buf.windowId) surf=\(buf.surfaceId) buf=\(buf.bufferId) seq=\(buf.contentSeq) size=\(w)x\(h) scale=\(lastBufferScale) rgb=(\(r),\(g),\(b)) released=\(buffersReleased)")
+        }
         refreshMeta()
     }
 
-    // MARK: - Native UIKit Multi-Touch -> Wayland Seat
+    // MARK: - Aspect-Fit Touch Coordinate Mapping & Per-Contact Ownership
 
-    private func touchCoords(for touch: UITouch) -> (Double, Double) {
-        let pt = touch.location(in: container)
-        let x = max(0.0, Double(pt.x))
-        let y = max(0.0, Double(pt.y))
-        return (x, y)
+    private func aspectFitRect(contentSize: CGSize, in bounds: CGRect) -> CGRect? {
+        guard contentSize.width > 0, contentSize.height > 0,
+              bounds.width > 0, bounds.height > 0 else { return nil }
+        let ratio = min(bounds.width / contentSize.width, bounds.height / contentSize.height)
+        let w = contentSize.width * ratio
+        let h = contentSize.height * ratio
+        return CGRect(
+            x: bounds.minX + (bounds.width - w) * 0.5,
+            y: bounds.minY + (bounds.height - h) * 0.5,
+            width: w,
+            height: h
+        )
+    }
+
+    /// Maps a UIKit point strictly within the aspect-fit destination rect to logical window coordinates.
+    /// Returns nil for touches in the letterbox or outside the active client surface.
+    private func mapPointToSurface(_ pt: CGPoint) -> (Double, Double)? {
+        guard let dest = aspectFitRect(contentSize: lastBufferPixelSize, in: container.bounds),
+              dest.contains(pt) else { return nil }
+        let nx = (pt.x - dest.minX) / dest.width
+        let ny = (pt.y - dest.minY) / dest.height
+        let logicalW = Double(lastBufferPixelSize.width) / Double(max(1, lastBufferScale))
+        let logicalH = Double(lastBufferPixelSize.height) / Double(max(1, lastBufferScale))
+        return (nx * logicalW, ny * logicalH)
     }
 
     private func nowMs() -> UInt32 {
@@ -527,56 +673,77 @@ private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent 
     }
 
     private func handleTouchesBegan(_ touches: Set<UITouch>) {
-        guard let c = core else { return }
+        guard let c = core, activeWindowId != 0 else { return }
         let ts = nowMs()
+        var emitted = false
         for t in touches {
+            guard let (x, y) = mapPointToSurface(t.location(in: container)) else {
+                touchesRejectedOutside += 1
+                continue
+            }
             let key = ObjectIdentifier(t)
             let id = nextTouchId
             nextTouchId &+= 1
-            activeTouchIds[key] = id
-            let (x, y) = touchCoords(for: t)
+            activeTouches[key] = ActiveTouch(id: id, windowId: activeWindowId)
+            if activeTouches.count > maxConcurrentContacts {
+                maxConcurrentContacts = activeTouches.count
+            }
             WWNCoreInjectTouchDownForWindow(c, activeWindowId, id, x, y, ts)
             touchEventsSent += 1
-            logEvent("TOUCH_DOWN id=\(id) x=\(Int(x)) y=\(Int(y)) win=\(activeWindowId)")
+            emitted = true
+            logEvent("TOUCH_DOWN id=\(id) x=\(Int(x)) y=\(Int(y)) win=\(activeWindowId) active=\(activeTouches.count)")
         }
-        WWNCoreInjectTouchFrame(c)
-        WWNCoreFlushClients(c)
+        if emitted {
+            WWNCoreInjectTouchFrame(c)
+            WWNCoreFlushClients(c)
+        }
     }
 
     private func handleTouchesMoved(_ touches: Set<UITouch>) {
         guard let c = core else { return }
         let ts = nowMs()
+        var emitted = false
         for t in touches {
-            guard let id = activeTouchIds[ObjectIdentifier(t)] else { continue }
-            let (x, y) = touchCoords(for: t)
-            WWNCoreInjectTouchMotionForWindow(c, activeWindowId, id, x, y, ts)
+            guard let contact = activeTouches[ObjectIdentifier(t)],
+                  let (x, y) = mapPointToSurface(t.location(in: container)) else { continue }
+            WWNCoreInjectTouchMotionForWindow(c, contact.windowId, contact.id, x, y, ts)
             touchEventsSent += 1
+            emitted = true
         }
-        WWNCoreInjectTouchFrame(c)
-        WWNCoreFlushClients(c)
+        if emitted {
+            WWNCoreInjectTouchFrame(c)
+            WWNCoreFlushClients(c)
+        }
     }
 
     private func handleTouchesEnded(_ touches: Set<UITouch>) {
         guard let c = core else { return }
         let ts = nowMs()
+        var emitted = false
         for t in touches {
-            let key = ObjectIdentifier(t)
-            guard let id = activeTouchIds.removeValue(forKey: key) else { continue }
-            WWNCoreInjectTouchUpForWindow(c, activeWindowId, id, ts)
+            guard let contact = activeTouches.removeValue(forKey: ObjectIdentifier(t)) else { continue }
+            WWNCoreInjectTouchUpForWindow(c, contact.windowId, contact.id, ts)
             touchEventsSent += 1
-            logEvent("TOUCH_UP id=\(id) win=\(activeWindowId)")
+            emitted = true
+            logEvent("TOUCH_UP id=\(contact.id) win=\(contact.windowId)")
         }
-        WWNCoreInjectTouchFrame(c)
-        WWNCoreFlushClients(c)
+        if emitted {
+            WWNCoreInjectTouchFrame(c)
+            WWNCoreFlushClients(c)
+        }
     }
 
-    private func handleTouchesCancelled() {
-        guard let c = core else { return }
-        activeTouchIds.removeAll()
+    private func cancelAllActiveTouches(reason: String) {
+        guard let c = core, !activeTouches.isEmpty else {
+            activeTouches.removeAll()
+            return
+        }
+        let count = activeTouches.count
+        activeTouches.removeAll()
         WWNCoreInjectTouchCancel(c)
         WWNCoreInjectTouchFrame(c)
         WWNCoreFlushClients(c)
-        logEvent("TOUCH_CANCEL")
+        logEvent("TOUCH_CANCEL reason=\(reason) count=\(count)")
     }
 
     private func refreshMeta() {
