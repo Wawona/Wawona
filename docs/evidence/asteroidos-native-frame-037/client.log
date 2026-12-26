@@ -1,0 +1,7 @@
+[wl-shm-client] actual yellow commit
+[wl-shm-client] actual quadrant commit after release
+Io error: Broken pipe (os error 32)
+Error: Backend error: Io error: Broken pipe (os error 32)
+
+Caused by:
+    Io error: Broken pipe (os error 32)
