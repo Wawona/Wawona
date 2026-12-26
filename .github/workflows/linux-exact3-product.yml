@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 04d34ceb0da93bcfb6b87556e0e6561807dfaf84
+          ref: 7bc6b45b130f16b941ee918df5d33be271aaa3dc
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -107,6 +107,9 @@ jobs:
           # another GTK host; the SDK stage still resolves and verifies offline.
           cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
+          # Match the generated native-view provider's actual compile flags.
+          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --nocapture 2>&1 | tee ../evidence/native-title-admission.txt
+          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --test desktop seeded_native_provider_document_title_tracks_state -- --nocapture 2>&1 | tee ../evidence/native-title-runtime.txt
       - name: Stage actual Wawona Contract and generated Linux module
         run: |
           set -euo pipefail
