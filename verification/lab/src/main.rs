@@ -146,6 +146,43 @@ fn discover(exact:&Path)->R<Value>{
  require(!demos.is_empty(),"no Exact demos discovered")?;
  Ok(json!({"schema":1,"exact_source":source,"command":["git","ls-files","-z"],"contracts":demos,"reference_roots":refs,"complete_runtime_proof":false}))
 }
+
+fn hex_sha256(s:&str)->bool{s.len()==64&&s.bytes().all(|b|b.is_ascii_hexdigit()&&!b.is_ascii_uppercase())}
+fn verify_development(root:&Path,rel:&str,artifact_file:Option<(u64,&Path)>)->R<Value>{
+ let (reg,p,pol,ledger)=load(root)?;validates(&reg,&p,&pol,&ledger)?;
+ require(rel.starts_with("docs/evidence/lab-")&&rel.ends_with(".json"),"expected checked-in lab receipt path")?;
+ let path=safe_child(root,rel)?;let r=read(&path)?;
+ require(r["schema_version"]==1&&r["classification"]=="development_evidence"&&r["release_claim"]==false&&r["physical_device"]==false,"receipt cannot promote release or physical gate")?;
+ let lane=arr(&reg["lanes"])?.iter().find(|x|x["id"]==r["lane"]).ok_or("unknown development lane")?;
+ let source=&r["source"];
+ require(source["wawona"]==lane["proof_source"]&&source["exact"]==lane["proof_exact"]&&source["product_pr"]==lane["pr"]&&source["workflow"]==lane["workflow"],"receipt source or workflow disagrees with pinned lane")?;
+ for key in ["wawona","exact","shared_product","workflow_git_blob_sha1"]{require(sha_format(string(&source[key])?),"invalid receipt pin")?;}
+ let run=r["workflow_run"].as_u64().filter(|n|*n>0).ok_or("invalid run identity")?;
+ let mut audit=BTreeMap::new();
+ for item in arr(&r["artifacts"])?{
+  let id=item["id"].as_u64().filter(|n|*n>0).ok_or("invalid artifact identity")?;
+  require(item["bytes"].as_u64().is_some_and(|n|n>0)&&hex_sha256(string(&item["sha256"])?),"invalid artifact size or SHA-256")?;
+  require(audit.insert(id,item).is_none(),"duplicate artifact")?;
+ }
+ require(!audit.is_empty(),"missing artifacts")?;
+ require(audit.keys().any(|id|lane["receipt"].as_str().is_some_and(|url|url==format!("https://github.com/Wawona/Wawona/actions/runs/{run}/artifacts/{id}"))),"pinned lane artifact does not match receipt")?;
+ let mut jobs=BTreeSet::new();
+ for j in arr(&r["workflow_job_results"])?{require(j["conclusion"]=="success"&&jobs.insert(string(&j["name"])?),"non-successful or duplicate run job")?;}
+ require(!jobs.is_empty(),"missing execution job")?;
+ require(!arr(&r["commands"])?.is_empty(),"missing actual command")?;
+ require(!arr(&r["scope"]["limitations"])?.is_empty(),"missing proof limitations")?;
+ let receipt_gates=r["gates"].as_object().ok_or("missing gate observations")?;
+ require(!receipt_gates.is_empty()&&receipt_gates.get("physical_device").and_then(Value::as_str)==Some("not-run"),"physical scope must remain not-run")?;
+ let checked=if let Some((id,f))=artifact_file{
+  let a=audit.get(&id).ok_or("artifact id not in receipt")?;
+  let len=fs::metadata(f).map_err(|e|e.to_string())?.len();
+  require(len==a["bytes"].as_u64().unwrap()&&len<=128*1024*1024,"artifact size mismatch or exceeds 128 MiB bound")?;
+  require(sha(f)?==string(&a["sha256"])?,"artifact SHA-256 mismatch")?;
+  json!({"id":id,"sha256":a["sha256"],"bytes":len})
+ }else{Value::Null};
+ Ok(json!({"schema":1,"kind":"development_receipt_binding","lane":lane["id"],"status":"receipt_structure_and_registry_binding_verified","receipt_sha256":sha(&path)?,"source":source,"workflow_run":run,"artifact_bytes_verified":checked,"release_claim":false,"physical_device":false,"note":"Verification binds the checked-in observation to its immutable registry source. Without a supplied artifact only metadata is checked; successful runtime claims are observations from the referenced existing run, not re-executed by this command."}))
+}
+
 fn main()->Result<(),String>{
  let args:Vec<String>=env::args().collect();let root=Path::new(args.get(2).map(String::as_str).unwrap_or("."));
  let cmd=args.get(1).map(String::as_str).unwrap_or("validate");
@@ -155,9 +192,10 @@ fn main()->Result<(),String>{
   "run-policy"=>exec_policy(root,Path::new(args.get(3).ok_or("evidence output required")?))?,
   "verify-receipt"=>verify_receipt(root)?,
   "discover"=>discover(root)?,
+  "verify-development"=>{let rel=args.get(3).ok_or("receipt path required")?;let artifact=match args.len(){4=>None,6=>Some((args[4].parse::<u64>().map_err(|_|"invalid artifact id")?,Path::new(&args[5]))),_=>return fail("supply both artifact id and path or neither")};verify_development(root,rel,artifact)?},
   "bench-build"=>build_graph::bench(root)?,
   "bench-native"=>native_build::bench(root)?,
-  _=>return fail("commands: validate ROOT | plan ROOT [paths...] | run-policy ROOT OUTPUT | verify-receipt OUTPUT | discover EXACT | bench-build OUTPUT | bench-native OUTPUT"),
+  _=>return fail("commands: validate ROOT | plan ROOT [paths...] | run-policy ROOT OUTPUT | verify-receipt OUTPUT | discover EXACT | verify-development ROOT RECEIPT [ARTIFACT_ID FILE] | bench-build OUTPUT | bench-native OUTPUT"),
  };
  println!("{}",serde_json::to_string_pretty(&value).map_err(|e|e.to_string())?);Ok(())
 }
@@ -167,6 +205,14 @@ mod tests{
  #[test]fn unsafe_paths(){for p in ["../escape","/x","x/../y","C:x","x\\y","x//y"]{assert!(!safe_rel(p));}}
  #[test]fn prefixes(){assert!(prefix("src/core/x.rs","src/core/"));assert!(!prefix("src/corex","src/core/"));assert!(prefix("Cargo.toml","Cargo.toml"));}
  #[test]fn source_pins(){assert!(sha_format("0123456789abcdef0123456789abcdef01234567"));assert!(!sha_format("main"));}
+ #[test]fn verified_product_lane_binding(){
+ let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+ let receipt="docs/evidence/lab-002/web-lane.json";
+ let r=verify_development(&root,receipt,None).unwrap();
+ assert_eq!(r["release_claim"],false);assert_eq!(r["artifact_bytes_verified"],Value::Null);
+ assert!(verify_development(&root,"../README.md",None).is_err());
+ assert!(verify_development(&root,receipt,Some((1,&root.join("README.md")))).is_err());
+ }
  #[test]fn real_manifest_negative_and_plans(){
  let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
  let(r,p,pol,l)=load(&root).unwrap();let all=validates(&r,&p,&pol,&l).unwrap();assert_eq!(all.len(),18);
