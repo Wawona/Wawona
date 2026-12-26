@@ -1,0 +1,9 @@
+.exact/
+target/
+app.contract.d.ts
+*.tmp
+.DS_Store
+node_modules/
+bun.lock
+rust-toolchain.toml.bak
+.cargo/

@@ -1,0 +1,2837 @@
+// Wawona Exact chrome: Machines paired remotes + Global Settings (gear cover).
+// LAW: header-only Add (testId=machine-add). No machine-add-card or machine-add-row.
+//
+// Client sessions: header `role="tablist"` (text-only `role="tab"`, testId
+// wwn.client.tabs). macOS → NSToolbarItemGroup segments (HeaderMac); target Safari
+// primary tabs (UnifiedTabBar / NSTabBar overtake). Settings = gear cover only.
+// Booleans → PrefSwitch (`input switch` → NSSwitch).
+
+use wayland-present from "local/wawona-present"
+use EmptyState from "exact:content"
+
+style HeaderBar:
+  display="flex"
+  align-items="center"
+  gap=12
+  padding="12px 16px"
+  box-sizing="border-box"
+
+style IconBtn:
+  appearance="none"
+  display="flex"
+  align-items="center"
+  justify-content="center"
+  min-width=48
+  min-height=48
+  border-radius=999
+
+style BackBtn:
+  appearance="none"
+  display="flex"
+  align-items="center"
+  gap=4
+  padding="6px 8px"
+
+style GroupedCard:
+  gap=6
+  padding=16
+  border-radius=16
+  background-color="-exact-secondary-grouped-background"
+
+style FormRow:
+  box-sizing="border-box"
+  align-items="center"
+  min-height=44
+  padding="10px 16px"
+  gap=12
+
+style SettingsNavRow:
+  padding="12px 16px"
+  width="100%"
+
+style NativeSettingsNavRow:
+  appearance="none"
+  width="100%"
+  min-height=32
+  padding-top=6
+  padding-bottom=6
+  box-sizing="border-box"
+
+style ActionPill:
+  appearance="none"
+  padding="10px 20px"
+  border-radius=10
+  background-color="AccentColor"
+
+style SecondaryPill:
+  appearance="none"
+  padding="10px 18px"
+  border-radius=10
+  background-color="-exact-secondary-grouped-background"
+
+routes nav:
+  tab machines "/":
+    present "/machine/:id"
+    detail "/remote/:id"
+    add "/add"
+    machine "/m/:id"
+  tab settings "/settings":
+    section "/settings/:id"
+
+type Viewport = {
+  width: number,
+  height: number,
+  pointer: string,
+}
+
+type Page = {
+  platform: string,
+}
+
+// Machines catalog row (wawona-data machineProfiles).
+type Machine = {
+  id: string,
+  name: string,
+  subtitle: string,
+  kind: string,
+  scope: string,
+  summary: string,
+  icon: string,
+  thumbnail: string,
+  running: bool,
+  pinned: bool,
+  tag: string,
+}
+
+// Fuzzy search hit (wawona-data machineSearchHits). Higher score = better.
+type SearchHit = {
+  id: string,
+  score: number,
+  context: string,
+}
+
+// MatchName highlighter: one display character + whether it matched the query.
+type MatchPart = {
+  i: number,
+  ch: string,
+  hit: bool,
+}
+
+type NameHighlight = {
+  id: string,
+  parts: MatchPart[],
+}
+
+type ProfileAck = {
+  name: string,
+}
+
+type SidebarData = {
+  payload: string,
+}
+
+type MachineTag = {
+  id: string,
+  name: string,
+  color: string,
+}
+
+fn tagInk(color: string) -> string = color == "Red" ? "-exact-system-red" : color == "Green" ? "-exact-system-green" : color == "Orange" ? "-exact-system-orange" : color == "Yellow" ? "-exact-system-yellow" : color == "Purple" ? "-exact-system-purple" : color == "Gray" ? "-exact-secondary-label" : "-exact-system-blue"
+fn hasTag(names: string, name: string) -> bool = names.slice(0, 128).split(",").slice(0, 8).some(v => v.trim() == name)
+fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 64).find(t => hasTag(names, t.name))?.color ?? "Gray")
+
+fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 64).find(h => h.id == id)?.context ?? ""
+
+fn fuzzyScoreOf(id: string, hits: SearchHit[]) -> number = hits.slice(0, 64).find(h => h.id == id)?.score ?? -1
+
+fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 64).find(h => h.id == id)?.parts ?? []
+
+fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 64).find(m => m.id == id)?.name ?? id
+
+fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 64).find(m => m.id == id) {
+  case some(m) => field == "name" ? m.name : field == "subtitle" ? m.subtitle : field == "summary" ? m.summary : field == "scope" ? m.scope : field == "tag" ? m.tag : field == "kind" ? m.kind : field == "icon" ? m.icon : field == "thumbnail" ? m.thumbnail : "",
+  case none => ""
+}
+
+fn profileScopeForConnect(method: string) -> string = method == "helper" ? "HELPER" : method == "bridge" ? "BRIDGE" : method == "container" ? "CONTAINER" : method == "ssh" ? "SSH" : "REMOTE"
+
+fn profileSubtitleForConnect(method: string) -> string = method == "helper" ? "pairing helper · bridge" : method == "bridge" ? "wawona-bridge · socket" : method == "container" ? "Apple Container · bridge" : method == "ssh" ? "ssh · bridge advanced" : "remote"
+
+// runningMachine and clientTabEncs track local UI session tabs, not live transport state.
+// Until authoritative bridge telemetry is exposed, idle status stays Unknown.
+fn connectionLabel(hasTab: bool, kind: string) -> string = hasTab ? "Tab Open" : kind == "PORT" ? "Local" : "Unknown"
+fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
+
+fn machineSidebarIcon(icon: string) -> string = icon == "symbol:shippingbox" ? "symbol:package" : icon == "symbol:laptopcomputer" ? "symbol:open-app" : icon == "symbol:link" ? "symbol:link" : icon == "symbol:desktopcomputer" || icon == "" ? "symbol:layers" : icon
+
+fn slugFromName(name: string) -> string = name.trim().toLowerCase().replaceAll(" ", "-")
+
+fn tabMachineId(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(0) ?? ""
+fn overrideValue(items: string[], id: string, fallback: string) -> string = match items.slice(0, 32).find(v => tabMachineId(v) == id) { case some(v) => tabClientKey(v), case none => fallback }
+fn tabClientKey(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(1) ?? "client"
+fn tabLabel(enc: string) -> string = enc.slice(0, 96).split("|").slice(0, 3).at(2) ?? "Client"
+
+fn machineHasClientTab(mid: string, encs: string[]) -> bool = encs.slice(0, 16).some(t => tabMachineId(t) == mid)
+
+component Wawona:
+  resource viewport = exactViewport() as shape Viewport
+  resource page = exactPage() as shape Page
+  // Persisted JSON catalog state keeps app.ts pure across web/native hosts.
+  state catalogState = "" persist
+  // Machines store: pure app.ts over catalogState (web-safe) or wawona-data store.rs on macOS.
+  resource machines = machineProfiles(catalogState) as shape Machine[] else empty()
+  mutation profileSaved as shape ProfileAck refreshes sidebar, machines, tags, searchHits, nameHighlights then afterProfileSaved
+  resource tags = machineTags(catalogState) as shape MachineTag[] else empty()
+  mutation tagChanged as shape ProfileAck refreshes sidebar, machines, tags, searchHits then afterTagChanged
+  derive cappedMachines = machines.slice(0, 64)
+  derive cappedTags = tags.slice(0, 64)
+  state tagFilter = ""
+  state tagsExpanded = true persist
+  state hoveringTags = false
+  state editingTag = ""
+  state tagName = ""
+  state tagHue = "Blue"
+  state decorationOverrides: string[32] = [] persist
+  state draftDecoration = "inherit"
+  derive filterName = cappedTags.find(t => t.id == tagFilter)?.name ?? ""
+  derive invalidTag = tagName.trim() == "" || tagName.slice(0, 64).split(",").slice(0, 2).length > 1 || cappedTags.some(t => t.id != editingTag && t.name.toLowerCase() == tagName.trim().toLowerCase())
+  action setDecoration(v: string):
+    draftDecoration = v
+  action toggleTags:
+    tagsExpanded = !tagsExpanded
+  action hoverTags(v: bool):
+    hoveringTags = v
+  action chooseTag(id: string):
+    let filter = tagFilter == id ? "" : id
+    tagFilter = filter
+  action changeTag(op: string, id: string):
+    if !pending(tagChanged):
+      send tagChanged = tagChange(catalogState, op, id, aimedMachine, "")
+      if op == "delete":
+        if id == tagFilter:
+          tagFilter = ""
+        editTag("", "", "Blue")
+  action afterTagChanged:
+    match failure(tagChanged):
+      case some(f):
+        machinesNotice = f.message
+      case none:
+        match tagChanged:
+          case some(ack):
+            if ack.name != "":
+              catalogState = ack.name
+          case none:
+            catalogState = catalogState
+  action afterPinChanged:
+    match failure(pinChanged):
+      case some(f):
+        machinesNotice = f.message
+      case none:
+        match pinChanged:
+          case some(ack):
+            if ack.name != "":
+              catalogState = ack.name
+          case none:
+            catalogState = catalogState
+  action editTag(id: string, name: string, hue: string):
+    editingTag = id
+    tagName = name
+    tagHue = hue
+  action nameTag(v: string):
+    tagName = v
+  action colorTag(v: string):
+    tagHue = v
+  action saveTag:
+    if !invalidTag:
+      send tagChanged = tagChange(catalogState, "save", editingTag, tagName.trim(), tagHue)
+      editTag("", "", "Blue")
+  // Display
+  state colorOperations = true persist
+  state forceSsd = false persist
+  state respectSafeArea = true persist
+  state compositorBackend = "auto" persist
+  state nestedCompositors = true persist
+  state multipleClients = true persist
+  // Input
+  state touchInputType = "multi-touch" persist
+  state showVirtualCursor = false persist
+  state touchPointerEmulation = false persist
+  state touchpadMode = false persist
+  state swapCmdWithAlt = true persist
+  state universalClipboard = true persist
+  state shakeToClose = true persist
+  state swipeBackToClose = true persist
+  // Graphics: forced ICD (OS 26+ KK, else MoltenVK). Zink for GL. No user pickers.
+  state sessionThumbnails = true persist
+  // iCloud / Desktop / About
+  state iCloudSync = true persist
+  state iCloudDriveHome = false persist
+  state desktopReplacement = false persist
+  state logLevel = "info" persist
+  // Guest bridge (own protocol; not waypipe)
+  state guestRuntime = "apple-container" persist
+  state bridgeControlSock = "/tmp/wawona-bridge.sock" persist
+  state rootlessWindows = true persist
+  // SSH advanced (external guest)
+  state sshHost = "" persist
+  state sshUser = "" persist
+  state sshPort = "" persist
+  state sshAuthMethod = "password" persist
+  state sshEnabled = true persist
+  // Permissions / host lifecycle (settings_catalog Permissions; host_lifecycle.rs).
+  state checkForUpdates = true persist
+  state openAtLogin = false persist
+  state menubarTray = true persist
+  // Notice banner for validation, mutation failures, and planned-feature feedback.
+  state machinesNotice = ""
+  state machineQuery = ""
+  state pinnedExpanded = true persist
+  state hoveringPinned = false
+  state startBehavior = "window" persist
+  state sortTags = false persist
+  state portCommand = ""
+  state launchOverrides: string[32] = [] persist
+  state socketOverrides: string[32] = [] persist
+  state hostOverrides: string[32] = [] persist
+  state portOverrides: string[32] = [] persist
+  state userOverrides: string[32] = [] persist
+  state advancedProfile = false
+  action toggleAdvancedProfile:
+    advancedProfile = !advancedProfile
+  state profileTouch: string[32] = [] persist
+  state draftTouch = "inherit"
+  action changeTouchOverride(value: string):
+    draftTouch = value
+  state profileEmulation: string[32] = [] persist
+  state draftEmulation = "inherit"
+  action changeEmulationOverride(value: string):
+    draftEmulation = value
+  state profileGraphics: string[32] = [] persist
+  state draftGraphics = "inherit"
+  action changeGraphicsOverride(value: string):
+    draftGraphics = value
+  state profileScale: string[32] = [] persist
+  state draftScale = "inherit"
+  action changeScaleOverride(value: string):
+    draftScale = value
+  state draftLaunch = "inherit"
+  state tagColor = "Blue"
+  mutation pinChanged as shape ProfileAck refreshes sidebar, machines then afterPinChanged
+  // Context action aim and local UI session tabs. runningMachine tracks tab open state.
+  state aimedMachine = ""
+  state pendingDeleteId = ""
+  state runningMachine = ""
+  state clientTabEncs: string[16] = [] persist
+  // Restore the session list, but start in the Machines library.
+  state activeClientTab = ""
+  state editorId = ""
+  state editHydratedFor = ""
+  state editHydratedRouteId = 0
+  state draftName = ""
+  state draftConnect = "helper"
+  state draftBridgeSock = "/tmp/wawona-bridge.sock"
+  state draftHost = ""
+  state draftUser = ""
+  state draftPort = ""
+  state draftSummary = ""
+  state draftTag = ""
+
+  state selectedSidebarId = "" persist
+  state collapsedPinned = false persist
+  state collapsedMachines = false persist
+  state collapsedTags = false persist
+  state settingsQuery = ""
+  state lastSettingsSection = "display" persist
+  derive machineId = top(nav).params.id
+  derive activeWideMachineId = selectedSidebarId != "" ? selectedSidebarId : firstMachine
+  derive editorRouteId = stack(nav).slice(0, 16).filter(e => e.name == "machine").at(-1)?.params?.id ?? ""
+  derive sectionId = top(nav).name == "section" && top(nav).params.id != "" ? top(nav).params.id : lastSettingsSection
+  // Wear identity comes from the host platform, never from window size.
+  // A narrow macOS window stays a desktop. A large TV stays a TV.
+  derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
+  derive isTelevision = page.platform == "tvos"
+  // tvOS: pointer is none. Keep a focus stack, not a desktop split.
+  // isWide is only an Exact width band for tablet/phone. Desktop does not use it as identity.
+  derive isWide = isDesktop || (viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
+  // cloudkit_sync: Apple only. Desktop / LockScreen: macOS and Android only.
+  derive showCloudSync = page.platform == "ios" || page.platform == "macos" || page.platform == "tvos" || page.platform == "watchos"
+  derive showDesktop = page.platform == "macos"
+  derive title = machineId == "" ? "Machines" : machineId
+  derive sectionTitle = sectionId == "tags" ? "Tags" : sectionId == "display" ? "Display" : sectionId == "input" ? "Input" : sectionId == "graphics" ? "Graphics" : sectionId == "environment" ? "Env Vars" : sectionId == "icloudSync" ? "iCloud Sync" : sectionId == "desktop" ? "Desktop" : sectionId == "permissions" ? "Permissions" : sectionId == "bridge" ? "Bridge" : sectionId == "ssh" ? "SSH" : sectionId == "about" ? "About" : sectionId == "dependencies" ? "Dependencies" : "Settings"
+  // Portable symbols aligned across SettingsCatalogList (no duplicate padlock/layers).
+  derive sectionSymbol = sectionId == "display" ? "symbol:layers" : sectionId == "input" ? "symbol:adjust" : sectionId == "graphics" ? "symbol:activity" : sectionId == "environment" ? "symbol:list" : sectionId == "tags" ? "symbol:hashtag" : sectionId == "icloudSync" ? "symbol:download" : sectionId == "desktop" ? "symbol:open-app" : sectionId == "permissions" ? "symbol:person" : sectionId == "bridge" ? "symbol:link" : sectionId == "ssh" ? "symbol:lock" : sectionId == "about" ? "symbol:info" : sectionId == "dependencies" ? "symbol:package" : "symbol:settings"
+  derive browsingMachines = activeClientTab == ""
+  // An open session tab is not a live connection. runningMachine tracks tab open state.
+  derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
+  derive aimedName = machineNameOf(cappedMachines, aimedMachine)
+  derive aimedPinned = pinnedMachines.some(m => m.id == aimedMachine)
+  derive aimedRemote = cappedMachines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
+  derive pendingDeleteName = machineNameOf(cappedMachines, pendingDeleteId)
+  derive editorIsPort = editorId != "" && profileField(cappedMachines, editorId, "kind") == "PORT"
+  derive duplicateProfile = editorId == "" && cappedMachines.some(m => m.id == slugFromName(draftName))
+  resource profileValidation = checkProfile(draftConnect, draftHost, draftUser, draftPort, draftBridgeSock, draftTag) as shape ProfileAck else empty()
+  derive saveHint = draftName.slice(0, 128).split("|").slice(0, 2).length > 1 ? "Remove vertical bars from the machine name." : profileValidation.name != "" ? profileValidation.name : duplicateProfile ? "Choose a different machine name." : pending(profileSaved) ? "Saving…" : draftName.trim() == "" ? "Enter a machine name." : ""
+  derive canSaveProfile = draftName.slice(0, 128).split("|").slice(0, 2).length == 1 && profileValidation.name == "" && !duplicateProfile && draftName.trim() != "" && !pending(profileSaved)
+  derive queryNorm = machineQuery.trim().toLowerCase()
+  resource sidebar = sidebarSnapshot(catalogState, queryNorm, tagFilter, sortTags ? "yes" : "no") as shape SidebarData else empty()
+  // Baked resources contain only the seed. Read the private catalog once on launch.
+  state catalogLoaded = false
+  derive catalogReady = catalogLoaded && !pending(machines)
+  task loadCatalog when !catalogLoaded key=page.platform:
+    after(1, reloadCatalog)
+  task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && cappedMachines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${cappedMachines.length}`:
+    after(1, hydrateEditForCurrentRoute)
+  action reloadCatalog:
+    catalogLoaded = true
+    refresh machines
+    refresh tags
+    refresh sidebar
+    refresh searchHits
+    refresh nameHighlights
+  action sidebarAction(value: string):
+    let op = tabMachineId(value)
+    let target = tabClientKey(value)
+    if op == "select":
+      selectMachine(target)
+    elif op == "filter":
+      chooseTag(target)
+    elif op == "sort":
+      toggleTagSort()
+    elif op == "edit":
+      editMachine(target)
+    elif op == "pin" || op == "unpin":
+      pinMachine(target, op == "pin")
+    elif op == "start" || op == "stop":
+      selectMachine(target)
+      portCommand = op
+    else:
+      if op == "delete" && tagFilter == target:
+        tagFilter = ""
+      send tagChanged = organize(catalogState, value)
+  resource searchHits = machineSearchHits(catalogState, queryNorm) as shape SearchHit[] else empty()
+  resource nameHighlights = matchNameHighlights(catalogState, queryNorm) as shape NameHighlight[] else empty()
+  derive cappedHits = searchHits.slice(0, 64)
+  derive cappedHighlights = nameHighlights.slice(0, 64)
+  derive matchedMachines = cappedMachines.filter(m => (filterName == "" || hasTag(m.tag, filterName)) && (queryNorm == "" || fuzzyScoreOf(m.id, cappedHits) >= 0))
+  derive shownMachines = queryNorm == "" ? (sortTags ? sortBy(matchedMachines, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : matchedMachines) : sortBy(matchedMachines, m => fuzzyScoreOf(m.id, cappedHits), "desc")
+  derive firstMachine = first(shownMachines)?.id ?? ""
+
+
+  derive pinnedMachines = cappedMachines.filter(m => m.pinned)
+  action toggleTagSort:
+    sortTags = !sortTags
+  action setLaunchOverride(v: string):
+    draftLaunch = v
+  action invokePort(command: string):
+    selectMachine(aimedMachine)
+    portCommand = command
+  task clearCommand when portCommand != "" key=portCommand:
+    after(250, resetCommand)
+  action resetCommand:
+    portCommand = ""
+  action togglePinned:
+    pinnedExpanded = !pinnedExpanded
+  action hoverPinned(v: bool):
+    hoveringPinned = v
+  action setStartBehavior(v: string):
+    startBehavior = v
+  action setTagColor(v: string):
+    tagColor = v
+  action pinMachine(id: string, on: bool):
+    if !on || pinnedMachines.length < 6:
+      send pinChanged = machineProfilePatch(catalogState, id, "pinned", on ? "true" : "false")
+    else:
+      machinesNotice = "Unpin a machine first. You can pin up to six."
+  action pickTab(name: string):
+    nav = select(nav, name)
+  action follow(url: string):
+    nav = go(nav, url)
+  // Platform Back / Escape / header. navigationBack="back" needs this action.
+  action back:
+    if top(nav).name == "machine" || top(nav).name == "add":
+      editHydratedFor = ""
+      editHydratedRouteId = 0
+      editorId = ""
+    if nav.tab == "settings" && isWide:
+      nav = select(nav, "machines")
+    else:
+      nav = back(nav)
+  action openAdd:
+    editHydratedFor = ""
+    editHydratedRouteId = 0
+    editorId = ""
+    draftName = ""
+    draftDecoration = "inherit"
+    advancedProfile = false
+    draftTouch = "inherit"
+    draftEmulation = "inherit"
+    draftGraphics = "inherit"
+    draftScale = "inherit"
+    draftLaunch = "inherit"
+    draftConnect = "helper"
+    draftBridgeSock = ""
+    draftHost = ""
+    draftUser = ""
+    draftPort = ""
+    draftSummary = ""
+    draftTag = ""
+    tagColor = "Blue"
+    nav = open(nav, "/add")
+  action openMachine(id: string):
+    startMachine(id)
+  action aimMachine(id: string):
+    aimedMachine = id
+  action openMenu(id: string):
+    aimedMachine = id
+    showModal("machine-menu")
+  action closeMenu:
+    close("machine-menu")
+  action askDeleteMachine(id: string):
+    pendingDeleteId = id
+    showModal("confirm-delete")
+  action confirmDeleteMachine:
+    if pendingDeleteId != "":
+      let target = pendingDeleteId
+      pendingDeleteId = ""
+      deleteMachine(target)
+  // Wide hosts keep the persistent 2-pane split sidebar visible and update
+  // selectedSidebarId in place; compact hosts push the detail route.
+  action selectMachine(id: string):
+    selectedSidebarId = id
+    if !isWide:
+      let url = path("detail", id)
+      if top(nav).name == "detail":
+        nav = replace(nav, url)
+      else:
+        nav = push(nav, url)
+  action togglePinnedGroup:
+    collapsedPinned = !collapsedPinned
+  action toggleMachinesGroup:
+    collapsedMachines = !collapsedMachines
+  action toggleTagsGroup:
+    collapsedTags = !collapsedTags
+  action searchSettings(v: string):
+    settingsQuery = v
+  action openClientTab(machineId: string, clientKey: string, label: string):
+    let safeId = machineId.replaceAll("|", "")
+    let safeKey = clientKey.replaceAll("|", "")
+    let safeLabel = label.replaceAll("|", " ")
+    let tabEnc = `${safeId}|${safeKey}|${safeLabel}`
+    clientTabEncs = (clientTabEncs.includes(tabEnc) ? clientTabEncs : clientTabEncs.concat([tabEnc])).slice(0, 16)
+    activeClientTab = tabEnc
+    runningMachine = safeId
+    aimedMachine = safeId
+    nav = go(select(nav, "machines"), "/")
+  action selectClientTab(enc: string):
+    activeClientTab = enc
+    runningMachine = tabMachineId(enc)
+    nav = go(select(nav, "machines"), "/")
+  action showMachinesLibrary:
+    activeClientTab = ""
+    nav = go(select(nav, "machines"), "/")
+  action closeClientTab(enc: string):
+    let next = clientTabEncs.filter(t => t != enc).slice(0, 16)
+    clientTabEncs = next
+    if activeClientTab == enc:
+      activeClientTab = next.at(next.length - 1) ?? ""
+    if !next.some(t => tabMachineId(t) == tabMachineId(enc)) && runningMachine == tabMachineId(enc):
+      runningMachine = ""
+  action startMachine(id: string):
+    openClientTab(id, "client", machineNameOf(cappedMachines, id))
+  action focusMachine(id: string):
+    let hits = clientTabEncs.filter(t => tabMachineId(t) == id)
+    if hits.length > 0:
+      selectClientTab(first(hits) ?? "")
+    else:
+      startMachine(id)
+  action stopMachine(id: string):
+    aimedMachine = id
+    let next = clientTabEncs.filter(t => tabMachineId(t) != id).slice(0, 16)
+    clientTabEncs = next
+    if tabMachineId(activeClientTab) == id || activeClientTab == "":
+      activeClientTab = next.at(next.length - 1) ?? ""
+    if runningMachine == id:
+      runningMachine = ""
+    machinesNotice = `Closed session.`
+  action hydrateEditDraft(id: string):
+    aimedMachine = id
+    editHydratedFor = id
+    editHydratedRouteId = top(nav).id
+    if !cappedMachines.some(m => m.id == id):
+      editorId = ""
+    else:
+      editorId = id
+      draftBridgeSock = overrideValue(socketOverrides, id, "")
+      draftHost = overrideValue(hostOverrides, id, "")
+      draftPort = overrideValue(portOverrides, id, "")
+      draftUser = overrideValue(userOverrides, id, "")
+      draftDecoration = overrideValue(decorationOverrides, id, "inherit")
+      advancedProfile = false
+      draftTouch = overrideValue(profileTouch, id, "inherit")
+      draftEmulation = overrideValue(profileEmulation, id, "inherit")
+      draftGraphics = overrideValue(profileGraphics, id, "inherit")
+      draftScale = overrideValue(profileScale, id, "inherit")
+      draftLaunch = overrideValue(launchOverrides, id, "inherit")
+      draftName = profileField(cappedMachines, id, "name")
+      draftSummary = profileField(cappedMachines, id, "summary")
+      draftTag = profileField(cappedMachines, id, "tag")
+      tagColor = "Blue"
+      let scope = profileField(cappedMachines, id, "scope")
+      draftConnect = scope == "HELPER" ? "helper" : scope == "BRIDGE" ? "bridge" : scope == "CONTAINER" ? "container" : scope == "SSH" ? "ssh" : "helper"
+  action hydrateEditForCurrentRoute:
+    if top(nav).name == "machine" && top(nav).params.id != "":
+      hydrateEditDraft(top(nav).params.id)
+  action editMachine(id: string):
+    let nextNav = open(nav, path("machine", id))
+    hydrateEditDraft(id)
+    editHydratedRouteId = top(nextNav).id
+    nav = nextNav
+  action deleteMachine(id: string):
+    aimedMachine = ""
+    if tabMachineId(activeClientTab) == id:
+      activeClientTab = ""
+    if runningMachine == id:
+      runningMachine = ""
+    clientTabEncs = clientTabEncs.filter(t => tabMachineId(t) != id)
+    hostOverrides = hostOverrides.filter(v => tabMachineId(v) != id)
+    userOverrides = userOverrides.filter(v => tabMachineId(v) != id)
+    portOverrides = portOverrides.filter(v => tabMachineId(v) != id)
+    socketOverrides = socketOverrides.filter(v => tabMachineId(v) != id)
+    launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id)
+    decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id)
+    profileTouch = profileTouch.filter(v => tabMachineId(v) != id)
+    profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id)
+    profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id)
+    profileScale = profileScale.filter(v => tabMachineId(v) != id)
+    send profileSaved = machineProfileDelete(catalogState, id)
+    machinesNotice = `Removed ${id}.`
+    if (top(nav).name == "machine" && editorRouteId == id) || (top(nav).name == "detail" && top(nav).params.id == id):
+      nav = go(select(nav, "machines"), "/")
+  action setDraftName(v: string):
+    draftName = v
+  action setDraftConnect(v: string):
+    draftConnect = v
+  action setDraftBridgeSock(v: string):
+    draftBridgeSock = v
+  action setDraftHost(v: string):
+    draftHost = v
+  action setDraftUser(v: string):
+    draftUser = v
+  action setDraftPort(v: string):
+    draftPort = v
+  action setDraftSummary(v: string):
+    draftSummary = v
+  action setDraftTag(v: string):
+    if v.slice(0, 128).split("|").slice(0, 2).length == 2:
+      draftTag = tabMachineId(v)
+      tagColor = tabClientKey(v)
+    else:
+      draftTag = v
+  action saveProfile:
+    if canSaveProfile:
+      let id = editorId != "" ? editorId : slugFromName(draftName)
+      let sub = profileSubtitleForConnect(draftConnect)
+      let scope = profileScopeForConnect(draftConnect)
+      let summary = draftSummary.trim()
+      let existingKind = editorId != "" ? profileField(cappedMachines, editorId, "kind") : "REMOTE"
+      let saveKind = existingKind == "PORT" ? "PORT" : "REMOTE"
+      let existingIcon = editorId != "" ? profileField(cappedMachines, editorId, "icon") : "symbol:link"
+      let saveIcon = existingIcon != "" ? existingIcon : "symbol:link"
+      let existingThumb = editorId != "" ? profileField(cappedMachines, editorId, "thumbnail") : ""
+      let existingSub = editorId != "" ? profileField(cappedMachines, editorId, "subtitle") : sub
+      let saveSub = saveKind == "PORT" ? existingSub : sub
+      let existingScope = editorId != "" ? profileField(cappedMachines, editorId, "scope") : scope
+      let saveScope = saveKind == "PORT" ? existingScope : scope
+      let existingRunning = editorId != "" && runningMachine == id
+      let safeSock = draftBridgeSock.replaceAll("|", "")
+      let safeHost = draftHost.replaceAll("|", "")
+      let safePort = draftPort.replaceAll("|", "")
+      let safeUser = draftUser.replaceAll("|", "")
+      socketOverrides = socketOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeSock}`]).slice(0, 32)
+      hostOverrides = hostOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeHost}`]).slice(0, 32)
+      portOverrides = portOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safePort}`]).slice(0, 32)
+      userOverrides = userOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${safeUser}`]).slice(0, 32)
+      profileTouch = profileTouch.filter(v => tabMachineId(v) != id).concat([`${id}|${draftTouch}`]).slice(0, 32)
+      profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id).concat([`${id}|${draftEmulation}`]).slice(0, 32)
+      profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id).concat([`${id}|${draftGraphics}`]).slice(0, 32)
+      profileScale = profileScale.filter(v => tabMachineId(v) != id).concat([`${id}|${draftScale}`]).slice(0, 32)
+      launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
+      decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
+      send profileSaved = machineProfilePut(catalogState, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, pinnedMachines.some(m => m.id == id), draftTag.trim(), tagColor)
+      machinesNotice = editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
+  action afterProfileSaved:
+    match failure(profileSaved):
+      case some(f):
+        machinesNotice = f.message
+      case none:
+        match profileSaved:
+          case some(ack):
+            if ack.name != "":
+              catalogState = ack.name
+          case none:
+            catalogState = catalogState
+        if top(nav).name == "add" || top(nav).name == "machine":
+          editHydratedFor = ""
+          editHydratedRouteId = 0
+          editorId = ""
+          nav = back(nav)
+  action clearMachinesNotice:
+    machinesNotice = ""
+  action searchMachines(v: string):
+    machineQuery = v
+  action clearMachineQuery:
+    machineQuery = ""
+  action openSection(id: string):
+    lastSettingsSection = id
+    // Wide Settings stays at stack depth 1 (no redundant back chevron beside Done).
+    if isWide:
+      if nav.tab != "settings":
+        nav = select(nav, "settings")
+    else:
+      if top(nav).name == "section":
+        nav = replace(nav, path("section", id))
+      else:
+        nav = open(nav, path("section", id))
+  // Settings is the settings tab in this window on every platform.
+  // A second native window is not the macOS presentation.
+  action openSettings:
+    if nav.tab != "settings":
+      nav = select(nav, "settings")
+  action closeSettings:
+    nav = select(nav, "machines")
+
+  action selectRootTab(name: string):
+    nav = select(nav, name)
+
+  action setColorOperations(on: bool):
+    colorOperations = on
+  action setForceSsd(on: bool):
+    forceSsd = on
+  action setRespectSafeArea(on: bool):
+    respectSafeArea = on
+  action setCompositorBackend(v: string):
+    compositorBackend = v
+  action setNestedCompositors(on: bool):
+    nestedCompositors = on
+  action setMultipleClients(on: bool):
+    multipleClients = on
+  action setTouchInputType(v: string):
+    touchInputType = v
+  action setShowVirtualCursor(on: bool):
+    showVirtualCursor = on
+  action setTouchPointerEmulation(on: bool):
+    touchPointerEmulation = on
+  action setTouchpadMode(on: bool):
+    touchpadMode = on
+  action setSwapCmdWithAlt(on: bool):
+    swapCmdWithAlt = on
+  action setUniversalClipboard(on: bool):
+    universalClipboard = on
+  action setShakeToClose(on: bool):
+    shakeToClose = on
+  action setSwipeBackToClose(on: bool):
+    swipeBackToClose = on
+  action setSessionThumbnails(on: bool):
+    sessionThumbnails = on
+  action setICloudSync(on: bool):
+    iCloudSync = on
+  action setICloudDriveHome(on: bool):
+    iCloudDriveHome = on
+  action setDesktopReplacement(on: bool):
+    desktopReplacement = on
+  action setLogLevel(v: string):
+    logLevel = v
+  action setGuestRuntime(v: string):
+    guestRuntime = v
+  action setBridgeControlSock(v: string):
+    bridgeControlSock = v
+  action setRootlessWindows(on: bool):
+    rootlessWindows = on
+  action setSshHost(v: string):
+    sshHost = v
+  action setSshUser(v: string):
+    sshUser = v
+  action setSshPort(v: string):
+    sshPort = v
+  action setSshAuthMethod(v: string):
+    sshAuthMethod = v
+  action setSshEnabled(on: bool):
+    sshEnabled = on
+  action setCheckForUpdates(on: bool):
+    checkForUpdates = on
+  action setOpenAtLogin(on: bool):
+    openAtLogin = on
+  action setMenubarTray(on: bool):
+    menubarTray = on
+  action checkForUpdatesNow:
+    if checkForUpdates:
+      machinesNotice = "Check for Updates opens the latest GitHub release."
+  action openPrivacySettings(kind: string):
+    machinesNotice = `Open host privacy settings for ${kind}. Grants stay in system / browser UI.`
+  action openLaunchAgents:
+    machinesNotice = "Background Services management is planned on desktop hosts."
+
+  view:
+    main testId="wawona-root"
+      navigationKey=`${top(nav).id}`
+      navigationBack="back"
+      navigate=follow
+      width="100%"
+      height="100%"
+      min-height="100%"
+      background-color="-exact-grouped-background"
+      display="flex"
+      flex-direction="column"
+      box-sizing="border-box"
+      padding-top=(isWearable ? "env(safe-area-inset-top)" : "0px")
+      padding-right=(isWearable ? "env(safe-area-inset-right)" : "0px")
+      padding-bottom=(isWearable ? "env(safe-area-inset-bottom)" : "0px")
+      padding-left=(isWearable ? "env(safe-area-inset-left)" : "0px")
+      column flex=1 min-height=0 position="relative":
+        for t in nav.tabs key=t.name:
+          column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0 display="block":
+            for e in t.stack key=e.id:
+              // Settings/section fill root so Machines chrome cannot bleed through.
+              // Compact: fullscreen cover. Wide macOS: in-window replace (no sheet).
+              // Wide section: navigationSplit + catalog list promote to AppKit sourceList.
+              // navigationSplit must be a literal (lower-tab-split). Wide Settings
+              // sourceList uses navigationScroll on the catalog; split restore = later.
+              if (e.name == "settings" || e.name == "section") && isWide:
+                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                  head title="Settings"
+                  header id="wawona-settings-toolbar" aria-label="Settings" testId="wawona-settings-toolbar" display="flex" align-items="center" gap=8 padding="12px 16px" box-sizing="border-box":
+                    text "Settings" role="heading" aria-level=1 flex=1 min-width=0
+                    button id="settings-done" appearance="none" press=closeSettings aria-label="Done" title="Done" testId="settings-done" padding="4px 10px" border-radius=6:
+                      text "Done" color="AccentColor"
+                  row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
+                    column testId="wawona-settings-sidebar" overflow="hidden" width=216 min-width=190 flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
+                      column padding="8px 10px 6px" box-sizing="border-box" width="100%":
+                        input type="search"
+                          value=settingsQuery
+                          input=searchSettings
+                          placeholder="Search"
+                          aria-label="Search settings"
+                          testId="settings-search"
+                          width="100%"
+                          min-width=0
+                          min-height=28
+                          border-radius=999
+                          padding="5px 12px"
+                          box-sizing="border-box"
+                          background-color="-exact-fill"
+                      SettingsCatalogList(
+                        active=sectionId,
+                        open=openSection,
+                        wear=false,
+                        native=(page.platform == "macos"),
+                        cloudSync=showCloudSync,
+                        desktop=showDesktop
+                      )
+                    column flex=1 min-width=0 min-height=0 height="100%" display="flex" flex-direction="column" background-color="-exact-grouped-background":
+                      if page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
+                        header testId="wawona-settings-section-header" appearance="none" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
+                          h1 sectionTitle flex=1 min-width=0
+                      scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
+                        list listStyle="inset-grouped" background-color="-exact-grouped-background" testId="wawona-settings-form":
+                          if sectionId == "display":
+                            section accent-color="-exact-system-blue":
+                              header:
+                                text "Display"
+                              PrefSwitch(
+                                id="colorOperations",
+                                title="Color Operations / HDR",
+                                on=colorOperations,
+                                set=setColorOperations
+                              )
+                              if page.platform == "macos":
+                                PrefSelect(
+                                  id="startBehavior",
+                                  title="Default Start Behavior",
+                                  value=startBehavior,
+                                  set=setStartBehavior
+                                ):
+                                  option "New Window" value="window"
+                                  option "New Tab" value="tab"
+                                  option "Ask" value="ask"
+                              PrefSwitch(
+                                id="forceSsd",
+                                title="Force Server-Side Decorations",
+                                on=forceSsd,
+                                set=setForceSsd
+                              )
+                              PrefSwitch(
+                                id="respectSafeArea",
+                                title="Respect Safe Area",
+                                on=respectSafeArea,
+                                set=setRespectSafeArea
+                              )
+                              PrefSelect(
+                                id="compositorBackend",
+                                title="Display Backend",
+                                value=compositorBackend,
+                                set=setCompositorBackend
+                              ):
+                                option "Auto" value="auto"
+                                option "Wayland" value="wayland"
+                                option "DRM" value="drm"
+                              PrefSwitch(
+                                id="nestedCompositors",
+                                title="Nested Compositors",
+                                on=nestedCompositors,
+                                set=setNestedCompositors
+                              )
+                              PrefSwitch(
+                                id="multipleClients",
+                                title="Multiple Clients",
+                                on=multipleClients,
+                                set=setMultipleClients
+                              )
+                              footer:
+                                text color="-exact-secondary-label" padding-bottom=8 "Display Backend chooses how a nested compositor presents."
+                          elif sectionId == "input":
+                            section accent-color="-exact-system-purple":
+                              header:
+                                text "Input"
+                              if page.platform != "macos":
+                                PrefSelect(
+                                  id="touchInputType",
+                                  title="Touch Input Type",
+                                  value=touchInputType,
+                                  set=setTouchInputType
+                                ):
+                                  option "Multi-Touch" value="multi-touch"
+                                  option "Single Touch" value="single"
+                                  option "Touchpad" value="touchpad"
+                                PrefSwitch(
+                                  id="showVirtualCursor",
+                                  title="Show Virtual Cursor",
+                                  on=showVirtualCursor,
+                                  set=setShowVirtualCursor
+                                )
+                                PrefSwitch(
+                                  id="touchPointerEmulation",
+                                  title="Touch Pointer Emulation",
+                                  on=touchPointerEmulation,
+                                  set=setTouchPointerEmulation
+                                )
+                                PrefSwitch(
+                                  id="touchpadMode",
+                                  title="Touchpad Mode",
+                                  on=touchpadMode,
+                                  set=setTouchpadMode
+                                )
+                              if page.platform == "macos" || page.platform == "ios" || page.platform == "ipados":
+                                PrefSwitch(
+                                  id="swapCmdWithAlt",
+                                  title="Swap Command and Option",
+                                  on=swapCmdWithAlt,
+                                  set=setSwapCmdWithAlt
+                                )
+                              PrefSwitch(
+                                id="universalClipboard",
+                                title="Universal Clipboard",
+                                on=universalClipboard,
+                                set=setUniversalClipboard
+                              )
+                              if page.platform != "macos":
+                                PrefSwitch(
+                                  id="shakeToClose",
+                                  title="Shake to Close",
+                                  on=shakeToClose,
+                                  set=setShakeToClose
+                                )
+                                PrefSwitch(
+                                  id="swipeBackToClose",
+                                  title="Swipe Back to Close",
+                                  on=swipeBackToClose,
+                                  set=setSwipeBackToClose
+                                )
+                              PrefSwitch(
+                                id="sessionThumbnails",
+                                title="Session Thumbnails",
+                                on=sessionThumbnails,
+                                set=setSessionThumbnails
+                              )
+                          elif sectionId == "tags":
+                            section accent-color="-exact-system-orange":
+                              header:
+                                text "Tags"
+                              for tagItem in cappedTags key=tagItem.id:
+                                row align-items="center" gap=10 min-height=44 padding="4px 16px":
+                                  row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                    if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
+                                      column width=12 height=12 border-radius=999 border-style="solid" border-width=1.5 border-color="-exact-secondary-label" background-color="transparent" box-sizing="border-box"
+                                    else:
+                                      column width=12 height=12 border-radius=999 background-color=tagInk(tagItem.color)
+                                  button appearance="none" press=editTag(tagItem.id, tagItem.name, tagItem.color) testId=`settings-tag-row-${tagItem.id}` flex=1 min-width=0 padding="6px 4px" aria-label=`Edit ${tagItem.name}`:
+                                    row align-items="center" width="100%":
+                                      text tagItem.name flex=1 text-align="left" color="-exact-label"
+                                  button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
+                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                                  button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
+                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                            section:
+                              header:
+                                text (editingTag == "" ? "New Tag" : "Edit Tag")
+                              row class=FormRow:
+                                text "Name" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                                input type="text"
+                                  value=tagName
+                                  input=nameTag
+                                  placeholder="Tag name"
+                                  aria-label="Tag name"
+                                  testId="settings-tag-name"
+                                  flex=1
+                                  min-width=0
+                              PrefSelect(id="tagHue", title="Color", value=tagHue, set=colorTag):
+                                option "Red" value="Red"
+                                option "Orange" value="Orange"
+                                option "Yellow" value="Yellow"
+                                option "Green" value="Green"
+                                option "Blue" value="Blue"
+                                option "Purple" value="Purple"
+                                option "Gray" value="Gray"
+                              if invalidTag:
+                                row padding="8px 16px 12px":
+                                  button appearance="none" width="100%" min-height=44 border-radius=12 background-color="-exact-fill" disabled=true testId="settings-tag-save" aria-label=(editingTag == "" ? "Create Tag" : "Save Tag"):
+                                    text (editingTag == "" ? "Create Tag" : "Save Tag") color="-exact-secondary-label"
+                              else:
+                                row padding="8px 16px 12px":
+                                  button appearance="none" width="100%" min-height=44 border-radius=12 background-color="AccentColor" press=saveTag testId="settings-tag-save" aria-label=(editingTag == "" ? "Create Tag" : "Save Tag"):
+                                    text (editingTag == "" ? "Create Tag" : "Save Tag") color="AccentColorText"
+                              if editingTag != "":
+                                button appearance="none" width="100%" padding="12px 16px" press=editTag("", "", "Blue") testId="settings-tag-cancel" aria-label="Cancel":
+                                  text "Cancel" color="-exact-label"
+                                button appearance="none" width="100%" padding="12px 16px" destructive=true press=changeTag("delete", editingTag) testId="settings-tag-delete" aria-label="Delete Tag Everywhere":
+                                  text "Delete Tag Everywhere" color="-exact-system-red"
+                          elif sectionId == "graphics":
+                            section accent-color="-exact-system-red":
+                              header:
+                                text "Graphics"
+                              row padding=16:
+                                text color="-exact-secondary-label" "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan."
+                              PrefSwitch(
+                                id="sessionThumbnails",
+                                title="Session Thumbnails",
+                                on=sessionThumbnails,
+                                set=setSessionThumbnails
+                              )
+                              PrefSwitch(
+                                id="rootlessWindows",
+                                title="Rootless Windows",
+                                on=rootlessWindows,
+                                set=setRootlessWindows
+                              )
+                          elif sectionId == "environment":
+                            section accent-color="-exact-system-teal":
+                              header:
+                                text "Env Vars"
+                              row padding=16:
+                                text color="-exact-secondary-label" "Environment variables are configured on each machine."
+                          elif sectionId == "icloudSync":
+                            if showCloudSync:
+                              section accent-color="-exact-system-cyan":
+                                header:
+                                  text "iCloud Sync"
+                                PrefSwitch(
+                                  id="iCloudSync",
+                                  title="iCloud Sync",
+                                  on=iCloudSync,
+                                  set=setICloudSync
+                                )
+                                PrefSwitch(
+                                  id="iCloudDriveHome",
+                                  title="iCloud Drive Home",
+                                  on=iCloudDriveHome,
+                                  set=setICloudDriveHome
+                                )
+                                footer:
+                                  text color="-exact-secondary-label" "CloudKit sync status and Sync Now are planned."
+                            else:
+                              section accent-color="-exact-system-cyan":
+                                header:
+                                  text "iCloud Sync"
+                                row padding=16:
+                                  text color="-exact-secondary-label" "iCloud Sync is only available on Apple platforms."
+                          elif sectionId == "desktop":
+                            if showDesktop:
+                              section accent-color="-exact-system-teal":
+                                header:
+                                  text "Desktop"
+                                PrefSwitch(
+                                  id="desktopReplacement",
+                                  title="Enable Desktop Replacement",
+                                  on=desktopReplacement,
+                                  set=setDesktopReplacement
+                                )
+                                footer:
+                                  text color="-exact-secondary-label" "Desktop Replacement is planned (macOS Mode B and Android)."
+                            else:
+                              section accent-color="-exact-system-teal":
+                                header:
+                                  text "Desktop"
+                                row padding=16:
+                                  text color="-exact-secondary-label" "Desktop Replacement is unavailable on this platform."
+                          elif sectionId == "permissions":
+                            section accent-color="-exact-system-purple":
+                              header:
+                                text "Privacy"
+                              button press=openPrivacySettings("screen"):
+                                text "Screen Capture"
+                              button press=openPrivacySettings("accessibility"):
+                                text "Accessibility"
+                              button press=openPrivacySettings("microphone"):
+                                text "Microphone"
+                              button press=openPrivacySettings("camera"):
+                                text "Camera"
+                              if isDesktop && page.platform != "macos":
+                                PrefSwitch(
+                                  id="openAtLogin",
+                                  title="Open at Login",
+                                  on=openAtLogin,
+                                  set=setOpenAtLogin
+                                )
+                                PrefSwitch(
+                                  id="menubarTray",
+                                  title="Menubar / Tray",
+                                  on=menubarTray,
+                                  set=setMenubarTray
+                                )
+                                button press=openLaunchAgents:
+                                  text "Background Services"
+                              PrefSwitch(
+                                id="checkForUpdates",
+                                title="Check for Updates",
+                                on=checkForUpdates,
+                                set=setCheckForUpdates
+                              )
+                              PrefAction(
+                                id="permissions-check-updates",
+                                title="Check Now",
+                                press=checkForUpdatesNow
+                              )
+                          elif sectionId == "bridge":
+                            section accent-color="-exact-system-orange":
+                              header:
+                                text "Bridge"
+                              text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
+                              PrefSelect(
+                                id="guestRuntime",
+                                title="Guest Runtime",
+                                value=guestRuntime,
+                                set=setGuestRuntime
+                              ):
+                                option "Apple Container" value="apple-container"
+                                option "UTM" value="utm"
+                                option "Colima" value="colima"
+                                option "SSH socket" value="ssh-socket"
+                                option "Remote" value="remote"
+                              PrefField(
+                                id="bridgeControlSock",
+                                title="Control Socket",
+                                value=bridgeControlSock,
+                                set=setBridgeControlSock,
+                                placeholder="/tmp/wawona-bridge.sock",
+                                mode="",
+                                lo="",
+                                hi=""
+                              )
+                              PrefSwitch(
+                                id="rootlessWindows",
+                                title="Rootless Windows",
+                                on=rootlessWindows,
+                                set=setRootlessWindows
+                              )
+                          elif sectionId == "ssh":
+                            section accent-color="-exact-system-blue":
+                              header:
+                                text "SSH"
+                              PrefSwitch(id="sshEnabled", title="SSH", on=sshEnabled, set=setSshEnabled)
+                              PrefField(
+                                id="sshHost",
+                                title="SSH Host",
+                                value=sshHost,
+                                set=setSshHost,
+                                placeholder="192.168.0.1",
+                                mode="",
+                                lo="",
+                                hi=""
+                              )
+                              PrefField(
+                                id="sshUser",
+                                title="SSH User",
+                                value=sshUser,
+                                set=setSshUser,
+                                placeholder="user",
+                                mode="",
+                                lo="",
+                                hi=""
+                              )
+                              PrefField(
+                                id="sshPort",
+                                title="SSH Port",
+                                value=sshPort,
+                                set=setSshPort,
+                                placeholder="22",
+                                mode="numeric",
+                                lo="1",
+                                hi="65535"
+                              )
+                              PrefSelect(
+                                id="sshAuthMethod",
+                                title="Auth Method",
+                                value=sshAuthMethod,
+                                set=setSshAuthMethod
+                              ):
+                                option "Password" value="password"
+                                option "Public Key" value="public-key"
+                          elif sectionId == "about":
+                            section accent-color="-exact-system-purple":
+                              header:
+                                text "About"
+                              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12:
+                                text "Wawona" flex=1
+                                text "1.0.0" color="-exact-secondary-label"
+                              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12:
+                                text "Wayland compositor" flex=1
+                                text "Smithay · AppKit · Metal" color="-exact-secondary-label"
+                              PrefSelect(
+                                id="logLevel",
+                                title="Log Level",
+                                value=logLevel,
+                                set=setLogLevel
+                              ):
+                                option "Error" value="error"
+                                option "Warn" value="warn"
+                                option "Info" value="info"
+                                option "Debug" value="debug"
+                              footer:
+                                text color="-exact-secondary-label" padding-top=4 padding-bottom=8 "Wawona"
+                          elif sectionId == "dependencies":
+                            section accent-color="-exact-system-brown":
+                              header:
+                                text "Dependencies"
+                              row padding=16:
+                                text color="-exact-secondary-label" "See the installed host package for component versions."
+                          else:
+                            section:
+                              header:
+                                text sectionTitle
+                              text "Unknown section"
+              elif e.name == "section":
+                column navigationKey=`${e.id}` navigationSplit="none" navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
+                  header testId="wawona-settings-section-header" class=HeaderBar:
+                    if isWearable:
+                      button appearance="none" press=closeSettings testId="settings-section-close" aria-label="Close Settings" padding="4px 8px":
+                        text "Done" color="AccentColor"
+                      text sectionTitle font="-exact-headline"
+                        color="-exact-label"
+                        role="heading"
+                        aria-level=1
+                        flex=1
+                        min-width=0
+                        line-clamp=1
+                    else:
+                      button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
+                        if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
+                          image "symbol:back" width=16 height=16 color="AccentColor"
+                        text "Settings" color="AccentColor"
+                      h1 sectionTitle flex=1 min-width=0
+                  scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
+                    list listStyle="inset-grouped" background-color="-exact-grouped-background":
+                      if sectionId == "display":
+                        section:
+                          header:
+                            text "Display"
+                          PrefSwitch(
+                            id="colorOperations",
+                            title="Color Operations / HDR",
+                            on=colorOperations,
+                            set=setColorOperations
+                          )
+                          PrefSwitch(
+                            id="forceSsd",
+                            title="Force Server-Side Decorations",
+                            on=forceSsd,
+                            set=setForceSsd
+                          )
+                          PrefSwitch(
+                            id="respectSafeArea",
+                            title="Respect Safe Area",
+                            on=respectSafeArea,
+                            set=setRespectSafeArea
+                          )
+                          PrefSelect(
+                            id="compositorBackend",
+                            title="Display Backend",
+                            value=compositorBackend,
+                            set=setCompositorBackend
+                          ):
+                            option "Auto" value="auto"
+                            option "Wayland" value="wayland"
+                            option "DRM" value="drm"
+                          PrefSwitch(
+                            id="nestedCompositors",
+                            title="Nested Compositors",
+                            on=nestedCompositors,
+                            set=setNestedCompositors
+                          )
+                          PrefSwitch(
+                            id="multipleClients",
+                            title="Multiple Clients",
+                            on=multipleClients,
+                            set=setMultipleClients
+                          )
+                          footer:
+                            text color="-exact-secondary-label" padding-bottom=6 "Display Backend chooses how a nested compositor presents."
+                      elif sectionId == "input":
+                        section accent-color="-exact-system-purple":
+                          header:
+                            text "Input"
+                          if page.platform != "macos":
+                            PrefSelect(
+                              id="touchInputType",
+                              title="Touch Input Type",
+                              value=touchInputType,
+                              set=setTouchInputType
+                            ):
+                              option "Multi-Touch" value="multi-touch"
+                              option "Single Touch" value="single"
+                              option "Touchpad" value="touchpad"
+                            PrefSwitch(
+                              id="showVirtualCursor",
+                              title="Show Virtual Cursor",
+                              on=showVirtualCursor,
+                              set=setShowVirtualCursor
+                            )
+                            PrefSwitch(
+                              id="touchPointerEmulation",
+                              title="Touch Pointer Emulation",
+                              on=touchPointerEmulation,
+                              set=setTouchPointerEmulation
+                            )
+                            PrefSwitch(
+                              id="touchpadMode",
+                              title="Touchpad Mode",
+                              on=touchpadMode,
+                              set=setTouchpadMode
+                            )
+                          if page.platform == "macos" || page.platform == "ios" || page.platform == "ipados":
+                            PrefSwitch(
+                              id="swapCmdWithAlt",
+                              title="Swap Command and Option",
+                              on=swapCmdWithAlt,
+                              set=setSwapCmdWithAlt
+                            )
+                          PrefSwitch(
+                            id="universalClipboard",
+                            title="Universal Clipboard",
+                            on=universalClipboard,
+                            set=setUniversalClipboard
+                          )
+                          if page.platform != "macos":
+                            PrefSwitch(
+                              id="shakeToClose",
+                              title="Shake to Close",
+                              on=shakeToClose,
+                              set=setShakeToClose
+                            )
+                            PrefSwitch(
+                              id="swipeBackToClose",
+                              title="Swipe Back to Close",
+                              on=swipeBackToClose,
+                              set=setSwipeBackToClose
+                            )
+                          footer:
+                            text "Host keymap bridge. No layout picker."
+                      elif sectionId == "tags":
+                        section accent-color="-exact-system-orange":
+                          header:
+                            text "Tags"
+                          for tagItem in cappedTags key=tagItem.id:
+                            row align-items="center" gap=10 min-height=44 padding="4px 16px":
+                              row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
+                                  column width=12 height=12 border-radius=999 border-style="solid" border-width=1.5 border-color="-exact-secondary-label" background-color="transparent" box-sizing="border-box"
+                                else:
+                                  column width=12 height=12 border-radius=999 background-color=tagInk(tagItem.color)
+                              button appearance="none" press=editTag(tagItem.id, tagItem.name, tagItem.color) testId=`settings-tag-row-${tagItem.id}` flex=1 min-width=0 padding="6px 4px" aria-label=`Edit ${tagItem.name}`:
+                                row align-items="center" width="100%":
+                                  text tagItem.name flex=1 text-align="left" color="-exact-label"
+                              button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
+                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                              button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
+                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                        section:
+                          header:
+                            text (editingTag == "" ? "New Tag" : "Edit Tag")
+                          row class=FormRow:
+                            text "Name" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                            input type="text"
+                              value=tagName
+                              input=nameTag
+                              placeholder="Tag name"
+                              aria-label="Tag name"
+                              testId="settings-tag-name"
+                              flex=1
+                              min-width=0
+                          PrefSelect(id="tagHue", title="Color", value=tagHue, set=colorTag):
+                            option "Red" value="Red"
+                            option "Orange" value="Orange"
+                            option "Yellow" value="Yellow"
+                            option "Green" value="Green"
+                            option "Blue" value="Blue"
+                            option "Purple" value="Purple"
+                            option "Gray" value="Gray"
+                          if invalidTag:
+                            row padding="8px 16px 12px":
+                              button appearance="none" width="100%" min-height=44 border-radius=12 background-color="-exact-fill" disabled=true testId="settings-tag-save" aria-label=(editingTag == "" ? "Create Tag" : "Save Tag"):
+                                text (editingTag == "" ? "Create Tag" : "Save Tag") color="-exact-secondary-label"
+                          else:
+                            row padding="8px 16px 12px":
+                              button appearance="none" width="100%" min-height=44 border-radius=12 background-color="AccentColor" press=saveTag testId="settings-tag-save" aria-label=(editingTag == "" ? "Create Tag" : "Save Tag"):
+                                text (editingTag == "" ? "Create Tag" : "Save Tag") color="AccentColorText"
+                          if editingTag != "":
+                            button appearance="none" width="100%" padding="12px 16px" press=editTag("", "", "Blue") testId="settings-tag-cancel":
+                              text "Cancel" color="-exact-label"
+                            button appearance="none" width="100%" padding="12px 16px" destructive=true press=changeTag("delete", editingTag) testId="settings-tag-delete":
+                              text "Delete Tag Everywhere" color="-exact-system-red"
+                      elif sectionId == "graphics":
+                        section accent-color="-exact-system-red":
+                          header:
+                            text "Graphics"
+                          row padding=16:
+                            text color="-exact-secondary-label" "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan. No user pickers."
+                          PrefSwitch(
+                            id="sessionThumbnails",
+                            title="Session Thumbnails",
+                            on=sessionThumbnails,
+                            set=setSessionThumbnails
+                          )
+                          PrefSwitch(
+                            id="rootlessWindows",
+                            title="Rootless Windows",
+                            on=rootlessWindows,
+                            set=setRootlessWindows
+                          )
+                      elif sectionId == "environment":
+                        section accent-color="-exact-system-teal":
+                          header:
+                            text "Env Vars"
+                          row padding=16:
+                            text color="-exact-secondary-label" "Environment variables are configured on each machine."
+                          footer:
+                            text "Table editing is planned."
+                      elif sectionId == "icloudSync":
+                        if showCloudSync:
+                          section accent-color="-exact-system-cyan":
+                            header:
+                              text "iCloud Sync"
+                            PrefSwitch(
+                              id="iCloudSync",
+                              title="iCloud Sync",
+                              on=iCloudSync,
+                              set=setICloudSync
+                            )
+                            PrefSwitch(
+                              id="iCloudDriveHome",
+                              title="iCloud Drive Home",
+                              on=iCloudDriveHome,
+                              set=setICloudDriveHome
+                            )
+                            footer:
+                              text color="-exact-secondary-label" "CloudKit sync status and Sync Now are planned."
+                        else:
+                          section accent-color="-exact-system-cyan":
+                            header:
+                              text "iCloud Sync"
+                            row padding=16:
+                              text color="-exact-secondary-label" "iCloud Sync is only available on Apple platforms."
+                      elif sectionId == "desktop":
+                        if showDesktop:
+                          section accent-color="-exact-system-teal":
+                            header:
+                              text "Desktop"
+                            PrefSwitch(
+                              id="desktopReplacement",
+                              title="Enable Desktop Replacement",
+                              on=desktopReplacement,
+                              set=setDesktopReplacement
+                            )
+                            footer:
+                              text color="-exact-secondary-label" "Desktop Replacement is planned (macOS Mode B and Android)."
+                        else:
+                          section accent-color="-exact-system-teal":
+                            header:
+                              text "Desktop"
+                            row padding=16:
+                              text color="-exact-secondary-label" "Desktop Replacement is unavailable on this platform."
+                      elif sectionId == "permissions":
+                        section accent-color="-exact-system-purple":
+                          header:
+                            text "Privacy"
+                          button press=openPrivacySettings("screen") testId="settings-permissions-screen" aria-label="Screen Capture":
+                            text "Screen Capture"
+                          button press=openPrivacySettings("accessibility") testId="settings-permissions-accessibility" aria-label="Accessibility":
+                            text "Accessibility"
+                          button press=openPrivacySettings("microphone") testId="settings-permissions-microphone" aria-label="Microphone":
+                            text "Microphone"
+                          button press=openPrivacySettings("camera") testId="settings-permissions-camera" aria-label="Camera":
+                            text "Camera"
+                          footer:
+                            text "Grants live in system privacy settings or the browser Permission API."
+                        if isDesktop:
+                          section:
+                            header:
+                              text "Host lifecycle"
+                            PrefSwitch(
+                              id="openAtLogin",
+                              title="Open at Login",
+                              on=openAtLogin,
+                              set=setOpenAtLogin
+                            )
+                            PrefSwitch(
+                              id="menubarTray",
+                              title="Menubar / Tray",
+                              on=menubarTray,
+                              set=setMenubarTray
+                            )
+                            button press=openLaunchAgents testId="settings-permissions-launch-agents" aria-label="Background Services":
+                              text "Background Services"
+                            footer:
+                              text "Desktop hosts only."
+                        section:
+                          header:
+                            text "Updates"
+                          PrefSwitch(
+                            id="checkForUpdates",
+                            title="Check for Updates",
+                            on=checkForUpdates,
+                            set=setCheckForUpdates
+                          )
+                          button press=checkForUpdatesNow testId="settings-permissions-check-updates" aria-label="Check Now":
+                            text "Check Now"
+                      elif sectionId == "bridge":
+                        section accent-color="-exact-system-orange":
+                          header:
+                            text "Bridge"
+                          text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
+                          PrefSelect(
+                            id="guestRuntime",
+                            title="Guest Runtime",
+                            value=guestRuntime,
+                            set=setGuestRuntime
+                          ):
+                            option "Apple Container" value="apple-container"
+                            option "UTM" value="utm"
+                            option "Colima" value="colima"
+                            option "SSH socket" value="ssh-socket"
+                            option "Remote" value="remote"
+                          PrefField(
+                            id="bridgeControlSock",
+                            title="Control Socket",
+                            value=bridgeControlSock,
+                            set=setBridgeControlSock,
+                            placeholder="/tmp/wawona-bridge.sock",
+                            mode="",
+                            lo="",
+                            hi=""
+                          )
+                          PrefSwitch(
+                            id="rootlessWindows",
+                            title="Rootless Windows",
+                            on=rootlessWindows,
+                            set=setRootlessWindows
+                          )
+                      elif sectionId == "ssh":
+                        section accent-color="-exact-system-blue":
+                          header:
+                            text "SSH"
+                          PrefSwitch(
+                            id="sshEnabled",
+                            title="Enable SSH",
+                            on=sshEnabled,
+                            set=setSshEnabled
+                          )
+                          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pref-sshHost":
+                            text "SSH Host" flex=1
+                            input type="text"
+                              value=sshHost
+                              change=setSshHost
+                              placeholder="192.168.0.1"
+                              aria-label="SSH Host"
+                              testId="input-sshHost"
+                              flex-shrink=0
+                          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pref-sshUser":
+                            text "SSH User" flex=1
+                            input type="text"
+                              value=sshUser
+                              change=setSshUser
+                              placeholder="user"
+                              aria-label="SSH User"
+                              testId="input-sshUser"
+                              flex-shrink=0
+                          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pref-sshPort":
+                            text "SSH Port" flex=1
+                            input type="text"
+                              value=sshPort
+                              change=setSshPort
+                              placeholder="22"
+                              min="1"
+                              max="65535"
+                              aria-label="SSH Port"
+                              testId="input-sshPort"
+                              flex-shrink=0
+                          PrefSelect(
+                            id="sshAuthMethod",
+                            title="Auth Method",
+                            value=sshAuthMethod,
+                            set=setSshAuthMethod
+                          ):
+                            option "Password" value="password"
+                            option "Public Key" value="public-key"
+                      elif sectionId == "about":
+                        section accent-color="-exact-system-purple":
+                          header:
+                            text "About"
+                          PrefSelect(
+                            id="logLevel",
+                            title="Log Level",
+                            value=logLevel,
+                            set=setLogLevel
+                          ):
+                            option "Error" value="error"
+                            option "Warn" value="warn"
+                            option "Info" value="info"
+                            option "Debug" value="debug"
+                          row padding=16:
+                            text color="-exact-secondary-label" "Wawona"
+                      elif sectionId == "dependencies":
+                        section accent-color="-exact-system-brown":
+                          header:
+                            text "Dependencies"
+                          row padding=16:
+                            text color="-exact-secondary-label" "Dependency slices are build artifacts. This screen does not list them."
+                      else:
+                        section:
+                          row padding=16:
+                            text "Unknown section"
+              elif (e.name == "machines" && isWide && browsingMachines) || (page.platform == "macos" && isWide && (e.name == "add" || e.name == "machine")):
+                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                  head title="Wawona"
+                  header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
+                    text "Wawona" role="heading" aria-level=1 flex=1 min-width=0
+                    button id="toolbar-add" appearance="none" press=openAdd testId="machine-add" aria-label="Add Machine" title="Add Machine" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                      image "symbol:add" width=20 height=20 color="-exact-label"
+                    button id="toolbar-settings" appearance="none" press=openSettings aria-keyshortcuts="Meta+, Control+," aria-label="Settings" title="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                      image "symbol:settings" width=20 height=20 color="-exact-label"
+                  row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
+                    column testId="wawona-machines-sidebar" overflow="hidden" width=216 min-width=190 flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
+                      column padding="8px 10px 8px" box-sizing="border-box" width="100%":
+                        input type="search"
+                          value=machineQuery
+                          input=searchMachines
+                          placeholder="Search"
+                          aria-label="Search machines"
+                          aria-keyshortcuts="Meta+f Control+f"
+                          title="Search machines"
+                          testId="machines-search"
+                          width="100%"
+                          min-width=0
+                          min-height=28
+                          border-radius=999
+                          padding="5px 12px"
+                          box-sizing="border-box"
+                          background-color="-exact-fill"
+                      column width="100%" flex=1 min-height=0 background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background"):
+                        if machinesNotice != "":
+                          button press=clearMachinesNotice testId="machines-notice" aria-label="Dismiss notice" padding="6px 12px":
+                            text machinesNotice font="-exact-footnote" color="-exact-secondary-label"
+                        scroll id="wawona-machines-catalog" flex=1 min-height=0 min-width=0 width="100%" padding="2px 8px 12px" box-sizing="border-box" testId="wawona-machines-list" aria-label="Machines":
+                          column width="100%" gap=2:
+                            if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
+                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (queryNorm != "" ? "No matching machines" : "Add a machine to get started.")
+                            if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
+                              button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedPinned:
+                                for m in pinnedMachines key=m.id:
+                                  MachineSidebarRow(
+                                    tag=m.tag,
+                                    ink=tagColorFor(m.tag, cappedTags),
+                                    id=m.id,
+                                    name=m.name,
+                                    status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
+                                    statusColor="-exact-secondary-label",
+                                    icon=machineSidebarIcon(m.icon),
+                                    selected=(activeWideMachineId == m.id),
+                                    open=selectMachine,
+                                    aim=openMenu
+                                  )
+                            button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
+                              row align-items="center" gap=4 width="100%":
+                                text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
+                            if !collapsedMachines:
+                              for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
+                                MachineSidebarRow(
+                                  tag=m.tag,
+                                  ink=tagColorFor(m.tag, cappedTags),
+                                  id=m.id,
+                                  name=m.name,
+                                  status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
+                                  statusColor="-exact-secondary-label",
+                                  icon=machineSidebarIcon(m.icon),
+                                  selected=(activeWideMachineId == m.id),
+                                  open=selectMachine,
+                                  aim=openMenu
+                                )
+                            if cappedTags.length > 0:
+                              button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedTags ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedTags:
+                                for tagItem in cappedTags key=tagItem.id:
+                                  button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
+                                    row align-items="center" gap=8 min-height=22 width="100%":
+                                      row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                        if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
+                                          column width=12 height=12 border-radius=999 border-style="solid" border-width=1.5 border-color="-exact-secondary-label" background-color="transparent" box-sizing="border-box"
+                                        else:
+                                          column width=12 height=12 border-radius=999 background-color=tagInk(tagItem.color)
+                                      text tagItem.name line-clamp=1 font="-exact-subheadline" color="-exact-label"
+                                button appearance="none" width="100%" press=openSettings testId="sidebar-all-tags" aria-label="All Tags" padding="4px 8px" border-radius=6 box-sizing="border-box":
+                                  row align-items="center" gap=8 min-height=22 width="100%":
+                                    row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+                                      image "symbol:tags-all" width=15 height=15 color="-exact-secondary-label"
+                                    text "All Tags…" line-clamp=1 font="-exact-subheadline" color="-exact-label"
+                    scroll id="wide-machine-info" flex=1 min-width=0 min-height=0 height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
+                      if e.name == "add":
+                        column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
+                          column testId="wawona-add" width="100%" max-width="560px" box-sizing="border-box":
+                            text "Add Machine" font="-exact-title2" padding="4px 4px 12px"
+                            MachineConnectForm(
+                              catalog=sidebar.payload,
+                              advanced=advancedProfile,
+                              expand=toggleAdvancedProfile,
+                              overrideTouch=draftTouch,
+                              setTouch=changeTouchOverride,
+                              overrideEmulation=draftEmulation,
+                              setEmulation=changeEmulationOverride,
+                              overrideGraphics=draftGraphics,
+                              setGraphics=changeGraphicsOverride,
+                              overrideScale=draftScale,
+                              setScale=changeScaleOverride,
+                              decoration=draftDecoration,
+                              setDecoration=setDecoration,
+                              defaultLaunch=startBehavior,
+                              defaultSsd=forceSsd,
+                              isMac=true,
+                              local=editorIsPort,
+                              launch=draftLaunch,
+                              setLaunch=setLaunchOverride,
+                              name=draftName,
+                              connect=draftConnect,
+                              bridgeSock=draftBridgeSock,
+                              host=draftHost,
+                              user=draftUser,
+                              port=draftPort,
+                              summary=draftSummary,
+                              tag=draftTag,
+                              tagColor=tagColor,
+                              setTagColor=setTagColor,
+                              hint=saveHint,
+                              setName=setDraftName,
+                              setConnect=setDraftConnect,
+                              setBridgeSock=setDraftBridgeSock,
+                              setHost=setDraftHost,
+                              setUser=setDraftUser,
+                              setPort=setDraftPort,
+                              setSummary=setDraftSummary,
+                              setTag=setDraftTag
+                            )
+                            row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                              button press=back testId="add-cancel":
+                                text "Cancel"
+                              button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" disabled=(!canSaveProfile):
+                                text "Add Machine"
+                      elif e.name == "machine":
+                        column width="100%" align-items="center" padding="12px 20px 24px" box-sizing="border-box":
+                          column testId="wawona-machine-detail" width="100%" max-width="560px" box-sizing="border-box":
+                            text "Edit Machine" font="-exact-title2" padding="4px 4px 12px"
+                            let editTargetId = (editorRouteId != "" ? editorRouteId : e.params.id)
+                            if !catalogReady:
+                              column padding="20px 4px" gap=12 testId="edit-loading":
+                                text "Loading profile…" color="-exact-secondary-label"
+                            elif !cappedMachines.some(m => m.id == editTargetId):
+                              column padding="20px 4px" gap=12 testId="edit-missing":
+                                text "Machine not found." color="-exact-secondary-label"
+                                button press=back testId="edit-missing-back":
+                                  text "Back to Machines"
+                            else:
+                              MachineConnectForm(
+                                catalog=sidebar.payload,
+                                advanced=advancedProfile,
+                                expand=toggleAdvancedProfile,
+                                overrideTouch=draftTouch,
+                                setTouch=changeTouchOverride,
+                                overrideEmulation=draftEmulation,
+                                setEmulation=changeEmulationOverride,
+                                overrideGraphics=draftGraphics,
+                                setGraphics=changeGraphicsOverride,
+                                overrideScale=draftScale,
+                                setScale=changeScaleOverride,
+                                decoration=draftDecoration,
+                                setDecoration=setDecoration,
+                                defaultLaunch=startBehavior,
+                                defaultSsd=forceSsd,
+                                isMac=true,
+                                local=editorIsPort,
+                                launch=draftLaunch,
+                                setLaunch=setLaunchOverride,
+                                name=draftName,
+                                connect=draftConnect,
+                                bridgeSock=draftBridgeSock,
+                                host=draftHost,
+                                user=draftUser,
+                                port=draftPort,
+                                summary=draftSummary,
+                                tag=draftTag,
+                                tagColor=tagColor,
+                                setTagColor=setTagColor,
+                                hint=saveHint,
+                                setName=setDraftName,
+                                setConnect=setDraftConnect,
+                                setBridgeSock=setDraftBridgeSock,
+                                setHost=setDraftHost,
+                                setUser=setDraftUser,
+                                setPort=setDraftPort,
+                                setSummary=setDraftSummary,
+                                setTag=setDraftTag
+                              )
+                              if !editorIsPort:
+                                column padding="8px 0 8px" width="100%" align-items="stretch":
+                                  button appearance="none" press=askDeleteMachine(editTargetId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
+                                    text "Remove Machine…" color="-exact-system-red" text-align="center"
+                              row gap=8 justify-content="flex-end" padding="12px 4px 4px":
+                                button press=back testId="edit-cancel":
+                                  text "Cancel"
+                                button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
+                                  text "Save"
+                      else:
+                        for m in cappedMachines key=m.id:
+                          if m.id == activeWideMachineId:
+                            column padding="24px 28px" gap=16 box-sizing="border-box" width="100%":
+                              let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                              let effLaunch = overrideValue(launchOverrides, m.id, "inherit")
+                              let effLaunchVal = effLaunch == "inherit" ? startBehavior : effLaunch
+                              let effDec = overrideValue(decorationOverrides, m.id, "inherit")
+                              let effSsd = effDec == "inherit" ? forceSsd : (effDec == "server")
+                              row align-items="center" gap=14 width="100%":
+                                if m.scope == "CONTAINER":
+                                  image "symbol:package" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+                                elif m.scope == "SSH":
+                                  image "symbol:link" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+                                else:
+                                  image "symbol:layers" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+                                column flex=1 min-width=0 gap=2:
+                                  text role="heading" aria-level=2 font="-exact-title2" m.name
+                                  text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
+                                button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  image "symbol:pencil" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" "Edit…"
+                              row align-items="center" gap=12:
+                                button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
+                                  image "symbol:play-fill" alt="" width=11 height=11 color="AccentColorText" flex-shrink=0
+                                  text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
+                                if hasTab:
+                                  button appearance="none" press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                    image "symbol:stop-fill" alt="" width=10 height=10 color="-exact-label" flex-shrink=0
+                                    text font="-exact-subheadline" color="-exact-label" "Stop"
+                                else:
+                                  text font="-exact-subheadline" color="-exact-secondary-label" "Guest must connect to this Mac"
+                              row align-items="center" gap=8 width="100%":
+                                if m.tag != "":
+                                  row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
+                                    text font="-exact-subheadline" color="-exact-label" m.tag
+                                column flex=1
+                                button appearance="none" press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  image "symbol:tag" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                  text font="-exact-subheadline" color="-exact-label" "Tags…"
+                              column width="100%" gap=4:
+                                text font="-exact-headline" "Connection"
+                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                  image "symbol:link" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Endpoint" color="-exact-label" flex=1
+                                  text m.subtitle color="-exact-secondary-label"
+                                row align-items="center" gap=8 min-height=36:
+                                  image "symbol:layers" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Method" color="-exact-label" flex=1
+                                  text (m.scope == "CONTAINER" ? "Container" : m.scope == "SSH" ? "SSH" : m.scope == "BRIDGE" ? "Bridge" : "Pairing helper") color="-exact-secondary-label"
+                              column width="100%" gap=4:
+                                text font="-exact-headline" "Session"
+                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                  image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Open in" color="-exact-label" flex=1
+                                  text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
+                                row align-items="center" gap=8 min-height=36:
+                                  image "symbol:adjust" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                  text "Decorations" color="-exact-label" flex=1
+                                  text `${effDec == "inherit" ? "Default · " : ""}${effSsd ? "Server" : "Client"}` color="-exact-secondary-label"
+                              if m.summary != "":
+                                column width="100%" gap=6:
+                                  text font="-exact-headline" "Notes"
+                                  text m.summary color="-exact-secondary-label"
+              elif e.name == "detail":
+                column navigationKey=`${e.id}` navigationScroll="machine-info" position="absolute" inset=0 display="flex" flex-direction="column" min-height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
+                  if page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
+                    header class=HeaderBar:
+                      button id="back" class=BackBtn press=back testId="detail-back" aria-label="Back to Machines":
+                        image "symbol:back" width=16 height=16 color="AccentColor"
+                        text "Machines" color="AccentColor"
+                  scroll id="machine-info" flex=1 min-height=0 background-color="-exact-grouped-background":
+                    column width="100%" align-items="center" background-color="-exact-grouped-background":
+                      for m in cappedMachines key=m.id:
+                        if m.id == e.params.id:
+                          column padding=20 gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
+                            row align-items="center" gap=12:
+                              text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
+                              button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
+                              button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                text "Edit" color="AccentColor"
+                            let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                            row align-items="center" gap=8:
+                              row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind)
+                            column class=GroupedCard:
+                              text font="-exact-headline" "Connection"
+                              text m.subtitle
+                              if m.tag != "":
+                                row align-items="center" gap=6:
+                                  image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, cappedTags)
+                                  text color="-exact-secondary-label" m.tag
+                            if m.summary != "":
+                              column class=GroupedCard:
+                                text font="-exact-headline" "Notes"
+                                text m.summary
+                            row gap=10 padding="4px 0":
+                              button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
+                                text color="AccentColorText" (hasTab ? "Focus" : "Start")
+                              if hasTab:
+                                button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
+                                  text color="-exact-label" "Stop"
+              else:
+                column navigationKey=`${e.id}` navigationSplit="none" align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                  if e.name == "machines":
+                    column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
+                      header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
+                        row display="flex" align-items="center" gap=8 width="100%":
+                          if isWearable && browsingMachines:
+                            text "Machines" font="-exact-headline"
+                              color="-exact-label"
+                              role="heading"
+                              aria-level=1
+                              testId="wear-machines-title"
+                              flex=1
+                              min-width=0
+                              line-clamp=1
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                              image "symbol:settings" width=18 height=18 color="-exact-label"
+                          elif browsingMachines:
+                            h1 "Machines" flex=1 min-width=0
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                              image "symbol:settings" width=20 height=20 color="-exact-label"
+                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                              image "symbol:add" width=20 height=20 color="-exact-label"
+                          else:
+                            h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                              image "symbol:close" width=20 height=20 color="-exact-label"
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                              image "symbol:settings" width=20 height=20 color="-exact-label"
+                        if !isWearable && clientTabEncs.length > 0:
+                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
+                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                              text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
+                            for enc in clientTabEncs key=enc:
+                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                                text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
+                        if browsingMachines && !isWearable:
+                          input type="search"
+                            value=machineQuery
+                            input=searchMachines
+                            placeholder="Search machines"
+                            aria-label="Search machines"
+                            aria-keyshortcuts="Meta+f Control+f"
+                            title="Search machines"
+                            testId="machines-search"
+                            min-width=0
+                            border-radius=10
+                            padding="8px 14px"
+                            background-color="-exact-fill"
+                      column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
+                        if browsingMachines:
+                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
+                            if isWearable:
+                              column gap=6 padding="4px 18px 28px" box-sizing="border-box" background-color="-exact-background" testId="wawona-machines-wear-list":
+                                if machinesNotice != "":
+                                  row align-items="center" gap=6 padding=8 background-color="-exact-secondary-grouped-background" testId="machines-notice":
+                                    text flex=1 font="-exact-caption1" color="-exact-secondary-label" line-clamp=2 machinesNotice
+                                    button press=clearMachinesNotice aria-label="Dismiss" padding=4:
+                                      image "symbol:close"
+                                for m in shownMachines key=m.id:
+                                  WearMachineRow(
+                                    id=m.id,
+                                    name=m.name,
+                                    subtitle=m.subtitle,
+                                    start=startMachine
+                                  )
+                                if queryNorm != "" && shownMachines.length == 0:
+                                  text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
+                            else:
+                              column padding="8px 12px 16px" gap=8 testId="wawona-machines-list-wrap":
+                                text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
+                                if machinesNotice != "":
+                                  row align-items="center" gap=8 padding=12 border-radius=12 background-color="-exact-secondary-grouped-background" testId="machines-notice":
+                                    text flex=1 color="-exact-secondary-label" machinesNotice
+                                    button press=clearMachinesNotice aria-label="Dismiss" padding=6:
+                                      image "symbol:close"
+                                if queryNorm != "" && shownMachines.length == 0:
+                                  text color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
+                                if shownMachines.length == 0 && queryNorm == "":
+                                  EmptyState(symbol="symbol:link", title="No paired remotes", message="Pair Apple Container or a Linux desktop. Wayland apps stream over Wawona bridge."):
+                                    button press=openAdd testId="machines-empty-add" aria-label="Pair remote":
+                                      text "Pair remote"
+                                else:
+                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
+                                    section:
+                                      for m in shownMachines key=m.id:
+                                        let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                        let statusText = connectionLabel(hasTab, m.kind)
+                                        button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}`:
+                                          row align-items="center" gap=12 min-height=56 width="100%":
+                                            if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
+                                              image "symbol:package" width=24
+                                                height=24
+                                                flex-shrink=0
+                                                color=tagColorFor(m.tag, cappedTags)
+                                            elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
+                                              image "symbol:open-app" width=24
+                                                height=24
+                                                flex-shrink=0
+                                                color=tagColorFor(m.tag, cappedTags)
+                                            elif m.icon == "symbol:link":
+                                              image "symbol:link" width=24
+                                                height=24
+                                                flex-shrink=0
+                                                color=tagColorFor(m.tag, cappedTags)
+                                            else:
+                                              image "symbol:layers" width=24
+                                                height=24
+                                                flex-shrink=0
+                                                color=tagColorFor(m.tag, cappedTags)
+                                            column flex=1 min-width=0 gap=3 align-items="flex-start":
+                                              MatchName(
+                                                name=m.name,
+                                                query=queryNorm,
+                                                parts=highlightPartsOf(m.id, cappedHighlights)
+                                              )
+                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
+                                            row align-items="center" gap=6 flex-shrink=0:
+                                              image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 statusText
+                                            image "symbol:forward-chevron" width=12
+                                              height=12
+                                              flex-shrink=0
+                                              color="-exact-tertiary-label"
+                      for enc in clientTabEncs key=enc:
+                        column role="tabpanel" id=`client-panel-${enc}` flex=1 min-height=0 display=(activeClientTab == enc ? "flex" : "none") flex-direction="column" testId=`wawona-client-panel-${tabMachineId(enc)}`:
+                          column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
+                            wayland-present testId="wwn.compositor.surface"
+                              flex=1
+                              min-height=360
+                              width="100%"
+                              machineId=tabMachineId(enc)
+                              clientKey=tabClientKey(enc)
+                              host=overrideValue(hostOverrides, tabMachineId(enc), "")
+                              user=overrideValue(userOverrides, tabMachineId(enc), "")
+                              port=overrideValue(portOverrides, tabMachineId(enc), "")
+                              infoSocket=overrideValue(socketOverrides, tabMachineId(enc), "")
+                              touch=(overrideValue(profileTouch, tabMachineId(enc), "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, tabMachineId(enc), "inherit"))
+                              emulate=(overrideValue(profileEmulation, tabMachineId(enc), "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, tabMachineId(enc), "inherit"))
+                              graphics=overrideValue(profileGraphics, tabMachineId(enc), "inherit")
+                              scaleMode=overrideValue(profileScale, tabMachineId(enc), "inherit")
+                              aria-label="Compositor surface"
+                      // Cross-host machine actions sheet (passes web, iOS, Android, macOS, Linux).
+                      dialog id="machine-menu" closedby="any" aria-label=`Actions for ${aimedName}` testId="machine-menu":
+                        column gap=8 padding=16 min-width=220:
+                          text aimedName font="-exact-headline" color="-exact-label"
+                          if page.platform == "macos":
+                            button disabled=(pinnedMachines.length >= 6 && !aimedPinned) press=(pinMachine(aimedMachine, !aimedPinned)) commandfor="machine-menu" command="close":
+                              text (aimedPinned ? "Unpin" : "Pin")
+                            if aimedRemote:
+                              button press=editMachine(aimedMachine) commandfor="machine-menu" command="close":
+                                text "Edit"
+                              button press=askDeleteMachine(aimedMachine) destructive=true commandfor="machine-menu" command="close":
+                                text "Delete"
+                          else:
+                            if aimedRunning:
+                              button press=focusMachine(aimedMachine) testId="menu-focus" commandfor="machine-menu" command="close":
+                                image "symbol:play-fill"
+                                text "Focus"
+                              button press=stopMachine(aimedMachine) destructive=true testId="menu-stop" commandfor="machine-menu" command="close":
+                                image "symbol:stop-fill"
+                                text "Stop"
+                            else:
+                              button press=startMachine(aimedMachine) testId="menu-start" commandfor="machine-menu" command="close":
+                                image "symbol:play-fill"
+                                text "Start"
+                            button press=editMachine(aimedMachine) testId="menu-edit" commandfor="machine-menu" command="close":
+                              image "symbol:adjust"
+                              text "Edit"
+                            button press=askDeleteMachine(aimedMachine) destructive=true testId="menu-delete" disabled=aimedRunning commandfor="machine-menu" command="close":
+                              image "symbol:delete"
+                              text "Delete"
+                            hr
+                            button press=focusMachine(aimedMachine) testId="menu-present" disabled=(aimedMachine == "") commandfor="machine-menu" command="close":
+                              image "symbol:layers"
+                              text "Open Present"
+                          button commandfor="machine-menu" command="close":
+                            text "Cancel"
+                  elif e.name == "add":
+                    column testId="wawona-add" flex=1 min-height=0 width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box":
+                      if page.platform == "macos":
+                        text "Add Machine" font="-exact-title2" padding="16px 20px 8px"
+                      else:
+                        header display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
+                          button id="back" appearance="none" press=back testId="add-cancel" aria-label="Cancel" display="flex" align-items="center" justify-content="center" width=40 height=40 border-radius=999:
+                            image "symbol:close" width=18 height=18 color="-exact-label"
+                          text "Add Machine" role="heading" flex=1 min-width=0
+                          button appearance="none" press=saveProfile testId="add-save" aria-label="Add Machine" disabled=(!canSaveProfile) display="flex" align-items="center" justify-content="center" width=40 height=40 border-radius=999 background-color=(canSaveProfile ? "AccentColor" : "-exact-fill"):
+                            image "symbol:checkmark" width=18 height=18 color=(canSaveProfile ? "AccentColorText" : "-exact-secondary-label")
+                      scroll flex=1 min-height=0 width="100%" background-color="-exact-grouped-background":
+                        MachineConnectForm(
+                          catalog=sidebar.payload,
+                          advanced=advancedProfile,
+                          expand=toggleAdvancedProfile,
+                          overrideTouch=draftTouch,
+                          setTouch=changeTouchOverride,
+                          overrideEmulation=draftEmulation,
+                          setEmulation=changeEmulationOverride,
+                          overrideGraphics=draftGraphics,
+                          setGraphics=changeGraphicsOverride,
+                          overrideScale=draftScale,
+                          setScale=changeScaleOverride,
+                          decoration=draftDecoration,
+                          setDecoration=setDecoration,
+                          defaultLaunch=startBehavior,
+                          defaultSsd=forceSsd,
+                          isMac=(page.platform == "macos"),
+                          local=editorIsPort,
+                          launch=draftLaunch,
+                          setLaunch=setLaunchOverride,
+                          name=draftName,
+                          connect=draftConnect,
+                          bridgeSock=draftBridgeSock,
+                          host=draftHost,
+                          user=draftUser,
+                          port=draftPort,
+                          summary=draftSummary,
+                          tag=draftTag,
+                          tagColor=tagColor,
+                          setTagColor=setTagColor,
+                          hint=saveHint,
+                          setName=setDraftName,
+                          setConnect=setDraftConnect,
+                          setBridgeSock=setDraftBridgeSock,
+                          setHost=setDraftHost,
+                          setUser=setDraftUser,
+                          setPort=setDraftPort,
+                          setSummary=setDraftSummary,
+                          setTag=setDraftTag
+                        )
+                      if page.platform == "macos":
+                        row gap=8 justify-content="flex-end" padding=16:
+                          button press=back testId="add-cancel":
+                            text "Cancel"
+                          button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" disabled=(!canSaveProfile):
+                            text "Add Machine"
+                  elif e.name == "machine":
+                    column testId="wawona-machine-detail" flex=1 min-height="100%" width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box" background-color="-exact-grouped-background":
+                      if page.platform == "macos":
+                        text "Edit Machine" font="-exact-title2" padding=20
+                      else:
+                        header class=HeaderBar:
+                          button id="back" class=IconBtn press=back testId="edit-cancel" aria-label="Cancel":
+                            image "symbol:close" width=18 height=18 color="-exact-label"
+                          text "Edit Machine" role="heading" flex=1 min-width=0
+                          button appearance="none" press=saveProfile testId="add-save-body" aria-label="Save" disabled=(!canSaveProfile) display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999 background-color=(canSaveProfile ? "AccentColor" : "-exact-fill"):
+                            image "symbol:checkmark" width=18 height=18 color=(canSaveProfile ? "AccentColorText" : "-exact-secondary-label")
+                      scroll flex=1 min-height=0 width="100%" background-color="-exact-grouped-background":
+                        MachineConnectForm(
+                          catalog=sidebar.payload,
+                          advanced=advancedProfile,
+                          expand=toggleAdvancedProfile,
+                          overrideTouch=draftTouch,
+                          setTouch=changeTouchOverride,
+                          overrideEmulation=draftEmulation,
+                          setEmulation=changeEmulationOverride,
+                          overrideGraphics=draftGraphics,
+                          setGraphics=changeGraphicsOverride,
+                          overrideScale=draftScale,
+                          setScale=changeScaleOverride,
+                          decoration=draftDecoration,
+                          setDecoration=setDecoration,
+                          defaultLaunch=startBehavior,
+                          defaultSsd=forceSsd,
+                          isMac=(page.platform == "macos"),
+                          local=editorIsPort,
+                          launch=draftLaunch,
+                          setLaunch=setLaunchOverride,
+                          name=draftName,
+                          connect=draftConnect,
+                          bridgeSock=draftBridgeSock,
+                          host=draftHost,
+                          user=draftUser,
+                          port=draftPort,
+                          summary=draftSummary,
+                          tag=draftTag,
+                          tagColor=tagColor,
+                          setTagColor=setTagColor,
+                          hint=saveHint,
+                          setName=setDraftName,
+                          setConnect=setDraftConnect,
+                          setBridgeSock=setDraftBridgeSock,
+                          setHost=setDraftHost,
+                          setUser=setDraftUser,
+                          setPort=setDraftPort,
+                          setSummary=setDraftSummary,
+                          setTag=setDraftTag
+                        )
+                        if !editorIsPort:
+                          column width="100%" align-items="center" background-color="-exact-grouped-background":
+                            column padding="8px 16px 24px" box-sizing="border-box" width="100%" max-width="48rem" align-items="stretch" background-color="-exact-grouped-background":
+                              button appearance="none" press=askDeleteMachine(editorRouteId) destructive=true aria-label="Remove Machine" testId="wwn.machines.delete-editor" width="100%" box-sizing="border-box" padding="14px 16px" border-radius=14 background-color="-exact-secondary-grouped-background":
+                                text "Remove Machine…" color="-exact-system-red" text-align="center"
+                      if page.platform == "macos":
+                        row gap=8 justify-content="flex-end" padding="12px 16px" width="100%" box-sizing="border-box":
+                          button press=back testId="edit-cancel":
+                            text "Cancel"
+                          button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
+                            text "Save"
+                  elif e.name == "settings":
+                    // Done leads; title is a direct heading so hosts paint native chrome.
+                    // Wear omits h1 (round truncates "Settings"); catalog is the identity.
+                    header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
+                      button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
+                        text "Done" color="AccentColor"
+                      if !isWearable:
+                        h1 "Settings" flex=1 min-width=0
+                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
+                      SettingsCatalogList(
+                        active="",
+                        open=openSection,
+                        wear=isWearable,
+                        native=false,
+                        cloudSync=showCloudSync,
+                        desktop=showDesktop
+                      )
+                  elif e.name == "present":
+                    header testId="wawona-present-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
+                      if isWearable:
+                        button appearance="none" press=back testId="present-done" aria-label="Done" padding="4px 8px":
+                          text "Done" color="AccentColor"
+                      else:
+                        button id="back" appearance="none" press=back testId="present-back" aria-label="Back" display="flex" align-items="center" gap=4 padding="6px 8px":
+                          if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
+                            image "symbol:back" width=16 height=16 color="AccentColor"
+                          text "Back" color="AccentColor"
+                        h1 title flex=1 min-width=0
+                    column id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-present":
+                      wayland-present testId="wwn.compositor.surface"
+                        flex=1
+                        min-height=360
+                        width="100%"
+                        machineId=machineId
+                        host=overrideValue(hostOverrides, machineId, "")
+                        user=overrideValue(userOverrides, machineId, "")
+                        port=overrideValue(portOverrides, machineId, "")
+                        infoSocket=overrideValue(socketOverrides, machineId, "")
+                        touch=(overrideValue(profileTouch, machineId, "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, machineId, "inherit"))
+                        emulate=(overrideValue(profileEmulation, machineId, "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, machineId, "inherit"))
+                        graphics=overrideValue(profileGraphics, machineId, "inherit")
+                        scaleMode=overrideValue(profileScale, machineId, "inherit")
+                        aria-label="Compositor surface"
+                  else:
+                    text "Unknown route"
+          // Gear-cover: one Machines tab only (no Machines|Settings tab strip). Hidden
+          // tablist still links `panel-*` so routes sit in a linked tabpanel (shelf).
+        row role="tablist" aria-label="Root" appearance="none" display="none" testId="wawona-root-tabs":
+          for t in nav.tabs key=t.name:
+            button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectRootTab(t.name):
+              text t.name
+      dialog id="confirm-delete" role="alertdialog" aria-label=`Remove ${pendingDeleteName}?` testId="confirm-delete-dialog":
+        text "This removes the machine profile from Wawona."
+        button "Remove" press=confirmDeleteMachine destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete-yes"
+        button "Cancel" commandfor="confirm-delete" command="close" testId="confirm-delete-no"
+
+// Settings catalog: used as the narrow hub list and the wide sidebar.
+// wear=true: Display / Input / About only (round chin; rest on phone / larger host).
+// Two sections (lower-grouped-list forbids header inside `if`).
+component SettingsCatalogList:
+  props:
+    active: string
+    open: action
+    wear: bool
+    native: bool
+    cloudSync: bool
+    desktop: bool
+  view:
+    if native:
+      // Compact AppKit source-list rows with per-section accent selection.
+      list id="wawona-settings-catalog" listStyle="none" flex=1 min-height=0 min-width=0 width="100%" overflow-x="hidden" overflow-y="auto" padding="6px 8px" box-sizing="border-box" testId="wawona-settings-catalog" aria-label="Settings":
+        section:
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") background-color=(active == "display" ? "-exact-system-blue" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:layers" width=16 height=16 color=(active == "display" ? "AccentColorText" : "-exact-system-blue")
+              text "Display" font="-exact-subheadline" color=(active == "display" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") background-color=(active == "input" ? "-exact-system-purple" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:adjust" width=16 height=16 color=(active == "input" ? "AccentColorText" : "-exact-system-purple")
+              text "Input" font="-exact-subheadline" color=(active == "input" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") background-color=(active == "graphics" ? "-exact-system-red" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:activity" width=16 height=16 color=(active == "graphics" ? "AccentColorText" : "-exact-system-red")
+              text "Graphics" font="-exact-subheadline" color=(active == "graphics" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") background-color=(active == "environment" ? "-exact-system-teal" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:list" width=16 height=16 color=(active == "environment" ? "AccentColorText" : "-exact-system-teal")
+              text "Env Vars" font="-exact-subheadline" color=(active == "environment" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") background-color=(active == "tags" ? "-exact-system-orange" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:hashtag" width=16 height=16 color=(active == "tags" ? "AccentColorText" : "-exact-system-orange")
+              text "Tags" font="-exact-subheadline" color=(active == "tags" ? "AccentColorText" : "-exact-label")
+          if cloudSync:
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") background-color=(active == "icloudSync" ? "-exact-system-cyan" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:download" width=16 height=16 color=(active == "icloudSync" ? "AccentColorText" : "-exact-system-cyan")
+                text "iCloud Sync" font="-exact-subheadline" color=(active == "icloudSync" ? "AccentColorText" : "-exact-label")
+          if desktop:
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") background-color=(active == "desktop" ? "-exact-system-teal" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:open-app" width=16 height=16 color=(active == "desktop" ? "AccentColorText" : "-exact-system-teal")
+                text "Desktop" font="-exact-subheadline" color=(active == "desktop" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") background-color=(active == "permissions" ? "-exact-system-purple" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:person" width=16 height=16 color=(active == "permissions" ? "AccentColorText" : "-exact-system-purple")
+              text "Permissions" font="-exact-subheadline" color=(active == "permissions" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") background-color=(active == "bridge" ? "-exact-system-orange" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:link" width=16 height=16 color=(active == "bridge" ? "AccentColorText" : "-exact-system-orange")
+              text "Bridge" font="-exact-subheadline" color=(active == "bridge" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") background-color=(active == "ssh" ? "-exact-system-blue" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:lock" width=16 height=16 color=(active == "ssh" ? "AccentColorText" : "-exact-system-blue")
+              text "SSH" font="-exact-subheadline" color=(active == "ssh" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") background-color=(active == "about" ? "-exact-system-purple" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:info" width=16 height=16 color=(active == "about" ? "AccentColorText" : "-exact-system-purple")
+              text "About" font="-exact-subheadline" color=(active == "about" ? "AccentColorText" : "-exact-label")
+          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") background-color=(active == "dependencies" ? "-exact-system-brown" : "transparent"):
+            row align-items="center" gap=8 width="100%":
+              image "symbol:package" width=16 height=16 color=(active == "dependencies" ? "AccentColorText" : "-exact-system-brown")
+              text "Dependencies" font="-exact-subheadline" color=(active == "dependencies" ? "AccentColorText" : "-exact-label")
+    elif wear:
+      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+        section:
+          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="6px 10px" width="100%":
+            text "Display" color="-exact-label"
+          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="6px 10px" width="100%":
+            text "Input" color="-exact-label"
+          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="6px 10px" width="100%":
+            text "About" color="-exact-label"
+    else:
+      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+        section:
+          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+              text "Display" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+              text "Input" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
+              text "Graphics" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
+            row align-items="center" gap=12 width="100%":
+              image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
+              text "Env Vars" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
+            row align-items="center" gap=12 width="100%":
+              image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+              text "Tags" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if cloudSync:
+            button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
+                text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if desktop:
+            button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
+                text "Desktop" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+              text "Permissions" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+              text "Bridge" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+              text "SSH" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+              text "About" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding="12px 16px" width="100%":
+            row align-items="center" gap=12 width="100%":
+              image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
+              text "Dependencies" color="-exact-label" flex=1 text-align="left"
+              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+
+// Pair / edit remote: connect method + optional bridge socket or SSH (advanced).
+component MachineConnectForm:
+  props:
+    isMac: bool
+    advanced: bool
+    expand: action
+    overrideTouch: string
+    setTouch: action
+    overrideEmulation: string
+    setEmulation: action
+    overrideGraphics: string
+    setGraphics: action
+    overrideScale: string
+    setScale: action
+    decoration: string
+    setDecoration: action
+    defaultLaunch: string
+    defaultSsd: bool
+    local: bool
+    launch: string
+    setLaunch: action
+    name: string
+    connect: string
+    bridgeSock: string
+    host: string
+    user: string
+    port: string
+    summary: string
+    tag: string
+    catalog: string
+    tagColor: string
+    setTagColor: action
+    hint: string
+    setName: action
+    setConnect: action
+    setBridgeSock: action
+    setHost: action
+    setUser: action
+    setPort: action
+    setSummary: action
+    setTag: action
+  resource hostPage = exactPage() as shape Page
+  view:
+    scroll flex=1 min-height=0 testId="wawona-connect-form":
+      list listStyle="inset-grouped":
+        section:
+          header:
+            text (local ? "Local Application" : "Machine")
+          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-name":
+            text "Name" flex-shrink=0 white-space="nowrap" color="-exact-label"
+            input type="text"
+              value=name
+              input=setName
+              placeholder="Home Linux"
+              aria-label="Machine name"
+              testId="input-pair-name"
+              flex=1
+              min-width=0
+          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-tag":
+            text "Tags" flex-shrink=0 white-space="nowrap" color="-exact-label"
+            input type="text"
+              value=tag
+              input=setTag
+              placeholder="Work, Linux"
+              aria-label="Comma-separated tags"
+              testId="input-pair-tag"
+              flex=1
+              min-width=0
+          if tag != "":
+            PrefSelect(id="tagColor", title="New Tag Color", value=tagColor, set=setTagColor):
+              option "Blue" value="Blue"
+              option "Red" value="Red"
+              option "Green" value="Green"
+              option "Orange" value="Orange"
+              option "Yellow" value="Yellow"
+              option "Purple" value="Purple"
+              option "Gray" value="Gray"
+          footer:
+            text hint padding-bottom=8 color="-exact-secondary-label"
+        if isMac:
+          section:
+            header:
+              text "Session"
+            PrefSelect(id="profileLaunch", title="Open in", value=launch, set=setLaunch):
+              option (defaultLaunch == "tab" ? "Default (New Tab)" : defaultLaunch == "ask" ? "Default (Ask)" : "Default (New Window)") value="inherit"
+              option "New Window" value="window"
+              option "New Tab" value="tab"
+              option "Ask" value="ask"
+            PrefSelect(
+              id="profileDecoration",
+              title="Decorations",
+              value=decoration,
+              set=setDecoration
+            ):
+              option (defaultSsd ? "Default (Server)" : "Default (Client)") value="inherit"
+              option "Server" value="true"
+              option "Client" value="false"
+        if !local:
+          section:
+            header:
+              text "Connection"
+            row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-method":
+              text "Method" flex-shrink=0 white-space="nowrap" color="-exact-label"
+              select value=connect change=setConnect aria-label="Connect method" testId="select-pair-method" flex=1 min-width=0:
+                option value="helper" "Pairing helper (recommended)"
+                option value="container" "Apple Container"
+                option value="bridge" "Bridge socket"
+                option value="ssh" "SSH (advanced)"
+            footer:
+              text padding-bottom=6 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
+          if connect == "bridge" || connect == "container":
+            section:
+              header:
+                text "Bridge"
+              column gap=6 padding="10px 16px" width="100%" box-sizing="border-box" testId="pair-bridge-sock":
+                text "Socket" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                input type="text"
+                  value=bridgeSock
+                  input=setBridgeSock
+                  placeholder="/tmp/wawona-bridge.sock"
+                  aria-label="Bridge control socket"
+                  testId="input-pair-bridge-sock"
+                  width="100%"
+                  min-width=0
+          if connect == "ssh":
+            section:
+              header:
+                text "SSH"
+              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-host":
+                text "Host" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                input type="text"
+                  value=host
+                  input=setHost
+                  placeholder="192.168.0.1"
+                  aria-label="SSH host"
+                  testId="input-pair-ssh-host"
+                  flex=1
+                  min-width=0
+              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-user":
+                text "User" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                input type="text"
+                  value=user
+                  input=setUser
+                  placeholder="user"
+                  aria-label="SSH user"
+                  testId="input-pair-ssh-user"
+                  flex=1
+                  min-width=0
+              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-port":
+                text "Port" flex-shrink=0 white-space="nowrap" color="-exact-label"
+                input type="text"
+                  value=port
+                  input=setPort
+                  placeholder="22"
+                  min="1"
+                  max="65535"
+                  aria-label="SSH port"
+                  testId="input-pair-ssh-port"
+                  flex=1
+                  min-width=0
+        if isMac && local:
+          section:
+            button press=expand aria-expanded=advanced:
+              row gap=8 align-items="center":
+                image (advanced ? "symbol:chooser" : "symbol:forward-chevron") width=12
+                  height=12
+                text "Advanced"
+            if advanced:
+              PrefSelect(id="profileTouch", title="Touch Input", value=overrideTouch, set=setTouch):
+                option "Use Wawona Settings" value="inherit"
+                option "Multi-Touch" value="multi-touch"
+                option "Single Touch" value="single"
+                option "Touchpad" value="touchpad"
+              PrefSelect(
+                id="profileEmulation",
+                title="Pointer Emulation",
+                value=overrideEmulation,
+                set=setEmulation
+              ):
+                option "Use Wawona Settings" value="inherit"
+                option "On" value="true"
+                option "Off" value="false"
+              PrefSelect(id="profileScale", title="Retina", value=overrideScale, set=setScale):
+                option "Use Wawona Settings" value="inherit"
+                option "On" value="true"
+                option "Off" value="false"
+              PrefSelect(
+                id="profileGraphics",
+                title="OpenGL Preference",
+                value=overrideGraphics,
+                set=setGraphics
+              ):
+                option "Use Wawona Settings" value="inherit"
+                option "Zink" value="Zink"
+                option "ANGLE" value="ANGLE"
+        section:
+          header:
+            text "Notes"
+          column box-sizing="border-box" width="100%" padding="12px 16px" gap=8 testId="pair-summary":
+            text "Summary" color="-exact-label"
+            textarea min-height=96
+              value=summary
+              input=setSummary
+              placeholder="Optional description"
+              aria-label="Summary"
+              testId="input-pair-summary"
+              width="100%"
+              min-width=0
+              box-sizing="border-box"
+
+// One Settings switch row: title | platform switch (docs/settings.md row layout).
+component PrefSwitch:
+  props:
+    id: string
+    title: string
+    on: bool
+    set: action
+  view:
+    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
+      input type="checkbox" switch
+        checked=on
+        change=set
+        testId=`switch-${id}`
+        aria-label=title
+        min-width=44
+        margin=0
+        flex-shrink=0
+
+// One Settings text row: title | native field, in the same row metrics as a switch.
+component PrefField:
+  props:
+    id: string
+    title: string
+    value: string
+    set: action
+    placeholder: string
+    mode: string
+    lo: string
+    hi: string
+  view:
+    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
+      input type="text"
+        value=value
+        change=set
+        placeholder=placeholder
+        min=lo
+        max=hi
+        aria-label=title
+        testId=`input-${id}`
+        flex=1
+        min-width=0
+        text-align="left"
+
+// One Settings action row: same inset as a switch, so the label lines up.
+component PrefAction:
+  props:
+    id: string
+    title: string
+    press: action
+  view:
+    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
+      button appearance="none" press=press width="100%" aria-label=title testId=`settings-${id}`:
+        text title color="-exact-label" text-align="left"
+
+// One Settings picker row: title | select (macOS pop-up / iOS disclosure).
+component PrefSelect:
+  props:
+    id: string
+    title: string
+    value: string
+    set: action
+  slot
+  view:
+    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
+      select value=value change=set aria-label=title testId=`select-${id}` flex-shrink=0 min-width=108:
+        children
+
+// Fuzzy MatchName: pastel system-yellow on matched name characters
+// (product WWNMachineCardView.highlightedNameAttributed).
+component MatchName:
+  props:
+    name: string
+    query: string
+    parts: MatchPart[]
+  view:
+    if query.trim() == "" || parts.length == 0:
+      text line-clamp=1 flex=1 min-width=0 testId="wwn.machines.match-name" name
+    else:
+      row flex=1 min-width=0 overflow="hidden" flex-wrap="nowrap" gap=0 align-items="baseline" testId="wwn.machines.match-name":
+        for p in parts key=p.i:
+          text flex-shrink=0 background-color=(p.hit ? "-exact-system-yellow" : "transparent") color="-exact-label" p.ch
+
+// Wide Machines sidebar row: promotes into host native sidebar (sourceList / rail).
+component MachineSidebarRow:
+  props:
+    tag: string
+    ink: string
+    id: string
+    name: string
+    status: string
+    statusColor: string
+    icon: string
+    selected: bool
+    open: action
+    aim: action
+  view:
+    button appearance="none" press=open(id) testId=`wwn.machines.row.${id}` aria-label=`${name}, ${status}` aria-current=(selected ? "true" : "false") contextmenu=aim(id) width="100%" min-width=0 padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(selected ? "AccentColor" : "transparent"):
+      row display="flex" align-items="center" gap=8 width="100%" min-width=0 min-height=26:
+        row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
+          if icon == "symbol:shippingbox" || icon == "symbol:package":
+            image "symbol:package" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
+            image "symbol:open-app" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          elif icon == "symbol:link":
+            image "symbol:link" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+          else:
+            image "symbol:layers" width=15 height=15 color=(selected ? "AccentColorText" : "-exact-secondary-label")
+        column flex=1 min-width=0 gap=0 align-items="flex-start":
+          text text-align="left" font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label") line-clamp=1 min-width=0 name
+          text text-align="left" font="-exact-caption2" color=(selected ? "AccentColorText" : statusColor) line-clamp=1 min-width=0 status
+        if tag != "":
+          column width=9 height=9 border-radius=999 flex-shrink=0 background-color=(selected ? "AccentColorText" : ink)
+
+// Wear / Asteroid dense row: one tap starts. Matches watch.contract glance rows.
+// Rounded tile (border-radius) + secondary fill under always-dark Wear palette.
+component WearMachineRow:
+  props:
+    id: string
+    name: string
+    subtitle: string
+    start: action
+  view:
+    button press=start(id) aria-label=`Start ${name}` width="100%" box-sizing="border-box" padding="6px 8px" border-radius=12 background-color="-exact-secondary-grouped-background" testId=`wear-machine-${id}`:
+      text name font="-exact-body" color="-exact-label" line-clamp=1 testId=`wear-name-${id}`
+      text subtitle font="-exact-caption2" color="-exact-secondary-label" line-clamp=1
+
+// Machine configuration card (product WWNMachineCardView shape).
+// compact=true (narrow phone via not isWide): drop tall banner + multi-line summary.
+// Wide: full banner + chips + summary. Wear uses WearMachineRow instead.
+// Right-click / long-press → shared `machine-menu` (LLP 1021 contextPopover).
+component MachineCard:
+  props:
+    id: string
+    name: string
+    subtitle: string
+    kind: string
+    scope: string
+    summary: string
+    icon: string
+    running: bool
+    compact: bool
+    query: string
+    parts: MatchPart[]
+    start: action
+    stop: action
+    focus: action
+    edit: action
+    remove: action
+    aim: action
+  view:
+    column testId=`wwn.machines.card.${id}` role="gridcell" gap=12 padding=16 border-radius=20 background-color="-exact-secondary-grouped-background" border-style="solid" border-width=1 border-color="-exact-separator" box-sizing="border-box" width="100%" contextmenu=aim(id) aria-label=name:
+      if !compact:
+        // Wide: product card shape
+        row align-items="center" gap=12 padding=12 border-radius=16 background-color="AccentColor" min-height=90:
+          column flex=1 min-width=0 gap=4:
+            MatchName(name=name, query=query, parts=parts)
+            text font="-exact-subheadline" color="AccentColorText" line-clamp=1 subtitle
+          if icon == "symbol:shippingbox" || icon == "symbol:package":
+            image "symbol:package" color="AccentColor" padding=8 background-color="-exact-fill"
+          elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
+            image "symbol:open-app" color="AccentColor" padding=8 background-color="-exact-fill"
+          elif icon == "symbol:link":
+            image "symbol:link" color="AccentColor" padding=8 background-color="-exact-fill"
+          else:
+            image "symbol:layers" color="AccentColor" padding=8 background-color="-exact-fill"
+        row align-items="center" gap=6 flex-wrap="wrap":
+          text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" (running ? "RUNNING" : "STOPPED")
+          text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" scope
+          text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" kind
+        text font="-exact-footnote" color="-exact-secondary-label" line-clamp=3 summary
+      else:
+        // Compact: title + one status chip (no summary; Wear first paint)
+        row align-items="center" gap=8 width="100%":
+          column flex=1 min-width=0 gap=2:
+            MatchName(name=name, query=query, parts=parts)
+            text font="-exact-caption1" color="-exact-secondary-label" line-clamp=1 subtitle
+          text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" flex-shrink=0 (running ? "RUNNING" : "STOPPED")
+      // Compact actions: 1 primary + 1 secondary + overflow menu (no ragged 2-row wrap).
+      row align-items="center" gap=8 flex-wrap="nowrap" testId=`wwn.machines.actions.${id}`:
+        if running:
+          button press=focus(id) testId="wwn.machines.focus" aria-label=`Focus ${name}` padding="8px 14px" buttonStyle="filled":
+            image "symbol:play-fill"
+            text "Focus"
+          button press=stop(id) testId="wwn.machines.stop" aria-label=`Stop ${name}` padding="8px 14px":
+            image "symbol:stop-fill"
+            text "Stop"
+        else:
+          button press=start(id) testId="wwn.machines.start" aria-label=`Start ${name}` padding="8px 14px" buttonStyle="filled":
+            image "symbol:play-fill"
+            text "Start"
+          button press=edit(id) testId="wwn.machines.edit" aria-label=`Edit ${name}` padding="8px 14px":
+            image "symbol:adjust"
+            text "Edit"
+        row flex=1 min-width=0
+        button press=aim(id) appearance="none" padding=6 aria-label=`More for ${name}` testId=`wwn.machines.card-more.${id}`:
+          image "symbol:more"

@@ -1,0 +1,67 @@
+{
+  "directive": "EXACT3-INTEGRATION-011",
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "build_command": "exact build macos --unsigned --out /tmp/exact3-wawona-macos-v38 --json",
+  "build_exit_code": 0,
+  "codesign_verify": "exit 0",
+  "contract_checks": {
+    "macos": "verdict=pass errors=0 warnings=5",
+    "web": "verdict=pass errors=0 warnings=5",
+    "android": "verdict=pass errors=0 warnings=5",
+    "ios": "verdict=pass errors=0 warnings=5"
+  },
+  "restored_v36_chrome": {
+    "root_cause": "Changing navigationKey from `${e.id}` to static \"machines-split\" broke MacToolbarHost binding in v37",
+    "fix": "Restored navigationKey=`${e.id}` while keeping Add/Edit inside the wide split inspector"
+  },
+  "cold_edit_deep_link_fix": {
+    "route": "/m/:id",
+    "behavior": "Hydrates Name, Summary, and Tag from cappedMachines matching editTargetId on cold start (verified with ExactStartURL=/m/apple-container in v38_edit_cold_{dark,light}.png)"
+  },
+  "wayland_present_migration_progress": {
+    "before_ui_sites": 10,
+    "after_ui_sites": 4,
+    "migrated_this_commit": [
+      "settings-graphics",
+      "settings-environment",
+      "settings-privacy",
+      "settings-ssh",
+      "settings-about",
+      "settings-dependencies"
+    ],
+    "remaining_ui_sites": [
+      "L1594 organization (Machines sidebar)",
+      "L1770 inspector (wide)",
+      "L1840 inspector (compact)",
+      "L2457 draft-tags"
+    ],
+    "real_compositor_surfaces": [
+      "L2029 wwn.compositor.surface",
+      "L2230 wwn.compositor.surface"
+    ]
+  },
+  "screenshots": [
+    "v38_machines_dark.png",
+    "v38_machines_light.png",
+    "v38_settings_graphics_dark.png",
+    "v38_settings_graphics_light.png",
+    "v38_settings_about_dark.png",
+    "v38_settings_about_light.png",
+    "v38_settings_display_dark.png",
+    "v38_settings_display_light.png",
+    "v38_add_dark.png",
+    "v38_add_light.png",
+    "v38_edit_cold_dark.png",
+    "v38_edit_cold_light.png"
+  ],
+  "open_gates": [
+    "Remaining 4 wayland-present UI call sites (organization sidebar, wide/compact inspector, draft-tags) still live in Organization.swift and need migration to reusable Exact 3 primitives.",
+    "Captures ran at 600pt portrait screen width; matched 1100x760 content-point captures of v38 require a landscape display >= 1100pt wide.",
+    "osascript System Events pointer/drag automation hit macOS TCC -1719 (not allowed assistive access). Live 8-edge window drag and pointer divider drag across intermediate widths require Accessibility permission."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

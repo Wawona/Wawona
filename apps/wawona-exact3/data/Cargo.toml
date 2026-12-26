@@ -1,0 +1,19 @@
+[package]
+name = "wawona-data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+workspace = ".."
+description = "Wawona Exact chrome data source (M1: empty; M3 domain seam later)"
+publish = false
+
+[lib]
+name = "wawona_data"
+crate-type = ["rlib"]
+test = true
+bench = false
+
+[dependencies]
+exact-data-seam = { path = "../../../data/seam" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

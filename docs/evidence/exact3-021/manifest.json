@@ -1,0 +1,37 @@
+{
+  "directive": "EXACT3-INTEGRATION-021",
+  "exact_commit": "63e4add6aba98e408d8f1bd65867818725ec3518",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "finder_measurement_2x_retina": {
+    "reference": "media_1798216532015_87984cfd.png (382x916 @ 2x)",
+    "finder_bbox_px": "20x11 (10.0x5.5pt)",
+    "finder_solid_px": 72,
+    "finder_trailing_inset_px": 35,
+    "finder_peak_lum": 163,
+    "v50_candidate_9_5pt_bold": "17x10px (8.5x5.0pt), solid=76px (too narrow)",
+    "v51_selected_11pt_semibold": "20x12px (10.0x6.0pt), solid=72px (exact width and solid-px match)"
+  },
+  "architecture_changes": [
+    "host/macos/swift/Images.swift: added direct SceneImageView.setDisclosureSpec(collapsed:pointSize:weight:) with fit=2 (aspect-preserving contain) and .secondaryLabelColor template tint; removed separate overlay NSImageView",
+    "host/macos/swift/Controls.swift: wired isAccessibilityExpanded() and setAccessibilityExpanded(_:) (AXExpanded) on SceneBoxView",
+    "host/macos/swift/MacSidebarSplit.swift: MacDisclosureHoverView drives the single existing SceneImageView directly (-31 net lines) with 11.0pt .semibold chevron.down / chevron.right and sets AXExpanded on the full-width clickable header"
+  ],
+  "checks": {
+    "exact_check_macos": "rc=0 errors=0 warnings=0",
+    "exact_check_web": "rc=0 errors=0 warnings=0",
+    "exact_check_android": "rc=0 errors=0 warnings=0",
+    "exact_check_ios": "rc=0 errors=0 warnings=0",
+    "symbol_sf_count": 0,
+    "wayland_present_sites": "2 genuine compositor sites (L2054, L2255) + use import (L9)",
+    "macos_v51_build": "MACOS_V51_RC=0, CODESIGN_V51=OK",
+    "in_process_probe_v51": "12/12 steps, missed=[], launch_ms=276.34, median_ms=4.05, win=1100x760, tracking_areas=1, total_tracking_areas=4",
+    "appkit_reference_lab": "LAB_RC=0, failures=[], divider_positions=7 (180-320pt), resize_sweep=4"
+  },
+  "remaining_blockers": [
+    "Physical pointer hover-on, live divider drag, and 8-edge window resize remain TCC -1719 blocked under osascript System Events (in-process probe and lab receipts are reported separately and never claimed as physical input proof)",
+    "Tags group starts collapsed from persisted UserDefaults in v51 captures",
+    "Neutral/hollow tag live demo row capture, Finder-style tag-token creation/removal chips, and live failed-save rollback test remain open",
+    "Add/Edit/Cancel and Settings narrow-width automated probe coverage pending expansion"
+  ]
+}

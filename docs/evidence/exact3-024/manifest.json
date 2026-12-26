@@ -1,0 +1,34 @@
+{
+  "directive": "EXACT3-INTEGRATION-024",
+  "exact_commit": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "contract_changes": [
+    "Added stable portable testIds to Settings -> Tags (wide and compact): settings-tag-row-${tagItem.id}, settings-tag-name, settings-tag-save, settings-tag-cancel, settings-tag-delete",
+    "Matched Settings -> Tags neutral/hollow ring rendering (border-width=1.5, .secondaryLabelColor, transparent fill) to the sidebar"
+  ],
+  "checks": {
+    "macos": "rc=0 errors=0 warnings=0",
+    "web": "rc=0 errors=0 warnings=0",
+    "android": "rc=0 errors=0 warnings=0",
+    "ios": "rc=0 errors=0 warnings=0",
+    "symbol_sf_count": 0,
+    "wayland_present_sites": "2 genuine compositor sites (L2054, L2255) + use import (L9)",
+    "macos_v53_build": "MACOS_V53_RC=0, CODESIGN_V53=OK"
+  },
+  "assertion_suite_024": "11/11 PASSED (RESTORED_ORIGINAL_DEFAULTS_EXACT)",
+  "proven_flows": [
+    "Neutral Gray tag created via real Settings -> Tags UI (NeutralTest)",
+    "NeutralTest persisted across full app relaunch",
+    "Light and dark captures show real 12pt hollow neutral ring matching Finder (v53_neutral_tag_dark.png, v53_neutral_tag_light.png)",
+    "NeutralTest deleted via real UI and verified absent after relaunch",
+    "Unique-content Settings section assertions (Display Backend / Color Operations / HDR, Session Thumbnails, New Tag / Create Tag)",
+    "Edit -> mutate -> Cancel preserves original profile name",
+    "2x repeated Start -> Library -> Stop cycles with zero crash",
+    "Add disposable profile -> Save -> persisted across full app relaunch"
+  ],
+  "remaining_open_items": [
+    "Deterministic failed-save rollback injection, explicit optional-field clearing test, and narrow-width Settings/Machines automated probe steps remain open",
+    "Physical pointer hover-on/off, live divider drag, and 8-edge outer-window resize remain TCC -1719 blocked under osascript System Events (native lab kept separate)"
+  ]
+}

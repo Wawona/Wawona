@@ -1,0 +1,53 @@
+# Wawona Exact 3 Integration Manifest
+# Pins the tested Wawona fork of Expo ExactUI 3.x without modifying the Exact 2 checkout.
+
+[framework]
+repo = "https://github.com/Wawona/exact.git"
+branch = "feat/exact3-wawona-platforms-hermes"
+base_branch = "exact3-upstream-base"
+base_commit = "040fb9ae6c"
+pinned_commit = "75bdb420d9406ffa33b0328dfd855e8c7a7094ab"
+pr_number = 2
+hermes_registry = "js/api/src/hermes.rs"
+
+[product_handoff]
+path = "apps/wawona-exact3"
+contract = "apps/wawona-exact3/app.contract"
+manifest = "apps/wawona-exact3/app.json"
+rust_data = "apps/wawona-exact3/data"
+rust_logic = "apps/wawona-exact3/logic"
+native_module = "apps/wawona-exact3/modules/wawona-present"
+windows_check_cmd = "exact check windows apps/wawona-exact3/app.contract --json"
+
+[product_boundary]
+wawona_owns = [
+  "apps/wawona-exact3/",
+  "crates/wawona-bridge/",
+  "src/ (Smithay compositor core and UniFFI domain)",
+  "xtask/src/ui_matrix.rs",
+  "labs/native-ui-ref/macos-appkit/",
+]
+exact_owns = [
+  "host/macos/ (AppKit host, host.macos.link dylib closure, Text.swift descender fix)",
+  "android/ (M3 Expressive fields, Wear OS runtime identity, Select option caption fix)",
+  "web/ (WCAG focus-visible handling)",
+  "host/asteroid/ (scaffolded 240x240 round viewport)",
+  "js/api/src/hermes.rs (offline Hermes pin registry alongside default ibex3)",
+]
+
+[windows_handoff]
+pr_number = 256
+branch = "cursor/windows-native-wayland-present"
+owner = "Ben"
+overlapping_file = "crates/wawona-bridge/src/bin/wawona-bridge-host.rs"
+policy = "Preserve #[cfg(unix)] / #[cfg(not(unix))] guards verbatim; never merge unrelated Exact 2 and Exact 3 histories."
+fixture_entry = "apps/wawona-exact3/app.contract"
+windows_bridge_note = "On Windows run wawona-windows-host; wawona-bridge-host exits 2 pointing to it."
+
+[verification]
+bridge_tests = "cargo test -p wawona-bridge --bin wawona-bridge-host (4/4 pass on 772b23c3)"
+ws_bench_1280x720 = "stored_png 3687468 B (14.19 ms) vs compressed_sub_rle_png 378656 B (11.37 ms, 89.7% saved)"
+macos_f05_descender = "verified on /tmp/exact3-wawona-macos-v12/Wawona.app vs labs/native-ui-ref/macos-appkit"
+android_f04_select = "verified on /tmp/exact3-wawona-android-v16/app.apk (7/7 screens unnamed_clickable=0, 5/5 spinners human-readable)"
+ios_f02_module_link = "blocked: prebuilt simulator host pack lacks runtime/ibex3, custom data sources, host.ios.icon, and local/wawona-present"
+android_jni_libwawona = "blocked: deps.sources.toml [slices] defines only iphoneos and iphonesimulator; no android slice or .build/backend/android exists"

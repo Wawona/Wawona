@@ -1,0 +1,52 @@
+{
+  "directive": "EXACT3-INTEGRATION-017",
+  "exact_commit": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "zero_direct_sf_symbols": true,
+  "added_portable_symbol_roles": [
+    "chevron-down (SF: chevron.down, SVG: m6 9 6 6 6-6)",
+    "pin-slash (SF: pin.slash)",
+    "tag (SF: tag)"
+  ],
+  "reused_portable_symbol_roles": ["forward-chevron", "pin", "pencil", "stop-fill", "play-fill"],
+  "wayland_present_call_sites": {
+    "non_compositor_ui_sites": 0,
+    "real_compositor_surfaces": ["L2049 wwn.compositor.surface", "L2250 wwn.compositor.surface"]
+  },
+  "gate_receipts": {
+    "macos": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "build": "pass (exact build macos v45 exit 0)",
+      "codesign": "pass (codesign --verify --deep --strict exit 0)",
+      "capture": "pass (4 PNGs at 1100x812 dark/light, 0.0% idle CPU)",
+      "interactive_pointer_drag_and_save_cancel": "blocked (macOS TCC -1719: osascript System Events assistive access denied)"
+    },
+    "web": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "static_build": "pass (exact --static-web build v45 exit 0)",
+      "http_smoke": "pass (index.html HTTP 200, 67362 bytes, assets_200=1, bad=[])"
+    },
+    "android": "contract_check pass (errors=0 warnings=5)",
+    "ios": "contract_check pass (errors=0 warnings=5)"
+  },
+  "screenshots": [
+    "v45_machines_dark.png",
+    "v45_machines_light.png",
+    "v45_settings_display_dark.png",
+    "v45_settings_display_light.png"
+  ],
+  "untouched_prs": [
+    "Wawona #256 (Windows)",
+    "Wawona #258 / Exact #3 (Linux)",
+    "Exact #4 (AsteroidOS)",
+    "Web #260",
+    "Android #261"
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}
