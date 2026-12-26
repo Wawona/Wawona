@@ -1,0 +1,75 @@
+name: Shared profile catalog transaction
+on:
+  push:
+    branches: [ben/shared-profile-atomicity-v54]
+    paths:
+      - '.github/workflows/shared-profile-catalog-transaction.yml'
+      - 'src/domain/profile_store/**'
+      - 'apps/wawona-exact3/modules/wawona-profile-store/**'
+      - 'apps/wawona-exact3/tests/profile-catalog-browser.mjs'
+      - 'verification/profile-catalog-transaction/**'
+  pull_request:
+    paths:
+      - '.github/workflows/shared-profile-catalog-transaction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shared-profile-catalog-transaction
+  cancel-in-progress: true
+jobs:
+  native:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/shared-profile-atomicity-v54') || github.ref == 'refs/heads/ben/shared-profile-atomicity-v54'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Compile locked actual product storage source and run real native file tests
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          mkdir -p evidence
+          rustc -vV > evidence/rustc.txt
+          git rev-parse HEAD > evidence/product-sha.txt
+          cargo test --locked --manifest-path verification/profile-catalog-transaction/Cargo.toml -- --nocapture 2>&1 | tee evidence/native-catalog-tests.txt
+          sha256sum src/domain/profile_store/exact_catalog.rs verification/profile-catalog-transaction/Cargo.lock > evidence/source-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-profile-catalog-transaction
+          path: evidence/
+          if-no-files-found: warn
+  browser:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ben/shared-profile-atomicity-v54') || github.ref == 'refs/heads/ben/shared-profile-atomicity-v54'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install pinned real browsers
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/profile-catalog-browser"
+          npm install --prefix "$tools" --no-audit --no-fund playwright@1.62.0
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          echo "NODE_PATH=$tools/node_modules" >> "$GITHUB_ENV"
+      - name: Verify real browser reload, persistence and transactional rollback
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/product-sha.txt
+          node apps/wawona-exact3/tests/profile-catalog-browser.mjs evidence/browser-profile-catalog.json 2>&1 | tee evidence/browser-tests.txt
+          sha256sum apps/wawona-exact3/modules/wawona-profile-store/web/*.mjs apps/wawona-exact3/tests/profile-catalog-browser.mjs > evidence/source-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-profile-catalog-transaction
+          path: evidence/
+          if-no-files-found: warn

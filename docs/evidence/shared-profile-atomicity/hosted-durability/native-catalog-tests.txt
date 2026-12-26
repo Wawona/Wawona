@@ -1,0 +1,62 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded cfg-if v1.0.5
+  Downloaded errno v0.3.15
+  Downloaded bitflags v2.13.2
+  Downloaded fastrand v2.5.0
+  Downloaded getrandom v0.4.4
+  Downloaded zmij v1.0.23
+  Downloaded unicode-ident v1.0.27
+  Downloaded itoa v1.0.19
+  Downloaded quote v1.0.47
+  Downloaded serde_core v1.0.229
+  Downloaded tempfile v3.27.0
+  Downloaded once_cell v1.21.4
+  Downloaded memchr v2.8.4
+  Downloaded proc-macro2 v1.0.107
+  Downloaded serde v1.0.229
+  Downloaded serde_derive v1.0.229
+  Downloaded serde_json v1.0.157
+  Downloaded syn v3.0.10
+  Downloaded rustix v1.1.6
+  Downloaded libc v0.2.191
+  Downloaded linux-raw-sys v0.12.1
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.4
+   Compiling zmij v1.0.23
+   Compiling cfg-if v1.0.5
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde v1.0.229
+   Compiling bitflags v2.13.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling serde_derive v1.0.229
+   Compiling tempfile v3.27.0
+   Compiling wawona-profile-catalog-transaction-proof v0.1.0 (/home/runner/work/Wawona/Wawona/verification/profile-catalog-transaction)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.80s
+     Running unittests src/lib.rs (verification/profile-catalog-transaction/target/debug/build/wawona-profile-catalog-transaction-proof/472d63759bb9acba/out/wawona_profile_catalog_transaction_proof-472d63759bb9acba)
+
+running 5 tests
+test exact_catalog::native::tests::exact_catalog_creates_private_directory_and_refuses_nonprivate_existing_directory ... ok
+test exact_catalog::native::tests::exact_catalog_rejects_incomplete_oversize_corrupt_and_symlink ... ok
+test exact_catalog::native::tests::exact_catalog_postinstall_failure_is_indeterminate_not_rollback ... ok
+test exact_catalog::native::tests::exact_catalog_concurrent_writers_only_one_revision_wins ... ok
+test exact_catalog::native::tests::exact_catalog_save_refusal_preserves_all_ten_overrides_and_reload ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests wawona_profile_catalog_transaction_proof
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
