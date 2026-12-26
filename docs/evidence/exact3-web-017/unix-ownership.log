@@ -1,0 +1,9 @@
+[wawona-bridge-host] listening control=/tmp/tmp.geI2IXv84i/control.sock pool=/tmp/tmp.geI2IXv84i/pool shm_mb=256
+[host] v2 hello ok (listen) session=control
+[host] owned commit (listen) session=control surface=1 seq=0 bytes=2048 n=1
+[host] owned commit (listen) session=control surface=1 seq=1 bytes=2048 n=2
+[host] owned commit (listen) session=control surface=1 seq=2 bytes=2048 n=3
+[host] owned commit (listen) session=control surface=1 seq=3 bytes=2048 n=4
+[host] owned commit (listen) session=control surface=1 seq=4 bytes=2048 n=5
+[host] owned commit (listen) session=control surface=1 seq=59 bytes=2048 n=60
+[host] owned commit (listen) session=control surface=1 seq=119 bytes=2048 n=120
