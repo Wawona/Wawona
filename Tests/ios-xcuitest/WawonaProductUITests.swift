@@ -4,7 +4,7 @@ import XCTest
 
 final class WawonaProductUITests: XCTestCase {
     private let bundleId = "com.aspauldingcode.wawona.exact"
-    private let outDir = ProcessInfo.processInfo.environment["WWN_RUN_DIR"]!
+    private var outDir: String { ProcessInfo.processInfo.environment["WWN_RUN_DIR"] ?? "" }
     private var syncDir: String { outDir + "/sync" }
 
     private func waitForMarker(_ name: String, timeout: TimeInterval = 15) -> Bool {
@@ -55,6 +55,7 @@ final class WawonaProductUITests: XCTestCase {
     }
 
     func testHandshakeFullProductLifecycle() throws {
+        _ = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_RUN_DIR"], "Requires scripts/run_ios_xcuitest.sh")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
@@ -147,3 +148,47 @@ final class WawonaProductUITests: XCTestCase {
         try writeMarker("stopped_2")
     }
 }
+
+#if targetEnvironment(simulator)
+final class StockUIKitProbe: XCTestCase {
+    @MainActor
+    func testSettingsNavigation() throws {
+        continueAfterFailure = false
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 15))
+        let general = settings.staticTexts["General"].firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 12))
+        general.tap()
+        XCTAssertTrue(settings.staticTexts["About"].firstMatch.waitForExistence(timeout: 10))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "Stock Settings General"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+}
+#endif
+
+#if targetEnvironment(simulator)
+final class UIKitReferenceProbe: XCTestCase {
+    @MainActor
+    func testSidebarSearch() {
+        continueAfterFailure = false
+        let lab = XCUIApplication()
+        lab.launch()
+        XCTAssertTrue(lab.wait(for: .runningForeground, timeout: 12))
+        let search = lab.searchFields.firstMatch
+        let back = lab.navigationBars.buttons["BackButton"].firstMatch
+        if back.waitForExistence(timeout: 2) { back.tap() }
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "UIKit sidebar"
+        capture.lifetime = .keepAlways
+        add(capture)
+        print(lab.debugDescription)
+        search.tap()
+        search.typeText("Desktop")
+        XCTAssertEqual(search.value as? String, "Desktop")
+    }
+}
+#endif
