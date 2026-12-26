@@ -1,0 +1,19 @@
+{
+  "archive_sha256": "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98",
+  "bad_archive_patch_lock_refused": true,
+  "bootstrap_source_sha256": "a110787f05669ab5c509db2f7c75268b3de45bdb98e1c51b78f3e1097bfb6dec",
+  "extra_missing_file_refused": true,
+  "file_count": 270,
+  "first_ms": 288.983875,
+  "fresh_two_paths": true,
+  "no_op_ms": 52.727917,
+  "offline_cache": true,
+  "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+  "root_lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+  "root_lock_unchanged": true,
+  "same_mtime_tamper_refused": true,
+  "second_ms": 146.780792,
+  "source_key": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+  "symlink_refused": true,
+  "tree_sha256": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3"
+}

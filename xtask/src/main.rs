@@ -41,6 +41,7 @@ mod xcode;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use xtask::source_patches;
 
 #[derive(Parser)]
 #[command(name = "cargo xtask", about = "Wawona build and repository tasks")]
@@ -61,6 +62,8 @@ enum Cmd {
         #[command(flatten)]
         get: deps::GetArgs,
     },
+    /// Materialize and verify a pinned source patch without changing root Cargo or lock.
+    SourcePatch(source_patches::SourcePatchArgs),
     /// Build an app via Exact bun host (simulator unless --device).
     Build(product::Args),
     /// Build Exact tip then launch. macOS / Apple sims / Wear / Android. `--no-rebuild` skips the build.
@@ -168,6 +171,7 @@ fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::Backend(a) => backend::main(a),
         Cmd::Deps { cmd, get } => deps::main(cmd.unwrap_or(deps::Cmd::Get(get))),
+        Cmd::SourcePatch(a) => { println!("{}", serde_json::to_string_pretty(&source_patches::materialize(&util::root(), &a)?)?); Ok(()) },
         Cmd::Build(a) => product::build(a),
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),

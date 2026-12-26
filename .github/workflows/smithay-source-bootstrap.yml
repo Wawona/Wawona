@@ -1,0 +1,128 @@
+name: Smithay source bootstrap
+on:
+  pull_request:
+    paths:
+      - 'xtask/src/source_patches.rs'
+      - 'xtask/src/main.rs'
+      - 'xtask/src/source_patch_bootstrap_tests.rs'
+      - 'xtask/src/lib.rs'
+      - 'xtask/src/bin/source-patch-bootstrap.rs'
+      - 'xtask/Cargo.toml'
+      - 'xtask/Cargo.lock'
+      - 'Cargo.lock'
+      - '.gitattributes'
+      - 'third_party/smithay-touch-cancel.patch'
+      - '.github/workflows/smithay-source-bootstrap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source/wawona
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/framebuffer-replace
+          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          path: source/framebuffer-replace
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/wawona/.deps/src/terminal
+          persist-credentials: false
+      - name: Verify content-addressed checkout bytes
+        working-directory: source/wawona
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/smithay-bootstrap-evidence"
+          {
+            git ls-files --eol -- Cargo.lock xtask/Cargo.lock third_party/smithay-touch-cancel.patch xtask/src/source_patches.rs
+            for p in Cargo.lock xtask/Cargo.lock third_party/smithay-touch-cancel.patch xtask/src/source_patches.rs; do
+              actual=$(git hash-object --no-filters "$p")
+              tracked=$(git rev-parse "HEAD:$p")
+              printf '%s actual=%s tracked=%s\n' "$p" "$actual" "$tracked"
+              test "$actual" = "$tracked"
+            done
+          } | tee "$RUNNER_TEMP/smithay-bootstrap-evidence/checkout-bytes.log"
+      - name: Fetch exact registry archive
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p "$RUNNER_TEMP/smithay-bootstrap-evidence"
+          curl --fail --location --retry 2 --max-time 90 https://static.crates.io/crates/smithay/smithay-0.7.0.crate -o "$RUNNER_TEMP/smithay-0.7.0.crate"
+          python -c 'import hashlib,os,pathlib; data=(pathlib.Path(os.environ["RUNNER_TEMP"])/"smithay-0.7.0.crate").read_bytes(); assert hashlib.sha256(data).hexdigest()=="740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98"'
+      - name: Rust bootstrap and actual archive regression
+        env:
+          WWN_SMITHAY_ARCHIVE: ${{ runner.temp }}/smithay-0.7.0.crate
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          # Source-only tools must run before native product slices exist.
+          CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: env
+          CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER: env
+        working-directory: source/wawona
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-bootstrap-evidence"
+          cargo +1.100.1 test --locked --manifest-path xtask/Cargo.toml --lib -- source_patch_bootstrap_tests::actual_registry_archive_reproducible_and_tamper_refused --ignored --nocapture 2>&1 | tee "$evidence/test.log"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" > "$evidence/cli-first.json"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin source-patch-bootstrap -- smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" --check > "$evidence/cli-reuse.json"
+          if [ "${{ runner.os }}" != Windows ]; then
+            cargo +1.100.1 xtask source-patch smithay --archive "$WWN_SMITHAY_ARCHIVE" --destination "$RUNNER_TEMP/actual-source" --check > "$evidence/xtask-compatibility.json"
+          fi
+          git diff --exit-code -- Cargo.toml Cargo.lock
+          git rev-parse HEAD > "$evidence/product-head.txt"
+          rustc +1.100.1 -Vv > "$evidence/toolchain.txt"
+          python - <<'PYTHON'
+          import json,os,pathlib
+          d=pathlib.Path(os.environ['RUNNER_TEMP'])/'smithay-bootstrap-evidence'
+          a,b=(json.loads((d/f).read_text()) for f in ('cli-first.json','cli-reuse.json'))
+          assert not a['cache_hit'] and b['cache_hit'] and a['tree_sha256']==b['tree_sha256'] and a['files']==b['files']
+          compat=d/'xtask-compatibility.json'
+          if compat.exists():
+              c=json.loads(compat.read_text()); assert c['cache_hit'] and c['tree_sha256']==a['tree_sha256'] and c['files']==a['files']
+          lines=[line for line in (d/'test.log').read_text().splitlines() if line.startswith('SOURCE_BOOTSTRAP_RECEIPT=')]
+          assert len(lines)==1
+          test=json.loads(lines[0].split('=',1)[1])
+          assert all(test[k] for k in ('fresh_two_paths','offline_cache','same_mtime_tamper_refused','extra_missing_file_refused','bad_archive_patch_lock_refused','root_lock_unchanged'))
+          assert all(test[k]==a[k] for k in ('source_key','tree_sha256','file_count','archive_sha256','patch_sha256','bootstrap_source_sha256'))
+          (d/'verified.json').write_text(json.dumps(test,indent=2)+'\n')
+          PYTHON
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: smithay-source-${{ matrix.os }}
+          path: ${{ runner.temp }}/smithay-bootstrap-evidence/
+          retention-days: 14
+  compare:
+    needs: source
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: smithay-source-*
+          path: source-evidence
+      - name: Verify all three native hosts produced equivalent source
+        run: |
+          python3 - <<'PYTHON'
+          import json,pathlib
+          dirs=['ubuntu-24.04','macos-15','windows-2022']
+          reports=[json.loads((pathlib.Path('source-evidence')/('smithay-source-'+d)/'verified.json').read_text()) for d in dirs]
+          for k in ('source_key','tree_sha256','file_count','archive_sha256','patch_sha256','bootstrap_source_sha256','root_lock_sha256'):
+              assert len({r[k] for r in reports})==1,k
+          print(json.dumps(dict(zip(dirs,reports)),indent=2))
+          PYTHON
