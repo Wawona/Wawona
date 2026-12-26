@@ -1,63 +1,80 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-UDID="${1:?usage: run_ios_xcuitest.sh <SIMULATOR_UDID> <PREFIX>}"
-PREFIX="${2:?usage: run_ios_xcuitest.sh <SIMULATOR_UDID> <PREFIX>}"
-OUT_DIR="/tmp/wawona-exact3-037"
-SYNC_DIR="$OUT_DIR/sync"
-APP="/Users/8amps/Wawona/exact3-port/target/skelios/simulator-wawona-core-release/Wawona.app"
-
-rm -rf "$SYNC_DIR"
-mkdir -p "$OUT_DIR" "$SYNC_DIR"
-
-xcrun simctl ui "$UDID" appearance dark
-xcrun simctl install "$UDID" "$APP"
-xcrun simctl terminate "$UDID" com.aspauldingcode.wawona.exact 2>/dev/null || true
-DATA=$(xcrun simctl get_app_container "$UDID" com.aspauldingcode.wawona.exact data)
-rm -f "$DATA/tmp/wawona-active-socket.txt" "$OUT_DIR/${PREFIX}_wl_full.json" "$OUT_DIR/${PREFIX}_wl_restart.json"
-
-# Host watcher drives Cycle 1 (RED -> touch -> GREEN -> rotate -> BLUE) and Cycle 2 (PURPLE restart)
+root=$(cd "$(dirname "$0")/.." && pwd)
+runner="$root/Tests/ios-xcuitest"
+udid=${1:?simulator UDID required}
+prefix=${2:?iphone or ipad required}
+case "$prefix" in iphone|ipad) ;; *) exit 64 ;; esac
+profile=${WWN_PROFILE:?set to the unique name of a configured remote profile}
+[[ "$profile" != 'Apple Container' ]] || exit 64
+app=${WWN_APP:-"$root/../exact/target/skelios/simulator-wawona-core-release/Wawona.app"}
+parent=${WWN_OUTPUT_DIR:-/tmp}
+mkdir -p "$parent"
+out=$(mktemp -d "$(cd "$parent" && pwd)/wwn-$prefix.XXXXXXXX")
+echo "$out"
+sync="$out/sync"
+mkdir "$sync"
+watcher=''
+finish() {
+    rc=$?
+    trap - EXIT
+    if [[ -n "$watcher" ]]; then kill "$watcher" 2>/dev/null || :; wait "$watcher" || :; fi
+    echo "$rc" > "$out/exit"
+    cd "$out"
+    find . -type f ! -name SHA256SUMS -print0 | xargs -0 shasum -a 256 > SHA256SUMS
+    exit "$rc"
+}
+trap finish EXIT
+bundle=com.aspauldingcode.wawona.exact
+{
+    echo "$udid $prefix"
+    git -C "$root" rev-parse HEAD
+    git -C "${WWN_EXACT_ROOT:-$root/../exact}" rev-parse HEAD
+    xcodebuild -version
+    xcrun --sdk iphonesimulator --show-sdk-version
+    shasum -a 256 "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
+} > "$out/source.txt"
+xcrun simctl list devices booted -j > "$out/devices.json"
+xcrun simctl install "$udid" "$app"
+data=$(xcrun simctl get_app_container "$udid" "$bundle" data)
+hint="$data/tmp/wawona-active-socket.txt"
+if [[ -s "$hint" && -S "$(cat "$hint")" ]]; then echo "Active session on simulator" >&2; exit 1; fi
+rm -f "$hint"
+await_condition() {
+    local deadline=$((SECONDS+60))
+    until "$@"; do
+        if (( SECONDS >= deadline )); then echo "Timeout: $*" >&2; return 1; fi
+        sleep 0.1
+    done
+}
+live() { [[ -s "$hint" && -S "$(cat "$hint")" ]]; }
 (
-  SOCK1=""
-  for i in $(seq 1 120); do
-    if [ -s "$DATA/tmp/wawona-active-socket.txt" ]; then
-      SOCK1=$(cat "$DATA/tmp/wawona-active-socket.txt")
-      echo "[$PREFIX] SOCK1=$SOCK1"
-      python3 /tmp/wwn_ios_wl_client_037.py --socket "$SOCK1" --sync-dir "$SYNC_DIR" --mode full --out "$OUT_DIR/${PREFIX}_wl_full.json" || true
-      break
-    fi
-    sleep 0.25
-  done
-
-  # Wait for Cycle 1 Stop and verify SOCK1 unlinked
-  for i in $(seq 1 120); do
-    if [ -f "$SYNC_DIR/stopped_1" ]; then break; fi
-    sleep 0.2
-  done
-  sleep 0.6
-  echo "[$PREFIX] SOCK1_AFTER_STOP_EXISTS=$(test -n "$SOCK1" && test -e "$SOCK1" && echo YES || echo NO)"
-
-  # Wait for Cycle 2 Restart and connect a brand-new client -> PURPLE
-  for i in $(seq 1 120); do
-    if [ -f "$SYNC_DIR/restarted" ] && [ -s "$DATA/tmp/wawona-active-socket.txt" ]; then
-      SOCK2=$(cat "$DATA/tmp/wawona-active-socket.txt")
-      echo "[$PREFIX] SOCK2=$SOCK2 (distinct=$(test "$SOCK1" != "$SOCK2" && echo YES || echo NO))"
-      python3 /tmp/wwn_ios_wl_client_037.py --socket "$SOCK2" --sync-dir "$SYNC_DIR" --mode restart --out "$OUT_DIR/${PREFIX}_wl_restart.json" || true
-      break
-    fi
-    sleep 0.2
-  done
-) &
-WATCH_PID=$!
-
-TEST_RUNNER_WWN_SHOT_PREFIX="$PREFIX" xcodebuild test \
-  -project /tmp/wwn_xcuitest/WawonaXCUITest.xcodeproj \
-  -scheme WawonaProductUITests \
-  -destination "id=$UDID" \
-  CODE_SIGNING_ALLOWED=YES \
-  CODE_SIGN_IDENTITY="-" \
-  -resultBundlePath "$OUT_DIR/${PREFIX}.xcresult" \
-  2>&1 | grep -E "WWN_PIXEL|Test Case|TEST SUCCEEDED|TEST FAILED|error:|XCTAssert" || true
-
-wait $WATCH_PID || true
-echo "[$PREFIX] RUN_COMPLETE"
+    previous=''
+    for cycle in 1 2; do
+        mode=full
+        if [[ $cycle == 2 ]]; then
+            mode=restart
+            await_condition test -f "$sync/restarted"
+        fi
+        await_condition live
+        socket=$(cat "$hint")
+        echo "$mode connected path=$socket"
+        [[ -S "$socket" && "$socket" != "$previous" ]] || exit 1
+        python3 "$runner/wl_shm_handshake_client.py" --socket "$socket" --sync-dir "$sync" \
+            --mode "$mode" --out "$out/${prefix}_wl_$mode.json"
+        [[ -S "$socket" ]] || exit 1
+        touch "$sync/${mode}_done"
+        await_condition test -f "$sync/stopped_$cycle"
+        await_condition test ! -e "$socket"
+        echo "$mode unlinked path=$socket"
+        previous=$socket
+        touch "$sync/unlinked_$cycle"
+    done
+) > "$out/client.log" 2>&1 &
+watcher=$!
+TEST_RUNNER_WWN_SHOT_PREFIX="$prefix" TEST_RUNNER_WWN_RUN_DIR="$out" TEST_RUNNER_WWN_PROFILE="$profile" \
+    xcodebuild test -project "$runner/WawonaXCUITest.xcodeproj" -scheme WawonaProductUITests \
+    -destination "id=$udid" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" \
+    -resultBundlePath "$out/$prefix.xcresult" > "$out/test.log" 2>&1
+wait "$watcher"
+watcher=''

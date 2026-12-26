@@ -1,0 +1,65 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000010000000000000001 /* HostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* HostApp.swift */; };
+		A10000020000000000000002 /* WawonaProductUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000002 /* WawonaProductUITests.swift */; };
+		A20000010000000000000001 /* HostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostApp.swift; sourceTree = "<group>"; };
+		A20000020000000000000002 /* WawonaProductUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WawonaProductUITests.swift; sourceTree = "<group>"; };
+		A20000030000000000000003 /* HostApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HostApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000040000000000000004 /* WawonaProductUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WawonaProductUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A30000010000000000000001 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A30000020000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A40000010000000000000001 = {isa = PBXGroup; children = (A20000010000000000000001, A20000020000000000000002, A40000020000000000000002); sourceTree = "<group>"; };
+		A40000020000000000000002 /* Products */ = {isa = PBXGroup; children = (A20000030000000000000003, A20000040000000000000004); name = Products; sourceTree = "<group>"; };
+		A50000010000000000000001 /* HostApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000020000000000000002;
+			buildPhases = (A70000010000000000000001, A30000010000000000000001);
+			buildRules = ();
+			dependencies = ();
+			name = HostApp;
+			productName = HostApp;
+			productReference = A20000030000000000000003;
+			productType = "com.apple.product-type.application";
+		};
+		A50000020000000000000002 /* WawonaProductUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A80000030000000000000003;
+			buildPhases = (A70000020000000000000002, A30000020000000000000002);
+			buildRules = ();
+			dependencies = (A90000010000000000000001);
+			name = WawonaProductUITests;
+			productName = WawonaProductUITests;
+			productReference = A20000040000000000000004;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A60000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {LastUpgradeCheck = 1600; TargetAttributes = {A50000020000000000000002 = {TestTargetID = A50000010000000000000001; }; }; };
+			buildConfigurationList = A80000010000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A40000010000000000000001;
+			productRefGroup = A40000020000000000000002;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A50000010000000000000001, A50000020000000000000002);
+		};
+		A70000010000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000010000000000000001); runOnlyForDeploymentPostprocessing = 0; };
+		A70000020000000000000002 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000020000000000000002); runOnlyForDeploymentPostprocessing = 0; };
+		A80000010000000000000001 = {isa = XCConfigurationList; buildConfigurations = (AA0000010000000000000001); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A80000020000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AA0000020000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A80000030000000000000003 = {isa = XCConfigurationList; buildConfigurations = (AA0000030000000000000003); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A90000010000000000000001 = {isa = PBXTargetDependency; target = A50000010000000000000001; targetProxy = AB0000010000000000000001; };
+		AB0000010000000000000001 = {isa = PBXContainerItemProxy; containerPortal = A60000010000000000000001; proxyType = 1; remoteGlobalIDString = A50000010000000000000001; remoteInfo = HostApp; };
+		AA0000010000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CODE_SIGNING_ALLOWED = YES; CODE_SIGN_IDENTITY = "-"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphonesimulator; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		AA0000020000000000000002 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.aspauldingcode.wawona.xcuitesthost; PRODUCT_NAME = "$(TARGET_NAME)"; }; name = Debug; };
+		AA0000030000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {INFOPLIST_FILE = UITests.plist; PRODUCT_BUNDLE_IDENTIFIER = com.aspauldingcode.wawona.xcuitests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = HostApp; }; name = Debug; };
+	};
+	rootObject = A60000010000000000000001;
+}

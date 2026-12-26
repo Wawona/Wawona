@@ -144,6 +144,8 @@ def main():
                 receipt["globals"].append({"name": name, "interface": iface, "version": ver})
             elif oid == sync_cb and op == 0:
                 sync_done = True
+    if not sync_done or receipt["errors"]:
+        raise RuntimeError(("registry sync failed", receipt["errors"]))
     receipt["globals_count"] = len(receipt["globals"])
 
     def bind(iface: str, max_ver: int):
@@ -174,8 +176,11 @@ def main():
 
     cur_w, cur_h = args.width, args.height
 
+    configured = False
+    rotation_baseline = None
+
     def pump_once():
-        nonlocal cur_w, cur_h
+        nonlocal cur_w, cur_h, configured
         msgs = recv_msgs(sock, rx, 0.1)
         if msgs is None:
             return False
@@ -187,6 +192,7 @@ def main():
             elif oid == wm_id and op == 0:
                 send_msg(sock, wm_id, 3, p[:4])
             elif oid == xdg_surf_id and op == 0:
+                configured = True
                 (serial,) = struct.unpack_from("<I", p, 0)
                 send_msg(sock, xdg_surf_id, 4, struct.pack("<I", serial))
             elif oid == toplevel_id and op == 0:
@@ -194,7 +200,8 @@ def main():
                 receipt["configures"].append({"w": cw, "h": ch, "ts": time.time()})
                 if cw > 0 and ch > 0:
                     cur_w, cur_h = cw, ch
-                    receipt["saw_host_resize_configure"] = True
+                    if rotation_baseline and cw > ch and (cw, ch) != rotation_baseline:
+                        receipt["saw_host_resize_configure"] = True
             elif touch_id and oid == touch_id:
                 if op == 0:
                     serial, ts, _s, tid, fx, fy = struct.unpack_from("<IIIIii", p, 0)
@@ -213,14 +220,16 @@ def main():
         return True
 
     def wait_until(cond, timeout: float):
-        end = time.time() + timeout
-        while time.time() < end:
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
             if not pump_once():
                 receipt["errors"].append("EOF while waiting")
-                return False
+                raise ConnectionError(receipt["errors"])
+            if receipt["errors"]:
+                raise RuntimeError(receipt["errors"])
             if cond():
                 return True
-        return cond()
+        raise TimeoutError("Handshake timed out")
 
     def submit_frame(label: str, r: int, g: int, b: int, fw: int, fh: int):
         stride = fw * 4
@@ -240,7 +249,7 @@ def main():
         tf.close()
         receipt["frames_sent"].append({"label": label, "buffer_id": buf_id, "w": fw, "h": fh, "rgb": [r, g, b], "ts": time.time()})
 
-    wait_until(lambda: False, 0.3)
+    wait_until(lambda: configured, 10.0)
 
     if args.mode == "restart":
         submit_frame("purple_restart", 165, 75, 225, args.width, args.height)
@@ -253,16 +262,17 @@ def main():
         wait_until(lambda: os.path.exists(marker_path("red_captured")), 15.0)
 
         # 2. Wait strictly for real native wl_touch before switching to GREEN
-        wait_until(lambda: receipt["saw_touch_down"] and receipt["saw_touch_up"], 15.0)
+        wait_until(lambda: receipt["saw_touch_down"] and receipt["saw_touch_motion"] and receipt["saw_touch_up"], 15.0)
         if receipt["saw_touch_down"]:
             submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
             write_marker("green_ready")
             wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
 
-        # 3. Wait for host rotation/resize nonzero configure (up to 10s)
+        rotation_baseline = (cur_w, cur_h)
+        write_marker("rotation_armed")
         wait_until(lambda: os.path.exists(marker_path("rotated")), 12.0)
         wait_until(lambda: receipt["saw_host_resize_configure"], 3.0)
-        rw, rh = (cur_w, cur_h) if receipt["saw_host_resize_configure"] else (480, 320)
+        rw, rh = cur_w, cur_h
         submit_frame("blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
         write_marker("blue_ready", f"{rw}x{rh}")
         wait_until(lambda: os.path.exists(marker_path("blue_captured")), 15.0)
