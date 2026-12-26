@@ -54,14 +54,6 @@
         "minHeight": 400
       },
       "link": [
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/0xvphnd6gyd3w9w0drd61gljm6camqv0-libxkbcommon-1.13.2/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/m6qdv9a4pa0sf82h4lid1yy72h4zy6hr-vulkan-loader-1.4.363.0/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/rcx7bxx4zpcvv03k35sm3lcpar6bv5mz-pixman-0.46.4/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/pnfqc3xvk68sfni9n3j511h1syb26rmy-openssl-3.5.9/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/7szc62nazq5yi591lq974cdrxim484f9-libwayland-macos/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/ny6fr09ndka7swhqrgnkri2n36vr7nsq-libffi-40/lib",
-        "-L/Users/8amps/Wawona/Wawona/.deps/macosx/store/fys5jj9nvrlc351lyrvqdqarnjn4yv1q-libghostty-vt-0.1.0-dev+521cf2c-nix/lib",
-        "-L/Users/8amps/Wawona/Wawona/.build/backend/macosx/lib",
         "-lwawona",
         "-Xlinker",
         "-u",
