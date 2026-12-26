@@ -1,0 +1,3118 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/Wawona/source/framebuffer-replace/crates/fb-backend-macos/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/Wawona/source/framebuffer-replace/crates/fb-contract/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+11 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+   |
+warning: `fb-contract` (manifest) generated 1 warning
+warning: unexpected `cfg` condition value: `waypipe`
+  --> src/lib.rs:83:7
+   |
+83 | #[cfg(feature = "waypipe")]
+   |       ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+   = help: consider adding `waypipe` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+   = note: requested on the command line with `-W unexpected-cfgs`
+
+warning: unused imports: `SystemTime` and `UNIX_EPOCH`
+  --> src/core/state/mod.rs:14:26
+   |
+14 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                          ^^^^^^^^^^  ^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary qualification
+  --> src/core/state/mod.rs:85:54
+   |
+85 |     pub seat_state: Option<smithay::input::SeatState<crate::core::state::CompositorState>>,
+   |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: requested on the command line with `-W unused-qualifications`
+help: remove the unnecessary path segments
+   |
+85 -     pub seat_state: Option<smithay::input::SeatState<crate::core::state::CompositorState>>,
+85 +     pub seat_state: Option<smithay::input::SeatState<CompositorState>>,
+   |
+
+warning: unnecessary qualification
+  --> src/core/state/mod.rs:86:43
+   |
+86 |     pub seat: Option<smithay::input::Seat<crate::core::state::CompositorState>>,
+   |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+86 -     pub seat: Option<smithay::input::Seat<crate::core::state::CompositorState>>,
+86 +     pub seat: Option<smithay::input::Seat<CompositorState>>,
+   |
+
+warning: unnecessary qualification
+  --> src/core/state/scene.rs:13:21
+   |
+13 |         _timestamp: std::time::Instant,
+   |                     ^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+13 -         _timestamp: std::time::Instant,
+13 +         _timestamp: Instant,
+   |
+
+warning: unnecessary qualification
+   --> src/core/state/scene.rs:489:23
+    |
+489 |                 .push(crate::core::compositor::CompositorEvent::WindowDestroyed { window_id });
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+489 -                 .push(crate::core::compositor::CompositorEvent::WindowDestroyed { window_id });
+489 +                 .push(CompositorEvent::WindowDestroyed { window_id });
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/scene.rs:595:30
+    |
+595 |         let geom_by_surface: std::collections::HashMap<u32, (i32, i32, i32, i32)> = self
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+595 -         let geom_by_surface: std::collections::HashMap<u32, (i32, i32, i32, i32)> = self
+595 +         let geom_by_surface: HashMap<u32, (i32, i32, i32, i32)> = self
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/scene.rs:972:17
+    |
+972 |                 crate::core::wayland::wlr::layer_shell::reserve_exclusive_zone(
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+972 -                 crate::core::wayland::wlr::layer_shell::reserve_exclusive_zone(
+972 +                 reserve_exclusive_zone(
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/scene.rs:990:36
+    |
+990 |             let place = |ls_lock: &std::sync::Arc<std::sync::RwLock<LayerSurface>>,
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+990 -             let place = |ls_lock: &std::sync::Arc<std::sync::RwLock<LayerSurface>>,
+990 +             let place = |ls_lock: &Arc<std::sync::RwLock<LayerSurface>>,
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/scene.rs:990:51
+    |
+990 |             let place = |ls_lock: &std::sync::Arc<std::sync::RwLock<LayerSurface>>,
+    |                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+990 -             let place = |ls_lock: &std::sync::Arc<std::sync::RwLock<LayerSurface>>,
+990 +             let place = |ls_lock: &std::sync::Arc<RwLock<LayerSurface>>,
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:175:22
+    |
+175 |         wl_surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+175 -         wl_surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+175 +         wl_surface: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:592:29
+    |
+592 | ...                   crate::core::compositor::CompositorEvent::WindowSizeChanged {
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+592 -                             crate::core::compositor::CompositorEvent::WindowSizeChanged {
+592 +                             CompositorEvent::WindowSizeChanged {
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:611:29
+    |
+611 | ...                   crate::core::compositor::CompositorEvent::PopupRepositioned {
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+611 -                             crate::core::compositor::CompositorEvent::PopupRepositioned {
+611 +                             CompositorEvent::PopupRepositioned {
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:623:17
+    |
+623 |                 crate::core::compositor::CompositorEvent::SurfaceCommitted {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+623 -                 crate::core::compositor::CompositorEvent::SurfaceCommitted {
+623 +                 CompositorEvent::SurfaceCommitted {
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:632:17
+    |
+632 |                 crate::core::compositor::CompositorEvent::LayerSurfaceCommitted {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+632 -                 crate::core::compositor::CompositorEvent::LayerSurfaceCommitted {
+632 +                 CompositorEvent::LayerSurfaceCommitted {
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/surfaces.rs:641:17
+    |
+641 |                 crate::core::compositor::CompositorEvent::CursorCommitted {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+641 -                 crate::core::compositor::CompositorEvent::CursorCommitted {
+641 +                 CompositorEvent::CursorCommitted {
+    |
+
+warning: unused import: `wayland_server::protocol::wl_data_device_manager::DndAction`
+ --> src/core/state/windows.rs:6:5
+  |
+6 | use wayland_server::protocol::wl_data_device_manager::DndAction;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unnecessary qualification
+   --> src/core/state/windows.rs:378:23
+    |
+378 |                 .push(crate::core::compositor::CompositorEvent::WindowDestroyed { window_id });
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+378 -                 .push(crate::core::compositor::CompositorEvent::WindowDestroyed { window_id });
+378 +                 .push(CompositorEvent::WindowDestroyed { window_id });
+    |
+
+warning: unnecessary qualification
+   --> src/core/state/mod.rs:907:32
+    |
+907 |     pub popup_grab_stack: Vec<(wayland_server::backend::ClientId, u32)>,
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+907 -     pub popup_grab_stack: Vec<(wayland_server::backend::ClientId, u32)>,
+907 +     pub popup_grab_stack: Vec<(ClientId, u32)>,
+    |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1513:45
+     |
+1513 |     pub active_controls: HashMap<u32, (u32, wayland_server::backend::ClientId)>,
+     |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1513 -     pub active_controls: HashMap<u32, (u32, wayland_server::backend::ClientId)>,
+1513 +     pub active_controls: HashMap<u32, (u32, ClientId)>,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1533:26
+     |
+1533 |     pub clients: HashMap<wayland_server::backend::ClientId, ClientState>,
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1533 -     pub clients: HashMap<wayland_server::backend::ClientId, ClientState>,
+1533 +     pub clients: HashMap<ClientId, ClientState>,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1558:9
+     |
+1558 |         smithay::reexports::wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1558 -         smithay::reexports::wayland_protocols::xdg::shell::server::xdg_surface::XdgSurface,
+1558 +         xdg_surface::XdgSurface,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1566:13
+     |
+1566 |             smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1,
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1566 -             smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1,
+1566 +             wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1567:13
+     |
+1567 | ...   smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1,
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1567 -             smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1,
+1567 +             wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1590:48
+     |
+1590 |     pub protocol_to_internal_surface: HashMap<(wayland_server::backend::ClientId, u32), u32>,
+     |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1590 -     pub protocol_to_internal_surface: HashMap<(wayland_server::backend::ClientId, u32), u32>,
+1590 +     pub protocol_to_internal_surface: HashMap<(ClientId, u32), u32>,
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:1946:26
+     |
+1946 |         self.add_surface(crate::core::surface::Surface::new(
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1946 -         self.add_surface(crate::core::surface::Surface::new(
+1946 +         self.add_surface(Surface::new(
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2104:39
+     |
+2104 |         let mut resized_window_sizes: std::collections::HashMap<u32, (u32, u32)> =
+     |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2104 -         let mut resized_window_sizes: std::collections::HashMap<u32, (u32, u32)> =
+2104 +         let mut resized_window_sizes: HashMap<u32, (u32, u32)> =
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2105:13
+     |
+2105 |             std::collections::HashMap::new();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2105 -             std::collections::HashMap::new();
+2105 +             HashMap::new();
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2186:21
+     |
+2186 |                     crate::core::compositor::CompositorEvent::WindowSizeChanged {
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2186 -                     crate::core::compositor::CompositorEvent::WindowSizeChanged {
+2186 +                     CompositorEvent::WindowSizeChanged {
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2514:47
+     |
+2514 |     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+     |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2514 -     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+2514 +     fn client_disconnected(&mut self, client: ClientId) {
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2528:47
+     |
+2528 |     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+     |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2528 -     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+2528 +     fn client_disconnected(&mut self, client: ClientId) {
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2545:47
+     |
+2545 |     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+     |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2545 -     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+2545 +     fn client_disconnected(&mut self, client: ClientId) {
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2554:47
+     |
+2554 |     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+     |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2554 -     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+2554 +     fn client_disconnected(&mut self, client: ClientId) {
+     |
+
+warning: unnecessary qualification
+    --> src/core/state/mod.rs:2586:47
+     |
+2586 |     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+     |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2586 -     fn client_disconnected(&mut self, client: wayland_server::backend::ClientId) {
+2586 +     fn client_disconnected(&mut self, client: ClientId) {
+     |
+
+warning: unnecessary qualification
+  --> src/core/compositor.rs:85:21
+   |
+85 |         backend_id: wayland_server::backend::ClientId,
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+85 -         backend_id: wayland_server::backend::ClientId,
+85 +         backend_id: ClientId,
+   |
+
+warning: unnecessary qualification
+   --> src/core/compositor.rs:222:20
+    |
+222 |         client_id: wayland_server::backend::ClientId,
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+222 -         client_id: wayland_server::backend::ClientId,
+222 +         client_id: ClientId,
+    |
+
+warning: unnecessary qualification
+   --> src/core/compositor.rs:227:20
+    |
+227 |         client_id: wayland_server::backend::ClientId,
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+227 -         client_id: wayland_server::backend::ClientId,
+227 +         client_id: ClientId,
+    |
+
+warning: unnecessary qualification
+   --> src/core/compositor.rs:555:28
+    |
+555 |         std::thread::sleep(std::time::Duration::from_millis(50));
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+555 -         std::thread::sleep(std::time::Duration::from_millis(50));
+555 +         std::thread::sleep(Duration::from_millis(50));
+    |
+
+warning: unnecessary qualification
+   --> src/core/socket_manager.rs:225:28
+    |
+225 |                 let path = std::path::Path::new(&info.identifier);
+    |                            ^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+225 -                 let path = std::path::Path::new(&info.identifier);
+225 +                 let path = Path::new(&info.identifier);
+    |
+
+warning: unnecessary qualification
+  --> src/core/surface/surface.rs:17:34
+   |
+17 |     pub input_region: Option<Vec<crate::core::surface::damage::DamageRegion>>, // Using DamageRegion as Rect equivalent for now
+   |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+17 -     pub input_region: Option<Vec<crate::core::surface::damage::DamageRegion>>, // Using DamageRegion as Rect equivalent for now
+17 +     pub input_region: Option<Vec<DamageRegion>>, // Using DamageRegion as Rect equivalent for now
+   |
+
+warning: unnecessary qualification
+  --> src/core/surface/surface.rs:18:35
+   |
+18 |     pub opaque_region: Option<Vec<crate::core::surface::damage::DamageRegion>>,
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+18 -     pub opaque_region: Option<Vec<crate::core::surface::damage::DamageRegion>>,
+18 +     pub opaque_region: Option<Vec<DamageRegion>>,
+   |
+
+warning: unnecessary qualification
+  --> src/core/surface/surface.rs:58:54
+   |
+58 |     pub fn set_role(&mut self, role: SurfaceRole) -> std::result::Result<(), String> {
+   |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+58 -     pub fn set_role(&mut self, role: SurfaceRole) -> std::result::Result<(), String> {
+58 +     pub fn set_role(&mut self, role: SurfaceRole) -> Result<(), String> {
+   |
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/a11y_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/atspi_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/image_capture_protocol.rs:16:9
+   |
+16 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/output_management_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/overlap_protocol.rs:16:9
+   |
+16 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/cosmic/workspace_v2_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/experimental/xdg_session_management_v1_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::core::wayland::experimental::xx_text_input_v3_protocol::__interfaces::*`
+  --> src/core/wayland/experimental/xx_input_method_v2_protocol.rs:12:9
+   |
+12 |     use crate::core::wayland::experimental::xx_text_input_v3_protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/experimental/xx_session_management_v1_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Resource`
+  --> src/core/wayland/experimental/mod.rs:14:86
+   |
+14 | use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
+   |                                                                                      ^^^^^^^^
+
+warning: unnecessary qualification
+  --> src/core/wayland/ext/content_type.rs:90:26
+   |
+90 |                 let _ct: wp_content_type_v1::WpContentTypeV1 = data_init.init(id, surface_id);
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+90 -                 let _ct: wp_content_type_v1::WpContentTypeV1 = data_init.init(id, surface_id);
+90 +                 let _ct: WpContentTypeV1 = data_init.init(id, surface_id);
+   |
+
+warning: unnecessary qualification
+  --> src/core/wayland/ext/linux_dmabuf.rs:79:13
+   |
+79 |     pub fd: std::os::unix::io::RawFd,
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+79 -     pub fd: std::os::unix::io::RawFd,
+79 +     pub fd: RawFd,
+   |
+
+warning: unnecessary qualification
+   --> src/core/wayland/ext/viewporter.rs:218:31
+    |
+218 |                 let viewport: wp_viewport::WpViewport = data_init.init(id, ());
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+218 -                 let viewport: wp_viewport::WpViewport = data_init.init(id, ());
+218 +                 let viewport: WpViewport = data_init.init(id, ());
+    |
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/external/aura_output_management_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Resource`
+  --> src/core/wayland/external/mod.rs:16:86
+   |
+16 | use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
+   |                                                                                      ^^^^^^^^
+
+warning: unused import: `Resource`
+ --> src/core/wayland/plasma/extra.rs:6:86
+  |
+6 | use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
+  |                                                                                      ^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/river/layer_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/river/libinput_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/river/xkb_bindings_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/river/xkb_config_protocol.rs:13:9
+   |
+13 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/treeland/treeland_shortcut_manager_v1_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/treeland/treeland_virtual_output_manager_v1_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/treeland/treeland_wallpaper_color_v1_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::__interfaces::*`
+  --> src/core/wayland/treeland/treeland_window_management_v1_protocol.rs:10:9
+   |
+10 |     use wayland_server::protocol::__interfaces::*;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Resource`
+  --> src/core/wayland/treeland/mod.rs:17:86
+   |
+17 | use wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource};
+   |                                                                                      ^^^^^^^^
+
+warning: unused import: `DisplayHandle`
+ --> src/core/wayland/wayland/output.rs:8:15
+  |
+8 |     Dispatch, DisplayHandle, GlobalDispatch, Resource,
+  |               ^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::wl_output::WlOutput`
+ --> src/core/wayland/wl_shell.rs:8:5
+  |
+8 | use wayland_server::protocol::wl_output::WlOutput;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::wl_seat::WlSeat`
+ --> src/core/wayland/wl_shell.rs:9:5
+  |
+9 | use wayland_server::protocol::wl_seat::WlSeat;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unnecessary qualification
+   --> src/core/wayland/wl_shell.rs:147:29
+    |
+147 | ...                   crate::core::state::CompositorState::decoration_mode_for_policy(
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+147 -                             crate::core::state::CompositorState::decoration_mode_for_policy(
+147 +                             CompositorState::decoration_mode_for_policy(
+    |
+
+warning: unused import: `self`
+  --> src/core/wayland/xdg/decoration.rs:61:5
+   |
+61 |     self, Mode, ZxdgToplevelDecorationV1,
+   |     ^^^^
+
+warning: unused import: `DecorationMode`
+  --> src/core/wayland/xdg/shell_handler.rs:19:27
+   |
+19 | use crate::core::window::{DecorationMode, Window};
+   |                           ^^^^^^^^^^^^^^
+
+warning: unnecessary qualification
+   --> src/core/wayland/xdg/shell_handler.rs:445:34
+    |
+445 |                 decoration_mode: crate::core::state::CompositorState::decoration_mode_for_policy(
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+445 -                 decoration_mode: crate::core::state::CompositorState::decoration_mode_for_policy(
+445 +                 decoration_mode: CompositorState::decoration_mode_for_policy(
+    |
+
+warning: unnecessary qualification
+  --> src/core/wayland/xdg/surface_validation.rs:38:26
+   |
+38 | type SmithayCompositor = smithay::wayland::compositor::CompositorState;
+   |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+38 - type SmithayCompositor = smithay::wayland::compositor::CompositorState;
+38 + type SmithayCompositor = compositor::CompositorState;
+   |
+
+warning: unused import: `wayland_server::protocol::wl_output::WlOutput`
+  --> src/core/wayland/xdg/v6/mod.rs:13:5
+   |
+13 | use wayland_server::protocol::wl_output::WlOutput;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `wayland_server::protocol::wl_seat::WlSeat`
+  --> src/core/wayland/xdg/v6/mod.rs:14:5
+   |
+14 | use wayland_server::protocol::wl_seat::WlSeat;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unnecessary qualification
+   --> src/core/wayland/xdg/v6/mod.rs:414:29
+    |
+414 | ...                   crate::core::state::CompositorState::decoration_mode_for_policy(
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+414 -                             crate::core::state::CompositorState::decoration_mode_for_policy(
+414 +                             CompositorState::decoration_mode_for_policy(
+    |
+
+warning: unnecessary qualification
+  --> src/core/wayland/mod.rs:30:18
+   |
+30 |         buffer: &smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: remove the unnecessary path segments
+   |
+30 -         buffer: &smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+30 +         buffer: &wayland_server::protocol::wl_buffer::WlBuffer,
+   |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:124:21
+    |
+124 |         client: &'a smithay::reexports::wayland_server::Client,
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+124 -         client: &'a smithay::reexports::wayland_server::Client,
+124 +         client: &'a wayland_server::Client,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:133:47
+    |
+133 |         if let Some(data) = client.get_data::<crate::core::wayland::host_im::HostImClientData>() {
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+133 -         if let Some(data) = client.get_data::<crate::core::wayland::host_im::HostImClientData>() {
+133 +         if let Some(data) = client.get_data::<host_im::HostImClientData>() {
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:149:19
+    |
+149 |         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+149 -         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+149 +         surface: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:159:19
+    |
+159 |         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+159 -         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+159 +         surface: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:160:18
+    |
+160 |         parent: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+160 -         parent: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+160 +         parent: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:173:19
+    |
+173 |         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+173 -         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+173 +         surface: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:400:19
+    |
+400 |         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+400 -         surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+400 +         surface: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:418:5
+    |
+418 |     smithay::reexports::wayland_server::protocol::wl_compositor::WlCompositor: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+418 -     smithay::reexports::wayland_server::protocol::wl_compositor::WlCompositor: ()
+418 +     wayland_server::protocol::wl_compositor::WlCompositor: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:421:5
+    |
+421 |     smithay::reexports::wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+421 -     smithay::reexports::wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+421 +     wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:424:5
+    |
+424 |     smithay::reexports::wayland_server::protocol::wl_compositor::WlCompositor: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+424 -     smithay::reexports::wayland_server::protocol::wl_compositor::WlCompositor: ()
+424 +     wayland_server::protocol::wl_compositor::WlCompositor: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:427:5
+    |
+427 |     smithay::reexports::wayland_server::protocol::wl_region::WlRegion: smithay::wayland::compositor::RegionUserData
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+427 -     smithay::reexports::wayland_server::protocol::wl_region::WlRegion: smithay::wayland::compositor::RegionUserData
+427 +     wayland_server::protocol::wl_region::WlRegion: smithay::wayland::compositor::RegionUserData
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:430:5
+    |
+430 |     smithay::reexports::wayland_server::protocol::wl_callback::WlCallback: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+430 -     smithay::reexports::wayland_server::protocol::wl_callback::WlCallback: ()
+430 +     wayland_server::protocol::wl_callback::WlCallback: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:433:5
+    |
+433 |     smithay::reexports::wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+433 -     smithay::reexports::wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+433 +     wayland_server::protocol::wl_subcompositor::WlSubcompositor: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:436:26
+    |
+436 |     type KeyboardFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+436 -     type KeyboardFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+436 +     type KeyboardFocus = wayland_server::protocol::wl_surface::WlSurface;
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:437:25
+    |
+437 |     type PointerFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+437 -     type PointerFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+437 +     type PointerFocus = wayland_server::protocol::wl_surface::WlSurface;
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:438:23
+    |
+438 |     type TouchFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+438 -     type TouchFocus = smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+438 +     type TouchFocus = wayland_server::protocol::wl_surface::WlSurface;
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:452:9
+    |
+452 |         crate::core::wayland::wayland::input::pointer::on_cursor_image(self, seat, image);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+452 -         crate::core::wayland::wayland::input::pointer::on_cursor_image(self, seat, image);
+452 +         wayland::input::pointer::on_cursor_image(self, seat, image);
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:458:26
+    |
+458 |         focused: Option<&smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+458 -         focused: Option<&smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+458 +         focused: Option<&wayland_server::protocol::wl_surface::WlSurface>,
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:792:5
+    |
+792 |     smithay::reexports::wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+792 -     smithay::reexports::wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+792 +     wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:795:5
+    |
+795 |     smithay::reexports::wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+795 -     smithay::reexports::wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+795 +     wayland_server::protocol::wl_data_device_manager::WlDataDeviceManager: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:798:5
+    |
+798 |     smithay::reexports::wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: s...
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+798 -     smithay::reexports::wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: smithay::wayland::selection::primary_selection::PrimaryDeviceManagerGlobalData
+798 +     wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: smithay::wayland::selection::primary_selection::PrimaryDeviceManagerGlobalData
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:801:5
+    |
+801 |     smithay::reexports::wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+801 -     smithay::reexports::wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: ()
+801 +     wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:807:5
+    |
+807 |     smithay::reexports::wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+807 -     smithay::reexports::wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase: ()
+807 +     wayland_protocols::xdg::shell::server::xdg_wm_base::XdgWmBase: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:812:5
+    |
+812 |     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1: smith...
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+812 -     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1: smithay::wayland::shell::xdg::decoration::XdgDecorationManagerGlobalData
+812 +     wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1: smithay::wayland::shell::xdg::decoration::XdgDecorationManagerGlobalData
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:815:5
+    |
+815 |     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1: smi...
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+815 -     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1: smithay::wayland::shell::xdg::ToplevelSurface
+815 +     wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1: smithay::wayland::shell::xdg::ToplevelSurface
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:826:5
+    |
+826 |     smithay::reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+826 -     smithay::reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+826 +     wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:829:5
+    |
+829 |     smithay::reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+829 -     smithay::reexports::wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+829 +     wayland_protocols::wp::text_input::zv3::server::zwp_text_input_manager_v3::ZwpTextInputManagerV3: ()
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:834:5
+    |
+834 |     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_manager_v2::ZwpInputMethodManagerV2:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+834 -     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_manager_v2::ZwpInputMethodManagerV2:
+834 +     wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_manager_v2::ZwpInputMethodManagerV2:
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:838:5
+    |
+838 |     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_v2::ZwpInputMethodV2:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+838 -     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_v2::ZwpInputMethodV2:
+838 +     wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_v2::ZwpInputMethodV2:
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:842:5
+    |
+842 |     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_keyboard_grab_v2::ZwpInputMethodKeyboardGrabV2:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+842 -     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_keyboard_grab_v2::ZwpInputMethodKeyboardGrabV2:
+842 +     wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_method_keyboard_grab_v2::ZwpInputMethodKeyboardGrabV2:
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:846:5
+    |
+846 |     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_popup_surface_v2::ZwpInputPopupSurfaceV2:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+846 -     smithay::reexports::wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_popup_surface_v2::ZwpInputPopupSurfaceV2:
+846 +     wayland_protocols_misc::zwp_input_method_v2::server::zwp_input_popup_surface_v2::ZwpInputPopupSurfaceV2:
+    |
+
+warning: unnecessary qualification
+   --> src/core/wayland/mod.rs:860:19
+    |
+860 |         _parent: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+860 -         _parent: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+860 +         _parent: &wayland_server::protocol::wl_surface::WlSurface,
+    |
+
+warning: unused import: `std::ffi::CString`
+ --> src/darwin_cli/format.rs:7:5
+  |
+7 | use std::ffi::CString;
+  |     ^^^^^^^^^^^^^^^^^
+
+warning: unnecessary qualification
+   --> src/domain/machine_profile.rs:335:27
+    |
+335 |     pub nix_files: Option<std::collections::HashMap<String, String>>,
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+335 -     pub nix_files: Option<std::collections::HashMap<String, String>>,
+335 +     pub nix_files: Option<HashMap<String, String>>,
+    |
+
+warning: unexpected `cfg` condition value: `waypipe-ssh`
+ --> src/ffi/ssh.rs:1:8
+  |
+1 | #![cfg(feature = "waypipe-ssh")]
+  |        ^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+  = help: consider adding `waypipe-ssh` as a feature in `Cargo.toml`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unnecessary qualification
+   --> src/ffi/api.rs:147:37
+    |
+147 |     pending_buffers: RwLock<HashMap<types::WindowId, types::WindowBuffer>>,
+    |                                     ^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+147 -     pending_buffers: RwLock<HashMap<types::WindowId, types::WindowBuffer>>,
+147 +     pending_buffers: RwLock<HashMap<WindowId, types::WindowBuffer>>,
+    |
+
+warning: unnecessary qualification
+   --> src/ffi/api.rs:147:54
+    |
+147 |     pending_buffers: RwLock<HashMap<types::WindowId, types::WindowBuffer>>,
+    |                                                      ^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+147 -     pending_buffers: RwLock<HashMap<types::WindowId, types::WindowBuffer>>,
+147 +     pending_buffers: RwLock<HashMap<types::WindowId, WindowBuffer>>,
+    |
+
+warning: unnecessary qualification
+   --> src/ffi/api.rs:448:36
+    |
+448 |         self.repick_global_pointer(crate::core::compositor::Compositor::timestamp_ms());
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+448 -         self.repick_global_pointer(crate::core::compositor::Compositor::timestamp_ms());
+448 +         self.repick_global_pointer(Compositor::timestamp_ms());
+    |
+
+warning: unnecessary qualification
+   --> src/ffi/api.rs:773:25
+    |
+773 |                         crate::core::compositor::CompositorEvent::DecorationModeChanged {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+773 -                         crate::core::compositor::CompositorEvent::DecorationModeChanged {
+773 +                         CompositorEvent::DecorationModeChanged {
+    |
+
+warning: unnecessary qualification
+   --> src/ffi/api.rs:797:25
+    |
+797 |                         crate::core::compositor::CompositorEvent::DecorationModeChanged {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+797 -                         crate::core::compositor::CompositorEvent::DecorationModeChanged {
+797 +                         CompositorEvent::DecorationModeChanged {
+    |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1068:36
+     |
+1068 |         self.repick_global_pointer(crate::core::compositor::Compositor::timestamp_ms());
+     |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1068 -         self.repick_global_pointer(crate::core::compositor::Compositor::timestamp_ms());
+1068 +         self.repick_global_pointer(Compositor::timestamp_ms());
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1537:28
+     |
+1537 |                     state: crate::ffi::types::WindowState::Normal,
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1537 -                     state: crate::ffi::types::WindowState::Normal,
+1537 +                     state: WindowState::Normal,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1559:28
+     |
+1559 |                     state: crate::ffi::types::WindowState::Normal,
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1559 -                     state: crate::ffi::types::WindowState::Normal,
+1559 +                     state: WindowState::Normal,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1607:28
+     |
+1607 |                     state: crate::ffi::types::WindowState::Normal,
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1607 -                     state: crate::ffi::types::WindowState::Normal,
+1607 +                     state: WindowState::Normal,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1814:64
+     |
+1814 |                     static SURFACE_COMMITS: std::cell::RefCell<std::collections::HashMap<(u32, u32), u32>> = Default::default();
+     |                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1814 -                     static SURFACE_COMMITS: std::cell::RefCell<std::collections::HashMap<(u32, u32), u32>> = Default::default();
+1814 +                     static SURFACE_COMMITS: std::cell::RefCell<HashMap<(u32, u32), u32>> = Default::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1815:74
+     |
+1815 | ...   static SURFACE_NO_BUFFER_COMMITS: std::cell::RefCell<std::collections::HashMap<(u32, u32), u32>> = Default::default();
+     |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1815 -                     static SURFACE_NO_BUFFER_COMMITS: std::cell::RefCell<std::collections::HashMap<(u32, u32), u32>> = Default::default();
+1815 +                     static SURFACE_NO_BUFFER_COMMITS: std::cell::RefCell<HashMap<(u32, u32), u32>> = Default::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:1848:38
+     |
+1848 | ...                   Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1848 -                                 Some(crate::core::state::CompositorState::get_timestamp_ms()),
+1848 +                                 Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2175:35
+     |
+2175 | ...                   0 => (types::BufferFormat::Argb8888, is_opaque),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2175 -                             0 => (types::BufferFormat::Argb8888, is_opaque),
+2175 +                             0 => (BufferFormat::Argb8888, is_opaque),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2176:35
+     |
+2176 | ...                   1 => (types::BufferFormat::Xrgb8888, true),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2176 -                             1 => (types::BufferFormat::Xrgb8888, true),
+2176 +                             1 => (BufferFormat::Xrgb8888, true),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2177:35
+     |
+2177 | ...                   _ => (types::BufferFormat::Argb8888, is_opaque),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2177 -                             _ => (types::BufferFormat::Argb8888, is_opaque),
+2177 +                             _ => (BufferFormat::Argb8888, is_opaque),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2193:30
+     |
+2193 |                         Some(types::BufferData::Shm {
+     |                              ^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2193 -                         Some(types::BufferData::Shm {
+2193 +                         Some(BufferData::Shm {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2206:31
+     |
+2206 |                     } => Some(types::BufferData::Iosurface {
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2206 -                     } => Some(types::BufferData::Iosurface {
+2206 +                     } => Some(BufferData::Iosurface {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2332:38
+     |
+2332 | ...                   Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2332 -                                 Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2332 +                                 Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2335:42
+     |
+2335 | ...                   let win_id = types::WindowId {
+     |                                    ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2335 -                             let win_id = types::WindowId {
+2335 +                             let win_id = WindowId {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2361:46
+     |
+2361 | ...                   let new_buffer = types::WindowBuffer {
+     |                                        ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2361 -                             let new_buffer = types::WindowBuffer {
+2361 +                             let new_buffer = WindowBuffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2363:45
+     |
+2363 | ...                   surface_id: types::SurfaceId { id: surface_id },
+     |                                   ^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2363 -                                 surface_id: types::SurfaceId { id: surface_id },
+2363 +                                 surface_id: SurfaceId { id: surface_id },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2364:41
+     |
+2364 | ...                   buffer: types::Buffer {
+     |                               ^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2364 -                                 buffer: types::Buffer {
+2364 +                                 buffer: Buffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2365:41
+     |
+2365 | ...                   id: types::BufferId {
+     |                           ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2365 -                                     id: types::BufferId {
+2365 +                                     id: BufferId {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2386:46
+     |
+2386 | ...                   let surf_state = types::SurfaceState {
+     |                                        ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2386 -                             let surf_state = types::SurfaceState {
+2386 +                             let surf_state = SurfaceState {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2387:37
+     |
+2387 | ...                   id: types::SurfaceId { id: surface_id },
+     |                           ^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2387 -                                 id: types::SurfaceId { id: surface_id },
+2387 +                                 id: SurfaceId { id: surface_id },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2388:49
+     |
+2388 | ...                   buffer_id: Some(types::BufferId {
+     |                                       ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2388 -                                 buffer_id: Some(types::BufferId {
+2388 +                                 buffer_id: Some(BufferId {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2396:51
+     |
+2396 | ...                   buffer_transform: types::OutputTransform::Normal,
+     |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2396 -                                 buffer_transform: types::OutputTransform::Normal,
+2396 +                                 buffer_transform: OutputTransform::Normal,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2400:39
+     |
+2400 | ...                   role: types::SurfaceRole::Toplevel,
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2400 -                                 role: types::SurfaceRole::Toplevel,
+2400 +                                 role: SurfaceRole::Toplevel,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2419:38
+     |
+2419 | ...                   Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2419 -                                 Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2419 +                                 Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2433:34
+     |
+2433 | ...                   Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2433 -                             Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2433 +                             Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2473:30
+     |
+2473 |                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2473 -                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2473 +                         Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2569:35
+     |
+2569 | ...                   0 => (types::BufferFormat::Argb8888, false),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2569 -                             0 => (types::BufferFormat::Argb8888, false),
+2569 +                             0 => (BufferFormat::Argb8888, false),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2570:35
+     |
+2570 | ...                   1 => (types::BufferFormat::Xrgb8888, true),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2570 -                             1 => (types::BufferFormat::Xrgb8888, true),
+2570 +                             1 => (BufferFormat::Xrgb8888, true),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2571:35
+     |
+2571 | ...                   _ => (types::BufferFormat::Argb8888, false),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2571 -                             _ => (types::BufferFormat::Argb8888, false),
+2571 +                             _ => (BufferFormat::Argb8888, false),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2578:30
+     |
+2578 |                         Some(types::BufferData::Shm {
+     |                              ^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2578 -                         Some(types::BufferData::Shm {
+2578 +                         Some(BufferData::Shm {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2591:31
+     |
+2591 |                     } => Some(types::BufferData::Iosurface {
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2591 -                     } => Some(types::BufferData::Iosurface {
+2591 +                     } => Some(BufferData::Iosurface {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2601:37
+     |
+2601 |                     let layer_win = types::WindowId {
+     |                                     ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2601 -                     let layer_win = types::WindowId {
+2601 +                     let layer_win = WindowId {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2605:38
+     |
+2605 |                     let new_buffer = types::WindowBuffer {
+     |                                      ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2605 -                     let new_buffer = types::WindowBuffer {
+2605 +                     let new_buffer = WindowBuffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2607:37
+     |
+2607 |                         surface_id: types::SurfaceId { id: surface_id },
+     |                                     ^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2607 -                         surface_id: types::SurfaceId { id: surface_id },
+2607 +                         surface_id: SurfaceId { id: surface_id },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2608:33
+     |
+2608 |                         buffer: types::Buffer {
+     |                                 ^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2608 -                         buffer: types::Buffer {
+2608 +                         buffer: Buffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2609:33
+     |
+2609 | ...                   id: types::BufferId { id: bid },
+     |                           ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2609 -                             id: types::BufferId { id: bid },
+2609 +                             id: BufferId { id: bid },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2621:38
+     |
+2621 |                     let surf_state = types::SurfaceState {
+     |                                      ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2621 -                     let surf_state = types::SurfaceState {
+2621 +                     let surf_state = SurfaceState {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2622:29
+     |
+2622 |                         id: types::SurfaceId { id: surface_id },
+     |                             ^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2622 -                         id: types::SurfaceId { id: surface_id },
+2622 +                         id: SurfaceId { id: surface_id },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2623:41
+     |
+2623 |                         buffer_id: Some(types::BufferId { id: bid }),
+     |                                         ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2623 -                         buffer_id: Some(types::BufferId { id: bid }),
+2623 +                         buffer_id: Some(BufferId { id: bid }),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2629:43
+     |
+2629 |                         buffer_transform: types::OutputTransform::Normal,
+     |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2629 -                         buffer_transform: types::OutputTransform::Normal,
+2629 +                         buffer_transform: OutputTransform::Normal,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2633:31
+     |
+2633 |                         role: types::SurfaceRole::None,
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2633 -                         role: types::SurfaceRole::None,
+2633 +                         role: SurfaceRole::None,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2651:30
+     |
+2651 |                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2651 -                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2651 +                         Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2881:39
+     |
+2881 | ...                   0 => (types::BufferFormat::Argb8888, false),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2881 -                                 0 => (types::BufferFormat::Argb8888, false),
+2881 +                                 0 => (BufferFormat::Argb8888, false),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2882:39
+     |
+2882 | ...                   1 => (types::BufferFormat::Xrgb8888, true),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2882 -                                 1 => (types::BufferFormat::Xrgb8888, true),
+2882 +                                 1 => (BufferFormat::Xrgb8888, true),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2883:39
+     |
+2883 | ...                   _ => (types::BufferFormat::Argb8888, false),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2883 -                                 _ => (types::BufferFormat::Argb8888, false),
+2883 +                                 _ => (BufferFormat::Argb8888, false),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2890:34
+     |
+2890 | ...                   Some(types::BufferData::Shm {
+     |                            ^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2890 -                             Some(types::BufferData::Shm {
+2890 +                             Some(BufferData::Shm {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2903:35
+     |
+2903 |                         } => Some(types::BufferData::Iosurface {
+     |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2903 -                         } => Some(types::BufferData::Iosurface {
+2903 +                         } => Some(BufferData::Iosurface {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2915:45
+     |
+2915 |                         let cursor_win_id = types::WindowId { id: u64::MAX };
+     |                                             ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2915 -                         let cursor_win_id = types::WindowId { id: u64::MAX };
+2915 +                         let cursor_win_id = WindowId { id: u64::MAX };
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2917:42
+     |
+2917 |                         let new_buffer = types::WindowBuffer {
+     |                                          ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2917 -                         let new_buffer = types::WindowBuffer {
+2917 +                         let new_buffer = WindowBuffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2919:41
+     |
+2919 | ...                   surface_id: types::SurfaceId { id: surface_id },
+     |                                   ^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2919 -                             surface_id: types::SurfaceId { id: surface_id },
+2919 +                             surface_id: SurfaceId { id: surface_id },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2920:37
+     |
+2920 | ...                   buffer: types::Buffer {
+     |                               ^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2920 -                             buffer: types::Buffer {
+2920 +                             buffer: Buffer {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2921:37
+     |
+2921 | ...                   id: types::BufferId { id: bid },
+     |                           ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2921 -                                 id: types::BufferId { id: bid },
+2921 +                                 id: BufferId { id: bid },
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2941:30
+     |
+2941 |                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+     |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2941 -                         Some(crate::core::state::CompositorState::get_timestamp_ms()),
+2941 +                         Some(CompositorState::get_timestamp_ms()),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:2973:31
+     |
+2973 |                         edge: crate::ffi::types::ResizeEdge::from_u32(edges),
+     |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2973 -                         edge: crate::ffi::types::ResizeEdge::from_u32(edges),
+2973 +                         edge: ResizeEdge::from_u32(edges),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3179:17
+     |
+3179 |     state: &mut crate::core::state::CompositorState,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3179 -     state: &mut crate::core::state::CompositorState,
+3179 +     state: &mut CompositorState,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3207:17
+     |
+3207 |     state: &mut crate::core::state::CompositorState,
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3207 -     state: &mut crate::core::state::CompositorState,
+3207 +     state: &mut CompositorState,
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3250:48
+     |
+3250 |     pub fn pop_pending_buffer(&self) -> Option<types::WindowBuffer> {
+     |                                                ^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3250 -     pub fn pop_pending_buffer(&self) -> Option<types::WindowBuffer> {
+3250 +     pub fn pop_pending_buffer(&self) -> Option<WindowBuffer> {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3299:52
+     |
+3299 |     pub fn get_pending_screencopy(&self) -> Option<types::ScreencopyRequest> {
+     |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3299 -     pub fn get_pending_screencopy(&self) -> Option<types::ScreencopyRequest> {
+3299 +     pub fn get_pending_screencopy(&self) -> Option<ScreencopyRequest> {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3305:62
+     |
+3305 |             |(capture_id, ptr, width, height, stride, size)| types::ScreencopyRequest {
+     |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3305 -             |(capture_id, ptr, width, height, stride, size)| types::ScreencopyRequest {
+3305 +             |(capture_id, ptr, width, height, stride, size)| ScreencopyRequest {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3356:65
+     |
+3356 |             static SURFACE_PRESENTED_COUNTS: std::cell::RefCell<std::collections::HashMap<u32, u32>> = Default::default();
+     |                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3356 -             static SURFACE_PRESENTED_COUNTS: std::cell::RefCell<std::collections::HashMap<u32, u32>> = Default::default();
+3356 +             static SURFACE_PRESENTED_COUNTS: std::cell::RefCell<HashMap<u32, u32>> = Default::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:3357:63
+     |
+3357 |             static SURFACE_RELEASE_COUNTS: std::cell::RefCell<std::collections::HashMap<u32, u32>> = Default::default();
+     |                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+3357 -             static SURFACE_RELEASE_COUNTS: std::cell::RefCell<std::collections::HashMap<u32, u32>> = Default::default();
+3357 +             static SURFACE_RELEASE_COUNTS: std::cell::RefCell<HashMap<u32, u32>> = Default::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:5299:25
+     |
+5299 |                         types::ClientId {
+     |                         ^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+5299 -                         types::ClientId {
+5299 +                         ClientId {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6014:60
+     |
+6014 |     pub fn get_pending_image_copy_capture(&self) -> Option<types::ScreencopyRequest> {
+     |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6014 -     pub fn get_pending_image_copy_capture(&self) -> Option<types::ScreencopyRequest> {
+6014 +     pub fn get_pending_image_copy_capture(&self) -> Option<ScreencopyRequest> {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6020:62
+     |
+6020 |             |(capture_id, ptr, width, height, stride, size)| types::ScreencopyRequest {
+     |                                                              ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6020 -             |(capture_id, ptr, width, height, stride, size)| types::ScreencopyRequest {
+6020 +             |(capture_id, ptr, width, height, stride, size)| ScreencopyRequest {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6176:45
+     |
+6176 |     pub fn get_cursor_render_info(&self) -> types::CursorRenderInfo {
+     |                                             ^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6176 -     pub fn get_cursor_render_info(&self) -> types::CursorRenderInfo {
+6176 +     pub fn get_cursor_render_info(&self) -> CursorRenderInfo {
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6182:28
+     |
+6182 |             None => return types::CursorRenderInfo::default(),
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6182 -             None => return types::CursorRenderInfo::default(),
+6182 +             None => return CursorRenderInfo::default(),
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6190:20
+     |
+6190 |             return types::CursorRenderInfo::default();
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6190 -             return types::CursorRenderInfo::default();
+6190 +             return CursorRenderInfo::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6194:20
+     |
+6194 |             return types::CursorRenderInfo::default();
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6194 -             return types::CursorRenderInfo::default();
+6194 +             return CursorRenderInfo::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6202:28
+     |
+6202 |                     return types::CursorRenderInfo::default();
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6202 -                     return types::CursorRenderInfo::default();
+6202 +                     return CursorRenderInfo::default();
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/api.rs:6230:9
+     |
+6230 |         types::CursorRenderInfo {
+     |         ^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+6230 -         types::CursorRenderInfo {
+6230 +         CursorRenderInfo {
+     |
+
+warning: unnecessary qualification
+   --> src/ffi/callbacks.rs:155:36
+    |
+155 |         TextureHandle::new(handle, crate::ffi::types::ClientId::default())
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: remove the unnecessary path segments
+    |
+155 -         TextureHandle::new(handle, crate::ffi::types::ClientId::default())
+155 +         TextureHandle::new(handle, ClientId::default())
+    |
+
+warning: unnecessary qualification
+    --> src/ffi/c_api.rs:2444:9
+     |
+2444 |         std::ffi::CString::new(km)
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2444 -         std::ffi::CString::new(km)
+2444 +         CString::new(km)
+     |
+
+warning: unnecessary qualification
+    --> src/ffi/c_api.rs:2457:26
+     |
+2457 |         let _ = unsafe { std::ffi::CString::from_raw(p) };
+     |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+2457 -         let _ = unsafe { std::ffi::CString::from_raw(p) };
+2457 +         let _ = unsafe { CString::from_raw(p) };
+     |
+
+warning: unexpected `cfg` condition value: `libghostty-term`
+  --> src/term/mod.rs:12:7
+   |
+12 | #[cfg(feature = "libghostty-term")]
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+   = help: consider adding `libghostty-term` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `libghostty-term`
+  --> src/term/mod.rs:15:7
+   |
+15 | #[cfg(feature = "libghostty-term")]
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+   = help: consider adding `libghostty-term` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `libghostty-term`
+  --> src/term/mod.rs:19:11
+   |
+19 | #[cfg(not(feature = "libghostty-term"))]
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+   = help: consider adding `libghostty-term` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition value: `waypipe-ssh`
+ --> src/util/ssh.rs:1:8
+  |
+1 | #![cfg(feature = "waypipe-ssh")]
+  |        ^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: expected values for `feature` are: `default`, `desktop-protocols`, `iland-baremetal`, `linux-ui`, `profile-desktop-host`, `profile-full-dev`, `profile-ios-mode-b`, `profile-store-safe`, `profile-store-safe-remote`, `smithay-desktop`, `smithay-protocols`, `ssh2`, and `verbose-logs`
+  = help: consider adding `waypipe-ssh` as a feature in `Cargo.toml`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unused import: `wayland_server::Resource`
+ --> src/core/state/windows.rs:7:5
+  |
+7 | use wayland_server::Resource;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Resource`
+ --> src/core/wayland/wlr/output_power_management.rs:6:63
+  |
+6 | use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource, WEnum};
+  |                                                               ^^^^^^^^
+
+warning: unused import: `Dispatch`
+ --> src/core/wayland/wayland/output.rs:8:5
+  |
+8 |     Dispatch, DisplayHandle, GlobalDispatch, Resource,
+  |     ^^^^^^^^
+
+warning: unused import: `GlobalDispatch`
+ --> src/core/wayland/wayland/output.rs:8:30
+  |
+8 |     Dispatch, DisplayHandle, GlobalDispatch, Resource,
+  |                              ^^^^^^^^^^^^^^
+
+warning: unused variable: `cid`
+   --> src/core/state/scene.rs:821:14
+    |
+821 |         for (cid, popup_surface_id, geometry, parent_window_id) in popup_data_list {
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_cid`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `port`
+   --> src/core/socket_manager.rs:135:42
+    |
+135 |     pub fn add_vsock_listener(&mut self, port: u32) -> Result<()> {
+    |                                          ^^^^ help: if this is intentional, prefix it with an underscore: `_port`
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:113:13
+    |
+113 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:113:13
+    |
+104 |             cosmic_a11y_manager_v1::Request::SetMagnifier { active } => {
+    |             -------------------------------------------------------- matches some of the same values
+...
+111 |             cosmic_a11y_manager_v1::Request::SetScreenFilter { .. } => {}
+    |             ------------------------------------------------------- matches some of the same values
+112 |             cosmic_a11y_manager_v1::Request::SetScreenFilter2 { .. } => {}
+    |             -------------------------------------------------------- matches some of the same values
+113 |             _ => {}
+    |             ^ collectively making this unreachable
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:166:13
+    |
+166 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:166:13
+    |
+164 |             zcosmic_workspace_manager_v1::Request::Commit => {}
+    |             --------------------------------------------- matches some of the same values
+165 |             zcosmic_workspace_manager_v1::Request::Stop => {}
+    |             ------------------------------------------- matches some of the same values
+166 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:184:13
+    |
+184 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:184:13
+    |
+182 |             zcosmic_workspace_group_handle_v1::Request::CreateWorkspace { .. } => {}
+    |             ------------------------------------------------------------------ matches some of the same values
+183 |             zcosmic_workspace_group_handle_v1::Request::Destroy => {}
+    |             --------------------------------------------------- matches some of the same values
+184 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:248:13
+    |
+248 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:248:13
+    |
+237 | /             zcosmic_workspace_manager_v2::Request::GetCosmicWorkspace {
+238 | |                 cosmic_workspace,
+239 | |                 workspace: _,
+240 | |             } => {
+    | |_____________- matches some of the same values
+...
+247 |               zcosmic_workspace_manager_v2::Request::Destroy => {}
+    |               ---------------------------------------------- matches some of the same values
+248 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:271:13
+    |
+271 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:271:13
+    |
+264 |             zcosmic_workspace_handle_v2::Request::Destroy => {}
+    |             --------------------------------------------- matches some of the same values
+265 |             zcosmic_workspace_handle_v2::Request::Rename { .. } => {}
+    |             --------------------------------------------------- matches some of the same values
+266 |             zcosmic_workspace_handle_v2::Request::SetTilingState { .. } => {}
+    |             ----------------------------------------------------------- matches some of the same values
+267 |             zcosmic_workspace_handle_v2::Request::MoveBefore { .. } => {}
+    |             ------------------------------------------------------- matches some of the same values
+...
+271 |             _ => {}
+    |             ^ ...and 3 other patterns collectively make this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:312:13
+    |
+312 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:312:13
+    |
+304 | /             zcosmic_workspace_image_capture_source_manager_v1::Request::CreateSource {
+305 | |                 source,
+306 | |                 output: _,
+307 | |             } => {
+    | |_____________- matches some of the same values
+...
+311 |               zcosmic_workspace_image_capture_source_manager_v1::Request::Destroy => {}
+    |               ------------------------------------------------------------------- matches some of the same values
+312 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:362:13
+    |
+362 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:362:13
+    |
+345 |               zcosmic_output_manager_v1::Request::GetHead { extended, head: _ } => {
+    |               ----------------------------------------------------------------- matches some of the same values
+...
+348 | /             zcosmic_output_manager_v1::Request::GetConfiguration {
+349 | |                 extended,
+350 | |                 config: _,
+351 | |             } => {
+    | |_____________- matches some of the same values
+...
+354 | /             zcosmic_output_manager_v1::Request::GetConfigurationHead {
+355 | |                 extended,
+356 | |                 config_head: _,
+357 | |             } => {
+    | |_____________- matches some of the same values
+...
+360 |               zcosmic_output_manager_v1::Request::Release => {}
+    |               ------------------------------------------- matches some of the same values
+361 |               zcosmic_output_manager_v1::Request::SetXwaylandPrimary { .. } => {}
+362 |               _ => {}
+    |               ^ ...and 1 other patterns collectively make this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:379:13
+    |
+378 |             zcosmic_output_head_v1::Request::Release => {}
+    |             ---------------------------------------- matches all the relevant values
+379 |             _ => {}
+    |             ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:400:13
+    |
+400 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:400:13
+    |
+395 |             zcosmic_output_configuration_v1::Request::MirrorHead { id, .. } => {
+    |             --------------------------------------------------------------- matches some of the same values
+...
+399 |             zcosmic_output_configuration_v1::Request::Release => {}
+    |             ------------------------------------------------- matches some of the same values
+400 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:419:13
+    |
+419 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:419:13
+    |
+416 |             zcosmic_output_configuration_head_v1::Request::SetScale1000 { .. } => {}
+    |             ------------------------------------------------------------------ matches some of the same values
+417 |             zcosmic_output_configuration_head_v1::Request::SetAdaptiveSyncExt { .. } => {}
+    |             ------------------------------------------------------------------------ matches some of the same values
+418 |             zcosmic_output_configuration_head_v1::Request::Release => {}
+    |             ------------------------------------------------------ matches some of the same values
+419 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:458:13
+    |
+452 | /             zcosmic_overlap_notify_v1::Request::NotifyOnOverlap {
+453 | |                 overlap_notification,
+454 | |                 layer_surface: _,
+455 | |             } => {
+    | |_____________- matches all the relevant values
+...
+458 |               _ => {}
+    |               ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:475:13
+    |
+474 |             zcosmic_overlap_notification_v1::Request::Destroy => {}
+    |             ------------------------------------------------- matches all the relevant values
+475 |             _ => {}
+    |             ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:521:13
+    |
+521 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:521:13
+    |
+511 |               zcosmic_toplevel_info_v1::Request::Stop => {
+    |               --------------------------------------- matches some of the same values
+...
+514 | /             zcosmic_toplevel_info_v1::Request::GetCosmicToplevel {
+515 | |                 cosmic_toplevel,
+516 | |                 foreign_toplevel: _,
+517 | |             } => {
+    | |_____________- matches some of the same values
+...
+521 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:538:13
+    |
+537 |             zcosmic_toplevel_handle_v1::Request::Destroy => {}
+    |             -------------------------------------------- matches all the relevant values
+538 |             _ => {}
+    |             ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:624:13
+    |
+624 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:624:13
+    |
+619 |             cosmic_atspi_manager_v1::Request::Destroy => {}
+    |             ----------------------------------------- matches some of the same values
+620 |             cosmic_atspi_manager_v1::Request::AddKeyGrab { .. } => {}
+    |             --------------------------------------------------- matches some of the same values
+621 |             cosmic_atspi_manager_v1::Request::RemoveKeyGrab { .. } => {}
+    |             ------------------------------------------------------ matches some of the same values
+622 |             cosmic_atspi_manager_v1::Request::GrabKeyboard => {}
+    |             ---------------------------------------------- matches some of the same values
+623 |             cosmic_atspi_manager_v1::Request::UngrabKeyboard => {}
+624 |             _ => {}
+    |             ^ ...and 1 other patterns collectively make this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+633 |   macro_rules! cosmic_image_source_manager {
+...
+663 |                       _ => {}
+    |                       ^ no value can reach this
+...
+670 | / cosmic_image_source_manager!(
+671 | |     ZcosmicOutputImageSourceManagerV1,
+672 | |     zcosmic_output_image_source_manager_v1
+673 | | );
+    | |_- in this macro invocation
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+659 |                       $req_mod::Request::CreateSource { source, .. } => {
+    |                       ---------------------------------------------- matches some of the same values
+...
+662 |                       $req_mod::Request::Destroy => {}
+    |                       -------------------------- matches some of the same values
+663 |                       _ => {}
+    |                       ^ collectively making this unreachable
+...
+670 | / cosmic_image_source_manager!(
+671 | |     ZcosmicOutputImageSourceManagerV1,
+672 | |     zcosmic_output_image_source_manager_v1
+673 | | );
+    | |_- in this macro invocation
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+633 |   macro_rules! cosmic_image_source_manager {
+...
+663 |                       _ => {}
+    |                       ^ no value can reach this
+...
+674 | / cosmic_image_source_manager!(
+675 | |     ZcosmicWorkspaceImageSourceManagerV1,
+676 | |     zcosmic_workspace_image_source_manager_v1
+677 | | );
+    | |_- in this macro invocation
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+659 |                       $req_mod::Request::CreateSource { source, .. } => {
+    |                       ---------------------------------------------- matches some of the same values
+...
+662 |                       $req_mod::Request::Destroy => {}
+    |                       -------------------------- matches some of the same values
+663 |                       _ => {}
+    |                       ^ collectively making this unreachable
+...
+674 | / cosmic_image_source_manager!(
+675 | |     ZcosmicWorkspaceImageSourceManagerV1,
+676 | |     zcosmic_workspace_image_source_manager_v1
+677 | | );
+    | |_- in this macro invocation
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+633 |   macro_rules! cosmic_image_source_manager {
+...
+663 |                       _ => {}
+    |                       ^ no value can reach this
+...
+678 | / cosmic_image_source_manager!(
+679 | |     ZcosmicExtWorkspaceImageSourceManagerV1,
+680 | |     zcosmic_ext_workspace_image_source_manager_v1
+681 | | );
+    | |_- in this macro invocation
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+659 |                       $req_mod::Request::CreateSource { source, .. } => {
+    |                       ---------------------------------------------- matches some of the same values
+...
+662 |                       $req_mod::Request::Destroy => {}
+    |                       -------------------------- matches some of the same values
+663 |                       _ => {}
+    |                       ^ collectively making this unreachable
+...
+678 | / cosmic_image_source_manager!(
+679 | |     ZcosmicExtWorkspaceImageSourceManagerV1,
+680 | |     zcosmic_ext_workspace_image_source_manager_v1
+681 | | );
+    | |_- in this macro invocation
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+633 |   macro_rules! cosmic_image_source_manager {
+...
+663 |                       _ => {}
+    |                       ^ no value can reach this
+...
+682 | / cosmic_image_source_manager!(
+683 | |     ZcosmicToplevelImageSourceManagerV1,
+684 | |     zcosmic_toplevel_image_source_manager_v1
+685 | | );
+    | |_- in this macro invocation
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:663:21
+    |
+659 |                       $req_mod::Request::CreateSource { source, .. } => {
+    |                       ---------------------------------------------- matches some of the same values
+...
+662 |                       $req_mod::Request::Destroy => {}
+    |                       -------------------------- matches some of the same values
+663 |                       _ => {}
+    |                       ^ collectively making this unreachable
+...
+682 | / cosmic_image_source_manager!(
+683 | |     ZcosmicToplevelImageSourceManagerV1,
+684 | |     zcosmic_toplevel_image_source_manager_v1
+685 | | );
+    | |_- in this macro invocation
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:699:13
+    |
+698 |             zcosmic_image_source_v1::Request::Destroy => {}
+    |             ----------------------------------------- matches all the relevant values
+699 |             _ => {}
+    |             ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:739:13
+    |
+732 | /             zcosmic_screencopy_manager_v1::Request::CaptureOutput { session, .. }
+733 | |             | zcosmic_screencopy_manager_v1::Request::CaptureWorkspace { session, .. }
+734 | |             | zcosmic_screencopy_manager_v1::Request::CaptureToplevel { session, .. } => {
+    | |_____________________________________________________________________________________- matches all the relevant values
+...
+739 |               _ => {}
+    |               ^ no value can reach this
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:759:13
+    |
+759 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:759:13
+    |
+755 |             zcosmic_screencopy_session_v1::Request::CaptureCursor { .. } => {}
+    |             ------------------------------------------------------------ matches some of the same values
+756 |             zcosmic_screencopy_session_v1::Request::AttachBuffer { .. } => {}
+    |             ----------------------------------------------------------- matches some of the same values
+757 |             zcosmic_screencopy_session_v1::Request::Commit { .. } => {}
+    |             ----------------------------------------------------- matches some of the same values
+758 |             zcosmic_screencopy_session_v1::Request::Destroy => {}
+    |             ----------------------------------------------- matches some of the same values
+759 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:801:13
+    |
+801 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:801:13
+    |
+792 |               zcosmic_screencopy_manager_v2::Request::CreateSession { session, .. } => {
+    |               --------------------------------------------------------------------- matches some of the same values
+...
+795 | /             zcosmic_screencopy_manager_v2::Request::CreatePointerCursorSession {
+796 | |                 session, ..
+797 | |             } => {
+    | |_____________- matches some of the same values
+...
+800 |               zcosmic_screencopy_manager_v2::Request::Destroy => {}
+    |               ----------------------------------------------- matches some of the same values
+801 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:822:13
+    |
+822 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:822:13
+    |
+817 |             zcosmic_screencopy_session_v2::Request::CreateFrame { frame } => {
+    |             ------------------------------------------------------------- matches some of the same values
+...
+821 |             zcosmic_screencopy_session_v2::Request::Destroy => {}
+    |             ----------------------------------------------- matches some of the same values
+822 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:842:13
+    |
+842 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:842:13
+    |
+838 |             zcosmic_screencopy_frame_v2::Request::Destroy => {}
+    |             --------------------------------------------- matches some of the same values
+839 |             zcosmic_screencopy_frame_v2::Request::AttachBuffer { .. } => {}
+    |             --------------------------------------------------------- matches some of the same values
+840 |             zcosmic_screencopy_frame_v2::Request::DamageBuffer { .. } => {}
+    |             --------------------------------------------------------- matches some of the same values
+841 |             zcosmic_screencopy_frame_v2::Request::Capture => {}
+    |             --------------------------------------------- matches some of the same values
+842 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/cosmic/mod.rs:862:13
+    |
+862 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/cosmic/mod.rs:862:13
+    |
+858 |             zcosmic_screencopy_cursor_session_v2::Request::Destroy => {}
+    |             ------------------------------------------------------ matches some of the same values
+859 |             zcosmic_screencopy_cursor_session_v2::Request::GetScreencopySession { session } => {
+    |             ------------------------------------------------------------------------------- matches some of the same values
+...
+862 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unused variable: `surface`
+  --> src/core/wayland/ext/color_management.rs:97:68
+   |
+97 |             wp_color_manager_v1::Request::GetSurfaceFeedback { id, surface } => {
+   |                                                                    ^^^^^^^ help: try ignoring the field: `surface: _`
+
+warning: unused variable: `dec_id`
+   --> src/core/wayland/plasma/kde_decoration.rs:187:21
+    |
+187 |                 let dec_id = resource.id().protocol_id();
+    |                     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_dec_id`
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:132:13
+    |
+132 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:132:13
+    |
+111 |             zriver_control_v1::Request::AddArgument { argument } => {
+    |             ---------------------------------------------------- matches some of the same values
+...
+119 |             zriver_control_v1::Request::RunCommand { seat: _, callback } => {
+    |             ------------------------------------------------------------ matches some of the same values
+...
+129 |             zriver_control_v1::Request::Destroy => {
+    |             ----------------------------------- matches some of the same values
+...
+132 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:169:13
+    |
+169 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:169:13
+    |
+152 |             zriver_status_manager_v1::Request::GetRiverOutputStatus { id, output: _ } => {
+    |             ------------------------------------------------------------------------- matches some of the same values
+...
+165 |             zriver_status_manager_v1::Request::GetRiverSeatStatus { id, seat: _ } => {
+    |             --------------------------------------------------------------------- matches some of the same values
+...
+168 |             zriver_status_manager_v1::Request::Destroy => {}
+    |             ------------------------------------------ matches some of the same values
+169 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:202:13
+    |
+202 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:202:13
+    |
+194 | /             river_layout_manager_v3::Request::GetLayout {
+195 | |                 id,
+196 | |                 output: _,
+197 | |                 namespace: _,
+198 | |             } => {
+    | |_____________- matches some of the same values
+...
+201 |               river_layout_manager_v3::Request::Destroy => {}
+    |               ----------------------------------------- matches some of the same values
+202 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:230:13
+    |
+230 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:230:13
+    |
+226 |             river_input_manager_v1::Request::CreateSeat { .. } => {}
+    |             -------------------------------------------------- matches some of the same values
+227 |             river_input_manager_v1::Request::DestroySeat { .. } => {}
+    |             --------------------------------------------------- matches some of the same values
+228 |             river_input_manager_v1::Request::Stop => {}
+    |             ------------------------------------- matches some of the same values
+229 |             river_input_manager_v1::Request::Destroy => {}
+    |             ---------------------------------------- matches some of the same values
+230 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:259:13
+    |
+259 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:259:13
+    |
+254 |             river_libinput_config_v1::Request::CreateAccelConfig { id, profile: _ } => {
+    |             ----------------------------------------------------------------------- matches some of the same values
+...
+257 |             river_libinput_config_v1::Request::Stop => {}
+    |             --------------------------------------- matches some of the same values
+258 |             river_libinput_config_v1::Request::Destroy => {}
+    |             ------------------------------------------ matches some of the same values
+259 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:301:13
+    |
+301 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:301:13
+    |
+276 | /             river_libinput_device_v1::Request::SetSendEvents { result, .. }
+277 | |             | river_libinput_device_v1::Request::SetTap { result, .. }
+278 | |             | river_libinput_device_v1::Request::SetTapButtonMap { result, .. }
+279 | |             | river_libinput_device_v1::Request::SetDrag { result, .. }
+...   |
+295 | |             | river_libinput_device_v1::Request::SetThreeFingerDrag { result, .. }
+296 | |             | river_libinput_device_v1::Request::SetClickfingerButtonMap { result, .. } => {
+    | |_______________________________________________________________________________________- matches some of the same values
+...
+300 |               river_libinput_device_v1::Request::Destroy => {}
+    |               ------------------------------------------ matches some of the same values
+301 |               _ => {}
+    |               ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:336:13
+    |
+336 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:336:13
+    |
+329 |             river_xkb_bindings_v1::Request::GetXkbBinding { id, .. } => {
+    |             -------------------------------------------------------- matches some of the same values
+...
+332 |             river_xkb_bindings_v1::Request::GetSeat { id, .. } => {
+    |             -------------------------------------------------- matches some of the same values
+...
+335 |             river_xkb_bindings_v1::Request::Destroy => {}
+    |             --------------------------------------- matches some of the same values
+336 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:366:13
+    |
+366 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:366:13
+    |
+361 |             river_xkb_config_v1::Request::CreateKeymap { id, .. } => {
+    |             ----------------------------------------------------- matches some of the same values
+...
+364 |             river_xkb_config_v1::Request::Stop => {}
+    |             ---------------------------------- matches some of the same values
+365 |             river_xkb_config_v1::Request::Destroy => {}
+    |             ------------------------------------- matches some of the same values
+366 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+   --> src/core/wayland/river/mod.rs:432:13
+    |
+432 |             _ => {}
+    |             ^ no value can reach this
+    |
+note: multiple earlier patterns match some of the same values
+   --> src/core/wayland/river/mod.rs:432:13
+    |
+425 |             river_layer_shell_v1::Request::GetOutput { id, .. } => {
+    |             --------------------------------------------------- matches some of the same values
+...
+428 |             river_layer_shell_v1::Request::GetSeat { id, .. } => {
+    |             ------------------------------------------------- matches some of the same values
+...
+431 |             river_layer_shell_v1::Request::Destroy => {}
+    |             -------------------------------------- matches some of the same values
+432 |             _ => {}
+    |             ^ collectively making this unreachable
+
+warning: unreachable pattern
+  --> src/core/wayland/wayland/input/pointer.rs:29:13
+   |
+29 |             _ => {}
+   |             ^ no value can reach this
+   |
+note: multiple earlier patterns match some of the same values
+  --> src/core/wayland/wayland/input/pointer.rs:29:13
+   |
+16 |             CursorImageStatus::Named(name) => {
+   |             ------------------------------ matches some of the same values
+...
+20 |             CursorImageStatus::Surface(surface) => {
+   |             ----------------------------------- matches some of the same values
+...
+25 |             CursorImageStatus::Hidden => {
+   |             ------------------------- matches some of the same values
+...
+29 |             _ => {}
+   |             ^ collectively making this unreachable
+
+warning: unused variable: `surface_id`
+    --> src/ffi/api.rs:1583:17
+     |
+1583 |                 surface_id,
+     |                 ^^^^^^^^^^ help: try ignoring the field: `surface_id: _`
+
+warning: unused variable: `window_app_id`
+    --> src/ffi/api.rs:1900:21
+     |
+1900 |                     window_app_id,
+     |                     ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_window_app_id`
+
+warning: unused variable: `time_ms`
+    --> src/ffi/api.rs:3588:25
+     |
+3588 |                     let time_ms = {
+     |                         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_time_ms`
+
+warning: variable does not need to be mutable
+    --> src/ffi/api.rs:4193:13
+     |
+4193 |         let mut state = self.state.write_recover();
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/ffi/api.rs:4579:13
+     |
+4579 |         let mut state = self.state.write_recover();
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unreachable pattern
+    --> src/ffi/c_api.rs:1077:17
+     |
+1077 |                 _ => {
+     |                 ^ no value can reach this
+     |
+note: multiple earlier patterns match some of the same values
+    --> src/ffi/c_api.rs:1077:17
+     |
+ 968 | /                 super::types::BufferData::Shm {
+ 969 | |                     pixels,
+ 970 | |                     width,
+ 971 | |                     height,
+ 972 | |                     stride,
+ 973 | |                     format,
+ 974 | |                 } => {
+     | |_________________- matches some of the same values
+...
+1010 | /                 super::types::BufferData::Iosurface {
+1011 | |                     id,
+1012 | |                     width,
+1013 | |                     height,
+1014 | |                     format,
+1015 | |                 } => {
+     | |_________________- matches some of the same values
+...
+1037 | /                 super::types::BufferData::DmaBuf {
+1038 | |                     fd: _,
+1039 | |                     width,
+1040 | |                     height,
+1041 | |                     format,
+1042 | |                     modifier: _,
+1043 | |                 } => {
+     | |_________________- matches some of the same values
+...
+1077 |                   _ => {
+     |                   ^ collectively making this unreachable
+
+warning: struct `CommittedTextInputFields` is never constructed
+  --> src/core/wayland/ext/text_input.rs:65:8
+   |
+65 | struct CommittedTextInputFields {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `apply_pending` and `clear_on_leave` are never used
+   --> src/core/wayland/ext/text_input.rs:77:8
+    |
+ 75 | impl CommittedTextInputFields {
+    | ----------------------------- methods in this implementation
+ 76 |     /// Apply pending double-buffered state. Returns `(was_enabled, now_enabled)`.
+ 77 |     fn apply_pending(&mut self, pending: &mut PendingTextInputState) -> (bool, bool) {
+    |        ^^^^^^^^^^^^^
+...
+106 |     fn clear_on_leave(&mut self) {
+    |        ^^^^^^^^^^^^^^
+
+warning: method `track_xdg_decoration` is never used
+   --> src/core/wayland/xdg/decoration.rs:340:19
+    |
+339 | impl CompositorState {
+    | -------------------- method in this implementation
+340 |     pub(crate) fn track_xdg_decoration(
+    |                   ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `xdg_popup_key_for_surface` is never used
+  --> src/core/wayland/xdg/shell_handler.rs:52:19
+   |
+21 | impl CompositorState {
+   | -------------------- method in this implementation
+...
+52 |     pub(crate) fn xdg_popup_key_for_surface(
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `split_c_strings` is never used
+   --> src/darwin_cli/commands.rs:649:4
+    |
+649 | fn split_c_strings(buf: &[u8]) -> Vec<String> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `encode_or_debug` is never used
+   --> src/darwin_cli/commands.rs:566:12
+    |
+566 |     pub fn encode_or_debug(buf: &[u8]) -> String {
+    |            ^^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BOLD` is never used
+  --> src/term/cell.rs:13:11
+   |
+13 | pub const ATTR_BOLD: u32 = 1;
+   |           ^^^^^^^^^
+
+warning: constant `ATTR_DIM` is never used
+  --> src/term/cell.rs:14:11
+   |
+14 | pub const ATTR_DIM: u32 = 2;
+   |           ^^^^^^^^
+
+warning: constant `ATTR_ITALIC` is never used
+  --> src/term/cell.rs:15:11
+   |
+15 | pub const ATTR_ITALIC: u32 = 4;
+   |           ^^^^^^^^^^^
+
+warning: constant `ATTR_UNDERLINE` is never used
+  --> src/term/cell.rs:16:11
+   |
+16 | pub const ATTR_UNDERLINE: u32 = 8;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BLINK` is never used
+  --> src/term/cell.rs:17:11
+   |
+17 | pub const ATTR_BLINK: u32 = 16;
+   |           ^^^^^^^^^^
+
+warning: constant `ATTR_STRIKE` is never used
+  --> src/term/cell.rs:18:11
+   |
+18 | pub const ATTR_STRIKE: u32 = 32;
+   |           ^^^^^^^^^^^
+
+warning: `wawona` (lib) generated 258 warnings (run `cargo fix --lib -p wawona` to apply 199 suggestions)
+warning: fields `width` and `height` are never read
+  --> /home/runner/work/Wawona/Wawona/source/framebuffer-replace/crates/fb-backend-macos/src/lib.rs:12:5
+   |
+11 | pub struct SoftwareBuffer {
+   |            -------------- fields in this struct
+12 |     width: u32,
+   |     ^^^^^
+13 |     height: u32,
+   |     ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fb-backend-macos` (lib) generated 1 warning
+warning: unused dependency `wayland-scanner`
+   --> Cargo.toml:166:1
+    |
+166 | wayland-scanner = "0.31.8"
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `wayland-scanner`
+warning: `wawona` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+
+real	0m0.108s
+user	0m0.072s
+sys	0m0.036s

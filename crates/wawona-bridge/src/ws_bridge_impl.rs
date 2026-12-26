@@ -22,6 +22,7 @@
 //! - Privacy: never logs raw keyboard or input payloads. Explicitly advertises
 //!   `input: "unsupported"` until an authenticated Wayland seat sink is attached.
 
+use serde::Deserialize;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -29,6 +30,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+use wawona_bridge::{SeatAction, SeatEvent, SeatQueue, SeatScope};
 
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_REQUEST_LINE_BYTES: usize = 2 * 1024;
@@ -72,6 +74,12 @@ pub struct WsConfig {
     pub bind_addr: String,
     /// Per-session scoped authorization grants. Empty grants and reused tokens are refused.
     pub grants: Vec<SessionGrant>,
+    /// Separate, optional pointer-control grants. Viewer tokens never grant input.
+    pub seat_grants: Vec<SessionGrant>,
+    /// Keyboard control needs a distinct expiring secret, never view or pointer token.
+    pub keyboard_grants: Vec<SessionGrant>,
+    /// Separate expiring single-touch grant; never inferred from a pointer token.
+    pub touch_grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
     /// Delivery format for committed SHM buffers.
@@ -108,6 +116,9 @@ impl WsConfig {
                 token: token.into(),
                 expires_at: None,
             }],
+            seat_grants: Vec::new(),
+            keyboard_grants: Vec::new(),
+            touch_grants: Vec::new(),
             allowed_origins: Vec::new(),
             format: DeliveryFormat::CompressedPng,
             handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
@@ -163,6 +174,46 @@ impl WsConfig {
             }
             seen_tokens.push(g.token.as_str());
         }
+        let mut seat_sessions = HashSet::new();
+        for g in &self.seat_grants {
+            if !seen_sessions.contains(g.session.as_str())
+                || !seat_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens
+                    .iter()
+                    .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused seat grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
+        let mut keyboard_sessions = HashSet::new();
+        for g in &self.keyboard_grants {
+            if !seat_sessions.contains(g.session.as_str())
+                || !keyboard_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens
+                    .iter()
+                    .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused keyboard grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
+        let mut touch_sessions = HashSet::new();
+        for g in &self.touch_grants {
+            if !seat_sessions.contains(g.session.as_str())
+                || !touch_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens.iter().any(|t| constant_time_eq(t.as_bytes(),g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused touch grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
         if self.max_pending_handshakes == 0
             || self.max_clients_total == 0
             || self.max_clients_per_session == 0
@@ -200,6 +251,7 @@ struct ClientMailbox {
 }
 
 struct ClientHandle {
+    id: u64,
     mailbox: Arc<(Mutex<ClientMailbox>, Condvar)>,
 }
 
@@ -235,6 +287,21 @@ impl ClientHandle {
         true
     }
 
+    fn revoke_producer(&self) {
+        let (lock, cv) = &*self.mailbox;
+        if let Ok(mut mb) = lock.lock() {
+            // No previously queued pixels or control messages survive a
+            // producer end. Send normal going-away close so the browser clears
+            // its displayed bitmap promptly instead of waiting for idle TCP.
+            mb.control.clear();
+            mb.latest_frame = None;
+            mb.control
+                .push_back(encode_ws_frame(0x8, &1001u16.to_be_bytes()));
+            mb.closed = true;
+            cv.notify_one();
+        }
+    }
+
     fn close(&self) {
         let (lock, cv) = &*self.mailbox;
         if let Ok(mut mb) = lock.lock() {
@@ -247,6 +314,11 @@ impl ClientHandle {
 
 struct SessionState {
     clients: Vec<Arc<ClientHandle>>,
+    seat: SeatQueue,
+    seat_enabled: bool,
+    scroll_enabled: bool,
+    keyboard_enabled: bool,
+    touch_enabled: bool,
     last_frame: Option<Arc<Vec<u8>>>,
     /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
     latest_accepted_key: Option<FrameKey>,
@@ -266,6 +338,11 @@ impl SessionState {
     fn new(now: Instant) -> Self {
         Self {
             clients: Vec::new(),
+            seat: SeatQueue::default(),
+            seat_enabled: false,
+            scroll_enabled: false,
+            keyboard_enabled: false,
+            touch_enabled: false,
             last_frame: None,
             latest_accepted_key: None,
             latest_accepted_seq: 0,
@@ -314,12 +391,32 @@ pub struct ProducerGuard {
 
 impl Drop for ProducerGuard {
     fn drop(&mut self) {
-        if let Ok(mut st) = self.hub.state.lock() {
-            if let Some(sess) = st.sessions.get_mut(&self.session) {
+        let clients = if let Ok(mut st) = self.hub.state.lock() {
+            let revoked = if let Some(sess) = st.sessions.get_mut(&self.session) {
                 if sess.active_generation == self.generation {
                     sess.producer_active = false;
+                    sess.seat.clear();
+                    sess.seat_enabled = false;
+                    sess.scroll_enabled = false;
+                    sess.keyboard_enabled = false;
+                    sess.touch_enabled = false;
+                    sess.last_frame = None;
+                    sess.latest_accepted_key = None;
+                    sess.disconnected_since = Some(Instant::now());
+                    std::mem::take(&mut sess.clients)
+                } else {
+                    Vec::new()
                 }
-            }
+            } else {
+                Vec::new()
+            };
+            st.total_clients = st.total_clients.saturating_sub(revoked.len());
+            revoked
+        } else {
+            Vec::new()
+        };
+        for client in clients {
+            client.revoke_producer();
         }
     }
 }
@@ -361,6 +458,7 @@ pub struct WsHub {
     encoder_thread: Mutex<Option<thread::JoinHandle<()>>>,
     config: WsConfig,
     input_stats: InputStats,
+    next_client_id: AtomicU64,
 }
 
 impl WsHub {
@@ -384,6 +482,7 @@ impl WsHub {
             encoder_thread: Mutex::new(None),
             config,
             input_stats: InputStats::default(),
+            next_client_id: AtomicU64::new(1),
         });
 
         let hub_weak = Arc::downgrade(&hub);
@@ -472,6 +571,11 @@ impl WsHub {
         sess.active_generation = sess.active_generation.saturating_add(1);
         let gen = sess.active_generation;
         sess.producer_active = true;
+        sess.seat.clear();
+        sess.seat_enabled = false;
+        sess.scroll_enabled = false;
+        sess.keyboard_enabled = false;
+                    sess.touch_enabled = false;
         sess.latest_accepted_key = None;
         sess.latest_accepted_seq = 0;
         sess.last_encoded_seq = 0;
@@ -481,6 +585,262 @@ impl WsHub {
             session: session.to_string(),
             generation: gen,
         })
+    }
+
+    pub fn seat_allowed(&self, session: &str) -> bool {
+        self.config
+            .seat_grants
+            .iter()
+            .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
+    pub fn keyboard_allowed(&self, session: &str) -> bool {
+        self.seat_allowed(session)
+            && self
+                .config
+                .keyboard_grants
+                .iter()
+                .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
+    pub fn touch_allowed(&self, session: &str) -> bool {
+        self.seat_allowed(session) && self.config.touch_grants.iter().any(|g|
+            g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
+    pub fn enable_producer_seat(
+        &self,
+        session: &str,
+        generation: u64,
+        scroll_enabled: bool,
+        keyboard_enabled: bool,
+    ) -> bool {
+        self.enable_producer_seat_capabilities(session,generation,scroll_enabled,keyboard_enabled,false)
+    }
+
+    pub fn enable_producer_seat_capabilities(
+        &self, session:&str, generation:u64, scroll_enabled:bool, keyboard_enabled:bool, touch_enabled:bool
+    ) -> bool {
+        if !self.seat_allowed(session) || (keyboard_enabled && !self.keyboard_allowed(session))
+            || (touch_enabled && (!self.touch_allowed(session) || scroll_enabled || keyboard_enabled)) {
+            return false;
+        }
+        let Ok(mut st) = self.state.lock() else {
+            return false;
+        };
+        let Some(s) = st.sessions.get_mut(session) else {
+            return false;
+        };
+        if !s.producer_active || s.active_generation != generation || s.seat_enabled {
+            return false;
+        }
+        s.seat_enabled = true;
+        s.scroll_enabled = scroll_enabled;
+        s.keyboard_enabled = keyboard_enabled;
+        s.touch_enabled = touch_enabled;
+        true
+    }
+
+    pub fn set_seat_scope(&self, session: &str, scope: SeatScope) {
+        if let Ok(mut st) = self.state.lock() {
+            if let Some(s) = st.sessions.get_mut(session) {
+                if s.seat_enabled && s.producer_active && s.active_generation == scope.generation {
+                    s.seat.set_scope(scope);
+                }
+            }
+        }
+    }
+
+    pub fn poll_seat(&self, session: &str, generation: u64) -> Option<SeatEvent> {
+        let mut st = self.state.lock().ok()?;
+        let view_expired = st
+            .grants
+            .get(session)
+            .is_none_or(|g| g.expires_at.is_some_and(|e| Instant::now() >= e));
+        let s = st.sessions.get_mut(session)?;
+        if !s.seat_enabled || !s.producer_active || s.active_generation != generation {
+            return None;
+        }
+        if view_expired || !self.seat_allowed(session) {
+            s.seat.revoke();
+        } else {
+            if !self.keyboard_allowed(session) { s.seat.revoke_keyboard(); }
+            if !self.touch_allowed(session) { s.seat.revoke_touch(); }
+        }
+        s.seat.poll(generation)
+    }
+
+    fn seat_request(
+        &self,
+        session: &str,
+        client: &ClientHandle,
+        request: SeatRequest,
+    ) -> serde_json::Value {
+        let keyboard_request = matches!(
+            &request,
+            SeatRequest::ClaimKeyboard { .. }
+                | SeatRequest::Key { .. }
+                | SeatRequest::ReleaseKeyboard { .. }
+        );
+        let touch_request=matches!(&request,SeatRequest::ClaimTouch { .. }|SeatRequest::TouchDown { .. }|SeatRequest::TouchMove { .. }|SeatRequest::TouchUp { .. }|SeatRequest::TouchCancel { .. }|SeatRequest::ReleaseTouch { .. });
+        let denied = || serde_json::json!({"type":if touch_request {"touch_denied"}else if keyboard_request {"keyboard_denied"}else{"pointer_denied"}});
+
+        let Ok(mut st) = self.state.lock() else {
+            return denied();
+        };
+        let now = Instant::now();
+        if st
+            .grants
+            .get(session)
+            .is_none_or(|g| g.expires_at.is_some_and(|e| now >= e))
+        {
+            if let Some(s) = st.sessions.get_mut(session) {
+                s.seat.release(client.id);
+            }
+            return denied();
+        }
+        let Some(s) = st.sessions.get_mut(session) else {
+            return denied();
+        };
+        if !s.seat_enabled || !s.producer_active || !s.clients.iter().any(|c| c.id == client.id) {
+            return denied();
+        }
+        let Some(grant) = self
+            .config
+            .seat_grants
+            .iter()
+            .find(|g| g.session == session && g.expires_at.is_some_and(|e| now < e))
+        else {
+            s.seat.revoke();
+            return denied();
+        };
+        match request {
+            SeatRequest::ClaimPointer {
+                token,
+                width,
+                height,
+            } => {
+                if token.len() > 256
+                    || !constant_time_eq(grant.token.as_bytes(), token.as_bytes())
+                    || s.last_frame.is_none()
+                    || s.latest_accepted_key
+                        .is_none_or(|k| k.width != width || k.height != height)
+                {
+                    return denied();
+                }
+                let Some(l) = s.seat.claim(client.id) else {
+                    return denied();
+                };
+                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled,"keyboard_available":s.keyboard_enabled&&self.keyboard_allowed(session),"touch_available":s.touch_enabled&&self.touch_allowed(session)})
+            }
+            SeatRequest::MovePointer { lease, x, y } => {
+                if s.seat.enqueue(client.id, lease, SeatAction::Move { x, y }) {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::PointerButton {
+                lease,
+                x,
+                y,
+                pressed,
+            } => {
+                if s.seat
+                    .enqueue(client.id, lease, SeatAction::Button { x, y, pressed })
+                {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ScrollPointer {
+                lease,
+                x,
+                y,
+                horizontal,
+                vertical,
+            } => {
+                if s.scroll_enabled
+                    && s.seat.enqueue(
+                        client.id,
+                        lease,
+                        SeatAction::Axis {
+                            x,
+                            y,
+                            horizontal,
+                            vertical,
+                        },
+                    )
+                {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ClaimKeyboard { lease, token } => {
+                let valid = s.keyboard_enabled
+                    && token.len() <= 256
+                    && self.config.keyboard_grants.iter().any(|g| {
+                        g.session == session
+                            && g.expires_at.is_some_and(|e| now < e)
+                            && constant_time_eq(g.token.as_bytes(), token.as_bytes())
+                    });
+                if valid && s.seat.claim_keyboard(client.id, lease) {
+                    serde_json::json!({"type":"keyboard_granted","lease":lease})
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::Key {
+                lease,
+                code,
+                pressed,
+            } => {
+                if !s.keyboard_enabled || !self.keyboard_allowed(session) {
+                    s.seat.revoke_keyboard();
+                    return denied();
+                }
+                if s.seat.enqueue_key(client.id, lease, code, pressed) {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ReleaseKeyboard { lease } => {
+                s.seat.release_keyboard(client.id, lease);
+                serde_json::json!({"type":"keyboard_released"})
+            }
+            SeatRequest::ClaimTouch { lease, token } => {
+                let valid=s.touch_enabled && token.len()<=256 && self.config.touch_grants.iter().any(|g|
+                    g.session==session && g.expires_at.is_some_and(|e|now<e) && constant_time_eq(g.token.as_bytes(),token.as_bytes()));
+                if valid && s.seat.claim_touch(client.id,lease) {
+                    serde_json::json!({"type":"touch_granted","lease":lease})
+                } else { denied() }
+            }
+            SeatRequest::TouchDown { lease, x, y } | SeatRequest::TouchMove { lease, x, y } => {
+                let action=if matches!(&request,SeatRequest::TouchDown { .. }) {SeatAction::TouchDown {x,y}} else {SeatAction::TouchMove {x,y}};
+                if !s.touch_enabled || !self.touch_allowed(session) {
+                    s.seat.revoke_touch(); return denied();
+                }
+                if s.seat.enqueue_touch(client.id,lease,action) {serde_json::Value::Null} else {denied()}
+            }
+            SeatRequest::TouchUp { lease } | SeatRequest::TouchCancel { lease } => {
+                let action=if matches!(&request,SeatRequest::TouchUp { .. }) {SeatAction::TouchUp} else {SeatAction::TouchCancel};
+                if !s.touch_enabled || !self.touch_allowed(session) {
+                    s.seat.revoke_touch(); return denied();
+                }
+                if s.seat.enqueue_touch(client.id,lease,action) {serde_json::Value::Null} else {denied()}
+            }
+            SeatRequest::ReleaseTouch { lease } => {
+                s.seat.release_touch(client.id,lease);
+                serde_json::json!({"type":"touch_released"})
+            }
+            SeatRequest::ReleasePointer => {
+                s.seat.release(client.id);
+                serde_json::json!({"type":"pointer_released"})
+            }
+        }
     }
 
     /// Queue a committed `ShmArgb8888` frame for asynchronous bounded-coalesced encoding.
@@ -522,7 +882,10 @@ impl WsHub {
             let Some(sess) = st.sessions.get_mut(session) else {
                 return false;
             };
-            if generation != sess.active_generation || seq <= sess.latest_accepted_seq {
+            if !sess.producer_active
+                || generation != sess.active_generation
+                || seq <= sess.latest_accepted_seq
+            {
                 sess.dropped_stale = sess.dropped_stale.saturating_add(1);
                 return false;
             }
@@ -593,7 +956,10 @@ impl WsHub {
         let Some(sess) = st.sessions.get_mut(session) else {
             return;
         };
-        if generation != sess.active_generation || seq < sess.last_encoded_seq {
+        if !sess.producer_active
+            || generation != sess.active_generation
+            || seq < sess.last_encoded_seq
+        {
             sess.dropped_stale = sess.dropped_stale.saturating_add(1);
             return;
         }
@@ -603,7 +969,18 @@ impl WsHub {
         sess.published_frames = sess.published_frames.saturating_add(1);
 
         let before = sess.clients.len();
-        sess.clients.retain(|c| c.enqueue_frame(ws_frame.clone()));
+        let mut revoked = Vec::new();
+        sess.clients.retain(|c| {
+            if c.enqueue_frame(ws_frame.clone()) {
+                true
+            } else {
+                revoked.push(c.id);
+                false
+            }
+        });
+        for id in revoked {
+            sess.seat.release(id);
+        }
         let pruned = before.saturating_sub(sess.clients.len());
         if pruned > 0 {
             if sess.clients.is_empty() {
@@ -667,7 +1044,7 @@ impl WsHub {
         self: &Arc<Self>,
         mut hs: HandshakeReservation,
         session: &str,
-    ) -> Result<(ClientGuard, Option<Arc<Vec<u8>>>), &'static str> {
+    ) -> Result<ClientGuard, &'static str> {
         let mut st = self.state.lock().map_err(|_| "hub lock poisoned")?;
         if hs.active {
             hs.active = false;
@@ -682,22 +1059,42 @@ impl WsHub {
         if sess.clients.len() >= self.config.max_clients_per_session {
             return Err("max session clients reached");
         }
-        let handle = Arc::new(ClientHandle {
-            mailbox: Arc::new((Mutex::new(ClientMailbox::default()), Condvar::new())),
+        let welcome = serde_json::json!({
+            "type": "welcome",
+            "session": session,
+            "input": "unsupported",
+            "pointer_available": sess.seat_enabled && self.seat_allowed(session),
+            "scroll_available": sess.seat_enabled && sess.scroll_enabled && self.seat_allowed(session),
+            "keyboard_available":sess.seat_enabled&&sess.keyboard_enabled&&self.keyboard_allowed(session),
+            "touch_available":sess.seat_enabled&&sess.touch_enabled&&self.touch_allowed(session),
+            "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
-        let cached = sess.last_frame.clone();
+        let mut mailbox = ClientMailbox {
+            latest_frame: sess.last_frame.clone(),
+            ..ClientMailbox::default()
+        };
+        mailbox
+            .control
+            .push_back(encode_ws_frame(0x1, welcome.to_string().as_bytes()));
+        let id = self.next_client_id.fetch_add(1, Ordering::Relaxed);
+        if id == 0 {
+            return Err("client identity exhausted");
+        }
+        let handle = Arc::new(ClientHandle {
+            id,
+            mailbox: Arc::new((Mutex::new(mailbox), Condvar::new())),
+        });
+        // Seed both before the subscriber becomes visible to the encoder.
+        // A concurrent newer commit can replace the cache, but not vice versa.
         sess.clients.push(handle.clone());
         sess.disconnected_since = None;
         sess.last_activity = Instant::now();
         st.total_clients += 1;
-        Ok((
-            ClientGuard {
-                hub: self.clone(),
-                session: session.to_string(),
-                handle,
-            },
-            cached,
-        ))
+        Ok(ClientGuard {
+            hub: self.clone(),
+            session: session.to_string(),
+            handle,
+        })
     }
 
     fn unregister(&self, session: &str, handle: &Arc<ClientHandle>) {
@@ -707,6 +1104,7 @@ impl WsHub {
             if let Some(sess) = st.sessions.get_mut(session) {
                 let before = sess.clients.len();
                 sess.clients.retain(|c| !Arc::ptr_eq(c, handle));
+                sess.seat.release(handle.id);
                 removed = before.saturating_sub(sess.clients.len());
                 if sess.clients.is_empty() && removed > 0 {
                     sess.disconnected_since = Some(Instant::now());
@@ -1058,7 +1456,7 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
         return;
     }
 
-    let (guard, cached_frame) = match hub.upgrade_to_client(hs, &session) {
+    let guard = match hub.upgrade_to_client(hs, &session) {
         Ok(res) => res,
         Err(_) => {
             write_http_error(&mut stream, 503, "Service Unavailable");
@@ -1089,7 +1487,16 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     let mut writer_stream = stream;
     let writer_thread = thread::spawn(move || {
         let (lock, cv) = &*writer_handle.mailbox;
+        let ping_period = Duration::from_secs(10);
+        let mut next_ping = Instant::now() + ping_period;
         loop {
+            if Instant::now() >= next_ping {
+                if writer_stream.write_all(&encode_ws_frame(0x9, &[])).is_err() {
+                    writer_handle.close();
+                    break;
+                }
+                next_ping = Instant::now() + ping_period;
+            }
             let next_ctrl;
             let next_frame;
             {
@@ -1097,10 +1504,14 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
                     break;
                 };
                 while mb.control.is_empty() && mb.latest_frame.is_none() && !mb.closed {
-                    let Ok((guard, _)) = cv.wait_timeout(mb, Duration::from_secs(5)) else {
+                    let wait = next_ping.saturating_duration_since(Instant::now());
+                    let Ok((guard, timed)) = cv.wait_timeout(mb, wait) else {
                         return;
                     };
                     mb = guard;
+                    if timed.timed_out() {
+                        break;
+                    }
                 }
                 next_ctrl = mb.control.pop_front();
                 next_frame = if next_ctrl.is_none() {
@@ -1125,17 +1536,6 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
             }
         }
     });
-
-    let welcome = serde_json::json!({
-        "type": "welcome",
-        "session": session,
-        "input": "unsupported",
-        "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
-    });
-    let _ = handle.enqueue_control(encode_ws_frame(0x1, welcome.to_string().as_bytes()));
-    if let Some(frame) = cached_frame {
-        let _ = handle.enqueue_frame(frame);
-    }
 
     let mut close_code: u16 = 1000;
     let mut frag_opcode: Option<u8> = None;
@@ -1219,6 +1619,14 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
                 break;
             };
             hub.input_stats.received.fetch_add(1, Ordering::Relaxed);
+            if let Ok(request) = serde_json::from_str::<SeatRequest>(text) {
+                let answer = hub.seat_request(&session, &handle, request);
+                if !answer.is_null() {
+                    let _ =
+                        handle.enqueue_control(encode_ws_frame(0x1, answer.to_string().as_bytes()));
+                }
+                continue;
+            }
             if let Ok(val) = serde_json::from_str::<serde_json::Value>(text) {
                 let ev_type = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 if ev_type != "hello" && ev_type != "resize" {
@@ -1240,6 +1648,53 @@ fn handle_client(mut stream: TcpStream, hub: Arc<WsHub>, hs: HandshakeReservatio
     drop(guard);
     let _ = writer_thread.join();
     eprintln!("[ws] disconnected session={session} code={close_code}");
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+enum SeatRequest {
+    ClaimPointer {
+        token: String,
+        width: u32,
+        height: u32,
+    },
+    MovePointer {
+        lease: u64,
+        x: u32,
+        y: u32,
+    },
+    PointerButton {
+        lease: u64,
+        x: u32,
+        y: u32,
+        pressed: bool,
+    },
+    ScrollPointer {
+        lease: u64,
+        x: u32,
+        y: u32,
+        horizontal: i16,
+        vertical: i16,
+    },
+    ClaimKeyboard {
+        lease: u64,
+        token: String,
+    },
+    Key {
+        lease: u64,
+        code: u16,
+        pressed: bool,
+    },
+    ReleaseKeyboard {
+        lease: u64,
+    },
+    ClaimTouch { lease:u64, token:String },
+    TouchDown { lease:u64, x:u32, y:u32 },
+    TouchMove { lease:u64, x:u32, y:u32 },
+    TouchUp { lease:u64 },
+    TouchCancel { lease:u64 },
+    ReleaseTouch { lease:u64 },
+    ReleasePointer,
 }
 
 struct WsFrame {
@@ -1459,10 +1914,15 @@ fn bgra_to_rgba_scanlines(bgra: &[u8], width: u32, height: u32, stride: u32) -> 
         raw.push(0);
         let row = &bgra[y * stride..y * stride + row_bytes];
         for px in row.chunks_exact(4) {
-            raw.push(px[2]);
-            raw.push(px[1]);
-            raw.push(px[0]);
-            raw.push(px[3]);
+            // wl_shm ARGB8888 is premultiplied, PNG RGBA is straight.
+            // Opaque pixels preserve the fast path exactly.
+            let alpha = u16::from(px[3]);
+            let straight = |c: u8| match alpha {
+                0 => 0,
+                255 => c,
+                a => ((u16::from(c) * 255 + a / 2) / a).min(255) as u8,
+            };
+            raw.extend_from_slice(&[straight(px[2]), straight(px[1]), straight(px[0]), px[3]]);
         }
     }
     Some(raw)
@@ -1769,9 +2229,16 @@ mod tests {
         }
         req.push_str("\r\n");
         s.write_all(req.as_bytes()).unwrap();
-        let mut buf = vec![0u8; 1024];
-        let n = s.read(&mut buf).unwrap();
-        (s, String::from_utf8_lossy(&buf[..n]).to_string())
+        // Read only HTTP headers; an immediately queued welcome may share
+        // the TCP packet with the response and must remain for the frame parser.
+        let mut buf = Vec::new();
+        let mut byte = [0u8; 1];
+        while !buf.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut byte).unwrap();
+            buf.push(byte[0]);
+            assert!(buf.len() <= MAX_HEADER_BYTES);
+        }
+        (s, String::from_utf8_lossy(&buf).to_string())
     }
 
     fn read_server_frames(s: &mut TcpStream) -> Vec<(u8, Vec<u8>)> {
@@ -1813,6 +2280,72 @@ mod tests {
     }
 
     #[test]
+    fn wayland_premultiplied_argb_is_encoded_as_straight_png_rgba() {
+        let scanline =
+            bgra_to_rgba_scanlines(&[0, 32, 64, 128, 7, 6, 5, 0, 1, 2, 3, 255], 3, 1, 12).unwrap();
+        assert_eq!(scanline, vec![0, 128, 64, 0, 128, 0, 0, 0, 0, 3, 2, 1, 255]);
+    }
+
+    #[test]
+    fn ended_producer_revokes_viewer_and_refuses_late_encoded_frame() {
+        let cfg = WsConfig::with_single_grant("127.0.0.1:0", "ended", "test-token-1234567");
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("ended").unwrap();
+        let generation = producer.generation;
+        let hs = hub.reserve_handshake().unwrap();
+        let client = hub.upgrade_to_client(hs, "ended").unwrap();
+        let key = FrameKey {
+            generation,
+            width: 1,
+            height: 1,
+            stride: 4,
+            hash: 11,
+        };
+        hub.commit_encoded_frame("ended", generation, 1, key, Arc::new(vec![2]));
+        assert!(hub.session_stats("ended").5);
+        drop(producer);
+        assert!(!hub.session_stats("ended").5);
+        assert_eq!(hub.snapshot_counts().1, 0);
+        let mb = client.handle.mailbox.0.lock().unwrap();
+        assert!(mb.closed);
+        assert!(mb.latest_frame.is_none());
+        assert_eq!(
+            mb.control.front().unwrap(),
+            &encode_ws_frame(0x8, &1001u16.to_be_bytes())
+        );
+        drop(mb);
+        hub.commit_encoded_frame("ended", generation, 2, key, Arc::new(vec![3]));
+        assert!(!hub.session_stats("ended").5);
+        assert!(!hub.publish_bgra_frame("ended", generation, 2, &[0; 4], 1, 1, 4));
+        let next = hub.claim_producer("ended").unwrap();
+        assert_ne!(next.generation, generation);
+        assert!(!hub.session_stats("ended").5);
+    }
+
+    #[test]
+    fn upgrade_queues_welcome_before_frames_and_does_not_overwrite_new_frame() {
+        let cfg = WsConfig::with_single_grant("127.0.0.1:0", "ordered", "test-token-1234567");
+        let hub = WsHub::new(cfg);
+        let cached = Arc::new(vec![1]);
+        {
+            let mut state = hub.state.lock().unwrap();
+            state.sessions.get_mut("ordered").unwrap().last_frame = Some(cached);
+        }
+        let hs = hub.reserve_handshake().unwrap();
+        let client = hub.upgrade_to_client(hs, "ordered").unwrap();
+        assert!(client.handle.enqueue_frame(Arc::new(vec![2])));
+        let mb = client.handle.mailbox.0.lock().unwrap();
+        assert_eq!(mb.control.len(), 1);
+        let notice = mb.control.front().unwrap();
+        assert_eq!(notice[0], 0x81);
+        assert!(notice.windows(b"welcome".len()).any(|w| w == b"welcome"));
+        assert_eq!(mb.latest_frame.as_deref().unwrap().as_slice(), &[2]);
+        drop(mb);
+        drop(client);
+        hub.shutdown();
+    }
+
+    #[test]
     fn rejects_reused_tokens_and_any_remote_bind() {
         let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "sess-a", "unique-token-aaaa");
         cfg.grants.push(SessionGrant {
@@ -1833,6 +2366,326 @@ mod tests {
             cfg.validate().is_err(),
             "plain non-loopback bind must always fail"
         );
+    }
+
+    #[test]
+    fn pointer_grant_is_distinct_exclusive_and_reset_on_disconnect() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "seat", "view-token-123456789");
+        cfg.seat_grants.push(SessionGrant {
+            session: "seat".into(),
+            token: "view-token-123456789".into(),
+            expires_at: Some(Instant::now() + Duration::from_secs(60)),
+        });
+        assert!(
+            cfg.validate().is_err(),
+            "view token cannot double as control"
+        );
+        cfg.seat_grants[0].token = "seat-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("seat").unwrap();
+        let generation = producer.generation;
+        let viewer = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "seat")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "seat")
+            .unwrap();
+        let claim = |token: &str| SeatRequest::ClaimPointer {
+            token: token.into(),
+            width: 2,
+            height: 2,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        assert!(hub.enable_producer_seat("seat", generation, false, false));
+        hub.set_seat_scope(
+            "seat",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("seat", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("seat").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, claim("view-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        let granted = hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"));
+        assert_eq!(granted["type"], "pointer_granted");
+        let lease = granted["lease"].as_u64().unwrap();
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, claim("seat-token-123456789"))["type"],
+            "pointer_denied"
+        );
+        let button = || SeatRequest::PointerButton {
+            lease,
+            x: 1,
+            y: 1,
+            pressed: true,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, button())["type"],
+            "pointer_denied"
+        );
+        let scroll = || SeatRequest::ScrollPointer {
+            lease,
+            x: 1,
+            y: 1,
+            horizontal: 0,
+            vertical: 40,
+        };
+        assert_eq!(
+            hub.seat_request("seat", &viewer.handle, scroll())["type"],
+            "pointer_denied"
+        );
+        assert!(hub.seat_request("seat", &viewer.handle, button()).is_null());
+        assert!(matches!(
+            hub.poll_seat("seat", generation).unwrap().action,
+            SeatAction::Button { pressed: true, .. }
+        ));
+        drop(viewer);
+        assert_eq!(
+            hub.poll_seat("seat", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        assert_eq!(
+            hub.seat_request("seat", &other.handle, claim("seat-token-123456789"))["type"],
+            "pointer_granted"
+        );
+        drop(producer);
+        assert!(hub.poll_seat("seat", generation).is_none());
+    }
+
+    #[test]
+    fn explicitly_negotiated_scroll_cannot_cross_client_or_outlive_release() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "scroll", "view-token-123456789");
+        cfg.seat_grants.push(SessionGrant {
+            session: "scroll".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: Some(Instant::now() + Duration::from_secs(60)),
+        });
+        let hub = WsHub::new(cfg);
+        let producer = hub.claim_producer("scroll").unwrap();
+        let generation = producer.generation;
+        assert!(hub.enable_producer_seat("scroll", generation, true, false));
+        assert!(!hub.enable_producer_seat("scroll", generation, false, false));
+        hub.set_seat_scope(
+            "scroll",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("scroll", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("scroll").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let viewer = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "scroll")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "scroll")
+            .unwrap();
+        let granted = hub.seat_request(
+            "scroll",
+            &viewer.handle,
+            SeatRequest::ClaimPointer {
+                token: "seat-token-123456789".into(),
+                width: 2,
+                height: 2,
+            },
+        );
+        assert_eq!(granted["scroll_available"], true);
+        let lease = granted["lease"].as_u64().unwrap();
+        let scroll = || SeatRequest::ScrollPointer {
+            lease,
+            x: 1,
+            y: 1,
+            horizontal: 40,
+            vertical: -80,
+        };
+        assert_eq!(
+            hub.seat_request("scroll", &other.handle, scroll())["type"],
+            "pointer_denied"
+        );
+        assert!(hub
+            .seat_request("scroll", &viewer.handle, scroll())
+            .is_null());
+        assert_eq!(
+            hub.poll_seat("scroll", generation).unwrap().action,
+            SeatAction::Axis {
+                x: 1,
+                y: 1,
+                horizontal: 40,
+                vertical: -80
+            }
+        );
+        hub.seat_request("scroll", &viewer.handle, SeatRequest::ReleasePointer);
+        assert_eq!(
+            hub.poll_seat("scroll", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        assert_eq!(
+            hub.seat_request("scroll", &viewer.handle, scroll())["type"],
+            "pointer_denied"
+        );
+        drop(producer);
+        assert!(hub.poll_seat("scroll", generation).is_none());
+    }
+
+    #[test]
+    fn keyboard_token_cannot_be_view_or_pointer_and_revoke_releases_keys() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "key", "view-token-123456789");
+        let expiry = Some(Instant::now() + Duration::from_secs(60));
+        cfg.seat_grants.push(SessionGrant {
+            session: "key".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: expiry,
+        });
+        cfg.keyboard_grants.push(SessionGrant {
+            session: "key".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: expiry,
+        });
+        assert!(cfg.validate().is_err());
+        cfg.keyboard_grants[0].token = "keyboard-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub = WsHub::new(cfg);
+        let p = hub.claim_producer("key").unwrap();
+        let generation = p.generation;
+        assert!(hub.enable_producer_seat("key", generation, true, true));
+        hub.set_seat_scope(
+            "key",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("key", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("key").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let owner = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "key")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "key")
+            .unwrap();
+        let pointer = hub.seat_request(
+            "key",
+            &owner.handle,
+            SeatRequest::ClaimPointer {
+                token: "seat-token-123456789".into(),
+                width: 2,
+                height: 2,
+            },
+        );
+        assert_eq!(pointer["keyboard_available"], true);
+        let lease = pointer["lease"].as_u64().unwrap();
+        let claim = |token: &str| SeatRequest::ClaimKeyboard {
+            lease,
+            token: token.into(),
+        };
+        let key = || SeatRequest::Key {
+            lease,
+            code: 30,
+            pressed: true,
+        };
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, key())["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, claim("seat-token-123456789"))["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &other.handle, claim("keyboard-token-123456789"))["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, claim("keyboard-token-123456789"))["type"],
+            "keyboard_granted"
+        );
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::KeyboardEnter
+        );
+        assert!(hub.seat_request("key", &owner.handle, key()).is_null());
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::Key {
+                code: 30,
+                pressed: true
+            }
+        );
+        assert_eq!(
+            hub.seat_request("key", &other.handle, key())["type"],
+            "keyboard_denied"
+        );
+        drop(owner);
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        drop(p);
+        assert!(hub.poll_seat("key", generation).is_none());
+    }
+
+    #[test]
+    fn touch_token_is_separate_and_held_contact_is_reset_on_owner_disconnect() {
+        let mut cfg=WsConfig::with_single_grant("127.0.0.1:0","touch","view-token-123456789");
+        let expiry=Some(Instant::now()+Duration::from_secs(60));
+        cfg.seat_grants.push(SessionGrant {session:"touch".into(),token:"seat-token-123456789".into(),expires_at:expiry});
+        cfg.touch_grants.push(SessionGrant {session:"touch".into(),token:"seat-token-123456789".into(),expires_at:expiry});
+        assert!(cfg.validate().is_err());
+        cfg.touch_grants[0].token="touch-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub=WsHub::new(cfg);
+        let p=hub.claim_producer("touch").unwrap();
+        let generation=p.generation;
+        assert!(hub.enable_producer_seat_capabilities("touch",generation,false,false,true));
+        hub.set_seat_scope("touch",SeatScope {generation,surface_id:3,width:2,height:2});
+        assert!(hub.publish_bgra_frame("touch",generation,1,&[255;16],2,2,8));
+        let deadline=Instant::now()+Duration::from_secs(2);
+        while !hub.session_stats("touch").5 { assert!(Instant::now()<deadline);thread::sleep(Duration::from_millis(5)); }
+        let owner=hub.upgrade_to_client(hub.reserve_handshake().unwrap(),"touch").unwrap();
+        let other=hub.upgrade_to_client(hub.reserve_handshake().unwrap(),"touch").unwrap();
+        let pointer=hub.seat_request("touch",&owner.handle,SeatRequest::ClaimPointer {token:"seat-token-123456789".into(),width:2,height:2});
+        assert_eq!(pointer["touch_available"],true);
+        let lease=pointer["lease"].as_u64().unwrap();
+        let claim=|token:&str|SeatRequest::ClaimTouch {lease,token:token.into()};
+        let down=||SeatRequest::TouchDown {lease,x:1,y:1};
+        assert_eq!(hub.seat_request("touch",&owner.handle,down())["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&owner.handle,claim("seat-token-123456789"))["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&other.handle,claim("touch-token-123456789"))["type"],"touch_denied");
+        assert_eq!(hub.seat_request("touch",&owner.handle,claim("touch-token-123456789"))["type"],"touch_granted");
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::TouchGrant);
+        assert!(hub.seat_request("touch",&owner.handle,down()).is_null());
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::TouchDown {x:1,y:1});
+        assert_eq!(hub.seat_request("touch",&other.handle,SeatRequest::TouchUp {lease})["type"],"touch_denied");
+        drop(owner);
+        assert_eq!(hub.poll_seat("touch",generation).unwrap().action,SeatAction::Reset);
+        drop(p);
+        assert!(hub.poll_seat("touch",generation).is_none());
     }
 
     #[test]

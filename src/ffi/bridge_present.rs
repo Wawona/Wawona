@@ -6,14 +6,14 @@
 #![cfg(target_os = "macos")]
 
 use std::fs;
-use std::io::BufRead;
 use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
-use wawona_bridge::{BufferKind, ControlMessage, PresentHint, SharedPool, PROTOCOL_VERSION};
+use wawona_bridge::{ConsumerSession, OwnedFrame, PoolPermit, SharedPool, MAX_SHM_FRAME_BYTES};
 
 use super::c_api::CBufferData;
 
@@ -48,20 +48,16 @@ fn state() -> &'static Mutex<BridgePresentState> {
     })
 }
 
-fn hint_to_pending(pool: &mut SharedPool, hint: PresentHint) -> Option<PendingFrame> {
-    let byte_len = u64::from(hint.stride) * u64::from(hint.height);
-    let pixels = match hint.kind {
-        BufferKind::ShmArgb8888 => pool.read_shm_region(hint.pool_offset, byte_len).ok()?,
-        BufferKind::IoSurfaceId | BufferKind::RemotedVulkan => return None,
-    };
+fn owned_to_pending(frame: OwnedFrame) -> Option<PendingFrame> {
+    let c = frame.commit;
     Some(PendingFrame {
-        window_id: hint.surface_id,
-        surface_id: hint.surface_id as u32,
-        buffer_id: hint.frame_seq,
-        width: hint.width,
-        height: hint.height,
-        stride: hint.stride,
-        pixels,
+        window_id: c.surface_id,
+        surface_id: u32::try_from(c.surface_id).ok()?,
+        buffer_id: c.frame_seq,
+        width: c.width,
+        height: c.height,
+        stride: c.stride,
+        pixels: frame.pixels,
     })
 }
 
@@ -129,14 +125,20 @@ fn host_loop(control: PathBuf, pool_path: PathBuf, pool_size: u64, running: Arc<
         pool_path.display()
     );
 
+    let pool_active = Arc::new(AtomicBool::new(false));
     for stream in listener.incoming() {
         if !running.load(Ordering::SeqCst) {
             break;
         }
         let Ok(stream) = stream else { continue };
+        let Some(permit) = PoolPermit::try_claim(&pool_active) else {
+            tracing::warn!("bridge present duplicate pool producer");
+            continue;
+        };
         let pool_path = pool_path.clone();
         let running_child = Arc::clone(&running);
         thread::spawn(move || {
+            let _permit = permit;
             let mut pool = match SharedPool::create_or_open(&pool_path, pool_size) {
                 Ok(p) => p,
                 Err(e) => {
@@ -144,32 +146,39 @@ fn host_loop(control: PathBuf, pool_path: PathBuf, pool_size: u64, running: Arc<
                     return;
                 }
             };
-            let reader = std::io::BufReader::new(stream);
-            for line in reader.lines() {
-                if !running_child.load(Ordering::SeqCst) {
-                    break;
+            if stream
+                .set_read_timeout(Some(Duration::from_secs(30)))
+                .is_err()
+                || stream
+                    .set_write_timeout(Some(Duration::from_secs(10)))
+                    .is_err()
+            {
+                tracing::warn!("bridge present transport timeout setup failed");
+                return;
+            }
+            let mut session = match ConsumerSession::accept(stream, pool.size()) {
+                Ok(session) => session,
+                Err(e) => {
+                    tracing::warn!("bridge present handshake refused: {e}");
+                    return;
                 }
-                let Ok(line) = line else { break };
-                if line.trim().is_empty() {
-                    continue;
-                }
-                let Ok(msg) = ControlMessage::decode_line(line.as_bytes()) else {
-                    continue;
-                };
-                match msg {
-                    ControlMessage::Hello { version } if version == PROTOCOL_VERSION => {}
-                    ControlMessage::SurfaceCommit(c) => {
-                        let hint = PresentHint::from_commit(c);
-                        let seq = hint.frame_seq;
-                        if let Some(buf) = hint_to_pending(&mut pool, hint) {
+            };
+            while running_child.load(Ordering::SeqCst) {
+                match session.next_frame(&mut pool, MAX_SHM_FRAME_BYTES) {
+                    Ok(Some(frame)) => {
+                        let seq = frame.commit.frame_seq;
+                        if let Some(buf) = owned_to_pending(frame) {
                             touch_rootless_probe(seq);
                             if let Ok(mut st) = state().lock() {
                                 st.pending.push(buf);
                             }
                         }
                     }
-                    ControlMessage::Goodbye => break,
-                    _ => {}
+                    Ok(None) => break,
+                    Err(e) => {
+                        tracing::warn!("bridge present transport refused: {e}");
+                        break;
+                    }
                 }
             }
         });

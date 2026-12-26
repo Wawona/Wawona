@@ -1,0 +1,60 @@
+   |           ^^^^^^^^^
+
+warning: constant `ATTR_DIM` is never used
+  --> src/term/cell.rs:14:11
+   |
+14 | pub const ATTR_DIM: u32 = 2;
+   |           ^^^^^^^^
+
+warning: constant `ATTR_ITALIC` is never used
+  --> src/term/cell.rs:15:11
+   |
+15 | pub const ATTR_ITALIC: u32 = 4;
+   |           ^^^^^^^^^^^
+
+warning: constant `ATTR_UNDERLINE` is never used
+  --> src/term/cell.rs:16:11
+   |
+16 | pub const ATTR_UNDERLINE: u32 = 8;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BLINK` is never used
+  --> src/term/cell.rs:17:11
+   |
+17 | pub const ATTR_BLINK: u32 = 16;
+   |           ^^^^^^^^^^
+
+warning: constant `ATTR_STRIKE` is never used
+  --> src/term/cell.rs:18:11
+   |
+18 | pub const ATTR_STRIKE: u32 = 32;
+   |           ^^^^^^^^^^^
+
+warning: `wawona` (lib) generated 258 warnings (run `cargo fix --lib -p wawona` to apply 199 suggestions)
+warning: fields `width` and `height` are never read
+  --> /home/runner/work/Wawona/Wawona/source/framebuffer-replace/crates/fb-backend-macos/src/lib.rs:12:5
+   |
+11 | pub struct SoftwareBuffer {
+   |            -------------- fields in this struct
+12 |     width: u32,
+   |     ^^^^^
+13 |     height: u32,
+   |     ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `fb-backend-macos` (lib) generated 1 warning
+warning: unused dependency `wayland-scanner`
+   --> Cargo.toml:166:1
+    |
+166 | wayland-scanner = "0.31.8"
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `wayland-scanner`
+warning: `wawona` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 0.12s
+
+real	0m0.147s
+user	0m0.093s
+sys	0m0.055s

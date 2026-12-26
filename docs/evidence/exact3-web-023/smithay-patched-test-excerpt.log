@@ -1,0 +1,60 @@
+   --> src/darwin_cli/commands.rs:566:12
+    |
+566 |     pub fn encode_or_debug(buf: &[u8]) -> String {
+    |            ^^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BOLD` is never used
+  --> src/term/cell.rs:13:11
+   |
+13 | pub const ATTR_BOLD: u32 = 1;
+   |           ^^^^^^^^^
+
+warning: constant `ATTR_DIM` is never used
+  --> src/term/cell.rs:14:11
+   |
+14 | pub const ATTR_DIM: u32 = 2;
+   |           ^^^^^^^^
+
+warning: constant `ATTR_ITALIC` is never used
+  --> src/term/cell.rs:15:11
+   |
+15 | pub const ATTR_ITALIC: u32 = 4;
+   |           ^^^^^^^^^^^
+
+warning: constant `ATTR_UNDERLINE` is never used
+  --> src/term/cell.rs:16:11
+   |
+16 | pub const ATTR_UNDERLINE: u32 = 8;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `ATTR_BLINK` is never used
+  --> src/term/cell.rs:17:11
+   |
+17 | pub const ATTR_BLINK: u32 = 16;
+   |           ^^^^^^^^^^
+
+warning: constant `ATTR_STRIKE` is never used
+  --> src/term/cell.rs:18:11
+   |
+18 | pub const ATTR_STRIKE: u32 = 32;
+   |           ^^^^^^^^^^^
+
+warning: `wawona` (lib) generated 258 warnings (run `cargo fix --lib -p wawona` to apply 199 suggestions)
+warning: unused dependency `wayland-scanner`
+   --> Cargo.toml:166:1
+    |
+166 | wayland-scanner = "0.31.8"
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `wayland-scanner`
+warning: `wawona` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 26.71s
+     Running tests/smithay-touch-cancel.rs (/home/runner/work/_temp/core-target/debug/build/wawona/ef7943eaeda7a247/out/smithay_touch_cancel-ef7943eaeda7a247)
+
+running 2 tests
+test framed_and_unframed_cancellation_repeated_and_reused_slot ... ok
+test multi_contact_cancel_notifies_each_active_target_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

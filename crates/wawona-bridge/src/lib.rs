@@ -6,12 +6,19 @@
 mod pool;
 mod protocol;
 pub mod remoted_vk;
+mod seat;
+mod shm_transport;
+pub use seat::{valid_browser_key, SeatLease, SeatQueue, SeatScope};
 
 pub use pool::{SharedPool, SharedPoolError, DEFAULT_POOL_BYTES};
 pub use protocol::{
-    BufferKind, ControlMessage, PresentHint, SurfaceCommit, TransportError, PROTOCOL_VERSION,
+    BufferKind, ControlMessage, PresentHint, SeatAction, SeatEvent, SurfaceCommit, TransportError,
+    PROTOCOL_VERSION,
 };
 pub use remoted_vk::{forced_host_icd_name, SwapchainPresentRemote, VkRemoteHeader, VkRemoteOp};
+pub use shm_transport::{
+    ConsumerSession, OwnedFrame, PoolPermit, ProducerSession, MAX_SHM_FRAME_BYTES,
+};
 
 /// Host-side bridge endpoint: owns the shared pool and decodes control messages.
 #[derive(Debug)]
@@ -26,6 +33,7 @@ impl HostBridge {
         })
     }
 
+    /// Metadata-only legacy accessor; production v2 transports must use ConsumerSession.
     pub fn handle(&mut self, msg: ControlMessage) -> Result<Option<PresentHint>, TransportError> {
         match msg {
             ControlMessage::Hello { version } => {
@@ -40,6 +48,9 @@ impl HostBridge {
             ControlMessage::SurfaceCommit(commit) => Ok(Some(PresentHint::from_commit(commit))),
             ControlMessage::Ping => Ok(None),
             ControlMessage::Goodbye => Ok(None),
+            _ => Err(TransportError::InvalidControl(
+                "unexpected metadata message",
+            )),
         }
     }
 }

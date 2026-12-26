@@ -1,0 +1,6 @@
+[wl-shm-client] actual yellow commit
+[wl-shm-client] actual quadrant commit after release
+[wl-shm-client] actual wl_pointer press/release triggered magenta commit
+[wl-shm-client] actual axis receipt vertical=80
+[wl-shm-client] actual axis receipt horizontal=40
+[wl-shm-client] exact ordered browser axis expectation matched actual wl_pointer callbacks; cyan commit

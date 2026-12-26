@@ -1,0 +1,7 @@
+# Actual browser pointer causes real Wayland client pixels
+
+[Hosted run 51848115337](https://github.com/Wawona/Wawona/actions/runs/51848115337) · [Evidence artifact](https://github.com/Wawona/Wawona/actions/runs/51848115337/artifacts/17873935396)
+
+All five scoped jobs passed on immutable Wawona 5fe857a4 and Exact 75bdb420. The real job ran Chromium, Firefox and WebKit desktop/touch-phone profiles twice: read-only, then separately authenticated explicit left-pointer opt-in. The real xdg-shell wl_shm client sent yellow and quadrants after a real wl_buffer.release, then only after actual wl_pointer press AND release committed magenta. The browser observed the magenta pixel values. The viewer token was refused for control; correct separate control grant was accepted, explicit release and producer lifecycle revocation passed. No application data was sent in read-only mode; pointer desktop and phone sent 6 and 5 messages respectively per engine. All 60 original screenshot hashes matched the artifact and all six callback logs were checked; six original magenta screenshots and client logs are committed here.
+
+This is real CPU client presentation plus scoped left-pointer input. Phone profiles are emulated browser touch-to-pointer, not native Wayland wl_touch or physical handsets. Keyboard, scrolling, multi-touch, GPU import, multi-window, full browser platform, and North Star qualification remain open. The UI still needs product polish, especially compact connection controls on mobile. No merge.

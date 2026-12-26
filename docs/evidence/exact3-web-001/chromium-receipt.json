@@ -1,0 +1,42 @@
+{
+  "engine": "chromium",
+  "version": "151.0.7922.34",
+  "module_sha256": "4f28691c3f7cfd5c6b656c49adb82e20b8d311d759a84da717af2d38ea08943c",
+  "bridge_sha256": "5b079023d7a7629fb1cbde9f6ae140d4b4ca0bb029053d7d7971c1cae20e257c",
+  "scope": "Actual Rust bridge + real browser + production presentation module; synthetic WsHub producer only; Unix control socket not exercised",
+  "checks": [
+    "session token refusal",
+    "URL and session validation",
+    "authenticated red/blue decode",
+    "resize retains frame",
+    "mobile touch and desktop keyboard connection",
+    "zero input transmission",
+    "machine switch clears pixels and secret",
+    "no JS errors"
+  ],
+  "screenshots": [
+    {
+      "file": "chromium-desktop-disconnected.png",
+      "sha256": "1b34d6c9a74697fd7eacd6979f89e0759d4a8a5ddaa7b4b81e80dc74b5537b58",
+      "bytes": 22801
+    },
+    {
+      "file": "chromium-desktop-live.png",
+      "sha256": "5b5c63b12f1a105bb512e4c8ae0655fb69d7f2b69c2f3d2f8175ef58c9fbc3c2",
+      "bytes": 16069
+    },
+    {
+      "file": "chromium-phone-disconnected.png",
+      "sha256": "6b9525f85bc31b1147cb12694a57856687a7dfb3670a2e7d41fc8b62c82dd737",
+      "bytes": 20741
+    },
+    {
+      "file": "chromium-phone-live.png",
+      "sha256": "819bb9de74dab67ce99aa29fce0b150ae166380792c13477f8e8952e75d0ff82",
+      "bytes": 14585
+    }
+  ],
+  "actual_wayland_client": false,
+  "authenticated_wayland_seat": false,
+  "idle_keepalive_35s": true
+}

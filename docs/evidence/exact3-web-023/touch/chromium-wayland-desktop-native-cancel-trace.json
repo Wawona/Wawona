@@ -1,0 +1,40 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "isTrusted": true,
+      "primary": true,
+      "x": 470,
+      "y": 416.5,
+      "rect": {
+        "left": 0,
+        "top": 153,
+        "width": 940,
+        "height": 527
+      }
+    },
+    {
+      "type": "pointercancel",
+      "isTrusted": true,
+      "primary": true,
+      "x": 470,
+      "y": 416.5,
+      "rect": {
+        "left": 0,
+        "top": 153,
+        "width": 940,
+        "height": 527
+      }
+    }
+  ],
+  "sends": [
+    {
+      "type": "touch_down",
+      "x": 48,
+      "y": 32
+    },
+    {
+      "type": "touch_cancel"
+    }
+  ]
+}

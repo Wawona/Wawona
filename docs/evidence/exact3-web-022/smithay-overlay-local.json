@@ -1,0 +1,11 @@
+{
+  "upstream": "https://github.com/Smithay/smithay/tree/v0.7.0",
+  "license": "MIT",
+  "version": "0.7.0",
+  "archive_sha256": "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98",
+  "original_touch_sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+  "patched_touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+  "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+  "original_lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+  "patched_lock_sha256": "a675ee9633a2005ac538e2bf0ba48367007a0a67f53a0c6bacfd719002775051"
+}

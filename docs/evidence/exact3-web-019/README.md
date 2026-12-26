@@ -1,0 +1,7 @@
+# Contrast integration failure, exact published-page diagnosis
+
+[Run 51924071616](https://github.com/Wawona/Wawona/actions/runs/51924071616) · [Real-browser artifact](https://github.com/Wawona/Wawona/actions/runs/51924071616/artifacts/17903626667) · [Static publication](https://github.com/Wawona/Wawona/actions/runs/51924071616/artifacts/17903465887)
+
+Both focused Exact role and stylesheet-helper unit tests passed, and all four prerequisite jobs passed. The actual route HTML, however, held zero auto-contrast and forced-color declarations, while generated region JavaScript carried the corrected semantic role. Canonical open_document() bypassed the helper. Chromium measured 4.209668849730067:1 (white on RGB 0,117,255), and Firefox/WebKit passed normal light/dark contrast but failed the selected forced-color outline. Only 6/24 read-only profiles completed. All 156 original screenshots were independently verified. The three original failure images and precise receipt are retained here; older complete proof stays in exact3-web-017, compact toolbar partial evidence in exact3-web-018 (independent visual grade 75/100).
+
+The follow-up wires the canonical document and editor sheet through one shared stylesheet function, includes progressive relative CIE Y contrast fallback (where supported), preserves explicit authored foreground and UA forced-color adjustment, and tests the actual emitted HTML, not just a helper.

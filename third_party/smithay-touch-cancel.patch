@@ -1,0 +1,28 @@
+--- a/src/input/touch/mod.rs
++++ b/src/input/touch/mod.rs
+@@ -620,13 +620,18 @@
+     }
+ 
+     fn cancel(&mut self, data: &mut D, seat: &Seat<D>, seq: Serial) {
+-        for state in self.focus.values_mut() {
+-            if state.current.map(|c| c >= state.pending).unwrap_or(false) {
+-                continue;
+-            }
+-            state.current = Some(seq);
+-            if let Some((focus, _)) = state.focus.take() {
+-                focus.cancel(seat, data, seq);
++        // Frame bookkeeping does not determine whether a contact is active.
++        // Cancellation terminates the entire sequence, including contacts
++        // whose most recent down/motion was already delivered in a frame.
++        // Drain all slot state so repeated cancel, later frame/up and slot
++        // reuse cannot dispatch stale events. The same target is notified once.
++        let mut notified = Vec::new();
++        for (_, state) in self.focus.drain() {
++            if let Some((focus, _)) = state.focus {
++                if !notified.contains(&focus) {
++                    focus.cancel(seat, data, seq);
++                    notified.push(focus);
++                }
+             }
+         }
+     }

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Start wawona-bridge-host (virland scripts/start-host.sh shape).
 set -euo pipefail
+umask 077
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DIR="${WAWONA_BRIDGE_DIR:-/tmp}"
 SOCK="${WAWONA_BRIDGE_SOCK:-$DIR/wawona-bridge.sock}"
 POOL="${WAWONA_BRIDGE_POOL:-$DIR/wawona-bridge.pool}"
 
 mkdir -p "$DIR"
-[[ -f "$POOL" ]] || truncate -s 256M "$POOL"
 rm -f "$SOCK"
 
 BIN="$REPO/crates/wawona-bridge/target/release/wawona-bridge-host"

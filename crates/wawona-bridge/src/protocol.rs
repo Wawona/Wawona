@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Bump when the control ABI breaks.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -16,10 +16,108 @@ pub enum BufferKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum ControlMessage {
-    Hello { version: u32 },
+    Hello {
+        version: u32,
+    },
+    HelloAck {
+        version: u32,
+        pool_bytes: u64,
+    },
+    FrameConsumed {
+        surface_id: u64,
+        frame_seq: u64,
+        pool_offset: u64,
+    },
+    // Optional capability negotiated separately: existing read-only producers
+    // remain protocol-v2 compatible and cannot poll input.
+    SeatHello {
+        version: u32,
+    },
+    SeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+    },
+    // Explicit scroll capability: a pointer-only producer must never receive axis events.
+    ScrollSeatHello {
+        version: u32,
+    },
+    ScrollSeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+    },
+    KeyboardSeatHello {
+        version: u32,
+        scroll: bool,
+    },
+    KeyboardSeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+        scroll: bool,
+    },
+    // Explicit single-contact touch, independent of scroll/keyboard opt-ins.
+    TouchSeatHello { version: u32 },
+    TouchSeatHelloAck { version: u32, pool_bytes: u64 },
+    SeatPoll,
+    SeatReply {
+        event: Option<SeatEvent>,
+    },
     Ping,
     Goodbye,
     SurfaceCommit(SurfaceCommit),
+}
+
+/// Strictly scoped seat input. No client-supplied window IDs or global
+/// coordinates are accepted. Geometry and producer identity are verified at
+/// both ends before dispatch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeatEvent {
+    pub generation: u64,
+    pub lease: u64,
+    pub sequence: u64,
+    pub surface_id: u64,
+    pub width: u32,
+    pub height: u32,
+    pub action: SeatAction,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SeatAction {
+    Move {
+        x: u32,
+        y: u32,
+    },
+    Button {
+        x: u32,
+        y: u32,
+        pressed: bool,
+    },
+    Axis {
+        x: u32,
+        y: u32,
+        horizontal: i16,
+        vertical: i16,
+    },
+    KeyboardEnter,
+    Key {
+        code: u16,
+        pressed: bool,
+    },
+    KeyboardReset,
+    TouchGrant,
+    TouchDown { x: u32, y: u32 },
+    TouchMove { x: u32, y: u32 },
+    TouchUp,
+    TouchCancel,
+    TouchReset,
+    Reset,
+}
+
+impl SeatAction {
+    pub fn is_touch(self) -> bool {
+        matches!(self, Self::TouchGrant | Self::TouchDown { .. } | Self::TouchMove { .. } | Self::TouchUp | Self::TouchCancel | Self::TouchReset)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +161,10 @@ impl PresentHint {
 pub enum TransportError {
     #[error("protocol version mismatch: got {got}, want {want}")]
     VersionMismatch { got: u32, want: u32 },
+    #[error("invalid bridge control: {0}")]
+    InvalidControl(&'static str),
+    #[error("shared pool: {0}")]
+    Pool(#[from] crate::SharedPoolError),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("io: {0}")]

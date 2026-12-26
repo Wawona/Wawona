@@ -1,0 +1,460 @@
+name: Exact 3 web checkpoint
+on:
+  pull_request:
+    paths:
+      - 'apps/wawona-exact3/**'
+      - 'crates/wawona-bridge/**'
+      - 'crates/wawona-guest-agent/**'
+      - 'src/bin/wawona-bridge-wayland-guest.rs'
+      - 'src/ffi/bridge_present.rs'
+      - 'src/core/compositor.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - 'third_party/smithay-touch-cancel.patch'
+      - 'scripts/prepare-smithay-touch-cancel.py'
+      - 'tests/smithay-touch-cancel.rs'
+      - 'exact3-integration.toml'
+      - '.github/workflows/web-exact3.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Test real Rust bridge source
+        env:
+          CARGO_INCREMENTAL: '0'
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 test --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --lib --bin wawona-bridge-host
+          cargo +1.100.1 build --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml --example browser_fixture
+      - name: Verify browser authentication and presentation
+        env:
+          ENGINE: ${{ matrix.engine }}
+          WWN_TEST_KEEPALIVE: '1'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps "$ENGINE"
+          NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node apps/wawona-exact3/tests/browser-present.mjs apps/wawona-exact3/tests/bridge-fixture/target/debug/examples/browser_fixture "$RUNNER_TEMP/web-evidence" "$ENGINE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-transport-${{ matrix.engine }}
+          path: ${{ runner.temp }}/web-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+  product:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout isolated PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: web-branch
+          persist-credentials: false
+      - name: Read isolated and merge framework pins
+        id: pins
+        run: |
+          python3 - <<'PYTHON'
+          import os, re, tomllib
+          from pathlib import Path
+          for name, file in [('branch', 'web-branch/exact3-integration.toml'), ('merge', 'exact3-integration.toml')]:
+              f = tomllib.loads(Path(file).read_text())['framework']
+              assert f['repo'] == 'https://github.com/Wawona/exact.git'
+              pin = f['pinned_commit']
+              assert re.fullmatch(r'[0-9a-f]{40}', pin), 'Expected immutable Exact commit'
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  print(f'{name}={pin}', file=out)
+          PYTHON
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/exact
+          ref: ${{ steps.pins.outputs.branch }}
+          path: exact-web-pin
+          persist-credentials: false
+      - name: Install pinned toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Restore exact CLI binary
+        id: cli-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-web-pin/target/debug/exact
+          key: exact-cli-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-1.100.1-${{ steps.pins.outputs.branch }}-${{ hashFiles('exact-web-pin/Cargo.lock') }}
+      - name: Build pinned CLI
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        working-directory: exact-web-pin
+        run: cargo +1.100.1 build --locked -p exact-cli --bin exact
+      - name: Verify pinned browser accent semantics
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_TEST_DEBUG: '0'
+        working-directory: exact-web-pin
+        run: |
+          set -euo pipefail
+          if grep -q 'document_accent_contrast_is_scoped_progressive_and_preserves_forced_colors' web/src/output_tests.rs; then
+            mkdir -p "$RUNNER_TEMP/web-evidence"
+            cargo +1.100.1 test --locked -p exact-kernel-style --lib the_ink_on_the_accent_reads_back_as_itself 2>&1 | tee "$RUNNER_TEMP/web-evidence/accent-role-test.log"
+            grep -q '1 passed; 0 failed' "$RUNNER_TEMP/web-evidence/accent-role-test.log"
+            cargo +1.100.1 test --locked -p exact-static-web --lib document_accent_contrast_is_scoped_progressive_and_preserves_forced_colors 2>&1 | tee "$RUNNER_TEMP/web-evidence/accent-document-test.log"
+            grep -q '1 passed; 0 failed' "$RUNNER_TEMP/web-evidence/accent-document-test.log"
+          fi
+      - name: Save exact CLI binary
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-web-pin/target/debug/exact
+          key: ${{ steps.cli-cache.outputs.cache-primary-key }}
+      - name: Build isolated pinned product
+        run: |
+          test -x exact-web-pin/target/debug/exact
+          mkdir -p "$RUNNER_TEMP/web-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/web-evidence/merge-head.txt"
+          git -C web-branch rev-parse HEAD > "$RUNNER_TEMP/web-evidence/branch-head.txt"
+          git -C exact-web-pin rev-parse HEAD > "$RUNNER_TEMP/web-evidence/exact-head.txt"
+          test "$(git -C exact-web-pin rev-parse HEAD)" = "${{ steps.pins.outputs.branch }}"
+          sha256sum exact-web-pin/target/debug/exact > "$RUNNER_TEMP/web-evidence/cli-sha256.txt"
+          npm install --prefix "$RUNNER_TEMP/ts-tools" --no-audit --no-fund @esbuild/linux-x64@0.28.2 @typescript/typescript-linux-x64@7.0.2
+          cp -R "$RUNNER_TEMP/ts-tools/node_modules/@esbuild/linux-x64/bin" "$RUNNER_TEMP/ts-tools/bin"
+          cp -R "$RUNNER_TEMP/ts-tools/node_modules/@typescript/typescript-linux-x64/lib" "$RUNNER_TEMP/ts-tools/lib"
+          export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/ts-tools"
+          cd exact-web-pin
+          target/debug/exact check web "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/check.json"
+          target/debug/exact --static-web build "$GITHUB_WORKSPACE/web-branch/apps/wawona-exact3" --out "$RUNNER_TEMP/web-dist" --json > "$RUNNER_TEMP/web-dist.json"
+          # Verify canonical actual publication, not merely the helper unit.
+          python3 - "$RUNNER_TEMP/web-dist" <<'PYTHON'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          html = (root / 'index.html').read_text()
+          assert html.count('@supports (color:contrast-color(black))') == 1, 'missing or duplicate canonical native contrast sheet'
+          assert '@supports (color:color(from red xyz-d65 x y z)) and (opacity:sign(1))' in html, 'missing relative contrast fallback'
+          assert '@media (forced-colors:active){body :where([role=tab][aria-selected=true]:not(:focus-visible))' in html, 'missing forced-color selected state'
+          evidence = {'index_sha256':hashlib.sha256((root/'index.html').read_bytes()).hexdigest(),'native_contrast_sheet_count':1,'relative_fallback':True,'forced_colors_selected':True}
+          (root.parent/'web-evidence'/'accent-publication.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PYTHON
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: web-product-publication
+          path: |
+            ${{ runner.temp }}/web-dist/
+            ${{ runner.temp }}/web-dist.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Launch and exercise actual product
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          test "$ready" = 1
+          verdict=0
+          for engine in chromium firefox webkit; do
+            NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node web-branch/apps/wawona-exact3/tests/browser-product.mjs http://127.0.0.1:8765/ "$RUNNER_TEMP/web-evidence" "$engine" || verdict=1
+          done
+          exit "$verdict"
+      - name: Checkout differently pinned actual merge framework
+        if: always() && steps.pins.outputs.merge != '' && steps.pins.outputs.merge != steps.pins.outputs.branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/exact
+          ref: ${{ steps.pins.outputs.merge }}
+          path: exact-merge-pin
+          persist-credentials: false
+      - name: Restore actual merge CLI binary
+        if: always() && steps.pins.outputs.merge != '' && steps.pins.outputs.merge != steps.pins.outputs.branch
+        id: merge-cli-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-merge-pin/target/debug/exact
+          key: exact-cli-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-1.100.1-${{ steps.pins.outputs.merge }}-${{ hashFiles('exact-merge-pin/Cargo.lock') }}
+      - name: Build differently pinned merge CLI
+        if: always() && steps.pins.outputs.merge != '' && steps.pins.outputs.merge != steps.pins.outputs.branch && steps.merge-cli-cache.outputs.cache-hit != 'true'
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        working-directory: exact-merge-pin
+        run: cargo +1.100.1 build --locked -p exact-cli --bin exact
+      - name: Save actual merge CLI binary
+        if: always() && steps.pins.outputs.merge != '' && steps.pins.outputs.merge != steps.pins.outputs.branch && steps.merge-cli-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: exact-merge-pin/target/debug/exact
+          key: ${{ steps.merge-cli-cache.outputs.cache-primary-key }}
+      - name: Check actual merge integration admission
+        if: always()
+        env:
+          EXACT_TS_TOOLS_DIR: ${{ runner.temp }}/ts-tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-evidence"
+          framework=exact-web-pin
+          if [[ "${{ steps.pins.outputs.merge }}" != "${{ steps.pins.outputs.branch }}" ]]; then framework=exact-merge-pin; fi
+          test "$(git -C "$framework" rev-parse HEAD)" = "${{ steps.pins.outputs.merge }}"
+          test -x "$framework/target/debug/exact"
+          git -C "$framework" rev-parse HEAD > "$RUNNER_TEMP/web-evidence/merge-exact-head.txt"
+          sha256sum "$framework/target/debug/exact" > "$RUNNER_TEMP/web-evidence/merge-cli-sha256.txt"
+          "$framework/target/debug/exact" check web "$GITHUB_WORKSPACE/apps/wawona-exact3/app.contract" --json > "$RUNNER_TEMP/web-evidence/integration-check.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-product-evidence
+          path: |
+            ${{ runner.temp }}/web-evidence/
+            ${{ runner.temp }}/web-dist.json
+            ${{ runner.temp }}/server.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  real-wayland:
+    name: Actual Wayland client to built browser product
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: product
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source/wawona
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/framebuffer-replace
+          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          path: source/framebuffer-replace
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/wawona/.deps/src/terminal
+          persist-credentials: false
+      - name: Read product framework pin for actual browser publication
+        id: real-pin
+        run: |
+          python3 - <<'PYTHON'
+          import os, re, tomllib
+          from pathlib import Path
+          f = tomllib.loads(Path('source/wawona/exact3-integration.toml').read_text())['framework']
+          assert f['repo'] == 'https://github.com/Wawona/exact.git'
+          pin = f['pinned_commit']
+          assert re.fullmatch(r'[0-9a-f]{40}', pin)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print(f'exact={pin}', file=out)
+          PYTHON
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/exact
+          ref: ${{ steps.real-pin.outputs.exact }}
+          path: exact-web-pin
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: web-product-publication
+          path: ${{ runner.temp }}
+      - name: Install pinned core toolchain and native ABI inputs
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data
+      - name: Compute immutable core source and actual ABI identity
+        id: core-identity
+        run: |
+          key=$(python3 source/wawona/apps/wawona-exact3/tests/core-source-identity.py source/wawona)
+          mkdir -p "$RUNNER_TEMP/real-evidence"
+          {
+            rustc +1.100.1 -Vv
+            cargo +1.100.1 -V
+            cc --version
+            ld --version
+            dpkg-query -W libc6 libgcc-s1 libxkbcommon-dev libxkbcommon0 xkb-data binutils
+            printf 'RUSTFLAGS=%s\nCARGO_ENCODED_RUSTFLAGS=%s\n' "${RUSTFLAGS-}" "${CARGO_ENCODED_RUSTFLAGS-}"
+          } > "$RUNNER_TEMP/real-evidence/core-abi.txt"
+          abi=$(sha256sum "$RUNNER_TEMP/real-evidence/core-abi.txt" | cut -d ' ' -f1)
+          echo "source=$key" >> "$GITHUB_OUTPUT"
+          echo "abi=$abi" >> "$GITHUB_OUTPUT"
+      - name: Restore compatible Cargo core cache (manual dispatch is clean)
+        id: core-cache
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/core-target
+          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock','source/wawona/third_party/smithay-touch-cancel.patch','source/wawona/scripts/prepare-smithay-touch-cancel.py') }}-${{ steps.core-identity.outputs.source }}
+          restore-keys: |
+            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock','source/wawona/third_party/smithay-touch-cancel.patch','source/wawona/scripts/prepare-smithay-touch-cancel.py') }}-
+      - name: Build actual WawonaCore guest and real Wayland client
+        env:
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+          CARGO_TARGET_DIR: ${{ runner.temp }}/core-target
+        working-directory: source/wawona
+        run: |
+          mkdir -p "$RUNNER_TEMP/real-evidence"
+          {
+            echo "product=$(git rev-parse HEAD)"
+            echo "framebuffer=$(git -C ../framebuffer-replace rev-parse HEAD)"
+            echo "terminal=$(git -C .deps/src/terminal rev-parse HEAD)"
+            echo "exact=$(git -C ../../exact-web-pin rev-parse HEAD)"
+          } > "$RUNNER_TEMP/real-evidence/pins.txt"
+          test "$(git -C ../../exact-web-pin rev-parse HEAD)" = "${{ steps.real-pin.outputs.exact }}"
+          set -eo pipefail
+          RUSTUP_TOOLCHAIN=1.100.1 bash apps/wawona-exact3/tests/cache-source-identity.sh | tee "$RUNNER_TEMP/real-evidence/cache-negative.log"
+          source_key="${{ steps.core-identity.outputs.source }}"
+          # Only exact content-key + verified linked receipt can reuse local
+          # outputs. A dependency-prefix cache hit may have another worktree's
+          # sources with identical mtimes; Cargo alone is insufficient.
+          if [ -d "$CARGO_TARGET_DIR" ]; then
+            if [ "${{ steps.core-cache.outputs.cache-hit }}" = true ] &&
+               [ -f "$CARGO_TARGET_DIR/.wwn-core-source" ] &&
+               [ "$(cat "$CARGO_TARGET_DIR/.wwn-core-source")" = "$source_key" ] &&
+               (cd "$CARGO_TARGET_DIR" && sha256sum -c .wwn-core-binaries.sha256); then
+              echo "exact source and linked receipt match" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+            else
+              echo "invalidate local package outputs, preserve pinned dependency objects" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+              cargo +1.100.1 metadata --locked --no-deps --format-version 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); members=set(d["workspace_members"]); print("\n".join(p["name"] for p in d["packages"] if p["id"] in members))' > "$RUNNER_TEMP/workspace-packages.txt"
+              while IFS= read -r name; do
+                test -n "$name" && cargo +1.100.1 clean -p "$name"
+              done < "$RUNNER_TEMP/workspace-packages.txt"
+              cargo +1.100.1 clean --manifest-path crates/wawona-guest-agent/Cargo.toml -p wawona-guest-agent
+            fi
+          else
+            echo "clean target" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+          fi
+          # Prove the actual upstream public TouchHandle regression fails before
+          # using the licensed, hash-checked path overlay. No source spoofing.
+          set +e
+          cargo +1.100.1 test --locked --test smithay-touch-cancel -- --nocapture > "$RUNNER_TEMP/real-evidence/smithay-original-test.log" 2>&1
+          original_status=$?
+          set -e
+          cat "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          test "$original_status" = 101
+          grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*FAILED' "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          grep -q 'test result: FAILED' "$RUNNER_TEMP/real-evidence/smithay-original-test.log"
+          python3 scripts/prepare-smithay-touch-cancel.py "$PWD" "$RUNNER_TEMP/smithay-touch-overlay" | tee "$RUNNER_TEMP/real-evidence/smithay-overlay-receipt.json"
+          # Preserve the committed source lock after this isolated build. The
+          # generated lock changes only the authenticated Smithay path source.
+          restore_lock() { cp "$RUNNER_TEMP/smithay-touch-overlay/Cargo.lock.original" Cargo.lock; }
+          trap restore_lock EXIT
+          cfg="$RUNNER_TEMP/smithay-touch-overlay/cargo-overlay.toml"
+          cargo +1.100.1 --config "$cfg" metadata --locked --format-version 1 > "$RUNNER_TEMP/smithay-metadata.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          base=Path(os.environ["RUNNER_TEMP"])
+          metadata=json.loads((base/"smithay-metadata.json").read_text())
+          packages=[p for p in metadata["packages"] if p["name"]=="smithay"]
+          assert len(packages)==1 and packages[0]["version"]=="0.7.0" and packages[0]["source"] is None
+          assert Path(packages[0]["manifest_path"]).resolve()==(base/"smithay-touch-overlay/smithay-0.7.0/Cargo.toml").resolve()
+          (base/"real-evidence/smithay-resolved.json").write_text(json.dumps({"id":packages[0]["id"],"manifest_path":packages[0]["manifest_path"],"source":packages[0]["source"],"version":packages[0]["version"]},indent=2)+"\n")
+          PY
+          cargo +1.100.1 --config "$cfg" test --locked --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$RUNNER_TEMP/real-evidence/smithay-patched-test.log"
+          { time cargo +1.100.1 --config "$cfg" build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-linked.log"
+          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" > "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
+          { time cargo +1.100.1 --config "$cfg" build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-noop.log"
+          ! grep -E '^ +Compiling ' "$RUNNER_TEMP/real-evidence/build-noop.log"
+          sha256sum -c "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
+          cargo +1.100.1 --config "$cfg" build --locked -p wawona-bridge --bin wawona-bridge-host
+          restore_lock
+          trap - EXIT
+          cargo +1.100.1 build --locked --manifest-path crates/wawona-guest-agent/Cargo.toml
+          sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" "$CARGO_TARGET_DIR/debug/wawona-guest-agent" > "$RUNNER_TEMP/real-evidence/binaries.sha256"
+          printf '%s\n' "$source_key" > "$CARGO_TARGET_DIR/.wwn-core-source"
+          (cd "$CARGO_TARGET_DIR" && sha256sum debug/wawona-bridge-host debug/wawona-bridge-wayland-guest debug/examples/web-shm-client debug/wawona-guest-agent > .wwn-core-binaries.sha256)
+          cp "$CARGO_TARGET_DIR/.wwn-core-source" "$RUNNER_TEMP/real-evidence/core-source-identity.txt"
+      - name: Measure core target cache size
+        id: cache-size
+        run: |
+          mb=$(du -sm "$RUNNER_TEMP/core-target" | cut -f1)
+          echo "megabytes=$mb" >> "$GITHUB_OUTPUT"
+          if [ "$mb" -le 1800 ]; then echo "bounded=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Save bounded Cargo core cache
+        if: github.event_name != 'workflow_dispatch' && steps.core-cache.outputs.cache-hit != 'true' && steps.cache-size.outputs.bounded == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/core-target
+          key: ${{ steps.core-cache.outputs.cache-primary-key }}
+      - name: Actual Unix control ownership smoke (synthetic guest)
+        run: |
+          set -euo pipefail
+          umask 077
+          run="$(mktemp -d)"
+          host="$RUNNER_TEMP/core-target/debug/wawona-bridge-host"
+          guest="$RUNNER_TEMP/core-target/debug/wawona-guest-agent"
+          "$host" --control "$run/control.sock" --pool "$run/pool" > "$RUNNER_TEMP/real-evidence/unix-ownership.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -rf -- "$run"' EXIT
+          for i in $(seq 1 60); do
+            [[ -S "$run/control.sock" ]] && break
+            sleep 0.05
+          done
+          [[ -S "$run/control.sock" ]]
+          "$guest" freshness --control "$run/control.sock" --pool "$run/pool" --width 32 --height 16 --frames 120 --fps 240 --done "$run/done"
+          test "$(cat "$run/done")" = 120
+          grep -q 'seq=119 .*n=120' "$RUNNER_TEMP/real-evidence/unix-ownership.log"
+      - name: Actual client, bridge and product browser frame proof
+        run: |
+          npm install --prefix "$RUNNER_TEMP/web-test" --no-audit --no-fund playwright@1.62.0
+          "$RUNNER_TEMP/web-test/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          # Exact verifies the original adjacent envelope and all artifact hashes.
+          # Restore to its original absolute output path; do not rewrite the record.
+          test -f "$RUNNER_TEMP/web-dist.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/web-dist.json");if(r.receipt.input.out!==process.env.RUNNER_TEMP+"/web-dist"||r.exit_code!==0)process.exit(1)'
+          node exact-web-pin/web/serve/serve.mjs --publication "$RUNNER_TEMP/web-dist" --port 8765 --loopback > "$RUNNER_TEMP/real-evidence/web-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          test "$ready" = 1
+          verdict=0
+          for engine in chromium firefox webkit; do
+            for mode in 0 1 2 3 4; do
+            output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0; keyboard_mode=0; touch_mode=0
+            if [ "$mode" = 1 ]; then output="$output/pointer"; pointer_mode=1; fi
+            if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi
+            if [ "$mode" = 3 ]; then output="$output/keyboard"; pointer_mode=1; scroll_mode=1; keyboard_mode=1; fi
+            if [ "$mode" = 4 ]; then output="$output/touch"; pointer_mode=1; touch_mode=1; fi
+            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" WWN_WEB_TOUCH_TEST="$touch_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
+              http://127.0.0.1:8765/ "$output" "$engine" \
+              "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
+              "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \
+              "$RUNNER_TEMP/core-target/debug/examples/web-shm-client" || verdict=1
+            done
+          done
+          exit "$verdict"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: web-wayland-real-evidence
+          path: ${{ runner.temp }}/real-evidence/
+          if-no-files-found: warn
+          retention-days: 14

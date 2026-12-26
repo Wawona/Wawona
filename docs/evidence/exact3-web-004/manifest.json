@@ -1,0 +1,322 @@
+{
+  "workflow_run": 51815556044,
+  "artifact": 17860164756,
+  "source_branch_sha": "ec534877d7b3efed5d4ebdadb125dd1d9c7c25fc",
+  "exact_sha": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+  "merge_sha": "c9601fd5efa6cee9bc7e4d62b6149d633302d06a",
+  "cli_sha256": "d01c8f403179894b10718c3e7f293daa2a13d223611df1c2d22336b1341041af",
+  "isolated_contract_check": {
+    "verdict": "pass",
+    "exit": 0,
+    "errors": 0
+  },
+  "isolated_product_build": {
+    "exit": 0,
+    "inputs_sha256": "cf7fd46c35f5e4c52eb9465c1e0ddf203b630460f1c159fda6d610c4d11c2aec"
+  },
+  "merge_contract_check": {
+    "verdict": "pass",
+    "exit": 0,
+    "errors": 0
+  },
+  "scope": "hosted virtual browser viewport profiles; not physical device or Wayland client or seat verification",
+  "desktop_viewport": [
+    1100,
+    760
+  ],
+  "touch_phone_viewport": [
+    390,
+    844
+  ],
+  "transport_engines": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "browser_receipts": [
+    {
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "scope": "actual published Wawona Contract, native browser DOM",
+      "screenshots": [
+        {
+          "file": "chromium-product-desktop-initial.png",
+          "sha256": "0432d0edc39dead43d5cf99eee526cbc7a91b0746cd15ef0c44b25b4a2300fcb",
+          "bytes": 71448,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-desktop-fuzzy-search.png",
+          "sha256": "28856a6bd05b24153e1967d477dd2502e503c691d6bf5f8bb31bfb37c19e6938",
+          "bytes": 67351,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-desktop-empty-search.png",
+          "sha256": "5fafb94906634b4226ccd56679c5809bbb0a7d7e119e56bf83625b226c87bac2",
+          "bytes": 20797,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-desktop-machines.png",
+          "sha256": "bae689988379bc00ba3644136ace79e0900eab5c9e5d441381e47c5bbf138a9f",
+          "bytes": 72361,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-desktop-detail.png",
+          "sha256": "2565bdaff5719e5af64347d3cd07854e363d476bc43d973b134573d74cdca0b6",
+          "bytes": 71963,
+          "committed": true
+        },
+        {
+          "file": "chromium-product-desktop-presentation.png",
+          "sha256": "516c84efd7eecac7470b0e4d9ac5ceb47632a5532f1697ad6de33e382d0dc45b",
+          "bytes": 32020,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-desktop-display-settings.png",
+          "sha256": "490a3e04c42bbc7f6156427127009c1cd6e2424e74d1038276e2ab90baf1a996",
+          "bytes": 55990,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-initial.png",
+          "sha256": "f7294f09cc55136134b963c2cfbe46962f5e7444f760ed229046377dad7ce92a",
+          "bytes": 32284,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-fuzzy-search.png",
+          "sha256": "3e99398bceee4269fdea6cc3ab415d9b8d3dcc9f6decf8cbb18711ea44e1fd9f",
+          "bytes": 27826,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-empty-search.png",
+          "sha256": "5ef7bef22c0e4944ba8674dd6333d6e14db70c010fc8da897de1fe90746d591b",
+          "bytes": 16022,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-machines.png",
+          "sha256": "6786dc38afde54b2956113ea5d089653b29bdb1d8a7f8ceb62e917e2bb96ef4e",
+          "bytes": 33090,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-detail.png",
+          "sha256": "f4ead8f26734b96cb487461dfe7edba5b33a5ae8831038267fcafb52348174ba",
+          "bytes": 26263,
+          "committed": true
+        },
+        {
+          "file": "chromium-product-phone-presentation.png",
+          "sha256": "7c51e0dbfc7d3cf1a70465296bd3eaf89ae3cd5c3dd5b633dacbc12730a77b02",
+          "bytes": 29733,
+          "committed": false
+        },
+        {
+          "file": "chromium-product-phone-display-settings.png",
+          "sha256": "24e47ac3867f13a2af02d4f7f630cd2bbd6f2414bb4a34f9a3fd5377f6b1c92b",
+          "bytes": 34262,
+          "committed": false
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": false,
+      "authenticated_wayland_seat": false
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "scope": "actual published Wawona Contract, native browser DOM",
+      "screenshots": [
+        {
+          "file": "firefox-product-desktop-initial.png",
+          "sha256": "a2e5e88bf591a23c0b812fef4f71195b66becd25728830f1ef0f0afa9e2aa64a",
+          "bytes": 79800,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-desktop-fuzzy-search.png",
+          "sha256": "780e89a0baeea2e6c44da468e1d91d107dafa15b637dc5fef638ae579fd556f5",
+          "bytes": 75248,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-desktop-empty-search.png",
+          "sha256": "c60b7072a615fe521dc0fc490285f0500832a066bd203a5dc961122c118231a1",
+          "bytes": 24803,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-desktop-machines.png",
+          "sha256": "e32ca47545e2c142a7829fbe4ded19a1b65f9b731502307950620d2f52458f6a",
+          "bytes": 81162,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-desktop-detail.png",
+          "sha256": "7c592f4cef0ffdf091b936b74a6d6cf073875a1a3ae9f158ece1efe3a1b6f27a",
+          "bytes": 80556,
+          "committed": true
+        },
+        {
+          "file": "firefox-product-desktop-presentation.png",
+          "sha256": "458ce86c09fa9f9a641416c33ab1c2ce7eae3d62726176ef33b3c3766cb9f0e3",
+          "bytes": 35174,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-desktop-display-settings.png",
+          "sha256": "0a04023a63891120064332103502bc70e793f821c711ee5dd1f132522a7be422",
+          "bytes": 65097,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-initial.png",
+          "sha256": "9dc8ee32cd7d64ecdf8d5773a4e8191a4ebe3d68f1c8d11d7e29b4bd4b613fe2",
+          "bytes": 31512,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-fuzzy-search.png",
+          "sha256": "33c0ec92bc662ba762a7a7d0f5575ce022ccc5c2d0d1a3e0e03339c5800ee584",
+          "bytes": 27502,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-empty-search.png",
+          "sha256": "994acbbe36a6550ef623ea8a3cb879ca5deef1bf43fd5cb5950b7048d6042f8b",
+          "bytes": 16657,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-machines.png",
+          "sha256": "bfc2e69ebdec924f63a901133b662a3c4f6ae96c4162d62665247d27ba875a76",
+          "bytes": 32692,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-detail.png",
+          "sha256": "944afb9080564199193c7ecb8365c493205d896222b1a78843bb1d4dee98c53f",
+          "bytes": 28519,
+          "committed": true
+        },
+        {
+          "file": "firefox-product-phone-presentation.png",
+          "sha256": "b5cb100469b8cfbb1c034b6866766652eb1562aeb5ef7b6cc5d9a16606a3f860",
+          "bytes": 32049,
+          "committed": false
+        },
+        {
+          "file": "firefox-product-phone-display-settings.png",
+          "sha256": "614f7f718274d649361553ec4d794a7f9599fad3dda20c24252b6afe3a010519",
+          "bytes": 35819,
+          "committed": false
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": false,
+      "authenticated_wayland_seat": false
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "scope": "actual published Wawona Contract, native browser DOM",
+      "screenshots": [
+        {
+          "file": "webkit-product-desktop-initial.png",
+          "sha256": "5a667d2414ad0c67e8554a51138f9b976d54c21d4e11fd3474926e518b4f0066",
+          "bytes": 81737,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-desktop-fuzzy-search.png",
+          "sha256": "1887568e6adf07a821b6e01f6a2529568c401fe6d860b8c191734fbdf953601d",
+          "bytes": 76940,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-desktop-empty-search.png",
+          "sha256": "d58d3c426b6be2959dcb81619351ae436dc93ae038b53b9d218de5ee735c1969",
+          "bytes": 23012,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-desktop-machines.png",
+          "sha256": "fc7b9384fddd99baaf08bf2d828d77290cf854ee15cecdb9192ce359cbee9bb2",
+          "bytes": 82607,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-desktop-detail.png",
+          "sha256": "de69946f830e55890a412d39e22b5bd4cf07ad62be03e5b7d1742e83fb3780d4",
+          "bytes": 82182,
+          "committed": true
+        },
+        {
+          "file": "webkit-product-desktop-presentation.png",
+          "sha256": "17bd4a885ed1df81007d18247a2f705b96b51eca5560a741bf14ddd936da2aba",
+          "bytes": 39063,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-desktop-display-settings.png",
+          "sha256": "bf3978aef5124917a44085e1a06f49669caff07e269d4dda9d1ef1123d2c1548",
+          "bytes": 65479,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-initial.png",
+          "sha256": "c5ac6db178ae5fb8817b0db2415876151b4d74f53f197cf3abc56b5c76f78064",
+          "bytes": 35192,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-fuzzy-search.png",
+          "sha256": "c5de01b52f0ed1a0b7ef80dd545441d5cdea7ea0867a00d07dd891a1f755d565",
+          "bytes": 30750,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-empty-search.png",
+          "sha256": "675c3094e67cf935fe0e12a6ecf500db5beddf4f0b939c4f6fa33e0744cf74f4",
+          "bytes": 17442,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-machines.png",
+          "sha256": "fd360160f90fc95eb4040db23a72e82d018e5870c5072579db8304e1c0db77dd",
+          "bytes": 35905,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-detail.png",
+          "sha256": "ccc4c9368290dc40bc89aa977186b7e8ff5d97f5994b4c42d5deb6c9c22c98cb",
+          "bytes": 31398,
+          "committed": true
+        },
+        {
+          "file": "webkit-product-phone-presentation.png",
+          "sha256": "82c74e4a12e62efa39936cd591200c027a61c13ff4645cb84b8c5b9850881759",
+          "bytes": 35871,
+          "committed": false
+        },
+        {
+          "file": "webkit-product-phone-display-settings.png",
+          "sha256": "6d90f7d9437ac41849138ad849a0f2b4da41bbef1cef9a262d28d07fbf0dea5b",
+          "bytes": 38966,
+          "committed": false
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": false,
+      "authenticated_wayland_seat": false
+    }
+  ],
+  "actual_wayland_client": false,
+  "authenticated_wayland_seat": false
+}

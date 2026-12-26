@@ -1,0 +1,559 @@
+{
+  "workflow_run": 51846353855,
+  "artifact": 17873021830,
+  "artifact_sha256": "9921ea5f78934254bb7a46abe8205317fcc1147c76a5d3bfe85a872b2de98bb2",
+  "product_publication_artifact": 17872616526,
+  "product_evidence_artifact": 17872462218,
+  "pins": {
+    "product": "4c3c92f90e2595e8a381ce5f69029713c3c0c372",
+    "framebuffer": "5ae418aafcb011153f3fdefa19e8cc741f1918b7",
+    "terminal": "607f3f12acdc910726e4d852207d034510207cd7",
+    "exact": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab"
+  },
+  "shared_product_commit": "1d60412135635341837a82720fd02f6baad29656",
+  "scope": "Actual Linux-hosted WawonaCore xdg-shell wl_shm client to actual Exact 3 browser product through authenticated read-only WebSocket; actual buffer ownership and release. Browser emulation profiles, not physical devices.",
+  "status": {
+    "actual_client_pixels": "verified for six profiles",
+    "unix_ownership_smoke": "120 commits acknowledged",
+    "isolated_actual_product_and_merged_admission": "passed",
+    "authenticated_wayland_seat": "not tested in this checkpoint",
+    "gpu_import": "not tested",
+    "physical_devices": "not tested"
+  },
+  "receipts": [
+    {
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated read-only browser",
+      "profiles": [
+        {
+          "device": "desktop",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        },
+        {
+          "device": "phone",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": true,
+      "authenticated_wayland_seat": false,
+      "screenshots": [
+        {
+          "file": "chromium-wayland-desktop-first.png",
+          "bytes": 27319,
+          "sha256": "84b9c1da200279900da5f866f3c706cc1461fe83c0ddb15ccf7c361bad7f80fe",
+          "committed": false
+        },
+        {
+          "file": "chromium-wayland-desktop-quadrants.png",
+          "bytes": 27471,
+          "sha256": "d9f10e80085185debfa2e5905d7b99f9eaa3fa242c198377254195cf5be96eaf",
+          "committed": true
+        },
+        {
+          "file": "chromium-wayland-desktop-resized.png",
+          "bytes": 26244,
+          "sha256": "b62b343aab2b8d3d4a8aa2208d0adae02af4b94ff7dd162b094414d1b432abc3",
+          "committed": false
+        },
+        {
+          "file": "chromium-wayland-desktop-revoked.png",
+          "bytes": 30996,
+          "sha256": "fcd2aa89168a07c0f389e77f6b98c804d1550244691bec4e3e4bebe69542cacf",
+          "committed": false
+        },
+        {
+          "file": "chromium-wayland-phone-first.png",
+          "bytes": 24912,
+          "sha256": "8a70410f8f83f00f866b2df1f457e2caebb170210abf4b0cdc557a9742745cbf",
+          "committed": false
+        },
+        {
+          "file": "chromium-wayland-phone-quadrants.png",
+          "bytes": 24990,
+          "sha256": "57eea936d25d7eec56cddfd3cb87c80f858ee2f05d4a78e27861094759620123",
+          "committed": true
+        },
+        {
+          "file": "chromium-wayland-phone-resized.png",
+          "bytes": 22808,
+          "sha256": "073062e0c991203016a87084cbdf401f3a9e565d98bf1b68dc54679728762f83",
+          "committed": false
+        },
+        {
+          "file": "chromium-wayland-phone-revoked.png",
+          "bytes": 27995,
+          "sha256": "e3dab38c4c8953aece94782a520e7180d4cf0d4c11e1b90360dddf0915bc196d",
+          "committed": false
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "version": "153.0",
+      "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated read-only browser",
+      "profiles": [
+        {
+          "device": "desktop",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        },
+        {
+          "device": "phone",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": true,
+      "authenticated_wayland_seat": false,
+      "screenshots": [
+        {
+          "file": "firefox-wayland-desktop-first.png",
+          "bytes": 31666,
+          "sha256": "bdb43213808583f4515da3314e257af210abbf9561c6145bdd03c789397f8936",
+          "committed": false
+        },
+        {
+          "file": "firefox-wayland-desktop-quadrants.png",
+          "bytes": 32720,
+          "sha256": "4e84268fb4fb05a9fb9ed6cbdde56cd850b23d6a29fdca5f9227dba4238c5b86",
+          "committed": true
+        },
+        {
+          "file": "firefox-wayland-desktop-resized.png",
+          "bytes": 30406,
+          "sha256": "ced99ed50550e5ecdc33e2e991c94afb0bec7e5b808297613de53204fc3bdfd1",
+          "committed": false
+        },
+        {
+          "file": "firefox-wayland-desktop-revoked.png",
+          "bytes": 34008,
+          "sha256": "6e47d89a15212b52f727da53e5b6e92953e21fbeff422c86308575d56f2664e9",
+          "committed": false
+        },
+        {
+          "file": "firefox-wayland-phone-first.png",
+          "bytes": 25511,
+          "sha256": "9b7e6dae800bc5a34ed597964cc76cba192ff41d7fb277f7a698d281789785bf",
+          "committed": false
+        },
+        {
+          "file": "firefox-wayland-phone-quadrants.png",
+          "bytes": 26250,
+          "sha256": "f914e6fded92c94e78039ad91ad6faf23df7e73c7958811839a5c6722be3266d",
+          "committed": true
+        },
+        {
+          "file": "firefox-wayland-phone-resized.png",
+          "bytes": 25322,
+          "sha256": "d31b18ae2eeb1163873d7c3a1fa702b6351821388560e0093aa7f56f9cc25155",
+          "committed": false
+        },
+        {
+          "file": "firefox-wayland-phone-revoked.png",
+          "bytes": 31437,
+          "sha256": "2f20e59bd5054f15f0e9499a4a48805d2bc496987faccad79995fbe8440f2f87",
+          "committed": false
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated read-only browser",
+      "profiles": [
+        {
+          "device": "desktop",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        },
+        {
+          "device": "phone",
+          "first_pixels": [
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ],
+            [
+              255,
+              255,
+              0,
+              255
+            ]
+          ],
+          "second_pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "actual_xdg_shm_client": true,
+          "real_wl_buffer_release": true,
+          "producer_end_revoked": true,
+          "application_sends": 0
+        }
+      ],
+      "failures": [],
+      "actual_wayland_client": true,
+      "authenticated_wayland_seat": false,
+      "screenshots": [
+        {
+          "file": "webkit-wayland-desktop-first.png",
+          "bytes": 31024,
+          "sha256": "8b617a857f70388f158f7b7c5686960f9d093caf95164c6bf6dbb61ff7aa6804",
+          "committed": false
+        },
+        {
+          "file": "webkit-wayland-desktop-quadrants.png",
+          "bytes": 31256,
+          "sha256": "fcd3ed3df06a43cd5b4908bcc426a8cc239405a99cd047f1329f07b9177f3c21",
+          "committed": true
+        },
+        {
+          "file": "webkit-wayland-desktop-resized.png",
+          "bytes": 30201,
+          "sha256": "09e626172a73ab6b96cfd28e0cf6b60914e3964b8d0369df2c087c6aedea72b7",
+          "committed": false
+        },
+        {
+          "file": "webkit-wayland-desktop-revoked.png",
+          "bytes": 37632,
+          "sha256": "ed2047d62ade9b06f208082ee75f3f9188a9f649a048c1708847bf7aef18c7b4",
+          "committed": false
+        },
+        {
+          "file": "webkit-wayland-phone-first.png",
+          "bytes": 28997,
+          "sha256": "348d15efd4827898ca34e402d590722ea7f56cb0a5a4153372d295270e0037b3",
+          "committed": false
+        },
+        {
+          "file": "webkit-wayland-phone-quadrants.png",
+          "bytes": 29087,
+          "sha256": "a059c06bbb2d887d008e71d86959f8f11046526663e5e7e9181bee7bcaed8985",
+          "committed": true
+        },
+        {
+          "file": "webkit-wayland-phone-resized.png",
+          "bytes": 26859,
+          "sha256": "fb3103037a473fe5463b36ce86cec0066064a4104770b2ea8727b8695e0eaee1",
+          "committed": false
+        },
+        {
+          "file": "webkit-wayland-phone-revoked.png",
+          "bytes": 34913,
+          "sha256": "55eaff8aea5630f5a62288572dbff4e55aabc767c570c2f5b50e1ce7f41b8984",
+          "committed": false
+        }
+      ]
+    }
+  ]
+}

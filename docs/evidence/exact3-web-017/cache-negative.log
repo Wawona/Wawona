@@ -1,0 +1,6 @@
+same_source_mtime=1735689600
+source_a_key=3bcbae20cfdccbe8dfb2db66644ff6a131460099c29ab3324c6be5d86c926804
+source_b_key=939af910a6ef712aa2d16186a5973e9168b6b9c8114e677b14733aa5537d7738
+naive_shared_output=source-a
+clean_workspace_output=source-b
+verdict=pass
