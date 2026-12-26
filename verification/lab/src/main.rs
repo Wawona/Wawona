@@ -207,11 +207,12 @@ mod tests{
  #[test]fn source_pins(){assert!(sha_format("0123456789abcdef0123456789abcdef01234567"));assert!(!sha_format("main"));}
  #[test]fn verified_product_lane_binding(){
  let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
- let receipt="docs/evidence/lab-002/web-lane.json";
- let r=verify_development(&root,receipt,None).unwrap();
- assert_eq!(r["release_claim"],false);assert_eq!(r["artifact_bytes_verified"],Value::Null);
+ for receipt in ["docs/evidence/lab-002/web-lane.json","docs/evidence/lab-002/linux-lane.json","docs/evidence/lab-002/android-lane.json"]{
+  let r=verify_development(&root,receipt,None).unwrap();
+  assert_eq!(r["release_claim"],false);assert_eq!(r["artifact_bytes_verified"],Value::Null);
+  assert!(verify_development(&root,receipt,Some((1,&root.join("README.md")))).is_err());
+ }
  assert!(verify_development(&root,"../README.md",None).is_err());
- assert!(verify_development(&root,receipt,Some((1,&root.join("README.md")))).is_err());
  }
  #[test]fn real_manifest_negative_and_plans(){
  let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
