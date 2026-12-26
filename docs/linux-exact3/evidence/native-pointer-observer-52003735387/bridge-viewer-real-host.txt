@@ -1,0 +1,51 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/framebuffer-replace/crates/fb-contract/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+11 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+   |
+warning: `fb-contract` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/framebuffer-replace/crates/fb-backend-macos/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+   Compiling wawona-bridge v0.1.0 (/home/runner/work/Wawona/Wawona/crates/wawona-bridge)
+warning: method `enable_producer_seat` is never used
+   --> crates/wawona-bridge/src/bin/../ws_bridge_impl.rs:610:12
+    |
+463 | impl WsHub {
+    | ---------- method in this implementation
+...
+610 |     pub fn enable_producer_seat(
+    |            ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `wawona-bridge` (bin "wawona-bridge-host") generated 1 warning
+    Finished `test` profile [optimized] target(s) in 2.21s
+     Running tests/read_only_viewer_host.rs (target/x86_64-unknown-linux-gnu/debug/build/wawona-bridge/c83f40ebd4fff7c0/out/read_only_viewer_host-c83f40ebd4fff7c0)
+
+running 1 test
+test actual_host_authentication_and_shared_pool_frame ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

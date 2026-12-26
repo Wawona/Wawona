@@ -1,0 +1,118 @@
+{
+  "mode": "product-pointer-1280",
+  "steps": [
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Desktop Linux, Remote",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Start Bridge",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "native profile bridge endpoint and ephemeral test token entered",
+      "session": "desk"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Connect",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "name": "pointer-before-grant",
+      "actual": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          0,
+          255,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "observedPicture": [
+        10,
+        177,
+        1260,
+        715
+      ],
+      "fitted": [
+        781,
+        257,
+        1072,
+        715
+      ],
+      "windowHeight": 900,
+      "viewportHeightFraction": 0.7944444444444444
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "1049",
+        "435",
+        "click",
+        "1"
+      ]
+    }
+  ],
+  "error": "actual native pixels did not match causal Wayland frame: {'name': 'pointer-read-only-refused', 'actual': [[248, 43, 43], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 'expected': [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 'observedPicture': [10, 177, 1260, 715], 'fitted': [781, 257, 1072, 715], 'windowHeight': 900, 'viewportHeightFraction': 0.7944444444444444}"
+}

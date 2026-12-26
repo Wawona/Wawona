@@ -1,0 +1,2 @@
+2d202bcd3f44bf4de13d3fdc9660167aa67579b6e9de9eeea4708e1ca0ace5e5  /home/runner/work/_temp/linux-product-out/app-iU5t4U/app
+4c16cc08bd29292912b58710ca0c3dae13b1270b1a61a33bfda92e90f194eb8e  /home/runner/work/_temp/linux-product-out/app-iU5t4U/lib/libwawona.so

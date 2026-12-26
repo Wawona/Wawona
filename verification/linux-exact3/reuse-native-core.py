@@ -12,11 +12,11 @@ import subprocess
 
 CORE = Path("core-reuse")
 EXPECTED = {
-    "libwawona.so": "7b573ac558e6d3a75b0d06cdc0c031c0e2dfa8a69f9097dd9fd6b82446fe9c4c",
-    "build-receipt.json": "ee5615ed19861170b520e8731dab115a5f8a85b08798d0d122a0c1277f32afe3",
+    "libwawona.so": "4c16cc08bd29292912b58710ca0c3dae13b1270b1a61a33bfda92e90f194eb8e",
+    "build-receipt.json": "6086eb1a9983928ecaa29c41c6e913a1f56d9979ccb9089e7d8ee17b91fb827c",
     "terminal-abi-files.txt": "826e27f30ff01f85d2f99999cd695c148dc791b27b85bc06a2e54760fb35d847",
-    "wawona-source-sha.txt": "7ac93739c4cfb5ed747c76382cc78657757128b4a4fec123480ae1b23feda8c0",
-    "wawona-git-tree.txt": "a58fabd6cba545e0b0fd8ddbe27dde568ae653ebdf3c5c5c43c2455310d896cf",
+    "wawona-source-sha.txt": "1d913bcf337325cda90c365825420bad54ff3cc6128ca360d86a4cb0da998130",
+    "wawona-git-tree.txt": "670c8dd0cf4ff745169df72df9feebe615deebd8d352657933e856c27376fb21",
 }
 for name, digest in EXPECTED.items():
     path = CORE / name
@@ -26,7 +26,7 @@ for name, digest in EXPECTED.items():
         raise RuntimeError(f"immutable file digest mismatch: {name}")
 
 prior_commit = (CORE / "wawona-source-sha.txt").read_text().strip()
-if prior_commit != "974e14ea0d697830dcf7d203a724ab91ec136449":
+if prior_commit != "338ca16c7d61a8ba8233d375ad52e83fa6389064":
     raise RuntimeError("unexpected original core checkout")
 def tree(lines):
     return {path: meta for meta, path in (line.split("\t", 1) for line in lines.splitlines())}
@@ -35,13 +35,11 @@ current = tree(subprocess.check_output(["git", "ls-tree", "--full-tree", "-r", "
 changed = sorted(path for path in previous.keys() | current.keys() if previous.get(path) != current.get(path))
 allowed = {
     ".github/workflows/linux-exact3-product.yml",
-    "verification/linux-exact3/responsive-v54.patch",
     "verification/linux-exact3/native-interaction.py",
-    "verification/linux-exact3/run-product-profile.sh",
     "verification/linux-exact3/reuse-native-core.py",
 }
 for path in changed:
-    if path not in allowed and not path.startswith(("docs/linux-exact3/evidence/native-resize-51962317949/", "docs/linux-exact3/evidence/native-routes-51969766379/")):
+    if path not in allowed and not path.startswith(("docs/linux-exact3/evidence/native-pointer-observer-52003735387/",)):
         raise RuntimeError(f"core source closure changed: {path}")
 if (CORE / "terminal-abi-files.txt").read_bytes() != Path("evidence/terminal-abi-files.txt").read_bytes():
     raise RuntimeError("pinned Terminal ABI bytes differ")
@@ -58,8 +56,8 @@ if subprocess.check_output(["getconf", "GNU_LIBC_VERSION"], text=True).strip() !
     raise RuntimeError("native glibc ABI mismatch")
 if subprocess.check_output(["git", "-C", "../framebuffer-replace", "rev-parse", "HEAD"], text=True).strip() != "5ae418aafcb011153f3fdefa19e8cc741f1918b7":
     raise RuntimeError("canonical framebuffer source pin mismatch")
-evidence = {"mode": "verified immutable core reuse", "sourceRun": 51962317949,
-    "sourceArtifact": 17918511544, "sourceCommit": prior_commit,
+evidence = {"mode": "verified immutable core reuse", "sourceRun": 52003735387,
+    "sourceArtifact": 17933719404, "sourceCommit": prior_commit,
     "coreSha256": EXPECTED["libwawona.so"], "changedUiOnlyPaths": changed,
     "previousActualBuild": receipt}
 Path("evidence/core-reuse.json").write_text(json.dumps(evidence, indent=2)+"\n")

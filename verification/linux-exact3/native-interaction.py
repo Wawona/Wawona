@@ -417,6 +417,12 @@ def product_pointer():
     def actual_click(fit):
         x,y,w,h=fit["fitted"]
         keyboard("mousemove",str(int(x+w*.25)),str(int(y+h*.25)),"click","1")
+        # The X11 screenshot contains the actual outer native cursor. Park it
+        # outside the fitted content without a click or focus operation. The
+        # viewer refuses letterbox coordinates, so this cannot inject motion.
+        if x < 32: raise RuntimeError("native observer has no left-side parking region")
+        subprocess.run(["xdotool","mousemove",str(x-24),str(int(y+h*.25))],check=True)
+        RECEIPT["steps"].append({"action":"park native observer outside fitted image","x":x-24,"y":int(y+h*.25)})
     def counts():
         text=client_log.read_text()
         return (text.count("actual wl_pointer press count="),text.count("actual wl_pointer release count="))

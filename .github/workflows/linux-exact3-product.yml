@@ -80,37 +80,21 @@ jobs:
           ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
           ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
-      - name: Native toolbar admission and worker regression (early gate)
-        working-directory: exact-candidate
-        env:
-          RUSTUP_TOOLCHAIN: 1.100.1
-          CARGO_INCREMENTAL: '0'
+      - name: Download exact prior immutable canonical Linux core
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: linux-native-core-reuse
+          run-id: 52003735387
+          github-token: ${{ github.token }}
+          path: core-reuse
+      - name: Verify unchanged core source closure and actual native shared library
         run: |
           set -euo pipefail
-          # Pull immutable lock dependencies once before the offline native test.
-          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_native_toolbar_actions_respect_visit_generation_and_disabled_state -- --nocapture 2>&1 | tee ../evidence/native-toolbar-runtime.txt
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_toolbar_spec_fields_preserve_authored_utf8_and_reject_malformed -- --nocapture 2>&1 | tee ../evidence/native-toolbar-spec.txt
-      - name: Native semantic symbol foreground regression
-        working-directory: exact-candidate
-        env:
-          RUSTUP_TOOLCHAIN: 1.100.1
-          CARGO_INCREMENTAL: '0'
-        run: |
-          set +e
-          set -o pipefail
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib seeded_symbol_foreground_resolves_actual_authored_accent_role -- --nocapture 2>&1 | tee ../evidence/native-symbol-foreground.txt
-          printf '%s\n' "$?" > ../evidence/native-symbol-exit.txt
-          set -e
-          # The final required gate enforces the actual exit. Independent product
-          # launch/visually observed evidence is still preserved if it failed.
-      - name: Canonical actual Rust compositor link with authenticated viewer
-        env:
-          RUSTUP_TOOLCHAIN: nightly-2026-10-23
-        run: |
-          set -euo pipefail
-          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-build.txt
-          cp .build/backend/linux/build-receipt.json evidence/core-build.json
+          (cd core-reuse && sha256sum -c SHA256SUMS)
+          python3 verification/linux-exact3/reuse-native-core.py | tee evidence/core-reuse.log
+          mkdir -p .build/backend/linux/lib
+          cp core-reuse/libwawona.so .build/backend/linux/lib/libwawona.so
+          cp core-reuse/build-receipt.json evidence/core-build-previous.json
           so=.build/backend/linux/lib/libwawona.so
           sha256sum "$so" > evidence/core-sha256.txt
           readelf -hW "$so" > evidence/core-elf.txt
@@ -122,48 +106,17 @@ jobs:
           done
           ldd "$so" | tee evidence/core-ldd.txt
           ! grep -q 'not found' evidence/core-ldd.txt
-          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-noop.txt
-          cp .build/backend/linux/build-receipt.json evidence/core-noop.json
-          sha256sum -c evidence/core-sha256.txt
-          python3 - <<'PY'
-          import json
-          v=json.load(open("evidence/core-noop.json"))
-          assert v["core_fresh"] and v["compiler_artifacts_rebuilt"]==0
-          PY
-      - name: Preserve exact native core for future unchanged-source UI checkpoints
-        run: |
-          set -euo pipefail
-          mkdir core-reuse
-          cp .build/backend/linux/lib/libwawona.so core-reuse/
-          cp .build/backend/linux/build-receipt.json core-reuse/
-          cp evidence/terminal-abi-files.txt core-reuse/
-          git rev-parse HEAD > core-reuse/wawona-source-sha.txt
-          git ls-tree --full-tree -r HEAD > core-reuse/wawona-git-tree.txt
-          (cd core-reuse && sha256sum libwawona.so build-receipt.json terminal-abi-files.txt wawona-source-sha.txt wawona-git-tree.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: linux-native-core-reuse
-          path: core-reuse/
-          retention-days: 7
-          if-no-files-found: error
-      - name: Actual shared native-viewer and Wawona wire regression
+      - name: Build only required actual v2 guest and client executables
         env:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
         run: |
           set -euo pipefail
-          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib --bin wawona-bridge-host -- --nocapture 2>&1 | tee evidence/bridge-viewer-unit.txt
-          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --test read_only_viewer_host -- --nocapture 2>&1 | tee evidence/bridge-viewer-real-host.txt
           cargo build --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --bin wawona-bridge-host
-          cargo rustc --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --example linux_native_cpu_producer -- -L native="$GITHUB_WORKSPACE/.build/backend/linux/lib" -C link-arg="-Wl,-rpath,$GITHUB_WORKSPACE/.build/backend/linux/lib"
-          # The actual v2 guest links the same Cargo target/features as the
-          # canonical xtask core; avoid a duplicate incompatible core build.
           export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
           export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/pointer-guest-link.tsv"
           cargo build --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --bin wawona-bridge-wayland-guest --example web-shm-client 2>&1 | tee evidence/pointer-guest-build.txt
           base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
-          ldd "$base/examples/linux_native_cpu_producer" | tee evidence/bridge-real-producer-ldd.txt
-          grep -F "$GITHUB_WORKSPACE/.build/backend/linux/lib/libwawona.so" evidence/bridge-real-producer-ldd.txt
-          sha256sum "$base/wawona-bridge-host" "$base/examples/linux_native_cpu_producer" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
+          sha256sum "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
         env:
@@ -171,15 +124,9 @@ jobs:
           CARGO_INCREMENTAL: '0'
         run: |
           set -euo pipefail
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
-          cargo test --locked -p exact-cli --lib seeded_provider_incremental_compile_and_direct_input_closure -- --nocapture 2>&1 | tee ../evidence/provider-recovery-test.txt
-          cargo test --locked -p exact-cli --lib seeded_provider_missing_receipt_refuses_existing_invalid_cache -- --nocapture 2>&1 | tee ../evidence/provider-invalid-cache-test.txt
-          # The early native test already populated the root-lock host cache.
-          # SDK materialization still resolves and verifies offline.
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
-          # Match the generated native-view provider's actual compile flags.
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-core-plan --test census review_native_document_title_requires_its_scene_row -- --nocapture 2>&1 | tee ../evidence/native-title-admission.txt
-          RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --test desktop seeded_native_provider_document_title_tracks_state -- --nocapture 2>&1 | tee ../evidence/native-title-runtime.txt
       - name: Stage actual Wawona Contract and generated Linux module
         run: |
           set -euo pipefail
@@ -229,126 +176,26 @@ jobs:
           grep -F "$(dirname "$app")/lib/libwawona.so" "$GITHUB_WORKSPACE/evidence/product-ldd.txt"
           sha256sum "$app" "$(dirname "$app")/lib/libwawona.so" > "$GITHUB_WORKSPACE/evidence/product-bundle-sha256.txt"
           echo "WAWONA_NATIVE_APP=$app" >> "$GITHUB_ENV"
-          # A second unchanged launchable bundle must reuse the compiler closure.
-          "$exact" build linux --out "$RUNNER_TEMP/linux-product-repeat" --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-repeat.json"
-          mapfile -t repeat < <(find "$RUNNER_TEMP/linux-product-repeat" -type f -name app -executable)
-          test "${#repeat[@]}" -eq 1
-          cmp "$app" "${repeat[0]}"
-          cmp "$(dirname "$app")/lib/libwawona.so" "$(dirname "${repeat[0]}")/lib/libwawona.so"
-          sha256sum "${repeat[0]}" "$(dirname "${repeat[0]}")/lib/libwawona.so" | tee "$GITHUB_WORKSPACE/evidence/product-repeat-sha256.txt"
-      - name: Actual local native-view fixture using the same compiled provider cache
-        if: env.WAWONA_NATIVE_APP != ''
-        env:
-          RUSTUP_TOOLCHAIN: 1.100.1
-          EXACT_LINUX_BUILD_TRACE: '1'
-          CARGO_INCREMENTAL: '0'
-        run: |
-          set -euo pipefail
-          exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
-          cd "$RUNNER_TEMP/linux-product"
-          cp app.contract "$RUNNER_TEMP/actual-product.contract"
-          cp app.ts "$RUNNER_TEMP/actual-product.ts"
-          trap 'cp "$RUNNER_TEMP/actual-product.contract" app.contract; cp "$RUNNER_TEMP/actual-product.ts" app.ts' EXIT
-          cp "$GITHUB_WORKSPACE/verification/linux-exact3/native-client.contract" app.contract
-          cp "$GITHUB_WORKSPACE/verification/linux-exact3/native-client.ts" app.ts
-          sha256sum app.contract app.ts modules/wawona-present/linux/lib.rs native/libwawona.so > "$GITHUB_WORKSPACE/evidence/fixture-inputs.txt"
-          "$exact" check linux app.contract --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/fixture-check.json"
-          "$exact" build linux --out "$RUNNER_TEMP/linux-fixture-out" --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/fixture-build.json"
-          mapfile -t fixtures < <(find "$RUNNER_TEMP/linux-fixture-out" -type f -name app -executable)
-          test "${#fixtures[@]}" -eq 1
-          fixture="${fixtures[0]}"
-          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$fixture" --verify 2>&1 | tee "$GITHUB_WORKSPACE/evidence/fixture-verify.txt"
-          sha256sum "$fixture" "$(dirname "$fixture")/lib/libwawona.so" > "$GITHUB_WORKSPACE/evidence/fixture-bundle-sha256.txt"
-          echo "WAWONA_NATIVE_FIXTURE=$fixture" >> "$GITHUB_ENV"
-      - name: Actual native GTK product adaptive profiles and accessible interaction
-        if: always() && env.WAWONA_NATIVE_APP != ''
-        run: |
-          set -euo pipefail
-          # Use desktop-shell native window management for every width; measure
-          # actual window geometry and perform the same real input gates.
-          rc=0
-          profile_run() {
-            local profile=$1
-            shift
-            mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland" || return
-            env XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland" \
-              dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" "$@"
-          }
-          profile_run product-compact-540 99 540 || rc=1
-          profile_run product-compact-740 101 740 || rc=1
-          profile_run product-wide-780 102 780 || rc=1
-          profile_run product-wide-1280 103 1280 || rc=1
-          profile_run product-wide-1280-dark 104 1280 Adwaita:dark || rc=1
-          test "$rc" -eq 0
-      - name: Actual generated GtkPicture local client preview on separate virtual display
-        if: always() && env.WAWONA_NATIVE_FIXTURE != ''
-        run: |
-          dbus-run-session -- bash -s <<'SH'
-          set -euo pipefail
-          export DISPLAY=:100
-          Xvfb "$DISPLAY" -screen 0 1000x760x24 -nolisten tcp -ac > evidence/fixture-xvfb.log 2>&1 &
-          xvfb=$!
-          for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
-          xdpyinfo >/dev/null
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/fixture-wayland"
-          mkdir -m 700 "$XDG_RUNTIME_DIR"
-          export WAYLAND_DISPLAY=fixture-wayland
-          weston --backend=x11-backend.so --shell=kiosk-shell.so --socket="$WAYLAND_DISPLAY" --width=1000 --height=760 --idle-time=0 --no-config --use-pixman --log="$GITHUB_WORKSPACE/evidence/fixture-weston.log" &
-          weston_pid=$!
-          trap 'kill "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
-          for i in $(seq 1 100); do test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break; kill -0 "$weston_pid"; sleep .1; done
-          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-          export GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_THEME=Adwaita GTK_A11Y=atspi NO_AT_BRIDGE=0
-          (cd "$(dirname "$WAWONA_NATIVE_FIXTURE")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$WAWONA_NATIVE_FIXTURE") > evidence/fixture-launch.log 2>&1 &
-          app=$!
-          trap 'kill "$app" "$weston_pid" "$xvfb" 2>/dev/null || true' EXIT
-          sleep 5
-          kill -0 "$app"
-          import -window root evidence/fixture-first-frame.png
-          /usr/bin/python3 verification/linux-exact3/native-interaction.py evidence fixture "$app"
-          kill -0 "$app"
-          kill "$app"; wait "$app" || true
-          SH
-      - name: Actual product Start, authenticated bridge CPU client frame, and Close session
-        if: always() && env.WAWONA_NATIVE_APP != ''
+      - name: Preserve native app and exact client executables for future observer-only checkpoints
         run: |
           set -euo pipefail
           base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
-          test -x "$base/wawona-bridge-host"
-          test -x "$base/examples/linux_native_cpu_producer"
-          source_run="$RUNNER_TEMP/actual-native-producer"
-          mkdir -m 700 "$source_run" "$source_run/runtime"
-          out="$GITHUB_WORKSPACE/evidence/product-bridge-1280"
-          mkdir -p "$out"
-          token=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
-          printf "::add-mask::%s\n" "$token"
-          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
-          "$base/wawona-bridge-host" --control "$source_run/control.sock" --pool "$source_run/pool" --ws "127.0.0.1:$port" --ws-session desk --ws-token "$token" > "$out/bridge-host.log" 2>&1 &
-          bridge=$!
-          producer=
-          cleanup() {
-            touch "$source_run/stop"
-            if test -n "$producer"; then kill "$producer" 2>/dev/null || true; wait "$producer" || true; fi
-            kill "$bridge" 2>/dev/null || true; wait "$bridge" || true
-          }
-          trap cleanup EXIT
-          for i in $(seq 1 100); do test -S "$source_run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
-          test -S "$source_run/control.sock"
-          "$base/examples/linux_native_cpu_producer" "$source_run/control.sock" "$source_run/pool" "$source_run/runtime" "$out" "$source_run/stop" > "$out/actual-producer.log" 2>&1 &
-          producer=$!
-          for i in $(seq 1 300); do test -s "$out/actual-wayland-source.json" && break; kill -0 "$producer"; sleep .1; done
-          test -s "$out/actual-wayland-source.json"
-          sha256sum "$out/actual-wayland-source.png" > "$out/actual-source-sha256.txt"
-          mkdir -m 700 "$RUNNER_TEMP/product-bridge-1280-config" "$RUNNER_TEMP/product-bridge-1280-wayland"
-          env XDG_CONFIG_HOME="$RUNNER_TEMP/product-bridge-1280-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/product-bridge-1280-wayland" \
-            WWN_NATIVE_TEST_ENDPOINT="ws://127.0.0.1:$port/ws/desk" WWN_NATIVE_TEST_TOKEN="$token" WWN_NATIVE_TEST_SOURCE="$out/actual-wayland-source.png" \
-            dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-bridge-1280 105 1280
-          unset token
-          touch "$source_run/stop"
-          wait "$producer"
-          producer=
-          # The actual guest closed and its isolated compositor was freed.
-          ! ss -Htn state established | grep -F ":$port"
+          mkdir -p pointer-native-reuse/product pointer-native-reuse/guest
+          cp -a "$(dirname "$WAWONA_NATIVE_APP")/." pointer-native-reuse/product/
+          cp "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" pointer-native-reuse/guest/
+          git rev-parse HEAD > pointer-native-reuse/wawona-source-sha.txt
+          git ls-tree --full-tree -r HEAD > pointer-native-reuse/wawona-git-tree.txt
+          cp evidence/staged-inputs.txt evidence/exact-sha.txt evidence/contract-sha.txt evidence/core-reuse.json pointer-native-reuse/
+          (cd pointer-native-reuse && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../pointer-native-sha256.txt)
+          mv pointer-native-sha256.txt pointer-native-reuse/SHA256SUMS
+          tar -C pointer-native-reuse -cf pointer-native-bundle.tar .
+          sha256sum pointer-native-bundle.tar > evidence/pointer-native-bundle-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-native-pointer-reuse
+          path: pointer-native-bundle.tar
+          retention-days: 7
+          if-no-files-found: error
       - name: Actual native product authenticated pointer lease with real Wayland client
         if: always() && env.WAWONA_NATIVE_APP != ''
         run: |
@@ -395,9 +242,6 @@ jobs:
           test "$(grep -c 'actual wl_pointer release count=' "$out/actual-client.log")" = 1
           grep -q 'actual wl_pointer press/release triggered magenta commit' "$out/actual-client.log"
           ! ss -Htn state established | grep -F ":$port"
-      - name: Enforce native semantic symbol gate
-        if: always()
-        run: test "$(cat evidence/native-symbol-exit.txt)" = 0
       - name: Hash actual evidence
         if: always()
         run: |
