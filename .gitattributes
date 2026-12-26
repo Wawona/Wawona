@@ -13,3 +13,7 @@
 VERSION text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+# Content-addressed patch and dependency lock inputs must retain tracked bytes.
+/third_party/smithay-touch-cancel.patch text eol=lf
+/Cargo.lock text eol=lf
+/xtask/Cargo.lock text eol=lf

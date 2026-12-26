@@ -9,6 +9,8 @@ on:
       - 'xtask/src/bin/source-patch-bootstrap.rs'
       - 'xtask/Cargo.toml'
       - 'xtask/Cargo.lock'
+      - 'Cargo.lock'
+      - '.gitattributes'
       - 'third_party/smithay-touch-cancel.patch'
       - '.github/workflows/smithay-source-bootstrap.yml'
   workflow_dispatch:
@@ -43,6 +45,20 @@ jobs:
           ref: 607f3f12acdc910726e4d852207d034510207cd7
           path: source/wawona/.deps/src/terminal
           persist-credentials: false
+      - name: Verify content-addressed checkout bytes
+        working-directory: source/wawona
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/smithay-bootstrap-evidence"
+          {
+            git ls-files --eol -- Cargo.lock xtask/Cargo.lock third_party/smithay-touch-cancel.patch xtask/src/source_patches.rs
+            for p in Cargo.lock xtask/Cargo.lock third_party/smithay-touch-cancel.patch xtask/src/source_patches.rs; do
+              actual=$(git hash-object --no-filters "$p")
+              tracked=$(git rev-parse "HEAD:$p")
+              printf '%s actual=%s tracked=%s\n' "$p" "$actual" "$tracked"
+              test "$actual" = "$tracked"
+            done
+          } | tee "$RUNNER_TEMP/smithay-bootstrap-evidence/checkout-bytes.log"
       - name: Fetch exact registry archive
         run: |
           set -euo pipefail

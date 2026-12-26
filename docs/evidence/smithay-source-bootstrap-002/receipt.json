@@ -1,0 +1,65 @@
+{
+  "source": "9ac291f53fcdcc802d1d56d03af4ad2d5696a038",
+  "run": 51947383755,
+  "linux": {
+    "job": 160611300833,
+    "artifact": 17911947362,
+    "artifact_sha256": "59ebad0cb2943e83fdd0caf5975008c142dbcf24f83e994ba9b8f5573b84df61",
+    "verified": true,
+    "dedicated_and_ordinary_cli": true,
+    "archive_sha256": "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98",
+    "bad_archive_patch_lock_refused": true,
+    "bootstrap_source_sha256": "a110787f05669ab5c509db2f7c75268b3de45bdb98e1c51b78f3e1097bfb6dec",
+    "extra_missing_file_refused": true,
+    "file_count": 270,
+    "first_ms": 33.718638000000006,
+    "fresh_two_paths": true,
+    "no_op_ms": 18.776904000000002,
+    "offline_cache": true,
+    "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+    "root_lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+    "root_lock_unchanged": true,
+    "same_mtime_tamper_refused": true,
+    "second_ms": 29.91039,
+    "source_key": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+    "symlink_refused": true,
+    "tree_sha256": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3"
+  },
+  "windows": {
+    "job": 160611301091,
+    "artifact": 17911833720,
+    "compiled": true,
+    "executed": true,
+    "test_pass": false,
+    "error": "unrecognized common cancel patch"
+  },
+  "macos": {
+    "job": 160611301124,
+    "conclusion": "cancelled",
+    "logs": "unavailable, artifact absent",
+    "executed": "not-established"
+  },
+  "matrix_fail_fast": false,
+  "compare": "not-run",
+  "local_reproduction": {
+    "git_core_autocrlf": true,
+    "original": {
+      "patch_bytes": 1229,
+      "patch_crlf": 28,
+      "patch_sha256": "2c999aa00a72e139cee55234b0e98fafc3b2d8b30de2d8a8397959cd758c3773",
+      "lock_bytes": 76168,
+      "lock_crlf": 2950,
+      "lock_sha256": "2d346d4c231a087ebe8c0f76c7d99a8515b691125c6970eb0cee6ed351482a9c"
+    },
+    "fixed": {
+      "patch_bytes": 1201,
+      "patch_crlf": 0,
+      "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+      "lock_bytes": 73218,
+      "lock_crlf": 0,
+      "lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+      "source_sha256": "a110787f05669ab5c509db2f7c75268b3de45bdb98e1c51b78f3e1097bfb6dec",
+      "raw_git_blob_equality": true
+    }
+  }
+}
