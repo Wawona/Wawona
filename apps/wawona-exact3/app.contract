@@ -827,6 +827,7 @@ component Wawona:
                         active=sectionId,
                         open=openSection,
                         wear=false,
+                        wearTarget=wearableToolbarExtent,
                         native=(page.platform == "macos"),
                         cloudSync=showCloudSync,
                         desktop=showDesktop
@@ -2235,16 +2236,20 @@ component Wawona:
                   elif e.name == "settings":
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
-                    header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
-                      button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
-                        text "Done" color="AccentColor"
-                      if !isWearable:
+                    header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box" width=(isWearable ? "100%" : "auto"):
+                      if isWearable:
+                        button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" min-width=wearableToolbarExtent min-height=wearableToolbarExtent flex-shrink=0 padding="6px 12px" box-sizing="border-box":
+                          text "Done" color="AccentColor"
+                      else:
+                        button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
+                          text "Done" color="AccentColor"
                         h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width=(isWearable ? "100%" : "auto") testId="wawona-settings" background-color="-exact-grouped-background":
                       SettingsCatalogList(
                         active="",
                         open=openSection,
                         wear=isWearable,
+                        wearTarget=wearableToolbarExtent,
                         native=false,
                         cloudSync=showCloudSync,
                         desktop=showDesktop
@@ -2296,6 +2301,7 @@ component SettingsCatalogList:
     active: string
     open: action
     wear: bool
+    wearTarget: number
     native: bool
     cloudSync: bool
     desktop: bool
@@ -2355,14 +2361,15 @@ component SettingsCatalogList:
               image "symbol:package" width=16 height=16 color=(active == "dependencies" ? "AccentColorText" : "-exact-system-brown")
               text "Dependencies" font="-exact-subheadline" color=(active == "dependencies" ? "AccentColorText" : "-exact-label")
     elif wear:
-      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
-        section:
-          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="6px 10px" width="100%":
-            text "Display" color="-exact-label"
-          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="6px 10px" width="100%":
-            text "Input" color="-exact-label"
-          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="6px 10px" width="100%":
-            text "About" color="-exact-label"
+      // The route owns the only scroll viewport; a nested list would claim
+      // a second native scroll owner over the identical measured rectangle.
+      column width="100%" gap=6 padding="0px 12px" box-sizing="border-box" testId="wawona-settings-catalog":
+        button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") min-height=wearTarget width="100%" padding="6px 10px" box-sizing="border-box" flex-shrink=0 border-radius=12 background-color="-exact-secondary-grouped-background":
+          text "Display" color="-exact-label"
+        button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") min-height=wearTarget width="100%" padding="6px 10px" box-sizing="border-box" flex-shrink=0 border-radius=12 background-color="-exact-secondary-grouped-background":
+          text "Input" color="-exact-label"
+        button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") min-height=wearTarget width="100%" padding="6px 10px" box-sizing="border-box" flex-shrink=0 border-radius=12 background-color="-exact-secondary-grouped-background":
+          text "About" color="-exact-label"
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
