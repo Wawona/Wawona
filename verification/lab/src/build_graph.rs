@@ -70,10 +70,10 @@ fn same_mtime_probe(out:&Path)->R<Value>{
  let stamp=std::time::UNIX_EPOCH+std::time::Duration::from_secs(1735689600);
  let roots=[out.join("mtime-a"),out.join("mtime-b")];
  for (root,text) in roots.iter().zip(["source-A","source-B"]){
-  write(root,"Cargo.toml","[package]\nname=\"lab-mtime-fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n")?;
+  write(root,"Cargo.toml","[package]\nname=\"lab-mtime-fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[workspace]\n")?;
   write(root,"src/main.rs",&format!("fn main(){{println!(\"{text}\");}}\n"))?;
   let lock=Command::new("cargo").args(["generate-lockfile","--offline"]).current_dir(root).output().map_err(|e|e.to_string())?;
-  require(lock.status.success(),"mtime fixture lock failed")?;
+  require(lock.status.success(),format!("mtime fixture lock failed: {}",String::from_utf8_lossy(&lock.stderr)))?;
   for name in ["Cargo.toml","Cargo.lock","src/main.rs"]{
    let p=root.join(name);
    fs::OpenOptions::new().write(true).open(&p).map_err(|e|e.to_string())?.set_modified(stamp).map_err(|e|e.to_string())?;
@@ -107,7 +107,7 @@ fn same_mtime_probe(out:&Path)->R<Value>{
  // Changed content keys invalidate local workspace artifacts on a compatible
  // restored cache. Keep independently pinned registry/source download caches.
  let clean=Command::new("cargo").args(["clean","--release","-p","lab-mtime-fixture","--target-dir"]).arg(&target).current_dir(&roots[1]).output().map_err(|e|e.to_string())?;
- require(clean.status.success(),"local package invalidation failed")?;
+ require(clean.status.success(),format!("local package invalidation failed: {}",String::from_utf8_lossy(&clean.stderr)))?;
  let c=run(&roots[1],"local-package-clean-rebuild")?;
  require(c["actual_stdout"]=="source-B"&&c["fresh"]==false,"stale output survived local package invalidation")?;
  fs::remove_dir_all(&target).map_err(|e|e.to_string())?;
