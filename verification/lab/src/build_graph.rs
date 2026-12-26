@@ -64,6 +64,56 @@ fn build(root:&Path,target:&Path,name:&str,flags:&str,offset:&str,expect:u32,exp
  require(result.status.success()&&output==expect.to_string(),format!("{name}: stale or incorrect executable"))?;
  Ok(json!({"stage":name,"cargo_args":args,"target_dir_kind":"isolated_fixture_cache","rustflags":flags,"build_script_env_offset":offset,"elapsed_ms":elapsed,"compiler_artifacts_fresh":units,"exit":0,"linked_executable_sha256":sha(&exe)?,"pe_coff_timestamp":pe_timestamp(&exe)?,"runtime_exit":result.status.code(),"expected_stdout":expect.to_string(),"actual_stdout":output,"artifacts":[artifact(receipt_out,&format!("{name}.jsonl"))?,artifact(receipt_out,&format!("{name}.log"))?]}))
 }
+
+fn same_mtime_probe(out:&Path)->R<Value>{
+ let target=out.join("mtime-cache");
+ let stamp=std::time::UNIX_EPOCH+std::time::Duration::from_secs(1735689600);
+ let roots=[out.join("mtime-a"),out.join("mtime-b")];
+ for (root,text) in roots.iter().zip(["source-A","source-B"]){
+  write(root,"Cargo.toml","[package]\nname=\"lab-mtime-fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n")?;
+  write(root,"src/main.rs",&format!("fn main(){{println!(\"{text}\");}}\n"))?;
+  let lock=Command::new("cargo").args(["generate-lockfile","--offline"]).current_dir(root).output().map_err(|e|e.to_string())?;
+  require(lock.status.success(),"mtime fixture lock failed")?;
+  for name in ["Cargo.toml","Cargo.lock","src/main.rs"]{
+   let p=root.join(name);
+   fs::OpenOptions::new().write(true).open(&p).map_err(|e|e.to_string())?.set_modified(stamp).map_err(|e|e.to_string())?;
+   require(fs::metadata(&p).map_err(|e|e.to_string())?.modified().map_err(|e|e.to_string())?==stamp,"mtime not preserved")?;
+  }
+ }
+ let content_keys=roots.iter().map(|root|->R<String>{
+  let fields=["Cargo.toml","Cargo.lock","src/main.rs"].iter().map(|p|sha(&root.join(p))).collect::<R<Vec<_>>>()?;
+  Ok(format!("{:x}",Sha256::digest(serde_json::to_vec(&fields).map_err(|e|e.to_string())?)))
+ }).collect::<R<Vec<_>>>()?;
+ require(content_keys[0]!=content_keys[1],"fixture source keys must differ")?;
+ let run=|root:&Path,stage:&str|->R<Value>{
+  let start=Instant::now();
+  let o=Command::new("cargo").args(["build","--offline","--locked","--release","--message-format=json","--target-dir"]).arg(&target).current_dir(root).env("CARGO_INCREMENTAL","0").output().map_err(|e|e.to_string())?;
+  require(o.status.success(),format!("{stage} build failed"))?;
+  let elapsed=start.elapsed().as_millis();
+  let mut exe=None;let mut fresh=None;
+  for line in String::from_utf8(o.stdout).map_err(|e|e.to_string())?.lines(){
+   let v:Value=serde_json::from_str(line).map_err(|e|e.to_string())?;
+   if v["reason"]=="compiler-artifact"&&v["target"]["name"]=="lab-mtime-fixture"{if let Some(p)=v["executable"].as_str(){exe=Some(PathBuf::from(p));fresh=v["fresh"].as_bool();}}
+  }
+  let exe=exe.ok_or("mtime fixture executable missing")?;
+  let r=Command::new(&exe).output().map_err(|e|e.to_string())?;
+  require(r.status.success(),"mtime fixture executable failed")?;
+  Ok(json!({"stage":stage,"fresh":fresh.ok_or("missing Cargo fresh bit")?,"actual_stdout":String::from_utf8_lossy(&r.stdout).trim(),"output_sha256":sha(&exe)?,"elapsed_ms":elapsed}))
+ };
+ let a=run(&roots[0],"source-a")?;require(a["actual_stdout"]=="source-A","wrong first source")?;
+ let b=run(&roots[1],"compatible-prefix-reuse-untrusted")?;
+ let reproduced=b["actual_stdout"]=="source-A";
+ require(reproduced||b["actual_stdout"]=="source-B","unexpected reuse output")?;
+ // Changed content keys invalidate local workspace artifacts on a compatible
+ // restored cache. Keep independently pinned registry/source download caches.
+ let clean=Command::new("cargo").args(["clean","--release","-p","lab-mtime-fixture","--target-dir"]).arg(&target).current_dir(&roots[1]).output().map_err(|e|e.to_string())?;
+ require(clean.status.success(),"local package invalidation failed")?;
+ let c=run(&roots[1],"local-package-clean-rebuild")?;
+ require(c["actual_stdout"]=="source-B"&&c["fresh"]==false,"stale output survived local package invalidation")?;
+ fs::remove_dir_all(&target).map_err(|e|e.to_string())?;
+ Ok(json!({"classification":"negative-cache-boundary-fixture","same_source_mtime_epoch":1735689600,"content_keys":content_keys,"untrusted_reuse_stale_output_reproduced":reproduced,"stages":[a,b,c],"guard":"Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build."}))
+}
+
 pub fn bench(out:&Path)->R<Value>{
  require(!out.exists(),"benchmark output already exists")?;
  fs::create_dir_all(out).map_err(|e|e.to_string())?;
@@ -82,7 +132,8 @@ pub fn bench(out:&Path)->R<Value>{
  stages.push(build(&root,&target,"flag-no-op","-C opt-level=1","1",17,&["lab-consumer","lab-leaf","lab-sibling"],&out)?);
  stages.push(build(&root,&out.join("clean-cache"),"clean-repeat","-C opt-level=1","1",17,&[],&out)?);
  let reproducible=stages[6]["linked_executable_sha256"]==stages[7]["linked_executable_sha256"];
- let r=json!({"schema":1,"kind":"compile-link-invalidation-fixture","scope":"synthetic_build_graph_not_product_benchmark","status":"verified","reproducible_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"toolchain":String::from_utf8_lossy(&Command::new("rustc").arg("-Vv").output().map_err(|e|e.to_string())?.stdout).trim(),"os":env::consts::OS,"arch":env::consts::ARCH,"stages":stages,"note":"Cargo JSON compiler-artifact fresh is unit-level reuse, actual executable ran each stage. Timing is whole cargo build wall clock, not isolated compiler/linker duration. No product speedup claim."});
+ let boundary=same_mtime_probe(&out)?;
+ let r=json!({"schema":1,"cache_boundary":boundary,"kind":"compile-link-invalidation-fixture","scope":"synthetic_build_graph_not_product_benchmark","status":"verified","reproducible_binary_hash":reproducible,"reproducibility_status":if reproducible{"verified"}else{"failed"},"toolchain":String::from_utf8_lossy(&Command::new("rustc").arg("-Vv").output().map_err(|e|e.to_string())?.stdout).trim(),"os":env::consts::OS,"arch":env::consts::ARCH,"stages":stages,"note":"Cargo JSON compiler-artifact fresh is unit-level reuse, actual executable ran each stage. Timing is whole cargo build wall clock, not isolated compiler/linker duration. No product speedup claim."});
  fs::write(out.join("build-receipt.json"),serde_json::to_vec_pretty(&r).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
  // Remove transient benchmark caches; keep small evidence logs and source.
  fs::remove_dir_all(&target).map_err(|e|e.to_string())?;
