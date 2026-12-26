@@ -45,7 +45,7 @@ fn with_profiles(
                 let bytes =
                     std::fs::read(path).map_err(|e| DataError::BadArguments(e.to_string()))?;
                 let mut c: Catalog = serde_json::from_slice(&bytes)
-                    .or_else(|_| serde_json::from_slice(&bytes).map(Catalog::legacy))
+                    .or_else(|_| Catalog::from_v2_bytes(&bytes))
                     .map_err(|e| DataError::BadArguments(e.to_string()))?;
                 c.project();
                 c

@@ -16,6 +16,16 @@ pub(super) struct Catalog {
     next: u64,
 }
 
+#[derive(serde::Deserialize)]
+struct Exact2Catalog {
+    version: u64,
+    profiles: Vec<ChromeMachine>,
+    #[serde(default)]
+    tags: Vec<Tag>,
+    #[serde(default, rename = "nextTag")]
+    next_tag: u64,
+}
+
 fn error(s: &str) -> DataError {
     DataError::BadArguments(s.into())
 }
@@ -36,6 +46,74 @@ impl Catalog {
             }
         }
         c
+    }
+
+    /// Strictly migrates an Exact 2 `app:/data/machines.json` (`version: 1`) payload
+    /// into the Exact 3 `Catalog` using the shared `serde_json` boundary.
+    /// Clears stale `running` flags, preserves Unicode/emoji and neutral `Gray` tags,
+    /// and rejects unsupported versions, duplicate IDs, and corrupt input without
+    /// falling back to seed data.
+    pub fn from_v2_bytes(bytes: &[u8]) -> Result<Self, DataError> {
+        let raw: Exact2Catalog =
+            serde_json::from_slice(bytes).map_err(|e| error(&format!("corrupt v2 catalog: {e}")))?;
+        if raw.version != 1 {
+            return Err(error(&format!("unsupported v2 catalog version: {}", raw.version)));
+        }
+        let mut seen_profiles = std::collections::BTreeSet::new();
+        let mut rows = Vec::with_capacity(raw.profiles.len());
+        for mut p in raw.profiles {
+            if p.id.trim().is_empty() || p.name.trim().is_empty() {
+                return Err(error("v2 profile missing id or name"));
+            }
+            if !seen_profiles.insert(p.id.clone()) {
+                return Err(error(&format!("duplicate v2 profile id: {}", p.id)));
+            }
+            // Never carry over stale runtime session state from an archived Exact 2 store.
+            p.running = false;
+            rows.push(p);
+        }
+        let mut seen_tags = std::collections::BTreeSet::new();
+        let mut next = raw.next_tag;
+        let mut tags = Vec::with_capacity(raw.tags.len());
+        for mut t in raw.tags {
+            if t.id.trim().is_empty() || t.name.trim().is_empty() {
+                return Err(error("v2 tag missing id or name"));
+            }
+            if !seen_tags.insert(t.id.clone()) {
+                return Err(error(&format!("duplicate v2 tag id: {}", t.id)));
+            }
+            if t.color.trim().is_empty() {
+                t.color = "Gray".into();
+            }
+            if let Some(num) = t.id.strip_prefix("tag-").and_then(|s| s.parse::<u64>().ok()) {
+                next = next.max(num);
+            }
+            tags.push(t);
+        }
+        let mut c = Self {
+            rows,
+            tags,
+            links: BTreeMap::new(),
+            next,
+        };
+        for i in 0..c.rows.len() {
+            let pid = c.rows[i].id.clone();
+            let raw_tag = c.rows[i].tag.clone();
+            let mut ids = Vec::new();
+            for part in raw_tag.split(',') {
+                let name = part.trim();
+                if name.is_empty() {
+                    continue;
+                }
+                let id = c.ensure(name, "Gray");
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+            c.links.insert(pid, ids);
+        }
+        c.project();
+        Ok(c)
     }
     fn ensure(&mut self, name: &str, color: &str) -> String {
         if let Some(t) = self
@@ -437,5 +515,49 @@ mod tests {
                 &[Value::str("m9"), Value::str("pinned"), Value::str("true")]
             )
             .is_err());
+    }
+
+    #[test]
+    fn migrates_exact2_v1_via_serde_with_unicode_and_clears_stale_running() {
+        let fixture = r#"{
+            "version": 1,
+            "profiles": [
+                {"id": "apple-container", "name": "Apple · Container 🚀", "subtitle": "bridge · local", "kind": "REMOTE", "scope": "CONTAINER", "summary": "Emoji ok ✓", "icon": "symbol:shippingbox", "thumbnail": "assets/thumbs/vm.png", "running": true, "pinned": true, "tag": "Local, Untinted"}
+            ],
+            "tags": [
+                {"id": "tag-1", "name": "Local", "color": "Blue"},
+                {"id": "tag-2", "name": "Untinted", "color": "Gray"}
+            ],
+            "nextTag": 2
+        }"#;
+        let c = Catalog::from_v2_bytes(fixture.as_bytes()).expect("valid v2 fixture");
+        assert_eq!(c.rows.len(), 1);
+        assert_eq!(c.rows[0].name, "Apple · Container 🚀");
+        assert_eq!(c.rows[0].summary, "Emoji ok ✓");
+        assert!(!c.rows[0].running, "stale running flag must be cleared");
+        assert_eq!(c.tags.len(), 2);
+        assert_eq!(c.tags[1].color, "Gray");
+        assert_eq!(c.links["apple-container"], vec!["tag-1", "tag-2"]);
+        assert_eq!(c.next, 2);
+    }
+
+    #[test]
+    fn rejects_invalid_v2_inputs_without_fallback() {
+        assert!(Catalog::from_v2_bytes(b"{corrupt").is_err());
+        assert!(Catalog::from_v2_bytes(br#"{"version": 2, "profiles": []}"#).is_err());
+        assert!(Catalog::from_v2_bytes(
+            br#"{"version": 1, "profiles": [
+                {"id": "dup", "name": "A", "subtitle": "", "kind": "REMOTE", "scope": "", "summary": "", "icon": "", "thumbnail": "", "running": false, "pinned": false, "tag": ""},
+                {"id": "dup", "name": "B", "subtitle": "", "kind": "REMOTE", "scope": "", "summary": "", "icon": "", "thumbnail": "", "running": false, "pinned": false, "tag": ""}
+            ]}"#
+        )
+        .is_err());
+        assert!(Catalog::from_v2_bytes(
+            br#"{"version": 1, "profiles": [], "tags": [
+                {"id": "tag-1", "name": "A", "color": "Blue"},
+                {"id": "tag-1", "name": "B", "color": "Red"}
+            ]}"#
+        )
+        .is_err());
     }
 }

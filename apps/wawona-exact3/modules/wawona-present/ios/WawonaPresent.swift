@@ -1,16 +1,15 @@
 // iOS/iPadOS/tvOS/visionOS compositor viewport for `local/wawona-present`.
 // Mounts a dark session viewport ready for CAMetalLayer + static `libwawona.a`
-// attachment once Exact 3 links the local native module slice.
+// attachment once the platform compositor slice is linked.
 import Foundation
 import UIKit
 import ExactAppModules
 
-final class WawonaPresentIosModule: ExactModule {
+@MainActor
+final class WawonaPresentModule: ExactModule {
     override class var views: [String: ExactNativeFactory] {
-        let factory = ExactNativeFactory(for: WawonaPresentIosModule.self, firstFrame: false) { _, props, _ in
-            let surface = WawonaPresentIosInstance()
-            try surface.setProps(props)
-            return surface
+        let factory = LocalWawonaPresent_WaylandPresent.factory { _, events in
+            WawonaPresentIosInstance(events: events)
         }
         return [
             "wayland-present": factory,
@@ -19,7 +18,8 @@ final class WawonaPresentIosModule: ExactModule {
     }
 }
 
-private final class WawonaPresentIosInstance: ExactNativeInstance {
+@MainActor
+private final class WawonaPresentIosInstance: LocalWawonaPresent_WaylandPresent {
     private let container = UIView()
     private let stack = UIStackView()
     private let badge = UILabel()
@@ -29,14 +29,14 @@ private final class WawonaPresentIosInstance: ExactNativeInstance {
 
     override var view: UIView { container }
 
-    override init() {
-        super.init()
+    override init(events: ExactNativeEvents) {
+        super.init(events: events)
         container.backgroundColor = UIColor(red: 0.043, green: 0.051, blue: 0.071, alpha: 1.0)
 
-        badge.text = "  Surface Ready  "
+        badge.text = "  Not Mounted  "
         badge.font = .preferredFont(forTextStyle: .caption1)
-        badge.textColor = .white
-        badge.backgroundColor = UIColor(red: 0.122, green: 0.161, blue: 0.216, alpha: 1.0)
+        badge.textColor = UIColor(white: 0.85, alpha: 1.0)
+        badge.backgroundColor = UIColor(red: 0.16, green: 0.18, blue: 0.22, alpha: 1.0)
         badge.layer.cornerRadius = 12
         badge.layer.masksToBounds = true
         badge.adjustsFontForContentSizeCategory = true
@@ -71,13 +71,13 @@ private final class WawonaPresentIosInstance: ExactNativeInstance {
         ])
     }
 
-    override func setProps(_ props: [String: Any]) throws {
-        let rawId = (props["machineId"] as? String) ?? (props["machine-id"] as? String) ?? ""
-        let socket = (props["infoSocket"] as? String) ?? (props["info-socket"] as? String) ?? ""
-        let host = (props["host"] as? String) ?? ""
-        let touch = (props["touch"] as? String) ?? "multi-touch"
+    override func update(_ props: Props) throws {
+        let rawId = props.machineId
+        let socket = props.infoSocket ?? ""
+        let host = props.host ?? ""
+        let touch = props.touch ?? "multi-touch"
         titleLabel.text = rawId.isEmpty ? "Wayland Session" : rawId
-        detailLabel.text = "Metal viewport ready. Link static libwawona.a for live Wayland compositor frames."
+        detailLabel.text = "Compositor surface not yet mounted. Link static libwawona.a iOS slice for live Wayland frames."
         let endpoint = !socket.isEmpty ? socket : (!host.isEmpty ? host : "no endpoint configured")
         metaLabel.text = "session=\(rawId.isEmpty ? "default" : rawId) · touch=\(touch) · \(endpoint)"
     }
