@@ -1,0 +1,90 @@
+{
+  "run": 51993554328,
+  "job": 160757920072,
+  "artifact": 17930370544,
+  "zip_sha256": "9506fe6ac50e689a12ee56213c815e23687b325ad522467a1bccd788202ad3ce",
+  "product_artifact": 17929601740,
+  "product_artifact_sha256": "39062065ea5ae6ba65fdd23981a6f15a3c6dea960cbe89a6e635a538b0021592",
+  "actual_test_candidate": "146f4ca0f948309823513d9397654fd7a2166bef",
+  "compiled_product": "e072ab792cf7d7268edb5c84d7c90dd02ec29c30",
+  "exact": "ad05d6d434de4e95d33581c97669ef8b73fb6c1c",
+  "scope": "isolated branch proof only, not latest #257 merge",
+  "screenshots_verified": 22,
+  "profiles": [
+    "desktop",
+    "phone"
+  ],
+  "actual_cancel_blue_rgb": [
+    0,
+    128,
+    255
+  ],
+  "actual_separate_grant_release": "trusted keyboard activation",
+  "actual_pointer_release": "trusted keyboard activation",
+  "actual_post_release_pointer_emulation_only": true,
+  "producer_end_revoked": true,
+  "actual_link_cache_reused": true,
+  "no_op_seconds": 0.148,
+  "prior_independent_receipt": "8d1663c6c1c1634d53f861fe9ec7b0be7b2acec5/docs/evidence/exact3-web-024/partial-receipt.json",
+  "files": {
+    "touch/webkit-wayland-receipt.json": {
+      "size": 24331,
+      "sha256": "0695de74d4a13208546a94d171c64b7007623a411d0ff393823c329b32c77a3a",
+      "git_blob": "f3df8b4a2da00d8fd0985f6f77f43eb7b57590a3"
+    },
+    "touch/webkit-wayland-desktop-client.log": {
+      "size": 828,
+      "sha256": "7d7f56683ee6689557d8079eed4ac33616817485c8ea31fa1955946b910d3bc9",
+      "git_blob": "69c051ff02334896d5e1cc71e6ae9f9419fcd205"
+    },
+    "touch/webkit-wayland-phone-client.log": {
+      "size": 828,
+      "sha256": "7d7f56683ee6689557d8079eed4ac33616817485c8ea31fa1955946b910d3bc9",
+      "git_blob": "69c051ff02334896d5e1cc71e6ae9f9419fcd205"
+    },
+    "touch/webkit-wayland-desktop-native-cancel-trace.json": {
+      "size": 685,
+      "sha256": "060a8a2fcdfdfa4d27abf6a4ebbf65cf39dba83c6285e7b98ef92bbecc5d5000",
+      "git_blob": "5963ca197ef65a771878bd8b1d7c03ebc1e3c85c"
+    },
+    "touch/webkit-wayland-phone-native-cancel-trace.json": {
+      "size": 685,
+      "sha256": "cdb02373ef8542694fbc3738dc12200dce6eaa9b02beaba8be1d82c6244b3e25",
+      "git_blob": "fc4d3071f0a2381eff3b5efa235d764af635cee5"
+    },
+    "isolated-branch-scope.json": {
+      "size": 3467,
+      "sha256": "78da010493ea75bfa0f7e88f33c84f2cc7a48aaee1e29196b8eb6c9d74cba479",
+      "git_blob": "d18dc71e55e873ad6982a49d6f6449438fff9fad"
+    },
+    "cache-reuse.log": {
+      "size": 38,
+      "sha256": "e33a54e42f5888bf44535936f72270bbb695d18432fb5f5e76c555cb76b8e533",
+      "git_blob": "3e6c404a57d0688f851249829b32b120bf699a16"
+    },
+    "pins.txt": {
+      "size": 199,
+      "sha256": "e4c411e826e00b27ae166286bc19798cf309a539e2df2daa44ddfed2de7c7ed8",
+      "git_blob": "26374310ece707b831dcebda267dfdfb9a44d396"
+    },
+    "binaries.sha256": {
+      "size": 522,
+      "sha256": "f691e489c270ecf76bc34feb079d6545f738a096e1d5d902e2e717c240fc881d",
+      "git_blob": "7e55cc0a5a58a86b58a03101f7a3bfe03b3dcdeb"
+    },
+    "touch/webkit-wayland-desktop-revoked.png": {
+      "size": 36896,
+      "sha256": "10b50b81464499379a835e62c2a4a1f2aaaf7d2c522c145932b234b65d320274",
+      "git_blob": "d070b2a47dba18767746c977710da79aed561433"
+    },
+    "touch/webkit-wayland-phone-revoked.png": {
+      "size": 34664,
+      "sha256": "327c9d3992006029c88749621eeadcbffa1727a77c551e8c4e45a5f6d6ce7fdb",
+      "git_blob": "9dd243e28c761ded359e8eda6dc5aeddc779aa62"
+    }
+  },
+  "limits": [
+    "WPE post-cancel mouse/touch-button click activation remains blocked in test engine; keyboard release proven",
+    "No physical touchscreen, physical Safari, multiple remote contacts, IME, full GPU, or actual current #257 merge claim"
+  ]
+}

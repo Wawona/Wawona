@@ -1,0 +1,1005 @@
+{
+  "engine": "webkit",
+  "version": "26.5",
+  "scope": "actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser with separately granted pointer-only seat",
+  "profiles": [
+    {
+      "device": "desktop",
+      "first_pixels": [
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ]
+      ],
+      "second_pixels": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "actual_xdg_shm_client": true,
+      "real_wl_buffer_release": true,
+      "producer_end_revoked": true,
+      "application_sends": 15,
+      "authenticated_pointer_seat": true,
+      "keyboard_seat": false,
+      "authenticated_scroll_axes": false,
+      "live_stage_height_ratio": 0.7986842105263158,
+      "pointer_stage_height_ratio": 0.775,
+      "scroll_proof": null,
+      "theme_receipts": [
+        {
+          "theme": "dark",
+          "mode": "pointer",
+          "selectionLength": 0,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "none",
+            "width": 3,
+            "color": "rgb(255, 255, 255)"
+          },
+          "selected": true
+        },
+        {
+          "theme": "light",
+          "mode": "pointer",
+          "selectionLength": 0,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "none",
+            "width": 3,
+            "color": "rgb(0, 0, 0)"
+          },
+          "selected": true
+        },
+        {
+          "theme": "accent-scope-lab",
+          "mode": "pointer",
+          "samples": [
+            {
+              "accent": "#0075ff",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "accent": "#102040",
+              "expected": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "observed": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "accent": "#fce044",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "override": [
+            254,
+            254,
+            254,
+            255
+          ],
+          "relativeSupported": true,
+          "relativeDeclarationPresent": true,
+          "relative": [
+            {
+              "accent": "#0075ff",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "accent": "#102040",
+              "expected": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "observed": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "accent": "#fce044",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        {
+          "theme": "forced-colors",
+          "mode": "pointer",
+          "supported": true,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "solid",
+            "width": 2,
+            "color": "rgb(52, 132, 228)"
+          },
+          "selected": true
+        }
+      ],
+      "density_receipt": {
+        "summary": {
+          "x": 854.890625,
+          "y": 104,
+          "w": 73.109375,
+          "h": 44,
+          "font": 14
+        },
+        "actions": [
+          {
+            "x": 599.421875,
+            "y": 104,
+            "w": 135.6875,
+            "h": 44,
+            "font": 14
+          },
+          {
+            "x": 741.109375,
+            "y": 104,
+            "w": 105.78125,
+            "h": 44,
+            "font": 14
+          }
+        ],
+        "titleFont": 21,
+        "viewport": {
+          "width": 940,
+          "height": 680
+        },
+        "bar": {
+          "x": 0,
+          "y": 100,
+          "w": 940,
+          "h": 53,
+          "font": 14
+        }
+      },
+      "browser_shortcut_receipt": null,
+      "native_touch_seat": true,
+      "touch_proof": {
+        "trusted_native_events": [
+          {
+            "type": "pointerdown",
+            "isTrusted": true,
+            "primary": true,
+            "x": 470,
+            "y": 416,
+            "rect": {
+              "left": 0,
+              "top": 153,
+              "width": 940,
+              "height": 527
+            }
+          },
+          {
+            "type": "pointerup",
+            "isTrusted": true,
+            "primary": true,
+            "x": 470,
+            "y": 416,
+            "rect": {
+              "left": 0,
+              "top": 153,
+              "width": 940,
+              "height": 527
+            }
+          }
+        ],
+        "expected_surface_coordinates": {
+          "x": 48,
+          "y": 31
+        },
+        "actual_client_tap": true,
+        "synthetic_refused": true,
+        "mouse_emulation_absent": true,
+        "stage_height_ratio": 0.775,
+        "cancel": {
+          "protocol": "Input.dispatchTouchEvent",
+          "playwright_version": "1.62.0",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            },
+            {
+              "type": "pointercancel",
+              "isTrusted": true,
+              "primary": true,
+              "x": 470,
+              "y": 416,
+              "rect": {
+                "left": 0,
+                "top": 153,
+                "width": 940,
+                "height": 527
+              }
+            }
+          ],
+          "actual_client_cancel": true
+        },
+        "separate_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted keyboard click after WPE mouse click suppression",
+          "keyboard": [
+            {
+              "type": "keydown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": "Enter"
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ]
+        },
+        "post_release_pointer_emulation_only": true,
+        "pointer_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted keyboard click after WPE mouse click suppression",
+          "keyboard": [
+            {
+              "type": "keydown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": "Enter"
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "device": "phone",
+      "first_pixels": [
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ],
+        [
+          255,
+          255,
+          0,
+          255
+        ]
+      ],
+      "second_pixels": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "actual_xdg_shm_client": true,
+      "real_wl_buffer_release": true,
+      "producer_end_revoked": true,
+      "application_sends": 14,
+      "authenticated_pointer_seat": true,
+      "keyboard_seat": false,
+      "authenticated_scroll_axes": false,
+      "live_stage_height_ratio": 0.792654028436019,
+      "pointer_stage_height_ratio": 0.7756410256410257,
+      "scroll_proof": null,
+      "theme_receipts": [
+        {
+          "theme": "dark",
+          "mode": "pointer",
+          "selectionLength": 0,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "none",
+            "width": 3,
+            "color": "rgb(255, 255, 255)"
+          },
+          "selected": true
+        },
+        {
+          "theme": "light",
+          "mode": "pointer",
+          "selectionLength": 0,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "none",
+            "width": 3,
+            "color": "rgb(0, 0, 0)"
+          },
+          "selected": true
+        },
+        {
+          "theme": "accent-scope-lab",
+          "mode": "pointer",
+          "samples": [
+            {
+              "accent": "#0075ff",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "accent": "#102040",
+              "expected": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "observed": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "accent": "#fce044",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ],
+          "override": [
+            254,
+            254,
+            254,
+            255
+          ],
+          "relativeSupported": true,
+          "relativeDeclarationPresent": true,
+          "relative": [
+            {
+              "accent": "#0075ff",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            },
+            {
+              "accent": "#102040",
+              "expected": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "observed": [
+                255,
+                255,
+                255,
+                255
+              ]
+            },
+            {
+              "accent": "#fce044",
+              "expected": [
+                0,
+                0,
+                0,
+                255
+              ],
+              "observed": [
+                0,
+                0,
+                0,
+                255
+              ]
+            }
+          ]
+        },
+        {
+          "theme": "forced-colors",
+          "mode": "pointer",
+          "supported": true,
+          "fg": "rgb(0, 0, 0)",
+          "bg": "rgb(0, 122, 255)",
+          "rgba": [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              122,
+              255,
+              255
+            ]
+          ],
+          "contrast": 5.2278134466363,
+          "overflow": false,
+          "tabHeight": 44,
+          "nativeContrastFunction": true,
+          "outline": {
+            "style": "solid",
+            "width": 2,
+            "color": "rgb(52, 132, 228)"
+          },
+          "selected": true
+        }
+      ],
+      "density_receipt": {
+        "summary": {
+          "x": 267.46875,
+          "y": 126,
+          "w": 73.109375,
+          "h": 44,
+          "font": 14
+        },
+        "actions": [
+          {
+            "x": 12,
+            "y": 126,
+            "w": 135.6875,
+            "h": 44,
+            "font": 14
+          },
+          {
+            "x": 153.6875,
+            "y": 126,
+            "w": 105.78125,
+            "h": 44,
+            "font": 14
+          }
+        ],
+        "titleFont": 21,
+        "viewport": {
+          "width": 430,
+          "height": 780
+        },
+        "bar": {
+          "x": 0,
+          "y": 100,
+          "w": 430,
+          "h": 75,
+          "font": 14
+        }
+      },
+      "browser_shortcut_receipt": null,
+      "native_touch_seat": true,
+      "touch_proof": {
+        "trusted_native_events": [
+          {
+            "type": "pointerdown",
+            "isTrusted": true,
+            "primary": true,
+            "x": 215,
+            "y": 477,
+            "rect": {
+              "left": 0,
+              "top": 175,
+              "width": 430,
+              "height": 605
+            }
+          },
+          {
+            "type": "pointerup",
+            "isTrusted": true,
+            "primary": true,
+            "x": 215,
+            "y": 477,
+            "rect": {
+              "left": 0,
+              "top": 175,
+              "width": 430,
+              "height": 605
+            }
+          }
+        ],
+        "expected_surface_coordinates": {
+          "x": 48,
+          "y": 31
+        },
+        "actual_client_tap": true,
+        "synthetic_refused": true,
+        "mouse_emulation_absent": true,
+        "stage_height_ratio": 0.7756410256410257,
+        "cancel": {
+          "protocol": "Input.dispatchTouchEvent",
+          "playwright_version": "1.62.0",
+          "trusted_native_events": [
+            {
+              "type": "pointerdown",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            },
+            {
+              "type": "pointercancel",
+              "isTrusted": true,
+              "primary": true,
+              "x": 215,
+              "y": 477,
+              "rect": {
+                "left": 0,
+                "top": 175,
+                "width": 430,
+                "height": 605
+              }
+            }
+          ],
+          "actual_client_cancel": true
+        },
+        "separate_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted keyboard click after WPE mouse click suppression",
+          "keyboard": [
+            {
+              "type": "keydown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": "Enter"
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ]
+        },
+        "post_release_pointer_emulation_only": true,
+        "pointer_release_activation": {
+          "mouse": [
+            {
+              "type": "mousedown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            },
+            {
+              "type": "mouseup",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ],
+          "activation": "trusted keyboard click after WPE mouse click suppression",
+          "keyboard": [
+            {
+              "type": "keydown",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": "Enter"
+            },
+            {
+              "type": "click",
+              "trusted": true,
+              "targetIsButton": true,
+              "key": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "failures": [],
+  "actual_wayland_client": true,
+  "authenticated_wayland_seat": true,
+  "authenticated_scroll_axes": false,
+  "authenticated_keyboard": false,
+  "authenticated_native_touch": true,
+  "authenticated_native_touch_cancel": true,
+  "seat_scope": "separately authenticated single native wl_touch contact and pointer emulation distinction; trusted held-contact cancellation via native pinned engine protocol; WPE post-cancel mouse/tap activation may be suppressed by test engine, trusted keyboard release demonstrated; no multitouch or physical device",
+  "screenshots": [
+    {
+      "file": "webkit-wayland-desktop-first.png",
+      "bytes": 19166,
+      "sha256": "7294915a4db09942cbac3e398abb724131d396c286653487a0c1a8e7726f169d"
+    },
+    {
+      "file": "webkit-wayland-desktop-quadrants.png",
+      "bytes": 19604,
+      "sha256": "9ff992350d8b682f9d964367ca0b00393cb86151e27152716e623a6bd12a7162"
+    },
+    {
+      "file": "webkit-wayland-desktop-resized.png",
+      "bytes": 18575,
+      "sha256": "4d1effa1b9e8b2d72ca4040f564d68ca4a0259add55919c1f2072b7ce3019cac"
+    },
+    {
+      "file": "webkit-wayland-desktop-pointer-enabled.png",
+      "bytes": 19130,
+      "sha256": "7e8e9522896b7ceef49e5f62b31d17119cbc02782e573c304731e30652d94b65"
+    },
+    {
+      "file": "webkit-wayland-desktop-pointer-client-commit.png",
+      "bytes": 18754,
+      "sha256": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255"
+    },
+    {
+      "file": "webkit-wayland-desktop-live-dark.png",
+      "bytes": 18415,
+      "sha256": "88b82d9af3cdde4473bfd2be5e624d8c86fe7d2a3d3c9fe1eed81d9f3d66637d"
+    },
+    {
+      "file": "webkit-wayland-desktop-live-light.png",
+      "bytes": 18754,
+      "sha256": "fcba5582f9f55993dd09808cc0b40b8feb547b02220a4a86a243f6e81d950255"
+    },
+    {
+      "file": "webkit-wayland-desktop-live-forced-colors.png",
+      "bytes": 19264,
+      "sha256": "b63a42534da29d5d5a1d0dcd6a1e47b30089033e801b3bdc080e585f2f222a39"
+    },
+    {
+      "file": "webkit-wayland-desktop-native-touch-client-commit.png",
+      "bytes": 19595,
+      "sha256": "eae5f084099247b57dba4aabebeb6cd2b09bf1e0fd15f81556430961ca054bab"
+    },
+    {
+      "file": "webkit-wayland-desktop-native-touch-cancel-commit.png",
+      "bytes": 19595,
+      "sha256": "0c9dd83e86c1a1a248413b2102b06a1ec635fddf40801efba2ce8f82b7b05703"
+    },
+    {
+      "file": "webkit-wayland-desktop-revoked.png",
+      "bytes": 36896,
+      "sha256": "10b50b81464499379a835e62c2a4a1f2aaaf7d2c522c145932b234b65d320274"
+    },
+    {
+      "file": "webkit-wayland-phone-first.png",
+      "bytes": 17457,
+      "sha256": "aee6a80e64138503c0afe5643d5298d89e30d0ab781b41113bff9924787bf501"
+    },
+    {
+      "file": "webkit-wayland-phone-quadrants.png",
+      "bytes": 17565,
+      "sha256": "18383702cfe0a69cb95dee2627bea67aac50198e12f9d83a05ed45afff1d6acd"
+    },
+    {
+      "file": "webkit-wayland-phone-resized.png",
+      "bytes": 17482,
+      "sha256": "46b5c0b505ed9bd6fd32d5c7f88b75e4939cce5d52de1918346ed5045d52f521"
+    },
+    {
+      "file": "webkit-wayland-phone-pointer-enabled.png",
+      "bytes": 18092,
+      "sha256": "f805e50d102031caa74cd80c013bc487787dadf3a088e11b1de37aa3945b188a"
+    },
+    {
+      "file": "webkit-wayland-phone-pointer-client-commit.png",
+      "bytes": 17987,
+      "sha256": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa"
+    },
+    {
+      "file": "webkit-wayland-phone-live-dark.png",
+      "bytes": 17555,
+      "sha256": "ffc72c883322a378b0c7e94306c178850f03f763a88ce11c4f05a4789359d846"
+    },
+    {
+      "file": "webkit-wayland-phone-live-light.png",
+      "bytes": 17987,
+      "sha256": "dd8d752088a1a95acef8967a97bc216978e748eb6d0f50bb5a28a2425a0c7efa"
+    },
+    {
+      "file": "webkit-wayland-phone-live-forced-colors.png",
+      "bytes": 18416,
+      "sha256": "6c2864464692dcf01d107c13b619fc17e7f010fefa7936ff2f1ed393b8343c79"
+    },
+    {
+      "file": "webkit-wayland-phone-native-touch-client-commit.png",
+      "bytes": 18795,
+      "sha256": "8cdd838b46497cdf9a370ef405fa488f743d620422e60fe362bd09b40a6cf91f"
+    },
+    {
+      "file": "webkit-wayland-phone-native-touch-cancel-commit.png",
+      "bytes": 18793,
+      "sha256": "416fc5f8a89d74cf70de6c014f2e896f6f13333a0966dd67a60726527477fbbf"
+    },
+    {
+      "file": "webkit-wayland-phone-revoked.png",
+      "bytes": 34664,
+      "sha256": "327c9d3992006029c88749621eeadcbffa1727a77c551e8c4e45a5f6d6ce7fdb"
+    }
+  ]
+}
