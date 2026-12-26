@@ -19,12 +19,12 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_PROFILE_DEV_OPT_LEVEL: '0'
-      CARGO_TARGET_DIR: ${{ runner.temp }}/smithay-convergence-target
     steps:
       - name: Preserve exact Git bytes in this disposable runner
         run: |
           git config --global core.autocrlf false
           git config --global core.symlinks false
+          printf 'CARGO_TARGET_DIR=%s\n' "$RUNNER_TEMP/smithay-convergence-target" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
