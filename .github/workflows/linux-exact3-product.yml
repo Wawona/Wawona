@@ -81,6 +81,10 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          # The CLI alone does not depend on GTK's native provider crates.
+          # Populate the immutable root-lock host target cache without compiling
+          # another GTK host; the SDK stage still resolves and verifies offline.
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
       - name: Stage actual Wawona Contract and generated Linux module
         run: |
