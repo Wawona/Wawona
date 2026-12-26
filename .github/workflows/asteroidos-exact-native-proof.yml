@@ -1,4 +1,4 @@
-name: AsteroidOS real Wawona product ten form-factor proof
+name: AsteroidOS ten native product form-factor proof after geometry harness correction
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/Wawona
-          ref: a836ec780bbb8be0f6184dce8509fbe670cacfc0
+          ref: d3f9ccc920a4146cc99d5a95e94e6a797bd9b473
           path: provider
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
@@ -68,6 +68,9 @@ jobs:
             git -C source/framebuffer-replace rev-parse HEAD
             git -C source/wawona/.deps/src/terminal rev-parse HEAD
           } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
+      - name: Validate independent measured geometry harness
+        run: |
+          python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/test_native_geometry_gate.py
       - name: Build actual Wawona DataSource and shared native route driver
         run: |
           set -eo pipefail
