@@ -1,0 +1,81 @@
+native screen QSize(240, 240) QSize(240, 240) DPR 1 DPI 96
+toolkit DeviceSpecs false 0 0.1 host layout shape "square"
+qml: native reference shape false 0
+native stock toolkit foreground "#ffffff" shared appearance dark
+product data source machineProfiles -> ok
+
+product data source machineTags -> ok
+product data source checkProfile -> ok
+
+product data source sidebarSnapshot -> ok
+
+product data source machineSearchHits -> ok
+
+product data source matchNameHighlights -> ok
+
+native icon fits "ios-settings" QRectF(195,23 18x18)
+native caption fits "Apple Container" QRectF(26,70 188x18) content 121.656 18
+native caption fits "Apple Container · bridge" QRectF(26,88 188x18) content 134.141 13
+native caption fits "Desktop Linux" QRectF(26,124 188x18) content 106.953 18
+native caption fits "pairing helper · bridge" QRectF(26,142 188x18) content 122.453 13
+native caption fits "Travel laptop" QRectF(26,178 188x18) content 96.7344 18
+native caption fits "wawona-bridge · socket" QRectF(26,196 188x18) content 131.313 13
+native caption fits "Lab box" QRectF(26,232 188x18) content 58.9063 18
+native caption fits "ssh · bridge advanced" QRectF(26,250 188x18) content 121.266 13
+native safe projected key rects 5 accessible button names 5
+native target "Start Apple Container" QPointF(120,88) rect QRectF(18,64 204x48)
+product data source machineProfiles -> ok
+
+product data source machineTags -> ok
+
+product data source sidebarSnapshot -> ok
+product data source machineSearchHits
+ -> ok
+product data source matchNameHighlights
+ -> ok
+
+native pair result "Applied"
+actual Wawona product native provider mounted
+native icon fits "ios-close" QRectF(195,23 18x18)
+native safe projected key rects 1 accessible button names 1
+actual product native viewer authorized
+actual native product frame viewport QRectF(0,60 240x180) capture "product-first"
+actual first product native client frame correct
+actual native product frame viewport QRectF(0,60 240x180) capture "product-quadrants"
+actual second product native client frame correct
+actual native wrong seat token refused
+actual native separate pointer lease granted
+native black letterbox click refused
+actual native QTest pointer press/release sent
+actual native product frame viewport QRectF(0,60 240x180) capture "product-pointer"
+actual native pointer client magenta frame
+native touch before grant refused without mouse emulation
+actual native wrong touch token refused
+actual native separate touch granted
+actual native QTest single touch down/up sent without mouse emulation
+actual native product frame viewport QRectF(0,60 240x180) capture "product-touch"
+actual native touch client orange frame
+actual native product frame viewport QRectF(0,60 240x180) capture "product-revoked"
+actual product native producer revocation cleared frame
+native target "Close session" QPointF(204,32) rect QRectF(184,12 40x40)
+native pair result "Applied"
+actual Wawona product native provider retired
+native icon fits "ios-settings" QRectF(195,23 18x18)
+native caption fits "Apple Container" QRectF(26,70 188x18) content 121.656 18
+native caption fits "Apple Container · bridge" QRectF(26,88 188x18) content 134.141 13
+native caption fits "Desktop Linux" QRectF(26,124 188x18) content 106.953 18
+native caption fits "pairing helper · bridge" QRectF(26,142 188x18) content 122.453 13
+native caption fits "Travel laptop" QRectF(26,178 188x18) content 96.7344 18
+native caption fits "wawona-bridge · socket" QRectF(26,196 188x18) content 131.313 13
+native caption fits "Lab box" QRectF(26,232 188x18) content 58.9063 18
+native caption fits "ssh · bridge advanced" QRectF(26,250 188x18) content 121.266 13
+native safe projected key rects 5 accessible button names 5
+native shared capture rows "[{\"alignment\":null,\"caption\":\"Machines\",\"font_size\":null,\"icon\":null,\"ink\":\"#ffffffff\",\"kind\":\"text\",\"label\":\"Machines\",\"node\":65554,\"rect\":[16,23,160,18],\"runs\":[],\"scrolling\":false,\"wide\":true},{\"alignment\":null,\"background\":\"#00000000\",\"caption\":\"Settings\",\"checked\":null,\"enabled\":true,\"font_size\":null,\"generation\":2,\"icon\":\"ios-settings\",\"icon_rect\":[11,11,18,18],\"ink\":null,\"kind\":\"command\",\"label\":\"Settings\",\"node\":65555,\"radius\":20,\"rect\":[184,12,40,40],\"runs\":[],\"scrolling\":false,\"wide\":false},{\"alignment\":null,\"background\":\"#ff1e1e1e\",\"caption\":\"Apple Container Apple Container \xC2\xB7 bridge\",\"checked\":null,\"enabled\":true,\"font_size\":16,\"generation\":2,\"icon\":null,\"ink\":null,\"kind\":\"command\",\"label\":\"Start Apple Container\",\"node\":65542,\"radius\":12,\"rect\":[18,4,204,48],\"runs\":[{\"alignment\":null,\"font_size\":16,\"ink\":\"#ffffffff\",\"node\":65552,\"rect\":[8,6,188,18],\"text\":\"Apple Container\"},{\"alignment\":null,\"font_size\":11,\"ink\":\"#ffbdbdbd\",\"node\":65553,\"rect\":[8,24,188,18],\"text\":\"Apple Container \xC2\xB7 bridge\"}],\"scrolling\":true,\"wide\":true},{\"alignment\":null,\"background\":\"#ff1e1e1e\",\"caption\":\"Desktop Linux pairing helper \xC2\xB7 bridge\",\"checked\":null,\"enabled\":true,\"font_size\":16,\"generation\":2,\"icon\":null,\"ink\":null,\"kind\":\"command\",\"label\":\"Start Desktop Linux\",\"node\":65543,\"radius\":12,\"rect\":[18,58,204,48],\"runs\":[{\"alignment\":null,\"font_size\":16,\"ink\":\"#ffffffff\",\"node\":65550,\"rect\":[8,6,188,18],\"text\":\"Desktop Linux\"},{\"alignment\":null,\"font_size\":11,\"ink\":\"#ffbdbdbd\",\"node\":65551,\"rect\":[8,24,188,18],\"text\":\"pairing helper \xC2\xB7 bridge\"}],\"scrolling\":true,\"wide\":true},{\"alignment\":null,\"background\":\"#ff1e1e1e\",\"caption\":\"Travel laptop wawona-bridge \xC2\xB7 socket\",\"checked\":null,\"enabled\":true,\"font_size\":16,\"generation\":2,\"icon\":null,\"ink\":null,\"kind\":\"command\",\"label\":\"Start Travel laptop\",\"node\":65544,\"radius\":12,\"rect\":[18,112,204,48],\"runs\":[{\"alignment\":null,\"font_size\":16,\"ink\":\"#ffffffff\",\"node\":65548,\"rect\":[8,6,188,18],\"text\":\"Travel laptop\"},{\"alignment\":null,\"font_size\":11,\"ink\":\"#ffbdbdbd\",\"node\":65549,\"rect\":[8,24,188,18],\"text\":\"wawona-bridge \xC2\xB7 socket\"}],\"scrolling\":true,\"wide\":true},{\"alignment\":null,\"background\":\"#ff1e1e1e\",\"caption\":\"Lab box ssh \xC2\xB7 bridge advanced\",\"checked\":null,\"enabled\":true,\"font_size\":16,\"generation\":2,\"icon\":null,\"ink\":null,\"kind\":\"command\",\"label\":\"Start Lab box\",\"node\":65545,\"radius\":12,\"rect\":[18,166,204,48],\"runs\":[{\"alignment\":null,\"font_size\":16,\"ink\":\"#ffffffff\",\"node\":65546,\"rect\":[8,6,188,18],\"text\":\"Lab box\"},{\"alignment\":null,\"font_size\":11,\"ink\":\"#ffbdbdbd\",\"node\":65547,\"rect\":[8,24,188,18],\"text\":\"ssh \xC2\xB7 bridge advanced\"}],\"scrolling\":true,\"wide\":true}]"
+capture root geometry 240 240 children 9
+native visible caption contrast {"background":"#121212","contrast":18.733663777597165,"effective_foreground":"#ffffff","foreground":"#ffffffff","ink_pixels":146,"kind":"text","owner":65554,"text":"Machines"}
+native visible caption contrast {"background":"#1e1e1e","contrast":16.671156653381075,"effective_foreground":"#ffffff","foreground":"#ffffffff","ink_pixels":168,"kind":"command","owner":65542,"text":"Apple Container"}
+native visible caption contrast {"background":"#1e1e1e","contrast":8.873522328704961,"effective_foreground":"#bdbdbd","foreground":"#ffbdbdbd","ink_pixels":69,"kind":"command","owner":65542,"text":"Apple Container · bridge"}
+native visible caption contrast {"background":"#1e1e1e","contrast":16.671156653381075,"effective_foreground":"#ffffff","foreground":"#ffffffff","ink_pixels":153,"kind":"command","owner":65543,"text":"Desktop Linux"}
+native visible caption contrast {"background":"#1e1e1e","contrast":8.873522328704961,"effective_foreground":"#bdbdbd","foreground":"#ffbdbdbd","ink_pixels":31,"kind":"command","owner":65543,"text":"pairing helper · bridge"}
+native visible caption contrast {"background":"#1e1e1e","contrast":16.671156653381075,"effective_foreground":"#ffffff","foreground":"#ffffffff","ink_pixels":139,"kind":"command","owner":65544,"text":"Travel laptop"}
+native visible caption contrast {"background":"#1e1e1e","contrast":8.873522328704961,"effective_foreground":"#bdbdbd","foreground":"#ffbdbdbd","ink_pixels":38,"kind":"command","owner":65544,"text":"wawona-bridge · socket"}
