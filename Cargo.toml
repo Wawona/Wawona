@@ -168,6 +168,8 @@ wayland-scanner = "0.31.8"
 
 
 [features]
+# Explicit disposable native Android local SHM test client, not a remote product feature.
+android-local-shm-proof = []
 default = ["desktop-protocols"]
 # Desktop-only Wayland protocols (DRM, XWayland, screen capture, session lock).
 # Disable for App Store builds: `--no-default-features`
