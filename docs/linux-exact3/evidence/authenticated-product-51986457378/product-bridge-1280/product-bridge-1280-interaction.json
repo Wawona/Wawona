@@ -1,0 +1,89 @@
+{
+  "mode": "product-bridge-1280",
+  "steps": [
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Desktop Linux, Remote",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Start Bridge",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "native profile bridge endpoint and ephemeral test token entered",
+      "session": "desk"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Connect",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual authenticated stock Wayland CPU pixels presented",
+      "sourceSha256": "4dac130b2c6950f1319c8d85b18e9fce7f5166635d9bd7f7096d6320fb54aff9",
+      "source": {
+        "height": 629,
+        "oneImmutableFrame": true,
+        "sequence": 2,
+        "source": "stock gtk4-demo through actual WawonaCore wl_shm",
+        "stride": 3312,
+        "surface": 2,
+        "width": 828
+      },
+      "observedPicture": [
+        12,
+        189,
+        1256,
+        279
+      ],
+      "observedFittedFrame": [
+        1133,
+        794,
+        367,
+        279
+      ],
+      "meanAbsoluteRgbError": 4.598042183873247,
+      "informativePixels": 23375,
+      "informativeMatchFraction": 0.8156577540106952
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Close session",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual product closed session and released authenticated TCP connection"
+    }
+  ],
+  "passed": true
+}

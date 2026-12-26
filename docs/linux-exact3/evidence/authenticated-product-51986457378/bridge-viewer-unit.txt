@@ -1,0 +1,94 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/framebuffer-replace/crates/fb-contract/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+11 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+   |
+warning: `fb-contract` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /home/runner/work/Wawona/framebuffer-replace/crates/fb-backend-macos/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.16
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling cpufeatures v0.3.1
+   Compiling serde_core v1.0.229
+   Compiling adler2 v2.0.1
+   Compiling block-buffer v0.12.3
+   Compiling crypto-common v0.2.2
+   Compiling itoa v1.0.19
+   Compiling httparse v1.10.1
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling const-oid v0.10.3
+   Compiling once_cell v1.21.4
+   Compiling zmij v1.0.23
+   Compiling digest v0.11.3
+   Compiling miniz_oxide v0.9.1
+   Compiling chacha20 v0.10.2
+   Compiling syn v2.0.119
+   Compiling thiserror-impl v2.0.21
+   Compiling bitflags v2.13.2
+   Compiling bytes v1.12.2
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling linux-raw-sys v0.12.1
+   Compiling http v1.6.0
+   Compiling serde_derive v1.0.229
+   Compiling tracing-attributes v0.1.31
+   Compiling rand v0.10.4
+   Compiling flate2 v1.1.11
+   Compiling sha1 v0.11.0
+   Compiling tracing-core v0.1.36
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling data-encoding v2.11.1
+   Compiling fastrand v2.5.0
+   Compiling log v0.4.35
+   Compiling bitflags v1.3.2
+   Compiling memchr v2.8.4
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing v0.1.44
+   Compiling png v0.17.16
+   Compiling tungstenite v0.30.0
+   Compiling tempfile v3.27.0
+   Compiling wawona-bridge v0.1.0 (/home/runner/work/Wawona/Wawona/crates/wawona-bridge)
+    Finished `test` profile [optimized] target(s) in 48.21s
+     Running unittests src/lib.rs (target/x86_64-unknown-linux-gnu/debug/build/wawona-bridge/5e7c5af95118fb83/out/wawona_bridge-5e7c5af95118fb83)
+
+running 3 tests
+test read_only_viewer::tests::actual_png_decode_and_dimension_bounds ... ok
+test read_only_viewer::tests::only_exact_session_loopback_and_safe_token_are_admitted ... ok
+test read_only_viewer::tests::actual_websocket_requires_session_welcome_before_pixels ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
