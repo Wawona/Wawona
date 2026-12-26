@@ -50,6 +50,11 @@ jobs:
           printf '%s\n' 'CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=/usr/bin/env' 'CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER=/usr/bin/env' >> "$GITHUB_ENV"
       - name: Validate registry and planner tests
         run: cargo test --locked --manifest-path verification/lab/Cargo.toml
+      - name: Validate frozen convergence graph (planning only)
+        shell: bash
+        run: |
+          mkdir -p lab-proof
+          cargo run --locked --manifest-path verification/lab/Cargo.toml -- converge . > lab-proof/convergence-plan.json
       - name: Actual native OS policy validation (not target runtime)
         run: cargo run --locked --manifest-path verification/lab/Cargo.toml -- run-policy . lab-proof/policy
       - name: Verify hash-bound receipt
@@ -64,6 +69,7 @@ jobs:
         with:
           name: wwn-lab-${{ matrix.expected }}
           path: |
+            lab-proof/convergence-plan.json
             lab-proof/policy/
             lab-proof/build/*.json
             lab-proof/build/*.jsonl
