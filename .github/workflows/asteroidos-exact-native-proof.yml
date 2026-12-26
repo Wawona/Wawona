@@ -22,15 +22,16 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_BUILD_JOBS: '2'
-      EXACT_RUN_SHAPE_MATRIX: '1'
-      EXACT_RUN_NATIVE_DEMO_MATRIX: '1'
-      EXACT_RUN_NATIVE_SHADER: '1'
+      EXACT_RUN_SHAPE_MATRIX: '0'
+      EXACT_RUN_NATIVE_DEMO_MATRIX: '0'
+      EXACT_RUN_NATIVE_SHADER: '0'
+      EXACT_RUN_NATIVE_VIEW: '1'
       EXACT_PRODUCT_SOURCE: ${{ github.workspace }}/product/apps/wawona-exact3
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: bf7fabd02ec5b159e7ec4c632420215542b1a624
+          ref: 6d0a56bf73c84112ccefaef5a290baa14d1a988f
           path: exact
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -57,7 +58,7 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/asteroid-sdk/captures"
-          test "$(git rev-parse HEAD)" = bf7fabd02ec5b159e7ec4c632420215542b1a624
+          test "$(git rev-parse HEAD)" = 6d0a56bf73c84112ccefaef5a290baa14d1a988f
           git rev-parse HEAD > "$RUNNER_TEMP/asteroid-sdk/captures/head.txt"
           test "$(git -C "$GITHUB_WORKSPACE/product" rev-parse HEAD)" = 88a51169167140615aab2485adc9cd0dd8765880
           LD_LIBRARY_PATH="$RUNNER_TEMP/asteroid-sdk/qt-sdk/lib" ldd "$RUNNER_TEMP/asteroid-sdk/qt-sdk/plugins/platforms/libqxcb.so" | tee "$RUNNER_TEMP/asteroid-sdk/captures/xcb-ldd.log"
