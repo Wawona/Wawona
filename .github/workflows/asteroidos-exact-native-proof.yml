@@ -1,4 +1,4 @@
-name: AsteroidOS ten native product form-factor proof after geometry harness correction
+name: AsteroidOS ten native product form-factor proof with tracked-source receipts
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
+      PYTHONDONTWRITEBYTECODE: '1'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_DEV_OPT_LEVEL: '0'
@@ -129,7 +130,11 @@ jobs:
           cmake -S provider/apps/wawona-exact3/modules/wawona-present/asteroidos -B "$RUNNER_TEMP/native-provider-build" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt;$RUNNER_TEMP/asteroid-sdk/debian-dev-prefix/usr" "-DOPENGL_INCLUDE_DIR=$RUNNER_TEMP/asteroid-sdk/debian-dev-prefix/usr/include" -DOPENGL_gl_LIBRARY=/lib/x86_64-linux-gnu/libGL.so.1 -DOpenGL_GL_PREFERENCE=LEGACY "-DEXACT_ASTEROID_REFERENCE_DIR=$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native"
           cmake --build "$RUNNER_TEMP/native-provider-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/provider-build.log"
           sha256sum "$RUNNER_TEMP/native-provider-build/wawona-asteroid-native-product-probe" > "$RUNNER_TEMP/native-frame-evidence/provider-binary.sha256"
-          sha256sum provider/apps/wawona-exact3/modules/wawona-present/asteroidos/* > "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
+          # Digest only immutable checked-out source paths, not transient
+          # Python caches, untracked files or directories produced by testing.
+          git -C provider diff --exit-code -- apps/wawona-exact3/modules/wawona-present/asteroidos
+          git -C provider ls-files -z -- apps/wawona-exact3/modules/wawona-present/asteroidos | (cd provider && xargs -0 -r sha256sum) > "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
+          test -s "$RUNNER_TEMP/native-frame-evidence/provider-source.sha256"
       - name: Build the pinned real WawonaCore producer and client
         working-directory: source/wawona
         env:
