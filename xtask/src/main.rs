@@ -31,6 +31,7 @@ mod toolchain;
 #[path = "../../native_link.rs"]
 mod native_link;
 mod tools;
+mod ui_matrix;
 mod util;
 mod verify;
 mod wlcs;
@@ -156,6 +157,8 @@ enum Cmd {
     IosDev,
     /// Build `libwawona.a` for Exact / Fastlane App Store CI (no UIKit host).
     IosStaticlib,
+    /// Capture and verify cross-platform UI matrix evidence (pure Rust, replaces Python script).
+    UiMatrix(ui_matrix::Args),
 }
 
 fn main() -> Result<()> {
@@ -198,6 +201,7 @@ fn main() -> Result<()> {
         Cmd::SetupSdk => ios_dev::setup_sdk(),
         Cmd::IosDev => ios_dev::ios_dev(),
         Cmd::IosStaticlib => ios_dev::ios_staticlib(),
+        Cmd::UiMatrix(a) => ui_matrix::main(a),
     }
 }
 

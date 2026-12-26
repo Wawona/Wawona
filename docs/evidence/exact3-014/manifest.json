@@ -1,0 +1,55 @@
+{
+  "directive": "EXACT3-INTEGRATION-014",
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "wayland_present_call_sites": {
+    "non_compositor_ui_sites": 0,
+    "real_compositor_surfaces": ["L1994 wwn.compositor.surface", "L2195 wwn.compositor.surface"]
+  },
+  "restored_in_pure_contract_v42": [
+    "Inset source-list sidebar (scroll + padding 2px 8px 12px, border-radius 6, no horizontal separators)",
+    "Compact row geometry and tight section headers (Pinned, Machines, Tags)",
+    "Restored All Tags... button in Tags section",
+    "Real statuses (Local / Remote / Tab Open) instead of Unknown",
+    "Prominent blue capsule Start Bridge / Focus button with symbol:play",
+    "Inspector row symbols (Endpoint, Method, Open in, Decorations) and Tags... button",
+    "Effective per-machine Open in and Decorations values from launchOverrides / decorationOverrides"
+  ],
+  "gate_receipts": {
+    "macos": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "build": "pass (exact build macos v42 exit 0)",
+      "codesign": "pass (codesign --verify --deep --strict exit 0)",
+      "launch_and_capture": "pass (1100x812 dark/light, 0.0% idle CPU)",
+      "interactive_pointer_drag_and_save_cancel": "blocked (macOS TCC -1719: osascript System Events assistive access denied)"
+    },
+    "web": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "static_build": "pass (exact --static-web build v42 exit 0)",
+      "web_runtime": "not tested in this pass"
+    },
+    "android": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "build_and_runtime": "planned (prior APK slice tracked in PR #257)"
+    },
+    "ios": {
+      "contract_check": "pass (errors=0 warnings=5)",
+      "build_and_runtime": "planned (simulator host-pack module link tracked separately)"
+    },
+    "windows": "owned by Wawona PR #256 (preserved untouched)",
+    "linux": "owned by Exact Linux PR #3 / Wawona Linux PR #258 (preserved untouched)"
+  },
+  "screenshots": [
+    "v42_machines_dark.png",
+    "v42_machines_light.png",
+    "v42_edit_cold_dark.png",
+    "v42_settings_display_dark.png"
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}
