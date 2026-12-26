@@ -1,0 +1,2025 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -25,7 +25,7 @@
+           key: ${{ runner.os }}-cargo-rust_stable-${{ hashFiles('**/Cargo.toml') }}
+       - name: Format
+         run: cargo fmt --all -- --check
+-  
++
+   clippy-check:
+     runs-on: ubuntu-24.04
+     steps:
+@@ -70,7 +70,7 @@
+         run: cargo clippy --manifest-path "./anvil/Cargo.toml" --features "test_all_features" --no-deps -- -D warnings
+       - name: Clippy Smallvil
+         run: cargo clippy --manifest-path "./smallvil/Cargo.toml" --no-deps -- -D warnings
+-  
++
+   check-msrv:
+     env:
+       RUSTFLAGS: "-D warnings"
+@@ -201,10 +201,10 @@
+ 
+       - name: Rust toolchain
+         uses: dtolnay/rust-toolchain@stable
+-      
++
+       - name: System dependencies
+         run: sudo apt-get update; sudo apt-get install -y libdrm-dev libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev libpixman-1-dev
+-      
++
+       - name: Run tests
+         env:
+           RUST_BACKTRACE: full
+@@ -241,7 +241,7 @@
+ 
+       - name: System dependencies
+         run: sudo apt-get update; sudo apt-get install -y libxkbcommon-dev libegl1-mesa-dev libwayland-dev
+-      
++
+       - name: Test smallvil
+         env:
+           RUST_BACKTRACE: full
+@@ -281,7 +281,7 @@
+ 
+       - name: System dependencies
+         run: sudo apt-get update; sudo apt-get install -y libdrm-dev libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev libdisplay-info-dev
+-      
++
+       - name: Test features
+         env:
+           RUST_BACKTRACE: full
+@@ -306,7 +306,7 @@
+             flag: pointer-input
+           - job_name: "Bad Buffer Test"
+             gtest_filter: "BadBufferTest*"
+-            flag: buffer 
++            flag: buffer
+ 
+     name: "WLCS: ${{ matrix.job_name }}"
+ 
+@@ -409,12 +409,12 @@
+ 
+       - name: System dependencies
+         run: sudo apt-get update; sudo apt-get install -y libudev-dev libgbm-dev libxkbcommon-dev libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev libseat-dev
+-      
++
+       - name: Build Documentation
+-        env: 
++        env:
+           RUSTDOCFLAGS: --cfg=docsrs -D warnings
+         run: cargo doc --no-deps --features "test_all_features" -p smithay -p calloop:0.14 -p drm -p gbm -p input -p udev -p wayland-server -p wayland-backend -p wayland-protocols -p winit -p x11rb -p tracing
+-        
++
+       - name: Setup index
+         run: cp ./doc_index.html ./target/doc/index.html
+ 
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -122,7 +122,7 @@
+ +fn smithay::wayland::compositor::CompositorClientState::set_client_scale(&self, new_scale: f64)
+ ```
+ 
+-Raw `renderer_id` got replaced with new `smithay::backend::renderer::ContextId` newtype 
++Raw `renderer_id` got replaced with new `smithay::backend::renderer::ContextId` newtype
+ ```diff
+ -fn smithay::backend::renderer::gles::GlesFrame::id(&self) -> usize;
+ +fn smithay::backend::renderer::gles::GlesFrame::context_id(&self) -> ContextId;
+@@ -212,7 +212,7 @@
+ fn smithay::input::pointer::PointerHandle::client_pointers(&self, client: &:Client) -> impl Iterator<Item = WlPointer>;
+ ```
+ 
+-New APIs for X11 randr output management 
++New APIs for X11 randr output management
+ ```rs
+ enum smithay::xwayland::xwm::PrimaryOutputError { OutputUnknown, X11Error(x11rb::errors::ReplyError) };
+ 
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -345,6 +345,9 @@
+ version = "0.3.10"
+ optional = true
+ 
++[dependencies.wawona-portable-io]
++path = "../../crates/wawona-portable-io"
++
+ [dependencies.wayland-client]
+ version = "0.31.10"
+ optional = true
+--- a/README.md
++++ b/README.md
+@@ -27,7 +27,7 @@
+ - **Safety:** Smithay will target to be safe to use, because Rust.
+ - **Modularity:** Smithay is not a framework, and will not be constraining. If there is a
+   part you don't want to use, you should not be forced to use it.
+-- **High-level:** You should be able to not have to worry about gory low-level stuff (but 
++- **High-level:** You should be able to not have to worry about gory low-level stuff (but
+   Smithay won't stop you if you really want to dive into it).
+ 
+ 
+@@ -44,7 +44,7 @@
+ - [MagmaWM](https://github.com/MagmaWM/MagmaWM): A versatile and customizable Wayland Compositor
+ - [Niri](https://github.com/YaLTeR/niri): A scrollable-tiling Wayland compositor
+ - [Strata](https://github.com/StrataWM/strata): A cutting-edge, robust and sleek Wayland compositor
+-- [Pinnacle](https://github.com/Ottatop/pinnacle): A WIP Wayland compositor, inspired by AwesomeWM 
++- [Pinnacle](https://github.com/Ottatop/pinnacle): A WIP Wayland compositor, inspired by AwesomeWM
+ - [Sudbury](https://gitlab.freedesktop.org/bwidawsk/sudbury): Compositor designed for ChromeOS
+ - [wprs](https://github.com/wayland-transpositor/wprs): Like [xpra](https://en.wikipedia.org/wiki/Xpra), but for Wayland, and written in
+ Rust.
+--- a/examples/minimal.rs
++++ b/examples/minimal.rs
+@@ -84,7 +84,7 @@
+ 
+ impl ClientDndGrabHandler for App {}
+ impl ServerDndGrabHandler for App {
+-    fn send(&mut self, _mime_type: String, _fd: OwnedFd, _seat: Seat<Self>) {}
++    fn send(&mut self, _mime_type: String, _fd: OwnedFd, _seat: Seat<Self>, _generation: u64) {}
+ }
+ 
+ impl CompositorHandler for App {
+--- a/src/backend/allocator/dmabuf.rs
++++ b/src/backend/allocator/dmabuf.rs
+@@ -12,6 +12,7 @@
+ 
+ use calloop::generic::Generic;
+ use calloop::{EventSource, Interest, Mode, PostAction};
++#[cfg(unix)]
+ use rustix::ioctl::Setter;
+ 
+ use super::{Allocator, Buffer, Format, Fourcc, Modifier};
+@@ -21,7 +22,7 @@
+ #[cfg(feature = "wayland_frontend")]
+ use crate::wayland::compositor::{Blocker, BlockerState};
+ use std::hash::{Hash, Hasher};
+-use std::os::unix::io::{AsFd, BorrowedFd, OwnedFd};
++use wawona_portable_io::{AsFd, BorrowedFd, OwnedFd};
+ use std::sync::atomic::{AtomicBool, Ordering};
+ #[cfg(feature = "backend_drm")]
+ use std::sync::Mutex;
+@@ -102,6 +103,25 @@
+     #[inline]
+     fn as_fd(&self) -> BorrowedFd<'_> {
+         self.dmabuf.0.planes[self.idx].fd.as_fd()
++    }
++}
++
++#[cfg(windows)]
++impl std::os::windows::io::AsRawSocket for PlaneRef {
++    fn as_raw_socket(&self) -> std::os::windows::io::RawSocket {
++        use wawona_portable_io::AsRawFd;
++        self.as_fd().as_raw_fd() as std::os::windows::io::RawSocket
++    }
++}
++
++#[cfg(windows)]
++impl std::os::windows::io::AsSocket for PlaneRef {
++    fn as_socket(&self) -> std::os::windows::io::BorrowedSocket<'_> {
++        unsafe {
++            std::os::windows::io::BorrowedSocket::borrow_raw(
++                std::os::windows::io::AsRawSocket::as_raw_socket(self),
++            )
++        }
+     }
+ }
+ 
+@@ -307,21 +327,10 @@
+             .get(idx)
+             .ok_or(DmabufMappingFailed::PlaneIndexOutOfBound)?;
+ 
+-        let size = rustix::fs::seek(&plane.fd, rustix::fs::SeekFrom::End(0)).map_err(std::io::Error::from)?;
+-        rustix::fs::seek(&plane.fd, rustix::fs::SeekFrom::Start(0)).map_err(std::io::Error::from)?;
++        let size = plane_len(&plane.fd)?;
+ 
+         let len = (size - plane.offset as u64) as usize;
+-        let ptr = unsafe {
+-            rustix::mm::mmap(
+-                std::ptr::null_mut(),
+-                len,
+-                mode.into(),
+-                rustix::mm::MapFlags::SHARED,
+-                &plane.fd,
+-                plane.offset as u64,
+-            )
+-        }
+-        .map_err(std::io::Error::from)?;
++        let ptr = map_plane_bytes(&plane.fd, len, plane.offset as u64, mode)?;
+         Ok(DmabufMapping { len, ptr })
+     }
+ 
+@@ -335,8 +344,7 @@
+             .planes
+             .get(idx)
+             .ok_or(DmabufSyncFailed::PlaneIndexOutOfBound)?;
+-        unsafe { rustix::ioctl::ioctl(&plane.fd, Setter::<DMA_BUF_SYNC, _>::new(dma_buf_sync { flags })) }
+-            .map_err(std::io::Error::from)?;
++        sync_plane_fd(&plane.fd, flags)?;
+         Ok(())
+     }
+ }
+@@ -352,6 +360,7 @@
+     }
+ }
+ 
++#[cfg(unix)]
+ impl From<DmabufMappingMode> for rustix::mm::ProtFlags {
+     #[inline]
+     fn from(mode: DmabufMappingMode) -> Self {
+@@ -413,7 +422,92 @@
+     flags: DmabufSyncFlags,
+ }
+ 
++#[cfg(unix)]
+ const DMA_BUF_SYNC: rustix::ioctl::Opcode = rustix::ioctl::opcode::write::<dma_buf_sync>(b'b', 0);
++
++fn plane_len(fd: &OwnedFd) -> Result<u64, std::io::Error> {
++    #[cfg(unix)]
++    {
++        let size = rustix::fs::seek(fd, rustix::fs::SeekFrom::End(0)).map_err(std::io::Error::from)?;
++        rustix::fs::seek(fd, rustix::fs::SeekFrom::Start(0)).map_err(std::io::Error::from)?;
++        Ok(size)
++    }
++    #[cfg(windows)]
++    {
++        wawona_portable_io::file_size(fd.as_fd())
++    }
++}
++
++fn map_plane_bytes(
++    fd: &OwnedFd,
++    len: usize,
++    offset: u64,
++    mode: DmabufMappingMode,
++) -> Result<*mut std::ffi::c_void, std::io::Error> {
++    #[cfg(unix)]
++    {
++        let ptr = unsafe {
++            rustix::mm::mmap(
++                std::ptr::null_mut(),
++                len,
++                mode.into(),
++                rustix::mm::MapFlags::SHARED,
++                fd,
++                offset,
++            )
++        }
++        .map_err(std::io::Error::from)?;
++        Ok(ptr)
++    }
++    #[cfg(windows)]
++    {
++        let _ = mode;
++        let ptr = unsafe { wawona_portable_io::map_shared(fd.as_fd(), len, offset) }?;
++        Ok(ptr as *mut std::ffi::c_void)
++    }
++}
++
++fn plane_ready(handle: &BorrowedFd<'_>, interest: Interest) -> bool {
++    #[cfg(unix)]
++    {
++        matches!(
++            rustix::event::poll(
++                &mut [rustix::event::PollFd::new(
++                    handle,
++                    if interest.writable {
++                        rustix::event::PollFlags::OUT
++                    } else {
++                        rustix::event::PollFlags::IN
++                    },
++                )],
++                Some(&rustix::event::Timespec {
++                    tv_sec: 0,
++                    tv_nsec: 0
++                })
++            ),
++            Ok(1)
++        )
++    }
++    #[cfg(not(unix))]
++    {
++        let _ = (handle, interest);
++        false
++    }
++}
++
++fn sync_plane_fd(fd: &OwnedFd, flags: DmabufSyncFlags) -> Result<(), std::io::Error> {
++    #[cfg(unix)]
++    {
++        unsafe { rustix::ioctl::ioctl(fd, Setter::<DMA_BUF_SYNC, _>::new(dma_buf_sync { flags })) }
++            .map_err(std::io::Error::from)?;
++        Ok(())
++    }
++    #[cfg(windows)]
++    {
++        let _ = (fd, flags);
++        Ok(())
++    }
++}
+ 
+ /// A mapping into a [`Dmabuf`]
+ #[derive(Debug)]
+@@ -442,7 +536,10 @@
+ 
+ impl Drop for DmabufMapping {
+     fn drop(&mut self) {
++        #[cfg(unix)]
+         let _ = unsafe { rustix::mm::munmap(self.ptr, self.len) };
++        #[cfg(windows)]
++        let _ = unsafe { wawona_portable_io::unmap_shared(self.ptr as *mut u8, self.len) };
+     }
+ }
+ 
+@@ -605,23 +702,7 @@
+             Subsource::Empty,
+         ];
+         for (idx, handle) in dmabuf.handles().enumerate() {
+-            if matches!(
+-                rustix::event::poll(
+-                    &mut [rustix::event::PollFd::new(
+-                        &handle,
+-                        if interest.writable {
+-                            rustix::event::PollFlags::OUT
+-                        } else {
+-                            rustix::event::PollFlags::IN
+-                        },
+-                    )],
+-                    Some(&rustix::time::Timespec {
+-                        tv_sec: 0,
+-                        tv_nsec: 0
+-                    })
+-                ),
+-                Ok(1)
+-            ) {
++            if plane_ready(&handle, interest) {
+                 continue;
+             }
+             let fd = PlaneRef {
+--- a/src/backend/allocator/gbm.rs
++++ b/src/backend/allocator/gbm.rs
+@@ -13,7 +13,7 @@
+ use drm::buffer::PlanarBuffer;
+ use gbm::BufferObject;
+ pub use gbm::{BufferObjectFlags as GbmBufferFlags, Device as GbmDevice};
+-use std::os::unix::io::{AsFd, BorrowedFd};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ use tracing::instrument;
+ 
+ /// A GBM buffer object
+--- a/src/backend/allocator/vulkan/mod.rs
++++ b/src/backend/allocator/vulkan/mod.rs
+@@ -20,12 +20,10 @@
+ 
+ pub mod format;
+ 
+-use std::{
+-    ffi::CStr,
++use std::{ffi::CStr,
+     fmt,
+-    os::unix::io::{FromRawFd, OwnedFd},
+-    sync::{mpsc, Arc, Weak},
+-};
++    sync::{mpsc, Arc, Weak}};
++use wawona_portable_io::{FromRawFd, OwnedFd};
+ 
+ use ash::{ext, khr, vk};
+ use bitflags::bitflags;
+--- a/src/backend/drm/compositor/mod.rs
++++ b/src/backend/drm/compositor/mod.rs
+@@ -123,14 +123,12 @@
+ //!     // ...re-schedule frame
+ //! }
+ //! ```
+-use std::{
+-    collections::HashMap,
++use std::{collections::HashMap,
+     fmt::Debug,
+     io::ErrorKind,
+-    os::unix::io::{AsFd, OwnedFd},
+     str::FromStr,
+-    sync::Arc,
+-};
++    sync::Arc};
++use wawona_portable_io::{AsFd, OwnedFd};
+ 
+ use drm::{
+     control::{connector, crtc, framebuffer, plane, Device as _, Mode, PlaneType},
+--- a/src/backend/drm/device/fd.rs
++++ b/src/backend/drm/device/fd.rs
+@@ -1,8 +1,6 @@
+ use drm::{control::Device as ControlDevice, Device as BasicDevice};
+-use std::{
+-    os::unix::io::{AsFd, AsRawFd, BorrowedFd, RawFd},
+-    sync::{Arc, Weak},
+-};
++use std::{sync::{Arc, Weak}};
++use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, RawFd};
+ use tracing::{error, info, warn};
+ 
+ use crate::utils::{DevPath, DeviceFd};
+--- a/src/backend/drm/device/mod.rs
++++ b/src/backend/drm/device/mod.rs
+@@ -1,6 +1,6 @@
+ use std::collections::HashMap;
+ use std::io;
+-use std::os::unix::io::{AsFd, BorrowedFd};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ use std::sync::atomic::Ordering;
+ use std::sync::{atomic::AtomicBool, Arc, Mutex, Weak};
+ use std::time::{Duration, SystemTime};
+@@ -281,7 +281,7 @@
+     }
+ 
+     /// Claim a plane so that it won't be used by a different crtc
+-    ///  
++    ///
+     /// Returns `None` if the plane could not be claimed
+     pub fn claim_plane(&self, plane: plane::Handle, crtc: crtc::Handle) -> Option<PlaneClaim> {
+         self.plane_claim_storage.claim(plane, crtc)
+--- a/src/backend/drm/exporter/gbm.rs
++++ b/src/backend/drm/exporter/gbm.rs
+@@ -1,6 +1,6 @@
+ //! Implementation for ExportFramebuffer and related utilizes for gbm types
+ 
+-use std::os::unix::io::AsFd;
++use wawona_portable_io::AsFd;
+ 
+ use drm::node::DrmNode;
+ 
+--- a/src/backend/drm/gbm.rs
++++ b/src/backend/drm/gbm.rs
+@@ -1,6 +1,6 @@
+ //! Utilities to attach [`framebuffer::Handle`]s to gbm backed buffers
+ 
+-use std::os::unix::io::AsFd;
++use wawona_portable_io::AsFd;
+ 
+ use thiserror::Error;
+ 
+--- a/src/backend/drm/output.rs
++++ b/src/backend/drm/output.rs
+@@ -1,12 +1,10 @@
+ //! Device-wide synchronization helpers
+ 
+-use std::{
+-    collections::HashMap,
++use std::{collections::HashMap,
+     fmt,
+     marker::PhantomData,
+-    os::fd::AsFd,
+-    sync::{Arc, Mutex, RwLock, TryLockError},
+-};
++    sync::{Arc, Mutex, RwLock, TryLockError}};
++use wawona_portable_io::AsFd;
+ 
+ use drm::control::{self, connector, crtc, Mode};
+ use drm_fourcc::{DrmFormat, DrmFourcc, DrmModifier};
+@@ -632,7 +630,7 @@
+     /// when a vblank event is received, that denotes successful scan-out of the frame.
+     /// Otherwise the underlying swapchain will eventually run out of buffers.
+     ///
+-    /// `user_data` can be used to attach some data to a specific buffer and later retrieved with [`DrmCompositor::frame_submitted`]    
++    /// `user_data` can be used to attach some data to a specific buffer and later retrieved with [`DrmCompositor::frame_submitted`]
+     pub fn queue_frame(&mut self, user_data: U) -> FrameResult<(), A, F> {
+         self.with_compositor(|compositor| compositor.queue_frame(user_data))
+     }
+--- a/src/backend/drm/surface/atomic.rs
++++ b/src/backend/drm/surface/atomic.rs
+@@ -11,7 +11,7 @@
+ use std::collections::HashSet;
+ #[cfg(debug_assertions)]
+ use std::fmt;
+-use std::os::unix::io::AsRawFd;
++use wawona_portable_io::AsRawFd;
+ use std::sync::{
+     atomic::{AtomicBool, Ordering},
+     Arc, Mutex, RwLock,
+--- a/src/backend/drm/surface/gbm.rs
++++ b/src/backend/drm/surface/gbm.rs
+@@ -1,4 +1,4 @@
+-use std::os::unix::io::AsFd;
++use wawona_portable_io::AsFd;
+ use std::sync::Arc;
+ 
+ use drm::control::{connector, crtc, plane, Mode};
+@@ -450,7 +450,7 @@
+     }
+ 
+     /// Tries to mark a [`connector`](drm::control::connector)
+-    /// for removal on the next commit.    
++    /// for removal on the next commit.
+     pub fn remove_connector(&self, connector: connector::Handle) -> Result<(), Error<A::Error>> {
+         self.drm.remove_connector(connector).map_err(Error::DrmError)
+     }
+@@ -460,19 +460,19 @@
+     /// Fails if one new `connector` is not compatible with the underlying [`crtc`](drm::control::crtc)
+     /// (e.g. no suitable [`encoder`](drm::control::encoder) may be found)
+     /// or is not compatible with the currently pending
+-    /// [`Mode`](drm::control::Mode).    
++    /// [`Mode`](drm::control::Mode).
+     pub fn set_connectors(&self, connectors: &[connector::Handle]) -> Result<(), Error<A::Error>> {
+         self.drm.set_connectors(connectors).map_err(Error::DrmError)
+     }
+ 
+     /// Returns the currently active [`Mode`](drm::control::Mode)
+-    /// of the underlying [`crtc`](drm::control::crtc)    
++    /// of the underlying [`crtc`](drm::control::crtc)
+     pub fn current_mode(&self) -> Mode {
+         self.drm.current_mode()
+     }
+ 
+     /// Returns the currently pending [`Mode`](drm::control::Mode)
+-    /// to be used after the next commit.    
++    /// to be used after the next commit.
+     pub fn pending_mode(&self) -> Mode {
+         self.drm.pending_mode()
+     }
+--- a/src/backend/drm/surface/mod.rs
++++ b/src/backend/drm/surface/mod.rs
+@@ -1,5 +1,5 @@
+ use std::io;
+-use std::os::unix::io::{AsFd, BorrowedFd};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ use std::sync::atomic::Ordering;
+ use std::sync::Arc;
+ 
+@@ -445,7 +445,7 @@
+     }
+ 
+     /// Claim a plane so that it won't be used by a different crtc
+-    ///  
++    ///
+     /// Returns `None` if the plane could not be claimed
+     pub fn claim_plane(&self, plane: plane::Handle) -> Option<PlaneClaim> {
+         // Validate that we are called with an plane that belongs to us
+--- a/src/backend/egl/display.rs
++++ b/src/backend/egl/display.rs
+@@ -1,14 +1,12 @@
+ //! Type safe native types for safe egl initialisation
+ 
+-use std::{
+-    collections::HashSet,
++use std::{collections::HashSet,
+     ffi::{c_int, CStr},
+     hash::{Hash, Hasher},
+     mem::MaybeUninit,
+     ops::Deref,
+-    os::unix::io::{AsRawFd, FromRawFd, OwnedFd},
+-    sync::{Arc, LazyLock, Mutex, Weak},
+-};
++    sync::{Arc, LazyLock, Mutex, Weak}};
++use wawona_portable_io::{AsRawFd, FromRawFd, OwnedFd};
+ 
+ use indexmap::IndexSet;
+ use libc::c_void;
+--- a/src/backend/egl/fence.rs
++++ b/src/backend/egl/fence.rs
+@@ -1,6 +1,6 @@
+ //! EGL fence related structs
+ 
+-use std::os::unix::io::{FromRawFd, IntoRawFd, OwnedFd};
++use wawona_portable_io::{FromRawFd, IntoRawFd, OwnedFd};
+ use std::sync::Arc;
+ use std::time::Duration;
+ 
+--- a/src/backend/egl/native.rs
++++ b/src/backend/egl/native.rs
+@@ -13,7 +13,7 @@
+ use std::os::raw::c_int;
+ use std::os::raw::c_void;
+ #[cfg(feature = "backend_gbm")]
+-use std::os::unix::io::AsFd;
++use wawona_portable_io::AsFd;
+ use std::{fmt::Debug, marker::PhantomData, sync::Arc};
+ 
+ #[cfg(feature = "backend_winit")]
+@@ -65,7 +65,7 @@
+     };
+ }
+ 
+-/// Type, Raw handle and attributes used to call [`eglGetPlatformDisplayEXT`](https://www.khronos.org/registry/EGL/extensions/EXT/EGL_EXT_platform_base.txt)  
++/// Type, Raw handle and attributes used to call [`eglGetPlatformDisplayEXT`](https://www.khronos.org/registry/EGL/extensions/EXT/EGL_EXT_platform_base.txt)
+ pub struct EGLPlatform<'a> {
+     /// Required extensions to use this platform
+     pub required_extensions: &'static [&'static str],
+--- a/src/backend/input/tablet.rs
++++ b/src/backend/input/tablet.rs
+@@ -33,7 +33,7 @@
+     Mouse,
+     /// A mouse tool with a lens.
+     Lens,
+-    /// A rotary device with positional and rotation data.  
++    /// A rotary device with positional and rotation data.
+     Totem,
+     /// Type of the device is not known or does not match any known ones
+     Unknown,
+--- a/src/backend/libinput/mod.rs
++++ b/src/backend/libinput/mod.rs
+@@ -8,13 +8,12 @@
+ use input as libinput;
+ use input::event;
+ 
+-use std::{
+-    io,
+-    os::unix::io::{AsFd, BorrowedFd},
+-    path::PathBuf,
+-};
++use std::{io,
++    path::PathBuf};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ #[cfg(feature = "backend_session")]
+-use std::{os::unix::io::OwnedFd, path::Path};
++use std::{path::Path};
++use wawona_portable_io::OwnedFd;
+ 
+ use calloop::{EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory};
+ 
+--- a/src/backend/renderer/element/mod.rs
++++ b/src/backend/renderer/element/mod.rs
+@@ -139,7 +139,7 @@
+ #[derive(Debug, Clone, Copy)]
+ pub struct RenderElementState {
+     /// Holds the physical visible area of the element on the output in pixels.
+-    ///  
++    ///
+     /// Note: If the presentation_state is [`RenderElementPresentationState::Skipped`] this will be zero.
+     pub visible_area: usize,
+     /// Holds the presentation state of the element on the output
+--- a/src/backend/renderer/sync/egl.rs
++++ b/src/backend/renderer/sync/egl.rs
+@@ -1,4 +1,5 @@
+-use std::{os::unix::io::OwnedFd, time::Duration};
++use std::{time::Duration};
++use wawona_portable_io::OwnedFd;
+ 
+ use crate::backend::{
+     egl::fence::EGLFence,
+--- a/src/backend/renderer/sync/mod.rs
++++ b/src/backend/renderer/sync/mod.rs
+@@ -1,5 +1,6 @@
+ //! Helper for synchronizing rendering operations
+-use std::{error::Error, fmt, os::unix::io::OwnedFd, sync::Arc};
++use std::{error::Error, fmt, sync::Arc};
++use wawona_portable_io::OwnedFd;
+ 
+ use downcast_rs::{impl_downcast, Downcast};
+ 
+--- a/src/backend/session/libseat.rs
++++ b/src/backend/session/libseat.rs
+@@ -4,17 +4,15 @@
+ //! This requires libseat to be available on the system.
+ 
+ use libseat::{Seat, SeatEvent};
+-use std::{
+-    cell::RefCell,
++use std::{cell::RefCell,
+     collections::HashMap,
+-    os::unix::io::{AsFd, AsRawFd, FromRawFd, OwnedFd, RawFd},
+     path::Path,
+     rc::{Rc, Weak},
+     sync::{
+         atomic::{AtomicBool, Ordering},
+         Arc,
+-    },
+-};
++    }};
++use wawona_portable_io::{AsFd, AsRawFd, FromRawFd, OwnedFd, RawFd};
+ 
+ use rustix::{fs::OFlags, io::Errno};
+ 
+--- a/src/backend/session/mod.rs
++++ b/src/backend/session/mod.rs
+@@ -27,13 +27,11 @@
+ //! Other implementations can be provided out-of-tree.
+ 
+ use rustix::fs::OFlags;
+-use std::{
+-    cell::RefCell,
+-    os::unix::io::OwnedFd,
++use std::{cell::RefCell,
+     path::Path,
+     rc::Rc,
+-    sync::{Arc, Mutex},
+-};
++    sync::{Arc, Mutex}};
++use wawona_portable_io::OwnedFd;
+ 
+ /// General session interface.
+ ///
+--- a/src/backend/udev.rs
++++ b/src/backend/udev.rs
+@@ -39,13 +39,11 @@
+ 
+ use libc::dev_t;
+ use rustix::fs::stat;
+-use std::{
+-    collections::HashMap,
++use std::{collections::HashMap,
+     ffi::OsString,
+     fmt, io,
+-    os::unix::io::{AsFd, BorrowedFd},
+-    path::{Path, PathBuf},
+-};
++    path::{Path, PathBuf}};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ use udev::{Enumerator, EventType, MonitorBuilder, MonitorSocket};
+ 
+ use calloop::{EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory};
+--- a/src/backend/x11/mod.rs
++++ b/src/backend/x11/mod.rs
+@@ -96,15 +96,13 @@
+ };
+ */
+ use rustix::fs::{Mode, OFlags};
+-use std::{
+-    collections::HashMap,
++use std::{collections::HashMap,
+     io,
+-    os::unix::io::OwnedFd,
+     sync::{
+         atomic::{AtomicU32, Ordering},
+         mpsc, Arc, Mutex, Weak,
+-    },
+-};
++    }};
++use wawona_portable_io::OwnedFd;
+ use tracing::{debug_span, error, info, instrument, warn};
+ use x11rb::{
+     atom_manager,
+--- a/src/input/keyboard/keymap_file.rs
++++ b/src/input/keyboard/keymap_file.rs
+@@ -1,5 +1,5 @@
+ use std::ffi::CString;
+-use std::os::unix::io::{AsFd, BorrowedFd};
++use wawona_portable_io::{AsFd, BorrowedFd};
+ 
+ use sha2::{Digest, Sha256};
+ use tracing::error;
+--- a/src/input/keyboard/mod.rs
++++ b/src/input/keyboard/mod.rs
+@@ -246,6 +246,12 @@
+         // FIXME: This is an issue with the xkbcommon-rs crate that does not reflect this
+         // non-threadsafety properly.
+         let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
++        // libxkbcommon returns a null context when no include path can be added.
++        // Compiling a keymap against that pointer crashes the process.
++        if context.get_raw_ptr().is_null() {
++            error!("xkb context could not load an include path");
++            return Err(());
++        }
+         let keymap = xkb_config.compile_keymap(&context)?;
+         let state = xkb::State::new(&keymap);
+         let led_mapping = LedMapping::from_keymap(&keymap);
+@@ -729,7 +735,7 @@
+         keymap_file: &KeymapFile,
+         mods: ModifiersState,
+     ) -> bool {
+-        use std::os::unix::io::AsFd;
++        use wawona_portable_io::AsFd;
+         use tracing::warn;
+         use wayland_server::{protocol::wl_keyboard::KeymapFormat, Resource};
+ 
+--- a/src/input/pointer/cursor_image.rs
++++ b/src/input/pointer/cursor_image.rs
+@@ -13,7 +13,7 @@
+     pub hotspot: Point<i32, Logical>,
+ }
+ 
+-/// Data associated with XDG toplevel surface  
++/// Data associated with XDG toplevel surface
+ ///
+ /// ```no_run
+ /// # #[cfg(feature = "wayland_frontend")]
+--- a/src/utils/clock.rs
++++ b/src/utils/clock.rs
+@@ -1,5 +1,44 @@
++#[cfg(unix)]
+ use rustix::time::{ClockId, Timespec};
++#[cfg(not(unix))]
++use self::host_clock::{ClockId, Timespec};
+ use std::{cmp::Ordering, marker::PhantomData, ops::Add, time::Duration};
++
++#[cfg(not(unix))]
++mod host_clock {
++    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
++    pub enum ClockId {
++        Monotonic,
++        Realtime,
++    }
++
++    impl ClockId {
++        pub const Monotonic: Self = Self::Monotonic;
++        pub const Realtime: Self = Self::Realtime;
++    }
++
++    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
++    pub struct Timespec {
++        pub tv_sec: i64,
++        pub tv_nsec: i64,
++    }
++
++    pub fn clock_gettime(id: ClockId) -> Timespec {
++        let now = match id {
++            ClockId::Realtime => std::time::SystemTime::now()
++                .duration_since(std::time::UNIX_EPOCH)
++                .unwrap_or_default(),
++            ClockId::Monotonic => {
++                static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
++                START.get_or_init(std::time::Instant::now).elapsed()
++            }
++        };
++        Timespec {
++            tv_sec: now.as_secs() as i64,
++            tv_nsec: now.subsec_nanos() as i64,
++        }
++    }
++}
+ 
+ /// Marker for clock source that never returns a negative [`Time`]
+ pub trait NonNegativeClockSource: ClockSource {}
+@@ -43,7 +82,16 @@
+ 
+     /// Returns the current time
+     pub fn now(&self) -> Time<Kind> {
+-        rustix::time::clock_gettime(Kind::ID).into()
++        {
++            #[cfg(unix)]
++            {
++                rustix::time::clock_gettime(Kind::ID).into()
++            }
++            #[cfg(not(unix))]
++            {
++                host_clock::clock_gettime(Kind::ID).into()
++            }
++        }
+     }
+ 
+     /// Gets the id of the clock
+@@ -59,6 +107,14 @@
+ }
+ 
+ impl<Kind> Time<Kind> {
++    pub(crate) fn from_raw(tv_sec: i64, tv_nsec: i64) -> Self {
++        Self::from(Timespec { tv_sec, tv_nsec })
++    }
++
++    pub(crate) fn raw_parts(&self) -> (i64, i64) {
++        (self.tp.tv_sec as i64, self.tp.tv_nsec as i64)
++    }
++
+     /// Gets the duration from self until a later time
+     pub fn elapsed(elapsed: &Time<Kind>, later: Time<Kind>) -> Duration {
+         saturating_sub_timespec(later.tp, elapsed.tp).unwrap_or(Duration::ZERO)
+@@ -151,8 +207,8 @@
+     #[inline]
+     fn from(tp: Duration) -> Self {
+         let tp = Timespec {
+-            tv_sec: tp.as_secs() as rustix::time::Secs,
+-            tv_nsec: tp.subsec_nanos() as rustix::time::Nsecs,
++            tv_sec: tp.as_secs() as i64,
++            tv_nsec: tp.subsec_nanos() as i64,
+         };
+         Time {
+             tp,
+@@ -177,7 +233,7 @@
+     }
+ }
+ 
+-const NANOS_PER_SEC: rustix::time::Nsecs = 1_000_000_000;
++const NANOS_PER_SEC: i64 = 1_000_000_000;
+ 
+ fn saturating_sub_timespec(lhs: Timespec, rhs: Timespec) -> Option<Duration> {
+     debug_assert!(!lhs.tv_sec.is_negative());
+--- a/src/utils/fd.rs
++++ b/src/utils/fd.rs
+@@ -1,10 +1,8 @@
+ #![forbid(unsafe_op_in_unsafe_fn)]
+ 
+-use std::{
+-    os::unix::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd},
+-    path::PathBuf,
+-    sync::Arc,
+-};
++use std::{path::PathBuf,
++    sync::Arc};
++use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd, RawFd};
+ 
+ /// Ref-counted file descriptor of an open device node
+ #[derive(Debug, Clone)]
+--- a/src/utils/sealed_file.rs
++++ b/src/utils/sealed_file.rs
+@@ -1,9 +1,7 @@
+-use std::{
+-    ffi::CStr,
++use std::{ffi::CStr,
+     fs::File,
+-    io::Write,
+-    os::unix::io::{AsFd, AsRawFd, BorrowedFd, RawFd},
+-};
++    io::Write};
++use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, RawFd};
+ 
+ /// A file whose fd cannot be written by other processes
+ ///
+@@ -51,7 +49,40 @@
+     }
+ 
+     /// Create a `[SealedFile]` with the given binary data.
+-    #[cfg(not(any(target_os = "linux", target_os = "freebsd", target_os = "android")))]
++    #[cfg(windows)]
++    pub fn with_data(name: &CStr, data: &[u8]) -> Result<Self, std::io::Error> {
++        use std::fs::OpenOptions;
++        use std::io::{Seek, SeekFrom};
++
++        let _ = name;
++        let path = std::env::temp_dir().join(format!(
++            "wawona-sealed-{}-{}.bin",
++            std::process::id(),
++            std::time::SystemTime::now()
++                .duration_since(std::time::UNIX_EPOCH)
++                .map(|d| d.as_nanos())
++                .unwrap_or(0)
++        ));
++        {
++            let mut file = OpenOptions::new()
++                .create_new(true)
++                .read(true)
++                .write(true)
++                .open(&path)?;
++            file.write_all(data)?;
++            file.flush()?;
++            file.seek(SeekFrom::Start(0))?;
++        }
++        let file = OpenOptions::new().read(true).open(&path)?;
++        let _ = std::fs::remove_file(&path);
++        Ok(Self {
++            file,
++            size: data.len(),
++        })
++    }
++
++    /// Create a `[SealedFile]` with the given binary data.
++    #[cfg(all(unix, not(any(target_os = "linux", target_os = "freebsd", target_os = "android"))))]
+     pub fn with_data(name: &CStr, data: &[u8]) -> Result<Self, std::io::Error> {
+         use rand::{distr::Alphanumeric, Rng};
+         use rustix::{
+--- a/src/wayland/alpha_modifier/mod.rs
++++ b/src/wayland/alpha_modifier/mod.rs
+@@ -30,7 +30,7 @@
+ //!    }
+ //!
+ //!    fn client_compositor_state<'a>(&self, client: &'a wayland_server::Client) -> &'a CompositorClientState {
+-//!        &client.get_data::<ClientState>().unwrap().compositor_state    
++//!        &client.get_data::<ClientState>().unwrap().compositor_state
+ //!    }
+ //!
+ //!    fn commit(&mut self, surface: &WlSurface) {
+--- a/src/wayland/commit_timing/mod.rs
++++ b/src/wayland/commit_timing/mod.rs
+@@ -81,7 +81,11 @@
+ //! ```
+ use std::{cell::RefCell, collections::BinaryHeap, sync::Mutex};
+ 
+-use rustix::fs::Timespec;
++#[derive(Debug, PartialEq, Eq, Copy, Clone)]
++struct Timespec {
++    tv_sec: i64,
++    tv_nsec: i64,
++}
+ use wayland_protocols::wp::commit_timing::v1::server::{
+     wp_commit_timer_v1::{self, WpCommitTimerV1},
+     wp_commit_timing_manager_v1::{self, WpCommitTimingManagerV1},
+@@ -282,8 +286,8 @@
+                 let tv_sec = ((tv_sec_hi as u64) << 32) | tv_sec_lo as u64;
+ 
+                 let timestamp = Timestamp(Timespec {
+-                    tv_sec: tv_sec as rustix::time::Secs,
+-                    tv_nsec: tv_nsec as rustix::time::Nsecs,
++                    tv_sec: tv_sec as i64,
++                    tv_nsec: tv_nsec as i64,
+                 });
+ 
+                 let already_has_timestamp = with_states(&surface, move |states| {
+@@ -364,13 +368,14 @@
+ 
+ impl<Kind> From<Time<Kind>> for Timestamp {
+     fn from(value: Time<Kind>) -> Self {
+-        Self(value.into())
++        let (tv_sec, tv_nsec) = value.raw_parts();
++        Self(Timespec { tv_sec, tv_nsec })
+     }
+ }
+ 
+ impl<Kind> From<Timestamp> for Time<Kind> {
+     fn from(value: Timestamp) -> Self {
+-        Time::from(value.0)
++        Time::from_raw(value.0.tv_sec, value.0.tv_nsec)
+     }
+ }
+ 
+--- a/src/wayland/compositor/mod.rs
++++ b/src/wayland/compositor/mod.rs
+@@ -52,7 +52,7 @@
+ //!    }
+ //!
+ //!    fn client_compositor_state<'a>(&self, client: &'a wayland_server::Client) -> &'a CompositorClientState {
+-//!        &client.get_data::<ClientState>().unwrap().compositor_state    
++//!        &client.get_data::<ClientState>().unwrap().compositor_state
+ //!    }
+ //!
+ //!    fn commit(&mut self, surface: &wayland_server::protocol::wl_surface::WlSurface) {
+--- a/src/wayland/content_type/mod.rs
++++ b/src/wayland/content_type/mod.rs
+@@ -27,7 +27,7 @@
+ //!    }
+ //!
+ //!    fn client_compositor_state<'a>(&self, client: &'a wayland_server::Client) -> &'a CompositorClientState {
+-//!        &client.get_data::<ClientState>().unwrap().compositor_state    
++//!        &client.get_data::<ClientState>().unwrap().compositor_state
+ //!    }
+ //!
+ //!    fn commit(&mut self, surface: &WlSurface) {
+--- a/src/wayland/dmabuf/mod.rs
++++ b/src/wayland/dmabuf/mod.rs
+@@ -187,18 +187,40 @@
+ 
+ mod dispatch;
+ 
+-use std::{
+-    collections::HashMap,
++use std::{collections::HashMap,
+     ops::Sub,
+-    os::unix::io::AsFd,
+     sync::{
+         atomic::{AtomicBool, Ordering},
+         Arc, Mutex,
+-    },
+-};
++    }};
++use wawona_portable_io::AsFd;
+ 
+ use indexmap::{IndexMap, IndexSet};
++#[cfg(unix)]
+ use rustix::fs::{seek, SeekFrom};
++
++#[cfg(unix)]
++type DeviceId = libc::dev_t;
++#[cfg(not(unix))]
++type DeviceId = u64;
++
++fn plane_size(fd: &wawona_portable_io::OwnedFd) -> Result<u64, ()> {
++    #[cfg(unix)]
++    {
++        let size = seek(fd, SeekFrom::End(0)).map_err(|_| ())?;
++        let _ = seek(fd, SeekFrom::Start(0));
++        Ok(size)
++    }
++    #[cfg(windows)]
++    {
++        wawona_portable_io::file_size(fd.as_fd()).map_err(|_| ())
++    }
++    #[cfg(not(any(unix, windows)))]
++    {
++        let _ = fd;
++        Err(())
++    }
++}
+ use wayland_protocols::wp::linux_dmabuf::zv1::server::{
+     zwp_linux_buffer_params_v1::{self, ZwpLinuxBufferParamsV1},
+     zwp_linux_dmabuf_feedback_v1, zwp_linux_dmabuf_v1,
+@@ -226,7 +248,7 @@
+ 
+ #[derive(Debug, Clone, PartialEq)]
+ struct DmabufFeedbackTranche {
+-    target_device: libc::dev_t,
++    target_device: DeviceId,
+     flags: zwp_linux_dmabuf_feedback_v1::TrancheFlags,
+     indices: IndexSet<usize>,
+ }
+@@ -239,7 +261,7 @@
+ 
+ #[derive(Debug)]
+ struct DmabufFeedbackInner {
+-    main_device: libc::dev_t,
++    main_device: DeviceId,
+     format_table: DmabufFeedbackFormatTable,
+     tranches: Vec<DmabufFeedbackTranche>,
+ }
+@@ -256,7 +278,7 @@
+ /// Builder for [`DmabufFeedback`]
+ #[derive(Debug, Clone)]
+ pub struct DmabufFeedbackBuilder {
+-    main_device: libc::dev_t,
++    main_device: DeviceId,
+     main_tranche: DmabufFeedbackTranche,
+     formats: IndexSet<Format>,
+     preferred_tranches: Vec<DmabufFeedbackTranche>,
+@@ -312,7 +334,7 @@
+     ///
+     /// Preference tranches can be added with [`DmabufFeedbackBuilder::add_preference_tranche`]
+     /// and the main tranche will be put after all preference tranches
+-    pub fn new(main_device: libc::dev_t, formats: impl IntoIterator<Item = Format>) -> Self {
++    pub fn new(main_device: DeviceId, formats: impl IntoIterator<Item = Format>) -> Self {
+         let feedback_formats: IndexSet<Format> = formats.into_iter().collect();
+         let format_indices: IndexSet<usize> = (0..feedback_formats.len()).collect();
+         let main_tranche = DmabufFeedbackTranche {
+@@ -340,7 +362,7 @@
+     /// with the same target device and flags this tranche will be skipped.
+     pub fn add_preference_tranche(
+         mut self,
+-        target_device: libc::dev_t,
++        target_device: DeviceId,
+         flags: Option<zwp_linux_dmabuf_feedback_v1::TrancheFlags>,
+         formats: impl IntoIterator<Item = Format>,
+     ) -> Self {
+@@ -1093,7 +1115,7 @@
+         height: i32,
+         format: u32,
+         flags: WEnum<zwp_linux_buffer_params_v1::Flags>,
+-        _node: Option<libc::dev_t>,
++        _node: Option<DeviceId>,
+     ) -> Option<Dmabuf> {
+         // We cannot create a dmabuf if the parameters have already been used.
+         if !self.ensure_unused(params) {
+@@ -1161,9 +1183,7 @@
+                 }
+             };
+ 
+-            if let Ok(size) = seek(&plane.fd, SeekFrom::End(0)) {
+-                // Reset seek point
+-                let _ = seek(&plane.fd, SeekFrom::Start(0));
++            if let Ok(size) = plane_size(&plane.fd) {
+ 
+                 if plane.offset as u64 > size {
+                     params.post_error(
+--- a/src/wayland/drm_syncobj/mod.rs
++++ b/src/wayland/drm_syncobj/mod.rs
+@@ -39,11 +39,9 @@
+ //! delegate_drm_syncobj!(State);
+ //! ```
+ 
+-use std::{
+-    cell::RefCell,
+-    os::unix::io::AsFd,
+-    sync::{Arc, Weak},
+-};
++use std::{cell::RefCell,
++    sync::{Arc, Weak}};
++use wawona_portable_io::AsFd;
+ use tracing::warn;
+ use wayland_protocols::wp::linux_drm_syncobj::v1::server::{
+     wp_linux_drm_syncobj_manager_v1::{self, WpLinuxDrmSyncobjManagerV1},
+--- a/src/wayland/drm_syncobj/sync_point.rs
++++ b/src/wayland/drm_syncobj/sync_point.rs
+@@ -2,14 +2,12 @@
+ use calloop::{EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory};
+ use drm::control::Device;
+ use std::sync::{Mutex, Weak};
+-use std::{
+-    io,
+-    os::unix::io::{AsFd, BorrowedFd, OwnedFd},
++use std::{io,
+     sync::{
+         atomic::{AtomicBool, Ordering},
+         Arc,
+-    },
+-};
++    }};
++use wawona_portable_io::{AsFd, BorrowedFd, OwnedFd};
+ 
+ use crate::backend::drm::{DrmDeviceFd, WeakDrmDeviceFd};
+ use crate::backend::renderer::sync::{Fence, Interrupted};
+--- a/src/wayland/fifo/mod.rs
++++ b/src/wayland/fifo/mod.rs
+@@ -53,7 +53,7 @@
+ //!         .current()
+ //!         .barrier
+ //!         .take();
+-//!     
++//!
+ //!     if let Some(fifo_barrier) = fifo_barrier {
+ //!         fifo_barrier.signal();
+ //!         // ..signal blocker cleared
+--- a/src/wayland/input_method/mod.rs
++++ b/src/wayland/input_method/mod.rs
+@@ -67,7 +67,7 @@
+ 
+ use wayland_server::{
+     backend::GlobalId, protocol::wl_surface::WlSurface, Client, DataInit, Dispatch, DisplayHandle,
+-    GlobalDispatch, New,
++    GlobalDispatch, New, Resource,
+ };
+ 
+ use wayland_protocols_misc::zwp_input_method_v2::server::{
+@@ -195,11 +195,11 @@
+ {
+     fn request(
+         _state: &mut D,
+-        _client: &Client,
+-        _: &ZwpInputMethodManagerV2,
++        client: &Client,
++        manager: &ZwpInputMethodManagerV2,
+         request: zwp_input_method_manager_v2::Request,
+         _: &(),
+-        _dh: &DisplayHandle,
++        dh: &DisplayHandle,
+         data_init: &mut DataInit<'_, D>,
+     ) {
+         match request {
+@@ -214,7 +214,20 @@
+                 text_input_handle.with_focused_text_input(|ti, surface| {
+                     ti.enter(surface);
+                 });
+-                let keyboard_handle = seat.get_keyboard().unwrap();
++                let Some(keyboard_handle) = seat.get_keyboard() else {
++                    // Returning without object data panics the server while the
++                    // client is still alive. Disconnect only this client.
++                    client.kill(
++                        dh,
++                        wayland_server::backend::protocol::ProtocolError {
++                            code: 0,
++                            object_id: manager.id().protocol_id(),
++                            object_interface: "zwp_input_method_manager_v2".into(),
++                            message: "seat has no keyboard".into(),
++                        },
++                    );
++                    return;
++                };
+                 let instance = data_init.init(
+                     input_method,
+                     InputMethodUserData {
+--- a/src/wayland/security_context/listener_source.rs
++++ b/src/wayland/security_context/listener_source.rs
+@@ -5,13 +5,8 @@
+ use calloop::{
+     generic::Generic, EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory,
+ };
+-use std::{
+-    io,
+-    os::unix::{
+-        io::OwnedFd,
+-        net::{UnixListener, UnixStream},
+-    },
+-};
++use std::io;
++use wawona_portable_io::{OwnedFd, UnixListener, UnixStream};
+ 
+ /// Security context listener event source.
+ ///
+--- a/src/wayland/security_context/mod.rs
++++ b/src/wayland/security_context/mod.rs
+@@ -1,9 +1,7 @@
+ //! Utilities for handling the security context protocol
+ 
+-use std::{
+-    os::unix::{io::OwnedFd, net::UnixListener},
+-    sync::Mutex,
+-};
++use std::sync::Mutex;
++use wawona_portable_io::{OwnedFd, UnixListener};
+ use tracing::error;
+ use wayland_protocols::wp::security_context::v1::server::{
+     wp_security_context_manager_v1::{self, WpSecurityContextManagerV1},
+--- a/src/wayland/selection/data_device/dnd_grab.rs
++++ b/src/wayland/selection/data_device/dnd_grab.rs
+@@ -1,9 +1,7 @@
+-use std::{
+-    cell::RefCell,
++use std::{cell::RefCell,
+     fmt,
+-    os::unix::io::{AsFd, OwnedFd},
+-    sync::{Arc, Mutex},
+-};
++    sync::{Arc, Mutex}};
++use wawona_portable_io::{AsFd, OwnedFd};
+ 
+ use wayland_server::{
+     backend::{protocol::Message, ClientId, Handle, ObjectData, ObjectId},
+--- a/src/wayland/selection/data_device/mod.rs
++++ b/src/wayland/selection/data_device/mod.rs
+@@ -68,10 +68,8 @@
+ //! // You're now ready to go!
+ //! ```
+ 
+-use std::{
+-    cell::{Ref, RefCell},
+-    os::unix::io::OwnedFd,
+-};
++use std::cell::{Ref, RefCell};
++use wawona_portable_io::OwnedFd;
+ 
+ use tracing::instrument;
+ use wayland_server::{
+@@ -158,37 +156,91 @@
+     /// callback is informational only.
+     /// * `mime_type` - The accepted mime type
+     /// * `seat` - The seat on which the DnD action was chosen.
+-    fn accept(&mut self, mime_type: Option<String>, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    /// * `client` - The client that owns the offer resource.
++    /// * `offer_id` - The protocol id of the offer resource that replied.
++    /// * `serial` - The serial from the client's accept request.
++    fn accept(
++        &mut self,
++        mime_type: Option<String>,
++        seat: Seat<Self>,
++        generation: u64,
++        client: wayland_server::backend::ClientId,
++        offer_id: u32,
++        serial: u32,
++    ) {
++        let _ = (mime_type, seat, generation, client, offer_id, serial);
++    }
+ 
+     /// The client chose an action
+     /// * `action` - The chosen action
+     /// * `seat` - The seat on which the DnD action was chosen.
+-    fn action(&mut self, action: DndAction, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    /// * `client` - The client that owns the offer resource.
++    /// * `offer_id` - The protocol id of the offer resource that replied.
++    fn action(
++        &mut self,
++        action: DndAction,
++        seat: Seat<Self>,
++        generation: u64,
++        client: wayland_server::backend::ClientId,
++        offer_id: u32,
++    ) {
++        let _ = (action, seat, generation, client, offer_id);
++    }
+ 
+     /// The DnD resource was dropped by the user
+     ///
+     /// After that, the client can still interact with your resource
+     /// * `seat` - The seat on which the DnD was dropped.
+-    fn dropped(&mut self, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    fn dropped(&mut self, seat: Seat<Self>, generation: u64) {
++        let _ = (seat, generation);
++    }
++
++    /// The offer resource was destroyed.
++    ///
++    /// This runs when the client destroys the offer, including destruction
++    /// without `finish` and destruction caused by client disconnect.
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    /// * `client` - The client that owned the offer resource.
++    /// * `offer_id` - The protocol id of the destroyed offer.
++    fn offer_destroyed(
++        &mut self,
++        generation: u64,
++        client: wayland_server::backend::ClientId,
++        offer_id: u32,
++    ) {
++        let _ = (generation, client, offer_id);
++    }
+ 
+     /// The Dnd was cancelled
+     ///
+     /// The client can no longer interact
+     /// * `seat` - The seat on which the DnD action was cancelled.
+-    fn cancelled(&mut self, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    fn cancelled(&mut self, seat: Seat<Self>, generation: u64) {
++        let _ = generation;
++    }
+ 
+     /// The client requested for data to be sent
+     ///
+     /// * `mime_type` - The requested mime type
+     /// * `fd` - The FD to write into
+     /// * `seat` - The seat on which the DnD data is to be sent.
+-    fn send(&mut self, mime_type: String, fd: OwnedFd, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    fn send(&mut self, mime_type: String, fd: OwnedFd, seat: Seat<Self>, generation: u64) {
++        let _ = (mime_type, fd, seat, generation);
++    }
+ 
+     /// The client has finished interacting with the resource
+     ///
+     /// This can only happen after the resource was dropped.
+     /// * `seat` - The seat on which the DnD action was finished.
+-    fn finished(&mut self, seat: Seat<Self>) {}
++    /// * `generation` - The server offer generation from [`SourceMetadata`].
++    fn finished(&mut self, seat: Seat<Self>, generation: u64) {
++        let _ = generation;
++    }
+ }
+ 
+ /// State of data device
+--- a/src/wayland/selection/data_device/server_dnd_grab.rs
++++ b/src/wayland/selection/data_device/server_dnd_grab.rs
+@@ -1,9 +1,9 @@
+ use std::{
+     cell::RefCell,
+     fmt,
+-    os::unix::io::OwnedFd,
+     sync::{Arc, Mutex},
+ };
++use wawona_portable_io::OwnedFd;
+ 
+ use wayland_server::{
+     backend::{protocol::Message, ClientId, Handle, ObjectData, ObjectId},
+@@ -150,6 +150,7 @@
+                     dropped: false,
+                     accepted: true,
+                     chosen_action: DndAction::empty(),
++                    enter_serial: 0,
+                 }));
+                 for device in seat_data
+                     .known_data_devices()
+@@ -182,6 +183,7 @@
+                     }
+                     offer.source_actions(self.metadata.dnd_action);
+                     device.enter(serial.into(), &surface, x, y, Some(&offer));
++                    offer_data.lock().unwrap().enter_serial = serial.into();
+                     self.pending_offers.push(offer);
+                 }
+                 self.offer_data = Some(offer_data);
+@@ -227,9 +229,9 @@
+             }
+         }
+ 
+-        ServerDndGrabHandler::dropped(data, self.seat.clone());
++        ServerDndGrabHandler::dropped(data, self.seat.clone(), self.metadata.generation);
+         if !validated {
+-            data.cancelled(self.seat.clone());
++            data.cancelled(self.seat.clone(), self.metadata.generation);
+         }
+         // in all cases abandon the drop
+         // no more buttons are pressed, release the grab
+@@ -479,6 +481,7 @@
+     dropped: bool,
+     accepted: bool,
+     chosen_action: DndAction,
++    enter_serial: u32,
+ }
+ 
+ struct ServerDndData {
+@@ -495,12 +498,12 @@
+         self: Arc<Self>,
+         dh: &Handle,
+         handler: &mut D,
+-        _client_id: ClientId,
++        client_id: ClientId,
+         msg: Message<ObjectId, OwnedFd>,
+     ) -> Option<Arc<dyn ObjectData<D>>> {
+         let dh = DisplayHandle::from(dh.clone());
+         if let Ok((resource, request)) = WlDataOffer::parse_request(&dh, msg) {
+-            handle_server_dnd(handler, &resource, request, &self);
++            handle_server_dnd(handler, &resource, request, &self, client_id);
+         }
+ 
+         None
+@@ -509,10 +512,15 @@
+     fn destroyed(
+         self: Arc<Self>,
+         _handle: &Handle,
+-        _data: &mut D,
+-        _client_id: ClientId,
+-        _object_id: ObjectId,
+-    ) {
++        data: &mut D,
++        client_id: ClientId,
++        object_id: ObjectId,
++    ) {
++        data.offer_destroyed(
++            self.metadata.generation,
++            client_id,
++            object_id.protocol_id(),
++        );
+     }
+ }
+ 
+@@ -521,6 +529,7 @@
+     offer: &WlDataOffer,
+     request: wl_data_offer::Request,
+     data: &ServerDndData,
++    client_id: ClientId,
+ ) where
+     D: DataDeviceHandler + SeatHandler + 'static,
+ {
+@@ -540,18 +549,28 @@
+ 
+     let mut data = offer_data.lock().unwrap();
+     match request {
+-        Request::Accept { mime_type, .. } => {
++        Request::Accept { serial, mime_type } => {
++            if data.enter_serial != 0 && serial != data.enter_serial {
++                return;
++            }
+             if let Some(mtype) = &mime_type {
+                 data.accepted = metadata.mime_types.contains(mtype);
+             } else {
+                 data.accepted = false;
+             }
+-            handler.accept(mime_type, seat)
++            handler.accept(
++                mime_type,
++                seat,
++                metadata.generation,
++                client_id,
++                offer.id().protocol_id(),
++                data.enter_serial,
++            )
+         }
+         Request::Receive { mime_type, fd } => {
+             // check if the source and associated mime type is still valid
+             if metadata.mime_types.contains(&mime_type) && data.active {
+-                handler.send(mime_type, fd, seat);
++                handler.send(mime_type, fd, seat, metadata.generation);
+             }
+         }
+         Request::Destroy => {}
+@@ -585,7 +604,7 @@
+                 return;
+             }
+ 
+-            handler.finished(seat);
++            handler.finished(seat, metadata.generation);
+             data.active = false;
+         }
+         Request::SetActions {
+@@ -612,7 +631,13 @@
+             if chosen_action != data.chosen_action {
+                 data.chosen_action = chosen_action;
+                 offer.action(chosen_action);
+-                handler.action(chosen_action, seat);
++                handler.action(
++                    chosen_action,
++                    seat,
++                    metadata.generation,
++                    client_id,
++                    offer.id().protocol_id(),
++                );
+             }
+         }
+         _ => unreachable!(),
+--- a/src/wayland/selection/data_device/source.rs
++++ b/src/wayland/selection/data_device/source.rs
+@@ -19,6 +19,8 @@
+     pub mime_types: Vec<String>,
+     /// The Drag'n'Drop actions supported by this source
+     pub dnd_action: DndAction,
++    /// Compositor generation for this server offer. Zero means unset.
++    pub generation: u64,
+ }
+ 
+ impl Default for SourceMetadata {
+@@ -26,6 +28,7 @@
+         Self {
+             mime_types: Vec::new(),
+             dnd_action: DndAction::None,
++            generation: 0,
+         }
+     }
+ }
+--- a/src/wayland/selection/mod.rs
++++ b/src/wayland/selection/mod.rs
+@@ -11,7 +11,7 @@
+ //! - The [`wlr_data_control`](wlr_data_control/index.html) module to hook data control into
+ //!   clipboard and primary selection
+ 
+-use std::os::unix::io::OwnedFd;
++use wawona_portable_io::OwnedFd;
+ 
+ use crate::input::{Seat, SeatHandler};
+ 
+--- a/src/wayland/selection/offer.rs
++++ b/src/wayland/selection/offer.rs
+@@ -1,4 +1,4 @@
+-use std::os::unix::io::OwnedFd;
++use wawona_portable_io::OwnedFd;
+ use std::sync::Arc;
+ 
+ use tracing::debug;
+--- a/src/wayland/selection/primary_selection/mod.rs
++++ b/src/wayland/selection/primary_selection/mod.rs
+@@ -63,11 +63,9 @@
+ //! // You're now ready to go!
+ //! ```
+ 
+-use std::{
+-    cell::{Ref, RefCell},
+-    os::unix::io::OwnedFd,
+-    sync::Arc,
+-};
++use std::{cell::{Ref, RefCell},
++    sync::Arc};
++use wawona_portable_io::OwnedFd;
+ 
+ use tracing::instrument;
+ use wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_device_manager_v1::ZwpPrimarySelectionDeviceManagerV1 as PrimaryDeviceManager;
+--- a/src/wayland/selection/source.rs
++++ b/src/wayland/selection/source.rs
+@@ -1,4 +1,4 @@
+-use std::os::unix::io::{AsFd, OwnedFd};
++use wawona_portable_io::{AsFd, OwnedFd};
+ 
+ use wayland_protocols::ext::data_control::v1::server::ext_data_control_source_v1::ExtDataControlSourceV1;
+ use wayland_protocols::wp::primary_selection::zv1::server::zwp_primary_selection_source_v1::ZwpPrimarySelectionSourceV1 as PrimarySource;
+@@ -25,6 +25,14 @@
+     /// Mime types associated with the source.
+     pub fn mime_types(&self) -> Vec<String> {
+         self.provider.mime_types()
++    }
++
++    /// Ask this source to write `mime_type` into `fd`.
++    ///
++    /// `new_selection` runs before the seat selection is replaced, so callers
++    /// must use the source passed to that callback rather than the seat.
++    pub fn send(&self, mime_type: String, fd: OwnedFd) {
++        self.provider.send(mime_type, fd);
+     }
+ }
+ 
+--- a/src/wayland/shell/wlr_layer/mod.rs
++++ b/src/wayland/shell/wlr_layer/mod.rs
+@@ -74,7 +74,7 @@
+ /// The role of a wlr_layer_shell_surface
+ pub const LAYER_SURFACE_ROLE: &str = "zwlr_layer_surface_v1";
+ 
+-/// Data associated with XDG popup surface  
++/// Data associated with XDG popup surface
+ ///
+ /// ```no_run
+ /// use smithay::wayland::compositor;
+--- a/src/wayland/shell/xdg/decoration.rs
++++ b/src/wayland/shell/xdg/decoration.rs
+@@ -84,7 +84,7 @@
+ //! delegate_xdg_shell!(State);
+ //! delegate_xdg_decoration!(State);
+ //!
+-//! // You are ready to go!  
++//! // You are ready to go!
+ // TODO: Describe how to change decoration mode.
+ 
+ use wayland_protocols::xdg::decoration::zv1::server::{
+--- a/src/wayland/shell/xdg/dialog.rs
++++ b/src/wayland/shell/xdg/dialog.rs
+@@ -72,7 +72,7 @@
+ //! delegate_xdg_shell!(State);
+ //! delegate_xdg_dialog!(State);
+ //!
+-//! // You are ready to go!  
++//! // You are ready to go!
+ 
+ use wayland_protocols::xdg::dialog::v1::server::{
+     xdg_dialog_v1::{self, XdgDialogV1},
+--- a/src/wayland/shell/xdg/mod.rs
++++ b/src/wayland/shell/xdg/mod.rs
+@@ -378,7 +378,7 @@
+     }
+ );
+ 
+-/// Data associated with XDG toplevel surface  
++/// Data associated with XDG toplevel surface
+ ///
+ /// ```no_run
+ /// use smithay::wayland::compositor;
+@@ -452,7 +452,7 @@
+     }
+ );
+ 
+-/// Data associated with XDG popup surface  
++/// Data associated with XDG popup surface
+ ///
+ /// ```no_run
+ /// use smithay::wayland::compositor;
+--- a/src/wayland/shm/handlers.rs
++++ b/src/wayland/shm/handlers.rs
+@@ -8,7 +8,8 @@
+     BufferData, ShmHandler, ShmPoolUserData, ShmState,
+ };
+ 
+-use std::{num::NonZeroUsize, os::unix::io::AsRawFd, sync::Arc};
++use std::{num::NonZeroUsize, sync::Arc};
++use wawona_portable_io::AsRawFd;
+ use wayland_server::{
+     backend::ClientId,
+     protocol::{
+--- a/src/wayland/shm/pool.rs
++++ b/src/wayland/shm/pool.rs
+@@ -1,18 +1,17 @@
+ #![deny(unsafe_op_in_unsafe_fn)]
+ 
+-use std::{
+-    cell::Cell,
++use std::{cell::Cell,
+     mem,
+     num::NonZeroUsize,
+-    os::unix::io::{AsFd, BorrowedFd, OwnedFd},
+     ptr,
+     sync::{
+         mpsc::{channel, Sender},
+         LazyLock, OnceLock, RwLock,
+     },
+-    thread,
+-};
+-
++    thread};
++use wawona_portable_io::{AsFd, BorrowedFd, OwnedFd};
++
++#[cfg(unix)]
+ use rustix::mm;
+ use tracing::{debug, instrument, trace};
+ 
+@@ -43,6 +42,7 @@
+ 
+ thread_local!(static SIGBUS_GUARD: Cell<(*const MemMap, bool)> = const { Cell::new((ptr::null_mut(), false)) });
+ 
++#[cfg(unix)]
+ static OLD_SIGBUS_HANDLER: OnceLock<libc::sigaction> = OnceLock::new();
+ 
+ #[derive(Debug)]
+@@ -259,6 +259,7 @@
+ }
+ 
+ /// A simple wrapper with some default arguments for `nix::mman::mmap`.
++#[cfg(unix)]
+ unsafe fn map(fd: BorrowedFd<'_>, size: NonZeroUsize) -> Result<*mut u8, ()> {
+     let ret = unsafe {
+         mm::mmap(
+@@ -273,13 +274,25 @@
+     ret.map(|p| p as *mut u8).map_err(|_| ())
+ }
+ 
++#[cfg(windows)]
++unsafe fn map(fd: BorrowedFd<'_>, size: NonZeroUsize) -> Result<*mut u8, ()> {
++    unsafe { wawona_portable_io::map_shared(fd, size.into(), 0) }.map_err(|_| ())
++}
++
+ /// A simple wrapper for `nix::mman::munmap`.
+ #[profiling::function]
++#[cfg(unix)]
+ unsafe fn unmap(ptr: *mut u8, size: usize) -> Result<(), ()> {
+     let ret = unsafe { mm::munmap(ptr as *mut _, size) };
+     ret.map_err(|_| ())
+ }
+ 
++#[cfg(windows)]
++unsafe fn unmap(ptr: *mut u8, size: usize) -> Result<(), ()> {
++    unsafe { wawona_portable_io::unmap_shared(ptr, size) }.map_err(|_| ())
++}
++
++#[cfg(unix)]
+ unsafe fn nullify_map(ptr: *mut u8, size: usize) -> Result<(), ()> {
+     let ret = unsafe {
+         mm::mmap_anonymous(
+@@ -292,7 +305,13 @@
+     ret.map(|_| ()).map_err(|_| ())
+ }
+ 
++#[cfg(windows)]
++unsafe fn nullify_map(ptr: *mut u8, size: usize) -> Result<(), ()> {
++    unsafe { wawona_portable_io::replace_with_anonymous(ptr, size) }.map_err(|_| ())
++}
++
+ /// The sigbus handler will be placed only once
++#[cfg(unix)]
+ unsafe fn place_sigbus_handler() {
+     let _ = OLD_SIGBUS_HANDLER.get_or_init(|| {
+         // create our sigbus handler
+@@ -314,6 +333,81 @@
+     });
+ }
+ 
++#[cfg(windows)]
++unsafe fn place_sigbus_handler() {
++    use std::sync::Once;
++    static ONCE: Once = Once::new();
++    ONCE.call_once(|| {
++        unsafe {
++            windows_sys_add_handler();
++        }
++    });
++}
++
++#[cfg(windows)]
++unsafe fn windows_sys_add_handler() {
++    // The vectored handler lives in this module so a truncated client pool
++    // becomes a failed buffer access.
++    unsafe extern "system" fn handler(info: *mut ExceptionPointers) -> i32 {
++        const EXCEPTION_CONTINUE_SEARCH: i32 = 0;
++        const EXCEPTION_CONTINUE_EXECUTION: i32 = -1;
++        const EXCEPTION_IN_PAGE_ERROR: u32 = 0xC000_0006;
++        const EXCEPTION_ACCESS_VIOLATION: u32 = 0xC000_0005;
++        if info.is_null() {
++            return EXCEPTION_CONTINUE_SEARCH;
++        }
++        let record = unsafe { &*(*info).exception_record };
++        if record.code != EXCEPTION_IN_PAGE_ERROR && record.code != EXCEPTION_ACCESS_VIOLATION {
++            return EXCEPTION_CONTINUE_SEARCH;
++        }
++        let faulty = record.address as *mut u8;
++        let mut handled = false;
++        SIGBUS_GUARD.with(|guard| {
++            let (memmap, _) = guard.get();
++            if let Some(map) = unsafe { memmap.as_ref() } {
++                if map.contains(faulty) {
++                    guard.set((memmap, true));
++                    let _ = map.nullify();
++                    handled = true;
++                }
++            }
++        });
++        if handled {
++            EXCEPTION_CONTINUE_EXECUTION
++        } else {
++            EXCEPTION_CONTINUE_SEARCH
++        }
++    }
++
++    #[repr(C)]
++    struct ExceptionRecord {
++        code: u32,
++        flags: u32,
++        record: *mut ExceptionRecord,
++        address: *mut std::ffi::c_void,
++        count: u32,
++        info: [usize; 15],
++    }
++    #[repr(C)]
++    struct ExceptionPointers {
++        exception_record: *mut ExceptionRecord,
++        context: *mut std::ffi::c_void,
++    }
++
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        fn AddVectoredExceptionHandler(
++            first: u32,
++            handler: unsafe extern "system" fn(*mut ExceptionPointers) -> i32,
++        ) -> *mut std::ffi::c_void;
++    }
++
++    unsafe {
++        AddVectoredExceptionHandler(1, handler);
++    }
++}
++
++#[cfg(unix)]
+ unsafe fn reraise_sigbus() {
+     // reset the old sigaction
+     unsafe {
+@@ -322,6 +416,7 @@
+     }
+ }
+ 
++#[cfg(unix)]
+ extern "C" fn sigbus_handler(_signum: libc::c_int, info: *mut libc::siginfo_t, _context: *mut libc::c_void) {
+     let faulty_ptr = unsafe { siginfo_si_addr(info) } as *mut u8;
+     SIGBUS_GUARD.with(|guard| {
+@@ -364,7 +459,7 @@
+     unsafe { (*(info as *const siginfo_t)).si_addr }
+ }
+ 
+-#[cfg(not(any(target_os = "linux", target_os = "android")))]
++#[cfg(all(unix, not(any(target_os = "linux", target_os = "android"))))]
+ unsafe fn siginfo_si_addr(info: *mut libc::siginfo_t) -> *mut libc::c_void {
+     unsafe { (*info).si_addr as _ }
+ }
+--- a/src/wayland/socket.rs
++++ b/src/wayland/socket.rs
+@@ -44,7 +44,8 @@
+ //! # }
+ //! ```
+ 
+-use std::{ffi::OsStr, io, os::unix::net::UnixStream};
++use std::{ffi::OsStr, io};
++use wawona_portable_io::UnixStream;
+ 
+ use calloop::{
+     generic::Generic, EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory,
+--- a/src/wayland/tablet_manager/mod.rs
++++ b/src/wayland/tablet_manager/mod.rs
+@@ -33,7 +33,7 @@
+ //!    .tablet_seat()                     // Get TabletSeat asosiated with this seat
+ //!    .add_tablet::<State>(              // Add a new tablet to a seat
+ //!      &display_handle,
+-//!      &TabletDescriptor {    
++//!      &TabletDescriptor {
+ //!        name: "Test".into(),
+ //!        usb_id: None,
+ //!        syspath: None,
+@@ -88,7 +88,7 @@
+ //!    .tablet_seat()                     // Get TabletSeat asosiated with this seat
+ //!    .add_tablet(                       // Add a new tablet to a seat
+ //!      display
+-//!      &TabletDescriptor {    
++//!      &TabletDescriptor {
+ //!        name: "Test".into(),
+ //!        usb_id: None,
+ //!        syspath: None,
+--- a/src/wayland/viewporter/mod.rs
++++ b/src/wayland/viewporter/mod.rs
+@@ -376,7 +376,7 @@
+                 viewport.post_error(
+                     wp_viewport::Error::OutOfBuffer as u32,
+                     format!(
+-                        "source rectangle x={},y={},w={},h={} extends outside of the content area x={},y={},w={},h={}", 
++                        "source rectangle x={},y={},w={},h={} extends outside of the content area x={},y={},w={},h={}",
+                         src.loc.x, src.loc.y, src.size.w, src.size.h,
+                         buffer_rect.loc.x, buffer_rect.loc.y, buffer_rect.size.w, buffer_rect.size.h),
+                 );
+--- a/src/wayland/virtual_keyboard/virtual_keyboard_handle.rs
++++ b/src/wayland/virtual_keyboard/virtual_keyboard_handle.rs
+@@ -1,4 +1,4 @@
+-use std::os::unix::io::OwnedFd;
++use wawona_portable_io::OwnedFd;
+ use std::{
+     fmt,
+     sync::{Arc, Mutex},
+--- a/src/wayland/xwayland_shell.rs
++++ b/src/wayland/xwayland_shell.rs
+@@ -34,7 +34,7 @@
+ //! #  use smithay::wayland::selection::SelectionTarget;
+ //! #  use smithay::xwayland::{XWayland, XWaylandEvent, X11Wm, XwmHandler, xwm::{ResizeEdge, Reorder}};
+ //! #  use smithay::utils::{Rectangle, Logical};
+-//! #  use std::os::unix::io::OwnedFd;
++//! #  use wawona_portable_io::OwnedFd;
+ //! #  use std::process::Stdio;
+ //!
+ //! impl XwmHandler for State {
+--- a/src/xwayland/x11_sockets.rs
++++ b/src/xwayland/x11_sockets.rs
+@@ -1,7 +1,5 @@
+-use std::{
+-    io::{Read, Write},
+-    os::unix::net::UnixStream,
+-};
++use std::{io::{Read, Write}};
++use wawona_portable_io::UnixStream;
+ 
+ use tracing::{debug, info, warn};
+ 
+--- a/src/xwayland/xserver.rs
++++ b/src/xwayland/xserver.rs
+@@ -1,7 +1,5 @@
+-use std::{
+-    env,
++use std::{env,
+     ffi::OsStr,
+-    os::fd::{BorrowedFd, OwnedFd},
+     os::unix::{
+         io::{AsRawFd, RawFd},
+         net::UnixStream,
+@@ -9,8 +7,8 @@
+     },
+     process::{Child, Command},
+     sync::{Arc, Mutex},
+-    thread,
+-};
++    thread};
++use wawona_portable_io::{BorrowedFd, OwnedFd};
+ 
+ use tracing::{error, info, trace};
+ use wayland_server::backend::{ClientData, ClientId, DisconnectReason};
+--- a/src/xwayland/xwm/mod.rs
++++ b/src/xwayland/xwm/mod.rs
+@@ -31,7 +31,7 @@
+ //! #  use smithay::wayland::selection::SelectionTarget;
+ //! #  use smithay::xwayland::{XWayland, XWaylandEvent, X11Wm, X11Surface, XwmHandler, xwm::{XwmId, ResizeEdge, Reorder}};
+ //! #  use smithay::utils::{Rectangle, Logical};
+-//! #  use std::os::unix::io::OwnedFd;
++//! #  use wawona_portable_io::OwnedFd;
+ //! #  use std::process::Stdio;
+ //! #
+ //! struct State { /* ... */ }
+@@ -83,7 +83,7 @@
+ //!             client.clone(),
+ //!         )
+ //!         .expect("Failed to attach X11 Window Manager");
+-//!         
++//!
+ //!         // store the WM somewhere
+ //!     }
+ //!     XWaylandEvent::Error => eprintln!("XWayland failed to start!"),
+@@ -102,16 +102,11 @@
+ use atomic_float::AtomicF64;
+ use calloop::{generic::Generic, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
+ use rustix::fs::OFlags;
+-use std::{
+-    cmp::Reverse,
++use std::{cmp::Reverse,
+     collections::{BinaryHeap, HashMap},
+     fmt,
+-    os::unix::{
+-        io::{AsFd, BorrowedFd, OwnedFd},
+-        net::UnixStream,
+-    },
+-    sync::{atomic::Ordering, Arc},
+-};
++    sync::{atomic::Ordering, Arc}};
++use wawona_portable_io::{AsFd, BorrowedFd, OwnedFd, UnixStream};
+ use tracing::{debug, debug_span, error, info, trace, warn};
+ use wayland_server::Resource;
+ 
+@@ -1068,7 +1063,7 @@
+     ///
+     /// So if windows `A -> C` are given in order and the internal stack is `C -> B -> A`,
+     /// no reordering will occur.
+-    ///  
++    ///
+     /// See [`X11Wm::update_stacking_order_downwards`] for a variant of this algorithm,
+     /// which works from the top down or [`X11Wm::raise_window`] for an easier but
+     /// much more limited way to reorder.

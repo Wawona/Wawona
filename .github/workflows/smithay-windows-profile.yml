@@ -1,0 +1,130 @@
+name: Smithay Windows source profile equivalence
+on:
+  pull_request:
+    paths:
+      - 'xtask/src/windows_smithay_profile.rs'
+      - 'xtask/src/bin/smithay-windows-profile.rs'
+      - 'third_party/smithay-windows-portability.patch'
+      - 'third_party/smithay-windows-profile.json'
+      - 'scripts/verify-windows-smithay-profile.py'
+      - '.github/workflows/smithay-windows-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+      CONTROL_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Preserve exact raw source inputs in disposable runner
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks false
+          printf 'CARGO_TARGET_DIR=%s\n' "$RUNNER_TEMP/smithay-profile-target" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: source/control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7bdc3b9dd6144b393382b850a171f5a2904d7d36
+          path: source/windows
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/framebuffer-replace
+          ref: 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          path: source/framebuffer-replace
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/windows/.deps/src/terminal
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: source/control/.deps/src/terminal
+          persist-credentials: false
+      - name: Materialize Windows portable profile from authenticated upstream, common then ordered delta
+        working-directory: source/control
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-profile-evidence"
+          mkdir -p "$evidence"
+          rustup toolchain install 1.100.1 --profile minimal
+          rustc +1.100.1 -Vv > "$evidence/toolchain.txt"
+          for p in Cargo.lock xtask/Cargo.lock third_party/smithay-touch-cancel.patch third_party/smithay-windows-portability.patch third_party/smithay-windows-profile.json xtask/src/source_patches.rs xtask/src/windows_smithay_profile.rs; do
+            actual=$(git hash-object --no-filters "$p")
+            tracked=$(git rev-parse "HEAD:$p")
+            printf '%s actual=%s tracked=%s\n' "$p" "$actual" "$tracked"
+            test "$actual" = "$tracked"
+          done | tee "$evidence/checkout-bytes.log"
+          curl --fail --location --retry 2 --max-time 90 https://static.crates.io/crates/smithay/smithay-0.7.0.crate -o "$RUNNER_TEMP/smithay-0.7.0.crate"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin smithay-windows-profile -- --platform-root ../windows --stock-source "$RUNNER_TEMP/common-smithay-source" --destination "$RUNNER_TEMP/windows-profile-generated" --archive "$RUNNER_TEMP/smithay-0.7.0.crate" > "$evidence/profile-first.json"
+          cargo +1.100.1 run --locked --quiet --manifest-path xtask/Cargo.toml --bin smithay-windows-profile -- --platform-root ../windows --stock-source "$RUNNER_TEMP/common-smithay-source" --destination "$RUNNER_TEMP/windows-profile-generated" --archive "$RUNNER_TEMP/smithay-0.7.0.crate" --check > "$evidence/profile-reuse.json"
+          python - <<'PYTHON'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"smithay-profile-evidence"
+          a,b=(json.loads((p/f).read_text()) for f in ("profile-first.json","profile-reuse.json"))
+          assert not a["cache_hit"] and b["cache_hit"] and a["files"]==b["files"] and a["source_key"]==b["source_key"]
+          assert a["root_locks_modified"] is False and b["root_locks_modified"] is False
+          PYTHON
+          git diff --exit-code -- Cargo.toml Cargo.lock xtask/Cargo.toml xtask/Cargo.lock
+      - name: Verify exact 268-file effective profile, restore source license and swap only disposable vendor
+        run: |
+          set -euo pipefail
+          python source/control/scripts/verify-windows-smithay-profile.py prepare --windows source/windows --control source/control --control-head "$CONTROL_HEAD" --generated "$RUNNER_TEMP/windows-profile-generated" --backup "$RUNNER_TEMP/original-smithay-vendor" --profile-receipt "$RUNNER_TEMP/smithay-profile-evidence/profile-first.json" --evidence "$RUNNER_TEMP/smithay-profile-evidence"
+      - name: Actual generated-profile Windows cancellation regression
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-profile-evidence"
+          cargo +1.100.1 test --locked -p wawona --test smithay-touch-cancel -- --nocapture 2>&1 | tee "$evidence/profile-touch.log"
+          grep -q 'Compiling smithay v0.7.0' "$evidence/profile-touch.log"
+          grep -q 'test framed_and_unframed_cancellation_repeated_and_reused_slot .*ok' "$evidence/profile-touch.log"
+          grep -q 'test multi_contact_cancel_notifies_each_active_target_once .*ok' "$evidence/profile-touch.log"
+          grep -q 'test result: ok. 2 passed; 0 failed' "$evidence/profile-touch.log"
+      - name: Existing Windows portable I/O handle and transfer ABI
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-profile-evidence"
+          cargo +1.100.1 test --locked -p wawona-portable-io --test windows_peer --test windows_transfer 2>&1 | tee "$evidence/portable-io.log"
+          grep -q 'test result: ok. 3 passed; 0 failed' "$evidence/portable-io.log"
+          grep -q 'test result: ok. 4 passed; 0 failed' "$evidence/portable-io.log"
+      - name: Existing paired Rust and C Windows Wayland frame ABI
+        working-directory: source/windows
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-profile-evidence"
+          cargo +1.100.1 test --locked --manifest-path third_party/wayland-backend/Cargo.toml --test windows_frames 2>&1 | tee "$evidence/wayland-frames.log"
+          grep -q 'test result: ok. 24 passed; 0 failed' "$evidence/wayland-frames.log"
+      - name: Verify generated source, original vendor backup and protected locks after native tests
+        if: always()
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/smithay-profile-evidence"
+          if [ -f "$evidence/prepare-profile.json" ]; then
+            python source/control/scripts/verify-windows-smithay-profile.py verify --windows source/windows --control source/control --control-head "$CONTROL_HEAD" --generated "$RUNNER_TEMP/windows-profile-generated" --backup "$RUNNER_TEMP/original-smithay-vendor" --profile-receipt "$evidence/profile-first.json" --evidence "$evidence"
+          else
+            echo 'Generated profile preparation did not complete. No Windows profile compatibility is claimed.' | tee "$evidence/verification-boundary.log"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: smithay-windows-profile-evidence
+          path: ${{ runner.temp }}/smithay-profile-evidence/
+          retention-days: 14
