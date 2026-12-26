@@ -139,7 +139,24 @@ if [ "${WWN_ANDROID_SEMANTIC_REPLAY:-0}" = 1 ]; then
     java "$helper" absent "$out/machine.xml" "$pkg" "Guest must connect to this Mac" "Local container" "^Default · New Window" "^Default · Client"
 fi
 tap 'Start Bridge' Start
-if [ "${WWN_ANDROID_STARTUP_REPLAY:-0}" = 1 ]; then
+if [ "${WWN_ANDROID_SHM_REPLAY:-0}" = 1 ]; then
+    color_helper="$(dirname "$helper")/AndroidShmColorEvidence.java"
+    capture shm-first 'Local Wayland SHM: first client frame posted and released'
+    java "$color_helper" yellow "$out/shm-first.png" | tee "$out/shm-first-color.txt"
+    capture shm-second 'Local Wayland SHM: two client frames posted and released'
+    java "$color_helper" quadrants "$out/shm-second.png" | tee "$out/shm-second-color.txt"
+    tap 'Close session'
+    capture machines-after-close Machines '^Apple Container'
+    adb logcat -d -s WawonaPresent > "$out/native-jni.log"
+    grep -F 'Idle native core JNI probe result=1' "$out/native-jni.log"
+    grep -F 'Native XKB rules installed entries=294 payload_sha256=df7397ad3636b7a6c59d9efbc2ba7c3a95714fc27444691cfe98703178cb5f38; private runtime selected' "$out/native-jni.log"
+    grep -F 'Native core startup/teardown probe result=1' "$out/native-jni.log"
+    grep -F 'Local SHM proof native_posted=1 client_protocol_progress=3; no scanout claim' "$out/native-jni.log"
+    grep -F 'Local SHM proof native_posted=2 client_protocol_progress=15; no scanout claim' "$out/native-jni.log"
+    grep -F 'Local SHM proof worker stopped and native socket removed' "$out/native-jni.log"
+    echo 'actual-package-launch=verified; native-core=verified; local-Wayland-client-SHM=verified; native-window-post=verified; visible-client-pixels=verified; teardown=verified; remote-transport=not-run; Wayland-input=not-run; GPU-import=not-run; physical-device=not-run' > "$out/status.txt"
+    exit 0
+elif [ "${WWN_ANDROID_STARTUP_REPLAY:-0}" = 1 ]; then
     capture core-probe 'Native Wayland core started and stopped; no Wayland client attached'
 else
     capture core-probe 'Native core JNI probe passed; no Wayland client attached'
