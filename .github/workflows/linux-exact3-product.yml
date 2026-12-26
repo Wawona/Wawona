@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: fd61f3151ebd6fc4bab51c1781b6eb1eb5bb6fd5
+          ref: e7abe9d7a231bafac10007bb972b05275a495d9a
           path: exact-candidate
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -117,7 +117,7 @@ jobs:
           grep -q 'ELF64' evidence/core-elf.txt
           grep -q 'Advanced Micro Devices X86-64' evidence/core-elf.txt
           nm -D --defined-only "$so" > evidence/core-symbols.txt
-          for symbol in WWNCoreStartIsolated WWNBridgeViewerStart WWNBridgeViewerStatus WWNBridgeViewerPopFrame WWNBridgeViewerFrameFree WWNBridgeViewerCancel WWNBridgeViewerFree; do
+          for symbol in WWNCoreStartIsolated WWNBridgeViewerStart WWNBridgeViewerStatus WWNBridgeViewerPopFrame WWNBridgeViewerFrameFree WWNBridgeViewerCancel WWNBridgeViewerFree WWNBridgeViewerPointerStatus WWNBridgeViewerPointerClaim WWNBridgeViewerPointerMove WWNBridgeViewerPointerButton WWNBridgeViewerPointerRelease; do
             grep -E "[[:space:]]$symbol\$" evidence/core-symbols.txt
           done
           ldd "$so" | tee evidence/core-ldd.txt
@@ -135,14 +135,19 @@ jobs:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
         run: |
           set -euo pipefail
-          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib read_only_viewer -- --nocapture 2>&1 | tee evidence/bridge-viewer-unit.txt
+          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib --bin wawona-bridge-host -- --nocapture 2>&1 | tee evidence/bridge-viewer-unit.txt
           cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --test read_only_viewer_host -- --nocapture 2>&1 | tee evidence/bridge-viewer-real-host.txt
           cargo build --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --bin wawona-bridge-host
           cargo rustc --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --example linux_native_cpu_producer -- -L native="$GITHUB_WORKSPACE/.build/backend/linux/lib" -C link-arg="-Wl,-rpath,$GITHUB_WORKSPACE/.build/backend/linux/lib"
+          # The actual v2 guest links the same Cargo target/features as the
+          # canonical xtask core; avoid a duplicate incompatible core build.
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
+          export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/pointer-guest-link.tsv"
+          cargo build --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --bin wawona-bridge-wayland-guest --example web-shm-client 2>&1 | tee evidence/pointer-guest-build.txt
           base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
           ldd "$base/examples/linux_native_cpu_producer" | tee evidence/bridge-real-producer-ldd.txt
           grep -F "$GITHUB_WORKSPACE/.build/backend/linux/lib/libwawona.so" evidence/bridge-real-producer-ldd.txt
-          sha256sum "$base/wawona-bridge-host" "$base/examples/linux_native_cpu_producer" > evidence/bridge-real-binaries.sha256
+          sha256sum "$base/wawona-bridge-host" "$base/examples/linux_native_cpu_producer" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
       - name: Preserve exact native core for future unchanged-source UI checkpoints
         run: |
           set -euo pipefail
@@ -343,6 +348,52 @@ jobs:
           wait "$producer"
           producer=
           # The actual guest closed and its isolated compositor was freed.
+          ! ss -Htn state established | grep -F ":$port"
+      - name: Actual native product authenticated pointer lease with real Wayland client
+        if: always() && env.WAWONA_NATIVE_APP != ''
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          test -x "$base/wawona-bridge-host"
+          test -x "$base/wawona-bridge-wayland-guest"
+          test -x "$base/examples/web-shm-client"
+          source_run="$RUNNER_TEMP/actual-native-pointer-guest"
+          mkdir -m 700 "$source_run" "$source_run/runtime"
+          out="$GITHUB_WORKSPACE/evidence/product-pointer-1280"
+          mkdir -p "$out"
+          view=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          seat=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          printf "::add-mask::%s\n" "$view" "$seat"
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          "$base/wawona-bridge-host" --control "$source_run/control.sock" --pool "$source_run/pool" --ws "127.0.0.1:$port" --ws-session desk --ws-token "$view" --ws-seat-grant "desk=$seat" > "$out/bridge-host.log" 2>&1 &
+          bridge=$!
+          guest=
+          client=
+          cleanup() {
+            for pid in "$client" "$guest" "$bridge"; do
+              if test -n "$pid"; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+            done
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 100); do test -S "$source_run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
+          test -S "$source_run/control.sock"
+          "$base/wawona-bridge-wayland-guest" --control "$source_run/control.sock" --pool "$source_run/pool" --runtime-dir "$source_run/runtime" --pointer-seat > "$out/actual-guest.log" 2>&1 &
+          guest=$!
+          for i in $(seq 1 200); do grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log" && break; kill -0 "$guest"; sleep .1; done
+          grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log"
+          test -S "$source_run/runtime/wawona-web-0"
+          env -u WAYLAND_SOCKET XDG_RUNTIME_DIR="$source_run/runtime" WAYLAND_DISPLAY=wawona-web-0 WWN_WEB_POINTER_TEST=1 "$base/examples/web-shm-client" > "$out/actual-client.log" 2>&1 &
+          client=$!
+          for i in $(seq 1 240); do grep -q 'actual quadrant commit after release' "$out/actual-client.log" && break; kill -0 "$client"; sleep .1; done
+          grep -q 'actual quadrant commit after release' "$out/actual-client.log"
+          mkdir -m 700 "$RUNNER_TEMP/product-pointer-1280-config" "$RUNNER_TEMP/product-pointer-1280-wayland"
+          env XDG_CONFIG_HOME="$RUNNER_TEMP/product-pointer-1280-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/product-pointer-1280-wayland" \
+            WWN_NATIVE_TEST_ENDPOINT="ws://127.0.0.1:$port/ws/desk" WWN_NATIVE_TEST_TOKEN="$view" WWN_NATIVE_TEST_POINTER_TOKEN="$seat" WWN_NATIVE_POINTER_CLIENT_LOG="$out/actual-client.log" \
+            dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-pointer-1280 106 1280
+          unset view seat
+          test "$(grep -c 'actual wl_pointer press count=' "$out/actual-client.log")" = 1
+          test "$(grep -c 'actual wl_pointer release count=' "$out/actual-client.log")" = 1
+          grep -q 'actual wl_pointer press/release triggered magenta commit' "$out/actual-client.log"
           ! ss -Htn state established | grep -F ":$port"
       - name: Enforce native semantic symbol gate
         if: always()
