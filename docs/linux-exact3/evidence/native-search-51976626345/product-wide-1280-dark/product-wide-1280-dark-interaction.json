@@ -1,0 +1,192 @@
+{
+  "mode": "product-wide-1280-dark",
+  "steps": [
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Add Machine",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Cancel",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Desktop Linux, Remote",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual selected machine",
+      "presentation": "wide-sidebar",
+      "control": {
+        "name": "Desktop Linux, Remote",
+        "role": "push button",
+        "description": "Current item",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      }
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Edit machine",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Cancel",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Settings",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual Settings catalog",
+      "control": {
+        "name": "Display",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      }
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Display",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Done",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "AT-SPI focus refused",
+      "reason": "atspi_error:  (1)"
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "mousemove",
+        "776",
+        "683",
+        "click",
+        "1"
+      ]
+    },
+    {
+      "action": "native pointer focus",
+      "method": "measured GTK titlebar origin + actual AT-SPI WINDOW extents",
+      "position": [
+        776,
+        683
+      ],
+      "observedFrameOrigin": 605,
+      "widthScanTop": 610,
+      "localBounds": [
+        19,
+        56,
+        195,
+        44
+      ]
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "key",
+        "ctrl+a"
+      ]
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "type",
+        "--delay",
+        "35",
+        "Travel laptop"
+      ]
+    },
+    {
+      "state": "actual GTK search text",
+      "value": "Travel laptop"
+    },
+    {
+      "action": "X11 nested Weston native keyboard",
+      "outerWindow": "0x200005",
+      "arguments": [
+        "key",
+        "ctrl+a",
+        "BackSpace"
+      ]
+    },
+    {
+      "state": "actual GTK search cleared",
+      "value": ""
+    }
+  ],
+  "staleObservationRetries": 1,
+  "passed": true
+}

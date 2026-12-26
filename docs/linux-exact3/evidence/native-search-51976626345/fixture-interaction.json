@@ -1,0 +1,34 @@
+{
+  "mode": "fixture",
+  "steps": [
+    {
+      "state": "actual generated GtkPicture provider frame delivered",
+      "control": {
+        "name": "Local CPU client preview \u00b7 input not connected",
+        "role": "label",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "child": "gtk4-demo",
+      "privateSessionCount": 1
+    },
+    {
+      "action": "AT-SPI",
+      "control": {
+        "name": "Stop preview",
+        "role": "push button",
+        "description": "",
+        "visible": true,
+        "showing": true,
+        "enabled": false
+      },
+      "actualAction": "click"
+    },
+    {
+      "state": "actual child and isolated runtime reclaimed after native view removal"
+    }
+  ],
+  "passed": true
+}
