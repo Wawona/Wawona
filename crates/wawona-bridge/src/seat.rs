@@ -1,14 +1,22 @@
 //! Bounded, exclusive pointer lease for a single producer and surface.
 //! Authentication is performed by the WebSocket hub before reaching this
-//! queue. No global input, raw keys, client window selection or keyboard is
-//! accepted here.
+//! queue. Keyboard focus is separately granted and scoped to this lease;
+//! no global input, raw text, client window selection or OS shortcut chords.
 use crate::{SeatAction, SeatEvent};
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::time::{Duration, Instant};
 
 const MAX_PENDING: usize = 32;
 const MAX_EVENTS_PER_SECOND: u16 = 240;
 const IDLE_LEASE: Duration = Duration::from_secs(30);
+const MAX_PRESSED_KEYS: usize = 16;
+
+/// Browser physical-key subset in Linux evdev space. No Ctrl/Alt/Meta,
+/// Escape, Tab, function, lock, system, or media keys. Tab and Escape must
+/// continue to provide browser navigation and an exit; IME is not this gate.
+pub fn valid_browser_key(code: u16) -> bool {
+    matches!(code,2..=13|14|16..=27|28|30..=43|44..=54|57|102..=109|111)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SeatScope {
@@ -32,6 +40,8 @@ pub struct SeatQueue {
     next_lease: u64,
     sequence: u64,
     pressed: bool,
+    keyboard_active: bool,
+    keyboard_keys: BTreeSet<u16>,
     pending: VecDeque<SeatEvent>,
     last_activity: Option<Instant>,
     rate_window: Option<(Instant, u16)>,
@@ -82,6 +92,8 @@ impl SeatQueue {
         self.next_lease = self.next_lease.checked_add(1)?;
         self.sequence = 0;
         self.pressed = false;
+        self.keyboard_active = false;
+        self.keyboard_keys.clear();
         let lease = SeatLease {
             id: self.next_lease,
             scope,
@@ -104,6 +116,126 @@ impl SeatQueue {
             height: lease.scope.height,
             action,
         })
+    }
+
+    fn charge(&mut self) -> bool {
+        let now = Instant::now();
+        let (start, count) = self.rate_window.unwrap_or((now, 0));
+        let count = if now.duration_since(start) >= Duration::from_secs(1) {
+            self.rate_window = Some((now, 1));
+            1
+        } else {
+            let count = count.saturating_add(1);
+            self.rate_window = Some((start, count));
+            count
+        };
+        if count > MAX_EVENTS_PER_SECOND {
+            self.revoke();
+            return false;
+        }
+        self.last_activity = Some(now);
+        true
+    }
+
+    fn owned_lease(&self, client: u64, id: u64) -> Option<SeatLease> {
+        let (owner, lease) = self.owner?;
+        (owner == client
+            && lease.id == id
+            && self.scope == Some(lease.scope)
+            && !self.invalid_scope)
+            .then_some(lease)
+    }
+
+    fn push_keyboard(&mut self, lease: SeatLease, action: SeatAction) -> bool {
+        if !self.charge() || self.pending.len() >= MAX_PENDING {
+            self.revoke();
+            return false;
+        }
+        let Some(event) = self.event(lease, action) else {
+            self.revoke();
+            return false;
+        };
+        self.pending.push_back(event);
+        true
+    }
+
+    pub fn claim_keyboard(&mut self, client: u64, id: u64) -> bool {
+        let Some(lease) = self.owned_lease(client, id) else {
+            return false;
+        };
+        if self.keyboard_active
+            || self
+                .pending
+                .iter()
+                .any(|e| matches!(e.action, SeatAction::KeyboardReset))
+        {
+            return false;
+        }
+        if !self.push_keyboard(lease, SeatAction::KeyboardEnter) {
+            return false;
+        }
+        self.keyboard_active = true;
+        self.keyboard_keys.clear();
+        true
+    }
+
+    pub fn enqueue_key(&mut self, client: u64, id: u64, code: u16, pressed: bool) -> bool {
+        let Some(lease) = self.owned_lease(client, id) else {
+            return false;
+        };
+        if !self.keyboard_active
+            || !valid_browser_key(code)
+            || self.keyboard_keys.contains(&code) == pressed
+        {
+            return false;
+        }
+        if pressed && self.keyboard_keys.len() >= MAX_PRESSED_KEYS {
+            self.release_keyboard(client, id);
+            return false;
+        }
+        if !self.push_keyboard(lease, SeatAction::Key { code, pressed }) {
+            return false;
+        }
+        if pressed {
+            self.keyboard_keys.insert(code);
+        } else {
+            self.keyboard_keys.remove(&code);
+        }
+        true
+    }
+
+    pub fn release_keyboard(&mut self, client: u64, id: u64) {
+        let Some(lease) = self.owned_lease(client, id) else {
+            return;
+        };
+        if !self.keyboard_active {
+            return;
+        }
+        self.keyboard_active = false;
+        self.keyboard_keys.clear();
+        // Keep pointer traffic in order. Remove only undelivered keyboard
+        // events, and send reset to release any keys already on the guest.
+        self.pending.retain(|e| {
+            !matches!(
+                e.action,
+                SeatAction::KeyboardEnter | SeatAction::Key { .. } | SeatAction::KeyboardReset
+            )
+        });
+        if self.pending.len() >= MAX_PENDING {
+            self.revoke();
+            return;
+        }
+        let Some(event) = self.event(lease, SeatAction::KeyboardReset) else {
+            self.revoke();
+            return;
+        };
+        self.pending.push_back(event);
+    }
+
+    pub fn revoke_keyboard(&mut self) {
+        if let Some((client, lease)) = self.owner {
+            self.release_keyboard(client, lease.id);
+        }
     }
 
     pub fn enqueue(&mut self, controller: u64, lease_id: u64, action: SeatAction) -> bool {
@@ -132,21 +264,9 @@ impl SeatQueue {
         if x >= lease.scope.width || y >= lease.scope.height {
             return false;
         }
-        let now = Instant::now();
-        let (start, count) = self.rate_window.unwrap_or((now, 0));
-        let count = if now.duration_since(start) >= Duration::from_secs(1) {
-            self.rate_window = Some((now, 1));
-            1
-        } else {
-            let count = count.saturating_add(1);
-            self.rate_window = Some((start, count));
-            count
-        };
-        if count > MAX_EVENTS_PER_SECOND {
-            self.revoke();
+        if !self.charge() {
             return false;
         }
-        self.last_activity = Some(now);
         // Coalesce only adjacent movement. Never discard a button transition.
         if matches!(action, SeatAction::Move { .. })
             && self
@@ -184,6 +304,8 @@ impl SeatQueue {
                 self.pending.push_back(event);
             }
             self.pressed = false;
+            self.keyboard_active = false;
+            self.keyboard_keys.clear();
             self.last_activity = None;
             self.rate_window = None;
         }
@@ -296,6 +418,40 @@ mod tests {
         assert!(q.poll(2).is_none());
         assert_eq!(q.claim(2).unwrap().scope.generation, 2);
     }
+    #[test]
+    fn keyboard_has_separate_focus_release_and_shortcut_allowlist() {
+        let mut q = SeatQueue::default();
+        q.set_scope(scope());
+        let l = q.claim(1).unwrap();
+        assert!(!q.enqueue_key(1, l.id, 30, true));
+        assert!(!q.claim_keyboard(2, l.id));
+        assert!(q.claim_keyboard(1, l.id));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::KeyboardEnter);
+        for code in [1, 15, 29, 56, 97, 100, 125, 126, 58, 59] {
+            assert!(!valid_browser_key(code));
+            assert!(!q.enqueue_key(1, l.id, code, true));
+        }
+        assert!(q.enqueue_key(1, l.id, 30, true));
+        assert!(!q.enqueue_key(1, l.id, 30, true));
+        assert_eq!(
+            q.poll(1).unwrap().action,
+            SeatAction::Key {
+                code: 30,
+                pressed: true
+            }
+        );
+        q.release_keyboard(2, l.id);
+        assert!(q.poll(1).is_none());
+        q.release_keyboard(1, l.id);
+        assert!(!q.claim_keyboard(1, l.id));
+        assert!(!q.enqueue_key(1, l.id, 30, false));
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::KeyboardReset);
+        assert!(q.enqueue(1, l.id, SeatAction::Move { x: 1, y: 1 }));
+        assert!(q.claim_keyboard(1, l.id));
+        q.release(1);
+        assert_eq!(q.poll(1).unwrap().action, SeatAction::Reset);
+    }
+
     #[test]
     fn surface_switch_within_generation_revokes_permanently() {
         let mut q = SeatQueue::default();

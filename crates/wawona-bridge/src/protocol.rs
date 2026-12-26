@@ -45,6 +45,15 @@ pub enum ControlMessage {
         version: u32,
         pool_bytes: u64,
     },
+    KeyboardSeatHello {
+        version: u32,
+        scroll: bool,
+    },
+    KeyboardSeatHelloAck {
+        version: u32,
+        pool_bytes: u64,
+        scroll: bool,
+    },
     SeatPoll,
     SeatReply {
         event: Option<SeatEvent>,
@@ -54,7 +63,7 @@ pub enum ControlMessage {
     SurfaceCommit(SurfaceCommit),
 }
 
-/// Strictly scoped pointer-only input. No client-supplied window IDs or global
+/// Strictly scoped seat input. No client-supplied window IDs or global
 /// coordinates are accepted. Geometry and producer identity are verified at
 /// both ends before dispatch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +96,12 @@ pub enum SeatAction {
         horizontal: i16,
         vertical: i16,
     },
+    KeyboardEnter,
+    Key {
+        code: u16,
+        pressed: bool,
+    },
+    KeyboardReset,
     Reset,
 }
 

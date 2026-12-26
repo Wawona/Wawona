@@ -246,15 +246,36 @@ jobs:
         with:
           name: web-product-publication
           path: ${{ runner.temp }}
+      - name: Install pinned core toolchain and native ABI inputs
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data
+      - name: Compute immutable core source and actual ABI identity
+        id: core-identity
+        run: |
+          key=$(python3 source/wawona/apps/wawona-exact3/tests/core-source-identity.py source/wawona)
+          mkdir -p "$RUNNER_TEMP/real-evidence"
+          {
+            rustc +1.100.1 -Vv
+            cargo +1.100.1 -V
+            cc --version
+            ld --version
+            dpkg-query -W libc6 libgcc-s1 libxkbcommon-dev libxkbcommon0 xkb-data binutils
+            printf 'RUSTFLAGS=%s\nCARGO_ENCODED_RUSTFLAGS=%s\n' "${RUSTFLAGS-}" "${CARGO_ENCODED_RUSTFLAGS-}"
+          } > "$RUNNER_TEMP/real-evidence/core-abi.txt"
+          abi=$(sha256sum "$RUNNER_TEMP/real-evidence/core-abi.txt" | cut -d ' ' -f1)
+          echo "source=$key" >> "$GITHUB_OUTPUT"
+          echo "abi=$abi" >> "$GITHUB_OUTPUT"
       - name: Restore compatible Cargo core cache (manual dispatch is clean)
         id: core-cache
         if: github.event_name != 'workflow_dispatch'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: ${{ runner.temp }}/core-target
-          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-fb5ae418a-terminal607f3f1-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-${{ hashFiles('source/wawona/src/**','source/wawona/crates/**','source/wawona/protocols/**','source/wawona/build.rs','source/wawona/native_link.rs','source/wawona/Cargo.toml','source/wawona/apps/wawona-exact3/tests/web-shm-client.rs') }}
+          key: wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-${{ steps.core-identity.outputs.source }}
           restore-keys: |
-            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-fb5ae418a-terminal607f3f1-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-
+            wwn-core-web-${{ runner.os }}-${{ runner.arch }}-ubuntu24-rust1.100.1-dev-opt0-debug0-incr0-${{ steps.core-identity.outputs.abi }}-fb5ae418aafcb011153f3fdefa19e8cc741f1918b7-terminal607f3f12acdc910726e4d852207d034510207cd7-${{ hashFiles('source/wawona/Cargo.lock','source/wawona/crates/wawona-guest-agent/Cargo.lock') }}-
       - name: Build actual WawonaCore guest and real Wayland client
         env:
           CARGO_INCREMENTAL: '0'
@@ -263,9 +284,6 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/core-target
         working-directory: source/wawona
         run: |
-          rustup toolchain install 1.100.1 --profile minimal
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data
           mkdir -p "$RUNNER_TEMP/real-evidence"
           {
             echo "product=$(git rev-parse HEAD)"
@@ -275,6 +293,28 @@ jobs:
           } > "$RUNNER_TEMP/real-evidence/pins.txt"
           test "$(git -C ../../exact-web-pin rev-parse HEAD)" = "${{ steps.real-pin.outputs.exact }}"
           set -eo pipefail
+          RUSTUP_TOOLCHAIN=1.100.1 bash apps/wawona-exact3/tests/cache-source-identity.sh | tee "$RUNNER_TEMP/real-evidence/cache-negative.log"
+          source_key="${{ steps.core-identity.outputs.source }}"
+          # Only exact content-key + verified linked receipt can reuse local
+          # outputs. A dependency-prefix cache hit may have another worktree's
+          # sources with identical mtimes; Cargo alone is insufficient.
+          if [ -d "$CARGO_TARGET_DIR" ]; then
+            if [ "${{ steps.core-cache.outputs.cache-hit }}" = true ] &&
+               [ -f "$CARGO_TARGET_DIR/.wwn-core-source" ] &&
+               [ "$(cat "$CARGO_TARGET_DIR/.wwn-core-source")" = "$source_key" ] &&
+               (cd "$CARGO_TARGET_DIR" && sha256sum -c .wwn-core-binaries.sha256); then
+              echo "exact source and linked receipt match" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+            else
+              echo "invalidate local package outputs, preserve pinned dependency objects" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+              cargo +1.100.1 metadata --locked --no-deps --format-version 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); members=set(d["workspace_members"]); print("\n".join(p["name"] for p in d["packages"] if p["id"] in members))' > "$RUNNER_TEMP/workspace-packages.txt"
+              while IFS= read -r name; do
+                test -n "$name" && cargo +1.100.1 clean -p "$name"
+              done < "$RUNNER_TEMP/workspace-packages.txt"
+              cargo +1.100.1 clean --manifest-path crates/wawona-guest-agent/Cargo.toml -p wawona-guest-agent
+            fi
+          else
+            echo "clean target" | tee "$RUNNER_TEMP/real-evidence/cache-reuse.log"
+          fi
           { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-linked.log"
           sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" > "$RUNNER_TEMP/real-evidence/core-before-noop.sha256"
           { time cargo +1.100.1 build --locked --bin wawona-bridge-wayland-guest --example web-shm-client; } 2>&1 | tee "$RUNNER_TEMP/real-evidence/build-noop.log"
@@ -283,6 +323,9 @@ jobs:
           cargo +1.100.1 build --locked -p wawona-bridge --bin wawona-bridge-host
           cargo +1.100.1 build --locked --manifest-path crates/wawona-guest-agent/Cargo.toml
           sha256sum "$CARGO_TARGET_DIR/debug/wawona-bridge-host" "$CARGO_TARGET_DIR/debug/wawona-bridge-wayland-guest" "$CARGO_TARGET_DIR/debug/examples/web-shm-client" "$CARGO_TARGET_DIR/debug/wawona-guest-agent" > "$RUNNER_TEMP/real-evidence/binaries.sha256"
+          printf '%s\n' "$source_key" > "$CARGO_TARGET_DIR/.wwn-core-source"
+          (cd "$CARGO_TARGET_DIR" && sha256sum debug/wawona-bridge-host debug/wawona-bridge-wayland-guest debug/examples/web-shm-client debug/wawona-guest-agent > .wwn-core-binaries.sha256)
+          cp "$CARGO_TARGET_DIR/.wwn-core-source" "$RUNNER_TEMP/real-evidence/core-source-identity.txt"
       - name: Measure core target cache size
         id: cache-size
         run: |
@@ -333,11 +376,12 @@ jobs:
           test "$ready" = 1
           verdict=0
           for engine in chromium firefox webkit; do
-            for mode in 0 1 2; do
-            output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0
+            for mode in 0 1 2 3; do
+            output="$RUNNER_TEMP/real-evidence"; pointer_mode=0; scroll_mode=0; keyboard_mode=0
             if [ "$mode" = 1 ]; then output="$output/pointer"; pointer_mode=1; fi
             if [ "$mode" = 2 ]; then output="$output/scroll"; pointer_mode=1; scroll_mode=1; fi
-            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
+            if [ "$mode" = 3 ]; then output="$output/keyboard"; pointer_mode=1; scroll_mode=1; keyboard_mode=1; fi
+            WWN_WEB_POINTER_TEST="$pointer_mode" WWN_WEB_SCROLL_TEST="$scroll_mode" WWN_WEB_KEYBOARD_TEST="$keyboard_mode" NODE_PATH="$RUNNER_TEMP/web-test/node_modules" node source/wawona/apps/wawona-exact3/tests/browser-wayland.mjs \
               http://127.0.0.1:8765/ "$output" "$engine" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-host" \
               "$RUNNER_TEMP/core-target/debug/wawona-bridge-wayland-guest" \

@@ -179,7 +179,12 @@ fn handle_stream(
         return;
     }
     let allow_seat = ws_hub.as_ref().is_some_and(|h| h.seat_allowed(session_id));
-    let mut link = match if allow_seat {
+    let allow_keyboard = ws_hub
+        .as_ref()
+        .is_some_and(|h| h.keyboard_allowed(session_id));
+    let mut link = match if allow_keyboard {
+        ConsumerSession::accept_keyboard_seat(stream, pool.size())
+    } else if allow_seat {
         ConsumerSession::accept_seat(stream, pool.size())
     } else {
         ConsumerSession::accept(stream, pool.size())
@@ -192,7 +197,12 @@ fn handle_stream(
     };
     if link.seat_enabled() {
         if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
-            if !hub.enable_producer_seat(session_id, prod.generation, link.scroll_enabled()) {
+            if !hub.enable_producer_seat(
+                session_id,
+                prod.generation,
+                link.scroll_enabled(),
+                link.keyboard_enabled(),
+            ) {
                 return;
             }
         } else {
@@ -271,6 +281,7 @@ fn run() -> Result<(), String> {
     let mut ws_token: Option<String> = env::var("WAWONA_WS_TOKEN").ok().filter(|s| !s.is_empty());
     let mut ws_grants: Vec<SessionGrant> = Vec::new();
     let mut ws_seat_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_keyboard_grants: Vec<SessionGrant> = Vec::new();
     let mut ws_allowed_origins: Vec<String> = Vec::new();
     let mut ws_format = DeliveryFormat::CompressedPng;
     let mut dials: Vec<PathBuf> = Vec::new();
@@ -295,6 +306,15 @@ fn run() -> Result<(), String> {
                     parse_grant(&args.next().ok_or("--ws-seat-grant needs SESSION=TOKEN")?)?;
                 grant.expires_at = Some(std::time::Instant::now() + Duration::from_secs(30 * 60));
                 ws_seat_grants.push(grant);
+            }
+            "--ws-keyboard-grant" => {
+                let mut grant = parse_grant(
+                    &args
+                        .next()
+                        .ok_or("--ws-keyboard-grant needs SESSION=TOKEN")?,
+                )?;
+                grant.expires_at = Some(std::time::Instant::now() + Duration::from_secs(30 * 60));
+                ws_keyboard_grants.push(grant);
             }
             "--ws-session" => {
                 let s = args.next().ok_or("--ws-session needs id")?;
@@ -322,7 +342,7 @@ fn run() -> Result<(), String> {
             "--dial" => dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?)),
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-seat-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-seat-grant SESSION=TOKEN ...] [--ws-keyboard-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
                 );
                 return Ok(());
             }
@@ -402,6 +422,7 @@ fn run() -> Result<(), String> {
             bind_addr: addr,
             grants: ws_grants,
             seat_grants: ws_seat_grants,
+            keyboard_grants: ws_keyboard_grants,
             allowed_origins: ws_allowed_origins,
             format: ws_format,
             handshake_deadline: ws_bridge::DEFAULT_HANDSHAKE_DEADLINE,

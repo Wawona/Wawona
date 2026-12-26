@@ -13,6 +13,8 @@ const playwright = require('playwright');
 const [origin, output, engine, hostPath, guestPath, clientPath] = process.argv.slice(2);
 const pointerMode=process.env.WWN_WEB_POINTER_TEST==='1';
 const scrollMode=process.env.WWN_WEB_SCROLL_TEST==='1';
+const keyboardMode=process.env.WWN_WEB_KEYBOARD_TEST==='1';
+assert.ok(!keyboardMode||scrollMode);
 assert.ok(!scrollMode || pointerMode);
 assert.ok(origin && output && ['chromium','firefox','webkit'].includes(engine)
   && hostPath && guestPath && clientPath);
@@ -64,6 +66,7 @@ try {
     const control=join(run,'control.sock'), pool=join(run,'pool');
     const token = randomBytes(24).toString('hex');
     const seatToken = randomBytes(24).toString('hex');
+    const keyboardToken=randomBytes(24).toString('hex');
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1100,height:760},hasTouch:mobile});
     const page=await context.newPage();
     const errors=[];
@@ -79,12 +82,12 @@ try {
     try {
       host=child(hostPath,['--control',control,'--pool',pool,'--ws','127.0.0.1:0',
         '--ws-session','apple-container','--ws-token',token,'--ws-allowed-origin',new URL(origin).origin,
-        ...(pointerMode?['--ws-seat-grant','apple-container='+seatToken]:[])]);
+        ...(pointerMode?['--ws-seat-grant','apple-container='+seatToken]:[]),...(keyboardMode?['--ws-keyboard-grant','apple-container='+keyboardToken]:[])]);
       const port=await eventually(()=>host.log.match(/ws listening ws:\/\/127\.0\.0\.1:(\d+)\/ws\/<session>/)?.[1],
         'actual host websocket listener',[host]);
       await eventually(()=>host.log.includes('listening control='),'actual Unix control listener',[host]);
-      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[]),...(scrollMode?['--scroll-seat']:[])]);
-      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(scrollMode?'pointer-scroll-opt-in':pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
+      guest=child(guestPath,['--control',control,'--pool',pool,'--runtime-dir',runtime,...(pointerMode?['--pointer-seat']:[]),...(scrollMode?['--scroll-seat']:[]),...(keyboardMode?['--keyboard-seat']:[])]);
+      await eventually(()=>guest.log.includes('scope=one-cpu-surface '+(keyboardMode?'pointer-scroll-keyboard-opt-in':scrollMode?'pointer-scroll-opt-in':pointerMode?'pointer-opt-in':'read-only')),'actual Wawona Wayland socket',[host,guest],30000);
       await page.goto(origin);
       const row=page.getByTestId('wwn.machines.row.apple-container');
       await row.waitFor();
@@ -192,6 +195,41 @@ try {
             'real wl_pointer horizontal and vertical axes caused client commit',[host,guest,client],30000);
           assert.ok(client.log.includes('actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit'));
           await screenshot(page,name+'-scroll-client-commit');
+          if(keyboardMode) {
+            const keyDetails=page.locator('details').filter({has:page.locator('summary',{hasText:'Keyboard control (optional)'})});
+            await keyDetails.locator('summary').press('Enter');
+            const keyField=page.getByLabel('Keyboard control token');
+            const keyEnable=page.getByRole('button',{name:'Enable keyboard control'});
+            await keyField.fill(seatToken);await keyEnable.click();
+            await eventually(async()=>await keyEnable.isEnabled(),'pointer token refused for keyboard',[host,guest,client]);
+            assert.equal(await keyField.inputValue(),'');
+            assert.equal(await canvas.getAttribute('tabindex'),null);
+            await keyField.fill(keyboardToken);await keyEnable.click();
+            await eventually(async()=> (await status.textContent()).includes('pointer, scroll and keyboard control'),'separate keyboard grant and focus',[host,guest,client]);
+            assert.equal(await canvas.evaluate(c=>document.activeElement===c),true);
+            const beforeShortcut=await page.evaluate(()=>applicationSends);
+            await page.keyboard.press('Control+a');
+            assert.equal(await page.evaluate(()=>applicationSends),beforeShortcut,'browser keyboard shortcut leaked into seat');
+            await page.keyboard.press('a');
+            const amber=Array(4).fill([255,191,0,255]);
+            await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(amber),
+              'real focused Wayland key press and release changed client pixels',[host,guest,client],30000);
+            assert.ok(client.log.includes('actual focused wl_keyboard press/release triggered amber commit'));
+            await screenshot(page,name+'-keyboard-client-commit');
+            await page.keyboard.down('b');
+            await eventually(()=>client.log.includes('actual held-key down received'),'actual client held-key down before reset',[host,guest,client]);
+            await page.keyboard.press('Escape');
+            await page.keyboard.up('b');
+            const purple=Array(4).fill([128,0,128,255]);
+            await eventually(async()=>JSON.stringify(await sample())===JSON.stringify(purple),
+              'held key released and actual keyboard focus left on Escape',[host,guest,client],30000);
+            assert.ok(client.log.includes('actual held key release and keyboard leave triggered purple commit'));
+            assert.equal(await canvas.getAttribute('tabindex'),null);
+            const beforeAfterKey=await page.evaluate(()=>applicationSends);
+            await page.keyboard.press('a');
+            assert.equal(await page.evaluate(()=>applicationSends),beforeAfterKey,'key sent after focus release');
+            await screenshot(page,name+'-keyboard-release');
+          }
         }
         await page.getByRole('button',{name:'Release pointer control'}).click();
         await eventually(async()=> (await status.textContent()).includes('read-only'),
@@ -212,19 +250,19 @@ try {
       await screenshot(page,name+'-revoked');
       assert.deepEqual(errors,[]);
       profiles.push({device:name,first_pixels:yellow,second_pixels:quadrants,actual_xdg_shm_client:true,
-        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:false,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
+        real_wl_buffer_release:true,producer_end_revoked:true,application_sends:await page.evaluate(()=>applicationSends), authenticated_pointer_seat:pointerMode,keyboard_seat:keyboardMode,authenticated_scroll_axes:scrollMode,live_stage_height_ratio:liveStageRatio,pointer_stage_height_ratio:pointerStageRatio});
     } catch(error) {
       failures.push({device:name,error:String(error)});
       await screenshot(page,name+'-failure').catch(()=>{});
       await writeFile(join(output,`${engine}-wayland-${name}-failure.json`),JSON.stringify({
-        error:String(error),pageErrors:errors,html:(await page.content().catch(()=> '')).replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]'),
+        error:String(error),pageErrors:errors,html:(await page.content().catch(()=> '')).replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]'),
       },null,2)+'\n');
     } finally {
       await terminate(client);await terminate(guest);await terminate(host);
       // The token is ephemeral; nevertheless ensure it never enters artifacts.
       for(const [role,p] of Object.entries({host,guest,client})) if(p) {
         await writeFile(join(output,`${engine}-wayland-${name}-${role}.log`),
-          p.log.replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]'));
+          p.log.replaceAll(token,'[redacted]').replaceAll(seatToken,'[redacted]').replaceAll(keyboardToken,'[redacted]'));
       }
       await context.close();await rm(run,{recursive:true,force:true});
     }
@@ -232,7 +270,7 @@ try {
   await writeFile(join(output,`${engine}-wayland-receipt.json`),JSON.stringify({
     engine,version:browser.version(),scope:'actual built Wawona product, real WawonaCore intermediary, real xdg-shell wl_shm client, actual Unix control/pool, authenticated browser'+(pointerMode?' with separately granted pointer-only seat':' read-only'),
     profiles,failures,actual_wayland_client:failures.length===0&&profiles.length===2,
-    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, seat_scope:scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
+    authenticated_wayland_seat:pointerMode&&failures.length===0&&profiles.length===2, authenticated_scroll_axes:scrollMode&&failures.length===0&&profiles.length===2, authenticated_keyboard:keyboardMode&&failures.length===0&&profiles.length===2, seat_scope:keyboardMode?'left pointer, continuous axes, explicitly granted scoped physical-key subset; no IME or multitouch':scrollMode?'left pointer and continuous horizontal/vertical axis; no keyboard or multitouch':pointerMode?'left pointer press/release only; no keyboard, scroll or multitouch':'none',screenshots:receipts,
   },null,2)+'\n');
   assert.deepEqual(failures,[]);
 } finally {await browser.close();}

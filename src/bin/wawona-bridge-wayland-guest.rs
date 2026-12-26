@@ -6,13 +6,14 @@
 mod guest {
     use anyhow::{bail, ensure, Context, Result};
     use clap::Parser;
+    use std::collections::BTreeSet;
     use std::os::unix::{fs::PermissionsExt, net::UnixStream};
     use std::path::PathBuf;
     use std::sync::{mpsc, Arc, Condvar, Mutex};
     use std::time::{Duration, Instant};
     use wawona::{
-        AxisSource, BufferData, BufferFormat, ButtonState, PointerAxis, PointerButton, WawonaCore,
-        WindowEvent, WindowId,
+        AxisSource, BufferData, BufferFormat, ButtonState, KeyState, PointerAxis, PointerButton,
+        WawonaCore, WindowEvent, WindowId,
     };
     use wawona_bridge::{
         BufferKind, OwnedFrame, ProducerSession, SeatAction, SeatEvent, SharedPool, SurfaceCommit,
@@ -45,6 +46,9 @@ mod guest {
         /// Explicitly permit browser wheel axis events as continuous scroll.
         #[arg(long, requires = "pointer_seat")]
         scroll_seat: bool,
+        /// Explicit separate keyboard grant on the actual selected window.
+        #[arg(long, requires = "pointer_seat")]
+        keyboard_seat: bool,
     }
 
     #[derive(Default)]
@@ -184,10 +188,22 @@ mod guest {
         sequence: u64,
         pressed: bool,
         entered: bool,
+        keyboard_entered: bool,
+        keyboard_keys: BTreeSet<u16>,
     }
 
     impl PointerState {
+        fn reset_keyboard(&mut self, core: &WawonaCore, window: WindowId, stamp: u32) {
+            for key in std::mem::take(&mut self.keyboard_keys) {
+                core.inject_key(u32::from(key), KeyState::Released, stamp);
+            }
+            if self.keyboard_entered {
+                core.inject_keyboard_leave(window);
+            }
+            self.keyboard_entered = false;
+        }
         fn reset(&mut self, core: &WawonaCore, window: WindowId, stamp: u32) {
+            self.reset_keyboard(core, window, stamp);
             if self.pressed {
                 core.inject_pointer_button(
                     window,
@@ -240,11 +256,56 @@ mod guest {
                 self.reset(core, window, stamp);
                 return Ok(());
             }
+            match event.action {
+                SeatAction::KeyboardEnter => {
+                    ensure!(!self.keyboard_entered, "duplicate keyboard focus");
+                    core.inject_keyboard_enter(window, Vec::new());
+                    self.keyboard_entered = true;
+                    return Ok(());
+                }
+                SeatAction::KeyboardReset => {
+                    self.reset_keyboard(core, window, stamp);
+                    return Ok(());
+                }
+                SeatAction::Key { code, pressed } => {
+                    ensure!(
+                        self.keyboard_entered && wawona_bridge::valid_browser_key(code),
+                        "ungranted or unsupported keyboard code"
+                    );
+                    ensure!(
+                        self.keyboard_keys.contains(&code) != pressed,
+                        "invalid keyboard transition"
+                    );
+                    ensure!(
+                        !pressed || self.keyboard_keys.len() < 16,
+                        "too many held keys"
+                    );
+                    if pressed {
+                        self.keyboard_keys.insert(code);
+                    } else {
+                        self.keyboard_keys.remove(&code);
+                    }
+                    core.inject_key(
+                        u32::from(code),
+                        if pressed {
+                            KeyState::Pressed
+                        } else {
+                            KeyState::Released
+                        },
+                        stamp,
+                    );
+                    return Ok(());
+                }
+                _ => {}
+            }
             let (x, y) = match event.action {
                 SeatAction::Move { x, y }
                 | SeatAction::Button { x, y, .. }
                 | SeatAction::Axis { x, y, .. } => (x, y),
-                SeatAction::Reset => unreachable!(),
+                SeatAction::Reset
+                | SeatAction::KeyboardEnter
+                | SeatAction::KeyboardReset
+                | SeatAction::Key { .. } => unreachable!(),
             };
             ensure!(
                 x < width && y < height,
@@ -431,7 +492,9 @@ mod guest {
             UnixStream::connect(&args.control).context("connect trusted bridge control")?;
         stream.set_read_timeout(Some(Duration::from_secs(10)))?;
         stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-        let producer = if args.scroll_seat {
+        let producer = if args.keyboard_seat {
+            ProducerSession::connect_keyboard_seat(stream, pool.size(), args.scroll_seat)?
+        } else if args.scroll_seat {
             ProducerSession::connect_scroll_seat(stream, pool.size())?
         } else if args.pointer_seat {
             ProducerSession::connect_seat(stream, pool.size())?
@@ -446,7 +509,13 @@ mod guest {
         eprintln!(
             "[wayland-guest] ready path={} scope=one-cpu-surface {}",
             core.get_socket_path(),
-            if args.scroll_seat {
+            if args.keyboard_seat {
+                if args.scroll_seat {
+                    "pointer-scroll-keyboard-opt-in"
+                } else {
+                    "pointer-keyboard-opt-in"
+                }
+            } else if args.scroll_seat {
                 "pointer-scroll-opt-in"
             } else if args.pointer_seat {
                 "pointer-opt-in"

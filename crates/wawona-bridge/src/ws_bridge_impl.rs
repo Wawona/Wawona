@@ -76,6 +76,8 @@ pub struct WsConfig {
     pub grants: Vec<SessionGrant>,
     /// Separate, optional pointer-control grants. Viewer tokens never grant input.
     pub seat_grants: Vec<SessionGrant>,
+    /// Keyboard control needs a distinct expiring secret, never view or pointer token.
+    pub keyboard_grants: Vec<SessionGrant>,
     /// Additional allowed browser `Origin` headers (exact ASCII match).
     pub allowed_origins: Vec<String>,
     /// Delivery format for committed SHM buffers.
@@ -113,6 +115,7 @@ impl WsConfig {
                 expires_at: None,
             }],
             seat_grants: Vec::new(),
+            keyboard_grants: Vec::new(),
             allowed_origins: Vec::new(),
             format: DeliveryFormat::CompressedPng,
             handshake_deadline: DEFAULT_HANDSHAKE_DEADLINE,
@@ -179,6 +182,20 @@ impl WsConfig {
                     .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
             {
                 return Err("invalid, unbounded, duplicate or reused seat grant".into());
+            }
+            seen_tokens.push(g.token.as_str());
+        }
+        let mut keyboard_sessions = HashSet::new();
+        for g in &self.keyboard_grants {
+            if !seat_sessions.contains(g.session.as_str())
+                || !keyboard_sessions.insert(g.session.as_str())
+                || !(MIN_TOKEN_LEN..=256).contains(&g.token.len())
+                || g.expires_at.is_none()
+                || seen_tokens
+                    .iter()
+                    .any(|t| constant_time_eq(t.as_bytes(), g.token.as_bytes()))
+            {
+                return Err("invalid, unbounded, duplicate or reused keyboard grant".into());
             }
             seen_tokens.push(g.token.as_str());
         }
@@ -285,6 +302,7 @@ struct SessionState {
     seat: SeatQueue,
     seat_enabled: bool,
     scroll_enabled: bool,
+    keyboard_enabled: bool,
     last_frame: Option<Arc<Vec<u8>>>,
     /// Key of the latest frame accepted into the pipeline (prevents A->B->A suppression).
     latest_accepted_key: Option<FrameKey>,
@@ -307,6 +325,7 @@ impl SessionState {
             seat: SeatQueue::default(),
             seat_enabled: false,
             scroll_enabled: false,
+            keyboard_enabled: false,
             last_frame: None,
             latest_accepted_key: None,
             latest_accepted_seq: 0,
@@ -362,6 +381,7 @@ impl Drop for ProducerGuard {
                     sess.seat.clear();
                     sess.seat_enabled = false;
                     sess.scroll_enabled = false;
+                    sess.keyboard_enabled = false;
                     sess.last_frame = None;
                     sess.latest_accepted_key = None;
                     sess.disconnected_since = Some(Instant::now());
@@ -536,6 +556,7 @@ impl WsHub {
         sess.seat.clear();
         sess.seat_enabled = false;
         sess.scroll_enabled = false;
+        sess.keyboard_enabled = false;
         sess.latest_accepted_key = None;
         sess.latest_accepted_seq = 0;
         sess.last_encoded_seq = 0;
@@ -554,13 +575,23 @@ impl WsHub {
             .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
     }
 
+    pub fn keyboard_allowed(&self, session: &str) -> bool {
+        self.seat_allowed(session)
+            && self
+                .config
+                .keyboard_grants
+                .iter()
+                .any(|g| g.session == session && g.expires_at.is_some_and(|e| Instant::now() < e))
+    }
+
     pub fn enable_producer_seat(
         &self,
         session: &str,
         generation: u64,
         scroll_enabled: bool,
+        keyboard_enabled: bool,
     ) -> bool {
-        if !self.seat_allowed(session) {
+        if !self.seat_allowed(session) || (keyboard_enabled && !self.keyboard_allowed(session)) {
             return false;
         }
         let Ok(mut st) = self.state.lock() else {
@@ -574,6 +605,7 @@ impl WsHub {
         }
         s.seat_enabled = true;
         s.scroll_enabled = scroll_enabled;
+        s.keyboard_enabled = keyboard_enabled;
         true
     }
 
@@ -599,6 +631,8 @@ impl WsHub {
         }
         if view_expired || !self.seat_allowed(session) {
             s.seat.revoke();
+        } else if !self.keyboard_allowed(session) {
+            s.seat.revoke_keyboard();
         }
         s.seat.poll(generation)
     }
@@ -609,7 +643,14 @@ impl WsHub {
         client: &ClientHandle,
         request: SeatRequest,
     ) -> serde_json::Value {
-        let denied = || serde_json::json!({"type":"pointer_denied"});
+        let keyboard_request = matches!(
+            &request,
+            SeatRequest::ClaimKeyboard { .. }
+                | SeatRequest::Key { .. }
+                | SeatRequest::ReleaseKeyboard { .. }
+        );
+        let denied = || serde_json::json!({"type":if keyboard_request {"keyboard_denied"}else{"pointer_denied"}});
+
         let Ok(mut st) = self.state.lock() else {
             return denied();
         };
@@ -656,7 +697,7 @@ impl WsHub {
                 let Some(l) = s.seat.claim(client.id) else {
                     return denied();
                 };
-                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled})
+                serde_json::json!({"type":"pointer_granted","lease":l.id,"width":l.scope.width,"height":l.scope.height,"scroll_available":s.scroll_enabled,"keyboard_available":s.keyboard_enabled&&self.keyboard_allowed(session)})
             }
             SeatRequest::MovePointer { lease, x, y } => {
                 if s.seat.enqueue(client.id, lease, SeatAction::Move { x, y }) {
@@ -702,6 +743,39 @@ impl WsHub {
                 } else {
                     denied()
                 }
+            }
+            SeatRequest::ClaimKeyboard { lease, token } => {
+                let valid = s.keyboard_enabled
+                    && token.len() <= 256
+                    && self.config.keyboard_grants.iter().any(|g| {
+                        g.session == session
+                            && g.expires_at.is_some_and(|e| now < e)
+                            && constant_time_eq(g.token.as_bytes(), token.as_bytes())
+                    });
+                if valid && s.seat.claim_keyboard(client.id, lease) {
+                    serde_json::json!({"type":"keyboard_granted","lease":lease})
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::Key {
+                lease,
+                code,
+                pressed,
+            } => {
+                if !s.keyboard_enabled || !self.keyboard_allowed(session) {
+                    s.seat.revoke_keyboard();
+                    return denied();
+                }
+                if s.seat.enqueue_key(client.id, lease, code, pressed) {
+                    serde_json::Value::Null
+                } else {
+                    denied()
+                }
+            }
+            SeatRequest::ReleaseKeyboard { lease } => {
+                s.seat.release_keyboard(client.id, lease);
+                serde_json::json!({"type":"keyboard_released"})
             }
             SeatRequest::ReleasePointer => {
                 s.seat.release(client.id);
@@ -932,6 +1006,7 @@ impl WsHub {
             "input": "unsupported",
             "pointer_available": sess.seat_enabled && self.seat_allowed(session),
             "scroll_available": sess.seat_enabled && sess.scroll_enabled && self.seat_allowed(session),
+            "keyboard_available":sess.seat_enabled&&sess.keyboard_enabled&&self.keyboard_allowed(session),
             "message": "Read-only frame transport: Wayland seat input injection is not attached on this listener."
         });
         let mut mailbox = ClientMailbox {
@@ -1540,6 +1615,18 @@ enum SeatRequest {
         y: u32,
         horizontal: i16,
         vertical: i16,
+    },
+    ClaimKeyboard {
+        lease: u64,
+        token: String,
+    },
+    Key {
+        lease: u64,
+        code: u16,
+        pressed: bool,
+    },
+    ReleaseKeyboard {
+        lease: u64,
     },
     ReleasePointer,
 }
@@ -2247,7 +2334,7 @@ mod tests {
             hub.seat_request("seat", &viewer.handle, claim("seat-token-123456789"))["type"],
             "pointer_denied"
         );
-        assert!(hub.enable_producer_seat("seat", generation, false));
+        assert!(hub.enable_producer_seat("seat", generation, false, false));
         hub.set_seat_scope(
             "seat",
             SeatScope {
@@ -2324,8 +2411,8 @@ mod tests {
         let hub = WsHub::new(cfg);
         let producer = hub.claim_producer("scroll").unwrap();
         let generation = producer.generation;
-        assert!(hub.enable_producer_seat("scroll", generation, true));
-        assert!(!hub.enable_producer_seat("scroll", generation, false));
+        assert!(hub.enable_producer_seat("scroll", generation, true, false));
+        assert!(!hub.enable_producer_seat("scroll", generation, false, false));
         hub.set_seat_scope(
             "scroll",
             SeatScope {
@@ -2392,6 +2479,109 @@ mod tests {
         );
         drop(producer);
         assert!(hub.poll_seat("scroll", generation).is_none());
+    }
+
+    #[test]
+    fn keyboard_token_cannot_be_view_or_pointer_and_revoke_releases_keys() {
+        let mut cfg = WsConfig::with_single_grant("127.0.0.1:0", "key", "view-token-123456789");
+        let expiry = Some(Instant::now() + Duration::from_secs(60));
+        cfg.seat_grants.push(SessionGrant {
+            session: "key".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: expiry,
+        });
+        cfg.keyboard_grants.push(SessionGrant {
+            session: "key".into(),
+            token: "seat-token-123456789".into(),
+            expires_at: expiry,
+        });
+        assert!(cfg.validate().is_err());
+        cfg.keyboard_grants[0].token = "keyboard-token-123456789".into();
+        assert!(cfg.validate().is_ok());
+        let hub = WsHub::new(cfg);
+        let p = hub.claim_producer("key").unwrap();
+        let generation = p.generation;
+        assert!(hub.enable_producer_seat("key", generation, true, true));
+        hub.set_seat_scope(
+            "key",
+            SeatScope {
+                generation,
+                surface_id: 3,
+                width: 2,
+                height: 2,
+            },
+        );
+        assert!(hub.publish_bgra_frame("key", generation, 1, &[255; 16], 2, 2, 8));
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !hub.session_stats("key").5 {
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(5));
+        }
+        let owner = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "key")
+            .unwrap();
+        let other = hub
+            .upgrade_to_client(hub.reserve_handshake().unwrap(), "key")
+            .unwrap();
+        let pointer = hub.seat_request(
+            "key",
+            &owner.handle,
+            SeatRequest::ClaimPointer {
+                token: "seat-token-123456789".into(),
+                width: 2,
+                height: 2,
+            },
+        );
+        assert_eq!(pointer["keyboard_available"], true);
+        let lease = pointer["lease"].as_u64().unwrap();
+        let claim = |token: &str| SeatRequest::ClaimKeyboard {
+            lease,
+            token: token.into(),
+        };
+        let key = || SeatRequest::Key {
+            lease,
+            code: 30,
+            pressed: true,
+        };
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, key())["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, claim("seat-token-123456789"))["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &other.handle, claim("keyboard-token-123456789"))["type"],
+            "keyboard_denied"
+        );
+        assert_eq!(
+            hub.seat_request("key", &owner.handle, claim("keyboard-token-123456789"))["type"],
+            "keyboard_granted"
+        );
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::KeyboardEnter
+        );
+        assert!(hub.seat_request("key", &owner.handle, key()).is_null());
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::Key {
+                code: 30,
+                pressed: true
+            }
+        );
+        assert_eq!(
+            hub.seat_request("key", &other.handle, key())["type"],
+            "keyboard_denied"
+        );
+        drop(owner);
+        assert_eq!(
+            hub.poll_seat("key", generation).unwrap().action,
+            SeatAction::Reset
+        );
+        drop(p);
+        assert!(hub.poll_seat("key", generation).is_none());
     }
 
     #[test]

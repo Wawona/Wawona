@@ -8,7 +8,7 @@ mod protocol;
 pub mod remoted_vk;
 mod seat;
 mod shm_transport;
-pub use seat::{SeatLease, SeatQueue, SeatScope};
+pub use seat::{valid_browser_key, SeatLease, SeatQueue, SeatScope};
 
 pub use pool::{SharedPool, SharedPoolError, DEFAULT_POOL_BYTES};
 pub use protocol::{

@@ -19,6 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             expires_at: None,
         }],
         seat_grants: Vec::new(),
+        keyboard_grants: Vec::new(),
         allowed_origins: Vec::new(),
         format: DeliveryFormat::CompressedPng,
         handshake_deadline: ws_bridge::DEFAULT_HANDSHAKE_DEADLINE,

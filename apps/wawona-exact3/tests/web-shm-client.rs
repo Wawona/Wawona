@@ -10,8 +10,8 @@ mod probe {
     use std::time::Duration;
     use wayland_client::{
         protocol::{
-            wl_buffer, wl_compositor, wl_pointer, wl_registry, wl_seat, wl_shm, wl_shm_pool,
-            wl_surface,
+            wl_buffer, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat, wl_shm,
+            wl_shm_pool, wl_surface,
         },
         Connection, Dispatch, QueueHandle,
     };
@@ -32,6 +32,13 @@ mod probe {
         pointer_releases: u32,
         axis_horizontal: f64,
         axis_vertical: f64,
+        keyboard: Option<wl_keyboard::WlKeyboard>,
+        key_a_press: u32,
+        key_a_release: u32,
+        key_b_press: u32,
+        key_b_release: u32,
+        keyboard_enters: u32,
+        keyboard_leaves: u32,
     }
 
     impl Dispatch<wl_registry::WlRegistry, ()> for State {
@@ -126,6 +133,12 @@ mod probe {
                 if c.contains(wl_seat::Capability::Pointer) && s.pointer.is_none() {
                     s.pointer = Some(seat.get_pointer(qh, ()));
                 }
+                if std::env::var("WWN_WEB_KEYBOARD_TEST").is_ok_and(|s| s == "1")
+                    && c.contains(wl_seat::Capability::Keyboard)
+                    && s.keyboard.is_none()
+                {
+                    s.keyboard = Some(seat.get_keyboard(qh, ()));
+                }
             }
         }
     }
@@ -161,6 +174,37 @@ mod probe {
                     wl_pointer::ButtonState::Released => s.pointer_releases += 1,
                     _ => {}
                 }
+            }
+        }
+    }
+
+    impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
+        fn event(
+            s: &mut Self,
+            _: &wl_keyboard::WlKeyboard,
+            e: wl_keyboard::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            match e {
+                wl_keyboard::Event::Enter { .. } => s.keyboard_enters += 1,
+                wl_keyboard::Event::Leave { .. } => s.keyboard_leaves += 1,
+                wl_keyboard::Event::Key {
+                    key,
+                    state: wayland_client::WEnum::Value(state),
+                    ..
+                } => match (key, state) {
+                    (30, wl_keyboard::KeyState::Pressed) => s.key_a_press += 1,
+                    (30, wl_keyboard::KeyState::Released) => s.key_a_release += 1,
+                    (48, wl_keyboard::KeyState::Pressed) => {
+                        s.key_b_press += 1;
+                        eprintln!("[wl-shm-client] actual held-key down received");
+                    }
+                    (48, wl_keyboard::KeyState::Released) => s.key_b_release += 1,
+                    _ => {}
+                },
+                _ => {}
             }
         }
     }
@@ -285,6 +329,47 @@ mod probe {
                 surface.commit();
                 conn.flush()?;
                 eprintln!("[wl-shm-client] actual wl_pointer axis horizontal=40 vertical=80 triggered cyan commit");
+                if std::env::var("WWN_WEB_KEYBOARD_TEST").is_ok_and(|s| s == "1") {
+                    loop {
+                        q.blocking_dispatch(&mut s)?;
+                        if s.keyboard_enters > 0
+                            && s.key_a_press == 1
+                            && s.key_a_release == 1
+                            && s.releases >= 4
+                        {
+                            break;
+                        }
+                        anyhow::ensure!(
+                            s.key_a_press <= 1 && s.key_a_release <= 1,
+                            "unexpected keyboard transition"
+                        );
+                    }
+                    file.seek(SeekFrom::Start(0))?;
+                    file.write_all(&[0, 191, 255, 0].repeat((W * H) as usize))?;
+                    surface.attach(Some(&buffer), 0, 0);
+                    surface.damage_buffer(0, 0, W, H);
+                    surface.commit();
+                    conn.flush()?;
+                    eprintln!("[wl-shm-client] actual focused wl_keyboard press/release triggered amber commit");
+                    let previous_leaves = s.keyboard_leaves;
+                    loop {
+                        q.blocking_dispatch(&mut s)?;
+                        if s.key_b_press == 1
+                            && s.key_b_release == 1
+                            && s.keyboard_leaves > previous_leaves
+                            && s.releases >= 5
+                        {
+                            break;
+                        }
+                    }
+                    file.seek(SeekFrom::Start(0))?;
+                    file.write_all(&[128, 0, 128, 0].repeat((W * H) as usize))?;
+                    surface.attach(Some(&buffer), 0, 0);
+                    surface.damage_buffer(0, 0, W, H);
+                    surface.commit();
+                    conn.flush()?;
+                    eprintln!("[wl-shm-client] actual held key release and keyboard leave triggered purple commit");
+                }
             }
         }
         // Keep the real client surface alive until the harness terminates us.

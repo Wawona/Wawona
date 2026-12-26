@@ -1,6 +1,6 @@
 // Browser presentation surface for the Exact local/wawona-present module.
-// Read-only by default. Only a separately authenticated explicit pointer
-// lease enables the browser stage. No global input or keyboard capture.
+// Read-only by default. A separately authenticated pointer lease gates the
+// actual image. Keyboard requires another explicit grant and canvas focus.
 export const abi = 1;
 export const roster = {
   'wayland-present': {},
@@ -12,6 +12,17 @@ const MAX_PNG_BYTES = 65 * 1024 * 1024;
 const SESSION = /^(?!.*\.\.)[A-Za-z0-9._-]{1,64}$/;
 const TOKEN = /^[A-Za-z0-9._~-]{16,256}$/;
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+// Physical DOM codes map to Linux evdev, not localized text or browser keyCode.
+// Ctrl/Alt/Meta, Tab, Escape, function, lock, media and OS keys are deliberately
+// absent so browser navigation and shortcuts continue to work.
+const KEY_CODES=Object.freeze({
+  Digit1:2,Digit2:3,Digit3:4,Digit4:5,Digit5:6,Digit6:7,Digit7:8,Digit8:9,Digit9:10,Digit0:11,Minus:12,Equal:13,
+  Backspace:14,KeyQ:16,KeyW:17,KeyE:18,KeyR:19,KeyT:20,KeyY:21,KeyU:22,KeyI:23,KeyO:24,KeyP:25,BracketLeft:26,BracketRight:27,Enter:28,
+  KeyA:30,KeyS:31,KeyD:32,KeyF:33,KeyG:34,KeyH:35,KeyJ:36,KeyK:37,KeyL:38,Semicolon:39,Quote:40,Backquote:41,ShiftLeft:42,Backslash:43,
+  KeyZ:44,KeyX:45,KeyC:46,KeyV:47,KeyB:48,KeyN:49,KeyM:50,Comma:51,Period:52,Slash:53,ShiftRight:54,Space:57,
+  Home:102,ArrowUp:103,PageUp:104,ArrowLeft:105,ArrowRight:106,End:107,ArrowDown:108,PageDown:109,Delete:111,
+});
 
 function machineId(raw) {
   try {
@@ -133,7 +144,17 @@ function createSessionViewer(el, raw) {
   const pointerFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
   pointerFeedback.setAttribute('aria-live','polite');
   pointerGroup.append(pointerToken.label, pointerButton,pointerFeedback);
-  bar.append(status, details, button, pointerGroup);
+  const keyboardDetails=node('details',{display:'none',order:'5',flexBasis:'100%',minWidth:'0'});
+  const keyboardSummary=node('summary',{fontSize:'0.875rem',cursor:'pointer',minHeight:'28px',lineHeight:'28px'},'Keyboard control (optional)');
+  const keyboardFields=node('div',{display:'flex',flexWrap:'wrap',gap:'6px 8px',alignItems:'center'});
+  const keyboardToken=field('Keyboard control token','password');
+  const keyboardButton=node('button',{font:'inherit',minHeight:'44px',padding:'8px 14px'},'Enable keyboard control');
+  keyboardButton.type='button';
+  const keyboardFeedback=node('span',{fontSize:'0.875rem',flexBasis:'100%'});
+  keyboardFeedback.setAttribute('aria-live','polite');
+  keyboardFields.append(keyboardToken.label,keyboardButton,keyboardFeedback);
+  keyboardDetails.append(keyboardSummary,keyboardFields);
+  bar.append(status, details, button, pointerGroup,keyboardDetails);
 
   const stage = node('div', {
     flex: '1 1 auto', position: 'relative', minWidth: '0', minHeight: '200px',
@@ -166,6 +187,10 @@ function createSessionViewer(el, raw) {
   let pointerHeld = false;
   let pointerAvailable = false;
   let scrollAvailable = false;
+  let keyboardAvailable=false;
+  let keyboardActive=false;
+  let keyboardPending=false;
+  const heldKeys=new Set();
   let pointerPending = false;
   let pointerId = null;
 
@@ -174,6 +199,10 @@ function createSessionViewer(el, raw) {
   function setStatus(message) {
     // A stable live region must not announce a counter for every video frame.
     if (status.textContent !== message) status.textContent = message;
+  }
+
+  function liveStatus() {
+    return pointerLease===null?'Live (read-only)':keyboardActive?(scrollAvailable?'Live (pointer, scroll and keyboard control)':'Live (pointer and keyboard control)'):scrollAvailable?'Live (pointer and scroll control; keyboard unavailable)':'Live (pointer control; keyboard unavailable)';
   }
 
   function paint() {
@@ -198,10 +227,34 @@ function createSessionViewer(el, raw) {
     try { connection.send(JSON.stringify(message)); return true; } catch { return false; }
   }
 
+  function releaseKeyboard(notify=true) {
+    const lease=pointerLease;
+    const shouldNotify=keyboardActive||keyboardPending;
+    keyboardActive=false;
+    keyboardPending=false;
+    heldKeys.clear();
+    canvas.removeAttribute('tabindex');
+    keyboardToken.input.disabled=false;
+    keyboardToken.input.value='';
+    keyboardToken.label.style.display='flex';
+    keyboardButton.disabled=false;
+    keyboardButton.textContent='Enable keyboard control';
+    keyboardSummary.textContent='Keyboard control (optional)';
+    keyboardFeedback.textContent='';
+    keyboardDetails.open=false;
+    keyboardDetails.style.display=keyboardAvailable&&pointerLease!==null?'block':'none';
+    if (pointerLease!==null&&keyboardAvailable) pointerFeedback.textContent='Keyboard needs a separate grant.';
+    if (pointerLease!==null) canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
+    if (notify&&shouldNotify&&lease!==null) sendPointer({type:'release_keyboard',lease});
+    if(bitmap&&welcomed)setStatus(liveStatus());
+  }
+
   function releasePointer(notify = true) {
     const socket = connection;
     const shouldNotify = pointerLease !== null || pointerPending;
+    releaseKeyboard(false);
     pointerLease = null;
+    keyboardDetails.style.display='none';
     pointerPending = false;
     pointerHeld = false;
     if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
@@ -228,6 +281,8 @@ function createSessionViewer(el, raw) {
     releasePointer();
     pointerAvailable = false;
     scrollAvailable = false;
+    keyboardAvailable=false;
+    keyboardDetails.style.display='none';
     pointerGroup.style.display = 'none';
     generation += 1;
     const old = connection;
@@ -284,7 +339,7 @@ function createSessionViewer(el, raw) {
         frameCount += 1;
         canvas.dataset.frameCount = String(frameCount);
         empty.style.display = 'none';
-        setStatus(pointerLease === null ? 'Live (read-only)' : scrollAvailable ? 'Live (pointer and scroll control; keyboard unavailable)' : 'Live (pointer control; keyboard unavailable)');
+        setStatus(liveStatus());
         paint();
       }
     } finally {
@@ -363,6 +418,7 @@ function createSessionViewer(el, raw) {
           if (focusedConnectionField) button.focus({preventScroll:true});
           pointerAvailable = msg.pointer_available === true;
           scrollAvailable = pointerAvailable && msg.scroll_available === true;
+          keyboardAvailable=pointerAvailable&&msg.keyboard_available===true;
           pointerGroup.style.display = pointerAvailable ? 'flex' : 'none';
           clearTimeout(welcomeTimer);
           setStatus('Authenticated (awaiting frames, read-only)');
@@ -373,15 +429,37 @@ function createSessionViewer(el, raw) {
           }
           pointerLease = msg.lease;
           pointerPending = false;
+          keyboardAvailable=keyboardAvailable&&msg.keyboard_available===true;
+          keyboardDetails.style.display=keyboardAvailable?'block':'none';
           pointerButton.disabled = false;
           pointerButton.textContent = 'Release pointer control';
           pointerToken.label.style.display = 'none';
-          pointerFeedback.textContent=scrollAvailable ? 'Keyboard unavailable.' : 'Keyboard and scrolling unavailable.';
+          pointerFeedback.textContent=keyboardAvailable?'Keyboard needs a separate grant.':scrollAvailable?'Keyboard unavailable.':'Keyboard and scrolling unavailable.';
           canvas.style.pointerEvents = 'auto';
           // Keep browser pan and pinch zoom. Pointer cancellation releases the lease.
           canvas.style.touchAction = 'manipulation';
           canvas.setAttribute('aria-label','Wayland frame stream with pointer control');
-          setStatus(scrollAvailable ? 'Live (pointer and scroll control; keyboard unavailable)' : 'Live (pointer control; keyboard unavailable)');
+          setStatus(liveStatus());
+        } else if (msg.type==='keyboard_granted'&&keyboardPending&&pointerLease!==null&&msg.lease===pointerLease) {
+          keyboardPending=false;
+          keyboardActive=true;
+          pointerFeedback.textContent='';
+          keyboardButton.disabled=false;
+          keyboardButton.textContent='Release keyboard control';
+          keyboardToken.label.style.display='none';
+          keyboardSummary.textContent='Keyboard active (Escape to release)';
+          keyboardFeedback.textContent='Only supported physical keys while the frame has focus.';
+          keyboardDetails.open=false;
+          canvas.tabIndex=0;
+          canvas.setAttribute('aria-label','Wayland frame stream with pointer and keyboard control');
+          canvas.focus({preventScroll:true});
+          if(document.activeElement!==canvas) releaseKeyboard();
+          else setStatus(liveStatus());
+        } else if (msg.type==='keyboard_denied') {
+          releaseKeyboard(keyboardActive);
+          if(keyboardAvailable&&pointerLease!==null){keyboardDetails.open=true;keyboardFeedback.textContent='Keyboard control denied or expired. Check its separate token.';}
+        } else if(msg.type==='keyboard_released') {
+          releaseKeyboard(false);
         } else if (msg.type === 'pointer_denied') {
           releasePointer(pointerLease !== null);
           pointerFeedback.textContent='Pointer control denied or expired. Check the separate control token.';
@@ -418,6 +496,41 @@ function createSessionViewer(el, raw) {
     pointerButton.disabled = true;
     if (!sendPointer({type:'claim_pointer',token,width:bitmap.width,height:bitmap.height})) releasePointer(false);
   });
+
+  keyboardButton.addEventListener('click',()=>{
+    if(keyboardActive||keyboardPending){releaseKeyboard();return;}
+    if(!keyboardAvailable||pointerLease===null||!TOKEN.test(keyboardToken.input.value)){
+      keyboardFeedback.textContent='Enter a valid separate keyboard token.';return;
+    }
+    const token=keyboardToken.input.value;
+    keyboardToken.input.value='';
+    keyboardToken.input.disabled=true;
+    keyboardPending=true;
+    keyboardButton.disabled=true;
+    keyboardFeedback.textContent='Requesting keyboard control…';
+    if(!sendPointer({type:'claim_keyboard',lease:pointerLease,token}))releaseKeyboard(false);
+  });
+  canvas.addEventListener('keydown',event=>{
+    if(!keyboardActive||pointerLease===null||document.activeElement!==canvas)return;
+    if(event.code==='Escape'){releaseKeyboard();return;}
+    // Browser/OS shortcuts, composition and Tab navigation stay local.
+    if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+    const code=KEY_CODES[event.code];
+    if(!Number.isInteger(code))return;
+    if(heldKeys.has(code)){event.preventDefault();return;}
+    if(event.repeat)return;
+    if(sendPointer({type:'key',lease:pointerLease,code,pressed:true})){
+      heldKeys.add(code);event.preventDefault();
+    }
+  });
+  canvas.addEventListener('keyup',event=>{
+    const code=KEY_CODES[event.code];
+    if(!keyboardActive||pointerLease===null||!heldKeys.has(code))return;
+    heldKeys.delete(code);
+    sendPointer({type:'key',lease:pointerLease,code,pressed:false});
+    if(!event.ctrlKey&&!event.metaKey&&!event.altKey)event.preventDefault();
+  });
+  canvas.addEventListener('blur',()=>releaseKeyboard());
 
   function pointerCoordinates(event) {
     if (!bitmap || pointerLease === null) return null;
