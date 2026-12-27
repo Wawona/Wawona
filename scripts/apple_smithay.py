@@ -128,15 +128,20 @@ def record(built, out):
     (out / "common.json").write_text(json.dumps(evidence, indent=2) + "\n")
 
 
-def identity(out, exe):
+def identity(out, exe, saved=None):
     _, report, _ = common(verify=True)
     report.pop("cache_hit")
-    evidence = json.loads((out / "common.json").read_text())
-    archive = out / "lib/libwawona.a"
+    # Incremental builds can change archive member names even when the
+    # universal executable stays identical. Keep each capture's own input.
+    meta = (saved or out) / "common.json"
+    evidence = json.loads(meta.read_text())
+    staged = out / "lib/libwawona.a"
+    archive = saved / "libwawona.a" if saved else staged
     check(evidence["source"] == report and evidence["bootstrap_commit"] == PIN
           and evidence["product"] == run("git", "rev-parse", "HEAD")
           and evidence["target"] == "aarch64-apple-ios-sim"
           and evidence["archive_sha256"] == sha(archive), "common backend mismatch")
+    check_stamp(archive, report)
     check_stamp(exe, report)
     link = exe.parent.parent / "link.map"
     # The symbol table contains raw literal strings, including non-UTF-8 bytes.
@@ -147,13 +152,15 @@ def identity(out, exe):
     for name in (b"WWNCoreInjectTouchCancel", b"WWNCoreStartOwnedShm", b"WWNExactFrameworkPin"):
         check(re.search(rb"\] _" + name + rb"$", live, re.M), "missing live symbol " + name.decode())
     entries = re.findall(r"^\[ *\d+\] (.*libwawona\.a)\(([^)]+)\)$", objects, re.M)
-    check(entries and all(Path(path).resolve() == archive.resolve() for path, _ in entries),
+    check(entries and all(Path(path).resolve() == staged.resolve() for path, _ in entries),
           "link map uses wrong Wawona archive")
-    linked = {name for _, name in entries if name.startswith("smithay-")}
-    check(linked and linked <= set(run("xcrun", "ar", "-t", archive).splitlines()),
-          "linked Smithay members differ from staged archive")
+    linked = {name for _, name in entries}
+    check(any(name.startswith("smithay-") for name in linked)
+          and any(name.startswith("wawona-") for name in linked)
+          and linked <= set(run("xcrun", "ar", "-t", archive).splitlines()),
+          "link map members differ from archive")
     print("smithay_source=" + report["source_key"])
-    print("backend_sha256=" + sha(out / "common.json"))
+    print("backend_sha256=" + sha(meta))
     print("libwawona_sha256=" + evidence["archive_sha256"])
     print("link_map_sha256=" + sha(link))
 

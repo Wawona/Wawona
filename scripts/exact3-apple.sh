@@ -23,8 +23,8 @@ check_sources() {
 }
 check_sources
 backend="$root/.build/backend/$sdk"
-case "${WWN_APPLE_SMITHAY-stock}" in
-  stock) [[ -z ${WWN_APPLE_SMITHAY+x} ]] || fail "unset WWN_APPLE_SMITHAY for stock" ;;
+case "${WWN_APPLE_SMITHAY-}" in
+  "") [[ -z ${WWN_APPLE_SMITHAY+x} ]] || fail "empty Apple Smithay profile" ;;
   common-cancel)
     [[ "$kind" == simulator ]] || fail "common-cancel is simulator only"
     backend="$backend-common-cancel"
@@ -33,6 +33,7 @@ case "${WWN_APPLE_SMITHAY-stock}" in
 esac
 [[ "$action" != preflight ]] || exit 0
 app=${3:-"$exact/target/skelios/$kind-wawona-core-release/Wawona.app"}
+[[ "$app" == /* ]] || app="$PWD/$app"
 receipt="$app.astra-receipt"
 exe="$app/Wawona"
 digest() { shasum -a 256 "$1" | awk '{print $1}'; }
@@ -52,7 +53,11 @@ identity() {
     [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || fail "executable hash unavailable"
     printf 'framework=%s\nproduct=%s\nsdk=%s\nexecutable_sha256=%s\n' "$pin" "$source_head" "$sdk" "$hash"
     if [[ -n ${WWN_APPLE_SMITHAY:-} ]]; then
-        (cd "$root" && python3 -B scripts/apple_smithay.py identity "$backend" "$exe") || fail "common source evidence failed"
+        local evidence=("$backend" "$exe")
+        if [[ "$action" == verify && ( -e "${app%/*}/common.json" || -e "${app%/*}/libwawona.a" ) ]]; then
+            evidence+=("${app%/*}")
+        fi
+        (cd "$root" && python3 -B scripts/apple_smithay.py identity "${evidence[@]}") || fail "common source evidence failed"
     elif LC_ALL=C grep -aq 'WWN_SMITHAY=' "$exe"; then
         fail "common profile requires explicit opt-in"
     fi
