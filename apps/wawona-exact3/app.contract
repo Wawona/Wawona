@@ -1,9 +1,9 @@
-// Wawona Exact chrome: Machines paired remotes + Global Settings (gear cover).
+// Wawona Exact chrome: Machines paired remotes + Global Settings.
 // LAW: header-only Add (testId=machine-add). No machine-add-card or machine-add-row.
 //
 // Client sessions: header `role="tablist"` (text-only `role="tab"`, testId
 // wwn.client.tabs). macOS → NSToolbarItemGroup segments (HeaderMac); target Safari
-// primary tabs (UnifiedTabBar / NSTabBar overtake). Settings = gear cover only.
+// primary tabs (UnifiedTabBar / NSTabBar overtake). Apple mobile uses the root tab bar.
 // Booleans → PrefSwitch (`input switch` → NSSwitch).
 
 use wayland-present from "local/wawona-present"
@@ -138,17 +138,17 @@ type MachineTag = {
 
 fn tagInk(color: string) -> string = color == "Red" ? "-exact-system-red" : color == "Green" ? "-exact-system-green" : color == "Orange" ? "-exact-system-orange" : color == "Yellow" ? "-exact-system-yellow" : color == "Purple" ? "-exact-system-purple" : color == "Gray" ? "-exact-secondary-label" : "-exact-system-blue"
 fn hasTag(names: string, name: string) -> bool = names.slice(0, 128).split(",").slice(0, 8).some(v => v.trim() == name)
-fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 64).find(t => hasTag(names, t.name))?.color ?? "Gray")
+fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.find(t => hasTag(names, t.name))?.color ?? "Gray")
 
-fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 64).find(h => h.id == id)?.context ?? ""
+fn matchContext(id: string, hits: SearchHit[]) -> string = hits.find(h => h.id == id)?.context ?? ""
 
-fn fuzzyScoreOf(id: string, hits: SearchHit[]) -> number = hits.slice(0, 64).find(h => h.id == id)?.score ?? -1
+fn fuzzyScoreOf(id: string, hits: SearchHit[]) -> number = hits.find(h => h.id == id)?.score ?? -1
 
-fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 64).find(h => h.id == id)?.parts ?? []
+fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.find(h => h.id == id)?.parts ?? []
 
-fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 64).find(m => m.id == id)?.name ?? id
+fn machineNameOf(machines: Machine[], id: string) -> string = machines.find(m => m.id == id)?.name ?? id
 
-fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 64).find(m => m.id == id) {
+fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.find(m => m.id == id) {
   case some(m) => field == "name" ? m.name : field == "subtitle" ? m.subtitle : field == "summary" ? m.summary : field == "scope" ? m.scope : field == "tag" ? m.tag : field == "kind" ? m.kind : field == "icon" ? m.icon : field == "thumbnail" ? m.thumbnail : "",
   case none => ""
 }
@@ -178,13 +178,13 @@ component Wawona:
   resource page = exactPage() as shape Page
   // Persisted JSON catalog state keeps app.ts pure across web/native hosts.
   state catalogState = "" persist
+  // Start unpaired on Apple mobile. Existing saved profiles always take precedence.
+  derive catalogInput = usesAppleTabs && catalogState == "" ? "{\"profiles\":[],\"tags\":[],\"links\":[],\"nextTag\":0}" : catalogState
   // Machines store: pure app.ts over catalogState (web-safe) or wawona-data store.rs on macOS.
-  resource machines = machineProfiles(catalogState) as shape Machine[] else empty()
+  resource machines = machineProfiles(catalogInput) as shape Machine[] else empty()
   mutation profileSaved as shape ProfileAck refreshes sidebar, machines, tags, searchHits, nameHighlights then afterProfileSaved
-  resource tags = machineTags(catalogState) as shape MachineTag[] else empty()
+  resource tags = machineTags(catalogInput) as shape MachineTag[] else empty()
   mutation tagChanged as shape ProfileAck refreshes sidebar, machines, tags, searchHits then afterTagChanged
-  derive cappedMachines = machines.slice(0, 64)
-  derive cappedTags = tags.slice(0, 64)
   state tagFilter = ""
   state tagsExpanded = true persist
   state hoveringTags = false
@@ -193,8 +193,8 @@ component Wawona:
   state tagHue = "Blue"
   state decorationOverrides: string[32] = [] persist
   state draftDecoration = "inherit"
-  derive filterName = cappedTags.find(t => t.id == tagFilter)?.name ?? ""
-  derive invalidTag = tagName.trim() == "" || tagName.slice(0, 64).split(",").slice(0, 2).length > 1 || cappedTags.some(t => t.id != editingTag && t.name.toLowerCase() == tagName.trim().toLowerCase())
+  derive filterName = tags.find(t => t.id == tagFilter)?.name ?? ""
+  derive invalidTag = tagName.trim() == "" || tagName.slice(0, 64).split(",").slice(0, 2).length > 1 || tags.some(t => t.id != editingTag && t.name.toLowerCase() == tagName.trim().toLowerCase())
   action setDecoration(v: string):
     draftDecoration = v
   action toggleTags:
@@ -206,7 +206,7 @@ component Wawona:
     tagFilter = filter
   action changeTag(op: string, id: string):
     if !pending(tagChanged):
-      send tagChanged = tagChange(catalogState, op, id, aimedMachine, "")
+      send tagChanged = tagChange(catalogInput, op, id, aimedMachine, "")
       if op == "delete":
         if id == tagFilter:
           tagFilter = ""
@@ -243,7 +243,7 @@ component Wawona:
     tagHue = v
   action saveTag:
     if !invalidTag:
-      send tagChanged = tagChange(catalogState, "save", editingTag, tagName.trim(), tagHue)
+      send tagChanged = tagChange(catalogInput, "save", editingTag, tagName.trim(), tagHue)
       editTag("", "", "Blue")
   // Display
   state colorOperations = true persist
@@ -285,6 +285,22 @@ component Wawona:
   // Notice banner for validation, mutation failures, and planned-feature feedback.
   state machinesNotice = ""
   state machineQuery = ""
+  state libraryScope = "all"
+  state orderField = "name" persist
+  state orderDirection = "asc" persist
+  action scopeMachines(value: string):
+    libraryScope = value
+  action filterMachines(value: string):
+    tagFilter = value
+  action orderMachines(value: string):
+    sortTags = false
+    orderField = value
+  action directMachines(value: string):
+    orderDirection = value
+  action resetMachineFilters:
+    machineQuery = ""
+    tagFilter = ""
+    libraryScope = "all"
   state pinnedExpanded = true persist
   state hoveringPinned = false
   state startBehavior = "window" persist
@@ -349,11 +365,13 @@ component Wawona:
   // Wear identity comes from the host platform, never from window size.
   // A narrow macOS window stays a desktop. A large TV stays a TV.
   derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive usesAppleTabs = page.platform == "ios" || page.platform == "ipados"
   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
   derive isTelevision = page.platform == "tvos"
   // tvOS: pointer is none. Keep a focus stack, not a desktop split.
+  // UIKit owns column collapse and restoration on the same navigation stack.
   // isWide is only an Exact width band for tablet/phone. Desktop does not use it as identity.
-  derive isWide = isDesktop || (viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
+  derive isWide = isDesktop || (!usesAppleTabs && viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
   // cloudkit_sync: Apple only. Desktop / LockScreen: macOS and Android only.
   derive showCloudSync = page.platform == "ios" || page.platform == "macos" || page.platform == "tvos" || page.platform == "watchos"
   derive showDesktop = page.platform == "macos"
@@ -365,23 +383,23 @@ component Wawona:
   derive browsingMachines = activeClientTab == ""
   // An open session tab is not a live connection. runningMachine tracks tab open state.
   derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
-  derive aimedName = machineNameOf(cappedMachines, aimedMachine)
+  derive aimedName = machineNameOf(machines, aimedMachine)
   derive aimedPinned = pinnedMachines.some(m => m.id == aimedMachine)
-  derive aimedRemote = cappedMachines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
-  derive pendingDeleteName = machineNameOf(cappedMachines, pendingDeleteId)
-  derive editorIsPort = editorId != "" && profileField(cappedMachines, editorId, "kind") == "PORT"
-  derive duplicateProfile = editorId == "" && cappedMachines.some(m => m.id == slugFromName(draftName))
+  derive aimedRemote = machines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
+  derive pendingDeleteName = machineNameOf(machines, pendingDeleteId)
+  derive editorIsPort = editorId != "" && profileField(machines, editorId, "kind") == "PORT"
+  derive duplicateProfile = editorId == "" && machines.some(m => m.id == slugFromName(draftName))
   resource profileValidation = checkProfile(draftConnect, draftHost, draftUser, draftPort, draftBridgeSock, draftTag) as shape ProfileAck else empty()
   derive saveHint = draftName.slice(0, 128).split("|").slice(0, 2).length > 1 ? "Remove vertical bars from the machine name." : profileValidation.name != "" ? profileValidation.name : duplicateProfile ? "Choose a different machine name." : pending(profileSaved) ? "Saving…" : draftName.trim() == "" ? "Enter a machine name." : ""
   derive canSaveProfile = draftName.slice(0, 128).split("|").slice(0, 2).length == 1 && profileValidation.name == "" && !duplicateProfile && draftName.trim() != "" && !pending(profileSaved)
   derive queryNorm = machineQuery.trim().toLowerCase()
-  resource sidebar = sidebarSnapshot(catalogState, queryNorm, tagFilter, sortTags ? "yes" : "no") as shape SidebarData else empty()
+  resource sidebar = sidebarSnapshot(catalogInput, queryNorm, tagFilter, sortTags ? "yes" : "no") as shape SidebarData else empty()
   // Baked resources contain only the seed. Read the private catalog once on launch.
   state catalogLoaded = false
   derive catalogReady = catalogLoaded && !pending(machines)
   task loadCatalog when !catalogLoaded key=page.platform:
     after(1, reloadCatalog)
-  task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && cappedMachines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${cappedMachines.length}`:
+  task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && machines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${machines.length}`:
     after(1, hydrateEditForCurrentRoute)
   action reloadCatalog:
     catalogLoaded = true
@@ -409,17 +427,21 @@ component Wawona:
     else:
       if op == "delete" && tagFilter == target:
         tagFilter = ""
-      send tagChanged = organize(catalogState, value)
-  resource searchHits = machineSearchHits(catalogState, queryNorm) as shape SearchHit[] else empty()
-  resource nameHighlights = matchNameHighlights(catalogState, queryNorm) as shape NameHighlight[] else empty()
-  derive cappedHits = searchHits.slice(0, 64)
-  derive cappedHighlights = nameHighlights.slice(0, 64)
-  derive matchedMachines = cappedMachines.filter(m => (filterName == "" || hasTag(m.tag, filterName)) && (queryNorm == "" || fuzzyScoreOf(m.id, cappedHits) >= 0))
-  derive shownMachines = queryNorm == "" ? (sortTags ? sortBy(matchedMachines, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : matchedMachines) : sortBy(matchedMachines, m => fuzzyScoreOf(m.id, cappedHits), "desc")
+      send tagChanged = organize(catalogInput, value)
+  resource searchHits = machineSearchHits(catalogInput, queryNorm) as shape SearchHit[] else empty()
+  resource nameHighlights = matchNameHighlights(catalogInput, queryNorm) as shape NameHighlight[] else empty()
+  derive matchedMachines = machines.filter(m => (libraryScope == "all" || m.pinned) && (filterName == "" || hasTag(m.tag, filterName)) && (queryNorm == "" || fuzzyScoreOf(m.id, searchHits) >= 0))
+  // Secondary ordering is independent of the selected direction.
+  derive byIdentity = sortBy(matchedMachines, m => m.id, "asc")
+  derive byName = sortBy(byIdentity, m => m.name.toLowerCase(), "asc")
+  derive shownMachines = sortTags ? sortBy(byName, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : orderDirection == "desc" ? sortBy(byName, m => orderField == "kind" ? m.kind : orderField == "status" ? connectionLabel(machineHasClientTab(m.id, clientTabEncs), m.kind, m.scope) : m.name.toLowerCase(), "desc") : sortBy(byName, m => orderField == "kind" ? m.kind : orderField == "status" ? connectionLabel(machineHasClientTab(m.id, clientTabEncs), m.kind, m.scope) : m.name.toLowerCase(), "asc")
+  derive visiblePins = shownMachines.filter(m => m.pinned)
+  derive unpinned = shownMachines.filter(m => !m.pinned)
+  derive filtering = queryNorm != "" || filterName != "" || libraryScope == "pinned"
   derive firstMachine = first(shownMachines)?.id ?? ""
 
 
-  derive pinnedMachines = cappedMachines.filter(m => m.pinned)
+  derive pinnedMachines = machines.filter(m => m.pinned)
   action toggleTagSort:
     sortTags = !sortTags
   action setLaunchOverride(v: string):
@@ -441,7 +463,7 @@ component Wawona:
     tagColor = v
   action pinMachine(id: string, on: bool):
     if !on || pinnedMachines.length < 6:
-      send pinChanged = machineProfilePatch(catalogState, id, "pinned", on ? "true" : "false")
+      send pinChanged = machineProfilePatch(catalogInput, id, "pinned", on ? "true" : "false")
     else:
       machinesNotice = "Unpin a machine first. You can pin up to six."
   action pickTab(name: string):
@@ -539,7 +561,7 @@ component Wawona:
     if !next.some(t => tabMachineId(t) == tabMachineId(enc)) && runningMachine == tabMachineId(enc):
       runningMachine = ""
   action startMachine(id: string):
-    openClientTab(id, "client", machineNameOf(cappedMachines, id))
+    openClientTab(id, "client", machineNameOf(machines, id))
   action focusMachine(id: string):
     let hits = clientTabEncs.filter(t => tabMachineId(t) == id)
     if hits.length > 0:
@@ -559,7 +581,7 @@ component Wawona:
     aimedMachine = id
     editHydratedFor = id
     editHydratedRouteId = top(nav).id
-    if !cappedMachines.some(m => m.id == id):
+    if !machines.some(m => m.id == id):
       editorId = ""
     else:
       editorId = id
@@ -574,11 +596,11 @@ component Wawona:
       draftGraphics = overrideValue(profileGraphics, id, "inherit")
       draftScale = overrideValue(profileScale, id, "inherit")
       draftLaunch = overrideValue(launchOverrides, id, "inherit")
-      draftName = profileField(cappedMachines, id, "name")
-      draftSummary = profileField(cappedMachines, id, "summary")
-      draftTag = profileField(cappedMachines, id, "tag")
+      draftName = profileField(machines, id, "name")
+      draftSummary = profileField(machines, id, "summary")
+      draftTag = profileField(machines, id, "tag")
       tagColor = "Blue"
-      let scope = profileField(cappedMachines, id, "scope")
+      let scope = profileField(machines, id, "scope")
       draftConnect = scope == "HELPER" ? "helper" : scope == "BRIDGE" ? "bridge" : scope == "CONTAINER" ? "container" : scope == "SSH" ? "ssh" : "helper"
   action hydrateEditForCurrentRoute:
     if top(nav).name == "machine" && top(nav).params.id != "":
@@ -605,7 +627,7 @@ component Wawona:
     profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id)
     profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id)
     profileScale = profileScale.filter(v => tabMachineId(v) != id)
-    send profileSaved = machineProfileDelete(catalogState, id)
+    send profileSaved = machineProfileDelete(catalogInput, id)
     machinesNotice = `Removed ${id}.`
     if (top(nav).name == "machine" && editorRouteId == id) || (top(nav).name == "detail" && top(nav).params.id == id):
       nav = go(select(nav, "machines"), "/")
@@ -635,14 +657,14 @@ component Wawona:
       let sub = profileSubtitleForConnect(draftConnect)
       let scope = profileScopeForConnect(draftConnect)
       let summary = draftSummary.trim()
-      let existingKind = editorId != "" ? profileField(cappedMachines, editorId, "kind") : "REMOTE"
+      let existingKind = editorId != "" ? profileField(machines, editorId, "kind") : "REMOTE"
       let saveKind = existingKind == "PORT" ? "PORT" : "REMOTE"
-      let existingIcon = editorId != "" ? profileField(cappedMachines, editorId, "icon") : "symbol:link"
+      let existingIcon = editorId != "" ? profileField(machines, editorId, "icon") : "symbol:link"
       let saveIcon = existingIcon != "" ? existingIcon : "symbol:link"
-      let existingThumb = editorId != "" ? profileField(cappedMachines, editorId, "thumbnail") : ""
-      let existingSub = editorId != "" ? profileField(cappedMachines, editorId, "subtitle") : sub
+      let existingThumb = editorId != "" ? profileField(machines, editorId, "thumbnail") : ""
+      let existingSub = editorId != "" ? profileField(machines, editorId, "subtitle") : sub
       let saveSub = saveKind == "PORT" ? existingSub : sub
-      let existingScope = editorId != "" ? profileField(cappedMachines, editorId, "scope") : scope
+      let existingScope = editorId != "" ? profileField(machines, editorId, "scope") : scope
       let saveScope = saveKind == "PORT" ? existingScope : scope
       let existingRunning = editorId != "" && runningMachine == id
       let safeSock = draftBridgeSock.replaceAll("|", "")
@@ -659,7 +681,7 @@ component Wawona:
       profileScale = profileScale.filter(v => tabMachineId(v) != id).concat([`${id}|${draftScale}`]).slice(0, 32)
       launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
       decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
-      send profileSaved = machineProfilePut(catalogState, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, pinnedMachines.some(m => m.id == id), draftTag.trim(), tagColor)
+      send profileSaved = machineProfilePut(catalogInput, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, pinnedMachines.some(m => m.id == id), draftTag.trim(), tagColor)
       machinesNotice = editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
   action afterProfileSaved:
     match failure(profileSaved):
@@ -958,7 +980,7 @@ component Wawona:
                             section accent-color="-exact-system-orange":
                               header:
                                 text "Tags"
-                              for tagItem in cappedTags key=tagItem.id:
+                              for tagItem in tags key=tagItem.id:
                                 row align-items="center" gap=10 min-height=44 padding="4px 16px":
                                   row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
                                     if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
@@ -1351,7 +1373,7 @@ component Wawona:
                         section accent-color="-exact-system-orange":
                           header:
                             text "Tags"
-                          for tagItem in cappedTags key=tagItem.id:
+                          for tagItem in tags key=tagItem.id:
                             row align-items="center" gap=10 min-height=44 padding="4px 16px":
                               row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
                                 if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
@@ -1625,8 +1647,8 @@ component Wawona:
                   head title="Wawona"
                   header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
                     text "Wawona" role="heading" aria-level=1 flex=1 min-width=0
-                    button id="toolbar-add" appearance="none" press=openAdd testId="machine-add" aria-label="Add Machine" title="Add Machine" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                      image "symbol:add" width=20 height=20 color="-exact-label"
+                    button id="toolbar-add" press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=44 min-height=44 flex-shrink=0:
+                      image "symbol:add" font-size="-exact-title3"
                     button id="toolbar-settings" appearance="none" press=openSettings aria-keyshortcuts="Meta+, Control+," aria-label="Settings" title="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
                       image "symbol:settings" width=20 height=20 color="-exact-label"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
@@ -1647,24 +1669,38 @@ component Wawona:
                           padding="5px 12px"
                           box-sizing="border-box"
                           background-color="-exact-fill"
+                        CatalogControls(
+                          scope=libraryScope,
+                          chooseScope=scopeMachines,
+                          tags=tags,
+                          filter=tagFilter,
+                          chooseTag=filterMachines,
+                          field=orderField,
+                          chooseField=orderMachines,
+                          direction=orderDirection,
+                          chooseDirection=directMachines
+                        )
                       column width="100%" flex=1 min-height=0 background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background"):
                         if machinesNotice != "":
                           button press=clearMachinesNotice testId="machines-notice" aria-label="Dismiss notice" padding="6px 12px":
                             text machinesNotice font="-exact-footnote" color="-exact-secondary-label"
                         scroll id="wawona-machines-catalog" flex=1 min-height=0 min-width=0 width="100%" padding="2px 8px 12px" box-sizing="border-box" testId="wawona-machines-list" aria-label="Machines":
                           column width="100%" gap=2:
-                            if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
-                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (queryNorm != "" ? "No matching machines" : "Add a machine to get started.")
-                            if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
+                            if shownMachines.length == 0:
+                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (filtering ? "No matching machines" : "Add a machine to get started.")
+                              if filtering:
+                                button press=resetMachineFilters testId="machines-reset" min-height=44:
+                                  text "Clear filters"
+                            if visiblePins.length > 0:
                               button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
                                   image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedPinned:
-                                for m in pinnedMachines key=m.id:
+                                for m in visiblePins key=m.id:
                                   MachineSidebarRow(
                                     tag=m.tag,
-                                    ink=tagColorFor(m.tag, cappedTags),
+                                    ink=tagColorFor(m.tag, tags),
                                     id=m.id,
                                     name=m.name,
                                     status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
@@ -1674,31 +1710,32 @@ component Wawona:
                                     open=selectMachine,
                                     aim=openMenu
                                   )
-                            button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
-                              row align-items="center" gap=4 width="100%":
-                                text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
-                            if !collapsedMachines:
-                              for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
-                                MachineSidebarRow(
-                                  tag=m.tag,
-                                  ink=tagColorFor(m.tag, cappedTags),
-                                  id=m.id,
-                                  name=m.name,
-                                  status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
-                                  statusColor="-exact-secondary-label",
-                                  icon=machineSidebarIcon(m.icon),
-                                  selected=(activeWideMachineId == m.id),
-                                  open=selectMachine,
-                                  aim=openMenu
-                                )
-                            if cappedTags.length > 0:
+                            if unpinned.length > 0:
+                              button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedMachines:
+                                for m in unpinned key=m.id:
+                                  MachineSidebarRow(
+                                    tag=m.tag,
+                                    ink=tagColorFor(m.tag, tags),
+                                    id=m.id,
+                                    name=m.name,
+                                    status=(queryNorm != "" ? matchContext(m.id, searchHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
+                                    statusColor="-exact-secondary-label",
+                                    icon=machineSidebarIcon(m.icon),
+                                    selected=(activeWideMachineId == m.id),
+                                    open=selectMachine,
+                                    aim=openMenu
+                                  )
+                            if tags.length > 0:
                               button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
                                   image (collapsedTags ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedTags:
-                                for tagItem in cappedTags key=tagItem.id:
+                                for tagItem in tags key=tagItem.id:
                                   button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
                                     row align-items="center" gap=8 min-height=22 width="100%":
                                       row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
@@ -1770,7 +1807,7 @@ component Wawona:
                             if !catalogReady:
                               column padding="20px 4px" gap=12 testId="edit-loading":
                                 text "Loading profile…" color="-exact-secondary-label"
-                            elif !cappedMachines.some(m => m.id == editTargetId):
+                            elif !machines.some(m => m.id == editTargetId):
                               column padding="20px 4px" gap=12 testId="edit-missing":
                                 text "Machine not found." color="-exact-secondary-label"
                                 button press=back testId="edit-missing-back":
@@ -1826,7 +1863,7 @@ component Wawona:
                                 button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
                                   text "Save"
                       else:
-                        for m in cappedMachines key=m.id:
+                        for m in machines key=m.id:
                           if m.id == activeWideMachineId:
                             column padding="24px 28px" gap=16 box-sizing="border-box" width="100%":
                               let hasTab = machineHasClientTab(m.id, clientTabEncs)
@@ -1863,7 +1900,7 @@ component Wawona:
                               row align-items="center" gap=8 width="100%":
                                 if m.tag != "":
                                   row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
+                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, tags)
                                     text font="-exact-subheadline" color="-exact-label" m.tag
                                 column flex=1
                                 button appearance="none" press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
@@ -1902,7 +1939,7 @@ component Wawona:
                         text "Machines" color="AccentColor"
                   scroll id="machine-info" flex=1 min-height=0 background-color="-exact-grouped-background":
                     column width="100%" align-items="center" background-color="-exact-grouped-background":
-                      for m in cappedMachines key=m.id:
+                      for m in machines key=m.id:
                         if m.id == e.params.id:
                           column padding=20 gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
                             row align-items="center" gap=12:
@@ -1921,7 +1958,7 @@ component Wawona:
                               text m.subtitle
                               if m.tag != "":
                                 row align-items="center" gap=6:
-                                  image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, cappedTags)
+                                  image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
                                   text color="-exact-secondary-label" m.tag
                             if m.summary != "":
                               column class=GroupedCard:
@@ -1934,7 +1971,7 @@ component Wawona:
                                 button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                   text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` navigationSplit="none" align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
@@ -1948,20 +1985,23 @@ component Wawona:
                               flex=1
                               min-width=0
                               line-clamp=1
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                              image "symbol:settings" width=18 height=18 color="-exact-label"
+                            if !usesAppleTabs:
+                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                                image "symbol:settings" width=18 height=18 color="-exact-label"
                           elif browsingMachines:
                             h1 "Machines" flex=1 min-width=0
-                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
-                              image "symbol:add" width=22 height=22 color="AccentColor"
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
-                              image "symbol:settings" width=22 height=22 color="AccentColor"
+                            button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=44 min-height=44 flex-shrink=0:
+                              image "symbol:add" font-size="-exact-title3"
+                            if !usesAppleTabs:
+                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
+                                image "symbol:settings" width=22 height=22 color="AccentColor"
                           else:
                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                             button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                               image "symbol:close" width=20 height=20 color="-exact-label"
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:settings" width=20 height=20 color="-exact-label"
+                            if !usesAppleTabs:
+                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                image "symbol:settings" width=20 height=20 color="-exact-label"
                         if !isWearable && clientTabEncs.length > 0:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
@@ -1982,6 +2022,17 @@ component Wawona:
                             border-radius=10
                             padding="8px 14px"
                             background-color="-exact-fill"
+                          CatalogControls(
+                            scope=libraryScope,
+                            chooseScope=scopeMachines,
+                            tags=tags,
+                            filter=tagFilter,
+                            chooseTag=filterMachines,
+                            field=orderField,
+                            chooseField=orderMachines,
+                            direction=orderDirection,
+                            chooseDirection=directMachines
+                          )
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
@@ -2009,54 +2060,59 @@ component Wawona:
                                     text flex=1 color="-exact-secondary-label" machinesNotice
                                     button press=clearMachinesNotice aria-label="Dismiss" padding=6:
                                       image "symbol:close"
-                                if queryNorm != "" && shownMachines.length == 0:
+                                if filtering && shownMachines.length == 0:
+                                  button press=resetMachineFilters testId="machines-reset" min-height=44:
+                                    text "Clear filters"
                                   text color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
-                                if shownMachines.length == 0 && queryNorm == "":
-                                  EmptyState(symbol="symbol:link", title="No paired remotes", message="Pair Apple Container or a Linux desktop. Wayland apps stream over Wawona bridge."):
-                                    button press=openAdd testId="machines-empty-add" aria-label="Pair remote":
+                                if shownMachines.length == 0 && !filtering:
+                                  EmptyState(symbol="symbol:link", title="No paired remotes", message="Pair a Linux desktop. Wayland apps stream over Wawona bridge."):
+                                    button press=openAdd buttonStyle="bordered-prominent" testId="machines-empty-add" aria-label="Pair remote":
                                       text "Pair remote"
                                 else:
                                   list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
-                                    section:
-                                      for m in shownMachines key=m.id:
-                                        let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                                        let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                        button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 box-sizing="border-box":
-                                          row align-items="center" gap=8 min-width=0 width="100%":
-                                            if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
-                                              image "symbol:package" width=24
-                                                height=24
+                                    for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
+                                      section:
+                                        header:
+                                          text group
+                                        for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
+                                          let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                          let statusText = connectionLabel(hasTab, m.kind, m.scope)
+                                          button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 box-sizing="border-box":
+                                            row align-items="center" gap=8 min-width=0 width="100%":
+                                              if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
+                                                image "symbol:package" width=24
+                                                  height=24
+                                                  flex-shrink=0
+                                                  color=tagColorFor(m.tag, tags)
+                                              elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
+                                                image "symbol:open-app" width=24
+                                                  height=24
+                                                  flex-shrink=0
+                                                  color=tagColorFor(m.tag, tags)
+                                              elif m.icon == "symbol:link":
+                                                image "symbol:link" width=24
+                                                  height=24
+                                                  flex-shrink=0
+                                                  color=tagColorFor(m.tag, tags)
+                                              else:
+                                                image "symbol:layers" width=24
+                                                  height=24
+                                                  flex-shrink=0
+                                                  color=tagColorFor(m.tag, tags)
+                                              column flex=1 min-width=0 gap=2 align-items="flex-start":
+                                                MatchName(
+                                                  name=m.name,
+                                                  query=queryNorm,
+                                                  parts=highlightPartsOf(m.id, nameHighlights)
+                                                )
+                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
+                                              row align-items="center" gap=4 flex-shrink=1 min-width=0:
+                                                image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
+                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
+                                              image "symbol:forward-chevron" width=12
+                                                height=12
                                                 flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
-                                              image "symbol:open-app" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            elif m.icon == "symbol:link":
-                                              image "symbol:link" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            else:
-                                              image "symbol:layers" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            column flex=1 min-width=0 gap=2 align-items="flex-start":
-                                              MatchName(
-                                                name=m.name,
-                                                query=queryNorm,
-                                                parts=highlightPartsOf(m.id, cappedHighlights)
-                                              )
-                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
-                                            row align-items="center" gap=4 flex-shrink=1 min-width=0:
-                                              image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
-                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
-                                            image "symbol:forward-chevron" width=12
-                                              height=12
-                                              flex-shrink=0
-                                              color="-exact-tertiary-label"
+                                                color="-exact-tertiary-label"
                       for enc in clientTabEncs key=enc:
                         column role="tabpanel" id=`client-panel-${enc}` flex=1 min-height=0 display=(activeClientTab == enc ? "flex" : "none") flex-direction="column" testId=`wawona-client-panel-${tabMachineId(enc)}`:
                           column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
@@ -2236,8 +2292,9 @@ component Wawona:
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
                     header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
-                      button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
-                        text "Done" color="AccentColor"
+                      if !usesAppleTabs:
+                        button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
+                          text "Done" color="AccentColor"
                       if !isWearable:
                         h1 "Settings" flex=1 min-width=0
                     scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
@@ -2277,12 +2334,13 @@ component Wawona:
                         aria-label="Compositor surface"
                   else:
                     text "Unknown route"
-          // Gear-cover: one Machines tab only (no Machines|Settings tab strip). Hidden
-          // tablist still links `panel-*` so routes sit in a linked tabpanel (shelf).
-        row role="tablist" aria-label="Root" appearance="none" display="none" opacity=0 pointer-events="none" testId="wawona-root-tabs":
-          for t in nav.tabs key=t.name:
-            button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectRootTab(t.name):
-              text t.name
+      row role="tablist" aria-label="Root" display=(usesAppleTabs ? "flex" : "none") testId="wawona-root-tabs":
+        button role="tab" aria-controls="panel-machines" aria-selected=(nav.tab == "machines") press=selectRootTab("machines") testId="tab-machines" flex=1:
+          image "symbol:layers"
+          text "Machines"
+        button role="tab" aria-controls="panel-settings" aria-selected=(nav.tab == "settings") press=selectRootTab("settings") testId="tab-settings" flex=1:
+          image "symbol:settings"
+          text "Settings"
       dialog id="confirm-delete" role="alertdialog" aria-label=`Remove ${pendingDeleteName}?` testId="confirm-delete-dialog":
         text "This removes the machine profile from Wawona."
         button "Remove" press=confirmDeleteMachine destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete-yes"
@@ -2839,3 +2897,34 @@ component MachineCard:
         row flex=1 min-width=0
         button press=aim(id) appearance="none" padding=6 aria-label=`More for ${name}` testId=`wwn.machines.card-more.${id}`:
           image "symbol:more"
+
+component CatalogControls:
+  props:
+    scope: string
+    chooseScope: action
+    tags: MachineTag[]
+    filter: string
+    chooseTag: action
+    field: string
+    chooseField: action
+    direction: string
+    chooseDirection: action
+  view:
+    column width="100%" gap=4:
+      row role="radiogroup" aria-label="Machines scope" width="100%" min-height=44:
+        button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
+          text "All"
+        button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
+          text "Pinned"
+      row width="100%" flex-wrap="wrap" gap=4:
+        select value=filter change=chooseTag aria-label="Filter by tag" testId="machine-tag-filter" min-height=44 min-width=88 flex=1:
+          option value="" "All tags"
+          for tag in tags key=tag.id:
+            option value=tag.id tag.name
+        select value=field change=chooseField aria-label="Sort machines by" testId="machine-sort" min-height=44 min-width=80 flex=1:
+          option value="name" "Name"
+          option value="kind" "Kind"
+          option value="status" "Status"
+        select value=direction change=chooseDirection aria-label="Sort direction" testId="machine-direction" min-height=44 min-width=112 flex=1:
+          option value="asc" "Ascending"
+          option value="desc" "Descending"
