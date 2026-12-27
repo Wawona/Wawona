@@ -139,7 +139,13 @@ def identity(out, exe):
           and evidence["archive_sha256"] == sha(archive), "common backend mismatch")
     check_stamp(exe, report)
     link = exe.parent.parent / "link.map"
-    objects = link.read_text().split("# Sections:", 1)[0]
+    # The symbol table contains raw literal strings, including non-UTF-8 bytes.
+    objects, header, symbols = link.read_bytes().partition(b"# Sections:")
+    check(header, "missing link map section boundary")
+    objects = objects.decode()
+    live = symbols.split(b"# Dead Stripped Symbols:", 1)[0]
+    for name in (b"WWNCoreInjectTouchCancel", b"WWNCoreStartOwnedShm", b"WWNExactFrameworkPin"):
+        check(re.search(rb"\] _" + name + rb"$", live, re.M), "missing live symbol " + name.decode())
     entries = re.findall(r"^\[ *\d+\] (.*libwawona\.a)\(([^)]+)\)$", objects, re.M)
     check(entries and all(Path(path).resolve() == archive.resolve() for path, _ in entries),
           "link map uses wrong Wawona archive")
