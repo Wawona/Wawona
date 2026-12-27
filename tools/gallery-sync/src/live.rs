@@ -85,7 +85,7 @@ impl Https {
 /// Preserve the strict body cap. Only a successful CDN response can be
 /// returned as an attachment-specific overflow; API and rate-limit overflow
 /// abort the entire operation. No oversized raw body escapes this function.
-fn bounded_body(
+pub(crate) fn bounded_body(
     status: u16,
     is_api: bool,
     content_length: Option<&str>,
@@ -214,7 +214,7 @@ impl Transport for Https {
     }
 }
 
-fn delay(seconds: f64) -> Result<Duration> {
+pub(crate) fn delay(seconds: f64) -> Result<Duration> {
     require(
         seconds.is_finite() && seconds >= 0.0 && seconds <= MAX_RETRY_DELAY.as_secs_f64(),
         "server retry delay exceeds budget",
@@ -300,7 +300,7 @@ struct Channel {
     kind: u8,
 }
 #[derive(Deserialize)]
-struct ApiMessage {
+pub(crate) struct ApiMessage {
     id: String,
     channel_id: String,
     timestamp: String,
@@ -332,7 +332,17 @@ fn utc(raw: &str) -> Result<String> {
         .to_rfc3339_opts(SecondsFormat::AutoSi, true))
 }
 impl ApiMessage {
-    fn normalized(&self) -> Result<Message> {
+    pub(crate) fn ordinary_human(&self, bot: &str) -> bool {
+        self.kind == 0
+            && self.webhook_id.is_none()
+            && self.interaction_metadata.is_none()
+            && self.interaction.is_none()
+            && !self.author.bot
+            && self.author.id != bot
+            && snowflake(&self.author.id).is_some()
+            && !self.mentions.iter().any(|u| u.id == bot)
+    }
+    pub(crate) fn normalized(&self) -> Result<Message> {
         Ok(Message {
             id: self.id.clone(),
             channel_id: self.channel_id.clone(),
@@ -429,18 +439,11 @@ impl Checkpoint {
         Ok(())
     }
 }
-fn witness(m: &ApiMessage, bot: &str, cfg: &LiveConfig) -> Result<()> {
+pub(crate) fn witness(m: &ApiMessage, bot: &str, cfg: &LiveConfig) -> Result<()> {
     require(
         m.id == cfg.witness_message
             && m.channel_id == cfg.source.scope.channel_id
-            && m.kind == 0
-            && m.webhook_id.is_none()
-            && m.interaction_metadata.is_none()
-            && m.interaction.is_none()
-            && !m.author.bot
-            && m.author.id != bot
-            && snowflake(&m.author.id).is_some()
-            && !m.mentions.iter().any(|u| u.id == bot),
+            && m.ordinary_human(bot),
         "attachment visibility witness is not ordinary human message",
     )?;
     let normalized = m.normalized()?;
@@ -967,7 +970,7 @@ fn optional_num(name: &str, default: usize) -> Result<usize> {
         Err(_) => Err("invalid live budget"),
     }
 }
-fn private_dir(path: &Path) -> Result<()> {
+pub(crate) fn private_dir(path: &Path) -> Result<()> {
     require(path.is_absolute(), "private staging must be absolute")?;
     let meta = fs::symlink_metadata(path).map_err(|_| "private staging unavailable")?;
     require(
@@ -984,7 +987,7 @@ fn private_dir(path: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     write_idempotent(
         path,
         &serde_json::to_vec_pretty(value).map_err(|_| "private JSON serialization failed")?,
