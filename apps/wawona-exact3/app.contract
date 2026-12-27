@@ -1952,10 +1952,10 @@ component Wawona:
                               image "symbol:settings" width=18 height=18 color="-exact-label"
                           elif browsingMachines:
                             h1 "Machines" flex=1 min-width=0
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
-                              image "symbol:settings" width=22 height=22 color="AccentColor"
-                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
+                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
                               image "symbol:add" width=22 height=22 color="AccentColor"
+                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
+                              image "symbol:settings" width=22 height=22 color="AccentColor"
                           else:
                             h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                             button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
@@ -2021,8 +2021,8 @@ component Wawona:
                                       for m in shownMachines key=m.id:
                                         let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                         let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                        button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}`:
-                                          row align-items="center" gap=12 min-height=56 width="100%":
+                                        button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 box-sizing="border-box":
+                                          row align-items="center" gap=8 min-width=0 width="100%":
                                             if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
                                               image "symbol:package" width=24
                                                 height=24
@@ -2043,16 +2043,16 @@ component Wawona:
                                                 height=24
                                                 flex-shrink=0
                                                 color=tagColorFor(m.tag, cappedTags)
-                                            column flex=1 min-width=0 gap=3 align-items="flex-start":
+                                            column flex=1 min-width=0 gap=2 align-items="flex-start":
                                               MatchName(
                                                 name=m.name,
                                                 query=queryNorm,
                                                 parts=highlightPartsOf(m.id, cappedHighlights)
                                               )
                                               text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
-                                            row align-items="center" gap=6 flex-shrink=0:
-                                              image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 statusText
+                                            row align-items="center" gap=4 flex-shrink=1 min-width=0:
+                                              image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
+                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
                                             image "symbol:forward-chevron" width=12
                                               height=12
                                               flex-shrink=0
