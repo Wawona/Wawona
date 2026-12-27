@@ -2571,6 +2571,9 @@ pub extern "C" fn WWNCoreInjectDragLeave(core: *mut WWNCore, window_id: u64) {
 
 // The iOS link explicitly retains this provenance record from libwawona.a.
 #[cfg(target_os = "ios")]
+const IOS_LINK_RECORD: &str = concat!("WWN_EXACT=", env!("WWN_EXACT_PIN"), "\0", env!("WWN_IOS_LINK_ORIGIN"));
+
+#[cfg(target_os = "ios")]
 #[no_mangle]
-pub static WWNExactFrameworkPin: [u8; 51] =
-    *concat!("WWN_EXACT=", env!("WWN_EXACT_PIN"), "\0").as_bytes().first_chunk::<51>().unwrap();
+pub static WWNExactFrameworkPin: [u8; IOS_LINK_RECORD.len()] =
+    *IOS_LINK_RECORD.as_bytes().first_chunk::<{ IOS_LINK_RECORD.len() }>().unwrap();

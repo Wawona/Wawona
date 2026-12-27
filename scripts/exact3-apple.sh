@@ -22,6 +22,15 @@ check_sources() {
     [[ "$exact/apps/wawona" -ef "$root/apps/wawona-exact3" ]] || fail "wrong staged product"
 }
 check_sources
+backend="$root/.build/backend/$sdk"
+case "${WWN_APPLE_SMITHAY-stock}" in
+  stock) [[ -z ${WWN_APPLE_SMITHAY+x} ]] || fail "unset WWN_APPLE_SMITHAY for stock" ;;
+  common-cancel)
+    [[ "$kind" == simulator ]] || fail "common-cancel is simulator only"
+    backend="$backend-common-cancel"
+    ;;
+  *) fail "unsupported Apple Smithay profile" ;;
+esac
 [[ "$action" != preflight ]] || exit 0
 app=${3:-"$exact/target/skelios/$kind-wawona-core-release/Wawona.app"}
 receipt="$app.astra-receipt"
@@ -42,12 +51,17 @@ identity() {
     hash=$(digest "$exe")
     [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || fail "executable hash unavailable"
     printf 'framework=%s\nproduct=%s\nsdk=%s\nexecutable_sha256=%s\n' "$pin" "$source_head" "$sdk" "$hash"
+    if [[ -n ${WWN_APPLE_SMITHAY:-} ]]; then
+        (cd "$root" && python3 -B scripts/apple_smithay.py identity "$backend" "$exe") || fail "common source evidence failed"
+    elif LC_ALL=C grep -aq 'WWN_SMITHAY=' "$exe"; then
+        fail "common profile requires explicit opt-in"
+    fi
     (cd "$app" && find xkb -type f -print | LC_ALL=C sort | while IFS= read -r file; do shasum -a 256 "$file"; done)
 }
 case "$action" in
   build)
     [[ $# == 2 ]] || fail "build output is canonical"
-    lib="$root/.build/backend/$sdk/lib"
+    lib="$backend/lib"
     [[ -f "$lib/libwawona.a" ]] || fail "missing $sdk backend"
     xkb=${EXACT_IOS_XKB_DIR:-"$root/.deps/$sdk/bundle/share/X11/xkb"}
     [[ -s "$xkb/rules/evdev" ]] || fail "missing XKB database"

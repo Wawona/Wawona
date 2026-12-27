@@ -111,20 +111,21 @@ pub fn prepare_link_quick(sdk: &str) -> Result<String> {
     prepare_link_inner(sdk, true)
 }
 
+fn prepare_backend(sdk: &str, common: bool) -> Result<()> {
+    deps::get(deps::GetArgs {
+        sdks: vec![sdk.into()],
+        build: false,
+        out: None,
+    })?;
+    let out = common.then(|| root().join(".build/backend").join(format!("{sdk}-common-cancel")));
+    backend::build(backend::Args { slice: sdk.into(), profile: None, out }, common)
+}
+
 fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
     let lib = root().join(".build/backend").join(sdk).join("lib");
     let wawona_a = lib.join("libwawona.a");
     if !(quick && wawona_a.is_file()) {
-        deps::get(deps::GetArgs {
-            sdks: vec![sdk.into()],
-            build: false,
-            out: None,
-        })?;
-        backend::main(backend::Args {
-            slice: sdk.into(),
-            profile: None,
-            out: None,
-        })?;
+        prepare_backend(sdk, false)?;
     }
     let deps_lib = root().join(".deps").join(sdk).join("lib");
     // Present.swift resolves WWNCore* via dlsym. Prefer libwawona.dylib when
@@ -451,7 +452,12 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
             run(&mut command)
         };
         gate("preflight")?;
-        prepare_link_inner(t.sdk, matches!(link, ExactLink::Quick))?;
+        if std::env::var_os("WWN_APPLE_SMITHAY").is_some() {
+            // Preflight validates the opt-in. Never trust a quick stock archive here.
+            prepare_backend(t.sdk, true)?;
+        } else {
+            prepare_link_inner(t.sdk, matches!(link, ExactLink::Quick))?;
+        }
         gate("build")?;
         return Ok(exact.join(format!("target/skelios/{kind}-wawona-core-release/Wawona.app")));
     }

@@ -48,6 +48,11 @@ pub struct Args {
 }
 
 pub fn main(a: Args) -> Result<()> {
+    build(a, false)
+}
+
+// Only the canonical Apple product lane may request the isolated profile.
+pub(crate) fn build(a: Args, common_cancel: bool) -> Result<()> {
     let s = slices::get(&a.slice)?;
     let root = root();
     let deps = root.join(".deps").join(slices::deps_name(s.name));
@@ -150,9 +155,29 @@ pub fn main(a: Args) -> Result<()> {
         c.args(["--config", &format!("patch.crates-io.{key}.path={:?}", dir.to_string_lossy())])
             .args(["--config", &format!("patch.crates-io.{key}.package={package:?}")]);
     }
+    if common_cancel {
+        if s.name != "iphonesimulator" {
+            bail!("common-cancel is admitted only for the Apple simulator");
+        }
+        let prepared = output(cmd("python3").current_dir(&root).args([
+            "-B", "scripts/apple_smithay.py", "prepare",
+        ]))?;
+        let (config, stamp) = prepared.split_once('\n').context("missing common source identity")?;
+        c.args(["--config", config, "--offline", "-j", "1"]).env("WWN_IOS_ORIGIN", stamp);
+    } else {
+        c.env_remove("WWN_IOS_ORIGIN");
+    }
     run(&mut c).context("backend build")?;
 
-    stage(s, &root, &triple, &profile, &out, &tools)
+    stage(s, &root, &triple, &profile, &out, &tools)?;
+    if common_cancel {
+        let dir = if profile == "dev" { "debug" } else { &profile };
+        run(cmd("python3").current_dir(&root)
+            .args(["-B", "scripts/apple_smithay.py", "record"])
+            .arg(root.join("target").join(&triple).join(dir))
+            .arg(&out))?;
+    }
+    Ok(())
 }
 
 /// `wawona-macos-compositor-host` for host-Wayland proofs (same slice env as backend).

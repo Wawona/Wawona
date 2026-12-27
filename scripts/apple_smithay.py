@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -49,7 +50,14 @@ def bootstrap(root, verify=False):
     return report
 
 
-def main(out, lib):
+def common(verify=False):
+    root = Path(os.environ["WWN_SMITHAY_BOOTSTRAP"]).resolve(strict=True)
+    report = bootstrap(root, verify)
+    source = root / ".deps/src/smithay-0.7.0"
+    return source, report, "paths=" + json.dumps([str(source)], ensure_ascii=False)
+
+
+def probe(out, lib):
     out.mkdir()
     lock = sha("Cargo.lock")
     info = dict(wawona=run("git", "rev-parse", "HEAD"), lock_sha256=lock,
@@ -58,10 +66,9 @@ def main(out, lib):
     config = []
     root = os.getenv("WWN_SMITHAY_BOOTSTRAP")
     if root:
-        root = Path(root).resolve(strict=True)
-        info.update(profile="common-cancel", bootstrap_commit=PIN, source=bootstrap(root))
-        source = root / ".deps/src/smithay-0.7.0"
-        config = ["--config", "paths=" + json.dumps([str(source)], ensure_ascii=False)]
+        source, report, override = common()
+        info.update(profile="common-cancel", bootstrap_commit=PIN, source=report)
+        config = ["--config", override]
     args = ["cargo", "rustc", *config, "--offline", "--locked", "-j", "1", "--lib",
             "--crate-type", "cdylib", "--no-default-features", "--message-format=json-render-diagnostics",
             "--features", "profile-store-safe-remote", "--", "-L", "native=" + lib]
@@ -77,7 +84,7 @@ def main(out, lib):
             actual = Path(row["manifest_path"]).parent.resolve()
             if root:
                 check(actual == source, "wrong Smithay path")
-                checked = bootstrap(root, verify=True)
+                _, checked, _ = common(verify=True)
                 check(checked["source_key"] == info["source"]["source_key"], "changed source")
             else:
                 check(row["package_id"].startswith("registry+") and sha(actual / TOUCH) == STOCK,
@@ -91,5 +98,71 @@ def main(out, lib):
     print(artifact.resolve())
 
 
+def stamp(report):
+    return "WWN_SMITHAY=" + report["source_key"] + ";WWN_PRODUCT=" + run("git", "rev-parse", "HEAD")
+
+
+def check_stamp(path, report):
+    records = re.findall(rb"WWN_SMITHAY=[0-9a-f]+;WWN_PRODUCT=[0-9a-f]+", path.read_bytes())
+    check(records == [stamp(report).encode()], "wrong common profile or product in " + path.name)
+
+
+def record(built, out):
+    import tomllib
+    source, report, _ = common(verify=True)
+    lock = Path("target/wawona-lock/Cargo.lock")
+    check(tomllib.loads(lock.read_text())["package"] == tomllib.loads(Path("Cargo.lock").read_text())["package"],
+          "backend resolution differs from committed packages")
+    archive = out / "lib/libwawona.a"
+    depfile = built / "libwawona.d"
+    deps = depfile.read_text().replace("\\ ", " ")
+    check(str(source / TOUCH) in deps, "Cargo archive lacks common touch source")
+    check(sha(archive) == sha(built / "libwawona.a"), "staged archive mismatch")
+    check_stamp(archive, report)
+    report.pop("cache_hit")
+    evidence = dict(bootstrap_commit=PIN, source=report, profile="common-cancel",
+                    product=run("git", "rev-parse", "HEAD"), target=built.parent.name,
+                    cargo_profile=built.name, cargo=run("cargo", "-V"), rustc=run("rustc", "-vV"),
+                    backend_lock_sha256=sha(lock), archive_sha256=sha(archive),
+                    archive_bytes=archive.stat().st_size, depfile_sha256=sha(depfile))
+    (out / "common.json").write_text(json.dumps(evidence, indent=2) + "\n")
+
+
+def identity(out, exe):
+    _, report, _ = common(verify=True)
+    report.pop("cache_hit")
+    evidence = json.loads((out / "common.json").read_text())
+    archive = out / "lib/libwawona.a"
+    check(evidence["source"] == report and evidence["bootstrap_commit"] == PIN
+          and evidence["product"] == run("git", "rev-parse", "HEAD")
+          and evidence["target"] == "aarch64-apple-ios-sim"
+          and evidence["archive_sha256"] == sha(archive), "common backend mismatch")
+    check_stamp(exe, report)
+    link = exe.parent.parent / "link.map"
+    objects = link.read_text().split("# Sections:", 1)[0]
+    entries = re.findall(r"^\[ *\d+\] (.*libwawona\.a)\(([^)]+)\)$", objects, re.M)
+    check(entries and all(Path(path).resolve() == archive.resolve() for path, _ in entries),
+          "link map uses wrong Wawona archive")
+    linked = {name for _, name in entries if name.startswith("smithay-")}
+    check(linked and linked <= set(run("xcrun", "ar", "-t", archive).splitlines()),
+          "linked Smithay members differ from staged archive")
+    print("smithay_source=" + report["source_key"])
+    print("backend_sha256=" + sha(out / "common.json"))
+    print("libwawona_sha256=" + evidence["archive_sha256"])
+    print("link_map_sha256=" + sha(link))
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2])
+    action, *args = sys.argv[1:]
+    if action == "prepare":
+        _, report, override = common()
+        print(override)
+        print(stamp(report))
+    elif action == "probe":
+        probe(Path(args[0]), args[1])
+    elif action == "record":
+        record(*map(Path, args))
+    elif action == "identity":
+        identity(*map(Path, args))
+    else:
+        raise SystemExit("unknown Apple profile action")
