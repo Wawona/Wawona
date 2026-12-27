@@ -199,6 +199,14 @@ jobs:
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
           scan-args: --config osv-scanner.toml --lockfile scripts/carplay/Cargo.lock
+      - name: OSV darwin-assoc
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --config osv-scanner.toml --lockfile Tests/darwin-assoc/Cargo.lock
+      - name: OSV gallery-sync
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --config osv-scanner.toml --lockfile tools/gallery-sync/Cargo.lock
 
   workflow-security:
     name: Workflow security

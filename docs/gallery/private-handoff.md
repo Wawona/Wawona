@@ -73,4 +73,3 @@ mock GitHub CLI to cover latest-state selection, successful/skipped runs
 without artifacts, orphaned artifacts, expiration and duplicate artifacts.
 The workflow must also verify the repository remains private/non-fork,
 the exact source pin, and the credential-bearing step is after the gate.
-

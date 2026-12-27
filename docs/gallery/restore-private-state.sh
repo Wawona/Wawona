@@ -32,4 +32,3 @@ gh run download "$previous" --repo "$repo" --name gallery-private-state --dir "$
 [[ -f "$prior/complete-run.json" && ! -L "$prior/complete-run.json" && -f "$prior/receipts.json" && ! -L "$prior/receipts.json" ]] || die
 # IDs are owner-private run numbers only; no source identifiers.
 printf '%s\n' "$previous"
-

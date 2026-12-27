@@ -43,4 +43,3 @@ printf '[{"name":"gallery-private-state","expired":false},{"name":"gallery-priva
 printf '[{"name":"gallery-private-state","expired":false}]' > "$work/artifacts-102.json"
 reset; [[ "$(bash "$here/restore-private-state.sh" owner/repo main "$work/prior")" == 102 ]]; pass=$((pass+1))
 echo "$pass restore tests passed (latest state, skipped jobs, orphan failure, expiry, duplicate artifacts)"
-

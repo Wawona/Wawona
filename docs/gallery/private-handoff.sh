@@ -61,4 +61,3 @@ case "$mode" in
   check-marker) [[ "$#" == 2 ]] || die; marker_matches_receipts "$@";;
   *) die;;
 esac
-

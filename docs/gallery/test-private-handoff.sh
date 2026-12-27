@@ -47,4 +47,3 @@ pass=$((pass+1))
 # Even if a queued second stage obtains a new prior, it cannot stage without its receipt.
 expect_fail verify next-marker.json first-receipt.json next.json 1
 echo "$pass handoff tests passed (good, carried state, replay, retry, schema, cap, stale archive, new receipt)"
-
