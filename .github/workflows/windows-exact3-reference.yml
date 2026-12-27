@@ -1,0 +1,108 @@
+name: Windows Exact 3 native reference
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-exact3-reference.yml'
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: exact
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: cd083a1503a5985699fb93e11c9086d2bb12e6bf
+          path: exact
+          persist-credentials: false
+      - name: Prepare pinned toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          rustc -Vv
+          cargo -V
+          Get-CimInstance Win32_OperatingSystem | Select Caption,Version,BuildNumber
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          if ((git rev-parse HEAD).Trim() -ne 'cd083a1503a5985699fb93e11c9086d2bb12e6bf') { throw 'Exact pin mismatch' }
+          git rev-parse HEAD | Set-Content evidence/exact-head.txt
+      - name: Compile check (no link)
+        shell: pwsh
+        run: |
+          cargo check --locked -p exact-windows-form --features apps --bin exact-windows-form 2>&1 | Tee-Object evidence/exact-check.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Link actual Exact Windows host
+        shell: pwsh
+        run: |
+          cargo build --locked -p exact-windows-form --features apps --bin exact-windows-form 2>&1 | Tee-Object evidence/exact-link.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile and admit the lab Contract
+        id: contract
+        shell: pwsh
+        run: |
+          $env:EXACT_WINDOWS_REFERENCE_PLAN = (Join-Path $PWD 'evidence/reference.plan')
+          cargo test --locked -p exact-windows-form --features apps --test native_reference -- --nocapture 2>&1 | Tee-Object evidence/contract-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile stock Win32 reference
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          cl /nologo /std:c++17 /EHsc /utf-8 /c labs\native-ui-ref\windows\stock.cpp /Fo:evidence\stock.obj > evidence\stock-compile.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Link stock Win32 reference
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          link /nologo /subsystem:windows evidence\stock.obj user32.lib gdi32.lib /out:evidence\stock.exe > evidence\stock-link.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Compile native COM accessibility inspector
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          cl /nologo /std:c++17 /EHsc /utf-8 /c labs\native-ui-ref\windows\uia-list-probe.cpp /Fo:evidence\uia-stock.obj > evidence\uia-compile.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Link native COM accessibility inspector
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          link /nologo /subsystem:console evidence\uia-stock.obj user32.lib gdi32.lib ole32.lib oleaut32.lib /out:evidence\uia-stock.exe > evidence\uia-link.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Actual native launch, interaction and matched screenshot capture
+        shell: pwsh
+        run: |
+          $stock=(Resolve-Path evidence/stock.exe).Path
+          $exact=(Resolve-Path target/debug/exact-windows-form.exe).Path
+          $plan=(Resolve-Path evidence/reference.plan).Path
+          Get-FileHash -Algorithm SHA256 $stock,$exact,$plan | ConvertTo-Json | Set-Content evidence/binaries.json
+          ./labs/native-ui-ref/windows/capture.ps1 -Stock $stock -Exact $exact -Plan $plan -UiaExecutable (Resolve-Path evidence/uia-stock.exe).Path -Output evidence
+      - name: Portable symbol registry regression
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          cargo test --locked -p exact-schema 2>&1 | Tee-Object evidence/schema-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Existing document outline navigation regression
+        if: ${{ !cancelled() && steps.contract.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          cargo test --locked -p exact-windows-form --features apps,documents --bin exact-windows-form seeded_save_retries_a_locked_note_without_closing -- --ignored --nocapture --test-threads=1 2>&1 | Tee-Object evidence/document-outline-test.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain actual gate receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-native-reference
+          path: |
+            exact/evidence/*.png
+            exact/evidence/*.json
+            exact/evidence/*.txt
+            exact/evidence/*.log
+          if-no-files-found: warn
+          retention-days: 14

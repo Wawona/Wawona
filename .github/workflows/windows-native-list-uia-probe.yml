@@ -1,0 +1,59 @@
+name: Windows stock ListView UIA provider diagnostic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-native-list-uia-probe.yml'
+permissions:
+  contents: read
+jobs:
+  stock-provider:
+    # One-time stock diagnostic already completed at this exact immutable head.
+    if: github.event.pull_request.head.sha == '19f6a2e58f68fafafed51fd81063a8073a95c477'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: exact
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: ab9914d4a80b19b4a3844f69694d74d0fdaf9646
+          path: exact
+          persist-credentials: false
+      - name: Verify pinned source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          if ((git rev-parse HEAD).Trim() -ne 'ab9914d4a80b19b4a3844f69694d74d0fdaf9646') { throw 'Exact pin mismatch' }
+          git rev-parse HEAD | Set-Content evidence/exact-head.txt
+      - name: Compile stock provider diagnostic
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          cl /nologo /std:c++17 /EHsc /utf-8 /c labs\native-ui-ref\windows\uia-list-probe.cpp /Fo:evidence\uia-stock.obj > evidence\compile.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Link stock provider diagnostic
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b %errorlevel%
+          link /nologo /subsystem:console evidence\uia-stock.obj user32.lib gdi32.lib ole32.lib oleaut32.lib /out:evidence\uia-stock.exe > evidence\link.log 2>&1
+          if errorlevel 1 exit /b %errorlevel%
+      - name: Real stock ListView providers, native COM and managed UIA
+        shell: pwsh
+        run: |
+          ./labs/native-ui-ref/windows/uia-list-probe.ps1 -Executable (Resolve-Path evidence/uia-stock.exe).Path -Output evidence
+          Get-Content evidence/receipt.json
+      - name: Retain provider evidence (diagnostic only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-stock-uia-provider
+          path: |
+            exact/evidence/*.txt
+            exact/evidence/*.json
+            exact/evidence/*.log
+          if-no-files-found: warn
+          retention-days: 14
