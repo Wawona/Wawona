@@ -1,0 +1,7 @@
+ios 0
+macos 0
+android 1
+linux 0
+web 0
+tvos 1
+windows 1

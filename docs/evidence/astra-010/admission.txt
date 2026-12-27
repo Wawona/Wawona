@@ -1,0 +1,39 @@
+product ios lower-text-px-width 1762
+product ios lower-text-px-width 1811
+product ios forma-unreachable 868
+product macos lower-text-px-width 1762
+product macos lower-text-px-width 1811
+product macos forma-unreachable 868
+product android contract-module-target-unsupported -
+Remove `local/wawona-present` for `android` or choose a supported target. local/wawona-present needs a android implementation under modules/wawona-present/android/
+product linux lower-text-px-width 1762
+product linux lower-text-px-width 1811
+product linux forma-unreachable 868
+product web lower-text-px-width 1762
+product web lower-text-px-width 1811
+product web forma-unreachable 868
+product tvos contract-module-target-unsupported -
+Remove `local/wawona-present` for `tvos` or choose a supported target. local/wawona-present needs a tvos implementation under modules/wawona-present/tvos/
+product windows contract-module-target-unsupported -
+Remove `local/wawona-present` for `windows` or choose a supported target. local/wawona-present needs a windows implementation under modules/wawona-present/windows/
+fieldbook ios contract-ts-typecheck 1
+TypeScript type check failed:
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"checkpointDraft"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'checkpointDraft' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'checkpointDraft' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"discardDraft"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'discardDraft' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'discardDraft' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"libraryVersion"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'libraryVersion' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'libraryVersion' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"listNotes"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'listNotes' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'listNotes' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"removeNote"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'removeNote' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'removeNote' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS7053: Element implicitly has an 'any' type because expression of type '"saveNote"' can't be used to index type 'typeof import("apps/fieldbook/app")'.
+  Property 'saveNote' does not exist on type 'typeof import("apps/fieldbook/app")'.
+apps/fieldbook/app.ts(1,1) TS2339: Property 'saveNote' does not exist on type 'typeof import("apps/fieldbook/app")'.
+fieldbook ios lower-text-px-width 652
