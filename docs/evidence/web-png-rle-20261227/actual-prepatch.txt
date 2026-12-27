@@ -1,0 +1,52 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /tmp/framebuffer-replace/crates/fb-backend-macos/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /tmp/framebuffer-replace/crates/fb-contract/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+11 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+   |
+warning: `fb-contract` (manifest) generated 1 warning
+   Compiling wawona-bridge v0.1.0 (/tmp/wwn-perf-260/crates/wawona-bridge)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.58s
+     Running unittests src/bin/wawona-bridge-host.rs (target/debug/build/wawona-bridge/c936211c4bbe2058/out/wawona_bridge_host-c936211c4bbe2058)
+
+running 1 test
+
+thread 'ws_bridge::tests::compressed_png_preserves_nonzero_rle_tail' (97) panicked at crates/wawona-bridge/src/bin/../ws_bridge_impl.rs:2314:9:
+assertion `left == right` failed
+  left: [120, 1, 99, 100, 96, 96, 168, 111, 24, 5, 12, 0, 204, 107, 130, 129]
+ right: [120, 1, 99, 100, 96, 96, 168, 111, 24, 5, 13, 0, 204, 107, 130, 129]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ws_bridge::tests::compressed_png_preserves_nonzero_rle_tail ... FAILED
+
+failures:
+
+failures:
+    ws_bridge::tests::compressed_png_preserves_nonzero_rle_tail
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p wawona-bridge --bin wawona-bridge-host`
+exit=101

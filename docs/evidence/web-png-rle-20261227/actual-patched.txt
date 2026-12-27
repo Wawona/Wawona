@@ -1,0 +1,51 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /tmp/framebuffer-replace/crates/fb-backend-macos/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+14 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+12 ~ cc = "1"
+13 + [lints]
+   |
+warning: `fb-backend-macos` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> /tmp/framebuffer-replace/crates/fb-contract/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+11 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+ 9 ~ [dependencies]
+10 + [lints]
+   |
+warning: `fb-contract` (manifest) generated 1 warning
+   Compiling wawona-bridge v0.1.0 (/tmp/wwn-perf-260/crates/wawona-bridge)
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.42s
+     Running unittests src/bin/wawona-bridge-host.rs (target/debug/build/wawona-bridge/c936211c4bbe2058/out/wawona_bridge_host-c936211c4bbe2058)
+
+running 12 tests
+test ws_bridge::tests::aba_commits_never_suppress_final_a_and_decode_matches ... ok
+test ws_bridge::tests::compressed_png_preserves_nonzero_rle_tail ... ok
+test ws_bridge::tests::drip_fed_partial_line_hits_absolute_deadline ... ok
+test ws_bridge::tests::ended_producer_revokes_viewer_and_refuses_late_encoded_frame ... ok
+test ws_bridge::tests::explicitly_negotiated_scroll_cannot_cross_client_or_outlive_release ... ok
+test ws_bridge::tests::keyboard_token_cannot_be_view_or_pointer_and_revoke_releases_keys ... ok
+test ws_bridge::tests::memory_caps_and_slow_reader_isolation ... ok
+test ws_bridge::tests::pointer_grant_is_distinct_exclusive_and_reset_on_disconnect ... ok
+test ws_bridge::tests::rejects_reused_tokens_and_any_remote_bind ... ok
+test ws_bridge::tests::touch_token_is_separate_and_held_contact_is_reset_on_owner_disconnect ... ok
+test ws_bridge::tests::upgrade_queues_welcome_before_frames_and_does_not_overwrite_new_frame ... ok
+test ws_bridge::tests::wayland_premultiplied_argb_is_encoded_as_straight_png_rgba ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+exit=0
