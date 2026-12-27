@@ -1,5 +1,1708 @@
 {
   "schema_version": 1,
-  "entries": [],
+  "entries": [
+    {
+      "id": "sha256:a68fcfd22875f5a297f358dbd4f15b2c401f9719c200d13acc1f9bb3c2e2e74c",
+      "asset": {
+        "path": "assets/a68fcfd22875f5a297f358dbd4f15b2c401f9719c200d13acc1f9bb3c2e2e74c.png",
+        "sha256": "a68fcfd22875f5a297f358dbd4f15b2c401f9719c200d13acc1f9bb3c2e2e74c",
+        "bytes": 461699,
+        "width": 954,
+        "height": 1720,
+        "mime": "image/png"
+      },
+      "title": "Android settings prototype",
+      "description": "Early settings sheet with toggles and configuration options. Historical development capture; not a current support or physical-device claim.",
+      "alt": "Early settings sheet with toggles and configuration options.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Settings"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:1a57d59b167a071ff2d4101ae425dc3b454f14622f45ec5e2283036d2322816a",
+          "posted_at": "2026-01-14T04:08:43.308Z",
+          "imported_at": "2026-12-25T19:53:32.565309750Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:ffe6376266e3e5875d0087e094142379e8f4f33155750d221ea90834eceb811e"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:d897ff05150d3ac00f312717ab12b6491d4640ea57bf1f6a0f19e9959e17e55f",
+      "asset": {
+        "path": "assets/d897ff05150d3ac00f312717ab12b6491d4640ea57bf1f6a0f19e9959e17e55f.png",
+        "sha256": "d897ff05150d3ac00f312717ab12b6491d4640ea57bf1f6a0f19e9959e17e55f",
+        "bytes": 859685,
+        "width": 908,
+        "height": 1762,
+        "mime": "image/png"
+      },
+      "title": "iOS gradient surface prototype",
+      "description": "A gradient-filled surface visible in the iOS simulator app switcher. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A gradient-filled surface visible in the iOS simulator app switcher.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:450a6e17ad347b5d83d680e2280bc7c71defe7c5c5b710d9a8292e97b0e2088c",
+          "posted_at": "2026-01-14T04:11:31.307Z",
+          "imported_at": "2026-12-25T20:23:15.239707375Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:ef2a68dfcf1436a9913a565c00e26658ef7e87e662846c150b551f155460b389"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:ff2f24b2d1c0b06787a28f2d2fcdeb13cf99b30bc610df48e2f4a1876130d0ed",
+      "asset": {
+        "path": "assets/ff2f24b2d1c0b06787a28f2d2fcdeb13cf99b30bc610df48e2f4a1876130d0ed.png",
+        "sha256": "ff2f24b2d1c0b06787a28f2d2fcdeb13cf99b30bc610df48e2f4a1876130d0ed",
+        "bytes": 652896,
+        "width": 2032,
+        "height": 1678,
+        "mime": "image/png"
+      },
+      "title": "macOS text-editor demonstration",
+      "description": "A dark editor window with typed sample text. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A dark editor window with typed sample text.",
+      "platforms": [
+        "macOS"
+      ],
+      "devices": [],
+      "features": [
+        "Text input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:f1c49c279069737b0c01240be89f458e1b41d29f30da42ae05ede4b8f097e87e",
+          "posted_at": "2026-01-20T03:21:05.411Z",
+          "imported_at": "2026-12-25T21:04:50.297803840Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:3a61460b8fb0b40aab4bdafb1a66c9c9cf25608c20faadbe2849724f2018ceca"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:76f4e2eeb2b3fb9058462a77f5e5e3611bfa787c9bc32935c67efee9cbe58a63",
+      "asset": {
+        "path": "assets/76f4e2eeb2b3fb9058462a77f5e5e3611bfa787c9bc32935c67efee9cbe58a63.png",
+        "sha256": "76f4e2eeb2b3fb9058462a77f5e5e3611bfa787c9bc32935c67efee9cbe58a63",
+        "bytes": 1160109,
+        "width": 1056,
+        "height": 2000,
+        "mime": "image/png"
+      },
+      "title": "iOS rendering in app switcher",
+      "description": "A multicolor test pattern shown in an iOS simulator app preview. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A multicolor test pattern shown in an iOS simulator app preview.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:c7088944e403db1d89a068410d43d899e6f3058596b6e9bde7c0485a5592b653",
+          "posted_at": "2026-02-20T22:46:05.022Z",
+          "imported_at": "2026-12-25T20:52:09.406924236Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:fe6fd495769c409d61e4dcfb3d27b78656814f5356c31a8349d2bbc013577a3f"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:c7f1497a74f15ceed1deff4343c805b4d11b2f1e60e52b2f17861c234ef11e5e",
+      "asset": {
+        "path": "assets/c7f1497a74f15ceed1deff4343c805b4d11b2f1e60e52b2f17861c234ef11e5e.png",
+        "sha256": "c7f1497a74f15ceed1deff4343c805b4d11b2f1e60e52b2f17861c234ef11e5e",
+        "bytes": 962754,
+        "width": 1056,
+        "height": 2000,
+        "mime": "image/png"
+      },
+      "title": "iOS full-screen rendering test",
+      "description": "A multicolor geometric test pattern occupies the simulator display. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A multicolor geometric test pattern occupies the simulator display.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:10d57f7b9b418741c0fd690a7c0667270236879a6185d7aac2b2be7abcfbda0e",
+          "posted_at": "2026-02-20T22:46:35.691Z",
+          "imported_at": "2026-12-25T19:53:14.973538964Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:b08e9f5bce3e5d722c9df309ae31bdb41cc5870baec1cf95c2eb013653c0e58b"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:61c82037562798be85335dc033b9809bd002804b17f04e694a3da8ea08a2f90c",
+      "asset": {
+        "path": "assets/61c82037562798be85335dc033b9809bd002804b17f04e694a3da8ea08a2f90c.png",
+        "sha256": "61c82037562798be85335dc033b9809bd002804b17f04e694a3da8ea08a2f90c",
+        "bytes": 759726,
+        "width": 860,
+        "height": 1686,
+        "mime": "image/png"
+      },
+      "title": "Android multicolor rendering test",
+      "description": "A multicolor test pattern fills the Android emulator display. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A multicolor test pattern fills the Android emulator display.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:8b05ec240e37321a55513167dc95866d8551b88e70488918b2b31321a979a934",
+          "posted_at": "2026-02-25T18:11:12.241Z",
+          "imported_at": "2026-12-25T20:34:48.583874410Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:0d0f2888f0f8842905dfc4bfab1bfbd54246536c6f744c1dc42f807832479e52"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:2a473b4aea4cc10b6274752286d75881e09a1732a2ed6fe6d6a05841ef568211",
+      "asset": {
+        "path": "assets/2a473b4aea4cc10b6274752286d75881e09a1732a2ed6fe6d6a05841ef568211.png",
+        "sha256": "2a473b4aea4cc10b6274752286d75881e09a1732a2ed6fe6d6a05841ef568211",
+        "bytes": 337258,
+        "width": 776,
+        "height": 980,
+        "mime": "image/png"
+      },
+      "title": "watchOS rendering pattern",
+      "description": "A watch simulator displays a multicolor pattern and Stop control. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A watch simulator displays a multicolor pattern and Stop control.",
+      "platforms": [
+        "watchOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:2342a31e07c88cdb77345a65168167cc6da60c81dc1f5b8e002a55b93af91583",
+          "posted_at": "2026-04-09T14:44:34.302Z",
+          "imported_at": "2026-12-25T20:11:57.208048748Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:5e3ac3dc57c334bcc3407a5a026f94246aa5880db287cbe19ab1afaa3893a87e"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:4788865f6532c077c00ff0c7860b9c225473ae24238d22632090fcf44738f538",
+      "asset": {
+        "path": "assets/4788865f6532c077c00ff0c7860b9c225473ae24238d22632090fcf44738f538.png",
+        "sha256": "4788865f6532c077c00ff0c7860b9c225473ae24238d22632090fcf44738f538",
+        "bytes": 4115600,
+        "width": 3182,
+        "height": 1992,
+        "mime": "image/png"
+      },
+      "title": "visionOS machine configuration",
+      "description": "A translucent machine configuration panel in the visionOS simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A translucent machine configuration panel in the visionOS simulator.",
+      "platforms": [
+        "visionOS"
+      ],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:0a98a28031d23572e5973da6e1388000f0765c425febab86c0936bea2569b33d",
+          "posted_at": "2026-04-16T17:27:52.713Z",
+          "imported_at": "2026-12-25T19:14:27.732186379Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:8281069d2231a0174c5752625a8ee142b1a79896fbfa71278a9a9a9aa3c345bc"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:966da2f75f655b65e23f523b530a38124b0796039a1478ae73f1016a0f8edc19",
+      "asset": {
+        "path": "assets/966da2f75f655b65e23f523b530a38124b0796039a1478ae73f1016a0f8edc19.png",
+        "sha256": "966da2f75f655b65e23f523b530a38124b0796039a1478ae73f1016a0f8edc19",
+        "bytes": 5783689,
+        "width": 3182,
+        "height": 1992,
+        "mime": "image/png"
+      },
+      "title": "visionOS graphics surface",
+      "description": "A multicolor pattern displayed in a floating simulator surface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A multicolor pattern displayed in a floating simulator surface.",
+      "platforms": [
+        "visionOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:30da54083300d6f52681b339793856f79c2b8742e0355657e18e53fa31dc854f",
+          "posted_at": "2026-04-16T17:33:57.644Z",
+          "imported_at": "2026-12-25T20:17:38.632943187Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:56540823414c1d7b9567a979e8505101cafd2958385b9b65cf44cbaf614e32d3"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:fa7a0b2063c3896332914dc3b0ca4c71fd795227f8d14eeb081d91fcfb73c057",
+      "asset": {
+        "path": "assets/fa7a0b2063c3896332914dc3b0ca4c71fd795227f8d14eeb081d91fcfb73c057.png",
+        "sha256": "fa7a0b2063c3896332914dc3b0ca4c71fd795227f8d14eeb081d91fcfb73c057",
+        "bytes": 5747236,
+        "width": 3096,
+        "height": 2012,
+        "mime": "image/png"
+      },
+      "title": "tvOS rendering test pattern",
+      "description": "A colorful geometric pattern displayed in the TV simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A colorful geometric pattern displayed in the TV simulator.",
+      "platforms": [
+        "tvOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:dac2f1b4fc6dd98abd6603035fb1d96b132241fef63a2c07fafc182f7e2f6f9c",
+          "posted_at": "2026-04-17T02:07:42.032Z",
+          "imported_at": "2026-12-25T20:59:10.145042589Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:b8856ac050342bf58da6a34a8d8bc24372eff31c56f15f23bf9ae40136a75ab7"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:e8404be4342fe3caa6720f0b796a6553d49a6f94386ffc607d79a73d1498fd6c",
+      "asset": {
+        "path": "assets/e8404be4342fe3caa6720f0b796a6553d49a6f94386ffc607d79a73d1498fd6c.png",
+        "sha256": "e8404be4342fe3caa6720f0b796a6553d49a6f94386ffc607d79a73d1498fd6c",
+        "bytes": 998953,
+        "width": 3096,
+        "height": 2012,
+        "mime": "image/png"
+      },
+      "title": "tvOS machine configuration",
+      "description": "A historical machine configuration and client selector panel in the TV simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A historical machine configuration and client selector panel in the TV simulator.",
+      "platforms": [
+        "tvOS"
+      ],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:9fd51583170ebcd89c9ad96e509d5ac682bfdefaa087751a047512a6bac18ce3",
+          "posted_at": "2026-04-17T02:07:51.934Z",
+          "imported_at": "2026-12-25T20:39:41.496466686Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:8fc8118946ca1eb42da1cf28280fe70a6380366817a11c03b7cd0552768724f5"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:6a8365021455bc29bd3e4e6b42a64f020b0139c8a0034485431383ae17bdbe74",
+      "asset": {
+        "path": "assets/6a8365021455bc29bd3e4e6b42a64f020b0139c8a0034485431383ae17bdbe74.png",
+        "sha256": "6a8365021455bc29bd3e4e6b42a64f020b0139c8a0034485431383ae17bdbe74",
+        "bytes": 210523,
+        "width": 2736,
+        "height": 1260,
+        "mime": "image/png"
+      },
+      "title": "iOS color terminal information",
+      "description": "Colorful terminal system information in a desktop-style window; historical capture. Historical development capture; not a current support or physical-device claim.",
+      "alt": "Colorful terminal system information in a desktop-style window; historical capture.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Terminal"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:635ca787906d512ee63c1b3f4256207b6409242feb01ea2647d232e99aa999b2",
+          "posted_at": "2026-07-02T22:55:24.174Z",
+          "imported_at": "2026-12-25T20:28:42.209497596Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:fb0d66395c7b3123acddb8754b2ec7fd5ae90360f06e43577cfe00511ec5a0a2"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:f0e0f6eaab0f16c7e929e52d10d8cf8417d7489d7e59d15fe316d64c60a8537c",
+      "asset": {
+        "path": "assets/f0e0f6eaab0f16c7e929e52d10d8cf8417d7489d7e59d15fe316d64c60a8537c.png",
+        "sha256": "f0e0f6eaab0f16c7e929e52d10d8cf8417d7489d7e59d15fe316d64c60a8537c",
+        "bytes": 901082,
+        "width": 1104,
+        "height": 2104,
+        "mime": "image/png"
+      },
+      "title": "iOS app-switcher and file test",
+      "description": "Two app previews present a terminal and file interface in the iOS simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "Two app previews present a terminal and file interface in the iOS simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:4a3bb883d2310477b833e18de77f25aa9df450b2c4a3dc485e56b01b2ac2c740",
+          "posted_at": "2026-07-06T19:19:21.813Z",
+          "imported_at": "2026-12-25T20:23:23.232949879Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:aa48911802dd439aa8b4d1c9a005af546352ca46e5e1319dacfaade1a1bcc771"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:e75c697447b70b2fd3c23b35d9bde6d3f2a953ab6601430932c1fddccae0b41c",
+      "asset": {
+        "path": "assets/e75c697447b70b2fd3c23b35d9bde6d3f2a953ab6601430932c1fddccae0b41c.png",
+        "sha256": "e75c697447b70b2fd3c23b35d9bde6d3f2a953ab6601430932c1fddccae0b41c",
+        "bytes": 911521,
+        "width": 1912,
+        "height": 1162,
+        "mime": "image/png"
+      },
+      "title": "Android landscape terminal",
+      "description": "A landscape emulator terminal displays sample system information and a keyboard strip. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A landscape emulator terminal displays sample system information and a keyboard strip.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Terminal"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:1455cd39e6b1195c91ea63fe1dd41d8884e1a2d867c5c49a6225e127ba823efb",
+          "posted_at": "2026-07-07T16:33:23.184Z",
+          "imported_at": "2026-12-25T19:53:19.977137538Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:98d3e067eb028e68ae244487787bd9ab54e4124fe7180a3684e80aa8875954ad"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:e1407c89c99c8cadf9d7caaa847d5d0cfc1317f78636bcca30f9713124b71b74",
+      "asset": {
+        "path": "assets/e1407c89c99c8cadf9d7caaa847d5d0cfc1317f78636bcca30f9713124b71b74.png",
+        "sha256": "e1407c89c99c8cadf9d7caaa847d5d0cfc1317f78636bcca30f9713124b71b74",
+        "bytes": 667059,
+        "width": 938,
+        "height": 1872,
+        "mime": "image/png"
+      },
+      "title": "Android keyboard shortcuts prototype",
+      "description": "A keyboard-shortcut reference panel in an Android emulator window. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A keyboard-shortcut reference panel in an Android emulator window.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:feaf33bbfef4075749a5ea8ec09fe3e32aa1e875ecfeed4c9955cc481d81cf7c",
+          "posted_at": "2026-07-08T23:04:47.127Z",
+          "imported_at": "2026-12-25T21:15:11.164173043Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:4ab1b0b30eabfc892fc4ce37d3e6862bd0b626f5d4d73c2995c4a597bd2e4a02"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:9b232b88802cc20c80133cc3ad0097b27e10299df42b3867f81420e8c9dea3d4",
+      "asset": {
+        "path": "assets/9b232b88802cc20c80133cc3ad0097b27e10299df42b3867f81420e8c9dea3d4.png",
+        "sha256": "9b232b88802cc20c80133cc3ad0097b27e10299df42b3867f81420e8c9dea3d4",
+        "bytes": 1690623,
+        "width": 2272,
+        "height": 1824,
+        "mime": "image/png"
+      },
+      "title": "Historical nested desktop launcher",
+      "description": "An early nested desktop experiment with overlapping client windows and a launch panel. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An early nested desktop experiment with overlapping client windows and a launch panel.",
+      "platforms": [],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:bf5786c77d546b4330892101b327acafe14c8d950aeba8ed524bcee23c9dda28",
+          "posted_at": "2026-07-10T18:35:33.821Z",
+          "imported_at": "2026-12-25T20:51:54.622772278Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:4df13ecbf6b997ddbc71ac75157b62a4a6fc319cf7183d647c226bb00b4d35e7"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:0a013961b5f0808c403e57cbab097207847e9a7cf6c206ee0fdbbfe004de8c81",
+      "asset": {
+        "path": "assets/0a013961b5f0808c403e57cbab097207847e9a7cf6c206ee0fdbbfe004de8c81.png",
+        "sha256": "0a013961b5f0808c403e57cbab097207847e9a7cf6c206ee0fdbbfe004de8c81",
+        "bytes": 638907,
+        "width": 982,
+        "height": 1960,
+        "mime": "image/png"
+      },
+      "title": "Android historical demo selector",
+      "description": "The emulator shows a historical list of graphical demos above a software keyboard. Historical development capture; not a current support or physical-device claim.",
+      "alt": "The emulator shows a historical list of graphical demos above a software keyboard.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:ae19d1404818c50a8852fd2f22de635e5360aa3921b0702603a456e762250ecc",
+          "posted_at": "2026-07-14T06:03:35.930Z",
+          "imported_at": "2026-12-25T20:45:11.475441633Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:b1c083e98f5016e7b49968d26ef06ca858ba63a74004b4d74181c9bc769ca073"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:da4feee6fbb80e7b8be5116b07922ce25e8227cb69e11ff8fa7faef51484fbd6",
+      "asset": {
+        "path": "assets/da4feee6fbb80e7b8be5116b07922ce25e8227cb69e11ff8fa7faef51484fbd6.png",
+        "sha256": "da4feee6fbb80e7b8be5116b07922ce25e8227cb69e11ff8fa7faef51484fbd6",
+        "bytes": 544784,
+        "width": 1016,
+        "height": 2016,
+        "mime": "image/png"
+      },
+      "title": "iOS historical demo chooser",
+      "description": "An early graphical chooser overlays a desktop-style client surface in the simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An early graphical chooser overlays a desktop-style client surface in the simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:19883f6518ba39312211eb3d6d22ef96f095c6cb53e792b1e6b5635312e13d61",
+          "posted_at": "2026-07-14T14:24:13.804Z",
+          "imported_at": "2026-12-25T19:53:30.787743221Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:3f0f1a5ab51f4bc2c8e9a5b38272b8937146c03fa018f45689b9c4eafa55dc46"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:27abf71900fdc36f26b06fe1322d2c3c7fdacee836f0bd02854e1e49e1fa2445",
+      "asset": {
+        "path": "assets/27abf71900fdc36f26b06fe1322d2c3c7fdacee836f0bd02854e1e49e1fa2445.png",
+        "sha256": "27abf71900fdc36f26b06fe1322d2c3c7fdacee836f0bd02854e1e49e1fa2445",
+        "bytes": 341061,
+        "width": 1080,
+        "height": 2340,
+        "mime": "image/png"
+      },
+      "title": "Android multitask preview",
+      "description": "A historical Android task-switching preview of machine configuration and terminal. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A historical Android task-switching preview of machine configuration and terminal.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:e74e6d01a7b4fb6e7cd28acfb88c660a250facc6febeb5833984b6805e669c6d",
+          "posted_at": "2026-07-25T02:05:03.832Z",
+          "imported_at": "2026-12-25T20:59:25.788718580Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:0cc6f0012332703e540426327885c6e0964cb707654d8b614634d2d147535355"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:39ed1c093f5340f1b430e3587b0cb581437eeeff7221abd7935d3ba635ad721a",
+      "asset": {
+        "path": "assets/39ed1c093f5340f1b430e3587b0cb581437eeeff7221abd7935d3ba635ad721a.png",
+        "sha256": "39ed1c093f5340f1b430e3587b0cb581437eeeff7221abd7935d3ba635ad721a",
+        "bytes": 390275,
+        "width": 1080,
+        "height": 2340,
+        "mime": "image/png"
+      },
+      "title": "Android flower rendering demo",
+      "description": "Machine controls and a green flower-shaped graphic in the Android interface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "Machine controls and a green flower-shaped graphic in the Android interface.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:e787dc5410f8d65f4dbde1ac6f20b1b8ec7419cb4c39370967133a17f2e88912",
+          "posted_at": "2026-07-25T02:05:03.832Z",
+          "imported_at": "2026-12-25T20:59:27.396048450Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:743707e73350a4465578e42342e784315f777777315d097f51f5105677750d48"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:ed055b68501b782096ae7e303b0c256e1f91a641def357aa80e48a6695e4e685",
+      "asset": {
+        "path": "assets/ed055b68501b782096ae7e303b0c256e1f91a641def357aa80e48a6695e4e685.png",
+        "sha256": "ed055b68501b782096ae7e303b0c256e1f91a641def357aa80e48a6695e4e685",
+        "bytes": 645724,
+        "width": 1080,
+        "height": 2340,
+        "mime": "image/png"
+      },
+      "title": "Android terminal and machine configuration",
+      "description": "A terminal window appears below machine configuration cards in the Android interface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A terminal window appears below machine configuration cards in the Android interface.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:7647082bbea3b7570048f65f6b008336ed58a628551c6fa0dac9b9879a91e6c8",
+          "posted_at": "2026-07-25T02:05:03.832Z",
+          "imported_at": "2026-12-25T20:34:31.863242228Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:0584bfe441bfa075f61ddf0743f94c81b0a3905e265cf458d50e2e5fda28fb94"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:c87696477118316997c8f85ea2daf20169ec974cd0204b6283b03d6d947e74ed",
+      "asset": {
+        "path": "assets/c87696477118316997c8f85ea2daf20169ec974cd0204b6283b03d6d947e74ed.png",
+        "sha256": "c87696477118316997c8f85ea2daf20169ec974cd0204b6283b03d6d947e74ed",
+        "bytes": 4654036,
+        "width": 3360,
+        "height": 2100,
+        "mime": "image/png"
+      },
+      "title": "macOS two graphics windows",
+      "description": "Two overlapping graphics demo windows on a macOS desktop. Historical development capture; not a current support or physical-device claim.",
+      "alt": "Two overlapping graphics demo windows on a macOS desktop.",
+      "platforms": [
+        "macOS"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:1c6efcee8569b686aafc076e7e6d0c8911d5cf4cd9e3548940fd9dc8274efca7",
+          "posted_at": "2026-07-25T21:36:19.370Z",
+          "imported_at": "2026-12-25T20:11:47.888927370Z",
+          "created_at": null,
+          "source_modified_at": "2026-07-25T21:39:35.892Z",
+          "permission": "owner",
+          "consent_ref": "sha256:a28121cb37c248043353488f8d12f67f274d822946cf790290f55aeeeb46896a"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:afb046fa9b27af289860abfcecd81d7edcf105f9279d8aea74a6cbee89a975fc",
+      "asset": {
+        "path": "assets/afb046fa9b27af289860abfcecd81d7edcf105f9279d8aea74a6cbee89a975fc.png",
+        "sha256": "afb046fa9b27af289860abfcecd81d7edcf105f9279d8aea74a6cbee89a975fc",
+        "bytes": 2414786,
+        "width": 3360,
+        "height": 2100,
+        "mime": "image/png"
+      },
+      "title": "macOS edit profile and cube",
+      "description": "An editing form and a colored cube demonstration in separate macOS windows. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An editing form and a colored cube demonstration in separate macOS windows.",
+      "platforms": [
+        "macOS"
+      ],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:c4dec833d50aa9fbc1c574b0baa2512ea8b46406836e9d330fda345eba8396d9",
+          "posted_at": "2026-07-31T05:56:39.117Z",
+          "imported_at": "2026-12-25T20:52:06.243743615Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:ac05cb0ecf2ace1c1f6bbf844d4c3d63d83bca7594fdc6977f6ae7c20b30073f"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:a241c9dfbc1cde974d49da2347d609de72383cbc1c4729869f9e4ef6786073dd",
+      "asset": {
+        "path": "assets/a241c9dfbc1cde974d49da2347d609de72383cbc1c4729869f9e4ef6786073dd.png",
+        "sha256": "a241c9dfbc1cde974d49da2347d609de72383cbc1c4729869f9e4ef6786073dd",
+        "bytes": 308355,
+        "width": 1136,
+        "height": 1200,
+        "mime": "image/png"
+      },
+      "title": "Desktop triangle rendering demo",
+      "description": "A red, green and blue triangle on a gray desktop-style window. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A red, green and blue triangle on a gray desktop-style window.",
+      "platforms": [],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:983000ac4ad8b861b0e6064d4fa1617c0168eb04913cd2b26c47d0f7de01c3ea",
+          "posted_at": "2026-07-31T06:34:37.704Z",
+          "imported_at": "2026-12-25T20:34:57.019600360Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:100b47bf9be6264ca129bae8c3cdf607958af69ab3e426323e6f586662dc1984"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:82c00b73385130c92ded11d46e585eafc8d2aeed179bf14e868ab9dd5960a66b",
+      "asset": {
+        "path": "assets/82c00b73385130c92ded11d46e585eafc8d2aeed179bf14e868ab9dd5960a66b.png",
+        "sha256": "82c00b73385130c92ded11d46e585eafc8d2aeed179bf14e868ab9dd5960a66b",
+        "bytes": 1500907,
+        "width": 1496,
+        "height": 2104,
+        "mime": "image/png"
+      },
+      "title": "iPadOS cube surface",
+      "description": "A colored 3D cube in a floating simulator window on an iPad-style desktop. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A colored 3D cube in a floating simulator window on an iPad-style desktop.",
+      "platforms": [
+        "iPadOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:262a03c054857a549b666b6e2cdc031ce3ee7724ca99c903ff3dd8881ce1f114",
+          "posted_at": "2026-07-31T16:18:35.354Z",
+          "imported_at": "2026-12-25T20:12:06.235985856Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:194246c8b074c8cf04a07b58f2319b7ff0a230b1c57557d0a288cb843a21df20"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:0c24e8cf7154bba1904ce5b6723f08f9f436ae607d9118213d86780f8379f7c7",
+      "asset": {
+        "path": "assets/0c24e8cf7154bba1904ce5b6723f08f9f436ae607d9118213d86780f8379f7c7.png",
+        "sha256": "0c24e8cf7154bba1904ce5b6723f08f9f436ae607d9118213d86780f8379f7c7",
+        "bytes": 628042,
+        "width": 1080,
+        "height": 2340,
+        "mime": "image/png"
+      },
+      "title": "Android machine card and cube",
+      "description": "A machine card above a colorful cube rendering demo in the Android interface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A machine card above a colorful cube rendering demo in the Android interface.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:5f46759664c61e0a23f8d5715557d52e8f24edc5585ccadb0c179f51a4ba9982",
+          "posted_at": "2026-08-01T00:13:48.385Z",
+          "imported_at": "2026-12-25T20:28:36.586684643Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:f0477bda027572491ff9f06dbe2947c636c9ad62077f31bd25a84bdfd76f5f99"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:839dbcc3d228a423a9b3ff4f24948c8d9cae4fe738fa8aaaedfebec31ff0de0d",
+      "asset": {
+        "path": "assets/839dbcc3d228a423a9b3ff4f24948c8d9cae4fe738fa8aaaedfebec31ff0de0d.png",
+        "sha256": "839dbcc3d228a423a9b3ff4f24948c8d9cae4fe738fa8aaaedfebec31ff0de0d",
+        "bytes": 557449,
+        "width": 1080,
+        "height": 2340,
+        "mime": "image/png"
+      },
+      "title": "Android machine card and triangle",
+      "description": "A machine card above a multicolor triangle rendering demo. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A machine card above a multicolor triangle rendering demo.",
+      "platforms": [
+        "Android"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:3e871d75e7c4f688a67417f61a3df047e59d1065b32b75c5553cc67ca4096604",
+          "posted_at": "2026-08-01T00:13:48.385Z",
+          "imported_at": "2026-12-25T20:18:01.365961812Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:02a7daaa6fa57fa74cf18a1d3702dbccf644b429a53ffbd9d8bb52345ea53ce9"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:f67b5074ee13d8c5e4f230886b2cf00dc1e17c5482be2af3e5ef706318707d9b",
+      "asset": {
+        "path": "assets/f67b5074ee13d8c5e4f230886b2cf00dc1e17c5482be2af3e5ef706318707d9b.png",
+        "sha256": "f67b5074ee13d8c5e4f230886b2cf00dc1e17c5482be2af3e5ef706318707d9b",
+        "bytes": 582453,
+        "width": 954,
+        "height": 1804,
+        "mime": "image/png"
+      },
+      "title": "iOS cube rendering demo",
+      "description": "A large colored cube visible within the iOS simulator display. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A large colored cube visible within the iOS simulator display.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:46a8eaee88c10f47b1ea0ab2c929453b3eeda98451948ebeed48caa323682fb0",
+          "posted_at": "2026-08-12T22:40:55.315Z",
+          "imported_at": "2026-12-25T20:23:17.257714786Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:bfca474791b3261315da869f69e6caa28137f16d6f25ae95ae588f713e6fb3cf"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:7bdd470687d5418f34b95ca90f2b1a9cbe72f5e32ee1bb4182ecaea9a4d92834",
+      "asset": {
+        "path": "assets/7bdd470687d5418f34b95ca90f2b1a9cbe72f5e32ee1bb4182ecaea9a4d92834.png",
+        "sha256": "7bdd470687d5418f34b95ca90f2b1a9cbe72f5e32ee1bb4182ecaea9a4d92834",
+        "bytes": 285456,
+        "width": 954,
+        "height": 1804,
+        "mime": "image/png"
+      },
+      "title": "iOS text editor with sample text",
+      "description": "A small text editor window showing sample text in the iOS simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A small text editor window showing sample text in the iOS simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Text input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:f82d3f4b0f3517f73fd7c994def0c2d5c19af6f9300b186bb895560f55103e46",
+          "posted_at": "2026-08-12T22:42:12.196Z",
+          "imported_at": "2026-12-25T21:04:58.115936888Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:b2a47d5832c3382458c64e7048272d10083f9021d1179d05ba0d834ffe078a3e"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:23c5f39c3c3ddea8894429606b555823363ac49faa04d18150b93a983558c229",
+      "asset": {
+        "path": "assets/23c5f39c3c3ddea8894429606b555823363ac49faa04d18150b93a983558c229.png",
+        "sha256": "23c5f39c3c3ddea8894429606b555823363ac49faa04d18150b93a983558c229",
+        "bytes": 389370,
+        "width": 954,
+        "height": 1804,
+        "mime": "image/png"
+      },
+      "title": "iOS grayscale rendering demo",
+      "description": "An abstract grayscale graphics pattern on a dark simulator display. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An abstract grayscale graphics pattern on a dark simulator display.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:a6c317ce2cea1f8b33683af173bbf9073331a8b75d96816ffed72d4b61155fa3",
+          "posted_at": "2026-08-12T22:43:00.970Z",
+          "imported_at": "2026-12-25T20:39:52.533605566Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:2b09dcb8f449ee411fd7f0e9d437b27bdef38348b19f89cb3ec5ea6d4a018001"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:6e59b7dcc0f9c9443eee36c2519f0ecc112aa7c3a0a262e1a00bc7231dc7c3f2",
+      "asset": {
+        "path": "assets/6e59b7dcc0f9c9443eee36c2519f0ecc112aa7c3a0a262e1a00bc7231dc7c3f2.png",
+        "sha256": "6e59b7dcc0f9c9443eee36c2519f0ecc112aa7c3a0a262e1a00bc7231dc7c3f2",
+        "bytes": 544995,
+        "width": 954,
+        "height": 1804,
+        "mime": "image/png"
+      },
+      "title": "iOS color terminal surface",
+      "description": "A blue terminal surface beneath a sky-blue background in the iOS simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A blue terminal surface beneath a sky-blue background in the iOS simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Terminal"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:7d55f6120e542b5def35faf2c65f528b9cb544cdacd6dd1a33b91b3cecde23c6",
+          "posted_at": "2026-08-13T02:38:48.104Z",
+          "imported_at": "2026-12-25T20:34:39.338479819Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:d8b735a9994665bdb5c4899bb0b611acac1a09ed3809bf51bc8bd157b879ec69"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:ac3e3e4c2c2a649edd8612c52dff4e80142f6be8d7046bfeff3b6a7b8789ebc1",
+      "asset": {
+        "path": "assets/ac3e3e4c2c2a649edd8612c52dff4e80142f6be8d7046bfeff3b6a7b8789ebc1.png",
+        "sha256": "ac3e3e4c2c2a649edd8612c52dff4e80142f6be8d7046bfeff3b6a7b8789ebc1",
+        "bytes": 540640,
+        "width": 954,
+        "height": 1804,
+        "mime": "image/png"
+      },
+      "title": "iOS desktop unlock prototype",
+      "description": "An early desktop-style scene with a small unlock dialog in the simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An early desktop-style scene with a small unlock dialog in the simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:69ea25433af895f7b456da5184fa12d981b94a55c20a00ff7d2c795641551391",
+          "posted_at": "2026-08-13T05:48:37.256Z",
+          "imported_at": "2026-12-25T20:28:46.892233272Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:d5b18d11a979ed277ae09909ca1c5845a15dfd99250218435ea6232a6b872182"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:d7f44c81d799dafb9e61e61c3afc1baed5308ae9260397b4ed411be196bac751",
+      "asset": {
+        "path": "assets/d7f44c81d799dafb9e61e61c3afc1baed5308ae9260397b4ed411be196bac751.png",
+        "sha256": "d7f44c81d799dafb9e61e61c3afc1baed5308ae9260397b4ed411be196bac751",
+        "bytes": 334931,
+        "width": 1096,
+        "height": 960,
+        "mime": "image/png"
+      },
+      "title": "Desktop text-entry demonstration",
+      "description": "A desktop text editor window with two sample text fields. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A desktop text editor window with two sample text fields.",
+      "platforms": [],
+      "devices": [],
+      "features": [
+        "Text input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:db79edbde9ca900cfc8e5e071bad1a6e827daa175578422dd165755d3f5e2726",
+          "posted_at": "2026-08-13T05:54:55.743Z",
+          "imported_at": "2026-12-25T20:59:11.611610808Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:1b2c3ac132d2d19cce93435eab5fb439979630c4f5880c2a0be9dc54f210ea3c"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:ab0faa07dee62aaf2b54be65447f12918db30525512ea259b42cdd348456c06d",
+      "asset": {
+        "path": "assets/ab0faa07dee62aaf2b54be65447f12918db30525512ea259b42cdd348456c06d.png",
+        "sha256": "ab0faa07dee62aaf2b54be65447f12918db30525512ea259b42cdd348456c06d",
+        "bytes": 473825,
+        "width": 1104,
+        "height": 2104,
+        "mime": "image/png"
+      },
+      "title": "iOS terminal keyboard accessory",
+      "description": "A terminal with a keyboard accessory strip at the bottom of the iOS simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A terminal with a keyboard accessory strip at the bottom of the iOS simulator.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:99d0c90ff0b42cea73185e13c7ec539c1f146635921abb2ebf2cbdb1ae34504b",
+          "posted_at": "2026-08-23T15:20:30.461Z",
+          "imported_at": "2026-12-25T20:39:27.484787637Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:d6b091e22ae28c95df42532ebf3be86435ff99b5e0739c5831e15484815a87de"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:a3f27b864d7794d0d69af697f86f7c649df3e7c4b170b649bed139cd95fe24bd",
+      "asset": {
+        "path": "assets/a3f27b864d7794d0d69af697f86f7c649df3e7c4b170b649bed139cd95fe24bd.png",
+        "sha256": "a3f27b864d7794d0d69af697f86f7c649df3e7c4b170b649bed139cd95fe24bd",
+        "bytes": 614079,
+        "width": 2944,
+        "height": 1924,
+        "mime": "image/png"
+      },
+      "title": "tvOS keyboard-shortcut panel",
+      "description": "A keyboard-shortcut reference panel displayed in the TV simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A keyboard-shortcut reference panel displayed in the TV simulator.",
+      "platforms": [
+        "tvOS"
+      ],
+      "devices": [],
+      "features": [
+        "Input"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:0cff27587894f27b484eeea9eee43470c919f776c5fdd69a9175a2842ceeaf60",
+          "posted_at": "2026-08-25T16:32:46.344Z",
+          "imported_at": "2026-12-25T19:14:32.008380638Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:2614fa430728d6400b0cd1e9801d710f464886e6cf1868d3a2b09d5fcd46275b"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:6eda171806553d0e48afdf2f279f24e5ff22afcef6d6bbf69d6680eb6f566dd1",
+      "asset": {
+        "path": "assets/6eda171806553d0e48afdf2f279f24e5ff22afcef6d6bbf69d6680eb6f566dd1.png",
+        "sha256": "6eda171806553d0e48afdf2f279f24e5ff22afcef6d6bbf69d6680eb6f566dd1",
+        "bytes": 876307,
+        "width": 2944,
+        "height": 1924,
+        "mime": "image/png"
+      },
+      "title": "tvOS cube rendering demonstration",
+      "description": "A colorful cube with a keyboard control in the TV simulator. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A colorful cube with a keyboard control in the TV simulator.",
+      "platforms": [
+        "tvOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:2d1988c0e4ee457973c10e79dfa81668daa591e52bd6a8ea60d41d604891251c",
+          "posted_at": "2026-08-25T16:48:15.669Z",
+          "imported_at": "2026-12-25T20:17:25.240192704Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:ed546273cae0411a6941e042b73c6fbddd96a75eaa40beb90495e15ca9b327b1"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:4bf5a3899e12052c33d4878b18f613b8e68d7556ff2fcd14d6e367f787c110a7",
+      "asset": {
+        "path": "assets/4bf5a3899e12052c33d4878b18f613b8e68d7556ff2fcd14d6e367f787c110a7.png",
+        "sha256": "4bf5a3899e12052c33d4878b18f613b8e68d7556ff2fcd14d6e367f787c110a7",
+        "bytes": 250743,
+        "width": 734,
+        "height": 930,
+        "mime": "image/png"
+      },
+      "title": "watchOS cube demonstration",
+      "description": "A colored cube inside a watch simulator client view. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A colored cube inside a watch simulator client view.",
+      "platforms": [
+        "watchOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:17f0fb701b6bf93a2ad9803d3c634b648f087f2cfb6f89a045ed5559a5f9e77c",
+          "posted_at": "2026-08-28T06:27:46.949Z",
+          "imported_at": "2026-12-25T19:53:28.340874424Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:c1020aca58198d18d2f22fd28a933fc65454e2926c365b54517aec3c63dcb31f"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:f59d5c02640ea344c429081133a4018f6cbd320834198ed3c150c8a2ca9dc1a2",
+      "asset": {
+        "path": "assets/f59d5c02640ea344c429081133a4018f6cbd320834198ed3c150c8a2ca9dc1a2.png",
+        "sha256": "f59d5c02640ea344c429081133a4018f6cbd320834198ed3c150c8a2ca9dc1a2",
+        "bytes": 240935,
+        "width": 734,
+        "height": 930,
+        "mime": "image/png"
+      },
+      "title": "watchOS triangle demonstration",
+      "description": "A multicolor triangle inside a watch simulator client view. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A multicolor triangle inside a watch simulator client view.",
+      "platforms": [
+        "watchOS"
+      ],
+      "devices": [],
+      "features": [
+        "Rendering"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:26fa5f01f8625051045e0b7f95e2f287178982980e0732194d8a8e8366f507ea",
+          "posted_at": "2026-08-28T07:30:32.364Z",
+          "imported_at": "2026-12-25T20:12:07.306871236Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:b96305a0f3655b80553ef90d515de90a11020c8cbed6aa1f28f6279eab63119e"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:7d4af4e80413f42fe1f86a21b065d806304debd3dcffabc12c67025aae6c8488",
+      "asset": {
+        "path": "assets/7d4af4e80413f42fe1f86a21b065d806304debd3dcffabc12c67025aae6c8488.png",
+        "sha256": "7d4af4e80413f42fe1f86a21b065d806304debd3dcffabc12c67025aae6c8488",
+        "bytes": 558225,
+        "width": 964,
+        "height": 1864,
+        "mime": "image/png"
+      },
+      "title": "iOS WASI package prototype",
+      "description": "A terminal screen showing an early WebAssembly System Interface package experiment. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A terminal screen showing an early WebAssembly System Interface package experiment.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "WASI"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:951abad5a3c63fcdb47b95c5cb5a4141f7742d6e5dad1f06eb646b1048ee4430",
+          "posted_at": "2026-09-07T17:28:15.978Z",
+          "imported_at": "2026-12-25T20:34:55.268582359Z",
+          "created_at": null,
+          "source_modified_at": "2026-09-07T17:32:57.224Z",
+          "permission": "owner",
+          "consent_ref": "sha256:c935bba16694920eda1715074b65d65c24e3ff6c48f644a4b88b3776ef47ee8f"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:a26aa10a1c9847b7dfb090e25192a2cf2030d25e6b665d83b80b5176e79a45bb",
+      "asset": {
+        "path": "assets/a26aa10a1c9847b7dfb090e25192a2cf2030d25e6b665d83b80b5176e79a45bb.png",
+        "sha256": "a26aa10a1c9847b7dfb090e25192a2cf2030d25e6b665d83b80b5176e79a45bb",
+        "bytes": 323184,
+        "width": 964,
+        "height": 1864,
+        "mime": "image/png"
+      },
+      "title": "iOS Hello WASI prototype",
+      "description": "An early Hello WASI demonstration on a teal simulator surface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "An early Hello WASI demonstration on a teal simulator surface.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "WASI"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:1e7f267f8baed9e4f8f9d8342d7becd98f2169e780903a3af086054793eadd56",
+          "posted_at": "2026-09-07T17:28:15.978Z",
+          "imported_at": "2026-12-25T20:11:51.092957905Z",
+          "created_at": null,
+          "source_modified_at": "2026-09-07T17:32:57.224Z",
+          "permission": "owner",
+          "consent_ref": "sha256:a98bda0cf29f30736250dd1f627f95880632cadbaf4efb0ef16aabd7d6b44f16"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:0fbe31890da702798a307d2b2a08b287ab1bcd2814f71532f2b024944952072d",
+      "asset": {
+        "path": "assets/0fbe31890da702798a307d2b2a08b287ab1bcd2814f71532f2b024944952072d.png",
+        "sha256": "0fbe31890da702798a307d2b2a08b287ab1bcd2814f71532f2b024944952072d",
+        "bytes": 819305,
+        "width": 1290,
+        "height": 2796,
+        "mime": "image/png"
+      },
+      "title": "Historical iOS desktop settings",
+      "description": "A light-mode desktop settings screen from an earlier iOS prototype. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A light-mode desktop settings screen from an earlier iOS prototype.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Settings"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:e192f85685bf0b447f4b41e9f077afd18249f2575a1189ff0fe3286143c27e03",
+          "posted_at": "2026-09-10T00:06:20.318Z",
+          "imported_at": "2026-12-25T20:59:18.816743058Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:967e38bfbf8a965dfaf9ff41b2ccda1f65cb913496d0527bfdbcdd546aedae5f"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:6357a3d3f60c4cf8eb3a7194c20659ee92b55eb1083a9e8afc6d59ee0ed5dabc",
+      "asset": {
+        "path": "assets/6357a3d3f60c4cf8eb3a7194c20659ee92b55eb1083a9e8afc6d59ee0ed5dabc.png",
+        "sha256": "6357a3d3f60c4cf8eb3a7194c20659ee92b55eb1083a9e8afc6d59ee0ed5dabc",
+        "bytes": 32055,
+        "width": 416,
+        "height": 496,
+        "mime": "image/png"
+      },
+      "title": "Compact machine search prototype",
+      "description": "A compact search interface with a filtered terminal item. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A compact search interface with a filtered terminal item.",
+      "platforms": [],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:a70dc6d96fb2be70144939b2ac272fb085e78f5ef28db2625d4b17e614ce4ac8",
+          "posted_at": "2026-10-19T00:02:07.087Z",
+          "imported_at": "2026-12-25T20:45:00.505583094Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:2213bddfc1f69038421b1e5530eb199ac072c6e7956ad78172454b28bd4b901a"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:499c73602441227c6723799692428d417c1d53e70494650252f3479ba41a573a",
+      "asset": {
+        "path": "assets/499c73602441227c6723799692428d417c1d53e70494650252f3479ba41a573a.png",
+        "sha256": "499c73602441227c6723799692428d417c1d53e70494650252f3479ba41a573a",
+        "bytes": 566322,
+        "width": 1206,
+        "height": 2622,
+        "mime": "image/png"
+      },
+      "title": "iOS machine search",
+      "description": "A dark-mode machine list and search field in an iOS interface. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A dark-mode machine list and search field in an iOS interface.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Machines"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:4cab313d79a9a9d76c0500595d5a5b6ff26b5eca83ddf0aea3e8ab8395d16e9f",
+          "posted_at": "2026-10-19T01:03:51.697Z",
+          "imported_at": "2026-12-25T20:23:25.309685780Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:ba2d0534bee95d090aeffb3f03ee73412d78627c4cf58a03eb5db3971ff84a61"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:6da3d26cffdaf552cf59d30633894a44a6bc1e09f4c0c00be4efaf329c4ba8e2",
+      "asset": {
+        "path": "assets/6da3d26cffdaf552cf59d30633894a44a6bc1e09f4c0c00be4efaf329c4ba8e2.png",
+        "sha256": "6da3d26cffdaf552cf59d30633894a44a6bc1e09f4c0c00be4efaf329c4ba8e2",
+        "bytes": 199121,
+        "width": 1206,
+        "height": 2622,
+        "mime": "image/png"
+      },
+      "title": "iOS graphics settings",
+      "description": "A dark graphics settings view with driver choices and a toggle. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A dark graphics settings view with driver choices and a toggle.",
+      "platforms": [
+        "iOS"
+      ],
+      "devices": [],
+      "features": [
+        "Settings"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:fd1c9fb518c271306124a11fcefeb4da2fc53664210af75b16caf5e27aad57e9",
+          "posted_at": "2026-10-19T01:03:51.697Z",
+          "imported_at": "2026-12-25T21:05:08.349574011Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:268cfafcdfcb1327d5589ff053195069b67d05f83d47db7593d9b17cb5effcf0"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "sha256:89836e9a4571577c944b3afc79851a7c7dce2a42a439c3c15c0c5249aae39a86",
+      "asset": {
+        "path": "assets/89836e9a4571577c944b3afc79851a7c7dce2a42a439c3c15c0c5249aae39a86.png",
+        "sha256": "89836e9a4571577c944b3afc79851a7c7dce2a42a439c3c15c0c5249aae39a86",
+        "bytes": 1127730,
+        "width": 2680,
+        "height": 2144,
+        "mime": "image/png"
+      },
+      "title": "macOS file manager in machine interface",
+      "description": "A file manager surface displayed alongside the machine interface on macOS. Historical development capture; not a current support or physical-device claim.",
+      "alt": "A file manager surface displayed alongside the machine interface on macOS.",
+      "platforms": [
+        "macOS"
+      ],
+      "devices": [],
+      "features": [
+        "Windowing"
+      ],
+      "status": "historical",
+      "revision": 1,
+      "metadata_modified_at": "2026-12-26T06:49:41.166027Z",
+      "reviewed_at": "2026-12-26T06:49:41.166027Z",
+      "privacy": "approved",
+      "sources": [
+        {
+          "source_key": "sha256:aeff97d3fe6e24c017ec499586185b7e6a092105fee0f454ed02dc67c85441ab",
+          "posted_at": "2026-11-03T15:06:23.656Z",
+          "imported_at": "2026-12-25T20:45:14.407690274Z",
+          "created_at": null,
+          "source_modified_at": null,
+          "permission": "owner",
+          "consent_ref": "sha256:25a3a78f8b6f5b4beaf60251a4cb4a71001c5b1d401d17e419c5a65c9bbe70f9"
+        }
+      ],
+      "evidence": []
+    }
+  ],
   "tombstones": []
 }
