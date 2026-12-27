@@ -23,7 +23,7 @@ pub(crate) struct ChromeMachine {
 }
 
 impl ChromeMachine {
-    fn to_value(&self) -> Value {
+    pub(crate) fn to_value(&self) -> Value {
         Value::record(vec![
             Value::str(&self.id),
             Value::str(&self.name),
