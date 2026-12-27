@@ -1,13 +1,13 @@
 //! Native dependency migration helpers (INFRA-002). Does not mutate `.deps/macosx`.
 //! Candidate prefixes live beside the historical slice (e.g. `macosx-candidate-xkb`).
 
+use super::migration_graph::{diagnostic_paths, migration_graph};
 use crate::macho;
 use crate::util::*;
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use super::migration_graph::{diagnostic_paths, migration_graph};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize)]
@@ -63,10 +63,7 @@ fn ports_staging_lib() -> PathBuf {
 pub fn migration_graph_macosx() -> Result<()> {
     let (inv_path, out_path) = diagnostic_paths(&root());
     if !inv_path.is_file() {
-        bail!(
-            "missing {}; run `cargo xtask deps inventory-macosx` first",
-            inv_path.display()
-        );
+        bail!("missing {}; run `cargo xtask deps inventory-macosx` first", inv_path.display());
     }
     let graph = migration_graph(&read(&inv_path)?)?;
     if let Some(parent) = out_path.parent() {
