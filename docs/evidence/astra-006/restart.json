@@ -1,0 +1,107 @@
+{
+  "mode": "restart",
+  "lane": "macos-core-abi",
+  "socket": "/tmp/wwn-x9ykdov9/restart/wayland-0",
+  "globals_count": 8,
+  "globals": [
+    {
+      "name": 1,
+      "interface": "wl_compositor",
+      "version": 6
+    },
+    {
+      "name": 2,
+      "interface": "wl_subcompositor",
+      "version": 1
+    },
+    {
+      "name": 3,
+      "interface": "xdg_wm_base",
+      "version": 6
+    },
+    {
+      "name": 4,
+      "interface": "wl_shm",
+      "version": 2
+    },
+    {
+      "name": 5,
+      "interface": "zxdg_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 6,
+      "interface": "wl_output",
+      "version": 4
+    },
+    {
+      "name": 7,
+      "interface": "wl_seat",
+      "version": 9
+    },
+    {
+      "name": 8,
+      "interface": "zwp_text_input_manager_v3",
+      "version": 1
+    }
+  ],
+  "frames_sent": [
+    {
+      "label": "purple_restart",
+      "buffer_id": 13,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        165,
+        75,
+        225
+      ],
+      "ts": 1798353337.658509
+    }
+  ],
+  "buffers_released": [
+    {
+      "buffer_id": 13,
+      "ts": 1798353337.6597178
+    }
+  ],
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798353337.6560938,
+      "acked_serial": 9
+    }
+  ],
+  "touch_events": [
+    {
+      "type": "down",
+      "ts": 578335675,
+      "id": 5,
+      "x": 130.0,
+      "y": 100.0
+    },
+    {
+      "type": "cancel"
+    },
+    {
+      "type": "down",
+      "ts": 578335788,
+      "id": 6,
+      "x": 130.0,
+      "y": 100.0
+    }
+  ],
+  "touch_frame_offsets": [
+    3
+  ],
+  "saw_touch_down": true,
+  "saw_touch_motion": false,
+  "saw_touch_up": false,
+  "saw_host_resize_configure": false,
+  "errors": [
+    "framed expected down then wl_touch.cancel"
+  ],
+  "started_at": 1798353337.6511219,
+  "finished_at": 1798353338.091573
+}
