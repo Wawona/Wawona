@@ -71,7 +71,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake pkg-config \
             libgtest-dev libgmock-dev libboost-dev libwayland-dev \
-            libxkbcommon-dev libpixman-1-dev libudev-dev libinput-dev libseat-dev
+            libxkbcommon-dev xkb-data libpixman-1-dev libudev-dev libinput-dev libseat-dev
+          # Wawona lab hosts require an explicit, validated keyboard database.
+          # Resolve the installed distribution package, never a build-host path.
+          WAWONA_XKB_DATAROOT="$(dpkg-query -L xkb-data | awk '/\/rules\/evdev$/ { sub(/\/rules\/evdev$/, ""); print }')"
+          test -n "$WAWONA_XKB_DATAROOT"
+          for dir in rules symbols keycodes types; do
+            test -d "$WAWONA_XKB_DATAROOT/$dir"
+          done
+          test -s "$WAWONA_XKB_DATAROOT/rules/evdev"
+          grep -q '^!' "$WAWONA_XKB_DATAROOT/rules/evdev"
+          export WAWONA_XKB_DATAROOT
           cargo xtask deps get src
           cargo xtask ci wlcs-run --output-dir wlcs-results
 

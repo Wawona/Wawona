@@ -32,3 +32,21 @@ the guarded binding type-checks on all three. This proves the isolated
 conditional typing correction only. Linux WLCS and full product/native
 package builds must still run on the candidate. The separate framebuffer
 dependency API and packaging blockers are not addressed here.
+
+## Linux integration follow-up
+
+Actual conformance workflow 52185435982 on ac9058f ran on aarch64 Linux
+(Ubuntu 24.04) and x86-64 Linux (Ubuntu 26.04). Both compiled the product
+and WLCS shared module without E0282, then failed at compositor startup with
+`XKB database missing or malformed`. The runtime intentionally requires
+`WAWONA_XKB_DATAROOT` for non-bundle lab executables; the workflow supplied
+neither that variable nor an explicit xkb-data package dependency.
+
+The workflow now installs xkb-data and derives its explicit root from the
+package's actual rules/evdev path. Validation matches the runtime's directory
+and rules syntax checks; no runtime fallback or reduced test battery.
+Ubuntu documents xkb-data for both Noble and Resolute. YAML parsing and
+`bash -n` passed locally. An isolated preflight fixture with simulated
+package-list output passed the valid case and rejected missing, malformed and
+ambiguous paths (exit 1 each). This is a shell preflight test, not a compositor
+startup receipt. Re-run the real Linux conformance battery after publication.
