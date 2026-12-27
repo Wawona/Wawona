@@ -55,7 +55,12 @@ case "$action" in
     [[ ${#xkb_lib[@]} == 1 && -f ${xkb_lib[0]} ]] || fail "expected one xkbcommon archive"
     export EXACT_IOS_XKB_DIR="$xkb" EXACT_IOS_LIB_DIRS="$lib:$(dirname "${xkb_lib[0]}")"
     cd "$exact"
-    cargo run --locked -j 1 -p exact-apple-tool -- build "$kind" --app apps/wawona/app.contract core
+    # cargo xtask exports the product nightly. Exact owns a different pinned
+    # compiler and its build-time targets. Bind source discovery to this checkout.
+    export EXACT_TOOLCHAIN_ROOT="$(pwd -P)"
+    channel=$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' rust-toolchain.toml)
+    [[ -n "$channel" && "$channel" != *$'\n'* ]] || fail "missing or ambiguous Exact Rust channel"
+    rustup run "$channel" cargo run --locked -j 1 -p exact-apple-tool -- build "$kind" --app apps/wawona/app.contract core
     check_sources
     verify_link
     tmp=$(mktemp "$app.receipt.XXXXXXXX")
