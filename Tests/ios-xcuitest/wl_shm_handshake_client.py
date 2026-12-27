@@ -106,11 +106,14 @@ def main():
     ap.add_argument("--width", type=int, default=320)
     ap.add_argument("--height", type=int, default=240)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--core-probe", action="store_true",
+                    help="macOS ABI probe only, no UIKit or screenshot claims")
     args = ap.parse_args()
 
     os.makedirs(args.sync_dir, exist_ok=True)
     receipt = {
         "mode": args.mode,
+        "lane": "macos-core-abi" if args.core_probe else "ios-xcuitest",
         "socket": args.socket,
         "globals_count": 0,
         "globals": [],
@@ -118,6 +121,7 @@ def main():
         "buffers_released": [],
         "configures": [],
         "touch_events": [],
+        "touch_frame_offsets": [],
         "saw_touch_down": False,
         "saw_touch_motion": False,
         "saw_touch_up": False,
@@ -139,6 +143,9 @@ def main():
         return oid
 
     def marker_path(name: str) -> str:
+        if args.core_probe:
+            name = {"rotation_armed": "resize_armed", "rotated": "resized"}.get(name, name)
+            name = "abi-" + name.replace("_captured", "_consumed")
         return os.path.join(args.sync_dir, name)
 
     def write_marker(name: str, text: str = "ok"):
@@ -258,6 +265,8 @@ def main():
                     ts, tid, fx, fy = struct.unpack_from("<IIii", p, 0)
                     receipt["saw_touch_motion"] = True
                     receipt["touch_events"].append({"type": "motion", "ts": ts, "id": tid, "x": fx / 256.0, "y": fy / 256.0})
+                elif op == 3:
+                    receipt["touch_frame_offsets"].append(len(receipt["touch_events"]))
                 elif op == 4:
                     receipt["touch_events"].append({"type": "cancel"})
             elif oid in buf_ids and op == 0:
@@ -302,10 +311,27 @@ def main():
 
     wait_until(lambda: configured, 10.0)
 
+    failures = []
     if args.mode == "restart":
         submit_frame("purple_restart", 165, 75, 225, args.width, args.height)
         write_marker("purple_ready")
         wait_until(lambda: os.path.exists(marker_path("purple_captured")), 15.0)
+        if args.core_probe:
+            for case in ("pending", "framed"):
+                events = receipt["touch_events"]
+                split = len(events)
+                write_marker(case + "_armed")
+                wait_until(lambda: len(events) > split, 5.0)
+                drain()
+                framed = split + 1 in receipt["touch_frame_offsets"]
+                if framed != (case == "framed"):
+                    raise RuntimeError(f"{case}: unexpected frame boundary")
+                write_marker(case + "_down")
+                wait_until(lambda: os.path.exists(marker_path(case + "_cancel_sent")), 5.0)
+                drain()
+                if [e["type"] for e in events[split:]] != ["down", "cancel"]:
+                    failures.append(case + " expected down then wl_touch.cancel")
+                    break
     else:
         # 1. RED initial frame
         submit_frame("red_initial", 235, 52, 52, args.width, args.height)
@@ -321,17 +347,18 @@ def main():
         drain()
         check_contacts(events, 1)
         split = len(events)
-        write_marker("letterbox_armed")
-        wait_until(lambda: os.path.exists(marker_path("letterbox_tapped")), 15.0)
-        drain()
-        if len(events) != split:
-            raise RuntimeError("letterbox tap reached wl_touch")
+        if not args.core_probe:
+            write_marker("letterbox_armed")
+            wait_until(lambda: os.path.exists(marker_path("letterbox_tapped")), 15.0)
+            drain()
+            if len(events) != split:
+                raise RuntimeError("letterbox tap reached wl_touch")
+            receipt["letterbox_event_count"] = 0
         write_marker("pinch_armed")
         wait_until(lambda: os.path.exists(marker_path("pinch_done")), 15.0)
         drain()
         check_contacts(events[split:], 2)
         receipt["pinch_start_index"] = split
-        receipt["letterbox_event_count"] = 0
         rotation_baseline = (cur_w, cur_h)
         write_marker("rotation_armed")
         wait_until(lambda: os.path.exists(marker_path("rotated")), 12.0)
@@ -339,7 +366,7 @@ def main():
         rw, rh = cur_w, cur_h
         if rw <= rh or (rw, rh) == rotation_baseline:
             raise RuntimeError("last acknowledged configure is not a landscape resize")
-        submit_frame("blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
+        submit_frame("blue_after_resize" if args.core_probe else "blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
         write_marker("blue_ready", f"{rw}x{rh}")
         wait_until(lambda: os.path.exists(marker_path("blue_captured")), 15.0)
 
@@ -349,9 +376,12 @@ def main():
     if args.mode == "full":
         check_contacts(events[split:], 2)
     sock.close()
+    receipt["errors"].extend(failures)
     receipt["finished_at"] = time.time()
     with open(args.out, "w") as f:
         json.dump(receipt, f, indent=2)
+    if receipt["errors"]:
+        raise RuntimeError(receipt["errors"])
     print(json.dumps({
         "mode": receipt["mode"],
         "globals": receipt["globals_count"],
