@@ -8,6 +8,10 @@ inputs:
   key:
     description: Cache key prefix for this job
     required: true
+  host_proof:
+    description: Bootstrap standalone xtask for a host-only proof that does not link the product slice
+    required: false
+    default: "false"
   android:
     description: Also install JBR 21 and the NDK android/app/build.gradle.kts pins
     required: false
@@ -37,9 +41,20 @@ runs:
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
     - name: Select Xcode
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && inputs.host_proof != 'true'
       shell: bash
       run: cargo xtask ci select-xcode
+
+    # The standalone xtask has no product slice linkage. Cargo's macOS
+    # product runner intentionally requires slice metadata, so bootstrap
+    # this host-only proof tool directly before selecting the pinned Xcode.
+    - name: Bootstrap host proof tool and select pinned Xcode
+      if: runner.os == 'macOS' && inputs.host_proof == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cargo build --locked --manifest-path xtask/Cargo.toml --bin xtask --target-dir xtask/target
+        ./xtask/target/debug/xtask ci select-xcode
 
     # Gradle runs on JBR 21, as Android Studio does (wawona-android-jbr).
     - if: inputs.android == 'true'

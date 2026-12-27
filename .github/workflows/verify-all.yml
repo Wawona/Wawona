@@ -148,7 +148,10 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: verify-swift
-      - run: cargo xtask prove swift --out verification-out/swift.ndjson
+          host_proof: "true"
+      # Same proof implementation and sanitizers; the vector package has no
+      # WawonaApple/product native slice linkage.
+      - run: ./xtask/target/debug/xtask prove swift --out verification-out/swift.ndjson
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -229,6 +232,8 @@ jobs:
         with:
           key: verify-nixfree
       - run: cargo xtask verify no-nix-files no-nix-store no-nix-shell-entry
+      - name: Verify build-local migration graph
+        run: cargo test --locked --manifest-path xtask/Cargo.toml --test migration_graph
 
   report:
     # Job name is a GitHub ruleset check. Keep exact: Verification report
