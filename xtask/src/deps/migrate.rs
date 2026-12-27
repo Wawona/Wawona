@@ -6,7 +6,8 @@ use crate::util::*;
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+use super::migration_graph::{diagnostic_paths, migration_graph};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize)]
@@ -58,88 +59,21 @@ fn ports_staging_lib() -> PathBuf {
     root().join("../Ports/staging/lib")
 }
 
-fn nix_store_pname(path: &str) -> Option<String> {
-    let needle = "/nix/store/";
-    let rest = path.split_once(needle)?.1;
-    let after_hash = rest.split_once('-')?.1;
-    Some(after_hash.split('/').next()?.to_string())
-}
-
 /// Group inventory artifacts into authoritative Nix store packages (INFRA-002b).
 pub fn migration_graph_macosx() -> Result<()> {
-    let inv_path = root().join(".agent-device/deps-migration-inventory-macosx.json");
+    let (inv_path, out_path) = diagnostic_paths(&root());
     if !inv_path.is_file() {
         bail!(
             "missing {}; run `cargo xtask deps inventory-macosx` first",
             inv_path.display()
         );
     }
-    let doc: Value = serde_json::from_str(&read(&inv_path)?)?;
-    let artifacts = doc
-        .get("artifacts")
-        .and_then(Value::as_array)
-        .context("inventory artifacts array")?;
-    let mut packages: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut replacement: BTreeMap<String, String> = BTreeMap::new();
-    for row in artifacts {
-        let artifact = row.get("artifact").and_then(Value::as_str).unwrap_or("");
-        let install = row.get("install_name").and_then(Value::as_str).unwrap_or("");
-        let ports = row
-            .get("ports_replacement")
-            .and_then(Value::as_str)
-            .unwrap_or("pending");
-        let mut keys = BTreeSet::new();
-        if let Some(p) = nix_store_pname(install) {
-            keys.insert(p);
-        }
-        if let Some(loads) = row.get("nix_store_loads").and_then(Value::as_array) {
-            for load in loads {
-                if let Some(s) = load.as_str() {
-                    if let Some(p) = nix_store_pname(s) {
-                        keys.insert(p);
-                    }
-                }
-            }
-        }
-        for key in keys {
-            packages.entry(key.clone()).or_default().insert(artifact.to_string());
-            replacement.entry(key).or_insert_with(|| ports.to_string());
-        }
-    }
-    let nodes: Vec<Value> = packages
-        .iter()
-        .map(|(pkg, arts)| {
-            json!({
-                "package": pkg,
-                "artifact_count": arts.len(),
-                "ports_replacement": replacement.get(pkg).cloned().unwrap_or_else(|| "pending".into()),
-                "artifacts": arts.iter().collect::<Vec<_>>(),
-            })
-        })
-        .collect();
-    let authoritative = nodes
-        .iter()
-        .filter(|n| n.get("ports_replacement").and_then(Value::as_str) != Some("pending"))
-        .count();
-    let out_path = root().join(".agent-device/deps-migration-graph-macosx.json");
+    let graph = migration_graph(&read(&inv_path)?)?;
     if let Some(parent) = out_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let graph = json!({
-        "generated": "macosx",
-        "inventory_count": artifacts.len(),
-        "authoritative_package_count": packages.len(),
-        "packages_with_ports_replacement": authoritative,
-        "note": "Group by Nix store pname-version; do not mutate .deps/macosx while PID 29371 maps it.",
-        "packages": nodes,
-    });
     write(&out_path, serde_json::to_string_pretty(&graph)?)?;
-    println!(
-        "deps migration-graph: wrote {} ({} packages from {} artifacts)",
-        out_path.display(),
-        packages.len(),
-        artifacts.len()
-    );
+    println!("deps migration-graph: wrote {}", out_path.display());
     Ok(())
 }
 
@@ -547,13 +481,13 @@ pub fn inventory_macosx() -> Result<()> {
             "migration": if nix_id || nix_loads { "candidate_prefix_relocate" } else { "audit_only" },
         }));
     }
-    let out_path = root.join(".agent-device/deps-migration-inventory-macosx.json");
+    let (out_path, _) = diagnostic_paths(&root);
     if let Some(parent) = out_path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let doc = json!({
         "generated": "macosx",
-        "protected_compositor_note": "Do not mutate .deps/macosx store paths mapped by PID 29371; use candidate slices.",
+        "protected_compositor_note": "Do not mutate a running native slice; use candidate slices.",
         "count": rows.len(),
         "artifacts": rows,
     });

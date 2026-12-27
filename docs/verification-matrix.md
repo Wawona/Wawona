@@ -203,3 +203,17 @@ Aggregator: `cargo xtask report`. NDJSON fields:
 - Second copy of clamp / sanitize / keycode policy outside the named helper
 - Bend-generated C, JS, or a native binary linked as compositor or Exact logic
 - Claiming research provers (Rudra, MIRAI, …) are green gates while they only warn
+
+
+### Local macOS dependency migration observations
+
+The inventory and migration graph are generated host diagnostics rather than
+portable source. New observations belong under the already-ignored
+`target/deps-migration/macosx/` directory; the producer and graph reader share
+that location and retain the original install and load names for diagnosis.
+The historical 202-artifact inventory is preserved verbatim in Git at
+[353ce5a0c8cf7f1fe40bcca2b94479058efd78d1](https://github.com/Wawona/Wawona/blob/353ce5a0c8cf7f1fe40bcca2b94479058efd78d1/.agent-device/deps-migration-inventory-macosx.json)
+(Git blob `f617fd99b9d1909aa92d57dac564ef39e9336a58`, SHA-256
+`3f6e0411c383772078822210aa038682a49cb08b8a92d6aac493241f9323ec73`).
+It is not evidence of a currently provisioned or verified dependency slice.
+The source-tree verification rules remain unchanged.
