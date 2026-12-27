@@ -1,0 +1,6 @@
+base zlib pass 48 fail [(1, 260, 'Error -3 while decompressing data: incorrect data check'), (1, 261, 'Error -3 while decompressing data: incorrect data check'), (1, 518, 'Error -3 while decompressing data: incorrect data check'), (1, 519, 'Error -3 while decompressing data: incorrect data check'), (128, 260, 'Error -3 while decompressing data: incorrect data check'), (128, 261, 'Error -3 while decompressing data: incorrect data check'), (128, 518, 'Error -3 while decompressing data: incorrect data check'), (128, 519, 'Error -3 while decompressing data: incorrect data check'), (255, 260, 'Error -3 while decompressing data: incorrect data check'), (255, 261, 'Error -3 while decompressing data: incorrect data check'), (255, 518, 'Error -3 while decompressing data: incorrect data check'), (255, 519, 'Error -3 while decompressing data: incorrect data check')]
+base PNG failed Error -3 while decompressing data: incorrect data check
+fixed zlib pass 60 fail []
+fixed PNG decoded 265 exact True
+optimized zlib pass 60 fail []
+optimized PNG decoded 265 exact True

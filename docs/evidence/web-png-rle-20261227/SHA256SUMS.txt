@@ -1,0 +1,3 @@
+ff5a4cd8ba7603cc92f19bb59a9017800b16d53d17f6eb3863f456b02b4163ce  actual-prepatch.txt
+ea32fe62c0abf1f1aada5022998ef1f946d6afd023a11c4c1c9fc06c3b0145be  actual-patched.txt
+f7f45b4b6071ef7e182bfdb1b3a002210ca8f61452f226fb8b7b621843f12c41  zlib-receipt.txt

@@ -2016,7 +2016,7 @@ impl BitWriter {
             self.write_msb(0xC0 + (sym - 280) as u32, 8);
         }
     }
-    fn write_len_dist1(&mut self, len: usize) {
+    fn write_len_dist1(&mut self, len: usize, repeated_byte: u8) {
         let mut rem = len;
         while rem >= 3 {
             let chunk = rem.min(258);
@@ -2049,7 +2049,7 @@ impl BitWriter {
             rem -= chunk;
         }
         for _ in 0..rem {
-            self.write_lit(0);
+            self.write_lit(repeated_byte as u16);
         }
     }
     fn finish(mut self) -> Vec<u8> {
@@ -2075,7 +2075,7 @@ fn deflate_fixed_rle_zlib(data: &[u8]) -> Vec<u8> {
             run += 1;
         }
         if run >= 3 {
-            bw.write_len_dist1(run);
+            bw.write_len_dist1(run, b);
             i += 1 + run;
         } else {
             i += 1;
@@ -2284,6 +2284,43 @@ mod tests {
         let scanline =
             bgra_to_rgba_scanlines(&[0, 32, 64, 128, 7, 6, 5, 0, 1, 2, 3, 255], 3, 1, 12).unwrap();
         assert_eq!(scanline, vec![0, 128, 64, 0, 128, 0, 0, 0, 0, 3, 2, 1, 255]);
+    }
+
+    #[test]
+    fn compressed_png_preserves_nonzero_rle_tail() {
+        // The Sub filter produces 260 successive 128 bytes after the first
+        // pixel. A 258-byte distance-one match leaves a nonzero literal tail.
+        let pixels: Vec<u8> = (0..66)
+            .flat_map(|i| {
+                if i % 2 == 0 {
+                    [0, 0, 0, 127]
+                } else {
+                    [128, 128, 128, 255]
+                }
+            })
+            .collect();
+        let png = encode_bgra_png_compressed(&pixels, 66, 1, 264).unwrap();
+        // Golden stream independently verified by Python's zlib decoder:
+        // [1, 0, 0, 0, 127] followed by 260 bytes of 128. PNG chunk boundaries
+        // and the Adler checksum are checked by the independent decoder.
+        let expected_idat = [
+            120, 1, 99, 100, 96, 96, 168, 111, 24, 5, 13, 0, 204, 107, 130, 129,
+        ];
+        assert_eq!(&png[37..41], b"IDAT");
+        assert_eq!(
+            u32::from_be_bytes(png[33..37].try_into().unwrap()) as usize,
+            expected_idat.len()
+        );
+        assert_eq!(&png[41..41 + expected_idat.len()], &expected_idat);
+        // Also exercise one- and two-byte remainders after multiple matches.
+        for (len, expected) in [
+            (260, &[120, 1, 107, 24, 5, 13, 0, 73, 226, 130, 1][..]),
+            (261, &[120, 1, 107, 24, 5, 13, 13, 0, 204, 99, 130, 129][..]),
+            (518, &[120, 1, 107, 24, 5, 163, 160, 1, 0, 155, 224, 3, 16][..]),
+            (519, &[120, 1, 107, 24, 5, 163, 160, 161, 1, 0, 159, 112, 3, 144][..]),
+        ] {
+            assert_eq!(deflate_fixed_rle_zlib(&vec![128; len]), expected);
+        }
     }
 
     #[test]
