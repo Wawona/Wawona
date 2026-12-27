@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wawona reviewed gallery manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "entries", "tombstones"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}},
+    "tombstones": {"type": "array", "items": {"$ref": "#/$defs/tombstone"}}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "opaque": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "timestamp": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "nullableTimestamp": {"anyOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+    "positive": {"type": "integer", "minimum": 1},
+    "labels": {
+      "type": "array", "maxItems": 32, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 80}
+    },
+    "asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "bytes", "width", "height", "mime"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^assets/[a-f0-9]{64}\\.png$"},
+        "sha256": {"$ref": "#/$defs/hash"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 33554432},
+        "width": {"type": "integer", "minimum": 1, "maximum": 8192},
+        "height": {"type": "integer", "minimum": 1, "maximum": 8192},
+        "mime": {"const": "image/png"}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_key", "posted_at", "imported_at", "created_at", "source_modified_at", "permission", "consent_ref"],
+      "properties": {
+        "source_key": {"$ref": "#/$defs/opaque"},
+        "posted_at": {"$ref": "#/$defs/timestamp"},
+        "imported_at": {"$ref": "#/$defs/timestamp"},
+        "created_at": {"$ref": "#/$defs/nullableTimestamp"},
+        "source_modified_at": {"$ref": "#/$defs/nullableTimestamp"},
+        "permission": {"enum": ["owner", "contributor-granted"]},
+        "consent_ref": {"$ref": "#/$defs/opaque"}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repo", "commit", "path"],
+      "properties": {
+        "repo": {"enum": ["Wawona/Wawona", "Wawona/exact"]},
+        "commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "path": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[a-zA-Z0-9._-]+(/[a-zA-Z0-9._-]+)*$"}
+      }
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "asset", "title", "description", "alt", "platforms", "devices", "features", "status", "revision", "metadata_modified_at", "reviewed_at", "privacy", "sources", "evidence"],
+      "properties": {
+        "id": {"$ref": "#/$defs/opaque"},
+        "asset": {"$ref": "#/$defs/asset"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 160},
+        "description": {"type": "string", "minLength": 1, "maxLength": 1000},
+        "alt": {"type": "string", "minLength": 1, "maxLength": 300},
+        "platforms": {"$ref": "#/$defs/labels"},
+        "devices": {"$ref": "#/$defs/labels"},
+        "features": {"$ref": "#/$defs/labels"},
+        "status": {"enum": ["historical", "current", "unknown"]},
+        "revision": {"$ref": "#/$defs/positive"},
+        "metadata_modified_at": {"$ref": "#/$defs/timestamp"},
+        "reviewed_at": {"$ref": "#/$defs/timestamp"},
+        "privacy": {"const": "approved"},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}}
+      },
+      "if": {"properties": {"status": {"const": "current"}}},
+      "then": {"properties": {"evidence": {"minItems": 1}}}
+    },
+    "tombstone": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "removed_at", "revision", "reason"],
+      "properties": {
+        "id": {"$ref": "#/$defs/opaque"},
+        "removed_at": {"$ref": "#/$defs/timestamp"},
+        "revision": {"$ref": "#/$defs/positive"},
+        "reason": {"enum": ["consent-withdrawn", "source-removed", "privacy", "superseded"]}
+      }
+    }
+  }
+}
