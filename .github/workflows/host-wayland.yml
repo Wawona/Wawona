@@ -18,6 +18,11 @@ on:
       - "xtask/src/exact_host.rs"
       - "scripts/wawona-bridge/**"
       - "scripts/exact-staging/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/actions/setup-xtask/**"
+      - ".github/actions/setup-workspace-source/**"
       - "deps.lock"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
@@ -34,6 +39,11 @@ on:
       - "xtask/src/exact_host.rs"
       - "scripts/wawona-bridge/**"
       - "scripts/exact-staging/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/actions/setup-xtask/**"
+      - ".github/actions/setup-workspace-source/**"
       - "deps.lock"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
@@ -53,14 +63,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-      - name: Workspace path crate stubs
-        run: chmod +x ./scripts/wawona-bridge/ci-workspace-stubs.sh && ./scripts/wawona-bridge/ci-workspace-stubs.sh
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: host-wayland-linux
       - name: Guest agent + bridge tests
         run: |
-          cargo test --manifest-path crates/wawona-bridge/Cargo.toml --release
-          cargo build --manifest-path crates/wawona-guest-agent/Cargo.toml --release
-          cargo build --manifest-path crates/wawona-bridge/Cargo.toml --release --bin wawona-bridge-host
+          cargo test --manifest-path crates/wawona-bridge/Cargo.toml --release --locked
+          cargo build --manifest-path crates/wawona-guest-agent/Cargo.toml --release --locked
+          cargo build --manifest-path crates/wawona-bridge/Cargo.toml --release --locked --bin wawona-bridge-host
 
   bridge-macos:
     name: bridge + proof (macOS)
