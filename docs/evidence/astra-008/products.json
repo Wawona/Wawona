@@ -1,0 +1,130 @@
+{
+  "ios": {
+    "profile": {
+      "framework": "3f3541f419f6061d67e5f988291e70215fa776bd",
+      "product": "3f0e1163a5cadd349b67e75a9434102463c392d5",
+      "sdk": "iphonesimulator",
+      "executable_sha256": "f93082400c1cbb75e5d010d749aa9cba1e25bb7a10873a6d2f1ff82d082aa143",
+      "smithay_source": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+      "backend_sha256": "f26d7a8f24f7ec4e8ed017708f60987a373098684b17ed9596bbbdb8a7a60c61",
+      "libwawona_sha256": "c55649936821f169df37081a899ba8a56c196b48ff57ce110e73638622b7a16b",
+      "link_map_sha256": "af7243f331ee1b72d17fbc7ccb7c8fd39aacf59aa167b0bf98ca90fe7d220257"
+    },
+    "command": [
+      "cargo",
+      "xtask",
+      "build",
+      "ios"
+    ],
+    "exit": 0,
+    "platform": "IOSSIMULATOR",
+    "device_family": [
+      1,
+      2
+    ],
+    "minos": "17.0",
+    "sdk": "27.3",
+    "executable_bytes": 16937728,
+    "signing": "adhoc",
+    "codesign_verify": 0,
+    "linked_members": 695,
+    "smithay_members": 194,
+    "smithay_rlib": "libsmithay-1c9c90942888ba51.rlib",
+    "smithay_rlib_sha256": "836bd97b001fc0c6c4fa17b70fc2bbac1a7631c0f35490f67147a6dca6b4f6c4",
+    "smithay_rlib_bytes": 26699208,
+    "raw_files": {
+      "Info.plist": {
+        "sha256": "356745ca6cf01f928e9000f26704aada9353c6c25941c931d322c6ea88d94bd9",
+        "bytes": 1491
+      },
+      "Wawona.app.astra-receipt": {
+        "sha256": "9b16a6eb2a45de3be00736ced0fd1c2566c9948716ba4ad5c47dac4f6c5eba26",
+        "bytes": 6900
+      },
+      "product.json": {
+        "sha256": "5b7ebad24d1ba7f2932fef31aa4d86352e1e8fc4bab450f27c8a04b7ed19dc5b",
+        "bytes": 7081
+      },
+      "link.map": {
+        "sha256": "af7243f331ee1b72d17fbc7ccb7c8fd39aacf59aa167b0bf98ca90fe7d220257",
+        "bytes": 21682947
+      },
+      "common.json": {
+        "sha256": "f26d7a8f24f7ec4e8ed017708f60987a373098684b17ed9596bbbdb8a7a60c61",
+        "bytes": 1747
+      },
+      "libwawona.a": {
+        "sha256": "c55649936821f169df37081a899ba8a56c196b48ff57ce110e73638622b7a16b",
+        "bytes": 281846240
+      },
+      "Wawona": {
+        "sha256": "f93082400c1cbb75e5d010d749aa9cba1e25bb7a10873a6d2f1ff82d082aa143",
+        "bytes": 16937728
+      }
+    }
+  },
+  "ipados": {
+    "profile": {
+      "framework": "3f3541f419f6061d67e5f988291e70215fa776bd",
+      "product": "3f0e1163a5cadd349b67e75a9434102463c392d5",
+      "sdk": "iphonesimulator",
+      "executable_sha256": "f93082400c1cbb75e5d010d749aa9cba1e25bb7a10873a6d2f1ff82d082aa143",
+      "smithay_source": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+      "backend_sha256": "79d3cf03089d0d7c9017af1a3fdb32007b20bc9c998d7fde2f6d8d8b0db84f0e",
+      "libwawona_sha256": "989585ad55daddd956b45bb1b70c24ac106abc01ddc77c567ff3c25338a4a07b",
+      "link_map_sha256": "54d897e38671e771cf376fcad30c824fd1d6ef000d677b2fd69a819a2d9123b8"
+    },
+    "command": [
+      "cargo",
+      "xtask",
+      "build",
+      "ipados"
+    ],
+    "exit": 0,
+    "platform": "IOSSIMULATOR",
+    "device_family": [
+      1,
+      2
+    ],
+    "minos": "17.0",
+    "sdk": "27.3",
+    "executable_bytes": 16937728,
+    "signing": "adhoc",
+    "codesign_verify": 0,
+    "linked_members": 695,
+    "smithay_members": 194,
+    "smithay_rlib": "libsmithay-1c9c90942888ba51.rlib",
+    "smithay_rlib_sha256": "836bd97b001fc0c6c4fa17b70fc2bbac1a7631c0f35490f67147a6dca6b4f6c4",
+    "smithay_rlib_bytes": 26699208,
+    "raw_files": {
+      "Info.plist": {
+        "sha256": "356745ca6cf01f928e9000f26704aada9353c6c25941c931d322c6ea88d94bd9",
+        "bytes": 1491
+      },
+      "Wawona.app.astra-receipt": {
+        "sha256": "2325c92d500d85d06442b0bd13bd3d23481097b9f3d8c3cfc41aef4c24e5da48",
+        "bytes": 6900
+      },
+      "product.json": {
+        "sha256": "5b7ebad24d1ba7f2932fef31aa4d86352e1e8fc4bab450f27c8a04b7ed19dc5b",
+        "bytes": 7081
+      },
+      "link.map": {
+        "sha256": "54d897e38671e771cf376fcad30c824fd1d6ef000d677b2fd69a819a2d9123b8",
+        "bytes": 21682947
+      },
+      "common.json": {
+        "sha256": "79d3cf03089d0d7c9017af1a3fdb32007b20bc9c998d7fde2f6d8d8b0db84f0e",
+        "bytes": 1747
+      },
+      "libwawona.a": {
+        "sha256": "989585ad55daddd956b45bb1b70c24ac106abc01ddc77c567ff3c25338a4a07b",
+        "bytes": 281846240
+      },
+      "Wawona": {
+        "sha256": "f93082400c1cbb75e5d010d749aa9cba1e25bb7a10873a6d2f1ff82d082aa143",
+        "bytes": 16937728
+      }
+    }
+  }
+}

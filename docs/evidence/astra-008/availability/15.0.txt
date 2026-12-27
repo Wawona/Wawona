@@ -1,0 +1,42 @@
+iphonesimulator hidden 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer
+iphonesimulator base 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer
+iphonesimulator status 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer
+iphoneos hidden 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer
+iphoneos base 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer
+iphoneos status 15.0 exit 1
+apple/swift/Chrome.swift:112:65: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:117:9: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:24: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:127:44: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:131:42: error: 'backAction' is only available in iOS 16.0 or newer
+apple/swift/Chrome.swift:629:22: error: 'performWithSender(_:target:)' is only available in iOS 16.0 or newer

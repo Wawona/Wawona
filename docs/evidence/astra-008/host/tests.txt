@@ -1,0 +1,10 @@
+test_bad_drag (test_handshake.HandshakeTests.test_bad_drag) ... ok
+test_drag (test_handshake.HandshakeTests.test_drag) ... ok
+test_exact_release_set (test_handshake.HandshakeTests.test_exact_release_set) ... ok
+test_pinch (test_handshake.HandshakeTests.test_pinch) ... ok
+test_sequential_or_duplicate_ids_are_not_multitouch (test_handshake.HandshakeTests.test_sequential_or_duplicate_ids_are_not_multitouch) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK

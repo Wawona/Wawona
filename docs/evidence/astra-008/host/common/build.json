@@ -1,0 +1,48 @@
+{
+  "wawona": "3f0e1163a5cadd349b67e75a9434102463c392d5",
+  "lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+  "rustc": "rustc 1.101.0-nightly (7189d39d9 2026-10-22)\nbinary: rustc\ncommit-hash: 7189d39d9ce936881b8132c6addeaf3e295cd455\ncommit-date: 2026-10-22\nhost: aarch64-apple-darwin\nrelease: 1.101.0-nightly\nLLVM version: 23.1.4",
+  "cargo": "cargo 1.101.0-nightly (15be64aa0 2026-10-20)",
+  "xcode": "Xcode 27.3\nBuild version 27C47",
+  "profile": "common-cancel",
+  "bootstrap_commit": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+  "source": {
+    "archive_sha256": "740cea6927892bc182d5bf70c8f79806c8bc9f68f2fb96e55a30be171b63af98",
+    "bootstrap_source_sha256": "a110787f05669ab5c509db2f7c75268b3de45bdb98e1c51b78f3e1097bfb6dec",
+    "cache_hit": true,
+    "cargo_root_lock_modified": false,
+    "cargo_root_lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+    "file_count": 270,
+    "license": "MIT",
+    "original_touch_sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+    "patch_sha256": "5ecbdf27f08f22f0f8de6723ed40edc79672b16cfdbbdc4979cf526ef83eac6e",
+    "patched_touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+    "schema": "wwn-source-bootstrap-v1",
+    "source": "registry-smithay-0.7.0-common-cancel",
+    "source_key": "9cb977acc4f1a2e3560c8d94290a0b9a016f8650e197d09ac3cebef3ef44c334",
+    "tree_sha256": "37d15fa5feb28fb7cafd35df585cd4eb08ddee2bfe25276a3f2d87401deae7e3"
+  },
+  "smithay_artifact": {
+    "file": "libsmithay-645ad71a41cceee7.rlib",
+    "sha256": "7ac6efa87e0c1854e866df2f1c707f90dbbf4a922ce437b84ea58dc818ce81ea",
+    "bytes": 3548776,
+    "features": [
+      "desktop",
+      "tempfile",
+      "wayland-protocols",
+      "wayland-protocols-misc",
+      "wayland-protocols-wlr",
+      "wayland-server",
+      "wayland_frontend"
+    ]
+  },
+  "touch_sha256": "c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5",
+  "wawona_artifact": {
+    "file": "libwawona.dylib",
+    "sha256": "1123402ef33859c18ff958099c14cd3f92bc0a694fd292e6808b32436cd4865c",
+    "bytes": 13820400,
+    "features": [
+      "profile-store-safe-remote"
+    ]
+  }
+}

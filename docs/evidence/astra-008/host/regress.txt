@@ -1,0 +1,5 @@
+stock exit 1
+    "framed expected exactly one cancel and no extra frame"
+common exit 0
+stock ecd1f03790c6edf82d66283b6cbc57357a03dc3ed705e8b27660d5921f1b441e c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7 2 [3, 4, 8, 10, 12] ['framed expected exactly one cancel and no extra frame']
+common 1123402ef33859c18ff958099c14cd3f92bc0a694fd292e6808b32436cd4865c c11deb982f3794775c03170e04650d04a500d3ddba78db2d588f88e61cd7f1b5 3 [3, 5, 9, 11, 13] []

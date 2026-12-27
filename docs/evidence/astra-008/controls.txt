@@ -1,0 +1,12 @@
+unsupported exit 1 (unsupported Apple Smithay profile)
+device exit 1 (simulator only)
+wrong-checkout exit 1 (framework HEAD differs)
+default exit 1 (requires explicit opt-in)
+old-product exit 1 (wrong common profile or product)
+old-archive exit 1 (common backend mismatch)
+old-map exit 1 (link map uses wrong)
+wrong-member exit 1 (link map members differ)
+old-receipt exit 1 (receipt differs)
+changed-xkb exit 1 (receipt differs)
+intact iOS product exit 0
+intact iPadOS product exit 0

@@ -1,0 +1,31 @@
+{
+  "wawona": "3f0e1163a5cadd349b67e75a9434102463c392d5",
+  "lock_sha256": "135177ff2d8e1edc4bd0f3ac8246fc186f4500e75d4a980bc9b5a79a678ffe00",
+  "rustc": "rustc 1.101.0-nightly (7189d39d9 2026-10-22)\nbinary: rustc\ncommit-hash: 7189d39d9ce936881b8132c6addeaf3e295cd455\ncommit-date: 2026-10-22\nhost: aarch64-apple-darwin\nrelease: 1.101.0-nightly\nLLVM version: 23.1.4",
+  "cargo": "cargo 1.101.0-nightly (15be64aa0 2026-10-20)",
+  "xcode": "Xcode 27.3\nBuild version 27C47",
+  "profile": "stock",
+  "smithay_artifact": {
+    "file": "libsmithay-464077350a2ef6ac.rlib",
+    "sha256": "56c74c4c89ccb8a8b244a2ea4e4fd41d86053dd3cfe337abf8ab53d980c3257f",
+    "bytes": 2804504,
+    "features": [
+      "desktop",
+      "tempfile",
+      "wayland-protocols",
+      "wayland-protocols-misc",
+      "wayland-protocols-wlr",
+      "wayland-server",
+      "wayland_frontend"
+    ]
+  },
+  "touch_sha256": "c17ba2285e98f7b71bf411086e6355e2939120215d63a88ec1317941399a68f7",
+  "wawona_artifact": {
+    "file": "libwawona.dylib",
+    "sha256": "ecd1f03790c6edf82d66283b6cbc57357a03dc3ed705e8b27660d5921f1b441e",
+    "bytes": 13802336,
+    "features": [
+      "profile-store-safe-remote"
+    ]
+  }
+}
