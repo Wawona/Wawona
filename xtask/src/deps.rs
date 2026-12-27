@@ -8,6 +8,7 @@
 
 mod build;
 mod migrate;
+mod migration_graph;
 mod oci;
 mod pack;
 
