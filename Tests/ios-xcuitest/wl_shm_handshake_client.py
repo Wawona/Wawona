@@ -317,21 +317,41 @@ def main():
         write_marker("purple_ready")
         wait_until(lambda: os.path.exists(marker_path("purple_captured")), 15.0)
         if args.core_probe:
-            for case in ("pending", "framed"):
-                events = receipt["touch_events"]
-                split = len(events)
+            events = receipt["touch_events"]
+            offsets = receipt["touch_frame_offsets"]
+            cases = receipt["cancellation_cases"] = []
+
+            def barrier(marker):
+                wait_until(lambda: os.path.exists(marker_path(marker)), 5.0)
+                drain()
+
+            for case in ("pending", "framed", "mixed"):
+                start, boundary = len(events), len(offsets)
                 write_marker(case + "_armed")
-                wait_until(lambda: len(events) > split, 5.0)
-                drain()
-                framed = split + 1 in receipt["touch_frame_offsets"]
-                if framed != (case == "framed"):
-                    raise RuntimeError(f"{case}: unexpected frame boundary")
+                barrier(case + "_sent")
+                ids = [5, 6] if case == "mixed" else [5]
+                frames = [] if case == "pending" else [start + 1]
+                if ([(e["type"], e.get("id")) for e in events[start:]] !=
+                        [("down", i) for i in ids] or offsets[boundary:] != frames):
+                    raise RuntimeError(f"{case}: wrong contacts or frame boundary")
                 write_marker(case + "_down")
-                wait_until(lambda: os.path.exists(marker_path(case + "_cancel_sent")), 5.0)
-                drain()
-                if [e["type"] for e in events[split:]] != ["down", "cancel"]:
-                    failures.append(case + " expected down then wl_touch.cancel")
-                    break
+                barrier(case + "_cancel_sent")
+                after = len(events)
+                cases.append(dict(case=case, start=start, after_cancel=after))
+                if events[start + len(ids):] != [{"type": "cancel"}] or offsets[boundary:] != frames:
+                    failures.append(case + " expected exactly one cancel and no extra frame")
+                write_marker(case + "_drained")
+                barrier(case + "_late")
+                if len(events) != after or offsets[boundary:] != frames:
+                    failures.append(case + " stale events after cancellation")
+            start, boundary = len(events), len(offsets)
+            write_marker("reuse_armed")
+            barrier("reuse_done")
+            receipt["reuse_start"] = start
+            check_contacts(events[start:], 2)
+            if ([e["id"] for e in events[start:]] != [5, 6, 5, 6, 6, 5]
+                    or offsets[boundary:] != [start + 2, start + 4, start + 6]):
+                failures.append("incorrect slot reuse or framing")
     else:
         # 1. RED initial frame
         submit_frame("red_initial", 235, 52, 52, args.width, args.height)
@@ -375,6 +395,8 @@ def main():
     check_releases(receipt["frames_sent"], receipt["buffers_released"])
     if args.mode == "full":
         check_contacts(events[split:], 2)
+        if args.core_probe and receipt["touch_frame_offsets"] != [1, 2, 3, 5, 7, 9]:
+            failures.append("incorrect drag or pinch frame boundaries")
     sock.close()
     receipt["errors"].extend(failures)
     receipt["finished_at"] = time.time()

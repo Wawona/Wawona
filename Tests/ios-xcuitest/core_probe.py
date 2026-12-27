@@ -151,15 +151,40 @@ def session(lib, out, runtime, mode):
             read_frame("blue", (45, 110, 245), (844, 390))
         else:
             window = read_frame("purple", (165, 75, 225))
-            for tid, case in enumerate(("pending", "framed"), 5):
-                wait(lambda: path(case + "_armed").exists(), case)
-                down(core, window, tid, 130, 100, ms())
-                if case == "framed":
-                    frame(core)
-                wait(lambda: path(case + "_down").exists(), case + " contact")
-                cancel(core)
+            def signal(name):
                 flush(core)
-                path(case + "_cancel_sent").touch()
+                path(name).touch()
+
+            for case in ("pending", "framed", "mixed"):
+                wait(lambda: path(case + "_armed").exists(), case)
+                down(core, window, 5, 130, 100, ms())
+                if case != "pending":
+                    frame(core)
+                if case == "mixed":
+                    down(core, window, 6, 190, 100, ms())
+                signal(case + "_sent")
+                wait(lambda: path(case + "_down").exists(), case + " contacts")
+                cancel(core)
+                signal(case + "_cancel_sent")
+                wait(lambda: path(case + "_drained").exists(), case + " cancel")
+                # No duplicate cancellation, late up or frame may escape.
+                cancel(core)
+                up(core, window, 5, ms())
+                if case == "mixed":
+                    up(core, window, 6, ms())
+                frame(core)
+                signal(case + "_late")
+            wait(lambda: path("reuse_armed").exists(), "reuse")
+            for tid in (5, 6):
+                down(core, window, tid, 20 * tid, 120, ms())
+            frame(core)
+            for tid in (5, 6):
+                motion(core, window, tid, 20 * tid, 140, ms())
+            frame(core)
+            for tid in (6, 5):
+                up(core, window, tid, ms())
+            frame(core)
+            signal("reuse_done")
         wait(lambda: child.poll() is not None, "client exit")
         status = child.wait()
         wait(lambda: clients(core) == 0, "disconnect")
@@ -180,7 +205,9 @@ def session(lib, out, runtime, mode):
 
 if __name__ == "__main__":
     library, destination = map(Path, sys.argv[1:])
-    destination.mkdir(exist_ok=False)
+    build = json.loads((destination / "build.json").read_text())
+    sha256 = hashlib.sha256(library.read_bytes()).hexdigest()
+    require(sha256 == build["wawona_artifact"]["sha256"], "library differs from Cargo artifact")
     require(Buffer.size.offset == 48, "incompatible ABI")
     shared = c.CDLL(str(library.resolve()))
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="wwn-") as temp:
