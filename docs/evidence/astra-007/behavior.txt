@@ -1,0 +1,9 @@
+PASS depth=130, reveal, ancestor cycle, reparent, self-cycle, CALayer reuse
+4585b4e18dc97d516202d3aabaa29f557c3ad9e17360746e1217146b0afc2bfb
+Asia/Taipei exit 0
+America/Los_Angeles exit 0
+America/Sao_Paulo exit 0
+Asia/Kathmandu exit 0
+Pacific/Kiritimati exit 0
+Pacific/Pago_Pago exit 0
+Pacific/Apia exit 0

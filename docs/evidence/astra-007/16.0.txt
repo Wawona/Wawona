@@ -1,0 +1,30 @@
+iphonesimulator hidden 16.0 exit 0
+a96a9e9c551cf1ef87d0aea348f655e5f0a7459031543c88d4678840c0f2bce6
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.3
+iphonesimulator base 16.0 exit 0
+c9f9f572afdc9e168f6f8092926c2d32752dfaf196baa385cf3b01a63c1c36b9
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.3
+iphonesimulator status 16.0 exit 0
+2f612f558634ec002006ae454149ddc83f838be223bc12696fe3eab53ed15cd9
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.3
+iphoneos hidden 16.0 exit 0
+e19862dc2ba7afe768d30ad0dc69130f068992ca775614e6f2dc9346b25cb7cd
+ platform IOS
+    minos 16.0
+      sdk 27.3
+iphoneos base 16.0 exit 0
+86b55ff4388ca2a35e480e608b38ed075cfc434d3e9ca273de192f2663dec6e1
+ platform IOS
+    minos 16.0
+      sdk 27.3
+iphoneos status 16.0 exit 0
+04f00c5ec17f1b2f8b33fd85627c26bfd1adb9855311c96dc5d8de5433af6fcb
+ platform IOS
+    minos 16.0
+      sdk 27.3

@@ -1,0 +1,13 @@
+d7e4900293fd5728642440f693df4cb6e72bfa18a3be7143af9ef4137cbe1e80
+                 (undefined) external _OBJC_CLASS_$_UIEditMenuInteraction (from UIKit)
+backAction
+performWithSender:target:
+setBackAction:
+5cdd2246e1ba976099a0d5645ab0e74e31b91385962fab1eca27ff166af944aa
+8e75962bc5fae5c4e1b83eefe94df81670f8cd667e544737f7d31b911c5db15f
+iphonesimulator 15.0 exit 1
+error: 'UIEditMenuInteraction' is only available in iOS 16.0 or newer
+iphonesimulator 16.0 exit 0
+iphoneos 15.0 exit 1
+error: 'UIEditMenuInteraction' is only available in iOS 16.0 or newer
+iphoneos 16.0 exit 0

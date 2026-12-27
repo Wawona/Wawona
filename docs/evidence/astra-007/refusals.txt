@@ -1,0 +1,3 @@
+expected #277 common profile commit
+Error: Smithay archive sha256 mismatch
+RuntimeError: library differs from Cargo artifact
