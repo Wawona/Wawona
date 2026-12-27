@@ -92,28 +92,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup component add rustfmt
-      - name: Stub optional path dependencies for fmt
-        shell: bash
-        run: |
-          # ./coreutils and ./waypipe link into .deps/src (`cargo xtask deps get src`).
-          # cargo fmt --all resolves workspace metadata for all path deps even
-          # when they are optional; stub Cargo.toml (with the feature names
-          # Cargo.toml requests) so metadata load succeeds without a real
-          # source checkout.
-          stub() {
-            local name=$1; shift
-            [[ -f $name/Cargo.toml ]] && return
-            mkdir -p "$name/src"
-            echo "// stub" > "$name/src/lib.rs"
-            {
-              printf '[package]\nname = "%s"\nversion = "0.0.1"\nedition = "2021"\n\n[features]\ndefault = []\n' "$name"
-              for f in "$@"; do echo "$f = []"; done
-            } > "$name/Cargo.toml"
-          }
-          stub coreutils ls cat cp mv rm mkdir rmdir ln touch echo pwd head tail wc sort cut tr seq \
-            basename dirname stat du df date env printenv uname whoami yes tee nl tac fold expand \
-            unexpand truncate chmod
-          stub waypipe lz4 zstd video
+      - uses: ./.github/actions/setup-workspace-source
       - name: Stub dangling Terminal symlinks for fmt
         shell: bash
         run: |

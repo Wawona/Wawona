@@ -51,8 +51,6 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: verify-formal
-      - name: Ensure Cargo workspace path stubs
-        run: chmod +x ./scripts/ci-workspace-stubs.sh && ./scripts/ci-workspace-stubs.sh
       - name: Fetch src slice
         env:
           GITHUB_TOKEN: ${{ github.token }}

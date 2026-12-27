@@ -20,6 +20,7 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/setup-workspace-source
     - name: Cache Cargo and prebuilt dependencies
       uses: actions/cache@v4
       with:
@@ -29,8 +30,8 @@ runs:
           target
           xtask/target
           .deps
-        key: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('Cargo.lock', 'xtask/Cargo.lock', 'deps.lock', 'rust-toolchain.toml') }}
-        restore-keys: xtask-${{ runner.os }}-${{ inputs.key }}-
+        key: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('.github/actions/setup-workspace-source/action.yml') }}-${{ hashFiles('Cargo.lock', 'xtask/Cargo.lock', 'deps.lock', 'rust-toolchain.toml') }}
+        restore-keys: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('.github/actions/setup-workspace-source/action.yml') }}-
 
     - name: rustup
       shell: bash

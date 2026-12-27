@@ -1,0 +1,21 @@
+name: Setup pinned Cargo workspace source
+description: Fetch the real framebuffer dev dependency into its Cargo path
+runs:
+  using: composite
+  steps:
+    - name: Fetch and verify framebuffer-replace
+      shell: bash
+      run: |
+        set -euo pipefail
+        revision=5ae418aafcb011153f3fdefa19e8cc741f1918b7
+        destination="$GITHUB_WORKSPACE/../framebuffer-replace"
+        if [[ ! -e "$destination" ]]; then
+          git init --quiet "$destination"
+          git -C "$destination" fetch --no-tags --depth=1 https://github.com/Wawona/framebuffer-replace.git "$revision"
+          git -C "$destination" checkout --quiet --detach FETCH_HEAD
+        fi
+        test -d "$destination/.git"
+        test "$(git -C "$destination" rev-parse HEAD)" = "$revision"
+        test -z "$(git -C "$destination" status --porcelain --untracked-files=all)"
+        test -f "$destination/crates/fb-contract/Cargo.toml"
+        test -f "$destination/crates/fb-backend-macos/Cargo.toml"

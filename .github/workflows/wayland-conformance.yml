@@ -9,7 +9,10 @@ on:
       - "src/tests/wlcs/**"
       - "xtask/src/wlcs.rs"
       - "xtask/src/wlcs_run.rs"
-      - "toolchain.toml"
+      - "rust-toolchain.toml"
+      - "Cargo.toml"
+      - ".github/actions/setup-xtask/**"
+      - ".github/actions/setup-workspace-source/**"
       - "Cargo.lock"
       - ".github/workflows/wayland-conformance.yml"
   push:
@@ -20,7 +23,10 @@ on:
       - "src/tests/wlcs/**"
       - "xtask/src/wlcs.rs"
       - "xtask/src/wlcs_run.rs"
-      - "toolchain.toml"
+      - "rust-toolchain.toml"
+      - "Cargo.toml"
+      - ".github/actions/setup-xtask/**"
+      - ".github/actions/setup-workspace-source/**"
       - "Cargo.lock"
       - ".github/workflows/wayland-conformance.yml"
   schedule:
