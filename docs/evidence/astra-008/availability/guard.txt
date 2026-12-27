@@ -1,0 +1,7 @@
+371ada12b44bbafa65b41111b2346307d5174c870338654f0cc8c232db27bf9a
+iphonesimulator 15.0 BACK_GUARDS without NAV_CHROME exit 1
+error: 'backAction' is only available in iOS 16.0 or newer
+iphonesimulator 16.0 BACK_GUARDS without NAV_CHROME exit 0
+iphoneos 15.0 BACK_GUARDS without NAV_CHROME exit 1
+error: 'backAction' is only available in iOS 16.0 or newer
+iphoneos 16.0 BACK_GUARDS without NAV_CHROME exit 0

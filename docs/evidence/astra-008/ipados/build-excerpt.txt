@@ -1,0 +1,10 @@
++ <repo>/scripts/exact3-apple.sh preflight simulator
+    Finished `dev` profile [optimized] target(s) in 26.72s
+   Compiling wawona v26.12.7 (<repo>)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 6.09s
+    Finished `dev` profile [optimized] target(s) in 0.24s
++ <repo>/scripts/exact3-apple.sh build simulator
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.72s
+     Running `target/debug/exact-apple-tool build simulator --app apps/wawona/app.contract core`
+    Finished `dev` profile [optimized] target(s) in 0.77s
+    Finished `dev` profile [optimized] target(s) in 0.10s

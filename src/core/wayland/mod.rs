@@ -1094,7 +1094,7 @@ pub mod smithay_runtime {
     ];
 
     /// Register Smithay-owned core + shell runtime globals.
-    pub fn register_core_shell(state: &mut CompositorState, dh: &DisplayHandle) {
+    pub fn register_shm_shell(state: &mut CompositorState, dh: &DisplayHandle) {
         if state.smithay_runtime.display_handle.is_none() {
             state.smithay_runtime.display_handle = Some(dh.clone());
         }
@@ -1248,6 +1248,10 @@ pub mod smithay_runtime {
                     CompositorState,
                 >(dh));
         }
+    }
+
+    pub fn register_core_shell(state: &mut CompositorState, dh: &DisplayHandle) {
+        register_shm_shell(state, dh);
         if state.smithay_runtime.input_method.is_none() {
             let profile = state.protocol_profile;
             state.smithay_runtime.input_method = Some(

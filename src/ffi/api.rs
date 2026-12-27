@@ -596,85 +596,7 @@ impl WawonaCore {
     /// # Arguments
     /// * `socket_name` - Optional Wayland socket name (defaults to "wayland-0")
     pub fn start(&self, socket_name: Option<String>) -> Result<()> {
-        crate::core::input::xkb::ensure_xkb_data_root();
-        if !crate::core::input::xkb::xkb_root_ready() {
-            return Err(CompositorError::InitializationFailed {
-                message: "XKB database missing or malformed".into(),
-            });
-        }
-        let mut compositor_guard = self.compositor.lock_recover();
-
-        if let Some(existing) = compositor_guard.as_ref() {
-            let path = existing.socket_path();
-            if !path.is_empty() && std::path::Path::new(&path).exists() {
-                return Err(CompositorError::AlreadyStarted);
-            }
-            // Listen fd may still be alive after an unlinked socket inode.
-            // Tear down so Start can rebind a connectable path.
-            crate::wlog!(
-                crate::util::logging::FFI,
-                "Restarting compositor: socket path missing ({})",
-                path
-            );
-            if let Some(mut stale) = compositor_guard.take() {
-                let _ = stale.stop();
-            }
-        }
-
-        let socket = socket_name.unwrap_or_else(|| "wayland-0".to_string());
-        crate::wlog!(
-            crate::util::logging::FFI,
-            "Starting compositor on socket: {}",
-            socket
-        );
-
-        // Create compositor configuration
-        let (width, height, scale) = *self.output_size.read_recover();
-        let (repeat_rate, repeat_delay) = *self.keyboard_config.read_recover();
-
-        let config = CompositorConfig {
-            socket_name: socket.clone(),
-            force_ssd: *self.force_ssd.read_recover(),
-            output_width: width,
-            output_height: height,
-            output_scale: scale,
-            keyboard_repeat_rate: repeat_rate,
-            keyboard_repeat_delay: repeat_delay,
-            advertise_fullscreen_shell: *self.advertise_fullscreen_shell.read_recover(),
-            protocol_profile: *self.protocol_profile.read_recover(),
-        };
-
-        // Create and start the compositor
-        let mut compositor = Compositor::new(config.clone())
-            .map_err(|e| CompositorError::initialization_failed(e.to_string()))?;
-
-        // Synchronize output configuration into state
-        let mut state = self.state.write_recover();
-        state.update_primary_output(width, height, scale);
-        state.advertise_fullscreen_shell = config.advertise_fullscreen_shell;
-        state.protocol_profile = config.protocol_profile;
-        state.decoration_policy = if config.force_ssd {
-            crate::core::state::DecorationPolicy::ForceServer
-        } else {
-            crate::core::state::DecorationPolicy::default()
-        };
-
-        compositor
-            .start(&mut state)
-            .map_err(|e| CompositorError::initialization_failed(e.to_string()))?;
-
-        drop(state);
-
-        *compositor_guard = Some(compositor);
-
-        // Start IPC server
-        let ipc = crate::core::ipc::IpcServer::new(self.state.clone());
-        *self.ipc_server.lock_recover() = Some(ipc);
-
-        crate::wlog!(crate::util::logging::FFI, "Compositor started successfully");
-        #[cfg(target_os = "macos")]
-        crate::ffi::bridge_present::bridge_present_auto_start_from_env();
-        Ok(())
+        self.start_with_runtime(socket_name, None)
     }
 
     /// Set whether server-side decorations (SSD) should be forced
@@ -6402,3 +6324,95 @@ mod tests {
 }
 
 // Note: UniFFI scaffolding is generated in lib.rs
+
+impl WawonaCore {
+    pub(crate) fn start_with_runtime(
+        &self,
+        socket_name: Option<String>,
+        owned_dir: Option<&std::path::Path>,
+    ) -> Result<()> {
+        crate::core::input::xkb::ensure_xkb_data_root();
+        if !crate::core::input::xkb::xkb_root_ready() {
+            return Err(CompositorError::InitializationFailed {
+                message: "XKB database missing or malformed".into(),
+            });
+        }
+        let mut compositor_guard = self.compositor.lock_recover();
+
+        if let Some(existing) = compositor_guard.as_ref() {
+            let path = existing.socket_path();
+            if !path.is_empty() && std::path::Path::new(&path).exists() {
+                return Err(CompositorError::AlreadyStarted);
+            }
+            // Listen fd may still be alive after an unlinked socket inode.
+            // Tear down so Start can rebind a connectable path.
+            crate::wlog!(
+                crate::util::logging::FFI,
+                "Restarting compositor: socket path missing ({})",
+                path
+            );
+            if let Some(mut stale) = compositor_guard.take() {
+                let _ = stale.stop();
+            }
+        }
+
+        let socket = socket_name.unwrap_or_else(|| "wayland-0".to_string());
+        crate::wlog!(
+            crate::util::logging::FFI,
+            "Starting compositor on socket: {}",
+            socket
+        );
+
+        // Create compositor configuration
+        let (width, height, scale) = *self.output_size.read_recover();
+        let (repeat_rate, repeat_delay) = *self.keyboard_config.read_recover();
+
+        let config = CompositorConfig {
+            socket_name: socket.clone(),
+            force_ssd: *self.force_ssd.read_recover(),
+            output_width: width,
+            output_height: height,
+            output_scale: scale,
+            keyboard_repeat_rate: repeat_rate,
+            keyboard_repeat_delay: repeat_delay,
+            advertise_fullscreen_shell: *self.advertise_fullscreen_shell.read_recover(),
+            protocol_profile: if owned_dir.is_some() {
+                ProtocolProfile::StoreSafeRemote
+            } else {
+                *self.protocol_profile.read_recover()
+            },
+        };
+
+        // Create and start the compositor
+        let mut compositor = Compositor::with_runtime(config.clone(), owned_dir)
+            .map_err(|e| CompositorError::initialization_failed(e.to_string()))?;
+
+        // Synchronize output configuration into state
+        let mut state = self.state.write_recover();
+        state.update_primary_output(width, height, scale);
+        state.advertise_fullscreen_shell = config.advertise_fullscreen_shell;
+        state.protocol_profile = config.protocol_profile;
+        state.decoration_policy = if config.force_ssd {
+            crate::core::state::DecorationPolicy::ForceServer
+        } else {
+            crate::core::state::DecorationPolicy::default()
+        };
+
+        compositor
+            .start(&mut state)
+            .map_err(|e| CompositorError::initialization_failed(e.to_string()))?;
+
+        drop(state);
+
+        *compositor_guard = Some(compositor);
+
+        // Start IPC server
+        let ipc = crate::core::ipc::IpcServer::new(self.state.clone());
+        *self.ipc_server.lock_recover() = Some(ipc);
+
+        crate::wlog!(crate::util::logging::FFI, "Compositor started successfully");
+        #[cfg(target_os = "macos")]
+        crate::ffi::bridge_present::bridge_present_auto_start_from_env();
+        Ok(())
+    }
+}

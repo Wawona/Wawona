@@ -1,0 +1,184 @@
+{
+  "mode": "restart",
+  "lane": "macos-core-abi",
+  "socket": "/tmp/wwn-9awheplf/restart/wayland-0",
+  "globals_count": 8,
+  "globals": [
+    {
+      "name": 1,
+      "interface": "wl_compositor",
+      "version": 6
+    },
+    {
+      "name": 2,
+      "interface": "wl_subcompositor",
+      "version": 1
+    },
+    {
+      "name": 3,
+      "interface": "xdg_wm_base",
+      "version": 6
+    },
+    {
+      "name": 4,
+      "interface": "wl_shm",
+      "version": 2
+    },
+    {
+      "name": 5,
+      "interface": "zxdg_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 6,
+      "interface": "wl_output",
+      "version": 4
+    },
+    {
+      "name": 7,
+      "interface": "wl_seat",
+      "version": 9
+    },
+    {
+      "name": 8,
+      "interface": "zwp_text_input_manager_v3",
+      "version": 1
+    }
+  ],
+  "frames_sent": [
+    {
+      "label": "purple_restart",
+      "buffer_id": 13,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        165,
+        75,
+        225
+      ],
+      "ts": 1798353906.8996968
+    }
+  ],
+  "buffers_released": [
+    {
+      "buffer_id": 13,
+      "ts": 1798353906.900817
+    }
+  ],
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798353906.897225,
+      "acked_serial": 9
+    }
+  ],
+  "touch_events": [
+    {
+      "type": "down",
+      "ts": 578904917,
+      "id": 5,
+      "x": 130.0,
+      "y": 100.0
+    },
+    {
+      "type": "cancel"
+    },
+    {
+      "type": "down",
+      "ts": 578905237,
+      "id": 5,
+      "x": 130.0,
+      "y": 100.0
+    },
+    {
+      "type": "down",
+      "ts": 578905554,
+      "id": 5,
+      "x": 130.0,
+      "y": 100.0
+    },
+    {
+      "type": "down",
+      "ts": 578905554,
+      "id": 6,
+      "x": 190.0,
+      "y": 100.0
+    },
+    {
+      "type": "cancel"
+    },
+    {
+      "type": "down",
+      "ts": 578905816,
+      "id": 5,
+      "x": 100.0,
+      "y": 120.0
+    },
+    {
+      "type": "down",
+      "ts": 578905816,
+      "id": 6,
+      "x": 120.0,
+      "y": 120.0
+    },
+    {
+      "type": "motion",
+      "ts": 578905816,
+      "id": 5,
+      "x": 100.0,
+      "y": 140.0
+    },
+    {
+      "type": "motion",
+      "ts": 578905816,
+      "id": 6,
+      "x": 120.0,
+      "y": 140.0
+    },
+    {
+      "type": "up",
+      "ts": 578905816,
+      "id": 6
+    },
+    {
+      "type": "up",
+      "ts": 578905816,
+      "id": 5
+    }
+  ],
+  "touch_frame_offsets": [
+    3,
+    4,
+    8,
+    10,
+    12
+  ],
+  "saw_touch_down": true,
+  "saw_touch_motion": true,
+  "saw_touch_up": true,
+  "saw_host_resize_configure": false,
+  "errors": [
+    "framed expected exactly one cancel and no extra frame"
+  ],
+  "started_at": 1798353906.892551,
+  "cancellation_cases": [
+    {
+      "case": "pending",
+      "start": 0,
+      "after_cancel": 2
+    },
+    {
+      "case": "framed",
+      "start": 2,
+      "after_cancel": 3
+    },
+    {
+      "case": "mixed",
+      "start": 3,
+      "after_cancel": 6
+    }
+  ],
+  "reuse_start": 6,
+  "finished_at": 1798353908.111948
+}

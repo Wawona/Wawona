@@ -1,0 +1,86 @@
+{
+  "lane": "macos-core-abi",
+  "input": "host injection",
+  "screenshots": [],
+  "library_sha256": "ecd1f03790c6edf82d66283b6cbc57357a03dc3ed705e8b27660d5921f1b441e",
+  "sessions": [
+    {
+      "mode": "full",
+      "client_exit": 0,
+      "samples": [
+        {
+          "label": "red",
+          "rgb": [
+            235,
+            52,
+            52
+          ],
+          "width": 320,
+          "height": 240,
+          "buffer": 13,
+          "window": 1,
+          "surface": 1,
+          "sha256": "9287525cdd21b57529736245f4bd8477f36bbb9154f7bf499b72f83912db8c6c"
+        },
+        {
+          "label": "green",
+          "rgb": [
+            40,
+            200,
+            90
+          ],
+          "width": 320,
+          "height": 240,
+          "buffer": 15,
+          "window": 1,
+          "surface": 1,
+          "sha256": "76c57357c8ce9fe0b79cd60a7ae50c4a6f76589d4cfb34191ade848d1fff843d"
+        },
+        {
+          "label": "blue",
+          "rgb": [
+            45,
+            110,
+            245
+          ],
+          "width": 844,
+          "height": 390,
+          "buffer": 19,
+          "window": 1,
+          "surface": 1,
+          "sha256": "b43265d97d595714cd2de21b212f8c693804ad7e7c824384f76714f7666beb6c"
+        }
+      ],
+      "socket": "/tmp/wwn-9awheplf/full/wayland-0",
+      "listener_inode": 196966117,
+      "contender_rejected": true,
+      "clients_after_disconnect": 0,
+      "unlinked_at_stop": true
+    },
+    {
+      "mode": "restart",
+      "client_exit": 1,
+      "samples": [
+        {
+          "label": "purple",
+          "rgb": [
+            165,
+            75,
+            225
+          ],
+          "width": 320,
+          "height": 240,
+          "buffer": 13,
+          "window": 1,
+          "surface": 1,
+          "sha256": "fce5769e1ea733224812606d852942bedeeab35dea939105fd099604b01c48c0"
+        }
+      ],
+      "socket": "/tmp/wwn-9awheplf/restart/wayland-0",
+      "listener_inode": 196966138,
+      "contender_rejected": true,
+      "clients_after_disconnect": 0,
+      "unlinked_at_stop": true
+    }
+  ]
+}

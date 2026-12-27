@@ -1,0 +1,17 @@
+      notice:Platform: iOS Simulator
+      notice:Device Identifier: 7431A623-1860-4D2F-971D-D91FEE812CB9
+      notice:Operating System Version: 27.2 (24B8117)
+      notice:Model: iPhone 17 (iPhone18,3)
+      notice:Target Architecture: arm64
+          t =    14.18s Added attachment named 'UIKit sidebar'
+                          NavigationBar, 0x106ea3200, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Wawona'
+                                          SearchField, 0x10aeb6e40, {{28.0, 808.0}, {346.0, 28.0}}, label: 'Search', placeholderValue: 'Search'
+          t =    14.83s Tap SearchField (First Match)
+          t =    17.15s Type 'Desktop' into "Search" SearchField
+      Test Case '-[WawonaProductUITests.UIKitReferenceProbe testSidebarSearch]' passed (18.662 seconds).
+            t =    14.18s Added attachment named 'UIKit sidebar'
+                            NavigationBar, 0x106ea3200, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Wawona'
+                                            SearchField, 0x10aeb6e40, {{28.0, 808.0}, {346.0, 28.0}}, label: 'Search', placeholderValue: 'Search'
+            t =    14.83s Tap SearchField (First Match)
+            t =    17.15s Type 'Desktop' into "Search" SearchField
+          t =    11.56s Tap "BackButton" Button

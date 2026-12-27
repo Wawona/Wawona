@@ -1,0 +1,189 @@
+{
+  "mode": "full",
+  "lane": "macos-core-abi",
+  "socket": "/tmp/wwn-x9ykdov9/full/wayland-0",
+  "globals_count": 8,
+  "globals": [
+    {
+      "name": 1,
+      "interface": "wl_compositor",
+      "version": 6
+    },
+    {
+      "name": 2,
+      "interface": "wl_subcompositor",
+      "version": 1
+    },
+    {
+      "name": 3,
+      "interface": "xdg_wm_base",
+      "version": 6
+    },
+    {
+      "name": 4,
+      "interface": "wl_shm",
+      "version": 2
+    },
+    {
+      "name": 5,
+      "interface": "zxdg_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 6,
+      "interface": "wl_output",
+      "version": 4
+    },
+    {
+      "name": 7,
+      "interface": "wl_seat",
+      "version": 9
+    },
+    {
+      "name": 8,
+      "interface": "zwp_text_input_manager_v3",
+      "version": 1
+    }
+  ],
+  "frames_sent": [
+    {
+      "label": "red_initial",
+      "buffer_id": 13,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        235,
+        52,
+        52
+      ],
+      "ts": 1798353336.741706
+    },
+    {
+      "label": "green_after_touch",
+      "buffer_id": 15,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        40,
+        200,
+        90
+      ],
+      "ts": 1798353336.85481
+    },
+    {
+      "label": "blue_after_resize",
+      "buffer_id": 19,
+      "w": 844,
+      "h": 390,
+      "rgb": [
+        45,
+        110,
+        245
+      ],
+      "ts": 1798353337.2556171
+    }
+  ],
+  "buffers_released": [
+    {
+      "buffer_id": 13,
+      "ts": 1798353336.7452369
+    },
+    {
+      "buffer_id": 15,
+      "ts": 1798353336.856061
+    },
+    {
+      "buffer_id": 19,
+      "ts": 1798353337.2603772
+    }
+  ],
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798353336.711427,
+      "acked_serial": 1
+    },
+    {
+      "w": 844,
+      "h": 390,
+      "ts": 1798353337.0711591,
+      "acked_serial": 8
+    }
+  ],
+  "touch_events": [
+    {
+      "type": "down",
+      "ts": 578334655,
+      "id": 1,
+      "x": 120.0,
+      "y": 100.0
+    },
+    {
+      "type": "motion",
+      "ts": 578334661,
+      "id": 1,
+      "x": 140.0,
+      "y": 110.0
+    },
+    {
+      "type": "up",
+      "ts": 578334661,
+      "id": 1
+    },
+    {
+      "type": "down",
+      "ts": 578334872,
+      "id": 3,
+      "x": 100.0,
+      "y": 120.0
+    },
+    {
+      "type": "down",
+      "ts": 578334872,
+      "id": 4,
+      "x": 220.0,
+      "y": 120.0
+    },
+    {
+      "type": "motion",
+      "ts": 578334872,
+      "id": 3,
+      "x": 130.0,
+      "y": 120.0
+    },
+    {
+      "type": "motion",
+      "ts": 578334872,
+      "id": 4,
+      "x": 190.0,
+      "y": 120.0
+    },
+    {
+      "type": "up",
+      "ts": 578334872,
+      "id": 3
+    },
+    {
+      "type": "up",
+      "ts": 578334872,
+      "id": 4
+    }
+  ],
+  "touch_frame_offsets": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    9
+  ],
+  "saw_touch_down": true,
+  "saw_touch_motion": true,
+  "saw_touch_up": true,
+  "saw_host_resize_configure": true,
+  "errors": [],
+  "started_at": 1798353336.617686,
+  "pinch_start_index": 3,
+  "finished_at": 1798353337.46479
+}

@@ -1,0 +1,16 @@
+      t =    11.21s Added attachment named 'UIKit sidebar'
+                      NavigationBar, 0x10accfd40, {{0.0, 32.0}, {320.0, 108.0}}, identifier: 'Wawona'
+                        SearchField, 0x10acd03c0, {{16.0, 86.0}, {288.0, 44.0}}, label: 'Search', placeholderValue: 'Search'
+                      NavigationBar, 0x10acd1540, {{0.0, 32.0}, {834.0, 54.0}}, identifier: 'Desktop Linux'
+      t =    13.41s Tap SearchField (First Match)
+      t =    15.78s Type 'Desktop' into "Search" SearchField
+  Test Case '-[WawonaProductUITests.UIKitReferenceProbe testSidebarSearch]' passed (16.922 seconds).
+      notice:Platform: iOS Simulator
+      notice:Device Identifier: 6D1C1120-90BA-412D-AC0B-1B654F4AED0A
+      notice:Operating System Version: 27.2 (24B8117)
+      notice:Model: iPad Pro 11-inch (M5) (iPad17,2)
+      notice:Target Architecture: arm64
+          t =    11.21s Added attachment named 'UIKit sidebar'
+                          NavigationBar, 0x10accfd40, {{0.0, 32.0}, {320.0, 108.0}}, identifier: 'Wawona'
+                            SearchField, 0x10acd03c0, {{16.0, 86.0}, {288.0, 44.0}}, label: 'Search', placeholderValue: 'Search'
+                          NavigationBar, 0x10acd1540, {{0.0, 32.0}, {834.0, 54.0}}, identifier: 'Desktop Linux'

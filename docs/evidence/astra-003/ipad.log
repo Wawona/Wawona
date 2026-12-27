@@ -1,0 +1,8 @@
+      notice:Platform: iOS Simulator
+      notice:Device Identifier: 6D1C1120-90BA-412D-AC0B-1B654F4AED0A
+      notice:Operating System Version: 27.2 (24B8117)
+      notice:Model: iPad Pro 11-inch (M5) (iPad17,2)
+      notice:Target Architecture: arm64
+          t =    18.92s Tap "General" StaticText
+          t =    21.50s Added attachment named 'Stock Settings General'
+      Test Case '-[WawonaProductUITests.StockUIKitProbe testSettingsNavigation]' passed (21.787 seconds).

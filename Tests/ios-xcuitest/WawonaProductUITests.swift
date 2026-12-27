@@ -4,8 +4,8 @@ import XCTest
 
 final class WawonaProductUITests: XCTestCase {
     private let bundleId = "com.aspauldingcode.wawona.exact"
-    private let outDir = "/tmp/wawona-exact3-037"
-    private let syncDir = "/tmp/wawona-exact3-037/sync"
+    private var outDir: String { ProcessInfo.processInfo.environment["WWN_RUN_DIR"] ?? "" }
+    private var syncDir: String { outDir + "/sync" }
 
     private func waitForMarker(_ name: String, timeout: TimeInterval = 15) -> Bool {
         let path = "\(syncDir)/\(name)"
@@ -44,7 +44,18 @@ final class WawonaProductUITests: XCTestCase {
         return rgb
     }
 
+    private func expectFrame(_ name: String, _ expected: [Int]) throws {
+        let deadline = ProcessInfo.processInfo.systemUptime + 5
+        repeat {
+            let pixel = try captureAndSampleCenterRGB(name)
+            let actual = [pixel.r, pixel.g, pixel.b]
+            if zip(actual, expected).allSatisfy({ abs($0.0 - $0.1) <= 2 }) { return }
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        XCTFail("Expected \(expected) +/-2 per channel in \(name)")
+    }
+
     func testHandshakeFullProductLifecycle() throws {
+        _ = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_RUN_DIR"], "Requires scripts/run_ios_xcuitest.sh")
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
@@ -54,10 +65,13 @@ final class WawonaProductUITests: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: bundleId)
         app.launch()
 
-        // iPhone compact lands on list; tap Apple Container if Start Bridge isn't visible yet
+        let profile = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_PROFILE"])
+        let selected = app.staticTexts[profile].firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 10))
+        selected.tap()
         var startBtn = app.buttons["inspector-start"].firstMatch
         if !startBtn.waitForExistence(timeout: 6) {
-            let row = app.staticTexts["Apple Container"].firstMatch
+            let row = app.staticTexts[profile].firstMatch
             if row.waitForExistence(timeout: 8) { row.tap() }
             startBtn = app.buttons["inspector-start"].firstMatch
         }
@@ -71,9 +85,7 @@ final class WawonaProductUITests: XCTestCase {
 
         // Wait for RED frame handshake
         XCTAssertTrue(waitForMarker("red_ready", timeout: 15), "Timed out waiting for red_ready")
-        usleep(300_000)
-        let red = try captureAndSampleCenterRGB("\(prefix)_2_red.png")
-        XCTAssertTrue(red.r > 180 && red.g < 100 && red.b < 100, "Expected RED pixels, got \(red)")
+        try expectFrame("\(prefix)_2_red.png", [235, 52, 52])
         try writeMarker("red_captured")
 
         // Real native touch drag (down -> motion -> up) inside active surface
@@ -81,46 +93,59 @@ final class WawonaProductUITests: XCTestCase {
         let p1 = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.55))
         p0.press(forDuration: 0.08, thenDragTo: p1)
 
-        // Outer letterbox corner tap (should be rejected)
-        surface.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.02)).tap()
-
         // Wait for GREEN causal frame after touch
         XCTAssertTrue(waitForMarker("green_ready", timeout: 15), "Timed out waiting for green_ready")
-        usleep(300_000)
-        let green = try captureAndSampleCenterRGB("\(prefix)_3_green_touch.png")
-        XCTAssertTrue(green.g > 150 && green.r < 100 && green.b < 130, "Expected GREEN pixels, got \(green)")
+        try expectFrame("\(prefix)_3_green_touch.png", [40, 200, 90])
         try writeMarker("green_captured")
 
+        XCTAssertTrue(waitForMarker("letterbox_armed"))
+        // The initial client buffer is 320x240. Pick the center of a real unused strip.
+        let size = surface.frame.size
+        let scale = min(size.width / 320, size.height / 240)
+        let slackX = (size.width - 320 * scale) / 2
+        let slackY = (size.height - 240 * scale) / 2
+        XCTAssertGreaterThan(max(slackX, slackY), 4)
+        let offset = slackX > slackY
+            ? CGVector(dx: slackX / (2 * size.width), dy: 0.5)
+            : CGVector(dx: 0.5, dy: slackY / (2 * size.height))
+        surface.coordinate(withNormalizedOffset: offset).tap()
+        try writeMarker("letterbox_tapped", text: "surface=\(size) offset=\(offset)")
+        XCTAssertTrue(waitForMarker("pinch_armed"))
+        surface.pinch(withScale: 0.65, velocity: -1)
+        try writeMarker("pinch_done")
+
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
+        XCTAssertTrue(waitForMarker("rotation_armed"))
         XCUIDevice.shared.orientation = .landscapeLeft
-        usleep(600_000)
         try writeMarker("rotated")
         XCTAssertTrue(waitForMarker("blue_ready", timeout: 15), "Timed out waiting for blue_ready")
-        usleep(300_000)
-        let blue = try captureAndSampleCenterRGB("\(prefix)_4_blue_rotated.png")
-        XCTAssertTrue(blue.b > 180 && blue.r < 100, "Expected BLUE pixels, got \(blue)")
+        try expectFrame("\(prefix)_4_blue_rotated.png", [45, 110, 245])
         try writeMarker("blue_captured")
 
-        // Restore portrait & Stop through product UI
-        XCUIDevice.shared.orientation = .portrait
-        usleep(400_000)
-        let libBtn = app.buttons["client-tab-library"].firstMatch
-        if libBtn.waitForExistence(timeout: 5) {
-            libBtn.tap()
-        } else {
-            let backBtn = app.navigationBars.buttons.firstMatch
-            if backBtn.exists { backBtn.tap() }
+        XCTAssertTrue(waitForMarker("full_done"))
+        func stopSession() throws {
+            // Restore portrait & Stop through product UI
+            XCUIDevice.shared.orientation = .portrait
+            let libBtn = app.buttons["client-tab-library"].firstMatch
+            if libBtn.waitForExistence(timeout: 5) {
+                libBtn.tap()
+            } else {
+                let backBtn = app.navigationBars.buttons.firstMatch
+                if backBtn.exists { backBtn.tap() }
+            }
+            var stopBtn = app.buttons["inspector-stop"].firstMatch
+            if !stopBtn.waitForExistence(timeout: 4) {
+                let row = app.staticTexts[profile].firstMatch
+                if row.waitForExistence(timeout: 6) { row.tap() }
+                stopBtn = app.buttons["inspector-stop"].firstMatch
+            }
+            XCTAssertTrue(stopBtn.waitForExistence(timeout: 8), "Expected inspector-stop on \(prefix)")
+            stopBtn.tap()
+            XCTAssertTrue(startBtn.waitForExistence(timeout: 8))
         }
-        var stopBtn = app.buttons["inspector-stop"].firstMatch
-        if !stopBtn.waitForExistence(timeout: 4) {
-            let row = app.staticTexts["Apple Container"].firstMatch
-            if row.waitForExistence(timeout: 6) { row.tap() }
-            stopBtn = app.buttons["inspector-stop"].firstMatch
-        }
-        XCTAssertTrue(stopBtn.waitForExistence(timeout: 8), "Expected inspector-stop on \(prefix)")
-        stopBtn.tap()
+        try stopSession()
         try writeMarker("stopped_1")
-        usleep(400_000)
+        XCTAssertTrue(waitForMarker("unlinked_1"))
         _ = try captureAndSampleCenterRGB("\(prefix)_5_stopped.png")
 
         // Cycle 2: Repeat Start Bridge and prove restarted session connects & renders PURPLE
@@ -129,9 +154,54 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(surface.waitForExistence(timeout: 10), "Expected wwn.compositor.surface on restart")
         try writeMarker("restarted")
         XCTAssertTrue(waitForMarker("purple_ready", timeout: 15), "Timed out waiting for purple_ready on restart")
-        usleep(300_000)
-        let purple = try captureAndSampleCenterRGB("\(prefix)_6_purple_restart.png")
-        XCTAssertTrue(purple.r > 120 && purple.b > 160 && purple.g < 120, "Expected PURPLE pixels on restart, got \(purple)")
+        try expectFrame("\(prefix)_6_purple_restart.png", [165, 75, 225])
         try writeMarker("purple_captured")
+        XCTAssertTrue(waitForMarker("restart_done"))
+        try stopSession()
+        try writeMarker("stopped_2")
     }
 }
+
+#if targetEnvironment(simulator)
+final class StockUIKitProbe: XCTestCase {
+    @MainActor
+    func testSettingsNavigation() throws {
+        continueAfterFailure = false
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 15))
+        let general = settings.staticTexts["General"].firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 12))
+        general.tap()
+        XCTAssertTrue(settings.staticTexts["About"].firstMatch.waitForExistence(timeout: 10))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "Stock Settings General"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+}
+#endif
+
+#if targetEnvironment(simulator)
+final class UIKitReferenceProbe: XCTestCase {
+    @MainActor
+    func testSidebarSearch() {
+        continueAfterFailure = false
+        let lab = XCUIApplication()
+        lab.launch()
+        XCTAssertTrue(lab.wait(for: .runningForeground, timeout: 12))
+        let search = lab.searchFields.firstMatch
+        let back = lab.navigationBars.buttons["BackButton"].firstMatch
+        if back.waitForExistence(timeout: 2) { back.tap() }
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = "UIKit sidebar"
+        capture.lifetime = .keepAlways
+        add(capture)
+        print(lab.debugDescription)
+        search.tap()
+        search.typeText("Desktop")
+        XCTAssertEqual(search.value as? String, "Desktop")
+    }
+}
+#endif

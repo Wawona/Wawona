@@ -1435,6 +1435,8 @@ fn offscreen_composes_two_wayland_surfaces() {
     assert_eq!(sample(&gone.pixels, gone.stride, 3, 2), [40, 0, 0, 255]);
 
     let handed = fb_contract::ComposedOutput {
+        native_id: 0,
+        native_generation: 0,
         output_id: frame.output_id,
         frame_id: frame.frame_id,
         width: frame.width,

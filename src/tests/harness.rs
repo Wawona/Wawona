@@ -13,6 +13,10 @@ pub struct TestEnv {
 
 impl TestEnv {
     pub fn new() -> Self {
+        Self::with_shm_only(false)
+    }
+
+    pub fn with_shm_only(shm_only: bool) -> Self {
         let mut display = Display::<CompositorState>::new().unwrap();
         let mut handle = display.handle();
 
@@ -25,21 +29,8 @@ impl TestEnv {
         // Initialize state
         let mut state = CompositorState::new(None);
 
-        // Register protocols (match production compositor registration order)
-        crate::core::wayland::smithay_runtime::register_core_shell(&mut state, &handle);
-        crate::core::wayland::smithay_runtime::register_extensions_wlr(&mut state);
-        crate::core::wayland::wayland::register(&mut state, &handle);
-        crate::core::wayland::xdg::register(&mut state, &handle);
-        crate::core::wayland::wlr::register(&mut state, &handle);
-        crate::core::wayland::plasma::register(&mut state, &handle);
-        crate::core::wayland::hyprland::register(&mut state, &handle);
-        crate::core::wayland::river::register(&mut state, &handle);
-        crate::core::wayland::cosmic::register(&mut state, &handle);
-        crate::core::wayland::treeland::register(&mut state, &handle);
-        crate::core::wayland::external::register(&mut state, &handle);
-        crate::core::wayland::experimental::register(&mut state, &handle);
-        crate::core::wayland::ext::register(&mut state, &handle);
-        crate::core::wayland::host_im::attach(&mut display, &mut state);
+        crate::core::compositor::Compositor::register_globals(&mut display, &mut state, shm_only)
+            .unwrap();
 
         // Create client on server side
         let client_data = ClientState { id: Some(1) };

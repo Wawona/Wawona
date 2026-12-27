@@ -20,6 +20,19 @@ pub extern "C" fn WWNCoreNew() -> *mut WWNCore {
     Arc::into_raw(core) as *mut WWNCore
 }
 
+/// Start a CPU SHM session in an empty, private directory owned by the caller.
+/// The host retains ownership of the directory and removes it after Stop.
+#[no_mangle]
+pub extern "C" fn WWNCoreStartOwnedShm(core: *mut WWNCore, directory: *const c_char) -> bool {
+    if core.is_null() || directory.is_null() {
+        return false;
+    }
+    let Ok(path) = unsafe { CStr::from_ptr(directory) }.to_str() else {
+        return false;
+    };
+    unsafe { &*core }.start_with_runtime(None, Some(std::path::Path::new(path))).is_ok()
+}
+
 /// Start the compositor
 #[no_mangle]
 pub extern "C" fn WWNCoreStart(core: *mut WWNCore, socket_name: *const c_char) -> bool {
@@ -2555,3 +2568,12 @@ pub extern "C" fn WWNCoreInjectDragLeave(core: *mut WWNCore, window_id: u64) {
         core.inject_drag_leave(WindowId { id: window_id });
     }));
 }
+
+// The iOS link explicitly retains this provenance record from libwawona.a.
+#[cfg(target_os = "ios")]
+const IOS_LINK_RECORD: &str = concat!("WWN_EXACT=", env!("WWN_EXACT_PIN"), "\0", env!("WWN_IOS_LINK_ORIGIN"));
+
+#[cfg(target_os = "ios")]
+#[no_mangle]
+pub static WWNExactFrameworkPin: [u8; IOS_LINK_RECORD.len()] =
+    *IOS_LINK_RECORD.as_bytes().first_chunk::<{ IOS_LINK_RECORD.len() }>().unwrap();

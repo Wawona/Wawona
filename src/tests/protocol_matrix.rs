@@ -427,3 +427,21 @@ fn test_protocol_matrix_dmabuf_feedback_resolves() {
         "dmabuf feedback must resolve with done (clients would stall otherwise)"
     );
 }
+
+#[test]
+fn owned_shm_registry_is_bounded() {
+    let globals = collect_globals(&mut TestEnv::with_shm_only(true));
+    let required = [
+        "wl_compositor", "wl_subcompositor", "wl_shm", "wl_seat",
+        "wl_output", "xdg_wm_base", "zwp_text_input_manager_v3",
+    ];
+    for interface in required {
+        assert!(globals.contains_key(interface), "missing {interface}: {globals:?}");
+    }
+    for name in globals.keys() {
+        assert!(
+            required.contains(&name.as_str()) || name == "zxdg_output_manager_v1",
+            "unexpected global {name}"
+        );
+    }
+}

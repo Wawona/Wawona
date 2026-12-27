@@ -111,20 +111,21 @@ pub fn prepare_link_quick(sdk: &str) -> Result<String> {
     prepare_link_inner(sdk, true)
 }
 
+fn prepare_backend(sdk: &str, common: bool) -> Result<()> {
+    deps::get(deps::GetArgs {
+        sdks: vec![sdk.into()],
+        build: false,
+        out: None,
+    })?;
+    let out = common.then(|| root().join(".build/backend").join(format!("{sdk}-common-cancel")));
+    backend::build(backend::Args { slice: sdk.into(), profile: None, out }, common)
+}
+
 fn prepare_link_inner(sdk: &str, quick: bool) -> Result<String> {
     let lib = root().join(".build/backend").join(sdk).join("lib");
     let wawona_a = lib.join("libwawona.a");
     if !(quick && wawona_a.is_file()) {
-        deps::get(deps::GetArgs {
-            sdks: vec![sdk.into()],
-            build: false,
-            out: None,
-        })?;
-        backend::main(backend::Args {
-            slice: sdk.into(),
-            profile: None,
-            out: None,
-        })?;
+        prepare_backend(sdk, false)?;
     }
     let deps_lib = root().join(".deps").join(sdk).join("lib");
     // Present.swift resolves WWNCore* via dlsym. Prefer libwawona.dylib when
@@ -439,6 +440,27 @@ pub fn build_apple_ui_live(t: &ExactTarget, url: &str) -> Result<PathBuf> {
 
 fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -> Result<PathBuf> {
     let exact = exact_root()?;
+    if matches!(t.name, "ios" | "ios-device" | "ipados")
+        && !matches!(link, ExactLink::UiOnly)
+    {
+        let exact = exact.canonicalize()?;
+        let _lock = ExactStageLock::acquire()?;
+        let kind = if t.device { "device" } else { "simulator" };
+        let gate = |action: &str| {
+            let mut command = cmd(root().join("scripts/exact3-apple.sh"));
+            command.env("EXACT_ROOT", &exact).args([action, kind]);
+            run(&mut command)
+        };
+        gate("preflight")?;
+        if std::env::var_os("WWN_APPLE_SMITHAY").is_some() {
+            // Preflight validates the opt-in. Never trust a quick stock archive here.
+            prepare_backend(t.sdk, true)?;
+        } else {
+            prepare_link_inner(t.sdk, matches!(link, ExactLink::Quick))?;
+        }
+        gate("build")?;
+        return Ok(exact.join(format!("target/skelios/{kind}-wawona-core-release/Wawona.app")));
+    }
     let link_args = match link {
         ExactLink::Full => prepare_link(t.sdk)?,
         ExactLink::Quick => prepare_link_quick(t.sdk)?,

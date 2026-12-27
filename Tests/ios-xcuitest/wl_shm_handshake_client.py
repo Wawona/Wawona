@@ -71,6 +71,33 @@ def write_solid_xrgb(fd: int, width: int, height: int, r: int, g: int, b: int):
         os.write(fd, row)
 
 
+def check_contacts(events, count):
+    """Require distinct overlapping contacts and complete wire-order lifetimes."""
+    active, started, moved = set(), set(), set()
+    peak = 0
+    for event in events:
+        kind, tid = event["type"], event.get("id")
+        if kind == "down" and tid is not None and tid not in started:
+            active.add(tid)
+            started.add(tid)
+            peak = max(peak, len(active))
+        elif kind == "motion" and tid in active:
+            moved.add(tid)
+        elif kind == "up" and tid in active:
+            active.remove(tid)
+        else:
+            raise ValueError(f"unexpected touch event {event}, active={active}")
+    if active or len(started) != count or peak != count or moved != started:
+        raise ValueError(f"incomplete gesture: {started=} {moved=} {active=} {peak=}")
+
+
+def check_releases(frames, releases):
+    sent = [x["buffer_id"] for x in frames]
+    freed = [x["buffer_id"] for x in releases]
+    if not sent or len(set(sent)) != len(sent) or sorted(sent) != sorted(freed):
+        raise ValueError(f"unmatched wl_buffer.release: {sent=} {freed=}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--socket", required=True)
@@ -79,11 +106,14 @@ def main():
     ap.add_argument("--width", type=int, default=320)
     ap.add_argument("--height", type=int, default=240)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--core-probe", action="store_true",
+                    help="macOS ABI probe only, no UIKit or screenshot claims")
     args = ap.parse_args()
 
     os.makedirs(args.sync_dir, exist_ok=True)
     receipt = {
         "mode": args.mode,
+        "lane": "macos-core-abi" if args.core_probe else "ios-xcuitest",
         "socket": args.socket,
         "globals_count": 0,
         "globals": [],
@@ -91,6 +121,7 @@ def main():
         "buffers_released": [],
         "configures": [],
         "touch_events": [],
+        "touch_frame_offsets": [],
         "saw_touch_down": False,
         "saw_touch_motion": False,
         "saw_touch_up": False,
@@ -112,6 +143,9 @@ def main():
         return oid
 
     def marker_path(name: str) -> str:
+        if args.core_probe:
+            name = {"rotation_armed": "resize_armed", "rotated": "resized"}.get(name, name)
+            name = "abi-" + name.replace("_captured", "_consumed")
         return os.path.join(args.sync_dir, name)
 
     def write_marker(name: str, text: str = "ok"):
@@ -144,7 +178,18 @@ def main():
                 receipt["globals"].append({"name": name, "interface": iface, "version": ver})
             elif oid == sync_cb and op == 0:
                 sync_done = True
+    if not sync_done or receipt["errors"]:
+        raise RuntimeError(("registry sync failed", receipt["errors"]))
     receipt["globals_count"] = len(receipt["globals"])
+
+    required = {
+        "wl_compositor", "wl_subcompositor", "wl_seat", "wl_shm",
+        "wl_output", "xdg_wm_base", "zwp_text_input_manager_v3",
+    }
+    missing = required - globals_map.keys()
+    unexpected = globals_map.keys() - required - {"zxdg_output_manager_v1"}
+    if missing or unexpected:
+        raise RuntimeError(f"registry mismatch: {missing=} {unexpected=}")
 
     def bind(iface: str, max_ver: int):
         if iface not in globals_map:
@@ -174,8 +219,13 @@ def main():
 
     cur_w, cur_h = args.width, args.height
 
+    configured = False
+    rotation_baseline = None
+    pending_size = None
+    barriers = set()
+
     def pump_once():
-        nonlocal cur_w, cur_h
+        nonlocal cur_w, cur_h, configured, pending_size
         msgs = recv_msgs(sock, rx, 0.1)
         if msgs is None:
             return False
@@ -187,14 +237,21 @@ def main():
             elif oid == wm_id and op == 0:
                 send_msg(sock, wm_id, 3, p[:4])
             elif oid == xdg_surf_id and op == 0:
+                configured = True
                 (serial,) = struct.unpack_from("<I", p, 0)
                 send_msg(sock, xdg_surf_id, 4, struct.pack("<I", serial))
+                if pending_size:
+                    cw, ch = pending_size
+                    receipt["configures"].append({"w": cw, "h": ch, "ts": time.time(), "acked_serial": serial})
+                    if cw > 0 and ch > 0:
+                        cur_w, cur_h = cw, ch
+                        if rotation_baseline and cw > ch and (cw, ch) != rotation_baseline:
+                            receipt["saw_host_resize_configure"] = True
+                    pending_size = None
             elif oid == toplevel_id and op == 0:
-                cw, ch = struct.unpack_from("<ii", p, 0)
-                receipt["configures"].append({"w": cw, "h": ch, "ts": time.time()})
-                if cw > 0 and ch > 0:
-                    cur_w, cur_h = cw, ch
-                    receipt["saw_host_resize_configure"] = True
+                pending_size = struct.unpack_from("<ii", p, 0)
+            elif oid in barriers and op == 0:
+                barriers.remove(oid)
             elif touch_id and oid == touch_id:
                 if op == 0:
                     serial, ts, _s, tid, fx, fy = struct.unpack_from("<IIIIii", p, 0)
@@ -208,19 +265,31 @@ def main():
                     ts, tid, fx, fy = struct.unpack_from("<IIii", p, 0)
                     receipt["saw_touch_motion"] = True
                     receipt["touch_events"].append({"type": "motion", "ts": ts, "id": tid, "x": fx / 256.0, "y": fy / 256.0})
+                elif op == 3:
+                    receipt["touch_frame_offsets"].append(len(receipt["touch_events"]))
+                elif op == 4:
+                    receipt["touch_events"].append({"type": "cancel"})
             elif oid in buf_ids and op == 0:
                 receipt["buffers_released"].append({"buffer_id": oid, "ts": time.time()})
         return True
 
     def wait_until(cond, timeout: float):
-        end = time.time() + timeout
-        while time.time() < end:
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
             if not pump_once():
                 receipt["errors"].append("EOF while waiting")
-                return False
+                raise ConnectionError(receipt["errors"])
+            if receipt["errors"]:
+                raise RuntimeError(receipt["errors"])
             if cond():
                 return True
-        return cond()
+        raise TimeoutError("Handshake timed out")
+
+    def drain():
+        callback = alloc_id()
+        barriers.add(callback)
+        send_msg(sock, 1, 0, struct.pack("<I", callback))
+        wait_until(lambda: callback not in barriers, 5.0)
 
     def submit_frame(label: str, r: int, g: int, b: int, fw: int, fh: int):
         stride = fw * 4
@@ -240,37 +309,101 @@ def main():
         tf.close()
         receipt["frames_sent"].append({"label": label, "buffer_id": buf_id, "w": fw, "h": fh, "rgb": [r, g, b], "ts": time.time()})
 
-    wait_until(lambda: False, 0.3)
+    wait_until(lambda: configured, 10.0)
 
+    failures = []
     if args.mode == "restart":
         submit_frame("purple_restart", 165, 75, 225, args.width, args.height)
         write_marker("purple_ready")
         wait_until(lambda: os.path.exists(marker_path("purple_captured")), 15.0)
+        if args.core_probe:
+            events = receipt["touch_events"]
+            offsets = receipt["touch_frame_offsets"]
+            cases = receipt["cancellation_cases"] = []
+
+            def barrier(marker):
+                wait_until(lambda: os.path.exists(marker_path(marker)), 5.0)
+                drain()
+
+            for case in ("pending", "framed", "mixed"):
+                start, boundary = len(events), len(offsets)
+                write_marker(case + "_armed")
+                barrier(case + "_sent")
+                ids = [5, 6] if case == "mixed" else [5]
+                frames = [] if case == "pending" else [start + 1]
+                if ([(e["type"], e.get("id")) for e in events[start:]] !=
+                        [("down", i) for i in ids] or offsets[boundary:] != frames):
+                    raise RuntimeError(f"{case}: wrong contacts or frame boundary")
+                write_marker(case + "_down")
+                barrier(case + "_cancel_sent")
+                after = len(events)
+                cases.append(dict(case=case, start=start, after_cancel=after))
+                if events[start + len(ids):] != [{"type": "cancel"}] or offsets[boundary:] != frames:
+                    failures.append(case + " expected exactly one cancel and no extra frame")
+                write_marker(case + "_drained")
+                barrier(case + "_late")
+                if len(events) != after or offsets[boundary:] != frames:
+                    failures.append(case + " stale events after cancellation")
+            start, boundary = len(events), len(offsets)
+            write_marker("reuse_armed")
+            barrier("reuse_done")
+            receipt["reuse_start"] = start
+            check_contacts(events[start:], 2)
+            if ([e["id"] for e in events[start:]] != [5, 6, 5, 6, 6, 5]
+                    or offsets[boundary:] != [start + 2, start + 4, start + 6]):
+                failures.append("incorrect slot reuse or framing")
     else:
         # 1. RED initial frame
         submit_frame("red_initial", 235, 52, 52, args.width, args.height)
         write_marker("red_ready")
         wait_until(lambda: os.path.exists(marker_path("red_captured")), 15.0)
 
-        # 2. Wait strictly for real native wl_touch before switching to GREEN
-        wait_until(lambda: receipt["saw_touch_down"] and receipt["saw_touch_up"], 15.0)
-        if receipt["saw_touch_down"]:
-            submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
-            write_marker("green_ready")
-            wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
-
-        # 3. Wait for host rotation/resize nonzero configure (up to 10s)
+        events = receipt["touch_events"]
+        wait_until(lambda: receipt["saw_touch_up"], 15.0)
+        check_contacts(events, 1)
+        submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
+        write_marker("green_ready")
+        wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
+        drain()
+        check_contacts(events, 1)
+        split = len(events)
+        if not args.core_probe:
+            write_marker("letterbox_armed")
+            wait_until(lambda: os.path.exists(marker_path("letterbox_tapped")), 15.0)
+            drain()
+            if len(events) != split:
+                raise RuntimeError("letterbox tap reached wl_touch")
+            receipt["letterbox_event_count"] = 0
+        write_marker("pinch_armed")
+        wait_until(lambda: os.path.exists(marker_path("pinch_done")), 15.0)
+        drain()
+        check_contacts(events[split:], 2)
+        receipt["pinch_start_index"] = split
+        rotation_baseline = (cur_w, cur_h)
+        write_marker("rotation_armed")
         wait_until(lambda: os.path.exists(marker_path("rotated")), 12.0)
         wait_until(lambda: receipt["saw_host_resize_configure"], 3.0)
-        rw, rh = (cur_w, cur_h) if receipt["saw_host_resize_configure"] else (480, 320)
-        submit_frame("blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
+        rw, rh = cur_w, cur_h
+        if rw <= rh or (rw, rh) == rotation_baseline:
+            raise RuntimeError("last acknowledged configure is not a landscape resize")
+        submit_frame("blue_after_resize" if args.core_probe else "blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
         write_marker("blue_ready", f"{rw}x{rh}")
         wait_until(lambda: os.path.exists(marker_path("blue_captured")), 15.0)
 
+    wait_until(lambda: len(receipt["buffers_released"]) >= len(buf_ids), 5.0)
+    drain()
+    check_releases(receipt["frames_sent"], receipt["buffers_released"])
+    if args.mode == "full":
+        check_contacts(events[split:], 2)
+        if args.core_probe and receipt["touch_frame_offsets"] != [1, 2, 3, 5, 7, 9]:
+            failures.append("incorrect drag or pinch frame boundaries")
     sock.close()
+    receipt["errors"].extend(failures)
     receipt["finished_at"] = time.time()
     with open(args.out, "w") as f:
         json.dump(receipt, f, indent=2)
+    if receipt["errors"]:
+        raise RuntimeError(receipt["errors"])
     print(json.dumps({
         "mode": receipt["mode"],
         "globals": receipt["globals_count"],

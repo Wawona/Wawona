@@ -1,4 +1,21 @@
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        println!("cargo:rerun-if-changed=exact3-integration.toml");
+        let manifest = std::fs::read_to_string("exact3-integration.toml").unwrap();
+        let pins: Vec<_> = manifest.lines().filter_map(|line| {
+            let (key, value) = line.split_once('=')?;
+            (key.trim() == "pinned_commit").then(|| value.trim().trim_matches('"'))
+        }).collect();
+        assert_eq!(pins.len(), 1, "expected one Exact revision");
+        let pin = pins[0];
+        assert!(pin.len() == 40 && pin.bytes().all(|b| b.is_ascii_hexdigit()));
+        println!("cargo:rustc-env=WWN_EXACT_PIN={pin}");
+        println!("cargo:rerun-if-env-changed=WWN_IOS_ORIGIN");
+        let origin = std::env::var("WWN_IOS_ORIGIN").unwrap_or_default();
+        assert!(origin.is_ascii() && !origin.contains(['\r', '\n']));
+        println!("cargo:rustc-env=WWN_IOS_LINK_ORIGIN={origin}");
+    }
+
     // UniFFI scaffolding is generated in-crate via uniffi::setup_scaffolding!
     // (see src/lib.rs). We deliberately do NOT call
     // uniffi_build::generate_scaffolding here: pulling uniffi_build into the

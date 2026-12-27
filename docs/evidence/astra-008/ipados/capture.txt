@@ -1,0 +1,8 @@
+Wawona.app/Info.plist: OK
+Wawona.app/Wawona: OK
+Wawona.app.astra-receipt: OK
+product.json: OK
+link.map: OK
+libwawona.a: OK
+common.json: OK
+16937728 [1, 2] 17.0 194 3f0e1163a5cadd349b67e75a9434102463c392d5

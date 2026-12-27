@@ -1,0 +1,8 @@
+      notice:Platform: iOS Simulator
+      notice:Device Identifier: 7431A623-1860-4D2F-971D-D91FEE812CB9
+      notice:Operating System Version: 27.2 (24B8117)
+      notice:Model: iPhone 17 (iPhone18,3)
+      notice:Target Architecture: arm64
+          t =    20.73s Tap "General" StaticText
+          t =    24.64s Added attachment named 'Stock Settings General'
+      Test Case '-[WawonaProductUITests.StockUIKitProbe testSettingsNavigation]' passed (25.261 seconds).
