@@ -232,6 +232,8 @@ fn ordering() {
         "openMachineIds",
         "byIdentity",
         "byName",
+        "orderedMachines",
+        "pageStart",
         "shownMachines",
         "visiblePins",
         "unpinned",
@@ -268,12 +270,21 @@ component App:
   state filterName = "{tag}"
   state clientTabEncs: string[16] = ["b|client|alpha"]
   state sortTags = false
+  state libraryOffset = 0
 {derived}
   view:
     text (shownMachines.map(m => m.id).join("") + "|" + visiblePins.map(m => m.id).join("") + "|" + unpinned.map(m => m.id).join(""))
 "#
         );
         assert_eq!(render(&src), expected, "{field} {direction} {scope} {tag}");
+        // Force a page boundary inside the equal-name pair and check
+        // ordering after filtering, before grouping into pinned sections.
+        let second = src.replace("state libraryOffset = 0", "state libraryOffset = 1");
+        let sorted = expected.split('|').next().unwrap();
+        if sorted.len() > 1 {
+            let actual = render(&second);
+            assert_eq!(actual.split('|').next().unwrap(), &sorted[1..]);
+        }
         println!(
             "{field} {direction} {scope} {} {expected}",
             if tag.is_empty() { "*" } else { tag }
@@ -293,4 +304,120 @@ fn main() {
     let bytes = std::fs::read(std::env::args_os().nth(1).expect("compiled plan")).unwrap();
     routes(exact_plan::Plan::decode(&bytes).unwrap());
     ordering();
+    if let Some(old) = std::env::args_os().nth(2) {
+        catalog(&std::fs::read(old).unwrap(), true, false);
+    }
+    catalog(&bytes, false, false);
+    catalog(&bytes, false, true);
+}
+
+fn catalog(bytes: &[u8], baseline: bool, large: bool) {
+    let (mut engine, mut scene) = boot(exact_plan::Plan::decode(bytes).unwrap(), true);
+    let call = engine
+        .take_calls()
+        .into_iter()
+        .find(|c| c.source == "machineProfiles")
+        .unwrap();
+    // A descending source makes paging before the stable sort observable.
+    let ids: Vec<_> = if large {
+        (1..=2048).rev().chain([2049]).collect()
+    } else {
+        (1..=132).collect()
+    };
+    let profiles = ids
+        .into_iter()
+        .map(|i| {
+            Value::record(vec![
+                Value::str(&format!("id-{i:03}")),
+                Value::str(&if large {
+                    format!("Station {i:04}")
+                } else {
+                    format!("Station {i:03}")
+                }),
+                Value::str("Bridge"),
+                Value::str("REMOTE"),
+                Value::str("BRIDGE"),
+                Value::str(""),
+                Value::str("symbol:link"),
+                Value::str(""),
+                Value::Bool(false),
+                Value::Bool(i == 132),
+                Value::str("Work"),
+            ])
+        })
+        .collect();
+    assert_eq!(
+        engine.deliver(
+            &call.capability,
+            Reply::Called(Ok(Value::list(profiles).to_bytes()))
+        ),
+        Verdict::Accepted
+    );
+    commit(&mut engine, &mut scene);
+    let rows = |s: &Snapshot| {
+        let mut ids: Vec<usize> = s
+            .tables()
+            .sides
+            .labels
+            .values()
+            .filter_map(|(_, label)| {
+                label
+                    .strip_prefix("Station ")?
+                    .split(',')
+                    .next()?
+                    .parse()
+                    .ok()
+            })
+            .collect();
+        ids.sort();
+        ids
+    };
+    if large {
+        assert!(scene
+            .tables()
+            .sides
+            .texts
+            .values()
+            .any(|(_, s)| s.contains("Refine search")));
+        let mut seen = rows(&scene);
+        for _ in 1..64 {
+            press_label(&mut engine, &mut scene, "Next").unwrap();
+            seen.extend(rows(&scene));
+        }
+        assert_eq!(seen, (1..=2048).collect::<Vec<_>>());
+        println!("2049 supplied, 64 pages in sorted ranges, 2048 distinct IDs, overflow notice");
+        return;
+    }
+    let first = rows(&scene);
+    println!(
+        "baseline={baseline} initial rows={} largest label={:?}",
+        first.len(),
+        first.last()
+    );
+    if baseline {
+        assert_eq!(first, (1..=128).collect::<Vec<_>>());
+        return;
+    }
+    assert_eq!(first, (1..=32).collect::<Vec<_>>());
+    let mut all = first;
+    for _ in 0..4 {
+        press_label(&mut engine, &mut scene, "Next").unwrap();
+        all.extend(rows(&scene));
+    }
+    assert_eq!(all, (1..=132).collect::<Vec<_>>());
+    press_label(&mut engine, &mut scene, "Station 132, Bridge, Remote").unwrap();
+    assert!(scene
+        .entries()
+        .iter()
+        .any(|(e, s)| e.node != 0 && s == "/remote/id-132"));
+    assert_eq!(engine.post(Event::Back), Verdict::Queued);
+    commit(&mut engine, &mut scene);
+    assert_eq!(rows(&scene), vec![129, 130, 131, 132]);
+    press_label(&mut engine, &mut scene, "Previous").unwrap();
+    assert_eq!(rows(&scene), (97..=128).collect::<Vec<_>>());
+    press_label(&mut engine, &mut scene, "Pinned").unwrap();
+    assert_eq!(rows(&scene), vec![132]);
+    press_label(&mut engine, &mut scene, "All").unwrap();
+    assert_eq!(rows(&scene), (1..=32).collect::<Vec<_>>());
+    println!("132 unique rows, /remote/id-132, Back, Previous, Pinned, All");
 }

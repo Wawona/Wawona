@@ -37,3 +37,15 @@ assert.equal(machineProfiles(saved).length, 132);
 assert.deepEqual(machineSearchHits(saved, "zEnItH").map(h => h.profile.id), ["last"]);
 assert.equal(source.match(/wayland-present testId="wwn.compositor.surface"/g)?.length, 2);
 console.log("Catalog data calls passed: empty, CRUD, tag + search, pin/unpin, result 132, two surface sites");
+
+// The view bounds work after the store resolves the query.
+const overflow = JSON.parse(saved);
+overflow.profiles = Array.from({ length: 2049 }, (_, i) => ({
+  ...overflow.profiles[0], id: "remote-" + i,
+  name: i === 2048 ? "Quasar" : "Station " + i,
+}));
+overflow.links = [];
+const large = JSON.stringify(overflow);
+assert.equal(machineProfiles(large).length, 2049);
+assert.deepEqual(machineSearchHits(large, "quasar").map(h => h.profile.id), ["remote-2048"]);
+console.log("Whole-catalog search returned remote-2048 from 2049 profiles");

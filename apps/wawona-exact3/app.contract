@@ -138,16 +138,17 @@ type MachineTag = {
 }
 
 fn tagInk(color: string) -> string = color == "Red" ? "-exact-system-red" : color == "Green" ? "-exact-system-green" : color == "Orange" ? "-exact-system-orange" : color == "Yellow" ? "-exact-system-yellow" : color == "Purple" ? "-exact-system-purple" : color == "Gray" ? "-exact-secondary-label" : "-exact-system-blue"
-fn hasTag(names: string, name: string) -> bool = names.slice(0, 128).split(",").slice(0, 8).some(v => v.trim() == name)
+// Both catalog stores project validated tag names with comma separators.
+fn hasTag(names: string, name: string) -> bool = ("," + names + ",").includes("," + name + ",") || ("," + names + ",").includes(", " + name + ",")
 fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 128).find(t => hasTag(names, t.name))?.color ?? "Gray")
 
-fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 128).find(h => h.id == id)?.context ?? ""
+fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 2048).find(h => h.id == id)?.context ?? ""
 
-fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 128).find(h => h.id == id)?.parts ?? []
+fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 2048).find(h => h.id == id)?.parts ?? []
 
-fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 128).find(m => m.id == id)?.name ?? id
+fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 2048).find(m => m.id == id)?.name ?? id
 
-fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 128).find(m => m.id == id) {
+fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 2048).find(m => m.id == id) {
   case some(m) => field == "name" ? m.name : field == "subtitle" ? m.subtitle : field == "summary" ? m.summary : field == "scope" ? m.scope : field == "tag" ? m.tag : field == "kind" ? m.kind : field == "icon" ? m.icon : field == "thumbnail" ? m.thumbnail : "",
   case none => ""
 }
@@ -158,7 +159,7 @@ fn profileSubtitleForConnect(method: string) -> string = method == "helper" ? "p
 
 // runningMachine and clientTabEncs track local UI session tabs, not live transport state.
 // Until authoritative bridge telemetry is exposed, idle status stays Unknown.
-fn catalogKey(m: Machine, field: string, opened: string[]) -> string = field == "kind" ? m.kind : field == "status" ? connectionLabel(opened.slice(0, 16).some(id => id == m.id), m.kind, m.scope) : m.name.toLowerCase()
+fn catalogKey(m: Machine, field: string, opened: bool) -> string = field == "kind" ? m.kind : field == "status" ? connectionLabel(opened, m.kind, m.scope) : m.name.toLowerCase()
 fn connectionLabel(hasTab: bool, kind: string, scope: string) -> string = hasTab ? "Tab Open" : scope == "CONTAINER" ? "Container" : kind == "PORT" ? "Local" : "Remote"
 fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
 
@@ -182,8 +183,9 @@ component Wawona:
   derive catalogInput = usesAppleTabs && catalogState == "" ? "{\"profiles\":[],\"tags\":[],\"links\":[],\"nextTag\":0}" : catalogState
   // Machines store: pure app.ts over catalogState (web-safe) or wawona-data store.rs on macOS.
   resource catalogRows = machineProfiles(catalogInput) as shape Machine[] else empty()
-  // The store searches the whole catalog before the host bounds a result list.
-  derive libraryRows = catalogRows.slice(0, 128)
+  // Bound list work separately from the displayed page. Both stores search
+  // the whole catalog before this bound. CatalogPager discloses overflow.
+  derive libraryRows = catalogRows.slice(0, 2048)
   derive machines = queryNorm == "" ? libraryRows : searchHits.map(h => h.profile)
   mutation profileSaved as shape ProfileAck refreshes sidebar, catalogRows, catalogTags, catalogHits, catalogHighlights then afterProfileSaved
   resource catalogTags = machineTags(catalogInput) as shape MachineTag[] else empty()
@@ -207,12 +209,14 @@ component Wawona:
     hoveringTags = v
   action chooseTag(id: string):
     let filter = tagFilter == id ? "" : id
+    libraryOffset = 0
     tagFilter = filter
   action changeTag(op: string, id: string):
     if !pending(tagChanged):
       send tagChanged = tagChange(catalogInput, op, id, aimedMachine, "")
       if op == "delete":
         if id == tagFilter:
+          libraryOffset = 0
           tagFilter = ""
         editTag("", "", "Blue")
   action afterTagChanged:
@@ -293,15 +297,20 @@ component Wawona:
   state orderField = "name" persist
   state orderDirection = "asc" persist
   action scopeMachines(value: string):
+    libraryOffset = 0
     libraryScope = value
   action filterMachines(value: string):
+    libraryOffset = 0
     tagFilter = value
   action orderMachines(value: string):
+    libraryOffset = 0
     sortTags = false
     orderField = value
   action directMachines(value: string):
+    libraryOffset = 0
     orderDirection = value
   action resetMachineFilters:
+    libraryOffset = 0
     machineQuery = ""
     tagFilter = ""
     libraryScope = "all"
@@ -430,18 +439,28 @@ component Wawona:
       portCommand = op
     else:
       if op == "delete" && tagFilter == target:
+        libraryOffset = 0
         tagFilter = ""
       send tagChanged = organize(catalogInput, value)
   resource catalogHits = machineSearchHits(catalogInput, queryNorm) as shape SearchHit[] else empty()
-  derive searchHits = catalogHits.slice(0, 128)
+  derive searchHits = catalogHits.slice(0, 2048)
   resource catalogHighlights = matchNameHighlights(catalogInput, queryNorm) as shape NameHighlight[] else empty()
-  derive nameHighlights = catalogHighlights.slice(0, 128)
+  derive nameHighlights = catalogHighlights.slice(0, 2048)
   derive matchedMachines = machines.filter(m => (libraryScope == "all" || m.pinned) && (filterName == "" || hasTag(m.tag, filterName)))
   // Secondary ordering is independent of the selected direction.
   derive openMachineIds = clientTabEncs.map(t => tabMachineId(t))
   derive byIdentity = sortBy(matchedMachines, m => m.id, "asc")
   derive byName = sortBy(byIdentity, m => m.name.toLowerCase(), "asc")
-  derive shownMachines = sortTags ? sortBy(byName, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : orderDirection == "desc" ? sortBy(byName, m => catalogKey(m, orderField, openMachineIds), "desc") : sortBy(byName, m => catalogKey(m, orderField, openMachineIds), "asc")
+  derive orderedMachines = sortTags ? sortBy(byName, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : orderDirection == "desc" ? sortBy(byName, m => catalogKey(m, orderField, openMachineIds.includes(m.id)), "desc") : sortBy(byName, m => catalogKey(m, orderField, openMachineIds.includes(m.id)), "asc")
+  state libraryOffset = 0
+  derive pageStart = libraryOffset < orderedMachines.length ? libraryOffset : 0
+  derive shownMachines = orderedMachines.slice(pageStart, pageStart + 32).slice(0, 32)
+  derive catalogOverflow = queryNorm == "" ? catalogRows.length > libraryRows.length : catalogHits.length > searchHits.length
+  action previousMachines:
+    libraryOffset = max(0, pageStart - 32)
+  action nextMachines:
+    if pageStart + 32 < orderedMachines.length:
+      libraryOffset = pageStart + 32
   derive visiblePins = shownMachines.filter(m => m.pinned)
   derive unpinned = shownMachines.filter(m => !m.pinned)
   derive filtering = queryNorm != "" || filterName != "" || libraryScope == "pinned"
@@ -450,6 +469,7 @@ component Wawona:
 
   derive pinnedMachines = libraryRows.filter(m => m.pinned)
   action toggleTagSort:
+    libraryOffset = 0
     sortTags = !sortTags
   action setLaunchOverride(v: string):
     draftLaunch = v
@@ -709,8 +729,10 @@ component Wawona:
   action clearMachinesNotice:
     machinesNotice = ""
   action searchMachines(v: string):
+    libraryOffset = 0
     machineQuery = v
   action clearMachineQuery:
+    libraryOffset = 0
     machineQuery = ""
   action openSection(id: string):
     lastSettingsSection = id
@@ -1691,6 +1713,7 @@ component Wawona:
                         if machinesNotice != "":
                           button press=clearMachinesNotice testId="machines-notice" aria-label="Dismiss notice" padding="6px 12px":
                             text machinesNotice font="-exact-footnote" color="-exact-secondary-label"
+                        CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                         scroll id="wawona-machines-catalog" flex=1 min-height=0 min-width=0 width="100%" padding="2px 8px 12px" box-sizing="border-box" testId="wawona-machines-list" aria-label="Machines":
                           column width="100%" gap=2:
                             if shownMachines.length == 0:
@@ -2042,6 +2065,7 @@ component Wawona:
                           )
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
+                          CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
                             if isWearable:
                               column gap=6 padding="4px 18px 28px" box-sizing="border-box" background-color="-exact-background" testId="wawona-machines-wear-list":
@@ -2904,6 +2928,26 @@ component MachineCard:
         row flex=1 min-width=0
         button press=aim(id) appearance="none" padding=6 aria-label=`More for ${name}` testId=`wwn.machines.card-more.${id}`:
           image "symbol:more"
+
+component CatalogPager:
+  props:
+    start: number
+    count: number
+    overflow: bool
+    previous: action
+    advance: action
+  view:
+    if count > 32 || overflow:
+      column width="100%":
+        if overflow:
+          text "First 2048 results. Refine search for more." font="-exact-footnote"
+        if count > 32:
+          row width="100%" align-items="center" flex-wrap="wrap":
+            button press=previous disabled=(start == 0) testId="machines-previous" min-height=44 flex=1:
+              text "Previous"
+            text (`${start + 1} to ${min(start + 32, count)} of ${count}`) font="-exact-footnote"
+            button press=advance disabled=(start + 32 >= count) testId="machines-next" min-height=44 flex=1:
+              text "Next"
 
 component CatalogControls:
   props:
