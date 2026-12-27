@@ -71,6 +71,33 @@ def write_solid_xrgb(fd: int, width: int, height: int, r: int, g: int, b: int):
         os.write(fd, row)
 
 
+def check_contacts(events, count):
+    """Require distinct overlapping contacts and complete wire-order lifetimes."""
+    active, started, moved = set(), set(), set()
+    peak = 0
+    for event in events:
+        kind, tid = event["type"], event.get("id")
+        if kind == "down" and tid is not None and tid not in started:
+            active.add(tid)
+            started.add(tid)
+            peak = max(peak, len(active))
+        elif kind == "motion" and tid in active:
+            moved.add(tid)
+        elif kind == "up" and tid in active:
+            active.remove(tid)
+        else:
+            raise ValueError(f"unexpected touch event {event}, active={active}")
+    if active or len(started) != count or peak != count or moved != started:
+        raise ValueError(f"incomplete gesture: {started=} {moved=} {active=} {peak=}")
+
+
+def check_releases(frames, releases):
+    sent = [x["buffer_id"] for x in frames]
+    freed = [x["buffer_id"] for x in releases]
+    if not sent or len(set(sent)) != len(sent) or sorted(sent) != sorted(freed):
+        raise ValueError(f"unmatched wl_buffer.release: {sent=} {freed=}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--socket", required=True)
@@ -187,9 +214,11 @@ def main():
 
     configured = False
     rotation_baseline = None
+    pending_size = None
+    barriers = set()
 
     def pump_once():
-        nonlocal cur_w, cur_h, configured
+        nonlocal cur_w, cur_h, configured, pending_size
         msgs = recv_msgs(sock, rx, 0.1)
         if msgs is None:
             return False
@@ -204,13 +233,18 @@ def main():
                 configured = True
                 (serial,) = struct.unpack_from("<I", p, 0)
                 send_msg(sock, xdg_surf_id, 4, struct.pack("<I", serial))
+                if pending_size:
+                    cw, ch = pending_size
+                    receipt["configures"].append({"w": cw, "h": ch, "ts": time.time(), "acked_serial": serial})
+                    if cw > 0 and ch > 0:
+                        cur_w, cur_h = cw, ch
+                        if rotation_baseline and cw > ch and (cw, ch) != rotation_baseline:
+                            receipt["saw_host_resize_configure"] = True
+                    pending_size = None
             elif oid == toplevel_id and op == 0:
-                cw, ch = struct.unpack_from("<ii", p, 0)
-                receipt["configures"].append({"w": cw, "h": ch, "ts": time.time()})
-                if cw > 0 and ch > 0:
-                    cur_w, cur_h = cw, ch
-                    if rotation_baseline and cw > ch and (cw, ch) != rotation_baseline:
-                        receipt["saw_host_resize_configure"] = True
+                pending_size = struct.unpack_from("<ii", p, 0)
+            elif oid in barriers and op == 0:
+                barriers.remove(oid)
             elif touch_id and oid == touch_id:
                 if op == 0:
                     serial, ts, _s, tid, fx, fy = struct.unpack_from("<IIIIii", p, 0)
@@ -224,6 +258,8 @@ def main():
                     ts, tid, fx, fy = struct.unpack_from("<IIii", p, 0)
                     receipt["saw_touch_motion"] = True
                     receipt["touch_events"].append({"type": "motion", "ts": ts, "id": tid, "x": fx / 256.0, "y": fy / 256.0})
+                elif op == 4:
+                    receipt["touch_events"].append({"type": "cancel"})
             elif oid in buf_ids and op == 0:
                 receipt["buffers_released"].append({"buffer_id": oid, "ts": time.time()})
         return True
@@ -239,6 +275,12 @@ def main():
             if cond():
                 return True
         raise TimeoutError("Handshake timed out")
+
+    def drain():
+        callback = alloc_id()
+        barriers.add(callback)
+        send_msg(sock, 1, 0, struct.pack("<I", callback))
+        wait_until(lambda: callback not in barriers, 5.0)
 
     def submit_frame(label: str, r: int, g: int, b: int, fw: int, fh: int):
         stride = fw * 4
@@ -270,22 +312,42 @@ def main():
         write_marker("red_ready")
         wait_until(lambda: os.path.exists(marker_path("red_captured")), 15.0)
 
-        # 2. Wait strictly for real native wl_touch before switching to GREEN
-        wait_until(lambda: receipt["saw_touch_down"] and receipt["saw_touch_motion"] and receipt["saw_touch_up"], 15.0)
-        if receipt["saw_touch_down"]:
-            submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
-            write_marker("green_ready")
-            wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
-
+        events = receipt["touch_events"]
+        wait_until(lambda: receipt["saw_touch_up"], 15.0)
+        check_contacts(events, 1)
+        submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
+        write_marker("green_ready")
+        wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
+        drain()
+        check_contacts(events, 1)
+        split = len(events)
+        write_marker("letterbox_armed")
+        wait_until(lambda: os.path.exists(marker_path("letterbox_tapped")), 15.0)
+        drain()
+        if len(events) != split:
+            raise RuntimeError("letterbox tap reached wl_touch")
+        write_marker("pinch_armed")
+        wait_until(lambda: os.path.exists(marker_path("pinch_done")), 15.0)
+        drain()
+        check_contacts(events[split:], 2)
+        receipt["pinch_start_index"] = split
+        receipt["letterbox_event_count"] = 0
         rotation_baseline = (cur_w, cur_h)
         write_marker("rotation_armed")
         wait_until(lambda: os.path.exists(marker_path("rotated")), 12.0)
         wait_until(lambda: receipt["saw_host_resize_configure"], 3.0)
         rw, rh = cur_w, cur_h
+        if rw <= rh or (rw, rh) == rotation_baseline:
+            raise RuntimeError("last acknowledged configure is not a landscape resize")
         submit_frame("blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
         write_marker("blue_ready", f"{rw}x{rh}")
         wait_until(lambda: os.path.exists(marker_path("blue_captured")), 15.0)
 
+    wait_until(lambda: len(receipt["buffers_released"]) >= len(buf_ids), 5.0)
+    drain()
+    check_releases(receipt["frames_sent"], receipt["buffers_released"])
+    if args.mode == "full":
+        check_contacts(events[split:], 2)
     sock.close()
     receipt["finished_at"] = time.time()
     with open(args.out, "w") as f:

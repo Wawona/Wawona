@@ -7,7 +7,8 @@ prefix=${2:?iphone or ipad required}
 case "$prefix" in iphone|ipad) ;; *) exit 64 ;; esac
 profile=${WWN_PROFILE:?set to the unique name of a configured remote profile}
 [[ "$profile" != 'Apple Container' ]] || exit 64
-app=${WWN_APP:-"$root/../exact/target/skelios/simulator-wawona-core-release/Wawona.app"}
+export EXACT_ROOT="${WWN_EXACT_ROOT:-${EXACT_ROOT:-$root/../exact}}"
+app=${WWN_APP:-"$EXACT_ROOT/target/skelios/simulator-wawona-core-release/Wawona.app"}
 parent=${WWN_OUTPUT_DIR:-/tmp}
 mkdir -p "$parent"
 out=$(mktemp -d "$(cd "$parent" && pwd)/wwn-$prefix.XXXXXXXX")
@@ -25,14 +26,13 @@ finish() {
     exit "$rc"
 }
 trap finish EXIT
-export EXACT_ROOT="${WWN_EXACT_ROOT:-$root/../exact}"
 "$root/scripts/exact3-apple.sh" verify simulator "$app"
 cp "$app.astra-receipt" "$out/build.receipt"
 bundle=com.aspauldingcode.wawona.exact
 {
     echo "$udid $prefix"
     git -C "$root" rev-parse HEAD
-    git -C "${WWN_EXACT_ROOT:-$root/../exact}" rev-parse HEAD
+    git -C "$EXACT_ROOT" rev-parse HEAD
     xcodebuild -version
     xcrun --sdk iphonesimulator --show-sdk-version
     shasum -a 256 "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"

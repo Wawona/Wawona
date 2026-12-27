@@ -93,13 +93,26 @@ final class WawonaProductUITests: XCTestCase {
         let p1 = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.55))
         p0.press(forDuration: 0.08, thenDragTo: p1)
 
-        // Outer letterbox corner tap (should be rejected)
-        surface.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.02)).tap()
-
         // Wait for GREEN causal frame after touch
         XCTAssertTrue(waitForMarker("green_ready", timeout: 15), "Timed out waiting for green_ready")
         try expectFrame("\(prefix)_3_green_touch.png", [40, 200, 90])
         try writeMarker("green_captured")
+
+        XCTAssertTrue(waitForMarker("letterbox_armed"))
+        // The initial client buffer is 320x240. Pick the center of a real unused strip.
+        let size = surface.frame.size
+        let scale = min(size.width / 320, size.height / 240)
+        let slackX = (size.width - 320 * scale) / 2
+        let slackY = (size.height - 240 * scale) / 2
+        XCTAssertGreaterThan(max(slackX, slackY), 4)
+        let offset = slackX > slackY
+            ? CGVector(dx: slackX / (2 * size.width), dy: 0.5)
+            : CGVector(dx: 0.5, dy: slackY / (2 * size.height))
+        surface.coordinate(withNormalizedOffset: offset).tap()
+        try writeMarker("letterbox_tapped", text: "surface=\(size) offset=\(offset)")
+        XCTAssertTrue(waitForMarker("pinch_armed"))
+        surface.pinch(withScale: 0.65, velocity: -1)
+        try writeMarker("pinch_done")
 
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
         XCTAssertTrue(waitForMarker("rotation_armed"))
