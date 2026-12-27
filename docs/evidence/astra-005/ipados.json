@@ -1,0 +1,74 @@
+{
+  "command": [
+    "cargo",
+    "xtask",
+    "build",
+    "ipados"
+  ],
+  "exit": 0,
+  "log_sha256": "03eac418b54461709393c0cc2120ca22b58d4a263565f86aa1aecc2dd15b0e99",
+  "tool": {
+    "tool": "exact-apple-tool",
+    "version": "0.1.0",
+    "argv": [
+      "target/debug/exact-apple-tool",
+      "build",
+      "simulator",
+      "--app",
+      "apps/wawona/app.contract",
+      "core"
+    ],
+    "input": {
+      "host": "ios"
+    },
+    "elapsed_ms": 23704
+  },
+  "artifacts": [
+    {
+      "path": "target/skelios/simulator-wawona-core-release/Wawona.app/Wawona",
+      "revision": "sha256:d7e4900293fd5728642440f693df4cb6e72bfa18a3be7143af9ef4137cbe1e80",
+      "bytes": 16918864
+    },
+    {
+      "path": "target/skelios/simulator-wawona-core-release/Wawona.app/Info.plist",
+      "revision": "sha256:356745ca6cf01f928e9000f26704aada9353c6c25941c931d322c6ea88d94bd9",
+      "bytes": 1491
+    },
+    {
+      "path": "target/skelios/simulator-wawona-core-release/link.map",
+      "revision": "sha256:b243b72950e6086fb42fa660f254cb7da80342bd2a7610e991122edae3512652",
+      "bytes": 21537879
+    },
+    {
+      "path": "target/skelios/simulator-wawona-core-release/Wawona.app/hello.plan",
+      "revision": "sha256:d0558ad15746390777a690292ab0e8a71a566a3edcd00884cf2415a03da4a49f",
+      "bytes": 309006
+    },
+    {
+      "path": "target/skelios/simulator-wawona-core-release/linked-expressions.json",
+      "revision": "sha256:6a7f4fca08d180e3517e3e1068511f2b64967c44f0e3ff243a3cdcb15811f593",
+      "bytes": 125301
+    }
+  ],
+  "manifest_sha256": "b8bee286a7df25224a75ab401906469679adccbdc2bf90f365780ac1e3789b74",
+  "archive_sha256": "2f26c6a528abce8fc9bd52aa766b42e9e3de4577eab641392b5791c00985bda0",
+  "link_map_sha256": "b243b72950e6086fb42fa660f254cb7da80342bd2a7610e991122edae3512652",
+  "receipt_sha256": "0e15acfe76e441a22a63b5f0d896d06081c43c5797c7e066354d98b6e1480862",
+  "platform": "IOSSIMULATOR",
+  "sdk": "27.3",
+  "min_os": "17.0",
+  "device_families": [
+    1,
+    2
+  ],
+  "verify_exit": 0,
+  "negative_control_exit": {
+    "checkout": 1,
+    "stale-binary": 1,
+    "wrong-sdk": 1,
+    "missing": 1,
+    "stale-receipt": 1
+  },
+  "macos_xkb_check": "evdev pc105 us AC01=a, bundle-only keymap",
+  "product_launch": false
+}
