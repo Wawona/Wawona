@@ -397,6 +397,7 @@ component Wawona:
   derive sectionTitle = sectionId == "tags" ? "Tags" : sectionId == "display" ? "Display" : sectionId == "input" ? "Input" : sectionId == "graphics" ? "Graphics" : sectionId == "environment" ? "Env Vars" : sectionId == "icloudSync" ? "iCloud Sync" : sectionId == "desktop" ? "Desktop" : sectionId == "permissions" ? "Permissions" : sectionId == "bridge" ? "Bridge" : sectionId == "ssh" ? "SSH" : sectionId == "about" ? "About" : sectionId == "dependencies" ? "Dependencies" : "Settings"
   // Portable symbols aligned across SettingsCatalogList (no duplicate padlock/layers).
   derive sectionSymbol = sectionId == "display" ? "symbol:layers" : sectionId == "input" ? "symbol:adjust" : sectionId == "graphics" ? "symbol:activity" : sectionId == "environment" ? "symbol:list" : sectionId == "tags" ? "symbol:hashtag" : sectionId == "icloudSync" ? "symbol:download" : sectionId == "desktop" ? "symbol:open-app" : sectionId == "permissions" ? "symbol:person" : sectionId == "bridge" ? "symbol:link" : sectionId == "ssh" ? "symbol:lock" : sectionId == "about" ? "symbol:info" : sectionId == "dependencies" ? "symbol:package" : "symbol:settings"
+  derive appleSidebar = usesAppleTabs && viewport.width >= 600
   derive browsingMachines = activeClientTab == ""
   // An open session tab is not a live connection. runningMachine tracks tab open state.
   derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
@@ -902,6 +903,7 @@ component Wawona:
                         open=openSection,
                         wear=false,
                         native=(page.platform == "macos"),
+                        sidebar=false,
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
@@ -2076,7 +2078,7 @@ component Wawona:
                                   button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                     text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` align-items=(usesAppleTabs && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items=(usesAppleTabs && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=((e.name == "settings" && !appleSidebar) || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines" || (usesAppleTabs && e.name == "search"):
                     if e.name == "search":
                       header testId="catalog-search-header":
@@ -2089,7 +2091,7 @@ component Wawona:
                           image "symbol:add"
                         if viewport.width >= 600:
                           input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
-                    column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
+                    column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                       if !usesAppleTabs || !browsingMachines:
                         header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
                           row display="flex" align-items="center" gap=8 width="100%":
@@ -2141,7 +2143,7 @@ component Wawona:
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
-                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
+                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                             if !isWearable:
                               column padding=(usesAppleTabs ? "0px 16px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 CatalogControls(
@@ -2191,7 +2193,7 @@ component Wawona:
                                     button press=openAdd buttonStyle="bordered-prominent" testId="machines-empty-add" aria-label="Pair remote":
                                       text "Pair remote"
                                 else:
-                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
+                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color=(appleSidebar ? "transparent" : "-exact-grouped-background") testId="wawona-machines-rows" aria-label="Machines":
                                     for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
                                       section:
                                         header:
@@ -2422,12 +2424,13 @@ component Wawona:
                           text "Done" color="AccentColor"
                       if !isWearable:
                         h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
                         wear=isWearable,
                         native=false,
+                        sidebar=appleSidebar,
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
@@ -2484,6 +2487,7 @@ component SettingsCatalogList:
     open: action
     wear: bool
     native: bool
+    sidebar: bool
     cloudSync: bool
     desktop: bool
   view:
@@ -2551,7 +2555,7 @@ component SettingsCatalogList:
           button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="6px 10px" width="100%":
             text "About" color="-exact-label"
     else:
-      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+      list listStyle="inset-grouped" flex=1 min-height=0 background-color=(sidebar ? "transparent" : "-exact-grouped-background") testId="wawona-settings-catalog":
         section:
           button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
             row align-items="center" gap=12 width="100%":
