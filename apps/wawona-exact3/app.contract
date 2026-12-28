@@ -1756,6 +1756,7 @@ component Wawona:
                             background-color="-exact-fill"
                         CatalogControls(
                           compact=(usesAppleTabs || page.platform == "web"),
+                          web=(page.platform == "web"),
                           scope=libraryScope,
                           chooseScope=scopeMachines,
                           tags=tags,
@@ -2178,6 +2179,7 @@ component Wawona:
                               column padding="0px 16px 8px" box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=(usesAppleTabs || page.platform == "web"),
+                                  web=(page.platform == "web"),
                                   scope=libraryScope,
                                   chooseScope=scopeMachines,
                                   tags=tags,
@@ -3173,6 +3175,7 @@ component CatalogPager:
 component CatalogControls:
   props:
     compact: bool
+    web: bool
     scope: string
     chooseScope: action
     tags: MachineTag[]
@@ -3183,12 +3186,19 @@ component CatalogControls:
     direction: string
     chooseDirection: action
   view:
-    column width="100%" gap=(compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch"):
-      row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
-        button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
-          text "All"
-        button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
-          text "Pinned"
+    column width="100%" gap=(compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch") justify-content=(web ? "space-between" : "flex-start"):
+      if web:
+        row role="radiogroup" aria-label="Machines scope" flex-grow=0 flex-shrink=0 width="auto" min-height=0:
+          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex-grow=0 flex-shrink=0 min-width=52 padding="4px 12px" min-height=44:
+            text "All" font="-exact-subheadline"
+          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex-grow=0 flex-shrink=0 min-width=64 padding="4px 12px" min-height=44:
+            text "Pinned" font="-exact-subheadline"
+      else:
+        row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
+          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
+            text "All"
+          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
+            text "Pinned"
       if compact:
         button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=44 min-height=44:
           image "symbol:more"

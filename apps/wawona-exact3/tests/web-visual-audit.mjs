@@ -216,6 +216,7 @@ async function auditDom(cdp) {
       viewport: { vw, vh, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1 },
       add: add ? { rect: rect(add), bg: addBg, color: addColor, contrast: contrast(addColor, addBg), styleAttr: add.getAttribute('data-exact-button-style') } : null,
       scopeAll: scopeAll ? { rect: rect(scopeAll) } : null,
+      scopeGroup: rect(q('[role="radiogroup"][aria-label="Machines scope"]')),
       sidebarTop: sidebar ? Math.round(sidebar.getBoundingClientRect().top) : null,
       sidebarHeight: sidebar ? Math.round(sidebar.getBoundingClientRect().height) : null,
       hasBottomBar: !!bottomBar,
@@ -282,6 +283,7 @@ try {
     assert.equal(dom.selectsCount, 0, `${name}: expected compact popover instead of raw select stack`);
     assert.equal(dom.firstRow?.visibleInViewport, true, `${name}: first row must be visible`);
     assert.equal(dom.add?.bg, 'rgb(0, 117, 255)', `${name}: Add button must be primary blue`);
+    assert.ok(dom.scopeGroup && dom.scopeGroup.w >= 115 && dom.scopeGroup.w <= 185, `${name}: All/Pinned radiogroup must be compact (115..185px), got ${JSON.stringify(dom.scopeGroup)}`);
     if (w >= 700) {
       assert.equal(dom.addLeftOfSettings, true, `${name}: Add must be left of Settings`);
       assert.equal(dom.sidebarTop, 0, `${name}: sidebar must reach top y=0, got ${dom.sidebarTop}`);
