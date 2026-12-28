@@ -490,8 +490,10 @@ fn bend(lane: Lane, trusted_base: Option<&str>) -> Result<()> {
         if let Err(error) = north_star_baseline(base, &dir) {
             invalid = true;
             lane.error(
-                "bend", "platforms.json / verification/bend/laws.lock",
-                "north-star-retention", &error,
+                "bend",
+                "platforms.json / verification/bend/laws.lock",
+                "north-star-retention",
+                &error,
                 "preserve accepted laws and every platform obligation; new obligations may be added",
             );
         }
@@ -533,11 +535,7 @@ fn bend(lane: Lane, trusted_base: Option<&str>) -> Result<()> {
         bail!("Bend executable missing");
     };
     let version = bend_cmd(&bin).arg("version").output()?;
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&version.stdout),
-        String::from_utf8_lossy(&version.stderr)
-    );
+    let text = format!("{}{}", String::from_utf8_lossy(&version.stdout), String::from_utf8_lossy(&version.stderr));
     if !version.status.success() || !text.lines().any(|line| line.trim() == format!("bend {BEND}")) {
         invalid = true;
         lane.error(
@@ -549,16 +547,9 @@ fn bend(lane: Lane, trusted_base: Option<&str>) -> Result<()> {
         );
     }
     for args in [vec!["PROOF.bend"], vec!["PROOF.bend", "--verdict"]] {
-        let out = bend_cmd(&bin)
-            .args(&args)
-            .current_dir(&dir)
-            .output()
-            .with_context(|| format!("run {}", args.join(" ")))?;
-        let combined = format!(
-            "{}\n{}",
-            String::from_utf8_lossy(&out.stdout),
-            String::from_utf8_lossy(&out.stderr)
-        );
+        let out =
+            bend_cmd(&bin).args(&args).current_dir(&dir).output().with_context(|| format!("run {}", args.join(" ")))?;
+        let combined = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         if !out.status.success()
             || !combined.lines().any(|line| line.trim() == "ALL PROOFS CHECK")
             || combined.contains("SOME PROOFS FAIL")
@@ -598,14 +589,11 @@ fn north_star_baseline(base: &str, dir: &Path) -> Result<(), String> {
         String::from_utf8(out.stdout).map_err(|e| e.to_string())
     };
     let old_laws = north_star::parse_lock(&read_base("verification/bend/laws.lock")?)?;
-    let new_laws = north_star::parse_lock(
-        &std::fs::read_to_string(dir.join("laws.lock")).map_err(|e| e.to_string())?,
-    )?;
+    let new_laws = north_star::parse_lock(&std::fs::read_to_string(dir.join("laws.lock")).map_err(|e| e.to_string())?)?;
     north_star::retained(&old_laws, &new_laws)?;
     let old_targets = north_star::platforms(&read_base("platforms.json")?)?;
-    let new_targets = north_star::platforms(
-        &std::fs::read_to_string(root().join("platforms.json")).map_err(|e| e.to_string())?,
-    )?;
+    let new_targets =
+        north_star::platforms(&std::fs::read_to_string(root().join("platforms.json")).map_err(|e| e.to_string())?)?;
     north_star::retained(&old_targets, &new_targets)
 }
 
