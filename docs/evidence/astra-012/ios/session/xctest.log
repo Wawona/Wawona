@@ -1,0 +1,9 @@
+Test Case '-[WawonaProductUITests.WawonaProductUITests testHandshakeFullProductLifecycle]' started.
+WWN_PIXEL iphone_1_machines.png center=(603,1311) rgb=(242, 242, 247)
+WWN_PIXEL iphone_2_red.png center=(603,1311) rgb=(235, 52, 52)
+WWN_PIXEL iphone_3_green_touch.png center=(603,1311) rgb=(40, 200, 90)
+WWN_PIXEL iphone_4_blue_rotated.png center=(603,1311) rgb=(45, 110, 245)
+WWN_PIXEL iphone_5_stopped.png center=(603,1311) rgb=(242, 242, 247)
+WWN_PIXEL iphone_6_purple_restart.png center=(603,1311) rgb=(165, 75, 225)
+Test Case '-[WawonaProductUITests.WawonaProductUITests testHandshakeFullProductLifecycle]' passed (65.346 seconds).
+** TEST SUCCEEDED **

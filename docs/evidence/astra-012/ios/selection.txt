@@ -1,0 +1,2 @@
+                Button, 0x10a06f840, {{16.0, 172.0}, {185.0, 44.0}}, identifier: 'scope-all', label: 'All'
+                Button, 0x10a06f980, {{201.0, 172.0}, {185.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned', Selected

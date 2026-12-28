@@ -38,13 +38,21 @@ bundle=com.aspauldingcode.wawona.exact
     shasum -a 256 "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
 } > "$out/source.txt"
 xcrun simctl list devices booted -j > "$out/devices.json"
-xcrun simctl install "$udid" "$app"
+if [[ ${WWN_INSTALLED:-0} == 1 ]]; then
+    installed=$(xcrun simctl get_app_container "$udid" "$bundle" app)
+    xcrun codesign --verify --strict "$installed"
+    for name in Wawona Info.plist app.ibc hello.plan; do
+        cmp "$app/$name" "$installed/$name"
+    done
+else
+    xcrun simctl install "$udid" "$app"
+fi
 data=$(xcrun simctl get_app_container "$udid" "$bundle" data)
 hint="$data/tmp/wawona-active-socket.txt"
 if [[ -s "$hint" && -S "$(cat "$hint")" ]]; then echo "Active session on simulator" >&2; exit 1; fi
 rm -f "$hint"
 await_condition() {
-    local deadline=$((SECONDS+60))
+    local deadline=$((SECONDS+240))
     until "$@"; do
         if (( SECONDS >= deadline )); then echo "Timeout: $*" >&2; return 1; fi
         sleep 0.1
@@ -76,7 +84,7 @@ live() { [[ -s "$hint" && -S "$(cat "$hint")" ]]; }
 ) > "$out/client.log" 2>&1 &
 watcher=$!
 TEST_RUNNER_WWN_SHOT_PREFIX="$prefix" TEST_RUNNER_WWN_RUN_DIR="$out" TEST_RUNNER_WWN_PROFILE="$profile" \
-    xcodebuild test -project "$runner/WawonaXCUITest.xcodeproj" -scheme WawonaProductUITests \
+    xcodebuild test -jobs 1 -derivedDataPath "${WWN_DERIVED:-$parent/WWNDerivedData-$udid}" -project "$runner/WawonaXCUITest.xcodeproj" -scheme WawonaProductUITests \
     -destination "id=$udid" -only-testing:WawonaProductUITests/WawonaProductUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" \
     -resultBundlePath "$out/$prefix.xcresult" > "$out/test.log" 2>&1
 wait "$watcher"

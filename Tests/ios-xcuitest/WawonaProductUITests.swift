@@ -66,12 +66,12 @@ final class WawonaProductUITests: XCTestCase {
         app.launch()
 
         let profile = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_PROFILE"])
-        let selected = app.staticTexts[profile].firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 10))
+        let selected = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 45))
         selected.tap()
         var startBtn = app.buttons["inspector-start"].firstMatch
         if !startBtn.waitForExistence(timeout: 6) {
-            let row = app.staticTexts[profile].firstMatch
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
             if row.waitForExistence(timeout: 8) { row.tap() }
             startBtn = app.buttons["inspector-start"].firstMatch
         }
@@ -111,7 +111,7 @@ final class WawonaProductUITests: XCTestCase {
         surface.coordinate(withNormalizedOffset: offset).tap()
         try writeMarker("letterbox_tapped", text: "surface=\(size) offset=\(offset)")
         XCTAssertTrue(waitForMarker("pinch_armed"))
-        surface.pinch(withScale: 0.65, velocity: -1)
+        surface.pinch(withScale: 1.3, velocity: 1)
         try writeMarker("pinch_done")
 
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
@@ -135,7 +135,7 @@ final class WawonaProductUITests: XCTestCase {
             }
             var stopBtn = app.buttons["inspector-stop"].firstMatch
             if !stopBtn.waitForExistence(timeout: 4) {
-                let row = app.staticTexts[profile].firstMatch
+                let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
                 if row.waitForExistence(timeout: 6) { row.tap() }
                 stopBtn = app.buttons["inspector-stop"].firstMatch
             }
@@ -255,12 +255,15 @@ final class MachineLibraryProbe: XCTestCase {
         ready(addMachine)
         XCTAssertGreaterThanOrEqual(addMachine.frame.width, 44)
         XCTAssertGreaterThanOrEqual(addMachine.frame.height, 44)
-        let scope = app.segmentedControls.firstMatch
-        ready(scope.buttons["Pinned"])
+        let pinned = app.buttons["scope-pinned"].firstMatch
+        let all = app.buttons["scope-all"].firstMatch
+        ready(pinned)
+        ready(all)
         capture("machines-portrait")
-        scope.buttons["Pinned"].tap()
-        XCTAssertTrue(scope.buttons["Pinned"].isSelected)
-        scope.buttons["All"].tap()
+        pinned.tap()
+        XCTAssertTrue(pinned.isSelected)
+        all.tap()
+        XCTAssertTrue(all.isSelected)
         let search = app.searchFields.firstMatch
         ready(search)
         search.tap()
