@@ -1,0 +1,27 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 108.0}}, identifier: 'Settings'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Display'
+Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+ScrollView, {{62.0, 132.0}, {302.0, 206.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, 132.0}, {302.0, 589.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, 132.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+Button, {{78.0, 184.0}, {270.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{78.0, 236.0}, {270.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{78.0, 288.0}, {270.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{78.0, 340.0}, {270.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{78.0, 392.0}, {270.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{78.0, 444.0}, {270.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{78.0, 496.0}, {270.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+Button, {{78.0, 548.0}, {270.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{78.0, 600.0}, {270.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{78.0, 652.0}, {270.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{364.0, 78.0}, {448.0, 260.0}}, identifier: 'wawona-settings-display'
+Switch, {{717.0, 122.0}, {63.0, 28.0}}, identifier: 'switch-colorOperations', label: 'Color Operations / HDR', value: 1
+Switch, {{717.0, 170.0}, {63.0, 28.0}}, identifier: 'switch-forceSsd', label: 'Force Server-Side Decorations', value: 0
+Switch, {{717.0, 218.0}, {63.0, 28.0}}, identifier: 'switch-respectSafeArea', label: 'Respect Safe Area', value: 1
+Button, {{672.0, 266.0}, {108.0, 36.0}}, identifier: 'select-compositorBackend', label: 'Display Backend'
+Switch, {{717.0, 322.0}, {63.0, 28.0}}, identifier: 'switch-nestedCompositors', label: 'Nested Compositors', value: 1
+Switch, {{717.0, 370.0}, {63.0, 28.0}}, identifier: 'switch-multipleClients', label: 'Multiple Clients', value: 1
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected

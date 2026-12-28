@@ -1,0 +1,29 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 108.0}}, identifier: 'Settings'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Input'
+Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+ScrollView, {{62.0, 132.0}, {302.0, 206.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, 132.0}, {302.0, 589.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, 132.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display'
+Button, {{78.0, 184.0}, {270.0, 52.0}}, identifier: 'settings-section-input', label: 'Input', Selected
+Button, {{78.0, 236.0}, {270.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{78.0, 288.0}, {270.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{78.0, 340.0}, {270.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{78.0, 392.0}, {270.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{78.0, 444.0}, {270.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{78.0, 496.0}, {270.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+Button, {{78.0, 548.0}, {270.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{78.0, 600.0}, {270.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{78.0, 652.0}, {270.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{364.0, 78.0}, {448.0, 260.0}}, identifier: 'wawona-settings-input'
+Button, {{642.3, 128.3}, {137.7, 36.0}}, identifier: 'select-touchInputType', label: 'Touch Input Type'
+Switch, {{717.0, 184.3}, {63.0, 28.0}}, identifier: 'switch-showVirtualCursor', label: 'Show Virtual Cursor', value: 0
+Switch, {{717.0, 232.3}, {63.0, 28.0}}, identifier: 'switch-touchPointerEmulation', label: 'Touch Pointer Emulation', value: 0
+Switch, {{717.0, 280.3}, {63.0, 28.0}}, identifier: 'switch-touchpadMode', label: 'Touchpad Mode', value: 0
+Switch, {{717.0, 328.3}, {63.0, 28.0}}, identifier: 'switch-swapCmdWithAlt', label: 'Swap Command and Option', value: 1
+Switch, {{717.0, 376.3}, {63.0, 28.0}}, identifier: 'switch-universalClipboard', label: 'Universal Clipboard', value: 1
+Switch, {{717.0, 424.3}, {63.0, 28.0}}, identifier: 'switch-shakeToClose', label: 'Shake to Close', value: 1
+Switch, {{717.0, 472.3}, {63.0, 28.0}}, identifier: 'switch-swipeBackToClose', label: 'Swipe Back to Close', value: 1
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected

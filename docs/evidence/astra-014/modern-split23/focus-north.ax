@@ -1,0 +1,13 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+Button, {{78.0, 14.0}, {51.0, 44.0}}, identifier: 'session-library', label: 'Machines'
+StaticText, {{137.0, 19.0}, {603.0, 34.0}}, label: 'North'
+Button, {{748.0, 12.0}, {48.0, 48.0}}, identifier: 'session-close-active', label: 'Close session'
+Other, {{62.0, 0.0}, {750.0, 68.0}}, identifier: 'wawona-machines-header'
+Other, {{62.0, 68.0}, {750.0, 334.0}}, identifier: 'wawona-client-panel-north'
+Other, {{62.0, 68.0}, {750.0, 360.0}}, identifier: 'wwn.compositor.surface', label: 'Compositor surface'
+Other, {{62.0, 68.0}, {750.0, 360.0}}, identifier: 'wwn.compositor.surface'
+Other, {{62.0, 68.0}, {750.0, 334.0}}, identifier: 'wawona-present-north'
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings'

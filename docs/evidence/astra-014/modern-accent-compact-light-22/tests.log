@@ -1,0 +1,20 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' started.
+    t =     8.38s Tap "tab-settings" Button
+    t =    11.57s Tap "settings-section-display" Button
+    t =    13.81s Tap "BackButton" Button
+    t =    15.57s Tap "settings-section-input" Button
+    t =    17.63s Tap "BackButton" Button
+    t =    19.38s Tap "settings-section-graphics" Button
+    t =    21.43s Tap "BackButton" Button
+    t =    23.18s Tap "settings-section-bridge" Button
+    t =    25.30s Tap "BackButton" Button
+    t =    27.04s Tap "settings-section-about" Button
+    t =    29.03s Tap "select-logLevel" Button
+    t =    32.06s Tap "Info" Button
+    t =    34.91s Tap "BackButton" Button
+    t =    36.66s Tap "settings-section-display" Button
+    t =    38.73s Tap "BackButton" Button
+    t =    39.36s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' passed (43.217 seconds).
+** TEST SUCCEEDED **

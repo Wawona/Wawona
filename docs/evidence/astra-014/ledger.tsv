@@ -1,0 +1,35 @@
+sha256	image	observation	next action
+71ecd4a1337bd1954873210320b6058814bee89bb9adaf534bb1a057a74b6dc1	modern-accent-compact-dark-22/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+19cf5fe7df6ff283a1daa28ddb2a9146f9cd8db4ee5bf1384e9a737e79509973	modern-accent-compact-dark-22/bridge.png	Orange Bridge track	Compare against native section role
+d8a9aec05b9cbe43fd49022b6e1a2150e3d91ee8b91d80394c6394bc1211b904	modern-accent-compact-dark-22/display.png	Blue Display track	Compare against native section role
+230babcfdce8f4b54c8471792f42e2c357e404f76a01b2bb2331f9d70377bce9	modern-accent-compact-dark-22/graphics.png	Red Graphics track	Compare against native section role
+c1826d90314eee9c2bc1333977fde131d2e49e16330cca4c67be50840ace3680	modern-accent-compact-dark-22/input.png	Purple Input track	Compare against native section role
+f93d8e8d39ef97a593251b891afe1cba0427e6c34daa1c9c2c512edfbca7d4ae	modern-accent-compact-dark-22/machines.png	Root Machines selected	Check isolation after route change
+09f9dbdbec8a2608fb8c653d507b922a9473f3c9c7234945f5f22a840245fdfa	modern-accent-compact-light-22/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+5092a9c3a1bb1f2fb61bfe9eb55e5f0ee9ecfccd7a3a2088289551411f70e724	modern-accent-compact-light-22/bridge.png	Orange Bridge track	Compare against native section role
+ef69cd8cfe96d7da676baaaf7d49f4ccb63d66f313a0f9908df96efeed3cc887	modern-accent-compact-light-22/display.png	Blue Display track	Compare against native section role
+1adf6f2fac0773621c50dd72a4dd1e54e089e85a414630491f0dd2aeb36efeec	modern-accent-compact-light-22/graphics.png	Red Graphics track	Compare against native section role
+285c762852c20d4a3d7b230c8b179b20131f4d3ed17a261b1a9bec1102d30fa7	modern-accent-compact-light-22/input.png	Purple Input track	Compare against native section role
+92d6e4cf3a47197ad22f2cf194bc8ffac3baf1c09d994999aef438c8964563ca	modern-accent-compact-light-22/machines.png	Root Machines selected	Check isolation after route change
+c9c315e9846823ed38fecec69ce0fc53dfe7ade0f162e4c5edd42756ca747217	modern-accent-wide-dark-22/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+f511c51c5f52ae76e055c2e6e88d3cd80c05eb8d2d1d1984e8cec7d408cad910	modern-accent-wide-dark-22/bridge.png	Orange Bridge track	Compare against native section role
+d5b38906f86298b8630d3ea79b2cbaae3069008a89b9ec5440e222ba70d77fe8	modern-accent-wide-dark-22/display.png	Blue Display track	Compare against native section role
+fd2174e113b948399c8defcbfd2e71325baa6ac226224d70598d5830ca7cea4d	modern-accent-wide-dark-22/graphics.png	Red Graphics track	Compare against native section role
+7d77c0d96bc117d1f1cda90669d088490e741952e1ad7ff874e9e8966e474314	modern-accent-wide-dark-22/input.png	Purple Input track	Compare against native section role
+ccfe75c42caf350c6e307ab2f8755b0bc6a89dd1ab6adbeac709e04d446d6d15	modern-accent-wide-dark-22/machines.png	Root Machines selected	Check isolation after route change
+bbb1ed1463f7e5567e2bd3451d5cefc11797a9206d5183c010cc3d7530a7c599	modern-accent-wide-dark-22/menu.png	Info marked selected	Keep system menu and neutral label contrast
+bacdc13d27a0e534be9b13c6e73f664136bf1c372d977de8d741a847d3bd982d	modern-accent-wide-light-22/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+649caa5873723f709f1762471db673f93d393da25c76350feeb6e4688351bb85	modern-accent-wide-light-22/bridge.png	Orange Bridge track	Compare against native section role
+625aac97f856eaee857984f4552e10c510ffa22c70d5a90a026e12451af12015	modern-accent-wide-light-22/display.png	Blue Display track	Compare against native section role
+5f9c6e00142a12fb9911490bf2b69aeed290e6c08e7300f65c6e66eae119971f	modern-accent-wide-light-22/graphics.png	Red Graphics track	Compare against native section role
+c47301aa2f62989238c668cac02ee94cfef83f7987d364dbf1e571f0a42b5fe3	modern-accent-wide-light-22/input.png	Purple Input track	Compare against native section role
+83ad6cd55f96a46d88a5fafb8db747bc9f64d9d0558271e6248837704d8ea87f	modern-accent-wide-light-22/machines.png	Root Machines selected	Check isolation after route change
+564b5f51efe4421b6879f03e4cf6975f3fed72bba6524fe0fd8aa9a3682fd13a	modern-before14/display.png	Unscoped green Display track	Restore the missing section declaration
+e19b2c57654b6c143b6be5faf3a16a00d86cd30bb619b0610c56cadbb5e5abcd	modern-split23/after-north.png	scope-all, wwn.machines.row.north, tab-machines	Review selection and visibility
+8de2d6f6a5e12324ba88cd6cb8bc4630a86d54b2d6f6a41778cf758318973c86	modern-split23/after-test.png	scope-all, wwn.machines.row.test, tab-machines	Review selection and visibility
+910c3b2727f71f249e34a5e2e261192c7b242760ea8a54d5de79cd13ce9b645b	modern-split23/focus-north.png	tab-machines	Review selection and visibility
+d62172c4a0bbc6c16b29a273cd234585fec08852c775de1ee93f6bd44345a6b0	modern-split23/focus-test.png	tab-machines	Review selection and visibility
+7d7f90248f21a6f38ed356b069664e64dac80ff6a5ee2937f36fbbf869a732b6	modern-split23/portrait.png	client-tab-library, scope-all, tab-machines	Review selection and visibility
+428be405075b863142f4ea0e51a158bd2999a708c3e3954e6ea178cbf55704e7	modern-split23/rotated.png	scope-all, wwn.machines.row.north, tab-machines	Review selection and visibility
+4a0618fef090f42e4005cecee4ca44669092555c5e5dfe5155306668b695a73b	modern-split23/selected-test.png	scope-all, wwn.machines.row.test, tab-machines	Review selection and visibility
+8830eeebed1a35b390db0c615a795ef1d95eee2ab62e2866640d6ae5b26e1da6	modern-split23/settings-rotated.png	settings-section-display, tab-settings	Review selection and visibility

@@ -1,0 +1,6 @@
+    t =      nans Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' started.
+    t =     0.43s     Interface orientation changed to Portrait
+330: error: -[WawonaProductUITests.Accent014 testLibrary] : Failed to terminate com.aspauldingcode.wawona.exact:10136: Failed to terminate com.aspauldingcode.wawona.exact:0
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' failed (74.779 seconds).
+** TEST FAILED **

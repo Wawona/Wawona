@@ -1,0 +1,19 @@
+    t =      nans Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' started.
+    t =     0.99s     Interface orientation changed to Portrait
+    t =     2.47s             Interface orientation changed to Landscape Right
+    t =    11.78s Tap "tab-settings" Button
+    t =    15.50s Tap "settings-section-display" Button
+    t =    18.68s Tap "settings-section-input" Button
+    t =    21.84s Tap "settings-section-graphics" Button
+    t =    24.80s Swipe up "wawona-settings" ScrollView
+    t =    26.26s Tap "settings-section-bridge" Button
+    t =    29.29s Swipe up "wawona-settings" ScrollView
+    t =    30.57s Tap "settings-section-about" Button
+    t =    32.51s Tap "select-logLevel" Button
+    t =    35.73s Tap "Info" Button
+    t =    39.78s Swipe down "wawona-settings" ScrollView
+    t =    40.94s Tap "settings-section-display" Button
+    t =    42.83s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' passed (47.085 seconds).
+** TEST SUCCEEDED **
