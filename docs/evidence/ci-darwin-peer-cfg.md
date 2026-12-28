@@ -50,3 +50,33 @@ Ubuntu documents xkb-data for both Noble and Resolute. YAML parsing and
 package-list output passed the valid case and rejected missing, malformed and
 ambiguous paths (exit 1 each). This is a shell preflight test, not a compositor
 startup receipt. Re-run the real Linux conformance battery after publication.
+
+## Dec 27: actual WLCS baseline and geometry candidate
+
+Run https://github.com/Wawona/Wawona/actions/runs/52186731137
+at ba1e0ddda351c6b359d848f0bc95cd81fa9a2cdc completed the full WLCS
+battery on both Linux architectures. The explicit XKB database fixed startup.
+Both reported 1,180 passes, 41 gtest failures and four gtest skips; strict
+scorer reported 45 failures / 1,225 scored, 96.327%, exit 1. Baseline
+failures are identical across architectures. In particular, the direct
+stable and v6 XDG pointer and touch geometry tests report ignored window
+geometry; region edge tests report coordinates off by (12, 5).
+
+Upstream WLCS v1.8.1 display_server.h describes the position hook as
+positioning the left/top of the window, and its XDG stable regression
+explicitly expects surface-local coordinates (20+35, 30+12) for geometry
+origin (35,12), window origin (200,280) and point (220,310).
+Source: https://github.com/MirServer/wlcs/blob/v1.8.1/tests/xdg_toplevel_stable.cpp
+
+Candidate: the compositor-managed scene now anchors the XDG geometry to
+the window position, translating the buffer origin without conflating
+logical placement with whether CSD/SSD pixels are cropped. Direct
+subsurfaces use the actual applied crop in the same coordinate frame.
+Native rootless and kiosk placement remain unchanged. No change to
+the WLCS integration, scorer, thresholds, or skips.
+
+Exact extracted helper and its four checked-in unit tests compiled and
+ran with rustc 1.100.1 on arm64 macOS (exit 0, 4 passed). This is only
+a mathematical regression check; full compositor compile and WLCS
+comparison on both Linux architectures must still run. Do not claim a
+conformance improvement before it is measured.
