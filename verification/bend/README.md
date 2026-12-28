@@ -6,7 +6,7 @@ Bend 2.0.40 checks these files. The compositor does not compile them.
 |---|---|
 | `job.bend` | Models of the Rust helpers below |
 | `LAWS.bend` | Requirements. Review edits here on their own |
-| `laws.lock` | Approval record. A dropped, renamed, or rewritten law fails `prove bend` until this file changes in the same edit |
+| `laws.lock` | Accepted law body hashes. A PR must retain every entry from its trusted base; new laws may be added |
 | `PROOF.bend` | Proofs that those requirements hold for the models |
 
 | Law group | Rust helper |
@@ -48,3 +48,53 @@ on the Loom counter. Fractional scale's law is the floor of 120. A concrete
 is not a separate law.
 
 Rust tests for these helpers: `cargo test --manifest-path verification/helpers-check/Cargo.toml`.
+
+## North Star gate
+
+The Rust `xtask` tooling enforces the accepted requirements in addition to the
+Bend model. On an ordinary pull request:
+
+```sh
+cargo xtask prove bend --trusted-base "$BASE_SHA" --out verification-out/bend.ndjson
+cargo test --locked --manifest-path xtask/Cargo.toml --test north_star
+```
+
+The trusted base is the immutable GitHub PR base commit (not a candidate-chosen
+file). The gate checks the current law lock against the law bodies, retains
+all accepted law names and hashes, retains all platform identities and alias
+memberships from `platforms.json`, and requires both the Bend checker and
+Lean kernel verdict. The protected Verification report includes this lane.
+A missing executable, empty/ambiguous lock, absent verdict, or a deleted
+platform or law fails. Both proof tools are pinned and their release archive
+hashes are verified on CI; neither is linked into Wawona.
+
+The retention predicate has three Bend laws and an exhaustive Rust truth
+table. Rust's inventory parser and map comparison have additional negative
+tests. This establishes retention of the named obligations, not correctness
+of every Rust function or native UI. Bind future model laws to actual
+production Rust transitions with exhaustive/differential or Kani/Verus
+checks; preserve native visual, protocol, security, packaging and physical
+device evidence as separate gates.
+
+An ordinary agent may add a law with a proof and production trace, but must
+not weaken an accepted law, remove a platform, or modify the checker to
+authorize itself. Intent changes require separate owner review of the
+existing obligation, replacement, impact and mutation test. The base
+comparison is not a security boundary against someone with permission to
+rewrite protected CI itself; keep the policy and gate under separately
+controlled review/rulesets. Do not use a candidate-defined "approved" flag to
+override the gate.
+
+### Next North Star obligations (not yet proven)
+
+| Obligation | Verification owner |
+|---|---|
+| Mode A cannot carry Mode B-only capabilities; Mode B targets iOS/iPadOS 13 through latest | Rust artifact policy and actual Mach-O / entitlement / install receipts, with explicit blocked versions |
+| Wayland only advertises negotiated host capabilities | Production Rust protocol helpers, model laws and real client registry/readback tests |
+| Expanded layouts always have a valid selection or intentional empty state; session lifecycle and window policy remain consistent | Shared Contract and Rust transitions, Bend laws, real native interaction tests |
+| Native UI quality and density do not regress across supported OS versions and watch shapes | Measured stock comparison, actual layout and interaction receipts. A theorem cannot grade taste |
+| Every published support claim is qualified by matching commit, build, device, interaction, protocol and channel receipts | Rust release admission and independently verifiable artifacts |
+| Clean, slim, fast build and runtime budgets | Measured compiler and runtime benchmarks, no new product proof-tool dependencies |
+
+Do not claim one model covers the entire application. A new requirement must
+name its production binding, positive/negative checks and unproved states.

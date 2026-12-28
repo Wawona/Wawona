@@ -134,8 +134,9 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   laws for session, nav, clamp, SSH port, and protocol predicates live in
   `verification/bend/` and run as `cargo xtask prove bend` (checker plus
   `--verdict`). Stage 2 UI laws use that bridge: Contract action, `wawona-laws`,
-  Bend model. Do not add a second navigator. `laws.lock` must change in the
-  same edit as any law drop, rename, or rewrite. Org
+  Bend model. Do not add a second navigator. The North Star gate retains accepted law names, hashes, platform IDs and alias
+  memberships from the immutable PR base. Agents may add laws with proof but
+  must not authorize their own law removal/rewrite or edit the gate to bypass it. Org
   tool map and navigation: `docs/verification-matrix.md`. CI check
   **Verification report** (`verify-all.yml`). Skill `wawona-formal-verification`
   plus `wawona-mission-critical`. Factor clamp/sanitize/SHM bounds into named

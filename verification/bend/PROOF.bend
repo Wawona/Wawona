@@ -428,3 +428,14 @@ def Laws.sole_sidebar_stays():
 
 def Laws.painted_becomes_catalog():
   {==}
+
+def Laws.retained_requirement_kept():
+  {==}
+
+def Laws.retained_requirement_changed_refused():
+  {==}
+
+def Laws.additional_requirement_allowed(unchanged):
+  match unchanged:
+    case False{}: {==}
+    case True{}: {==}

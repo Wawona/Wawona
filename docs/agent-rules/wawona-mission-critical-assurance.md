@@ -18,8 +18,11 @@ creates a second semantics that Kani, Verus, and Miri do not jointly cover.
 Stage 2 UI laws use one bridge: Contract action, `wawona-laws` transition,
 Bend model of that transition. Exact `back` / `open` / `select` stay the
 live navigator. Do not add a second Bend navigation stack. Agents may edit
-helpers and proofs. Agents may not drop, rename, or rewrite a law in
-`LAWS.bend` unless `verification/bend/laws.lock` changes in the same edit.
+helpers and proofs. Agents may add laws and proofs, but must retain every accepted law name and
+body hash, and platform/alias obligations, relative to the immutable PR base.
+An agent may not authorize its own rewrite by editing `laws.lock`.
+The required Verification report runs the pinned Bend checker and kernel
+verdict through Cargo/xtask. See `verification/bend/README.md`.
 `wawona-laws` `coverage` must name every `app.contract` action, every catalog
 interface, and every erroneous-check helper. `ErroneousChecks::None` is
 no-client-error. Negative-integer checks stay `kani`.
