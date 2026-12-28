@@ -127,11 +127,16 @@ async function shot(cdp, filename) {
 }
 
 async function setViewport(cdp, width, height, scheme = 'light') {
+  const isTouch = width < 600;
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
     deviceScaleFactor: 2,
-    mobile: width < 600,
+    mobile: isTouch,
+  });
+  await cdp.send('Emulation.setTouchEmulationEnabled', {
+    enabled: isTouch,
+    maxTouchPoints: isTouch ? 5 : 1,
   });
   await cdp.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: scheme }],
@@ -191,6 +196,8 @@ async function auditDom(cdp) {
     };
     const add = q('[data-testid="machine-add"]');
     const settings = q('[data-testid="toolbar-settings"]');
+    const sidebar = q('[data-testid="wawona-machines-sidebar"]');
+    const bottomBar = q('[data-testid="wawona-bottom-bar"]');
     const scopeAll = q('[data-testid="scope-all"]');
     const firstRow = q('[data-testid^="wwn.machines.row."]');
     const allRows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')];
@@ -209,6 +216,9 @@ async function auditDom(cdp) {
       viewport: { vw, vh, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1 },
       add: add ? { rect: rect(add), bg: addBg, color: addColor, contrast: contrast(addColor, addBg), styleAttr: add.getAttribute('data-exact-button-style') } : null,
       scopeAll: scopeAll ? { rect: rect(scopeAll) } : null,
+      sidebarTop: sidebar ? Math.round(sidebar.getBoundingClientRect().top) : null,
+      sidebarHeight: sidebar ? Math.round(sidebar.getBoundingClientRect().height) : null,
+      hasBottomBar: !!bottomBar,
       settings: settings ? { rect: rect(settings), label: settings.getAttribute('aria-label') } : null,
       addLeftOfSettings: !!(add && settings && add.getBoundingClientRect().left < settings.getBoundingClientRect().left),
       selectsCount: document.querySelectorAll('select').length,
@@ -268,11 +278,18 @@ try {
     report.captures[name] = { file: `${name}.png`, bytes, dom };
     assert.equal(dom.viewport.hOverflow, false, `${name}: horizontal overflow detected`);
     assert.equal(dom.unnamedVisibleButtons, 0, `${name}: unnamed visible button found`);
-    assert.equal(dom.addLeftOfSettings, true, `${name}: Add must be left of Settings`);
     assert.equal(dom.selectsCount, 0, `${name}: expected compact popover instead of raw select stack`);
     assert.equal(dom.firstRow?.visibleInViewport, true, `${name}: first row must be visible`);
     assert.equal(dom.add?.bg, 'rgb(0, 117, 255)', `${name}: Add button must be primary blue`);
-    record(`viewport:${name}`, true, { addH: dom.add?.rect?.h, scopeH: dom.scopeAll?.rect?.h, addContrast: dom.add?.contrast });
+    if (w >= 700) {
+      assert.equal(dom.addLeftOfSettings, true, `${name}: Add must be left of Settings`);
+      assert.equal(dom.sidebarTop, 0, `${name}: sidebar must reach top y=0, got ${dom.sidebarTop}`);
+      assert.equal(dom.sidebarHeight, h, `${name}: sidebar must span full viewport height ${h}, got ${dom.sidebarHeight}`);
+    } else {
+      assert.equal(dom.hasBottomBar, true, `${name}: portrait must show bottom navigation bar`);
+      assert.equal(dom.settings, null, `${name}: portrait must not duplicate Settings gear in header`);
+    }
+    record(`viewport:${name}`, true, { addH: dom.add?.rect?.h, scopeH: dom.scopeAll?.rect?.h, sidebarTop: dom.sidebarTop, hasBottomBar: dom.hasBottomBar, addContrast: dom.add?.contrast });
   }
 
   // Interactive flows on desktop light
@@ -319,7 +336,7 @@ try {
   report.interactions.filterMenuOpen = menuState;
   await shot(cdp, 'desktop-filter-menu.png');
   assert.equal(menuState.open, true, 'filter popover must open');
-  assert.equal(menuState.separators, 2, 'filter popover must have 2 group separators');
+  assert.equal(menuState.items.length, 10, `expected 10 menuitemradio items, got ${menuState.items.length}`);
   record('menu:open-grouped', true, menuState);
 
   // Escape dismiss
@@ -405,7 +422,26 @@ try {
   await cdp.mustClick('[data-testid="settings-close"]');
   await wait(350);
 
-  // 6. Keyboard focus check
+  // 6. Portrait expandable bottom Search flow
+  await setViewport(cdp, 390, 844, 'light');
+  await wait(250);
+  await cdp.mustClick('[data-testid="bottom-search-open"]');
+  await wait(250);
+  const portraitSearchLab = await clearAndTypeSearch(cdp, 'Lab');
+  report.interactions.portraitSearchLab = portraitSearchLab;
+  await shot(cdp, 'phone-portrait-search-open.png');
+  assert.deepEqual(portraitSearchLab.rows, ['wwn.machines.row.lab'], `portrait search Lab expected only lab, got ${JSON.stringify(portraitSearchLab.rows)}`);
+  await cdp.mustClick('[data-testid="bottom-search-close"]');
+  await wait(250);
+  const portraitAfterClose = await cdp.eval(`({
+    hasBottomTabs: !!document.querySelector('[data-testid="bottom-tab-machines"]'),
+    rows: [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.dataset.testid),
+  })`);
+  assert.equal(portraitAfterClose.hasBottomTabs, true, 'closing search must restore bottom tabs');
+  assert.equal(portraitAfterClose.rows.length, 4, 'closing search must restore all 4 rows');
+  record('portrait:expandable-search', true, { portraitSearchLab, portraitAfterClose });
+
+  // 7. Keyboard focus check
   await setViewport(cdp, 1280, 800, 'light');
   await pressKey(cdp, 'Tab', 'Tab', 9);
   await pressKey(cdp, 'Tab', 'Tab', 9);
