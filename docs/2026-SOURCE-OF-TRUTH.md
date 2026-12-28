@@ -1,5 +1,7 @@
 # Wawona. Single Source of Truth (2026)
 
+> [NORTH_STAR](../NORTH_STAR.md) defines the current mission, ownership, platform capabilities and evidence requirements; [platforms.json](../platforms.json) defines ALL_TARGETS. Earlier factual or roadmap prose here must be reconciled with those sources. No release status may be inferred from historical catalog prose.
+
 This document is the canonical reconciliation point for facts that were
 previously scattered (and drifting) across the docs tree: protocol counts,
 per-platform scope, the X11 story, and settings inventory. When any of these

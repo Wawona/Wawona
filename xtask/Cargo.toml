@@ -11,6 +11,7 @@ name = "xtask"
 path = "src/main.rs"
 
 [dependencies]
+wawona-north-star = { path = "../verification/north-star" }
 wawona-bridge = { path = "../crates/wawona-bridge" }
 libc = "0.2"
 anyhow = "1"

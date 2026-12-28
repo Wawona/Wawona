@@ -2,6 +2,8 @@
 
 Guidance for AI agents working in this repository.
 
+**NORTH_STAR:** Read [Wawona's North Star](NORTH_STAR.md) before planning or changing any Wawona product. It defines the shared architecture, native capability and proof requirements for ALL_TARGETS. Run `cargo xtask verify north-star`; never claim release readiness without the target release gate. Historical instructions that conflict with NORTH_STAR must be reconciled.
+
 **Host-Wayland pivot (current north star):** one job is foreign-host Wayland
 compositing. ExactUI launches Wayland apps. Own bridge (`crates/wawona-bridge`),
 not waypipe-rs. No Relay/wasm product. Mac tip is nix-less. Forced Vulkan ICD

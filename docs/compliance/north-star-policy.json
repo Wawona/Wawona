@@ -1,0 +1,761 @@
+{
+  "schema": 1,
+  "alias": "ALL_TARGETS",
+  "gates": [
+    "contract",
+    "native_host_build",
+    "product_build",
+    "launch",
+    "native_interaction",
+    "native_visual_review",
+    "platform_conventions",
+    "native_ui_components",
+    "native_ux_workflows",
+    "exact_demo_matrix",
+    "real_client_pixels",
+    "native_window_lifecycle",
+    "input_and_accessibility",
+    "graphics_cpu",
+    "graphics_gpu",
+    "protocol_advertisement",
+    "protocol_behavior",
+    "security_and_distribution",
+    "performance",
+    "reproducible_release",
+    "cross_target_regression"
+  ],
+  "profiles": {
+    "ios": {
+      "native_ui": "UIKit mobile scenes",
+      "input": "touch, text/IME, optional peripherals",
+      "windows": "system-managed scenes; no emulated OS chrome",
+      "constraints": "safe areas, suspend/resume, permissions, memory",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "ipados": {
+      "native_ui": "UIKit adaptive scenes",
+      "input": "touch, keyboard, pointer when available",
+      "windows": "system-managed multitasking/resizing",
+      "constraints": "external outputs when allowed, scene lifecycle",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "macos": {
+      "native_ui": "AppKit native rootless desktop",
+      "input": "pointer, keyboard, touch when available",
+      "windows": "native independent toplevels, CSD/SSD negotiation",
+      "constraints": "actual OS/hardware services; native bell, GPU and multiple outputs",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "android": {
+      "native_ui": "native Android surfaces",
+      "input": "touch, IME, optional pointer/keyboard",
+      "windows": "system-managed activity/surface and permitted desktop mode",
+      "constraints": "fold/resize, lifecycle, permissions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.android.com/design/ui",
+        "https://m3.material.io/"
+      ]
+    },
+    "web": {
+      "native_ui": "real browser DOM",
+      "input": "browser-supported focus, pointer, touch, keyboard",
+      "windows": "browser constrained surface presentation",
+      "constraints": "browser sandbox, graphics capabilities, accessibility",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://html.spec.whatwg.org/",
+        "https://www.w3.org/TR/WCAG22/",
+        "https://www.w3.org/WAI/ARIA/apg/"
+      ]
+    },
+    "windows": {
+      "native_ui": "native Windows desktop",
+      "input": "pointer, keyboard, touch, IME when available",
+      "windows": "native independent toplevels, CSD/SSD negotiation",
+      "constraints": "DPI, taskbar, native graphics and accessibility",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://learn.microsoft.com/en-us/windows/apps/design/",
+        "https://learn.microsoft.com/en-us/windows/apps/design/basics/navigation-basics"
+      ]
+    },
+    "visionos": {
+      "native_ui": "native spatial scenes",
+      "input": "gaze, gesture, focus, optional accessories",
+      "windows": "system-managed spatial/2D windows",
+      "constraints": "spatial constraints and actual supported device",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "tvos": {
+      "native_ui": "native focus/remote controls",
+      "input": "remote, D-pad, optional keyboard",
+      "windows": "primary-display system surface",
+      "constraints": "focus order, back, text entry and viewing distance",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "watchos": {
+      "native_ui": "native compact watch UI",
+      "input": "touch/crown, optional supported accessories",
+      "windows": "single compact system surface",
+      "constraints": "power, memory, no assumed desktop peripheral",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals"
+      ]
+    },
+    "wearos": {
+      "native_ui": "native wearable UI",
+      "input": "touch/rotary when supported",
+      "windows": "compact system surface",
+      "constraints": "round/square layout, power and lifecycle",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.android.com/design/ui/wear"
+      ]
+    },
+    "asteroidos": {
+      "native_ui": "native platform wearable UI",
+      "input": "actual device-supported input",
+      "windows": "compact system surface",
+      "constraints": "device shape, power and rendering capability",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://wiki.asteroidos.org/index.php/Applications",
+        "https://wiki.asteroidos.org/index.php/Quick_Start_Guide",
+        "https://github.com/AsteroidOS/qml-asteroid"
+      ]
+    },
+    "linux": {
+      "native_ui": "stock Linux host controls",
+      "input": "pointer, keyboard, touch, IME when available",
+      "windows": "native toplevels on supported Wayland/X11 hosts",
+      "constraints": "GTK/libadwaita, compositor and desktop environment capabilities",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "design_references": [
+        "https://developer.gnome.org/hig/",
+        "https://develop.kde.org/hig/"
+      ]
+    },
+    "carplay": {
+      "native_ui": "approved automotive templates",
+      "input": "permitted host touch/rotary/voice controls",
+      "windows": "no arbitrary client surfaces without verified permission",
+      "constraints": "driver safety, permitted categories and host restrictions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "restricted_templates",
+      "conditional_gates": [
+        "graphics_gpu",
+        "real_client_pixels",
+        "graphics_cpu",
+        "protocol_behavior"
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals",
+        "https://developer.apple.com/design/human-interface-guidelines/carplay",
+        "https://developer.apple.com/documentation/carplay/"
+      ]
+    },
+    "android_auto": {
+      "native_ui": "approved automotive templates",
+      "input": "permitted host input modes",
+      "windows": "no arbitrary client surfaces without verified permission",
+      "constraints": "driver safety, permitted categories and projection restrictions",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "restricted_templates",
+      "conditional_gates": [
+        "graphics_gpu",
+        "real_client_pixels",
+        "graphics_cpu",
+        "protocol_behavior"
+      ],
+      "design_references": [
+        "https://developers.google.com/cars/design/android-auto"
+      ]
+    },
+    "external_display": {
+      "native_ui": "Native host-dependent output experience across Apple, Android, desktop and web",
+      "input": "Host capability-specific input and focus negotiation; distinguish noninteractive mirroring and interactive extended displays",
+      "windows": "Host-managed display/session/window placement; no assertion that every platform offers an interactive second display",
+      "constraints": "Validate each host/device/OS combination: attach/detach, mirror vs extended, mode/scale/refresh, per-display input/focus, window relocation, permission and resource behavior",
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "release_kind": "rootless",
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "host_profiles": [
+        {
+          "host": "ios",
+          "mode": "mirroring or noninteractive secondary scene",
+          "constraints": "UIKit system chooses scene role; do not assume interactive extended desktop.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle"
+        },
+        {
+          "host": "ipados",
+          "mode": "interactive extended windows on compatible iPads; mirroring otherwise",
+          "constraints": "System-managed scenes and compatible display/peripherals; device-specific proof.",
+          "source": "https://support.apple.com/en-us/105075"
+        },
+        {
+          "host": "android",
+          "mode": "supported Android 16 QPR3 phone desktop on connected display; supported tablet desktop spanning displays",
+          "constraints": "Hardware/OS and host policy dependent; use current Display and Window metrics; test hotplug, input and activity recreation.",
+          "source": "https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays"
+        },
+        {
+          "host": "macos",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-window output relocation, focus, scaling and hotplug."
+        },
+        {
+          "host": "windows",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-monitor DPI, focus, input routing and hotplug."
+        },
+        {
+          "host": "linux",
+          "mode": "native host compositor/window manager multi-output",
+          "constraints": "Verify applicable Wayland/X11 environment and output changes."
+        },
+        {
+          "host": "web",
+          "mode": "browser-permitted screen/window APIs",
+          "constraints": "Do not assume arbitrary external window placement or screen permissions."
+        }
+      ],
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals",
+        "https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays",
+        "https://learn.microsoft.com/en-us/windows/apps/design/",
+        "https://developer.gnome.org/hig/",
+        "https://develop.kde.org/hig/",
+        "https://html.spec.whatwg.org/"
+      ]
+    },
+    "iphone_duo": {
+      "native_ui": "UIKit native adaptive foldable iPhone UI",
+      "input": "touch, optional peripherals; native focus and gestures",
+      "windows": "iOS system scenes, adaptive compact/regular layouts and Split View; inner/outer display transitions",
+      "constraints": "Use view size, safe areas and reserved regions where available; preserve active Wayland session and focus across fold/unfold/rotation; actual device proof required",
+      "sources": [
+        "https://developer.apple.com/iphone-duo/prepare/",
+        "https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless",
+      "design_references": [
+        "https://developer.apple.com/design/human-interface-guidelines/",
+        "https://developer.apple.com/documentation/technologyoverviews/interface-fundamentals",
+        "https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo"
+      ]
+    },
+    "android_foldables": {
+      "native_ui": "Native Android adaptive foldable and dual-screen UI",
+      "input": "touch, pointer/keyboard/IME if available; hinge-aware routing",
+      "windows": "System-managed activity/surface, window size classes, WindowManager posture, separating and occluding hinge",
+      "constraints": "Handle hinge bounds and posture, inner/outer displays, configuration changes without losing Wayland session, focus or render buffers; test actual supported devices",
+      "sources": [
+        "https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware",
+        "https://developer.android.com/codelabs/android-window-manager-dual-screen-foldables"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless",
+      "design_references": [
+        "https://developer.android.com/design/ui",
+        "https://m3.material.io/",
+        "https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware"
+      ]
+    },
+    "android_xr": {
+      "native_ui": "Native adaptive Android XR 2D panel first, spatial primitives when proven",
+      "input": "device-supported gaze/gesture/controller/pointer/keyboard and accessible focus",
+      "windows": "System-managed 2D panels/spatial scenes; distinguish headsets, wired glasses and companion-host modes",
+      "constraints": "No universal headset capability assumption. Test resize, focus, spatial placement, session lifecycle, performance and policy per hardware/SDK; no native compositor proof claimed",
+      "sources": [
+        "https://developer.android.com/develop/xr/",
+        "https://developer.android.com/develop/xr/jetpack-xr-sdk"
+      ],
+      "release_gates": [
+        "contract",
+        "native_host_build",
+        "product_build",
+        "launch",
+        "native_interaction",
+        "native_visual_review",
+        "platform_conventions",
+        "native_ui_components",
+        "native_ux_workflows",
+        "exact_demo_matrix",
+        "real_client_pixels",
+        "native_window_lifecycle",
+        "input_and_accessibility",
+        "graphics_cpu",
+        "graphics_gpu",
+        "protocol_advertisement",
+        "protocol_behavior",
+        "security_and_distribution",
+        "performance",
+        "reproducible_release",
+        "cross_target_regression"
+      ],
+      "conditional_gates": [
+        "graphics_gpu"
+      ],
+      "release_kind": "rootless",
+      "design_references": [
+        "https://developer.android.com/design/ui/xr"
+      ]
+    }
+  }
+}
