@@ -28,7 +28,7 @@ initial-back and initial-back-dark failed an immediate accessibility hit check o
 
 title-diagnosis is a clean product run with earlier title binding. It still produced zero cold title pixels. In a separate launch of this simulator app, LLDB inspection via public UIView subviews, superview, alpha, clipsToBounds and coordinate conversion showed the system title in a scroll view starting 44 points below its lower edge. See geometry.txt. Temporarily clearing the controller's top content scroll view in that process restored the heading. This was an experiment only. No debugger-altered image is included as acceptance evidence. Earlier binding was removed. The host change leaves clipping intact and excludes inset clipped readers from top-edge title ownership on iOS 26 and later.
 
-## Current evidence
+## Title fix evidence before the Dynamic Type change
 
 Use current/Wawona.app.astra-receipt for the exact build pair. Wawona d08e7b91 and Exact b9b8d442, iPhone 17 simulator, iOS 27.2, Xcode 27.3, iOS Simulator SDK 27.3, deployment target 17.0. The installed hashes are in current/edge14-installed.sha256. No iOS 15 support claim. The scoped hook suite passed 116 tests. No all-demo or all-platform claim.
 
@@ -36,4 +36,4 @@ Run run.sh and physical.sh separately with the standard large text setting in li
 
 Open issues include the trailing white safe-area band, an empty secondary area when no row is selected, floating tabs over lower content, and low-contrast custom client session buttons. Search and Close both reported false for accessibility hit testing even when coordinate taps succeeded. No VoiceOver result is inferred. This evidence covers a simulator, no device, iPad, or new macOS regression run. No private user references are included.
 
-The current dark accessibility-medium run of Search9 exited 0. Set the category with xcrun simctl ui UDID content_size accessibility-medium and restore the original category after testing. This exercises a single larger text size. The fixed title sampling frame applies only at standard large. The independent current/ax run exited 65 on the Search button after Back at standard large, even after waiting for isHittable. The simulator was restored to dark and large.
+The d08e7b91 dark accessibility-medium run of Search9 exited 0. Set the category with xcrun simctl ui UDID content_size accessibility-medium and restore the original category after testing. This exercises a single larger text size. The fixed title sampling frame applies only at standard large. The independent current/ax run exited 65 on the Search button after Back at standard large, even after waiting for isHittable. The simulator was restored to dark and large.

@@ -1,4 +1,4 @@
-d8e5e319cfb894d6857f197829dafc2d03ab19123e204f43d268ea99890999a9  ./README.md
+7485c6afb6d2e34e176f1c518139692addfd085aa3472828637623155baeb4f7  ./README.md
 979b894f2d91bf199766571d58024f020d1a44a417da5f48e1fa1cdf554a14f5  ./ax-dark/exit
 2403b06d281234978de02378344598e5af41c39ec03140fbb5d93a0c97601e48  ./ax-dark/portrait-back.ax.txt
 fc82647d2b0731438e66943f75c8680b50eb6e36217a42da992fb07b3235d50d  ./ax-dark/portrait-back.png
@@ -65,6 +65,7 @@ df632af5d13d888634263e077ec1fb93b0c01997f17d8ca5cb4826038aec4210  ./current/acce
 9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  ./current/accessibility-medium/exit
 49ec8233c8c1a8d1f8910703f7dcdf5a9142ecaa90d3784b821df8a89f77a007  ./current/accessibility-medium/filtered.ax.txt
 706f10530dff6abd5270ca7d952940f50b369217dd1014ece2ef72a94ac948eb  ./current/accessibility-medium/filtered.png
+bc1b173248bdd21a6fdae12b9a76185149a34949bfdf59755e0cf9b1b3731de1  ./current/accessibility-medium/labels.txt
 16abc4dccb8b43bc10e57494e4fb2271749051683483b6071f3a0605f2f838dd  ./current/accessibility-medium/landscape.ax.txt
 9d225c910820d2f2545a75f4d48964a373b15ca449eb9b4f9f1243d7a53cec1c  ./current/accessibility-medium/landscape.png
 b201839041c461295f1f9cd38956adb42ea856681eb8a812a28ca739dc66ba6b  ./current/accessibility-medium/open.ax.txt

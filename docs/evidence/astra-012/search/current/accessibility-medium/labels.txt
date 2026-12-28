@@ -1,0 +1,4 @@
+                    Button, {{20.0, 186.0}, {97.0, 45.7}}, identifier: 'inspector-start', label: 'Focus'
+                    Button, {{125.0, 186.0}, {81.0, 45.7}}, identifier: 'inspector-stop', label: 'Stop'
+                          StaticText, {{36.0, 579.3}, {54.2, 170.0}}, label: 'Pointer Emulation'
+                          StaticText, {{36.0, 346.3}, {205.9, 34.0}}, label: 'Method'
