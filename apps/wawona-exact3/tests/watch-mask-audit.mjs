@@ -86,6 +86,25 @@ try {
     fs.writeFileSync(path.join(shotOutDir, name), Buffer.from(data, 'base64'));
   }
 
+  function navGeometry(id, width, height, chin) {
+    const back = document.querySelector('[data-testid="' + id + '"]');
+    const title = back?.parentElement?.querySelector('h1,[role="heading"]');
+    const glyph = back?.querySelector('svg');
+    if (!back || !title || !glyph) return { safe: false, centered: false };
+    const br = back.getBoundingClientRect(), gr = glyph.getBoundingClientRect();
+    const range = document.createRange(); range.selectNodeContents(title);
+    const tr = range.getBoundingClientRect();
+    const r = Math.min(br.width, br.height) / 2, cx = br.left + br.width/2, cy = br.top + br.height/2;
+    const R = width/2;
+    const within = Math.hypot(cx-R, cy-height/2)+r <= R+0.5 && cy+r <= height-chin;
+    const hit = (x,y) => back.contains(document.elementFromPoint(x,y));
+    const inner = Array.from({length:64},(_,i)=>i*Math.PI/32).every(t=>hit(cx+(r-1)*Math.cos(t),cy+(r-1)*Math.sin(t)));
+    const cornersExcluded = [[br.left+0.5,br.top+0.5],[br.right-0.5,br.top+0.5],[br.left+0.5,br.bottom-0.5],[br.right-0.5,br.bottom-0.5]].every(([x,y])=>!hit(x,y));
+    const delta = (gr.left+tr.right)/2-R;
+    return {safe: within && inner && cornersExcluded && br.width >= 31.9 && br.height >= 31.9,
+      centered: Math.abs(delta) <= 2, delta, width:br.width,height:br.height,cx,cy,r,within,inner,cornersExcluded};
+  }
+
   const checks = [];
   for (const prof of [
     { name: 'round-192', w: 192, h: 192, chin: 0 },
@@ -181,7 +200,7 @@ try {
           hasFloatingPopover: !!document.querySelector('#catalog-options:popover-open'),
           itemCount: items.length,
           allFitWidth: items.every(i => i.fitsW),
-          backSafe: br ? [[br.left, br.top], [br.right, br.top], [br.left, br.bottom], [br.right, br.bottom]].every(([x, y]) => Math.hypot(x - R, y - R) <= R + 0.5) : false,
+          backRect: br ? {x: br.left,y:br.top,w:br.width,h:br.height} : null,
         };
       })()`,
     })).result.value;
@@ -189,7 +208,8 @@ try {
     assert.equal(menuCheck.optionsScrollTop, 0, `${prof.name}: Options inherited non-zero scrollTop=${menuCheck.optionsScrollTop}`);
     assert.equal(menuCheck.hasFloatingPopover, false, `${prof.name}: floating popover must not open on watch`);
     assert.equal(menuCheck.allFitWidth, true, `${prof.name}: menu item overflows viewport width`);
-    assert.equal(menuCheck.backSafe, true, `${prof.name}: watch-actions-back clips circular rim`);
+    const optionsNav = (await send('Runtime.evaluate',{returnByValue:true,expression:`(${navGeometry.toString()})("watch-actions-back",${prof.w},${prof.h},${prof.chin})`})).result.value;
+    assert.ok(optionsNav.safe && optionsNav.centered, `${prof.name}: Options navigation shape or optical alignment ${JSON.stringify(optionsNav)}`);
     await saveShot(`${prof.name}-menu.png`);
 
     // 3. Test real tap Pinned only -> asserts pinnedCount === 2
@@ -265,6 +285,9 @@ try {
         };
       })()`,
     })).result.value;
+    const settingsNav = (await send('Runtime.evaluate',{returnByValue:true,expression:`(${navGeometry.toString()})("watch-settings-back",${prof.w},${prof.h},${prof.chin})`})).result.value;
+    assert.ok(settingsNav.safe && settingsNav.centered, `${prof.name}: Settings navigation shape or optical alignment ${JSON.stringify(settingsNav)}`);
+    await saveShot(`${prof.name}-settings.png`);
     assert.equal(sGeom.displayHasSvg, true, `${prof.name}: Display missing icon`);
     assert.equal(sGeom.graphicsHasSvg, true, `${prof.name}: Graphics missing icon`);
     const dx = Math.abs(mRow.x - sGeom.displayRect.x);
@@ -294,6 +317,8 @@ try {
       firstRowY: geom.firstRow.y,
       maxRowGap: geom.maxRowGap,
       menuCheck,
+      optionsNav,
+      settingsNav,
       pinnedCount,
       allCount,
       searchCheck,
