@@ -462,6 +462,26 @@ component Wawona:
   derive pageStart = libraryOffset < orderedMachines.length ? libraryOffset : 0
   derive shownMachines = orderedMachines.slice(pageStart, pageStart + 32).slice(0, 32)
   derive catalogOverflow = queryNorm == "" ? catalogRows.length > libraryRows.length : catalogHits.length > searchHits.length
+  // Opening an inspector must never run a client. Fall back within the visible
+  // page without overwriting the explicit selection when a filter hides it.
+  derive splitLibrary = appleSidebar && nav.tab == "machines" && browsingMachines && (top(nav).name == "machines" || top(nav).name == "detail")
+  derive splitTarget = top(nav).name == "detail" && shownMachines.some(m => m.id == machineId) && (selectedSidebarId == "" || !shownMachines.some(m => m.id == selectedSidebarId)) ? machineId : activeWideMachineId
+  task restoreInspector when splitLibrary && catalogReady && !pending(catalogHits) && splitTarget != machineId key=splitTarget:
+    after(1, reconcileInspector)
+  action reconcileInspector:
+    if splitLibrary && catalogReady && !pending(catalogHits) && splitTarget != machineId:
+      if splitTarget == "":
+        nav = back(nav)
+      elif top(nav).name == "detail":
+        nav = replace(nav, path("detail", splitTarget))
+      else:
+        nav = push(nav, path("detail", splitTarget))
+  task restoreSection when appleSidebar && nav.tab == "settings" && top(nav).name == "settings" key=lastSettingsSection:
+    after(1, reconcileSection)
+  action reconcileSection:
+    if appleSidebar && nav.tab == "settings" && top(nav).name == "settings":
+      let valid = lastSettingsSection == "input" || lastSettingsSection == "graphics" || lastSettingsSection == "environment" || lastSettingsSection == "tags" || (lastSettingsSection == "icloudSync" && showCloudSync) || lastSettingsSection == "permissions" || lastSettingsSection == "bridge" || lastSettingsSection == "ssh" || lastSettingsSection == "about" || lastSettingsSection == "dependencies"
+      nav = open(nav, path("section", valid ? lastSettingsSection : "display"))
   action previousMachines:
     libraryOffset = max(0, pageStart - 32)
   action nextMachines:
@@ -2118,6 +2138,9 @@ component Wawona:
                                 button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
                                   image "symbol:settings" width=22 height=22 color="AccentColor"
                             else:
+                              if appleSidebar:
+                                button press=showMachinesLibrary testId="session-library" aria-label="Machines" min-height=44 min-width=44:
+                                  image "symbol:layers"
                               h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
                               button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                                 image "symbol:close" width=20 height=20 color="-exact-label"
@@ -2137,7 +2160,7 @@ component Wawona:
                               border-radius=10
                               padding="8px 14px"
                               background-color="-exact-fill"
-                      if !isWearable && clientTabEncs.length > 0:
+                      if !isWearable && !appleSidebar && clientTabEncs.length > 0:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
