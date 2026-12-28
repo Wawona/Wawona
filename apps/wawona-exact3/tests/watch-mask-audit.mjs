@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
-// Mathematical round-watch & flat-tire mask DOM geometry + functional completeness audit.
+// Strict full-rectangle watch mask DOM geometry + functional completeness audit.
 // Diagnostic mask only (not a hardware claim).
+// Checks ALL 4 corners of header buttons, density (firstRow above midpoint),
+// scroll-to-last reachability inside circle/flat-tire safe area, and menu actions.
 // Usage: bun apps/wawona-exact3/tests/watch-mask-audit.mjs <pubDir> [exactServeMjs] [chromeBin]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -53,42 +55,47 @@ try {
   });
 
   const checks = [];
-  for (const size of [192, 227, 240]) {
-    await send('Emulation.setDeviceMetricsOverride', { width: size, height: size, deviceScaleFactor: 2, mobile: true });
+  for (const prof of [
+    { name: 'round-192', w: 192, h: 192, shape: 'circle', chin: 0 },
+    { name: 'round-227', w: 227, h: 227, shape: 'circle', chin: 0 },
+    { name: 'flat-tire-240', w: 240, h: 240, shape: 'flat-tire', chin: 22 },
+  ]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: prof.w, height: prof.h, deviceScaleFactor: 2, mobile: true });
     await send('Page.navigate', { url: `http://127.0.0.1:${servePort}/` });
     await wait(700);
     const geom = await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
-        const R = ${size} / 2;
-        const headerBtns = [...document.querySelectorAll('[data-testid="wawona-machines-header"] button')].map(b => {
-          const r = b.getBoundingClientRect();
+        const W = ${prof.w}, H = ${prof.h}, R = W / 2, CHIN = ${prof.chin};
+        const pointSafe = (x, y) => {
+          if (x < -0.5 || y < -0.5 || x > W + 0.5 || y > H - CHIN + 0.5) return false;
+          return Math.hypot(x - R, y - R) <= R + 0.5;
+        };
+        const rectInfo = (el) => {
+          const r = el.getBoundingClientRect();
           const corners = [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]];
           const maxDist = Math.max(...corners.map(([x, y]) => Math.hypot(x - R, y - R)));
-          return { id: b.dataset.testid, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), maxDist: Math.round(maxDist * 10) / 10, R, insideCircle: maxDist <= R + 0.5 };
-        });
-        const controls = ['scope-all', 'scope-pinned', 'machine-options'].map(tid => {
-          const el = document.querySelector('[data-testid="' + tid + '"]');
-          if (!el) return null;
-          const r = el.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          const centerDist = Math.hypot(cx - R, cy - R);
-          return { id: tid, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), centerDist: Math.round(centerDist * 10) / 10, hitInsideCircle: centerDist <= R - 2 };
-        });
-        const rows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(el => {
-          const r = el.getBoundingClientRect();
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          return { id: el.dataset.testid, y: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), centerInsideCircle: Math.hypot(cx - R, cy - R) <= R - 2 };
-        });
-        const fullyVisibleRows = rows.filter(r => r.y >= 0 && r.bottom <= ${size}).length;
+          return {
+            id: el.dataset.testid || el.tagName,
+            x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height),
+            bottom: Math.round(r.bottom),
+            maxDist: Math.round(maxDist * 10) / 10, R,
+            allCornersSafe: corners.every(([x, y]) => pointSafe(x, y)),
+          };
+        };
+        const headerBtns = [...document.querySelectorAll('[data-testid="machine-add"], [data-testid="watch-actions-open"]')]
+          .filter(b => b.getBoundingClientRect().width > 0)
+          .map(rectInfo);
+        const rows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(el => ({
+          ...rectInfo(el),
+          text: el.textContent.trim(),
+        }));
+        const fullyVisibleRows = rows.filter(r => r.y >= 0 && r.bottom <= H - CHIN).length;
         const maxRowGap = rows.length >= 2 ? Math.max(...rows.slice(1).map((r, i) => r.y - rows[i].bottom)) : 0;
         return {
-          size: ${size},
-          hOverflow: document.documentElement.scrollWidth > ${size} + 1,
+          name: ${JSON.stringify(prof.name)},
+          hOverflow: document.documentElement.scrollWidth > W + 1,
           headerBtns,
-          controls,
           rowCount: rows.length,
           fullyVisibleRows,
           maxRowGap,
@@ -98,25 +105,43 @@ try {
       })()`,
     });
     const val = geom.result.value;
-    assert.equal(val.hOverflow, false, `${size}: horizontal overflow`);
-    assert.equal(val.headerBtns.length, 3, `${size}: expected 3 header buttons`);
+    assert.equal(val.hOverflow, false, `${prof.name}: horizontal overflow`);
+    assert.equal(val.headerBtns.length, 2, `${prof.name}: expected single 2-button watch header (Add + Menu)`);
     for (const b of val.headerBtns) {
-      assert.equal(b.insideCircle, true, `${size}: button ${b.id} clips circular rim: ${JSON.stringify(b)}`);
+      assert.equal(b.allCornersSafe, true, `${prof.name}: header button ${b.id} clips shape boundary: ${JSON.stringify(b)}`);
     }
-    for (const c of val.controls) {
-      assert.ok(c && c.hitInsideCircle, `${size}: watch filter control missing or outside circle: ${JSON.stringify(c)}`);
-    }
-    assert.ok(val.firstRow && val.firstRow.bottom <= size, `${size}: first row must fit completely above bottom edge: ${JSON.stringify(val.firstRow)}`);
-    assert.ok(val.firstRow.centerInsideCircle, `${size}: first row center must be inside circle`);
-    assert.ok(val.maxRowGap <= 8, `${size}: unexpected large gap between machine rows: ${val.maxRowGap}px`);
+    assert.ok(val.firstRow, `${prof.name}: missing first machine row`);
+    assert.ok(val.firstRow.y < prof.h / 2, `${prof.name}: first row starts below vertical midpoint (${val.firstRow.y} >= ${prof.h / 2})`);
+    assert.ok(val.firstRow.bottom <= prof.h - prof.chin, `${prof.name}: first row bottom clipped`);
+    assert.ok(val.maxRowGap <= 8, `${prof.name}: unexpected row gap ${val.maxRowGap}px`);
+
+    // Scroll to bottom and verify last row can be brought cleanly into viewport above chin
+    await send('Runtime.evaluate', {
+      expression: `(() => {
+        const sc = document.querySelector('[data-testid="wawona-machines"]');
+        if (sc) sc.scrollTop = sc.scrollHeight;
+      })()`,
+    });
+    await wait(250);
+    const lastRow = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const el = document.querySelector('[data-testid="wwn.machines.row.laptop"]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { y: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} };
+      })()`,
+    })).result.value;
+    assert.ok(lastRow && lastRow.visibleAboveChin, `${prof.name}: last machine row not reachable above chin after scroll: ${JSON.stringify(lastRow)}`);
+    val.lastRowAfterScroll = lastRow;
     checks.push(val);
   }
 
-  // Verify 184x224 rectangular wrapping + filter/scope interaction + settings icons
+  // 184x224 rectangular wrapping + menu actions (All/Pinned/Sort/Tag/Search/Settings) + Settings scroll-to-last
   await send('Emulation.setDeviceMetricsOverride', { width: 184, height: 224, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: `http://127.0.0.1:${servePort}/` });
   await wait(700);
-  const rectCheck = await send('Runtime.evaluate', {
+  const rectCheck = (await send('Runtime.evaluate', {
     returnByValue: true,
     expression: `(() => {
       const apple = document.querySelector('[data-testid="wwn.machines.row.apple-container"] [data-testid="wwn.machines.match-name"]');
@@ -126,42 +151,61 @@ try {
         hOverflow: document.documentElement.scrollWidth > 185,
         appleText: apple ? apple.textContent : '',
         appleWrapped: apple ? apple.getBoundingClientRect().height > 20 : false,
+        firstRowY: r ? Math.round(r.top) : 999,
         firstRowBottom: r ? Math.round(r.bottom) : 999,
       };
     })()`,
-  });
-  const rv = rectCheck.result.value;
-  assert.equal(rv.hOverflow, false, `184x224: horizontal overflow`);
-  assert.equal(rv.appleText, 'Apple Container', `184x224: expected Apple Container text`);
-  assert.ok(rv.firstRowBottom <= 224, `184x224: first row clipped`);
+  })).result.value;
+  assert.equal(rectCheck.hOverflow, false, '184x224: horizontal overflow');
+  assert.equal(rectCheck.appleText, 'Apple Container', '184x224: expected Apple Container');
+  assert.ok(rectCheck.firstRowY < 112, `184x224: first row starts below midpoint (${rectCheck.firstRowY})`);
 
-  // Verify All/Pinned scope toggle works on watch
+  // Open watch overflow menu and verify every functional action is present
+  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
+  await wait(250);
+  const menuItems = (await send('Runtime.evaluate', {
+    returnByValue: true,
+    expression: `[...document.querySelectorAll('#catalog-options button')].map(b => b.dataset.testid)`,
+  })).result.value;
+  for (const tid of ['watch-search-open', 'watch-settings-open', 'scope-all', 'scope-pinned', 'machine-sort-name', 'machine-direction-asc', 'machine-tag-all']) {
+    assert.ok(menuItems.includes(tid), `watch menu missing ${tid}`);
+  }
   await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="scope-pinned"]')?.click()` });
   await wait(300);
   const pinnedCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
-  assert.ok(pinnedCount >= 1 && pinnedCount < 4, `watch scope-pinned expected filtered rows, got ${pinnedCount}`);
+  assert.equal(pinnedCount, 2, `watch Pinned filter expected 2 rows, got ${pinnedCount}`);
+  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
+  await wait(200);
   await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="scope-all"]')?.click()` });
-  await wait(300);
+  await wait(200);
 
-  // Verify Settings opens on watch and Display/Graphics have canonical icons (svg rendered)
+  // Open Settings from menu, verify canonical SVG icons + scroll to last row
+  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
+  await wait(200);
   await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-settings-open"]')?.click()` });
   await wait(400);
-  const settingsCheck = await send('Runtime.evaluate', {
+  await send('Runtime.evaluate', { expression: `const s = document.querySelector('[data-testid="wawona-settings"]'); if (s) s.scrollTop = s.scrollHeight;` });
+  await wait(250);
+  const settingsCheck = (await send('Runtime.evaluate', {
     returnByValue: true,
     expression: `(() => {
       const display = document.querySelector('[data-testid="settings-section-display"]');
       const graphics = document.querySelector('[data-testid="settings-section-graphics"]');
+      const last = document.querySelector('[data-testid="settings-section-dependencies"]');
+      const lr = last ? last.getBoundingClientRect() : null;
       return {
         displayHasSvg: !!(display && display.querySelector('svg')),
         graphicsHasSvg: !!(graphics && graphics.querySelector('svg')),
-        displayH: display ? Math.round(display.getBoundingClientRect().height) : 0,
+        lastRowBottom: lr ? Math.round(lr.bottom) : 999,
+        lastRowReachable: !!(lr && lr.top >= 0 && lr.bottom <= 224),
       };
     })()`,
-  });
-  assert.equal(settingsCheck.result.value.displayHasSvg, true, 'watch Settings Display row missing icon');
-  assert.equal(settingsCheck.result.value.graphicsHasSvg, true, 'watch Settings Graphics row missing icon');
+  })).result.value;
+  assert.equal(settingsCheck.displayHasSvg, true, 'watch Settings Display missing icon');
+  assert.equal(settingsCheck.graphicsHasSvg, true, 'watch Settings Graphics missing icon');
+  assert.equal(settingsCheck.lastRowReachable, true, `watch Settings last row not reachable: ${JSON.stringify(settingsCheck)}`);
 
-  console.log(JSON.stringify({ ok: true, rect: rv, pinnedCount, settings: settingsCheck.result.value, checks }));
+  console.log(JSON.stringify({ ok: true, rect: rectCheck, menuItemCount: menuItems.length, pinnedCount, settings: settingsCheck, checks }));
   ws.close();
 } finally {
   try { chrome.kill('SIGTERM'); } catch {}

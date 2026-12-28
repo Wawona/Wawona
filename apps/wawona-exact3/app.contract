@@ -1767,6 +1767,9 @@ component Wawona:
                           compact=(usesAppleTabs || page.platform == "web"),
                           web=(page.platform == "web"),
                           ultraCompact=false,
+                          openAdd=openAdd,
+                          openSearch=openSearch,
+                          openSettings=openSettings,
                           scope=libraryScope,
                           chooseScope=scopeMachines,
                           tags=tags,
@@ -2133,43 +2136,36 @@ component Wawona:
                           image "symbol:add"
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
-                      if !usesAppleTabs || !browsingMachines:
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 24px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
-                          row display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 6 : 8) width="100%":
-                            if isWearable && browsingMachines:
-                              text "Machines" font="-exact-headline"
-                                color="-exact-label"
-                                role="heading"
-                                aria-level=1
-                                testId="wear-machines-title"
-                                flex=1
-                                min-width=0
-                                line-clamp=1
-                              if !usesAppleTabs:
-                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                                  image "symbol:settings" width=18 height=18 color="-exact-label"
-                            elif browsingMachines:
-                              if isUltraCompact:
-                                button press=openSearch appearance="none" testId="watch-search-open" aria-label="Search machines" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                                  image "symbol:search" width=14 height=14 color="-exact-label"
-                                button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=26 min-height=26 width=26 height=26 padding=0 flex-shrink=0:
-                                  image "symbol:add" font-size="-exact-footnote"
-                                button appearance="none" press=openSettings aria-label="Settings" testId="watch-settings-open" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                                  image "symbol:settings" width=14 height=14 color="-exact-label"
-                              else:
+                      if (!usesAppleTabs || !browsingMachines) && (!isUltraCompact || searchOpen):
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 28px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
+                          if !isUltraCompact:
+                            row display="flex" align-items="center" justify-content="flex-start" gap=8 width="100%":
+                              if isWearable && browsingMachines:
+                                text "Machines" font="-exact-headline"
+                                  color="-exact-label"
+                                  role="heading"
+                                  aria-level=1
+                                  testId="wear-machines-title"
+                                  flex=1
+                                  min-width=0
+                                  line-clamp=1
+                                if !usesAppleTabs:
+                                  button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                                    image "symbol:settings" width=18 height=18 color="-exact-label"
+                              elif browsingMachines:
                                 h1 "Machines" flex=1 min-width=0
                                 button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
                                   image "symbol:add" font-size="-exact-title3"
-                              if !usesAppleTabs && page.platform != "web":
-                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
-                                  image "symbol:settings" width=22 height=22 color="AccentColor"
-                            else:
-                              h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
-                              button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                                image "symbol:close" width=20 height=20 color="-exact-label"
-                              if !usesAppleTabs:
-                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                                  image "symbol:settings" width=20 height=20 color="-exact-label"
+                                if !usesAppleTabs && page.platform != "web":
+                                  button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
+                                    image "symbol:settings" width=22 height=22 color="AccentColor"
+                              else:
+                                h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+                                button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                  image "symbol:close" width=20 height=20 color="-exact-label"
+                                if !usesAppleTabs:
+                                  button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                    image "symbol:settings" width=20 height=20 color="-exact-label"
                           if isUltraCompact && searchOpen && browsingMachines:
                             row width="100%" align-items="center" gap=4 padding="0px 8px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
                               image "symbol:search" alt="" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
@@ -2212,11 +2208,14 @@ component Wawona:
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
                             if !isWearable:
-                              column padding=(isUltraCompact ? "0px 8px 2px" : "0px 16px 8px") box-sizing="border-box" width="100%":
+                              column padding=(isUltraCompact ? "12px 24px 2px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=(usesAppleTabs || page.platform == "web"),
                                   web=(page.platform == "web"),
                                   ultraCompact=isUltraCompact,
+                                  openAdd=openAdd,
+                                  openSearch=openSearch,
+                                  openSettings=openSettings,
                                   scope=libraryScope,
                                   chooseScope=scopeMachines,
                                   tags=tags,
@@ -2245,7 +2244,7 @@ component Wawona:
                                 if queryNorm != "" && shownMachines.length == 0:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
                             else:
-                              column padding=(usesAppleTabs ? "0px 0px 16px" : isUltraCompact ? "2px 4px 12px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
+                              column padding=(usesAppleTabs ? "0px 0px 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
@@ -2528,12 +2527,12 @@ component Wawona:
                           text "Done" color="AccentColor"
                       if !isWearable:
                         if isUltraCompact:
-                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                            image "symbol:back" width=14 height=14 color="AccentColor"
+                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                            image "symbol:back" width=15 height=15 color="AccentColor"
                           text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
                         else:
                           h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding-bottom=(isUltraCompact ? 36 : 0) box-sizing="border-box":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
@@ -3169,6 +3168,9 @@ component CatalogControls:
     compact: bool
     web: bool
     ultraCompact: bool
+    openAdd: action
+    openSearch: action
+    openSettings: action
     scope: string
     chooseScope: action
     tags: MachineTag[]
@@ -3179,13 +3181,16 @@ component CatalogControls:
     direction: string
     chooseDirection: action
   view:
-    column width="100%" gap=(ultraCompact ? 4 : compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch") justify-content=(ultraCompact ? "center" : web ? "space-between" : "flex-start"):
-      if web:
+    column width="100%" gap=(ultraCompact ? 10 : compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch") justify-content=(ultraCompact ? "center" : web ? "space-between" : "flex-start"):
+      if ultraCompact:
+        button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=34 min-height=34 width=34 height=34 padding=0 flex-shrink=0:
+          image "symbol:add" font-size="-exact-subheadline"
+      elif web:
         row role="radiogroup" aria-label="Machines scope" flex-grow=0 flex-shrink=0 width="auto" min-height=0:
-          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex-grow=0 flex-shrink=0 min-width=(ultraCompact ? 34 : 52) padding=(ultraCompact ? "2px 8px" : "4px 12px") min-height=(ultraCompact ? 26 : 44):
-            text "All" font=(ultraCompact ? "-exact-caption1" : "-exact-subheadline")
-          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex-grow=0 flex-shrink=0 min-width=(ultraCompact ? 48 : 64) padding=(ultraCompact ? "2px 8px" : "4px 12px") min-height=(ultraCompact ? 26 : 44):
-            text "Pinned" font=(ultraCompact ? "-exact-caption1" : "-exact-subheadline")
+          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex-grow=0 flex-shrink=0 min-width=52 padding="4px 12px" min-height=44:
+            text "All" font="-exact-subheadline"
+          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex-grow=0 flex-shrink=0 min-width=64 padding="4px 12px" min-height=44:
+            text "Pinned" font="-exact-subheadline"
       else:
         row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
           button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
@@ -3193,9 +3198,18 @@ component CatalogControls:
           button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
             text "Pinned"
       if compact:
-        button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=(ultraCompact ? 28 : 44) min-height=(ultraCompact ? 26 : 44):
+        button popovertarget="catalog-options" aria-haspopup="menu" aria-label=(ultraCompact ? "Machines menu" : "Sort and filter machines") testId=(ultraCompact ? "watch-actions-open" : "machine-options") width=(ultraCompact ? 34 : 44) min-height=(ultraCompact ? 34 : 44):
           image "symbol:more"
         column id="catalog-options" popover="auto" role="menu" position="absolute":
+          if ultraCompact:
+            button press=openSearch role="menuitemradio" aria-checked=false popovertarget="catalog-options" popovertargetaction="hide" testId="watch-search-open" aria-label="Search machines":
+              text "Search"
+            button press=openSettings role="menuitemradio" aria-checked=false popovertarget="catalog-options" popovertargetaction="hide" testId="watch-settings-open" aria-label="Settings":
+              text "Settings"
+            button press=chooseScope("all") role="menuitemradio" aria-checked=(scope == "all") popovertarget="catalog-options" popovertargetaction="hide" testId="scope-all":
+              text "All machines"
+            button press=chooseScope("pinned") role="menuitemradio" aria-checked=(scope == "pinned") popovertarget="catalog-options" popovertargetaction="hide" testId="scope-pinned":
+              text "Pinned only"
           button press=chooseField("name") role="menuitemradio" aria-checked=(field == "name") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-name":
             text "Sort by name"
           button press=chooseField("kind") role="menuitemradio" aria-checked=(field == "kind") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-kind":
