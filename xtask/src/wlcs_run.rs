@@ -174,10 +174,7 @@ pub fn run_wlcs(a: Args) -> Result<()> {
         &log,
         Duration::from_secs(a.timeout),
     )?;
-    print!(
-        "{}",
-        String::from_utf8_lossy(&std::fs::read(&log).unwrap_or_default())
-    );
+    crate::wlcs::print_log_tail(&log)?;
 
     crate::wlcs::grade(crate::wlcs::Args {
         xml,

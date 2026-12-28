@@ -1,5 +1,6 @@
 //! Grades a WLCS run: GoogleTest XML into CI JSON and Markdown reports.
 
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -34,21 +35,115 @@ struct Case {
     detail: String,
 }
 
-/// The last test GoogleTest started and never reported: the one that hung.
-fn unfinished_test(log: Option<&Path>) -> Option<String> {
-    let text = std::fs::read(log?).ok()?;
-    let mut running = None;
-    for line in String::from_utf8_lossy(&text).lines() {
-        if let Some(name) = line.strip_prefix("[ RUN      ] ") {
-            running = Some(name.trim().to_string());
-        } else if ["[       OK ] ", "[  FAILED  ] ", "[  SKIPPED ] "]
-            .iter()
-            .any(|p| line.starts_with(p))
-        {
-            running = None;
-        }
+const SELFTESTS: [(&str, &str); 4] = [
+    ("xfail_failure_is_noted", "Reason goes here"),
+    (
+        "expected_missing_extension_is_xfail",
+        "Missing extension: xdg_not_really_an_extension>= 1",
+    ),
+    (
+        "acquiring_unsupported_extension_is_xfail",
+        "Missing extension: wlcs_non_existent_extension>= 1",
+    ),
+    (
+        "acquiring_unsupported_extension_version_is_xfail",
+        "Missing extension: wl_shell>= 2",
+    ),
+];
+
+#[derive(Default)]
+struct ConsoleProgress {
+    running: Option<String>,
+    passed: usize,
+    failed: Vec<String>,
+    skipped: usize,
+    selftest_event: [bool; SELFTESTS.len()],
+    selftest_summary: [bool; SELFTESTS.len()],
+    complete_read: bool,
+}
+
+impl ConsoleProgress {
+    fn read(log: Option<&Path>) -> Self {
+        let Some(file) = log.and_then(|p| std::fs::File::open(p).ok()) else {
+            return Self::default();
+        };
+        Self::scan(BufReader::new(file))
     }
-    running
+
+    /// Scan once, without allocating a copy of the entire log. Incomplete or
+    /// non-UTF8 logs cannot authorize an expected self-test exception.
+    fn scan(mut reader: impl BufRead) -> Self {
+        let mut out = Self::default();
+        let mut bytes = Vec::new();
+        loop {
+            bytes.clear();
+            match reader.read_until(b'\n', &mut bytes) {
+                Ok(0) => {
+                    out.complete_read = true;
+                    break;
+                }
+                Ok(_) => {}
+                Err(_) => break,
+            }
+            let Ok(line) = std::str::from_utf8(&bytes) else {
+                break;
+            };
+            let line = line.trim_end_matches(['\r', '\n']);
+            if let Some(name) = line.strip_prefix("[ RUN      ] ") {
+                out.running = Some(name.trim().to_owned());
+            }
+            for (prefix, status) in [
+                ("[       OK ] ", "passed"),
+                ("[  FAILED  ] ", "failed"),
+                ("[  SKIPPED ] ", "skipped"),
+            ] {
+                if let Some(rest) = line.strip_prefix(prefix) {
+                    let name = rest.split_once(" (").map_or(rest, |(name, _)| name);
+                    if out.running.as_deref() == Some(name.trim()) {
+                        match status {
+                            "passed" => out.passed += 1,
+                            "failed" => out.failed.push(name.trim().to_owned()),
+                            _ => out.skipped += 1,
+                        }
+                        out.running = None;
+                    }
+                }
+            }
+            if let Some(rest) = line.strip_prefix("[     SKIP ] SelfTest.") {
+                if let Some((name, _)) = rest.split_once(" (") {
+                    if let Some(i) = SELFTESTS.iter().position(|(n, _)| *n == name) {
+                        out.selftest_event[i] = true;
+                    }
+                }
+            }
+            if let Some(name) = line.trim().strip_prefix("[  SKIPPED ] SelfTest.") {
+                if let Some(i) = SELFTESTS.iter().position(|(n, _)| *n == name) {
+                    out.selftest_summary[i] = true;
+                }
+            }
+        }
+        out
+    }
+}
+
+/// Keep hosted console output bounded; the complete log remains an artifact.
+pub fn print_log_tail(path: &Path) -> Result<()> {
+    const LIMIT: u64 = 128 * 1024;
+    let (skipped, bytes) = log_tail(std::fs::File::open(path)?, LIMIT)?;
+    if skipped != 0 {
+        println!("WLCS console tail: {skipped} earlier bytes retained in the full log artifact");
+    }
+    print!("{}", String::from_utf8_lossy(&bytes));
+    Ok(())
+}
+
+fn log_tail(mut reader: impl Read + Seek, limit: u64) -> std::io::Result<(u64, Vec<u8>)> {
+    let end = reader.seek(SeekFrom::End(0))?;
+    let start = end.saturating_sub(limit);
+    reader.seek(SeekFrom::Start(start))?;
+    let mut bytes = Vec::new();
+    reader.take(limit).read_to_end(&mut bytes)?;
+    Ok((start, bytes))
 }
 
 fn grade_for(rate: f64) -> &'static str {
@@ -62,48 +157,34 @@ fn grade_for(rate: f64) -> &'static str {
 // reports them as SKIP on stdout. Only these four upstream self-tests are
 // recognised here, with their exact property and an observed console skip.
 // Other XML failures (including unrecognised skips) remain failures.
-fn expected_selftest_skip(case: roxmltree::Node<'_, '_>, log: &str) -> bool {
-    if case.attribute("classname") != Some("SelfTest") {
+fn expected_selftest_skip(case: roxmltree::Node<'_, '_>, log: &ConsoleProgress) -> bool {
+    if case.attribute("classname") != Some("SelfTest") || !log.complete_read {
         return false;
     }
     let Some(name) = case.attribute("name") else {
         return false;
     };
-    let expected = match name {
-        "xfail_failure_is_noted" => "Reason goes here",
-        "expected_missing_extension_is_xfail" => {
-            "Missing extension: xdg_not_really_an_extension>= 1"
-        }
-        "acquiring_unsupported_extension_is_xfail" => {
-            "Missing extension: wlcs_non_existent_extension>= 1"
-        }
-        "acquiring_unsupported_extension_version_is_xfail" => "Missing extension: wl_shell>= 2",
-        _ => return false,
+    let Some(i) = SELFTESTS.iter().position(|(n, _)| *n == name) else {
+        return false;
     };
+    let expected = SELFTESTS[i].1;
     let marked = case.descendants().any(|n| {
         n.has_tag_name("property")
             && n.attribute("name") == Some("wlcs-skip-test")
             && n.attribute("value") == Some(expected)
     });
-    let summary = format!("[  SKIPPED ] SelfTest.{name}");
-    let event = format!("[     SKIP ] SelfTest.{name} (");
-    marked
-        && log.lines().any(|line| line.trim() == summary)
-        && log.lines().any(|line| line.starts_with(&event))
+    marked && log.selftest_summary[i] && log.selftest_event[i]
 }
 
-fn parse(xml: &Path, log: Option<&Path>) -> std::result::Result<Vec<Case>, String> {
+fn parse(xml: &Path, log: &ConsoleProgress) -> std::result::Result<Vec<Case>, String> {
     let text = std::fs::read_to_string(xml)
         .map_err(|_| "WLCS did not produce GoogleTest XML".to_string())?;
     let doc = roxmltree::Document::parse(&text).map_err(|e| format!("invalid WLCS XML: {e}"))?;
-    let log = log
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .unwrap_or_default();
     let mut cases = Vec::new();
     for case in doc.descendants().filter(|n| n.has_tag_name("testcase")) {
         let child = |tag| case.children().find(|n| n.has_tag_name(tag));
         let failure = child("failure").or_else(|| child("error"));
-        let status = if failure.is_some() && expected_selftest_skip(case, &log) {
+        let status = if failure.is_some() && expected_selftest_skip(case, log) {
             "expected_selftest_skip"
         } else if failure.is_some() {
             "failed"
@@ -132,11 +213,12 @@ fn parse(xml: &Path, log: Option<&Path>) -> std::result::Result<Vec<Case>, Strin
 }
 
 pub fn grade(a: Args) -> Result<()> {
-    let (cases, mut infrastructure_error) = match parse(&a.xml, a.log.as_deref()) {
+    let progress = ConsoleProgress::read(a.log.as_deref());
+    let (cases, mut infrastructure_error) = match parse(&a.xml, &progress) {
         Ok(c) => (c, None),
         Err(e) => (Vec::new(), Some(e)),
     };
-    let unfinished = unfinished_test(a.log.as_deref());
+    let unfinished = progress.running.as_ref();
     if TIMEOUT_EXIT_CODES.contains(&a.wlcs_exit_code) {
         let hung = unfinished
             .as_ref()
@@ -174,7 +256,7 @@ pub fn grade(a: Args) -> Result<()> {
         })
         .collect();
     let rounded = (pass_rate * 1000.0).round() / 1000.0;
-    let report = json!({
+    let mut report = json!({
         "schema_version": 1,
         "suite": "WLCS",
         "conforms": conforms,
@@ -187,6 +269,15 @@ pub fn grade(a: Args) -> Result<()> {
         "unfinished_test": unfinished,
         "tests": tests,
     });
+    // Console observations never count as conformance proof. Preserve completed
+    // test diagnostics when a crash prevents GoogleTest from writing XML.
+    if infrastructure_error.is_some() {
+        report["partial_console"] = json!({
+            "passed": progress.passed, "failed": progress.failed.len(),
+            "skipped": progress.skipped, "failure_names": progress.failed,
+            "complete_log_read": progress.complete_read,
+        });
+    }
     if let Some(dir) = a.json.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -214,6 +305,13 @@ pub fn grade(a: Args) -> Result<()> {
     ];
     if let Some(e) = &infrastructure_error {
         md.extend([String::new(), format!("**Infrastructure error:** {e}")]);
+        md.push(format!(
+            "Partial console observations (not scored): {} passed, {} failed, {} skipped.",
+            progress.passed,
+            progress.failed.len(),
+            progress.skipped
+        ));
+        md.extend(progress.failed.iter().map(|name| format!("- `{name}`")));
     }
     if failed > 0 {
         md.extend([String::new(), "## Failures".into()]);
@@ -237,7 +335,7 @@ pub fn grade(a: Args) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::expected_selftest_skip;
+    use super::{expected_selftest_skip, ConsoleProgress};
 
     #[test]
     fn selftest_skip_requires_exact_identity_property_and_both_console_markers() {
@@ -245,7 +343,7 @@ mod tests {
         let log = "[     SKIP ] SelfTest.xfail_failure_is_noted (1ms)\n[  SKIPPED ] SelfTest.xfail_failure_is_noted\n";
         let classify = |xml: &str, log: &str| {
             let doc = roxmltree::Document::parse(xml).unwrap();
-            expected_selftest_skip(doc.root_element(), log)
+            expected_selftest_skip(doc.root_element(), &ConsoleProgress::scan(log.as_bytes()))
         };
         assert!(classify(xml, log));
         assert!(!classify(xml, ""));
@@ -259,5 +357,36 @@ mod tests {
             &xml.replace("xfail_failure_is_noted", "unexpected_failure"),
             log
         ));
+    }
+    #[test]
+    fn partial_console_counts_completed_tests_once_and_preserves_hung_test() {
+        let log = b"[ RUN      ] A.pass\n[       OK ] A.pass (3 ms)\n[ RUN      ] B.fail\n[  FAILED  ] B.fail (5 ms)\n[  FAILED  ] B.fail\n[ RUN      ] C.hung\n[  FAILED  ] B.fail\npoison\n";
+        let p = ConsoleProgress::scan(&log[..]);
+        assert_eq!(p.passed, 1);
+        assert_eq!(p.failed, ["B.fail"]);
+        assert_eq!(p.running.as_deref(), Some("C.hung"));
+        assert!(p.complete_read);
+    }
+
+    #[test]
+    fn invalid_console_bytes_do_not_authorize_selftest_skip() {
+        let log = b"[     SKIP ] SelfTest.xfail_failure_is_noted (1ms)\n[  SKIPPED ] SelfTest.xfail_failure_is_noted\n\xff\n";
+        let p = ConsoleProgress::scan(&log[..]);
+        assert!(!p.complete_read);
+        let doc = roxmltree::Document::parse(r#"<testcase classname="SelfTest" name="xfail_failure_is_noted"><failure>intentional</failure><properties><property name="wlcs-skip-test" value="Reason goes here"/></properties></testcase>"#).unwrap();
+        assert!(!expected_selftest_skip(doc.root_element(), &p));
+    }
+    #[test]
+    fn console_tail_is_bounded_and_preserves_short_logs() {
+        use std::io::Cursor;
+        let bytes = b"0123456789";
+        assert_eq!(
+            super::log_tail(Cursor::new(bytes), 4).unwrap(),
+            (6, b"6789".to_vec())
+        );
+        assert_eq!(
+            super::log_tail(Cursor::new(bytes), 30).unwrap(),
+            (0, bytes.to_vec())
+        );
     }
 }
