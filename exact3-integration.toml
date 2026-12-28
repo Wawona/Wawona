@@ -3,10 +3,10 @@
 
 [framework]
 repo = "https://github.com/Wawona/exact.git"
-branch = "astra/apple-004"
+branch = "agy/web-host-visual-001"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "13178fcff733902ccf4bd3416292cd1146cd0ffa"
+pinned_commit = "e878877a0efa9b9ca941c08b35d93d1fce1f4717"
 pr_number = 9
 hermes_registry = "js/api/src/hermes.rs"
 

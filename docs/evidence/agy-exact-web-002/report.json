@@ -1,0 +1,693 @@
+{
+  "url": "http://127.0.0.1:18764/",
+  "captures": {
+    "phone-portrait-light": {
+      "file": "phone-portrait-light.png",
+      "bytes": 78847,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 275,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 330,
+            "y": 12,
+            "w": 44,
+            "h": 44
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 52,
+            "y": 64,
+            "w": 310,
+            "h": 36
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 236,
+            "w": 332,
+            "h": 48
+          },
+          "visibleInViewport": true,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-portrait-dark": {
+      "file": "phone-portrait-dark.png",
+      "bytes": 77534,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 275,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 330,
+            "y": 12,
+            "w": 44,
+            "h": 44
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 52,
+            "y": 64,
+            "w": 310,
+            "h": 36
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 236,
+            "w": 332,
+            "h": 48
+          },
+          "visibleInViewport": true,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-landscape-light": {
+      "file": "phone-landscape-light.png",
+      "bytes": 99214,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 844,
+          "vh": 390,
+          "scrollW": 844,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 745,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 796,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-landscape-dark": {
+      "file": "phone-landscape-dark.png",
+      "bytes": 100743,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 844,
+          "vh": 390,
+          "scrollW": 844,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 745,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 796,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "tablet-light": {
+      "file": "tablet-light.png",
+      "bytes": 156389,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 768,
+          "vh": 1024,
+          "scrollW": 768,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 669,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 720,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "tablet-dark": {
+      "file": "tablet-dark.png",
+      "bytes": 160055,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 768,
+          "vh": 1024,
+          "scrollW": 768,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 669,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 720,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "desktop-light": {
+      "file": "desktop-light.png",
+      "bytes": 159741,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 1181,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "desktop-dark": {
+      "file": "desktop-dark.png",
+      "bytes": 163230,
+      "dom": {
+        "url": "http://127.0.0.1:18764/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 1181,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "styleAttr": "bordered-prominent"
+        },
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 16,
+            "w": 36,
+            "h": 36
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 40,
+            "y": 72,
+            "w": 211,
+            "h": 30
+          },
+          "value": ""
+        },
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 194,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    }
+  },
+  "interactions": {
+    "searchTypeLab": {
+      "value": "Lab",
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ]
+    },
+    "searchCleared": {
+      "value": "",
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ]
+    },
+    "scopePinned": {
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk"
+      ],
+      "checked": "true"
+    },
+    "filterMenuOpen": {
+      "open": true,
+      "items": [
+        "Sort by name",
+        "Sort by kind",
+        "Sort by status",
+        "Ascending",
+        "Descending",
+        "All tags",
+        "Local",
+        "Home",
+        "Work",
+        "Remote"
+      ]
+    },
+    "addOpen": {
+      "url": "http://127.0.0.1:18764/add",
+      "hasCancel": true
+    },
+    "editOpen": {
+      "url": "http://127.0.0.1:18764/m/apple-container"
+    },
+    "settingsDesktop": {
+      "url": "http://127.0.0.1:18764/settings",
+      "hasSidebar": true,
+      "hasForm": true
+    },
+    "settingsPhone": {
+      "url": "http://127.0.0.1:18764/settings",
+      "header": {
+        "x": 0,
+        "w": 390
+      },
+      "list": null,
+      "vw": 390
+    },
+    "settingsSection": {
+      "url": "http://127.0.0.1:18764/settings"
+    },
+    "settingsBack": {
+      "url": "http://127.0.0.1:18764/settings"
+    },
+    "keyboardFocus": {
+      "url": "http://127.0.0.1:18764/",
+      "title": "Wawona",
+      "viewport": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "hOverflow": false
+      },
+      "add": {
+        "rect": {
+          "x": 1181,
+          "y": 12,
+          "w": 47,
+          "h": 44
+        },
+        "bg": "rgb(0, 117, 255)",
+        "color": "rgb(255, 255, 255)",
+        "styleAttr": "bordered-prominent"
+      },
+      "settings": {
+        "rect": {
+          "x": 1232,
+          "y": 16,
+          "w": 36,
+          "h": 36
+        },
+        "label": "Settings"
+      },
+      "addLeftOfSettings": true,
+      "search": {
+        "rect": {
+          "x": 40,
+          "y": 72,
+          "w": 211,
+          "h": 30
+        },
+        "value": ""
+      },
+      "selectsCount": 0,
+      "hasFilterMenuBtn": true,
+      "rowCount": 4,
+      "rowIds": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ],
+      "firstRow": {
+        "id": "wwn.machines.row.apple-container",
+        "rect": {
+          "x": 8,
+          "y": 194,
+          "w": 255,
+          "h": 38
+        },
+        "visibleInViewport": true,
+        "bg": "rgb(0, 117, 255)"
+      },
+      "unnamedVisibleButtons": 0,
+      "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+      "scheme": "light",
+      "activeTag": "BUTTON",
+      "activeTestId": "toolbar-settings"
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}
