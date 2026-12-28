@@ -304,12 +304,39 @@ component Wawona:
   state machinesNotice = ""
   state machineQuery = ""
   state searchOpen = false
+  state watchMenuOpen = false
   action openSearch:
     searchOpen = true
+    watchMenuOpen = false
   action closeSearch:
     searchOpen = false
     machineQuery = ""
     settingsQuery = ""
+  action openWatchMenu:
+    watchMenuOpen = true
+  action closeWatchMenu:
+    watchMenuOpen = false
+  action watchOpenSettings:
+    watchMenuOpen = false
+    if nav.tab != "settings":
+      nav = select(nav, "settings")
+  action watchScopeMachines(value: string):
+    libraryOffset = 0
+    libraryScope = value
+    watchMenuOpen = false
+  action watchFilterMachines(value: string):
+    libraryOffset = 0
+    tagFilter = value
+    watchMenuOpen = false
+  action watchOrderMachines(value: string):
+    libraryOffset = 0
+    sortTags = false
+    orderField = value
+    watchMenuOpen = false
+  action watchDirectMachines(value: string):
+    libraryOffset = 0
+    orderDirection = value
+    watchMenuOpen = false
     libraryOffset = 0
   state libraryScope = "all"
   state orderField = "name" persist
@@ -2136,8 +2163,8 @@ component Wawona:
                           image "symbol:add"
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
-                      if (!usesAppleTabs || !browsingMachines) && (!isUltraCompact || searchOpen):
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 28px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
+                      if (!usesAppleTabs || !browsingMachines) && (!isUltraCompact || searchOpen || watchMenuOpen):
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 28px 4px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
                           if !isUltraCompact:
                             row display="flex" align-items="center" justify-content="flex-start" gap=8 width="100%":
                               if isWearable && browsingMachines:
@@ -2166,24 +2193,29 @@ component Wawona:
                                 if !usesAppleTabs:
                                   button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                                     image "symbol:settings" width=20 height=20 color="-exact-label"
-                          if isUltraCompact && searchOpen && browsingMachines:
-                            row width="100%" align-items="center" gap=4 padding="0px 8px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
-                              image "symbol:search" alt="" width=12 height=12 flex-shrink=0 color="-exact-secondary-label"
-                              input type="search"
-                                value=machineQuery
-                                input=searchMachines
-                                placeholder="Search"
-                                aria-label="Search machines"
-                                testId="machines-search"
-                                flex=1
-                                min-width=0
-                                min-height=28
-                                padding="3px 2px"
-                                border-width=0
-                                background-color="transparent"
-                                box-sizing="border-box"
-                              button appearance="none" press=closeSearch testId="watch-search-close" aria-label="Close search" width=22 height=22 flex-shrink=0:
-                                image "symbol:close" width=12 height=12 color="-exact-label"
+                          if isUltraCompact && watchMenuOpen && browsingMachines:
+                            row width="100%" align-items="center" justify-content="center" gap=6:
+                              button appearance="none" press=closeWatchMenu testId="watch-actions-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                                image "symbol:back" width=15 height=15 color="AccentColor"
+                              text "Options" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
+                          elif isUltraCompact && searchOpen && browsingMachines:
+                            row width="100%" align-items="center" gap=6:
+                              button appearance="none" press=closeSearch testId="watch-search-close" aria-label="Close search" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                                image "symbol:back" width=14 height=14 color="AccentColor"
+                              row flex=1 min-width=0 align-items="center" gap=4 padding="0px 8px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
+                                input type="search"
+                                  value=machineQuery
+                                  input=searchMachines
+                                  placeholder="Search"
+                                  aria-label="Search machines"
+                                  testId="machines-search"
+                                  flex=1
+                                  min-width=0
+                                  min-height=26
+                                  padding="2px 2px"
+                                  border-width=0
+                                  background-color="transparent"
+                                  box-sizing="border-box"
                           if browsingMachines && !isWearable && !usesAppleTabs && page.platform != "web":
                             input type="search"
                               value=machineQuery
@@ -2207,26 +2239,92 @@ component Wawona:
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
-                            if !isWearable:
+                            if isUltraCompact && watchMenuOpen:
+                              column padding="2px 4px 36px" box-sizing="border-box" width="100%" testId="watch-actions-screen":
+                                list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" aria-label="Machine options":
+                                  section:
+                                    button press=openSearch testId="watch-search-open" aria-label="Search machines" padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
+                                        text "Search" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                    button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        image "symbol:settings" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
+                                        text "Settings" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                    button press=watchScopeMachines("all") testId="scope-all" aria-label="All machines" aria-selected=(libraryScope == "all") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "All machines" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if libraryScope == "all":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchScopeMachines("pinned") testId="scope-pinned" aria-label="Pinned only" aria-selected=(libraryScope == "pinned") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Pinned only" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if libraryScope == "pinned":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchOrderMachines("name") testId="machine-sort-name" aria-label="Sort by name" aria-selected=(orderField == "name") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Sort: Name" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if orderField == "name":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchOrderMachines("kind") testId="machine-sort-kind" aria-label="Sort by kind" aria-selected=(orderField == "kind") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Sort: Kind" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if orderField == "kind":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchOrderMachines("status") testId="machine-sort-status" aria-label="Sort by status" aria-selected=(orderField == "status") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Sort: Status" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if orderField == "status":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchDirectMachines("asc") testId="machine-direction-asc" aria-label="Ascending" aria-selected=(orderDirection == "asc") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Ascending" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if orderDirection == "asc":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchDirectMachines("desc") testId="machine-direction-desc" aria-label="Descending" aria-selected=(orderDirection == "desc") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "Descending" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if orderDirection == "desc":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    button press=watchFilterMachines("") testId="machine-tag-all" aria-label="All tags" aria-selected=(tagFilter == "") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      row align-items="center" gap=8 width="100%":
+                                        text "All tags" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                        if tagFilter == "":
+                                          image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                                    for tag in tags.slice(0, 128) key=tag.id:
+                                      button press=watchFilterMachines(tag.id) testId=`machine-tag-${tag.id}` aria-label=tag.name aria-selected=(tagFilter == tag.id) padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                        row align-items="center" gap=8 width="100%":
+                                          text tag.name font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+                                          if tagFilter == tag.id:
+                                            image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                            if !(isUltraCompact && watchMenuOpen) && !isWearable && !(isUltraCompact && searchOpen):
                               column padding=(isUltraCompact ? "12px 24px 2px" : "0px 16px 8px") box-sizing="border-box" width="100%":
-                                CatalogControls(
-                                  compact=(usesAppleTabs || page.platform == "web"),
-                                  web=(page.platform == "web"),
-                                  ultraCompact=isUltraCompact,
-                                  openAdd=openAdd,
-                                  openSearch=openSearch,
-                                  openSettings=openSettings,
-                                  scope=libraryScope,
-                                  chooseScope=scopeMachines,
-                                  tags=tags,
-                                  filter=tagFilter,
-                                  chooseTag=filterMachines,
-                                  field=orderField,
-                                  chooseField=orderMachines,
-                                  direction=orderDirection,
-                                  chooseDirection=directMachines
-                                )
-                            CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
+                                if isUltraCompact:
+                                  row width="100%" justify-content="center" align-items="center" gap=10:
+                                    button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=34 min-height=34 width=34 height=34 padding=0 flex-shrink=0:
+                                      image "symbol:add" font-size="-exact-subheadline"
+                                    button appearance="none" press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" width=34 height=34 min-width=34 min-height=34 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" background-color="-exact-fill":
+                                      image "symbol:more" width=18 height=18 color="-exact-label"
+                                else:
+                                  CatalogControls(
+                                    compact=(usesAppleTabs || page.platform == "web"),
+                                    web=(page.platform == "web"),
+                                    ultraCompact=false,
+                                    openAdd=openAdd,
+                                    openSearch=openSearch,
+                                    openSettings=openSettings,
+                                    scope=libraryScope,
+                                    chooseScope=scopeMachines,
+                                    tags=tags,
+                                    filter=tagFilter,
+                                    chooseTag=filterMachines,
+                                    field=orderField,
+                                    chooseField=orderMachines,
+                                    direction=orderDirection,
+                                    chooseDirection=directMachines
+                                  )
+                            if !(isUltraCompact && watchMenuOpen):
+                              CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if isWearable:
                               column gap=6 padding="4px 18px 28px" box-sizing="border-box" background-color="-exact-background" testId="wawona-machines-wear-list":
                                 if machinesNotice != "":
@@ -2243,7 +2341,7 @@ component Wawona:
                                   )
                                 if queryNorm != "" && shownMachines.length == 0:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
-                            else:
+                            elif !(isUltraCompact && watchMenuOpen):
                               column padding=(usesAppleTabs ? "0px 0px 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
@@ -2532,7 +2630,7 @@ component Wawona:
                           text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
                         else:
                           h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding-bottom=(isUltraCompact ? 36 : 0) box-sizing="border-box":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
@@ -3033,7 +3131,7 @@ component MatchName:
     else:
       row flex=1 min-width=0 overflow="hidden" flex-wrap=(wrap ? "wrap" : "nowrap") gap=0 align-items="baseline" testId="wwn.machines.match-name":
         for p in parts key=p.i:
-          text flex-shrink=0 background-color=(p.hit ? "-exact-fill" : "transparent") font-weight=(p.hit ? 700 : 400) color=(p.hit ? "AccentColor" : "-exact-label") p.ch
+          text flex-shrink=0 white-space="pre" background-color=(p.hit ? "-exact-fill" : "transparent") font-weight=(p.hit ? 700 : 400) color=(p.hit ? "AccentColor" : "-exact-label") p.ch
 
 // Wide Machines sidebar row: promotes into host native sidebar (sourceList / rail).
 component MachineSidebarRow:

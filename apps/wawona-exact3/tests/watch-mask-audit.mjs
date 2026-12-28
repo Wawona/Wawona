@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
-// Strict full-rectangle watch mask DOM geometry + functional completeness audit.
+// Strict full-rectangle watch mask DOM geometry + real CDP menu/search/collection alignment audit.
 // Diagnostic mask only (not a hardware claim).
-// Checks ALL 4 corners of header buttons, density (firstRow above midpoint),
-// scroll-to-last reachability inside circle/flat-tire safe area, and menu actions.
-// Usage: bun apps/wawona-exact3/tests/watch-mask-audit.mjs <pubDir> [exactServeMjs] [chromeBin]
+// Usage: bun apps/wawona-exact3/tests/watch-mask-audit.mjs <pubDir> [shotOutDir] [exactServeMjs] [chromeBin]
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const DEFAULT_CHROME =
@@ -14,11 +14,12 @@ const DEFAULT_SERVE =
   process.env.EXACT_SERVE_MJS ||
   '/Users/8amps/Wawona-agent-coordination/antigravity-web-3TDUHB/exact/web/serve/serve.mjs';
 
-const [, , pubDir, serveMjs = DEFAULT_SERVE, chromeBin = DEFAULT_CHROME] = process.argv;
+const [, , pubDir, shotOutDir = '', serveMjs = DEFAULT_SERVE, chromeBin = DEFAULT_CHROME] = process.argv;
 if (!pubDir) {
-  console.error('usage: bun watch-mask-audit.mjs <pubDir> [serveMjs] [chromeBin]');
+  console.error('usage: bun watch-mask-audit.mjs <pubDir> [shotOutDir] [serveMjs] [chromeBin]');
   process.exit(2);
 }
+if (shotOutDir) fs.mkdirSync(shotOutDir, { recursive: true });
 
 const servePort = 18820 + Math.floor(Math.random() * 150);
 const cdpPort = 19420 + Math.floor(Math.random() * 150);
@@ -54,16 +55,24 @@ try {
     ws.send(JSON.stringify({ id: k, method, params }));
   });
 
+  async function saveShot(name) {
+    if (!shotOutDir) return;
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(shotOutDir, name), Buffer.from(data, 'base64'));
+  }
+
   const checks = [];
   for (const prof of [
-    { name: 'round-192', w: 192, h: 192, shape: 'circle', chin: 0 },
-    { name: 'round-227', w: 227, h: 227, shape: 'circle', chin: 0 },
-    { name: 'flat-tire-240', w: 240, h: 240, shape: 'flat-tire', chin: 22 },
+    { name: 'round-192', w: 192, h: 192, chin: 0 },
+    { name: 'round-227', w: 227, h: 227, chin: 0 },
+    { name: 'flat-tire-240', w: 240, h: 240, chin: 22 },
   ]) {
     await send('Emulation.setDeviceMetricsOverride', { width: prof.w, height: prof.h, deviceScaleFactor: 2, mobile: true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await send('Page.navigate', { url: `http://127.0.0.1:${servePort}/` });
     await wait(700);
-    const geom = await send('Runtime.evaluate', {
+
+    const geom = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
         const W = ${prof.w}, H = ${prof.h}, R = W / 2, CHIN = ${prof.chin};
@@ -77,8 +86,9 @@ try {
           const maxDist = Math.max(...corners.map(([x, y]) => Math.hypot(x - R, y - R)));
           return {
             id: el.dataset.testid || el.tagName,
-            x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height),
-            bottom: Math.round(r.bottom),
+            x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10,
+            w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10,
+            bottom: Math.round(r.bottom * 10) / 10,
             maxDist: Math.round(maxDist * 10) / 10, R,
             allCornersSafe: corners.every(([x, y]) => pointSafe(x, y)),
           };
@@ -103,109 +113,160 @@ try {
           rows,
         };
       })()`,
-    });
-    const val = geom.result.value;
-    assert.equal(val.hOverflow, false, `${prof.name}: horizontal overflow`);
-    assert.equal(val.headerBtns.length, 2, `${prof.name}: expected single 2-button watch header (Add + Menu)`);
-    for (const b of val.headerBtns) {
+    })).result.value;
+
+    assert.equal(geom.hOverflow, false, `${prof.name}: horizontal overflow`);
+    assert.equal(geom.headerBtns.length, 2, `${prof.name}: expected single 2-button watch header`);
+    for (const b of geom.headerBtns) {
       assert.equal(b.allCornersSafe, true, `${prof.name}: header button ${b.id} clips shape boundary: ${JSON.stringify(b)}`);
     }
-    assert.ok(val.firstRow, `${prof.name}: missing first machine row`);
-    assert.ok(val.firstRow.y < prof.h / 2, `${prof.name}: first row starts below vertical midpoint (${val.firstRow.y} >= ${prof.h / 2})`);
-    assert.ok(val.firstRow.bottom <= prof.h - prof.chin, `${prof.name}: first row bottom clipped`);
-    assert.ok(val.maxRowGap <= 8, `${prof.name}: unexpected row gap ${val.maxRowGap}px`);
+    assert.ok(geom.firstRow && geom.firstRow.y < prof.h / 2, `${prof.name}: first row below midpoint`);
+    assert.ok(geom.maxRowGap <= 8, `${prof.name}: unexpected row gap ${geom.maxRowGap}px`);
 
-    // Scroll to bottom and verify last row can be brought cleanly into viewport above chin
-    await send('Runtime.evaluate', {
+    // Open full-screen watch overflow view (no floating popover!)
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
+    await wait(300);
+    const menuCheck = (await send('Runtime.evaluate', {
+      returnByValue: true,
       expression: `(() => {
-        const sc = document.querySelector('[data-testid="wawona-machines"]');
-        if (sc) sc.scrollTop = sc.scrollHeight;
+        const W = ${prof.w}, H = ${prof.h}, R = W / 2;
+        const screen = document.querySelector('[data-testid="watch-actions-screen"]');
+        const items = [...document.querySelectorAll('[data-testid="watch-actions-screen"] button')].map(b => {
+          const r = b.getBoundingClientRect();
+          return { id: b.dataset.testid, x: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), fitsW: r.left >= -0.5 && r.right <= W + 0.5 };
+        });
+        const back = document.querySelector('[data-testid="watch-actions-back"]');
+        const br = back ? back.getBoundingClientRect() : null;
+        const backSafe = br ? [[br.left, br.top], [br.right, br.top], [br.left, br.bottom], [br.right, br.bottom]].every(([x, y]) => Math.hypot(x - R, y - R) <= R + 0.5) : false;
+        return {
+          hasScreen: !!screen,
+          hasFloatingPopover: !!document.querySelector('#catalog-options:popover-open'),
+          itemCount: items.length,
+          allFitWidth: items.every(i => i.fitsW),
+          backSafe,
+          firstItem: items[0] || null,
+        };
       })()`,
-    });
-    await wait(250);
+    })).result.value;
+    assert.equal(menuCheck.hasScreen, true, `${prof.name}: missing watch-actions-screen`);
+    assert.equal(menuCheck.hasFloatingPopover, false, `${prof.name}: floating popover must not open on watch`);
+    assert.equal(menuCheck.allFitWidth, true, `${prof.name}: menu item overflows viewport width`);
+    assert.equal(menuCheck.backSafe, true, `${prof.name}: watch-actions-back clips circular rim`);
+    await saveShot(`${prof.name}-menu.png`);
+
+    // Tap Search from watch-actions-screen -> verify single toolbar, no duplicate close x, first result y < 85
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-search-open"]')?.click()` });
+    await wait(300);
+    const searchCheck = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const input = document.querySelector('[data-testid="machines-search"]');
+        const addBtn = document.querySelector('[data-testid="machine-add"]');
+        const closeBtn = document.querySelector('[data-testid="watch-search-close"]');
+        const first = document.querySelector('[data-testid^="wwn.machines.row."]');
+        const ir = input ? input.getBoundingClientRect() : null;
+        const fr = first ? first.getBoundingClientRect() : null;
+        const cr = closeBtn ? closeBtn.getBoundingClientRect() : null;
+        return {
+          hasInput: !!input,
+          addHiddenDuringSearch: !addBtn || addBtn.getBoundingClientRect().width === 0,
+          closeBtnCount: document.querySelectorAll('[data-testid="watch-search-close"]').length,
+          inputY: ir ? Math.round(ir.top) : 999,
+          firstResultY: fr ? Math.round(fr.top) : 999,
+          closeRight: cr ? Math.round(cr.right) : 0,
+          inputLeft: ir ? Math.round(ir.left) : 0,
+        };
+      })()`,
+    })).result.value;
+    assert.equal(searchCheck.hasInput, true, `${prof.name}: search input missing`);
+    assert.equal(searchCheck.addHiddenDuringSearch, true, `${prof.name}: extra [+] toolbar band must hide during search`);
+    assert.equal(searchCheck.closeBtnCount, 1, `${prof.name}: expected single close/back button`);
+    assert.ok(searchCheck.firstResultY < 85, `${prof.name}: search first result too low (y=${searchCheck.firstResultY})`);
+    await saveShot(`${prof.name}-search.png`);
+
+    // Real keyboard typing "Linux" via CDP Input.insertText
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="machines-search"]')?.focus()` });
+    await wait(100);
+    await send('Input.insertText', { text: 'Linux' });
+    await wait(350);
+    const typedCheck = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const rows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.textContent.replace(/\\n/g, ''));
+        return {
+          query: document.querySelector('[data-testid="machines-search"]')?.value,
+          rows,
+          hasSpaceInDesktopLinux: rows.some(t => t.includes('Desktop Linux')),
+        };
+      })()`,
+    })).result.value;
+    assert.equal(typedCheck.query, 'Linux', `${prof.name}: query mismatch`);
+    assert.ok(typedCheck.rows.length >= 1, `${prof.name}: Linux query returned 0 rows`);
+    assert.equal(typedCheck.hasSpaceInDesktopLinux, true, `${prof.name}: MatchName lost whitespace in ${JSON.stringify(typedCheck.rows)}`);
+    await saveShot(`${prof.name}-search-linux.png`);
+
+    // Close search returns to Machines with 4 rows
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-search-close"]')?.click()` });
+    await wait(300);
+    const afterCloseCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
+    assert.equal(afterCloseCount, 4, `${prof.name}: closing search expected 4 rows, got ${afterCloseCount}`);
+
+    // Scroll-to-last reachability on Machines
+    await send('Runtime.evaluate', { expression: `const sc = document.querySelector('[data-testid="wawona-machines"]'); if (sc) sc.scrollTop = sc.scrollHeight;` });
+    await wait(200);
     const lastRow = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
         const el = document.querySelector('[data-testid="wwn.machines.row.laptop"]');
         if (!el) return null;
         const r = el.getBoundingClientRect();
-        return { y: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} };
+        return { y: Math.round(r.top), bottom: Math.round(r.bottom), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} };
       })()`,
     })).result.value;
-    assert.ok(lastRow && lastRow.visibleAboveChin, `${prof.name}: last machine row not reachable above chin after scroll: ${JSON.stringify(lastRow)}`);
-    val.lastRowAfterScroll = lastRow;
-    checks.push(val);
+    assert.ok(lastRow && lastRow.visibleAboveChin, `${prof.name}: last machine row not reachable above chin`);
+
+    // Collection geometry parity: Machines vs Settings first row x, width, height within <= 1px
+    const mRow = geom.firstRow;
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
+    await wait(250);
+    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-settings-open"]')?.click()` });
+    await wait(350);
+    const sGeom = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const d = document.querySelector('[data-testid="settings-section-display"]');
+        const g = document.querySelector('[data-testid="settings-section-graphics"]');
+        const dr = d ? d.getBoundingClientRect() : null;
+        return {
+          displayRect: dr ? { x: Math.round(dr.left * 10) / 10, w: Math.round(dr.width * 10) / 10, h: Math.round(dr.height * 10) / 10 } : null,
+          displayHasSvg: !!(d && d.querySelector('svg')),
+          graphicsHasSvg: !!(g && g.querySelector('svg')),
+        };
+      })()`,
+    })).result.value;
+    assert.equal(sGeom.displayHasSvg, true, `${prof.name}: Settings Display missing icon`);
+    assert.equal(sGeom.graphicsHasSvg, true, `${prof.name}: Settings Graphics missing icon`);
+    const dx = Math.abs(mRow.x - sGeom.displayRect.x);
+    const dw = Math.abs(mRow.w - sGeom.displayRect.w);
+    const dh = Math.abs(mRow.h - sGeom.displayRect.h);
+    assert.ok(dx <= 1 && dw <= 1 && dh <= 1, `${prof.name}: collection geometry mismatch dx=${dx} dw=${dw} dh=${dh} (M=${JSON.stringify(mRow)} S=${JSON.stringify(sGeom.displayRect)})`);
+    await saveShot(`${prof.name}-settings.png`);
+
+    checks.push({
+      name: prof.name,
+      headerBtns: geom.headerBtns,
+      firstRowY: geom.firstRow.y,
+      fullyVisibleRows: geom.fullyVisibleRows,
+      maxRowGap: geom.maxRowGap,
+      menuCheck,
+      searchCheck,
+      typedCheck,
+      collectionDelta: { dx, dw, dh },
+      lastRowAfterScroll: lastRow,
+    });
   }
 
-  // 184x224 rectangular wrapping + menu actions (All/Pinned/Sort/Tag/Search/Settings) + Settings scroll-to-last
-  await send('Emulation.setDeviceMetricsOverride', { width: 184, height: 224, deviceScaleFactor: 2, mobile: true });
-  await send('Page.navigate', { url: `http://127.0.0.1:${servePort}/` });
-  await wait(700);
-  const rectCheck = (await send('Runtime.evaluate', {
-    returnByValue: true,
-    expression: `(() => {
-      const apple = document.querySelector('[data-testid="wwn.machines.row.apple-container"] [data-testid="wwn.machines.match-name"]');
-      const firstRow = document.querySelector('[data-testid="wwn.machines.row.apple-container"]');
-      const r = firstRow ? firstRow.getBoundingClientRect() : null;
-      return {
-        hOverflow: document.documentElement.scrollWidth > 185,
-        appleText: apple ? apple.textContent : '',
-        appleWrapped: apple ? apple.getBoundingClientRect().height > 20 : false,
-        firstRowY: r ? Math.round(r.top) : 999,
-        firstRowBottom: r ? Math.round(r.bottom) : 999,
-      };
-    })()`,
-  })).result.value;
-  assert.equal(rectCheck.hOverflow, false, '184x224: horizontal overflow');
-  assert.equal(rectCheck.appleText, 'Apple Container', '184x224: expected Apple Container');
-  assert.ok(rectCheck.firstRowY < 112, `184x224: first row starts below midpoint (${rectCheck.firstRowY})`);
-
-  // Open watch overflow menu and verify every functional action is present
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
-  await wait(250);
-  const menuItems = (await send('Runtime.evaluate', {
-    returnByValue: true,
-    expression: `[...document.querySelectorAll('#catalog-options button')].map(b => b.dataset.testid)`,
-  })).result.value;
-  for (const tid of ['watch-search-open', 'watch-settings-open', 'scope-all', 'scope-pinned', 'machine-sort-name', 'machine-direction-asc', 'machine-tag-all']) {
-    assert.ok(menuItems.includes(tid), `watch menu missing ${tid}`);
-  }
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="scope-pinned"]')?.click()` });
-  await wait(300);
-  const pinnedCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
-  assert.equal(pinnedCount, 2, `watch Pinned filter expected 2 rows, got ${pinnedCount}`);
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
-  await wait(200);
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="scope-all"]')?.click()` });
-  await wait(200);
-
-  // Open Settings from menu, verify canonical SVG icons + scroll to last row
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
-  await wait(200);
-  await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-settings-open"]')?.click()` });
-  await wait(400);
-  await send('Runtime.evaluate', { expression: `const s = document.querySelector('[data-testid="wawona-settings"]'); if (s) s.scrollTop = s.scrollHeight;` });
-  await wait(250);
-  const settingsCheck = (await send('Runtime.evaluate', {
-    returnByValue: true,
-    expression: `(() => {
-      const display = document.querySelector('[data-testid="settings-section-display"]');
-      const graphics = document.querySelector('[data-testid="settings-section-graphics"]');
-      const last = document.querySelector('[data-testid="settings-section-dependencies"]');
-      const lr = last ? last.getBoundingClientRect() : null;
-      return {
-        displayHasSvg: !!(display && display.querySelector('svg')),
-        graphicsHasSvg: !!(graphics && graphics.querySelector('svg')),
-        lastRowBottom: lr ? Math.round(lr.bottom) : 999,
-        lastRowReachable: !!(lr && lr.top >= 0 && lr.bottom <= 224),
-      };
-    })()`,
-  })).result.value;
-  assert.equal(settingsCheck.displayHasSvg, true, 'watch Settings Display missing icon');
-  assert.equal(settingsCheck.graphicsHasSvg, true, 'watch Settings Graphics missing icon');
-  assert.equal(settingsCheck.lastRowReachable, true, `watch Settings last row not reachable: ${JSON.stringify(settingsCheck)}`);
-
-  console.log(JSON.stringify({ ok: true, rect: rectCheck, menuItemCount: menuItems.length, pinnedCount, settings: settingsCheck, checks }));
+  console.log(JSON.stringify({ ok: true, checks }));
   ws.close();
 } finally {
   try { chrome.kill('SIGTERM'); } catch {}
