@@ -29,6 +29,7 @@ require(files == {"./" + str(p.relative_to(root)): digest(p)
 for run, product, framework in [
     ("19", "6caee71affec5232713b92a1da746ff2ee3f9957", "fc12580ad6be80e9e0771163817dad00bdb507eb"),
     ("20", "e361a7bd72e6d2d774758700ba860fa4d1d67a33", "1278d0a33df3a42dbea18320eef5ac9f7b8a78a2"),
+    ("21", "63199487298d00e0546c8f569a9866e56fddd6f7", "0ba47de3134276db04cb8f7cbd953a2221a040b3"),
 ]:
     build = root / ("light" + run)
     receipt = build / "Wawona.app.astra-receipt"
@@ -44,7 +45,10 @@ for run, product, framework in [
     installed = hashes(build / f"edges{run}-installed.sha256")
     for name in ("Wawona", "Info.plist", "app.ibc"):
         require(installed[name] == art["Wawona.app/" + name], name)
-require(installed == hashes(root / "pad27-installed20.sha256"), "iPad installation differs")
+    if run == "20":
+        require(installed == hashes(root / "pad27-installed20.sha256"), "iPad installation differs")
+for device in ("pad17", "pad18", "pad27"):
+    require(installed == hashes(root / f"{device}-installed21.sha256"), device)
 if len(sys.argv) > 1:
     for name, value in installed.items():
         require(digest(Path(sys.argv[1]) / name) == value, name)
@@ -64,7 +68,8 @@ if sys.platform == "darwin":
     tool = Path(temp.name) / "scan"
     subprocess.run(["xcrun", "swiftc", root / "measure9.swift", "-o", tool], check=True)
 for theme, color in [("light19", "f2f2f7"), ("dark19", "000000"),
-                     ("light20", "f2f2f7"), ("dark20", "000000")]:
+                     ("light20", "f2f2f7"), ("dark20", "000000"),
+                     ("light21", "f2f2f7"), ("dark21", "000000")]:
     folder = root / theme
     log = check(folder, "Adaptive013", ["tab-settings", "tab-machines", "BackButton",
                                          "tab-search", "Close", "wwn.machines.row.north"])
@@ -83,7 +88,7 @@ check(root / "modern-sidebar19", "Sidebar013", ["settings-search", "settings-sec
 bridge = (root / "modern-sidebar19/bridge-closed.ax.txt").read_text()
 require("StaticText, {{396.0, 303.3}, {118.0, 22.0}}, label: 'Control Socket'" in bridge and
         "TextField, {{526.0, 303.3}, {254.0, 22.0}}" in bridge, "Bridge socket alignment")
-for run in ("19", "20"):
+for run in ("19", "20", "21"):
     folder = root / ("pad27-native" + run)
     check(folder, "Sidebar013", ["settings-search", "settings-section-bridge", "Clear text",
                                  "settings-section-display", "tab-machines"])
@@ -91,4 +96,9 @@ for run in ("19", "20"):
         for state in ("catalog", "selected", "return"):
             expected = "missing" if run == "19" and state != "return" else "visible"
             subprocess.run([ink, folder / (state + ".png"), expected], check=True)
+for device in ("pad17", "pad18"):
+    folder = root / f"{device}-cancel21"
+    log = check(folder, "Sidebar013", ["settings-search", "settings-section-bridge", "Cancel",
+                                       "settings-section-display", "tab-machines"])
+    require("primary (0.0, 24.0, 312.0, 50.0) cancel (239.0, 33.0, 53.0, 30.0)" in log, "Cancel frame")
 print(len(files), "files verified")

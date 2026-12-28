@@ -1,0 +1,23 @@
+                NavigationBar, {{0.0, 24.0}, {312.0, 154.0}}, identifier: 'Machines'
+                  Button, {{258.5, 27.0}, {41.5, 44.0}}, identifier: 'machine-add', label: 'Add Machine'
+                  SearchField, {{20.0, 127.0}, {272.0, 36.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+                NavigationBar, {{312.0, 24.0}, {868.0, 102.0}}, identifier: 'North'
+                  Button, {{1069.5, 27.0}, {46.5, 44.0}}, identifier: 'inspector-pin', label: 'Pin machine'
+                  Button, {{1124.0, 27.0}, {44.0, 44.0}}, identifier: 'inspector-edit', label: 'Edit machine'
+                Other, {{0.0, 0.0}, {1180.0, 820.0}}, identifier: 'wawona-root'
+                ScrollView, {{0.0, 178.0}, {312.0, 577.0}}, identifier: 'wawona-machines'
+                    Button, {{16.0, 178.0}, {116.0, 44.0}}, identifier: 'scope-all', label: 'All', Selected
+                    Button, {{132.0, 178.0}, {116.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned'
+                    Button, {{252.0, 178.0}, {44.0, 44.0}}, identifier: 'machine-options', label: 'Sort and filter machines'
+                  Other, {{0.0, 222.0}, {312.0, 121.5}}, identifier: 'wawona-machines-list-wrap'
+                    ScrollView, {{0.0, 222.0}, {312.0, 105.5}}, identifier: 'wawona-machines-rows', label: 'Machines'
+                          Button, {{20.0, 256.0}, {292.0, 54.0}}, identifier: 'wwn.machines.row.north', label: 'North, pairing helper · bridge, Remote', Selected
+                            StaticText, {{64.0, 262.0}, {43.3, 22.0}}, identifier: 'wwn.machines.match-name', label: 'North'
+                Other, {{16.0, 178.0}, {232.0, 44.0}}, identifier: '109', label: 'Machines scope'
+                Other, {{0.0, 178.0}, {312.0, 820.0}}, identifier: 'wawona-client-panel-library'
+                Other, {{312.0, 126.0}, {868.0, 820.0}}, identifier: 'wawona-machine-inspector'
+                      Button, {{386.0, 138.0}, {62.0, 44.0}}, identifier: 'inspector-start', label: 'Start'
+                            Button, {{366.0, 286.5}, {740.0, 52.0}}, identifier: 'inspector-tags', label: 'Edit machine tags'
+                TabBar, {{0.0, 755.0}, {1180.0, 65.0}}, label: 'Tab Bar'
+                  Button, {{169.0, 756.0}, {424.0, 49.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+                  Button, {{597.0, 756.0}, {414.0, 49.0}}, identifier: 'tab-settings', label: 'Settings'

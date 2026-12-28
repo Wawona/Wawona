@@ -1,0 +1,10 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     4.70s Tap "wwn.machines.row.north" Button
+    t =     6.44s Tap "tab-settings" Button
+    t =     8.07s Tap "settings-search" SearchField
+    t =    10.83s Tap "settings-section-bridge" Button
+primary (0.0, 24.0, 312.0, 50.0) cancel (239.0, 33.0, 53.0, 30.0)
+    t =    13.92s Tap "Cancel" Button
+    t =    17.24s Tap "settings-section-display" Button
+    t =    17.87s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' passed (19.922 seconds).

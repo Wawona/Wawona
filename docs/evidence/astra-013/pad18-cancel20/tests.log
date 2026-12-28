@@ -1,0 +1,8 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     0.35s     Device orientation changed to Landscape Left
+    t =     4.24s Tap "wwn.machines.row.north" Button
+    t =     6.13s Tap "tab-settings" Button
+    t =     7.75s Tap "settings-search" SearchField
+    t =    10.54s Tap "settings-section-bridge" Button
+WawonaProductUITests.swift:403: error: -[WawonaProductUITests.Sidebar013 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' failed (19.210 seconds).
