@@ -1,0 +1,975 @@
+{
+  "mode": "baseline",
+  "url": "http://127.0.0.1:18911/",
+  "captures": {
+    "phone-portrait-light": {
+      "file": "phone-portrait-light.png",
+      "bytes": 83053,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "scrollH": 844,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 108,
+          "top": 0,
+          "bottom": 108,
+          "left": 0,
+          "right": 390
+        },
+        "add": {
+          "rect": {
+            "x": 278,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 278,
+            "right": 322
+          },
+          "bg": "rgb(239, 239, 239)",
+          "color": "rgb(0, 0, 0)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 330,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 330,
+            "right": 374
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 16,
+            "y": 64,
+            "w": 358,
+            "h": 36,
+            "top": 64,
+            "bottom": 100,
+            "left": 16,
+            "right": 374
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 16,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 16,
+              "right": 133
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 137,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 137,
+              "right": 253
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 257,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 257,
+              "right": 374
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 278,
+            "w": 332,
+            "h": 48,
+            "top": 278,
+            "bottom": 326,
+            "left": 29,
+            "right": 361
+          },
+          "visibleInViewport": true,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Machines\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPaired remotes · Wayland over the wire\nPinned\nApple Container\nApple Container · bridge\nContainer\nDesktop Linux\npairing helper · bridge\nRemote\nMachines\nLab box\nssh · bridge advanced\nRemote\nTravel laptop\nwawona-bridge · socket\nRemote"
+      }
+    },
+    "phone-portrait-dark": {
+      "file": "phone-portrait-dark.png",
+      "bytes": 82008,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "scrollH": 844,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 108,
+          "top": 0,
+          "bottom": 108,
+          "left": 0,
+          "right": 390
+        },
+        "add": {
+          "rect": {
+            "x": 278,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 278,
+            "right": 322
+          },
+          "bg": "rgb(107, 107, 107)",
+          "color": "rgb(255, 255, 255)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 330,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 330,
+            "right": 374
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 16,
+            "y": 64,
+            "w": 358,
+            "h": 36,
+            "top": 64,
+            "bottom": 100,
+            "left": 16,
+            "right": 374
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 16,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 16,
+              "right": 133
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 137,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 137,
+              "right": 253
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 257,
+              "y": 156,
+              "w": 117,
+              "h": 44,
+              "top": 156,
+              "bottom": 200,
+              "left": 257,
+              "right": 374
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 278,
+            "w": 332,
+            "h": 48,
+            "top": 278,
+            "bottom": 326,
+            "left": 29,
+            "right": 361
+          },
+          "visibleInViewport": true,
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Machines\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPaired remotes · Wayland over the wire\nPinned\nApple Container\nApple Container · bridge\nContainer\nDesktop Linux\npairing helper · bridge\nRemote\nMachines\nLab box\nssh · bridge advanced\nRemote\nTravel laptop\nwawona-bridge · socket\nRemote"
+      }
+    },
+    "phone-landscape-light": {
+      "file": "phone-landscape-light.png",
+      "bytes": 96736,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 844,
+          "vh": 390,
+          "scrollW": 844,
+          "scrollH": 390,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 844,
+          "h": 64,
+          "top": 0,
+          "bottom": 64,
+          "left": 0,
+          "right": 844
+        },
+        "add": {
+          "rect": {
+            "x": 748,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 748,
+            "right": 792
+          },
+          "bg": "rgb(239, 239, 239)",
+          "color": "rgb(0, 0, 0)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 796,
+            "y": 16,
+            "w": 36,
+            "h": 36,
+            "top": 16,
+            "bottom": 52,
+            "left": 796,
+            "right": 832
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 10,
+            "y": 72,
+            "w": 251,
+            "h": 30,
+            "top": 72,
+            "bottom": 102,
+            "left": 10,
+            "right": 261
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 10,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 10,
+              "right": 134
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 138,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 138,
+              "right": 261
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 10,
+              "y": 198,
+              "w": 251,
+              "h": 44,
+              "top": 198,
+              "bottom": 242,
+              "left": 10,
+              "right": 261
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 278,
+            "w": 255,
+            "h": 38,
+            "top": 278,
+            "bottom": 316,
+            "left": 8,
+            "right": 263
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Wawona\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPinned\nApple Container\nContainer\nDesktop Linux\nRemote\nMachines\nLab box\nRemote\nTravel laptop\nRemote\nTags\nLocal\nHome\nWork\nRemote\nAll Tags…\nApple Container\nLocal container\nUnpin\nEdit…\nStart Bridge\nGuest must connect to this device\nLocal\nTags…\nConnection\nEndpoint\nApple Container · bridge\nMethod\nContainer\nSession\nOp"
+      }
+    },
+    "tablet-light": {
+      "file": "tablet-light.png",
+      "bytes": 163724,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 768,
+          "vh": 1024,
+          "scrollW": 768,
+          "scrollH": 1024,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 768,
+          "h": 64,
+          "top": 0,
+          "bottom": 64,
+          "left": 0,
+          "right": 768
+        },
+        "add": {
+          "rect": {
+            "x": 672,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 672,
+            "right": 716
+          },
+          "bg": "rgb(239, 239, 239)",
+          "color": "rgb(0, 0, 0)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 720,
+            "y": 16,
+            "w": 36,
+            "h": 36,
+            "top": 16,
+            "bottom": 52,
+            "left": 720,
+            "right": 756
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 10,
+            "y": 72,
+            "w": 251,
+            "h": 30,
+            "top": 72,
+            "bottom": 102,
+            "left": 10,
+            "right": 261
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 10,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 10,
+              "right": 134
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 138,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 138,
+              "right": 261
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 10,
+              "y": 198,
+              "w": 251,
+              "h": 44,
+              "top": 198,
+              "bottom": 242,
+              "left": 10,
+              "right": 261
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 278,
+            "w": 255,
+            "h": 38,
+            "top": 278,
+            "bottom": 316,
+            "left": 8,
+            "right": 263
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Wawona\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPinned\nApple Container\nContainer\nDesktop Linux\nRemote\nMachines\nLab box\nRemote\nTravel laptop\nRemote\nTags\nLocal\nHome\nWork\nRemote\nAll Tags…\nApple Container\nLocal container\nUnpin\nEdit…\nStart Bridge\nGuest must connect to this device\nLocal\nTags…\nConnection\nEndpoint\nApple Container · bridge\nMethod\nContainer\nSession\nOp"
+      }
+    },
+    "desktop-light": {
+      "file": "desktop-light.png",
+      "bytes": 167112,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "scrollH": 800,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 64,
+          "top": 0,
+          "bottom": 64,
+          "left": 0,
+          "right": 1280
+        },
+        "add": {
+          "rect": {
+            "x": 1184,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 1184,
+            "right": 1228
+          },
+          "bg": "rgb(239, 239, 239)",
+          "color": "rgb(0, 0, 0)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 16,
+            "w": 36,
+            "h": 36,
+            "top": 16,
+            "bottom": 52,
+            "left": 1232,
+            "right": 1268
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 10,
+            "y": 72,
+            "w": 251,
+            "h": 30,
+            "top": 72,
+            "bottom": 102,
+            "left": 10,
+            "right": 261
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 10,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 10,
+              "right": 134
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 138,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 138,
+              "right": 261
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 10,
+              "y": 198,
+              "w": 251,
+              "h": 44,
+              "top": 198,
+              "bottom": 242,
+              "left": 10,
+              "right": 261
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 278,
+            "w": 255,
+            "h": 38,
+            "top": 278,
+            "bottom": 316,
+            "left": 8,
+            "right": 263
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "light",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Wawona\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPinned\nApple Container\nContainer\nDesktop Linux\nRemote\nMachines\nLab box\nRemote\nTravel laptop\nRemote\nTags\nLocal\nHome\nWork\nRemote\nAll Tags…\nApple Container\nLocal container\nUnpin\nEdit…\nStart Bridge\nGuest must connect to this device\nLocal\nTags…\nConnection\nEndpoint\nApple Container · bridge\nMethod\nContainer\nSession\nOp"
+      }
+    },
+    "desktop-dark": {
+      "file": "desktop-dark.png",
+      "bytes": 170333,
+      "dom": {
+        "url": "http://127.0.0.1:18911/",
+        "title": "Wawona",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "scrollH": 800,
+          "hOverflow": false
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 64,
+          "top": 0,
+          "bottom": 64,
+          "left": 0,
+          "right": 1280
+        },
+        "add": {
+          "rect": {
+            "x": 1184,
+            "y": 12,
+            "w": 44,
+            "h": 44,
+            "top": 12,
+            "bottom": 56,
+            "left": 1184,
+            "right": 1228
+          },
+          "bg": "rgb(107, 107, 107)",
+          "color": "rgb(255, 255, 255)",
+          "label": "Add Machine"
+        },
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 16,
+            "w": 36,
+            "h": 36,
+            "top": 16,
+            "bottom": 52,
+            "left": 1232,
+            "right": 1268
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "search": {
+          "rect": {
+            "x": 10,
+            "y": 72,
+            "w": 251,
+            "h": 30,
+            "top": 72,
+            "bottom": 102,
+            "left": 10,
+            "right": 261
+          },
+          "value": ""
+        },
+        "selectsCount": 3,
+        "selectsRects": [
+          {
+            "id": "machine-tag-filter",
+            "rect": {
+              "x": 10,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 10,
+              "right": 134
+            },
+            "aria": "Filter by tag"
+          },
+          {
+            "id": "machine-sort",
+            "rect": {
+              "x": 138,
+              "y": 150,
+              "w": 124,
+              "h": 44,
+              "top": 150,
+              "bottom": 194,
+              "left": 138,
+              "right": 261
+            },
+            "aria": "Sort machines by"
+          },
+          {
+            "id": "machine-direction",
+            "rect": {
+              "x": 10,
+              "y": 198,
+              "w": 251,
+              "h": 44,
+              "top": 198,
+              "bottom": 242,
+              "left": 10,
+              "right": 261
+            },
+            "aria": "Sort direction"
+          }
+        ],
+        "rowCount": 4,
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 278,
+            "w": 255,
+            "h": 38,
+            "top": 278,
+            "bottom": 316,
+            "left": 8,
+            "right": 263
+          },
+          "visibleInViewport": true,
+          "bg": "rgb(0, 117, 255)"
+        },
+        "unnamedVisibleButtons": 0,
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "scheme": "dark",
+        "rootTestId": true,
+        "hasMain": true,
+        "bodyTextSample": "Wawona\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPinned\nApple Container\nContainer\nDesktop Linux\nRemote\nMachines\nLab box\nRemote\nTravel laptop\nRemote\nTags\nLocal\nHome\nWork\nRemote\nAll Tags…\nApple Container\nLocal container\nUnpin\nEdit…\nStart Bridge\nGuest must connect to this device\nLocal\nTags…\nConnection\nEndpoint\nApple Container · bridge\nMethod\nContainer\nSession\nOp"
+      }
+    }
+  },
+  "interactions": {
+    "searchLab": {
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ],
+      "value": "Lab"
+    },
+    "scopePinned": {
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk"
+      ],
+      "checked": "true"
+    },
+    "selectMachine": {
+      "url": "http://127.0.0.1:18911/",
+      "title": "Wawona",
+      "viewport": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "hOverflow": false
+      },
+      "header": {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 64,
+        "top": 0,
+        "bottom": 64,
+        "left": 0,
+        "right": 1280
+      },
+      "add": {
+        "rect": {
+          "x": 1184,
+          "y": 12,
+          "w": 44,
+          "h": 44,
+          "top": 12,
+          "bottom": 56,
+          "left": 1184,
+          "right": 1228
+        },
+        "bg": "rgb(239, 239, 239)",
+        "color": "rgb(0, 0, 0)",
+        "label": "Add Machine"
+      },
+      "settings": {
+        "rect": {
+          "x": 1232,
+          "y": 16,
+          "w": 36,
+          "h": 36,
+          "top": 16,
+          "bottom": 52,
+          "left": 1232,
+          "right": 1268
+        },
+        "label": "Settings"
+      },
+      "addLeftOfSettings": true,
+      "search": {
+        "rect": {
+          "x": 10,
+          "y": 72,
+          "w": 251,
+          "h": 30,
+          "top": 72,
+          "bottom": 102,
+          "left": 10,
+          "right": 261
+        },
+        "value": ""
+      },
+      "selectsCount": 3,
+      "selectsRects": [
+        {
+          "id": "machine-tag-filter",
+          "rect": {
+            "x": 10,
+            "y": 150,
+            "w": 124,
+            "h": 44,
+            "top": 150,
+            "bottom": 194,
+            "left": 10,
+            "right": 134
+          },
+          "aria": "Filter by tag"
+        },
+        {
+          "id": "machine-sort",
+          "rect": {
+            "x": 138,
+            "y": 150,
+            "w": 124,
+            "h": 44,
+            "top": 150,
+            "bottom": 194,
+            "left": 138,
+            "right": 261
+          },
+          "aria": "Sort machines by"
+        },
+        {
+          "id": "machine-direction",
+          "rect": {
+            "x": 10,
+            "y": 198,
+            "w": 251,
+            "h": 44,
+            "top": 198,
+            "bottom": 242,
+            "left": 10,
+            "right": 261
+          },
+          "aria": "Sort direction"
+        }
+      ],
+      "rowCount": 4,
+      "firstRow": {
+        "id": "wwn.machines.row.apple-container",
+        "rect": {
+          "x": 8,
+          "y": 278,
+          "w": 255,
+          "h": 38,
+          "top": 278,
+          "bottom": 316,
+          "left": 8,
+          "right": 263
+        },
+        "visibleInViewport": true,
+        "bg": "rgb(0, 117, 255)"
+      },
+      "unnamedVisibleButtons": 0,
+      "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+      "scheme": "light",
+      "rootTestId": true,
+      "hasMain": true,
+      "bodyTextSample": "Wawona\nAll\nPinned\nAll tags\nLocal\nHome\nWork\nRemote\nName\nKind\nStatus\nAscending\nDescending\nPinned\nApple Container\nContainer\nDesktop Linux\nRemote\nMachines\nLab box\nRemote\nTravel laptop\nRemote\nTags\nLocal\nHome\nWork\nRemote\nAll Tags…\nApple Container\nLocal container\nUnpin\nEdit…\nStart Bridge\nGuest must connect to this device\nLocal\nTags…\nConnection\nEndpoint\nApple Container · bridge\nMethod\nContainer\nSession\nOp"
+    },
+    "addOpen": {
+      "url": "http://127.0.0.1:18911/add",
+      "hasAddHeader": true,
+      "headings": [
+        "Wawona",
+        "Apple Container",
+        "Add Machine"
+      ]
+    },
+    "settingsOpen": {
+      "url": "http://127.0.0.1:18911/settings",
+      "hasSidebar": true,
+      "hasToolbar": true,
+      "hasForm": true
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}
