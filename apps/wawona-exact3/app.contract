@@ -80,6 +80,7 @@ routes nav:
   tab search "/search"
 
 type Viewport = {
+  accessibilityTextSize: bool,
   width: number,
   height: number,
   pointer: string,
@@ -2020,20 +2021,21 @@ component Wawona:
                                   text "Edit" color="AccentColor"
                             let hasTab = machineHasClientTab(m.id, clientTabEncs)
                             if usesAppleTabs:
-                              row align-items="center" gap=8 flex-wrap="wrap" padding="0px 20px":
-                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=44 testId="inspector-start":
+                              let stacked = viewport.accessibilityTextSize
+                              row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") gap=8 flex-wrap="wrap" padding="0px 20px":
+                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=(stacked ? 68 : 44) testId="inspector-start":
                                   text (hasTab ? "Focus" : "Start")
                                 if hasTab:
-                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true min-height=44 testId="inspector-stop":
+                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true min-height=(stacked ? 68 : 44) testId="inspector-stop":
                                     text "Stop"
                                 text font="-exact-subheadline" color="-exact-secondary-label" connectionLabel(hasTab, m.kind, m.scope)
                               list listStyle="inset-grouped" width="100%" aria-label="Machine information":
                                 section:
                                   header:
                                     text "Connection"
-                                  row align-items="center" min-height=44 gap=12:
+                                  row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") min-height=44 gap=(stacked ? 4 : 12):
                                     text "Method"
-                                    text flex=1 text-align="right" color="-exact-secondary-label" m.subtitle
+                                    text flex=(stacked ? 0 : 1) text-align=(stacked ? "left" : "right") color="-exact-secondary-label" m.subtitle
                                   button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit machine tags" min-height=44:
                                     row align-items="center" gap=8 width="100%":
                                       text flex=1 "Tags"
@@ -2046,8 +2048,8 @@ component Wawona:
                                     text "Session"
                                   for key in ["Pointer Emulation", "Retina"] key=key:
                                     let value = key == "Retina" ? overrideValue(profileScale, m.id, "inherit") : overrideValue(profileEmulation, m.id, "inherit")
-                                    row align-items="center" gap=12 min-height=44:
-                                      text flex=1 key
+                                    row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") gap=(stacked ? 4 : 12) min-height=44:
+                                      text flex=(stacked ? 0 : 1) key
                                       text color="-exact-secondary-label" (value == "inherit" ? "Use Wawona Settings" : value == "true" ? "On" : "Off")
                                 if m.summary != "":
                                   section:
