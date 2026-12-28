@@ -1,0 +1,10 @@
+Test Case '-[WawonaProductUITests.LibraryReturn012 testLibrary]' started.
+    t =    12.66s     Device orientation changed to Portrait
+    t =    16.48s     Device orientation changed to Landscape Left
+    t =    28.10s Tap "tab-settings" Button
+    t =    32.13s Tap "settings-section-display" Button
+    t =    34.05s Tap "tab-machines" Button
+    t =    38.08s Tap "wwn.machines.row.north" Button
+    t =    40.26s     Device orientation changed to Portrait
+    t =    42.34s Tap "BackButton" Button
+Test Case '-[WawonaProductUITests.LibraryReturn012 testLibrary]' passed (44.862 seconds).

@@ -1,0 +1,13 @@
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' started.
+    t =     2.72s     Device orientation changed to Portrait
+    t =    36.30s Tap "machine-add" Button
+    t =    40.33s Tap "input-pair-name" TextField
+    t =    50.94s Tap "input-pair-tag" TextField
+    t =    54.00s Tap "add-save" Button
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' passed (79.749 seconds).
+Test Case '-[WawonaProductUITests.ProductNative012 testColumns]' started.
+    t =    19.66s Tap "scope-pinned" Button
+    t =    22.97s Tap "scope-all" Button
+    t =    25.45s     Device orientation changed to Landscape Left
+WawonaProductUITests.swift:368: error: -[WawonaProductUITests.ProductNative012 testColumns] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)")
+Test Case '-[WawonaProductUITests.ProductNative012 testColumns]' failed (67.061 seconds).

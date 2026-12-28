@@ -1,0 +1,13 @@
+Test Case '-[WawonaProductUITests.LibraryReturn012 testLibrary]' started.
+    t =     0.19s     Device orientation changed to Portrait
+    t =    14.33s Tap "machine-add" Button
+    t =    16.37s Tap "input-pair-name" TextField
+    t =    18.28s Tap "add-save" Button
+    t =    20.18s     Device orientation changed to Landscape Left
+    t =    80.36s App animations complete notification not received, will attempt to continue.
+    t =    85.13s Tap "wwn.machines.row.north" Button
+    t =   110.77s Tap "inspector-start" Button
+    t =   112.64s Tap "client-tab-library" Button
+    t =   115.34s Tap "wwn.machines.row.test" Button
+WawonaProductUITests.swift:378: error: -[WawonaProductUITests.LibraryReturn012 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.LibraryReturn012 testLibrary]' failed (129.215 seconds).

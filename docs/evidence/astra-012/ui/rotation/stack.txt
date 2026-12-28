@@ -1,0 +1,16 @@
+EXC_CRASH BF682381-A6FB-4339-8481-C581BCAADE34
+__exceptionPreprocess
+objc_exception_throw
+_userInfoForFileAndLine
+-[_UITraitOverrides _valueForNSIntegerTraitToken:]
+?
+?
+Wawona.(DetailSplit in _02D1A73F0E9BE1BA5010B9D9922869C9).share(_: __C.UINavigationController, frames: [__C.CGRect]) -> Swift.Bool
+Wawona.SplitHost.(place in _CE8FB279DFA4BA1B29156F748A1F63D2)(Wawona.SessionView, Swift.UInt32, [Swift.UInt32], [__C.CGRect]) -> ()
+Wawona.SplitHost.layoutColumns(_: Wawona.SessionView, outlet: Swift.UInt32) -> ()
+Wawona.SessionView.layoutSplitColumns(Swift.UInt32) -> ()
+Wawona.TabBarHost.layout(on: Wawona.SessionView) -> ()
+Wawona.SessionView.layoutTabBarHost() -> ()
+Wawona.SessionView.layoutEntries(containersOnly: Swift.Bool) -> ()
+Wawona.SessionView.apply(Wawona.Revision) throws -> [Swift.UInt32]
+Wawona.SessionView.take() -> ()

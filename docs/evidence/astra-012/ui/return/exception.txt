@@ -1,0 +1,1 @@
+uncaught exception 'UIViewControllerHierarchyInconsistency', reason: 'child view controller:<UITabBarController: address> should have parent view controller:<_TtC6WawonaP33_02D1A73F0E9BE1BA5010B9D9922869C911DetailSplit: address> but actual parent is:<Wawona.ScreenController: address>'
