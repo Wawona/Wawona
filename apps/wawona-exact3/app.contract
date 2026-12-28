@@ -2001,7 +2001,7 @@ component Wawona:
                                 button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                   text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` align-items="center" navigationBar="auto" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items="center" navigationBar=(usesAppleTabs navigationBar="auto"navigationBar="auto" e.name == "machines" navigationBar="auto"navigationBar="auto" !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
                     if usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
