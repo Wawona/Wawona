@@ -1237,6 +1237,7 @@ component Wawona:
                                 option "SSH socket" value="ssh-socket"
                                 option "Remote" value="remote"
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="bridgeControlSock",
                                 title="Control Socket",
                                 value=bridgeControlSock,
@@ -1258,6 +1259,7 @@ component Wawona:
                                 text "SSH"
                               PrefSwitch(id="sshEnabled", title="SSH", on=sshEnabled, set=setSshEnabled)
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshHost",
                                 title="SSH Host",
                                 value=sshHost,
@@ -1268,6 +1270,7 @@ component Wawona:
                                 hi=""
                               )
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshUser",
                                 title="SSH User",
                                 value=sshUser,
@@ -1278,6 +1281,7 @@ component Wawona:
                                 hi=""
                               )
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshPort",
                                 title="SSH Port",
                                 value=sshPort,
@@ -1638,6 +1642,7 @@ component Wawona:
                             option "SSH socket" value="ssh-socket"
                             option "Remote" value="remote"
                           PrefField(
+                            trailing=usesAppleTabs,
                             id="bridgeControlSock",
                             title="Control Socket",
                             value=bridgeControlSock,
@@ -2923,6 +2928,7 @@ component PrefSwitch:
 // One Settings text row: title | native field, in the same row metrics as a switch.
 component PrefField:
   props:
+    trailing: bool
     id: string
     title: string
     value: string
@@ -2944,7 +2950,7 @@ component PrefField:
         testId=`input-${id}`
         flex=1
         min-width=0
-        text-align=(page.platform == "ios" || page.platform == "ipados" ? "right" : "left")
+        text-align=(trailing ? "right" : "left")
 
 // One Settings action row: same inset as a switch, so the label lines up.
 component PrefAction:
