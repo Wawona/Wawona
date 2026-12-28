@@ -1344,27 +1344,30 @@ component Wawona:
                               text "Unknown section"
               elif e.name == "section":
                 column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
-                  header testId="wawona-settings-section-header" class=HeaderBar:
-                    if isWearable:
-                      button appearance="none" press=closeSettings testId="settings-section-close" aria-label="Close Settings" padding="4px 8px":
-                        text "Done" color="AccentColor"
-                      text sectionTitle font="-exact-headline"
-                        color="-exact-label"
-                        role="heading"
-                        aria-level=1
-                        flex=1
-                        min-width=0
-                        line-clamp=1
-                    elif usesAppleTabs:
-                      h1 sectionTitle
-                    else:
-                      button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
-                        if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
-                          image "symbol:back" width=16 height=16 color="AccentColor"
-                        text "Settings" color="AccentColor"
-                      h1 sectionTitle flex=1 min-width=0
+                  if isUltraCompact:
+                    WatchPageHeader(title=sectionTitle, backAction=back, backId="settings-section-back", backLabel="Back to Settings")
+                  else:
+                    header testId="wawona-settings-section-header" class=HeaderBar:
+                      if isWearable:
+                        button appearance="none" press=closeSettings testId="settings-section-close" aria-label="Close Settings" padding="4px 8px":
+                          text "Done" color="AccentColor"
+                        text sectionTitle font="-exact-headline"
+                          color="-exact-label"
+                          role="heading"
+                          aria-level=1
+                          flex=1
+                          min-width=0
+                          line-clamp=1
+                      elif usesAppleTabs:
+                        h1 sectionTitle
+                      else:
+                        button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
+                          if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
+                            image "symbol:back" width=16 height=16 color="AccentColor"
+                          text "Settings" color="AccentColor"
+                        h1 sectionTitle flex=1 min-width=0
                   scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
-                    list listStyle="inset-grouped" background-color="-exact-grouped-background":
+                    AdaptiveGroupedList(compact=isUltraCompact):
                       if sectionId == "display":
                         section:
                           header:
@@ -1413,7 +1416,7 @@ component Wawona:
                       elif sectionId == "input":
                         section accent-color="-exact-system-purple":
                           header:
-                            text "Input"
+                            text (isUltraCompact ? "" : "Input")
                           if page.platform != "macos":
                             PrefSelect(
                               id="touchInputType",
@@ -1525,9 +1528,10 @@ component Wawona:
                       elif sectionId == "graphics":
                         section accent-color="-exact-system-red":
                           header:
-                            text "Graphics"
-                          row padding=16:
-                            text color="-exact-secondary-label" "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan. No user pickers."
+                            text (isUltraCompact ? "" : "Graphics")
+                          if !isUltraCompact:
+                            row padding=16:
+                              text color="-exact-secondary-label" (page.platform == "web" ? "Graphics backend selection is not available in this Web interface." : "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan. No user pickers.")
                           PrefSwitch(
                             id="sessionThumbnails",
                             title="Session Thumbnails",
@@ -1540,6 +1544,9 @@ component Wawona:
                             on=rootlessWindows,
                             set=setRootlessWindows
                           )
+                          if isUltraCompact:
+                            row padding="6px 6px":
+                              text font="-exact-footnote" color="-exact-secondary-label" "Graphics backend selection is not available in this Web interface."
                       elif sectionId == "environment":
                         section accent-color="-exact-system-teal":
                           header:
@@ -1640,8 +1647,9 @@ component Wawona:
                       elif sectionId == "bridge":
                         section accent-color="-exact-system-orange":
                           header:
-                            text "Bridge"
-                          text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
+                            text (isUltraCompact ? "" : "Bridge")
+                          if !isUltraCompact:
+                            text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                           PrefSelect(
                             id="guestRuntime",
                             title="Guest Runtime",
@@ -1670,6 +1678,9 @@ component Wawona:
                             on=rootlessWindows,
                             set=setRootlessWindows
                           )
+                          if isUltraCompact:
+                            row padding="6px 6px":
+                              text font="-exact-footnote" color="-exact-secondary-label" "Start Bridge on the guest, forward its control socket, then choose the same socket in the machine profile. SSH forwards the remote connection."
                       elif sectionId == "ssh":
                         section accent-color="-exact-system-blue":
                           header:
@@ -2077,6 +2088,8 @@ component Wawona:
                         image (pinned ? "symbol:pin-slash" : "symbol:pin")
                       button press=editMachine(e.params.id) testId="inspector-edit" aria-label="Edit machine":
                         image "symbol:pencil"
+                  elif isUltraCompact:
+                    WatchPageHeader(title="Machine", backAction=back, backId="detail-back", backLabel="Back to Machines")
                   elif page.platform != "macos":
                     header class=HeaderBar:
                       button id="back" class=BackBtn press=back testId="detail-back" aria-label="Back to Machines":
@@ -2086,73 +2099,114 @@ component Wawona:
                     column width="100%" align-items="center" background-color="-exact-grouped-background":
                       for m in machines key=m.id:
                         if m.id == e.params.id:
-                          column padding=(usesAppleTabs ? "12px 0" : "20px") gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
-                            if !usesAppleTabs:
-                              row align-items="center" gap=12:
-                                text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
-                                button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                  text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
-                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                  text "Edit" color="AccentColor"
+                          if isUltraCompact:
                             let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                            if usesAppleTabs:
-                              row align-items="center" gap=8 flex-wrap="wrap" padding="0px 20px":
-                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=44 testId="inspector-start":
-                                  text (hasTab ? "Focus" : "Start")
-                                if hasTab:
-                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true min-height=44 testId="inspector-stop":
-                                    text "Stop"
-                                text font="-exact-subheadline" color="-exact-secondary-label" connectionLabel(hasTab, m.kind, m.scope)
-                              list listStyle="inset-grouped" width="100%" aria-label="Machine information":
-                                section:
+                            column padding="2px 4px 28px" width="100%" box-sizing="border-box":
+                              list listStyle="inset-grouped" cardInset=4 width="100%" aria-label="Machine information":
+                                section margin-top=8:
+                                  row min-height=34 padding="6px 6px" align-items="center" gap=6:
+                                    MachineIcon(icon=m.icon, size=16, color=tagColorFor(m.tag, tags))
+                                    column flex=1 min-width=0 gap=1:
+                                      text m.name font="-exact-subheadline" color="-exact-label"
+                                      text connectionLabel(hasTab, m.kind, m.scope) font="-exact-caption1" color="-exact-secondary-label"
+                                  button press=focusMachine(m.id) testId="inspector-start" min-height=36 padding="6px 6px":
+                                    row align-items="center" gap=6:
+                                      image "symbol:play" alt="" width=14 height=14 color="AccentColor"
+                                      text (hasTab ? "Focus" : "Start") font="-exact-subheadline" color="AccentColor"
+                                  if hasTab:
+                                    button press=stopMachine(m.id) testId="inspector-stop" min-height=36 padding="6px 6px":
+                                      text "Stop" font="-exact-subheadline" color="-exact-system-red"
+                                  button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" min-height=36 padding="6px 6px":
+                                    row align-items="center" gap=6:
+                                      image "symbol:pencil" alt="" width=14 height=14 color="AccentColor"
+                                      text "Edit" font="-exact-subheadline" color="AccentColor"
+                                  button press=pinMachine(m.id, !m.pinned) testId="inspector-pin" min-height=36 padding="6px 6px" disabled=(!m.pinned && pinnedMachines.length >= 6):
+                                    row align-items="center" gap=6:
+                                      image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=14 height=14 color="AccentColor"
+                                      text (m.pinned ? "Unpin" : "Pin") font="-exact-subheadline" color="-exact-label"
+                                section margin-top=8:
                                   header:
                                     text "Connection"
-                                  row align-items="center" min-height=44 gap=12:
-                                    text "Method"
-                                    text flex=1 text-align="right" color="-exact-secondary-label" m.subtitle
-                                  button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit machine tags" min-height=44:
-                                    row align-items="center" gap=8 width="100%":
-                                      text flex=1 "Tags"
-                                      if m.tag != "":
-                                        image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
-                                        text color="-exact-secondary-label" m.tag
-                                      image "symbol:forward-chevron" alt="" width=12 height=12 color="-exact-tertiary-label"
-                                section:
-                                  header:
-                                    text "Session"
-                                  for key in ["Pointer Emulation", "Retina"] key=key:
-                                    let value = key == "Retina" ? overrideValue(profileScale, m.id, "inherit") : overrideValue(profileEmulation, m.id, "inherit")
-                                    row align-items="center" gap=12 min-height=44:
-                                      text flex=1 key
-                                      text color="-exact-secondary-label" (value == "inherit" ? "Use Wawona Settings" : value == "true" ? "On" : "Off")
+                                  row padding="6px 6px" min-height=34:
+                                    text m.subtitle font="-exact-footnote" color="-exact-label"
+                                  if m.tag != "":
+                                    row padding="6px 6px" min-height=34 align-items="center" gap=6:
+                                      image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
+                                      text m.tag font="-exact-footnote" color="-exact-label"
                                 if m.summary != "":
-                                  section:
+                                  section margin-top=8:
                                     header:
                                       text "Notes"
-                                    row min-height=44:
-                                      text m.summary
-                            else:
-                              row align-items="center" gap=8:
-                                row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-                                  image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                  text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind, m.scope)
-                              column class=GroupedCard:
-                                text font="-exact-headline" "Connection"
-                                text m.subtitle
-                                if m.tag != "":
-                                  row align-items="center" gap=6:
-                                    image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
-                                    text color="-exact-secondary-label" m.tag
-                              if m.summary != "":
+                                    row padding="6px 6px":
+                                      text m.summary font="-exact-footnote" color="-exact-label"
+                          else:
+                            column padding=(usesAppleTabs ? "12px 0" : "20px") gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
+                              if !usesAppleTabs:
+                                row align-items="center" gap=12:
+                                  text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
+                                  button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                    text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
+                                  button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                    text "Edit" color="AccentColor"
+                              let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                              if usesAppleTabs:
+                                row align-items="center" gap=8 flex-wrap="wrap" padding="0px 20px":
+                                  button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=44 testId="inspector-start":
+                                    text (hasTab ? "Focus" : "Start")
+                                  if hasTab:
+                                    button press=stopMachine(m.id) buttonStyle="bordered" destructive=true min-height=44 testId="inspector-stop":
+                                      text "Stop"
+                                  text font="-exact-subheadline" color="-exact-secondary-label" connectionLabel(hasTab, m.kind, m.scope)
+                                list listStyle="inset-grouped" width="100%" aria-label="Machine information":
+                                  section:
+                                    header:
+                                      text "Connection"
+                                    row align-items="center" min-height=44 gap=12:
+                                      text "Method"
+                                      text flex=1 text-align="right" color="-exact-secondary-label" m.subtitle
+                                    button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit machine tags" min-height=44:
+                                      row align-items="center" gap=8 width="100%":
+                                        text flex=1 "Tags"
+                                        if m.tag != "":
+                                          image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
+                                          text color="-exact-secondary-label" m.tag
+                                        image "symbol:forward-chevron" alt="" width=12 height=12 color="-exact-tertiary-label"
+                                  section:
+                                    header:
+                                      text "Session"
+                                    for key in ["Pointer Emulation", "Retina"] key=key:
+                                      let value = key == "Retina" ? overrideValue(profileScale, m.id, "inherit") : overrideValue(profileEmulation, m.id, "inherit")
+                                      row align-items="center" gap=12 min-height=44:
+                                        text flex=1 key
+                                        text color="-exact-secondary-label" (value == "inherit" ? "Use Wawona Settings" : value == "true" ? "On" : "Off")
+                                  if m.summary != "":
+                                    section:
+                                      header:
+                                        text "Notes"
+                                      row min-height=44:
+                                        text m.summary
+                              else:
+                                row align-items="center" gap=8:
+                                  row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                    image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+                                    text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind, m.scope)
                                 column class=GroupedCard:
-                                  text font="-exact-headline" "Notes"
-                                  text m.summary
-                              row gap=10 padding="4px 0":
-                                button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
-                                  text color="AccentColorText" (hasTab ? "Focus" : "Start")
-                                if hasTab:
-                                  button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
-                                    text color="-exact-label" "Stop"
+                                  text font="-exact-headline" "Connection"
+                                  text m.subtitle
+                                  if m.tag != "":
+                                    row align-items="center" gap=6:
+                                      image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
+                                      text color="-exact-secondary-label" m.tag
+                                if m.summary != "":
+                                  column class=GroupedCard:
+                                    text font="-exact-headline" "Notes"
+                                    text m.summary
+                                row gap=10 padding="4px 0":
+                                  button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
+                                    text color="AccentColorText" (hasTab ? "Focus" : "Start")
+                                  if hasTab:
+                                    button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
+                                      text color="-exact-label" "Stop"
               else:
                 column navigationKey=`${e.id}` align-items=((usesAppleTabs || page.platform == "web") && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
@@ -2503,6 +2557,8 @@ component Wawona:
                     column testId="wawona-add" flex=1 min-height=0 width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box":
                       if page.platform == "macos":
                         text "Add Machine" font="-exact-title2" padding="16px 20px 8px"
+                      elif isUltraCompact:
+                        WatchFormHeader(title="Add", fullTitle="Add Machine", cancel=back, save=saveProfile, cancelId="add-cancel", saveId="add-save", canSave=canSaveProfile)
                       else:
                         header display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
                           button id="back" appearance="none" press=back testId="add-cancel" aria-label="Cancel" display="flex" align-items="center" justify-content="center" width=40 height=40 border-radius=999:
@@ -2561,6 +2617,8 @@ component Wawona:
                     column testId="wawona-machine-detail" flex=1 min-height="100%" width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box" background-color="-exact-grouped-background":
                       if page.platform == "macos":
                         text "Edit Machine" font="-exact-title2" padding=20
+                      elif isUltraCompact:
+                        WatchFormHeader(title="Edit", fullTitle="Edit Machine", cancel=back, save=saveProfile, cancelId="edit-cancel", saveId="add-save-body", canSave=canSaveProfile)
                       else:
                         header class=HeaderBar:
                           button id="back" class=IconBtn press=back testId="edit-cancel" aria-label="Cancel":
@@ -2773,6 +2831,47 @@ component SettingsSectionIcon:
     else:
       image "symbol:settings" alt="" width=size height=size flex-shrink=0 color=color
 
+component AdaptiveGroupedList:
+  props:
+    compact: bool
+  slot
+  view:
+    if compact:
+      list listStyle="inset-grouped" cardInset=8 width="100%" background-color="-exact-grouped-background":
+        children
+    else:
+      list listStyle="inset-grouped" background-color="-exact-grouped-background":
+        children
+
+component WatchPageHeader:
+  props:
+    title: string
+    backAction: action
+    backId: string
+    backLabel: string
+  view:
+    header display="flex" align-items="center" justify-content="center" gap=2 padding="12px 42px 2px 28px" width="100%" box-sizing="border-box":
+      button appearance="none" press=backAction testId=backId aria-label=backLabel width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
+        image "symbol:back" width=15 height=15 color="AccentColor"
+      text title font="-exact-subheadline" role="heading" aria-level=1 min-width=0 line-clamp=1 color="-exact-label"
+
+component WatchFormHeader:
+  props:
+    title: string
+    fullTitle: string
+    cancel: action
+    save: action
+    cancelId: string
+    saveId: string
+    canSave: bool
+  view:
+    header display="flex" align-items="center" justify-content="center" gap=4 padding="12px 28px 2px" width="100%" box-sizing="border-box":
+      button appearance="none" press=cancel testId=cancelId aria-label="Cancel" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+        image "symbol:close" width=15 height=15 color="-exact-label"
+      text title font="-exact-subheadline" role="heading" aria-level=1 aria-label=fullTitle min-width=0 line-clamp=1 color="-exact-label"
+      button appearance="none" press=save testId=saveId aria-label="Save" disabled=(!canSave) width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" background-color=(canSave ? "AccentColor" : "-exact-fill"):
+        image "symbol:checkmark" width=15 height=15 color=(canSave ? "AccentColorText" : "-exact-secondary-label")
+
 component SettingsCatalogRow:
   props:
     id: string
@@ -2894,13 +2993,15 @@ component MachineConnectForm:
     setSummary: action
     setTag: action
   resource hostPage = exactPage() as shape Page
+  resource formViewport = exactViewport() as shape Viewport
+  derive compact = hostPage.platform == "web" && formViewport.width <= 280
   view:
     scroll flex=1 min-height=0 testId="wawona-connect-form":
-      list listStyle="inset-grouped":
+      AdaptiveGroupedList(compact=compact):
         section:
           header:
-            text (local ? "Local Application" : "Machine")
-          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-name":
+            text (compact ? "" : local ? "Local Application" : "Machine")
+          row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-name":
             text "Name" flex-shrink=0 white-space="nowrap" color="-exact-label"
             input type="text"
               value=name
@@ -2908,9 +3009,12 @@ component MachineConnectForm:
               placeholder="Home Linux"
               aria-label="Machine name"
               testId="input-pair-name"
-              flex=1
+              flex=(compact ? 0 : 1)
               min-width=0
-          row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-tag":
+              width=(compact ? "100%" : "auto")
+              height=(compact ? 36 : "auto")
+              box-sizing="border-box"
+          row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-tag":
             text "Tags" flex-shrink=0 white-space="nowrap" color="-exact-label"
             input type="text"
               value=tag
@@ -2918,8 +3022,11 @@ component MachineConnectForm:
               placeholder="Work, Linux"
               aria-label="Comma-separated tags"
               testId="input-pair-tag"
-              flex=1
+              flex=(compact ? 0 : 1)
               min-width=0
+              width=(compact ? "100%" : "auto")
+              height=(compact ? 36 : "auto")
+              box-sizing="border-box"
           if tag != "":
             PrefSelect(id="tagColor", title="New Tag Color", value=tagColor, set=setTagColor):
               option "Blue" value="Blue"
@@ -2953,9 +3060,9 @@ component MachineConnectForm:
           section:
             header:
               text "Connection"
-            row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-method":
+            row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-method":
               text "Method" flex-shrink=0 white-space="nowrap" color="-exact-label"
-              select value=connect change=setConnect aria-label="Connect method" testId="select-pair-method" flex=1 min-width=0:
+              select value=connect change=setConnect aria-label="Connect method" testId="select-pair-method" flex=(compact ? 0 : 1) min-width=0 width=(compact ? "100%" : "auto") height=(compact ? 36 : "auto") box-sizing="border-box":
                 option value="helper" "Pairing helper (recommended)"
                 if isMac || connect == "container":
                   option value="container" "Apple Container"
@@ -2967,7 +3074,7 @@ component MachineConnectForm:
             section:
               header:
                 text "Bridge"
-              column gap=6 padding="10px 16px" width="100%" box-sizing="border-box" testId="pair-bridge-sock":
+              column gap=6 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) width="100%" box-sizing="border-box" testId="pair-bridge-sock":
                 text "Socket" flex-shrink=0 white-space="nowrap" color="-exact-label"
                 input type="text"
                   value=bridgeSock
@@ -2981,7 +3088,7 @@ component MachineConnectForm:
             section:
               header:
                 text "SSH"
-              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-host":
+              row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-ssh-host":
                 text "Host" flex-shrink=0 white-space="nowrap" color="-exact-label"
                 input type="text"
                   value=host
@@ -2989,9 +3096,12 @@ component MachineConnectForm:
                   placeholder="192.168.0.1"
                   aria-label="SSH host"
                   testId="input-pair-ssh-host"
-                  flex=1
+                  flex=(compact ? 0 : 1)
                   min-width=0
-              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-user":
+                  width=(compact ? "100%" : "auto")
+                  height=(compact ? 36 : "auto")
+                  box-sizing="border-box"
+              row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-ssh-user":
                 text "User" flex-shrink=0 white-space="nowrap" color="-exact-label"
                 input type="text"
                   value=user
@@ -2999,9 +3109,12 @@ component MachineConnectForm:
                   placeholder="user"
                   aria-label="SSH user"
                   testId="input-pair-ssh-user"
-                  flex=1
+                  flex=(compact ? 0 : 1)
                   min-width=0
-              row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId="pair-ssh-port":
+                  width=(compact ? "100%" : "auto")
+                  height=(compact ? 36 : "auto")
+                  box-sizing="border-box"
+              row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-ssh-port":
                 text "Port" flex-shrink=0 white-space="nowrap" color="-exact-label"
                 input type="text"
                   value=port
@@ -3011,8 +3124,11 @@ component MachineConnectForm:
                   max="65535"
                   aria-label="SSH port"
                   testId="input-pair-ssh-port"
-                  flex=1
+                  flex=(compact ? 0 : 1)
                   min-width=0
+                  width=(compact ? "100%" : "auto")
+                  height=(compact ? 36 : "auto")
+                  box-sizing="border-box"
         if isMac && local:
           section:
             button press=expand aria-expanded=advanced:
@@ -3051,7 +3167,7 @@ component MachineConnectForm:
         section:
           header:
             text "Notes"
-          column box-sizing="border-box" width="100%" padding="12px 16px" gap=8 testId="pair-summary":
+          column box-sizing="border-box" width="100%" padding-block=12 padding-inline=(compact ? 8 : 16) gap=8 testId="pair-summary":
             text "Summary" color="-exact-label"
             textarea min-height=96
               value=summary
@@ -3070,9 +3186,12 @@ component PrefSwitch:
     title: string
     on: bool
     set: action
+  resource prefPage = exactPage() as shape Page
+  resource prefViewport = exactViewport() as shape Viewport
+  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
   view:
-    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
-      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
+    row box-sizing="border-box" align-items="center" min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
       input type="checkbox" switch
         checked=on
         change=set
@@ -3093,9 +3212,12 @@ component PrefField:
     mode: string
     lo: string
     hi: string
+  resource prefPage = exactPage() as shape Page
+  resource prefViewport = exactViewport() as shape Viewport
+  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
   view:
-    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
-      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
+    row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
       input type="text"
         value=value
         change=set
@@ -3104,8 +3226,11 @@ component PrefField:
         max=hi
         aria-label=title
         testId=`input-${id}`
-        flex=1
+        flex=(compact ? 0 : 1)
         min-width=0
+        width=(compact ? "100%" : "auto")
+        height=(compact ? 36 : "auto")
+        box-sizing="border-box"
         text-align="left"
 
 // One Settings action row: same inset as a switch, so the label lines up.
@@ -3114,8 +3239,11 @@ component PrefAction:
     id: string
     title: string
     press: action
+  resource prefPage = exactPage() as shape Page
+  resource prefViewport = exactViewport() as shape Viewport
+  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
   view:
-    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
+    row box-sizing="border-box" align-items="center" min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
       button appearance="none" press=press width="100%" aria-label=title testId=`settings-${id}`:
         text title color="-exact-label" text-align="left"
 
@@ -3127,10 +3255,13 @@ component PrefSelect:
     value: string
     set: action
   slot
+  resource prefPage = exactPage() as shape Page
+  resource prefViewport = exactViewport() as shape Viewport
+  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
   view:
-    row box-sizing="border-box" align-items="center" min-height=44 padding="10px 16px" gap=12 testId=`pref-${id}`:
-      text title flex=1 min-width=0 line-clamp=1 color="-exact-label"
-      select value=value change=set aria-label=title testId=`select-${id}` flex-shrink=0 min-width=108:
+    row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
+      text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
+      select value=value change=set aria-label=title testId=`select-${id}` flex-shrink=0 min-width=(compact ? 0 : 108) width=(compact ? "100%" : "auto"):
         children
 
 // Fuzzy MatchName: pastel system-yellow on matched name characters

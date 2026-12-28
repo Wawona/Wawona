@@ -1,0 +1,7 @@
+# Watch detail density — 2026-12-28
+
+Candidate on Wawona parent `2a8e70e4fad96d26ff1bf1dba7ad3c4e0246012b`. Existing Exact CLI at checkout HEAD `a8d484b01665148f5dc82fb3311e2a0a872b0b56` used for Web build and checks; an unrelated unaccepted Exact grouped-list patch is not included here. Web publication built successfully. CLI binary hash below.
+
+Reproduce with the pinned compatible Exact CLI's `exact build web --static-web` and `bun apps/wawona-exact3/tests/watch-detail-audit.mjs <publication> <shots> <exact/web/serve/serve.mjs> <Chromium executable>`; set `WATCH_PROFILE` to `{"w":192,"h":192,"shape":"round","chin":0}`, `{"w":227,"h":227,"shape":"round","chin":0}`, or `{"w":184,"h":224,"shape":"rounded","chin":0}`. Tests use CDP pointer and wheel events, check 12 required captures, exact routes, no horizontal document/control overflow, and primary controls in the rectangular viewport. 36/36 captures, existing watch geometry flow and 29 wider screen regression checks pass. Diagnostic shape overlays do not alter real UI, are not native smartwatch proofs, and do not establish round-mask edge safety. Individual controls at the circular edge can still clip; reusable contour-aware layout is a separate required gate. Native host checks web/macOS/iOS passed; Android reports the same missing local Android presenter as parent. No native device run or actual Wayland session asserted here.
+
+Exact CLI SHA256: f1d4adb6110bfecc070718f5f55b5b3843b0e4bb58efe5840fb348bb1541a369
