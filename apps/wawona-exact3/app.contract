@@ -75,7 +75,7 @@ routes nav:
     detail "/remote/:id"
     add "/add"
     machine "/m/:id"
-  tab settings "/settings":
+  tab settings "/settings" split width=312 minWidth=600:
     section "/settings/:id"
 
 type Viewport = {
@@ -1273,7 +1273,7 @@ component Wawona:
                                 text sectionTitle
                               text "Unknown section"
               elif e.name == "section":
-                column navigationKey=`${e.id}` navigationSplit="none" navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
+                column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
                   header testId="wawona-settings-section-header" class=HeaderBar:
                     if isWearable:
                       button appearance="none" press=closeSettings testId="settings-section-close" aria-label="Close Settings" padding="4px 8px":
@@ -1285,6 +1285,8 @@ component Wawona:
                         flex=1
                         min-width=0
                         line-clamp=1
+                    elif usesAppleTabs:
+                      h1 sectionTitle
                     else:
                       button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
                         if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
@@ -2392,7 +2394,7 @@ component Wawona:
                         h1 "Settings" flex=1 min-width=0
                     scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
                       SettingsCatalogList(
-                        active="",
+                        active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
                         wear=isWearable,
                         native=false,
