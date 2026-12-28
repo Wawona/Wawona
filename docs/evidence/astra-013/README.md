@@ -1,6 +1,12 @@
 # ASTRA 013. Apple split navigation and search
 
-Review candidate only. Wawona 6caee71affec5232713b92a1da746ff2ee3f9957 pins Exact fc12580ad6be80e9e0771163817dad00bdb507eb. Xcode 27.3 (27C47), simulator SDK 27.3, iPhone 17 iOS 27.2 BF682381-A6FB-4339-8481-C581BCAADE34, 874 x 402 points landscape. The universal simulator executable still declares 17.0. This run establishes no iOS 15, physical device, transport or macOS result. The two open client tabs are UI fixtures. No live client claims.
+Review candidate only. See [run 20](#run-20) for the latest code.
+
+[Selected North before](pad27-native19/selected.png) | [Selected North after](pad27-native20/selected.png) | [iPhone North](light20/north-selected.png) | [Display](light20/scrolled.png) | [Dark](dark20/scrolled.png) | [Search](light20/reopened.png)
+
+## Run 19
+
+Wawona 6caee71affec5232713b92a1da746ff2ee3f9957 pins Exact fc12580ad6be80e9e0771163817dad00bdb507eb. Xcode 27.3 (27C47), simulator SDK 27.3, iPhone 17 iOS 27.2 BF682381-A6FB-4339-8481-C581BCAADE34, 874 x 402 points landscape. The universal simulator executable still declares 17.0. Run 19 establishes no iOS 15, physical device, transport or macOS result. The two open client tabs are UI fixtures. No live client claims.
 
 ## Layout audit
 
@@ -21,12 +27,12 @@ The current selected state uses an actual navigation bar with Pin and Edit actio
 
 ## Reproduce
 
-Keep this evidence directory and sibling astra-012 outside the clean source worktree. Set E to the absolute path of this directory. Use the pinned framework, the existing staged common-cancel backend and a dedicated simulator. From the product source root run the following in bash.
+Keep this evidence directory and sibling astra-012 outside the clean source worktree. Set E to the absolute path of this directory. Use the pinned framework, the existing staged common-cancel backend and a dedicated simulator. From the run 20 product source root run the following in bash. For run 19 substitute light19/build19.sh.
 
 ```sh
 export WWN_APPLE_SMITHAY=common-cancel CARGO_BUILD_JOBS=1
 export EXACT_ROOT=/absolute/path/to/pinned/exact
-bash "$E/light19/build19.sh" "$OUT"
+bash "$E/light20/build20.sh" "$OUT"
 xcrun simctl install "$UDID" "$OUT/ios/Wawona.app"
 app=$(xcrun simctl get_app_container "$UDID" com.aspauldingcode.wawona.exact app)
 (cd "$OUT/ios" && shasum -a 256 -c "$OUT/ios/artifacts.sha256") # see below
@@ -43,3 +49,26 @@ bash "$E/sidebar.sh" "$OUT/sidebar" "$UDID"
 xcrun simctl ui "$UDID" appearance dark
 bash "$E/strict.sh" "$OUT/dark" "$UDID"
 ```
+
+## iPad follow-up
+
+The same universal build 19 was installed on iPad Pro 11-inch M5 (12 GB) iPadOS 27.2, F5F7CF0E-0847-4CA8-AA9E-AB195BB0B851. CatalogSetup created North via Add Machine. pad27-pad19 then failed waiting for Close or Cancel. pad27-clear19 failed looking for Hide keyboard after tapping Clear text. pad27-native19 verified Clear text, keyboard disappearance, both socket frames, restored Display and retained selection on return to Machines. The iPad presents persistent search in the sidebar. Use bash "$E/ipad.sh" "$OUT/tablet" "$UDID" on a fresh dedicated iPad. To use an existing North profile as in the reruns, omit the CatalogSetup selector.
+
+The native accessibility tree reported a Machines title even when it was invisible. The title frame spanned y=143.5 to 184.5 pt. Its scroll ancestor began at 256 pt. See title-ancestors.txt. diagnostic-only.png shows the result of clearing the top-edge content scroll view with the debugger. It is excluded from acceptance. The regression check uses original XCUIScreen PNGs. For the light 2x iPad capture, title.swift checks x=32..<339 and y=287..<369 in display pixels. Before rebuilding we required at least 2000 pixels with all three sRGB components below 96, compared with zero in the broken launch and 6453 after a tab switch. This guards against clipping. It cannot judge typography.
+
+mac19.txt records only the macOS Contract compiler result. final-macos.plan was an older ASTRA 010 output. These plans differ. No macOS binary claim follows.
+
+## Run 20
+
+Wawona e361a7bd72e6d2d774758700ba860fa4d1d67a33 pins Exact 1278d0a33df3a42dbea18320eef5ac9f7b8a78a2. For this source use light20/build20.sh and the same simulator installation commands. The optional installed-app argument to verify.py now checks run 20. Signatures are verified before installation. The shared host checks the top reader again after laying out split columns and relinquishes the top edge if it clips the native large title. It leaves the scroll view's own clipping enabled.
+
+| iPad Pro light, 2x | Catalog | Selected North | Returned from Settings |
+| --- | ---: | ---: | ---: |
+| pad27-native19 | 0 | 0 | 6453 |
+| pad27-native20 | 6377 | 6453 | 6453 |
+
+The measurement counts dark pixels in the same native title frame. The restored heading is visible on cold launch and after selection. The blank detail prior to a first selection remains. Settings search, Clear text, keyboard dismissal and retained selection passed on the same build. See pad27-native20/tests.log and the original images. The older run 19 failures are retained for diagnosis.
+
+Run cargo test -p exact-apple-tool --lib build::swift_hooks from Exact. 116 passed, 644 filtered. This is a filtered host suite. mac20.txt records why cargo xtask ui macos could not launch. xtask/src/exact_host.rs still calls host/apple/build.mjs, absent from this Exact revision. AppKit source was left alone.
+
+Review navigation in the paired selected North shots. The sidebar title is present after the change. Remaining visual checks include the wide blank detail before selection, nested list inset below the scope bar, client strip affordance, accessibility type sizes and keyboard traversal. No visual score is assigned.

@@ -1,0 +1,15 @@
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' started.
+    t =     0.79s     Device orientation changed to Portrait
+    t =    13.59s Tap "machine-add" Button
+    t =    17.40s Tap "input-pair-name" TextField
+    t =    21.91s Tap "input-pair-tag" TextField
+    t =    25.98s Tap "add-save" Button
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' passed (28.483 seconds).
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     1.14s     Device orientation changed to Landscape Left
+    t =     9.65s Tap "wwn.machines.row.north" Button
+    t =    12.15s Tap "tab-settings" Button
+    t =    16.92s Tap "settings-search" SearchField
+    t =    21.71s Tap "settings-section-bridge" Button
+WawonaProductUITests.swift:405: error: -[WawonaProductUITests.Sidebar013 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' failed (33.638 seconds).

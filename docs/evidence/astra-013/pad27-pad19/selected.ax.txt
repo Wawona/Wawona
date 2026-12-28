@@ -1,0 +1,28 @@
+              NavigationBar, {{0.0, 86.0}, {312.0, 160.0}}, identifier: 'Machines'
+                Button, {{206.0, 90.0}, {36.0, 36.0}}, identifier: 'machine-add', label: 'Add Machine'
+                SearchField, {{16.0, 192.0}, {280.0, 44.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+                  Image, {{28.0, 203.5}, {20.5, 20.0}}, identifier: 'magnifyingglass', label: 'Search'
+              Toolbar, {{0.0, 0.0}, {312.0, 834.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Toolbar, {{0.0, 0.0}, {1210.0, 834.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              NavigationBar, {{0.0, 86.0}, {1210.0, 54.0}}, identifier: 'North'
+                Button, {{1101.0, 90.0}, {39.0, 36.0}}, identifier: 'inspector-pin', label: 'Pin machine'
+                Button, {{1156.0, 90.0}, {40.0, 36.0}}, identifier: 'inspector-edit', label: 'Edit machine'
+              Toolbar, {{0.0, 0.0}, {1210.0, 834.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Other, {{0.0, 0.0}, {1210.0, 834.0}}, identifier: 'wawona-root'
+              ScrollView, {{0.0, 246.0}, {312.0, 568.0}}, identifier: 'wawona-machines'
+                  Button, {{16.0, 246.0}, {116.0, 44.0}}, identifier: 'scope-all', label: 'All', Selected
+                  Button, {{132.0, 246.0}, {116.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned'
+                  Button, {{252.0, 246.0}, {44.0, 44.0}}, identifier: 'machine-options', label: 'Sort and filter machines'
+                Other, {{0.0, 290.0}, {312.0, 121.5}}, identifier: 'wawona-machines-list-wrap'
+                  ScrollView, {{0.0, 290.0}, {312.0, 105.5}}, identifier: 'wawona-machines-rows', label: 'Machines'
+                        Button, {{16.0, 324.0}, {280.0, 54.0}}, identifier: 'wwn.machines.row.north', label: 'North, pairing helper · bridge, Remote', Selected
+                          StaticText, {{64.0, 330.0}, {43.3, 22.0}}, identifier: 'wwn.machines.match-name', label: 'North'
+              Other, {{16.0, 246.0}, {232.0, 44.0}}, identifier: '109', label: 'Machines scope'
+              Other, {{0.0, 246.0}, {312.0, 834.0}}, identifier: 'wawona-client-panel-library'
+              Other, {{312.0, 140.0}, {898.0, 834.0}}, identifier: 'wawona-machine-inspector'
+                    Button, {{401.0, 152.0}, {62.0, 44.0}}, identifier: 'inspector-start', label: 'Start'
+                          Button, {{401.0, 300.5}, {720.0, 52.0}}, identifier: 'inspector-tags', label: 'Edit machine tags'
+                  Button, {{503.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+                    Button, {{503.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+                  Button, {{610.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings'
+                    Button, {{610.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings'

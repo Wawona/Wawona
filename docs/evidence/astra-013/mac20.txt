@@ -1,0 +1,5 @@
+cargo xtask ui macos exit 1
+exact-host: UI-only (no libwawona). Edit apps/wawona/app.contract + modules/apple.
++ bun EXACT_ROOT/host/apple/build.mjs wawona-apple --no-install
+error: Module not found "EXACT_ROOT/host/apple/build.mjs"
+Error: bun EXACT_ROOT/host/apple/build.mjs wawona-apple --no-install exited with exit status: 1

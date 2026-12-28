@@ -1,0 +1,6 @@
+UILabel 1.00 0 {{16, 143.5}, {153.5, 41}}
+_UINavigationBarLargeTitleView 1.00 0 {{0, 140}, {312, 52}}
+Wawona.SceneScroll 1.00 0 {{0, 256}, {312, 578}}
+Wawona.SceneBox 1.00 0 {{0, 256}, {312, 834}}
+Wawona.SceneContent 1.00 0 {{0, 0}, {312, 834}}
+                StaticText, {{16.0, 143.5}, {153.5, 41.0}}, label: 'Machines'
