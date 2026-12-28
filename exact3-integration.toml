@@ -6,7 +6,7 @@ repo = "https://github.com/Wawona/exact.git"
 branch = "agy/web-host-visual-001"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "6869fef4fd6df47662fc0a1e8ae98c451e28387f"
+pinned_commit = "a8d484b01665148f5dc82fb3311e2a0a872b0b56"
 pr_number = 9
 hermes_registry = "js/api/src/hermes.rs"
 

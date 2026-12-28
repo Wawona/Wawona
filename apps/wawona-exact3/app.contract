@@ -165,7 +165,15 @@ fn catalogKey(m: Machine, field: string, opened: bool) -> string = field == "kin
 fn connectionLabel(hasTab: bool, kind: string, scope: string) -> string = hasTab ? "Tab Open" : scope == "CONTAINER" ? "Container" : kind == "PORT" ? "Local" : "Remote"
 fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
 
-fn machineSidebarIcon(icon: string) -> string = icon == "symbol:shippingbox" ? "symbol:package" : icon == "symbol:laptopcomputer" ? "symbol:open-app" : icon == "symbol:link" ? "symbol:link" : icon == "symbol:desktopcomputer" || icon == "" ? "symbol:layers" : icon
+fn machineSidebarIcon(icon: string) -> string = icon == "symbol:shippingbox" ? "symbol:package" : icon == "symbol:laptopcomputer" ? "symbol:open-app" : icon == "symbol:link" ? "symbol:link" : icon == "symbol:desktopcomputer" || icon == "" ? "symbol:display" : icon
+
+// Canonical Settings section metadata keyed by stable section ID.
+// Consumed across macOS sidebar, Apple split/compact, Web, Android, Windows/Linux, and watch.
+fn settingsSectionIcon(id: string) -> string = id == "display" ? "symbol:display" : id == "input" ? "symbol:adjust" : id == "graphics" ? "symbol:cpu" : id == "environment" ? "symbol:list" : id == "tags" ? "symbol:hashtag" : id == "icloudSync" ? "symbol:download" : id == "desktop" ? "symbol:open-app" : id == "permissions" ? "symbol:person" : id == "bridge" ? "symbol:link" : id == "ssh" ? "symbol:lock" : id == "about" ? "symbol:info" : id == "dependencies" ? "symbol:package" : "symbol:settings"
+
+fn settingsSectionTint(id: string) -> string = id == "display" ? "-exact-system-blue" : id == "input" ? "-exact-system-purple" : id == "graphics" ? "-exact-system-red" : id == "environment" ? "-exact-system-teal" : id == "tags" ? "-exact-system-orange" : id == "icloudSync" ? "-exact-system-cyan" : id == "desktop" ? "-exact-system-teal" : id == "permissions" ? "-exact-system-purple" : id == "bridge" ? "-exact-system-orange" : id == "ssh" ? "-exact-system-blue" : id == "about" ? "-exact-system-purple" : id == "dependencies" ? "-exact-system-brown" : "AccentColor"
+
+fn settingsSectionTitle(id: string) -> string = id == "tags" ? "Tags" : id == "display" ? "Display" : id == "input" ? "Input" : id == "graphics" ? "Graphics" : id == "environment" ? "Env Vars" : id == "icloudSync" ? "iCloud Sync" : id == "desktop" ? "Desktop" : id == "permissions" ? "Permissions" : id == "bridge" ? "Bridge" : id == "ssh" ? "SSH" : id == "about" ? "About" : id == "dependencies" ? "Dependencies" : "Settings"
 
 fn slugFromName(name: string) -> string = name.trim().toLowerCase().replaceAll(" ", "-")
 
@@ -401,9 +409,8 @@ component Wawona:
   derive showDesktop = page.platform == "macos"
   derive supportsAppleContainer = page.platform == "macos"
   derive title = machineId == "" ? "Machines" : machineId
-  derive sectionTitle = sectionId == "tags" ? "Tags" : sectionId == "display" ? "Display" : sectionId == "input" ? "Input" : sectionId == "graphics" ? "Graphics" : sectionId == "environment" ? "Env Vars" : sectionId == "icloudSync" ? "iCloud Sync" : sectionId == "desktop" ? "Desktop" : sectionId == "permissions" ? "Permissions" : sectionId == "bridge" ? "Bridge" : sectionId == "ssh" ? "SSH" : sectionId == "about" ? "About" : sectionId == "dependencies" ? "Dependencies" : "Settings"
-  // Portable symbols aligned across SettingsCatalogList (no duplicate padlock/layers).
-  derive sectionSymbol = sectionId == "display" ? "symbol:layers" : sectionId == "input" ? "symbol:adjust" : sectionId == "graphics" ? "symbol:activity" : sectionId == "environment" ? "symbol:list" : sectionId == "tags" ? "symbol:hashtag" : sectionId == "icloudSync" ? "symbol:download" : sectionId == "desktop" ? "symbol:open-app" : sectionId == "permissions" ? "symbol:person" : sectionId == "bridge" ? "symbol:link" : sectionId == "ssh" ? "symbol:lock" : sectionId == "about" ? "symbol:info" : sectionId == "dependencies" ? "symbol:package" : "symbol:settings"
+  derive sectionTitle = settingsSectionTitle(sectionId)
+  derive sectionSymbol = settingsSectionIcon(sectionId)
   derive browsingMachines = activeClientTab == ""
   // An open session tab is not a live connection. runningMachine tracks tab open state.
   derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
@@ -906,6 +913,7 @@ component Wawona:
                         open=openSection,
                         wear=false,
                         native=(page.platform == "macos" || page.platform == "web"),
+                        compact=false,
                         cloudSync=showCloudSync,
                         desktop=showDesktop,
                         query=settingsQuery
@@ -1758,6 +1766,7 @@ component Wawona:
                         CatalogControls(
                           compact=(usesAppleTabs || page.platform == "web"),
                           web=(page.platform == "web"),
+                          ultraCompact=false,
                           scope=libraryScope,
                           chooseScope=scopeMachines,
                           tags=tags,
@@ -2202,11 +2211,12 @@ component Wawona:
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
-                            if !isWearable && !isUltraCompact:
-                              column padding="0px 16px 8px" box-sizing="border-box" width="100%":
+                            if !isWearable:
+                              column padding=(isUltraCompact ? "0px 8px 2px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=(usesAppleTabs || page.platform == "web"),
                                   web=(page.platform == "web"),
+                                  ultraCompact=isUltraCompact,
                                   scope=libraryScope,
                                   chooseScope=scopeMachines,
                                   tags=tags,
@@ -2253,54 +2263,51 @@ component Wawona:
                                       text "Pair remote"
                                 else:
                                   list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
-                                    for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
+                                    if isUltraCompact:
                                       section:
-                                        header:
-                                          text ((usesAppleTabs && visiblePins.length == 0) || isUltraCompact ? "" : group)
-                                        for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
+                                        for m in shownMachines key=m.id:
                                           let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                          button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(isUltraCompact ? 34 : page.platform == "ios" ? 44 : 48) padding-block=6 padding-inline=(isUltraCompact ? 6 : 0) box-sizing="border-box":
-                                            row align-items="center" gap=(isUltraCompact ? 5 : 8) min-width=0 width="100%":
-                                              if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
-                                                image "symbol:package" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  flex-shrink=0
-                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
-                                              elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
-                                                image "symbol:open-app" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  flex-shrink=0
-                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
-                                              elif m.icon == "symbol:link":
-                                                image "symbol:link" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  flex-shrink=0
-                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
-                                              else:
-                                                image "symbol:layers" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
-                                                  flex-shrink=0
-                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
-                                              column flex=1 min-width=0 gap=1 align-items="flex-start":
+                                          button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=34 padding-block=4 padding-inline=6 box-sizing="border-box":
+                                            row align-items="center" gap=5 min-width=0 width="100%":
+                                              MachineIcon(icon=m.icon, size=14, color=tagColorFor(m.tag, tags))
+                                              column flex=1 min-width=0 gap=0 align-items="flex-start":
                                                 MatchName(
                                                   name=m.name,
                                                   query=queryNorm,
-                                                  parts=highlightPartsOf(m.id, nameHighlights)
+                                                  parts=highlightPartsOf(m.id, nameHighlights),
+                                                  wrap=true
                                                 )
-                                                if !isUltraCompact:
+                                    else:
+                                      for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
+                                        section:
+                                          header:
+                                            text (usesAppleTabs && visiblePins.length == 0 ? "" : group)
+                                          for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
+                                            let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                            let statusText = connectionLabel(hasTab, m.kind, m.scope)
+                                            button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 padding-inline=0 box-sizing="border-box":
+                                              row align-items="center" gap=8 min-width=0 width="100%":
+                                                MachineIcon(icon=m.icon, size=(usesAppleTabs ? 20 : 24), color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags)))
+                                                column flex=1 min-width=0 gap=1 align-items="flex-start":
+                                                  MatchName(
+                                                    name=m.name,
+                                                    query=queryNorm,
+                                                    parts=highlightPartsOf(m.id, nameHighlights),
+                                                    wrap=false
+                                                  )
                                                   text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 (usesAppleTabs && hasTab ? statusText : m.subtitle)
-                                              if usesAppleTabs:
-                                                image "symbol:circle" alt="" width=10 height=10 flex-shrink=0 color=(m.tag != "" ? tagColorFor(m.tag, tags) : hasTab ? connectionColor(hasTab) : "transparent")
-                                              elif !isUltraCompact:
-                                                row align-items="center" gap=4 flex-shrink=0 min-width=0:
-                                                  image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
-                                                  if !(page.platform == "web" && viewport.width < 420):
-                                                    text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
-                                                image "symbol:forward-chevron" width=12
-                                                  height=12
-                                                  flex-shrink=0
-                                                  color="-exact-tertiary-label"
+                                                if usesAppleTabs:
+                                                  image "symbol:circle" alt="" width=10 height=10 flex-shrink=0 color=(m.tag != "" ? tagColorFor(m.tag, tags) : hasTab ? connectionColor(hasTab) : "transparent")
+                                                else:
+                                                  row align-items="center" gap=4 flex-shrink=0 min-width=0:
+                                                    image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
+                                                    if !(page.platform == "web" && viewport.width < 420):
+                                                      text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
+                                                  image "symbol:forward-chevron" width=12
+                                                    height=12
+                                                    flex-shrink=0
+                                                    color="-exact-tertiary-label"
                       if page.platform == "web" && !isWide && !isUltraCompact && browsingMachines:
                         nav testId="wawona-bottom-bar" aria-label="Primary navigation" display="flex" align-items="center" justify-content="space-between" gap=10 width="100%" box-sizing="border-box":
                           if searchOpen:
@@ -2532,6 +2539,7 @@ component Wawona:
                         open=openSection,
                         wear=isWearable,
                         native=false,
+                        compact=isUltraCompact,
                         cloudSync=showCloudSync,
                         desktop=showDesktop,
                         query=settingsQuery
@@ -2612,169 +2620,119 @@ component Wawona:
         button "Remove" press=confirmDeleteMachine destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete-yes"
         button "Cancel" commandfor="confirm-delete" command="close" testId="confirm-delete-no"
 
-// Settings catalog: used as the narrow hub list and the wide sidebar.
+// Settings catalog: used as the narrow hub list, watch list, and wide sidebar.
 // wear=true: Display / Input / About only (round chin; rest on phone / larger host).
-// Two sections (lower-grouped-list forbids header inside `if`).
+// Every branch resolves icon role and accent intent via settingsSectionIcon / settingsSectionTint.
+component MachineIcon:
+  props:
+    icon: string
+    size: number
+    color: string
+  view:
+    let role = machineSidebarIcon(icon)
+    if role == "symbol:package":
+      image "symbol:package" alt="" width=size height=size flex-shrink=0 color=color
+    elif role == "symbol:open-app":
+      image "symbol:open-app" alt="" width=size height=size flex-shrink=0 color=color
+    elif role == "symbol:link":
+      image "symbol:link" alt="" width=size height=size flex-shrink=0 color=color
+    else:
+      image "symbol:display" alt="" width=size height=size flex-shrink=0 color=color
+
+component SettingsSectionIcon:
+  props:
+    id: string
+    size: number
+    color: string
+  view:
+    if id == "display":
+      image "symbol:display" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "input":
+      image "symbol:adjust" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "graphics":
+      image "symbol:cpu" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "environment":
+      image "symbol:list" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "tags":
+      image "symbol:hashtag" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "icloudSync":
+      image "symbol:download" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "desktop":
+      image "symbol:open-app" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "permissions":
+      image "symbol:person" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "bridge":
+      image "symbol:link" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "ssh":
+      image "symbol:lock" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "about":
+      image "symbol:info" alt="" width=size height=size flex-shrink=0 color=color
+    elif id == "dependencies":
+      image "symbol:package" alt="" width=size height=size flex-shrink=0 color=color
+    else:
+      image "symbol:settings" alt="" width=size height=size flex-shrink=0 color=color
+
+component SettingsCatalogRow:
+  props:
+    id: string
+    active: string
+    open: action
+    native: bool
+    compact: bool
+    showChevron: bool
+  view:
+    let selected = active == id
+    let tint = settingsSectionTint(id)
+    let label = settingsSectionTitle(id)
+    if native:
+      button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected background-color=(selected ? tint : "transparent"):
+        row align-items="center" gap=8 width="100%":
+          SettingsSectionIcon(id=id, size=16, color=(selected ? "AccentColorText" : tint))
+          text label font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label")
+    elif compact:
+      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+        row align-items="center" gap=8 width="100%":
+          SettingsSectionIcon(id=id, size=15, color=tint)
+          text label font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
+    else:
+      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="12px 16px" min-height=44 width="100%" box-sizing="border-box":
+        row align-items="center" gap=12 width="100%":
+          SettingsSectionIcon(id=id, size=18, color=tint)
+          text label font="-exact-body" color="-exact-label" flex=1 text-align="left"
+          if showChevron:
+            image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+
 component SettingsCatalogList:
   props:
     active: string
     open: action
     wear: bool
     native: bool
+    compact: bool
     cloudSync: bool
     desktop: bool
     query: string
   view:
     if native:
-      // Compact AppKit source-list rows with per-section accent selection.
+      // Compact AppKit/Web source-list rows with per-section accent selection.
       list id="wawona-settings-catalog" listStyle="none" flex=1 min-height=0 min-width=0 width="100%" overflow-x="hidden" overflow-y="auto" padding="6px 8px" box-sizing="border-box" testId="wawona-settings-catalog" aria-label="Settings":
         section:
-          if settingsMatches(query, "Display"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") background-color=(active == "display" ? "-exact-system-blue" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:layers" width=16 height=16 color=(active == "display" ? "AccentColorText" : "-exact-system-blue")
-                text "Display" font="-exact-subheadline" color=(active == "display" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Input"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") background-color=(active == "input" ? "-exact-system-purple" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:adjust" width=16 height=16 color=(active == "input" ? "AccentColorText" : "-exact-system-purple")
-                text "Input" font="-exact-subheadline" color=(active == "input" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Graphics"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") background-color=(active == "graphics" ? "-exact-system-red" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:activity" width=16 height=16 color=(active == "graphics" ? "AccentColorText" : "-exact-system-red")
-                text "Graphics" font="-exact-subheadline" color=(active == "graphics" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Env Vars"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") background-color=(active == "environment" ? "-exact-system-teal" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:list" width=16 height=16 color=(active == "environment" ? "AccentColorText" : "-exact-system-teal")
-                text "Env Vars" font="-exact-subheadline" color=(active == "environment" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Tags"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") background-color=(active == "tags" ? "-exact-system-orange" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:hashtag" width=16 height=16 color=(active == "tags" ? "AccentColorText" : "-exact-system-orange")
-                text "Tags" font="-exact-subheadline" color=(active == "tags" ? "AccentColorText" : "-exact-label")
-          if cloudSync && settingsMatches(query, "iCloud Sync"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") background-color=(active == "icloudSync" ? "-exact-system-cyan" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:download" width=16 height=16 color=(active == "icloudSync" ? "AccentColorText" : "-exact-system-cyan")
-                text "iCloud Sync" font="-exact-subheadline" color=(active == "icloudSync" ? "AccentColorText" : "-exact-label")
-          if desktop && settingsMatches(query, "Desktop"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") background-color=(active == "desktop" ? "-exact-system-teal" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:open-app" width=16 height=16 color=(active == "desktop" ? "AccentColorText" : "-exact-system-teal")
-                text "Desktop" font="-exact-subheadline" color=(active == "desktop" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Permissions"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") background-color=(active == "permissions" ? "-exact-system-purple" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:person" width=16 height=16 color=(active == "permissions" ? "AccentColorText" : "-exact-system-purple")
-                text "Permissions" font="-exact-subheadline" color=(active == "permissions" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Bridge"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") background-color=(active == "bridge" ? "-exact-system-orange" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:link" width=16 height=16 color=(active == "bridge" ? "AccentColorText" : "-exact-system-orange")
-                text "Bridge" font="-exact-subheadline" color=(active == "bridge" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "SSH"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") background-color=(active == "ssh" ? "-exact-system-blue" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:lock" width=16 height=16 color=(active == "ssh" ? "AccentColorText" : "-exact-system-blue")
-                text "SSH" font="-exact-subheadline" color=(active == "ssh" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "About"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") background-color=(active == "about" ? "-exact-system-purple" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:info" width=16 height=16 color=(active == "about" ? "AccentColorText" : "-exact-system-purple")
-                text "About" font="-exact-subheadline" color=(active == "about" ? "AccentColorText" : "-exact-label")
-          if settingsMatches(query, "Dependencies"):
-            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") background-color=(active == "dependencies" ? "-exact-system-brown" : "transparent"):
-              row align-items="center" gap=8 width="100%":
-                image "symbol:package" width=16 height=16 color=(active == "dependencies" ? "AccentColorText" : "-exact-system-brown")
-                text "Dependencies" font="-exact-subheadline" color=(active == "dependencies" ? "AccentColorText" : "-exact-label")
+          for id in ["display", "input", "graphics", "environment", "tags", "icloudSync", "desktop", "permissions", "bridge", "ssh", "about", "dependencies"] key=id:
+            if (id != "icloudSync" || cloudSync) && (id != "desktop" || desktop) && settingsMatches(query, settingsSectionTitle(id)):
+              SettingsCatalogRow(id=id, active=active, open=open, native=true, compact=false, showChevron=false)
           if !settingsHasMatch(query, cloudSync, desktop):
             text padding="12px 10px" font="-exact-footnote" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
     elif wear:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
-          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="6px 10px" width="100%":
-            text "Display" color="-exact-label"
-          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="6px 10px" width="100%":
-            text "Input" color="-exact-label"
-          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="6px 10px" width="100%":
-            text "About" color="-exact-label"
+          for id in ["display", "input", "about"] key=id:
+            SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=true, showChevron=false)
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
-          if settingsMatches(query, "Display"):
-            button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-                text "Display" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Input"):
-            button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-                text "Input" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Graphics"):
-            button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
-                text "Graphics" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Env Vars"):
-            button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
-              row align-items="center" gap=12 width="100%":
-                image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
-                text "Env Vars" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Tags"):
-            button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
-              row align-items="center" gap=12 width="100%":
-                image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-                text "Tags" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if cloudSync && settingsMatches(query, "iCloud Sync"):
-            button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
-                text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if desktop && settingsMatches(query, "Desktop"):
-            button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
-                text "Desktop" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Permissions"):
-            button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-                text "Permissions" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Bridge"):
-            button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-                text "Bridge" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "SSH"):
-            button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-                text "SSH" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "About"):
-            button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-                text "About" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if settingsMatches(query, "Dependencies"):
-            button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
-                text "Dependencies" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          for id in ["display", "input", "graphics", "environment", "tags", "icloudSync", "desktop", "permissions", "bridge", "ssh", "about", "dependencies"] key=id:
+            if (id != "icloudSync" || cloudSync) && (id != "desktop" || desktop) && settingsMatches(query, settingsSectionTitle(id)):
+              SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=compact, showChevron=!compact)
           if !settingsHasMatch(query, cloudSync, desktop):
             text padding="16px" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
 
@@ -3066,11 +3024,15 @@ component MatchName:
     name: string
     query: string
     parts: MatchPart[]
+    wrap: bool
   view:
     if query.trim() == "" || parts.length == 0:
-      text line-clamp=1 flex=1 min-width=0 testId="wwn.machines.match-name" name
+      if wrap:
+        text flex=1 min-width=0 testId="wwn.machines.match-name" name
+      else:
+        text line-clamp=1 flex=1 min-width=0 testId="wwn.machines.match-name" name
     else:
-      row flex=1 min-width=0 overflow="hidden" flex-wrap="nowrap" gap=0 align-items="baseline" testId="wwn.machines.match-name":
+      row flex=1 min-width=0 overflow="hidden" flex-wrap=(wrap ? "wrap" : "nowrap") gap=0 align-items="baseline" testId="wwn.machines.match-name":
         for p in parts key=p.i:
           text flex-shrink=0 background-color=(p.hit ? "-exact-fill" : "transparent") font-weight=(p.hit ? 700 : 400) color=(p.hit ? "AccentColor" : "-exact-label") p.ch
 
@@ -3147,16 +3109,9 @@ component MachineCard:
         // Wide: product card shape
         row align-items="center" gap=12 padding=12 border-radius=16 background-color="AccentColor" min-height=90:
           column flex=1 min-width=0 gap=4:
-            MatchName(name=name, query=query, parts=parts)
+            MatchName(name=name, query=query, parts=parts, wrap=false)
             text font="-exact-subheadline" color="AccentColorText" line-clamp=1 subtitle
-          if icon == "symbol:shippingbox" || icon == "symbol:package":
-            image "symbol:package" color="AccentColor" padding=8 background-color="-exact-fill"
-          elif icon == "symbol:laptopcomputer" || icon == "symbol:open-app":
-            image "symbol:open-app" color="AccentColor" padding=8 background-color="-exact-fill"
-          elif icon == "symbol:link":
-            image "symbol:link" color="AccentColor" padding=8 background-color="-exact-fill"
-          else:
-            image "symbol:layers" color="AccentColor" padding=8 background-color="-exact-fill"
+          MachineIcon(icon=icon, size=24, color="AccentColor")
         row align-items="center" gap=6 flex-wrap="wrap":
           text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" (running ? "RUNNING" : "STOPPED")
           text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" scope
@@ -3166,7 +3121,7 @@ component MachineCard:
         // Compact: title + one status chip (no summary; Wear first paint)
         row align-items="center" gap=8 width="100%":
           column flex=1 min-width=0 gap=2:
-            MatchName(name=name, query=query, parts=parts)
+            MatchName(name=name, query=query, parts=parts, wrap=false)
             text font="-exact-caption1" color="-exact-secondary-label" line-clamp=1 subtitle
           text font="-exact-caption1" padding="2px 8px" border-radius=8 background-color="-exact-fill" flex-shrink=0 (running ? "RUNNING" : "STOPPED")
       // Compact actions: 1 primary + 1 secondary + overflow menu (no ragged 2-row wrap).
@@ -3213,6 +3168,7 @@ component CatalogControls:
   props:
     compact: bool
     web: bool
+    ultraCompact: bool
     scope: string
     chooseScope: action
     tags: MachineTag[]
@@ -3223,13 +3179,13 @@ component CatalogControls:
     direction: string
     chooseDirection: action
   view:
-    column width="100%" gap=(compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch") justify-content=(web ? "space-between" : "flex-start"):
+    column width="100%" gap=(ultraCompact ? 4 : compact ? 6 : 4) flex-direction=(compact ? "row" : "column") align-items=(compact ? "center" : "stretch") justify-content=(ultraCompact ? "center" : web ? "space-between" : "flex-start"):
       if web:
         row role="radiogroup" aria-label="Machines scope" flex-grow=0 flex-shrink=0 width="auto" min-height=0:
-          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex-grow=0 flex-shrink=0 min-width=52 padding="4px 12px" min-height=44:
-            text "All" font="-exact-subheadline"
-          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex-grow=0 flex-shrink=0 min-width=64 padding="4px 12px" min-height=44:
-            text "Pinned" font="-exact-subheadline"
+          button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex-grow=0 flex-shrink=0 min-width=(ultraCompact ? 34 : 52) padding=(ultraCompact ? "2px 8px" : "4px 12px") min-height=(ultraCompact ? 26 : 44):
+            text "All" font=(ultraCompact ? "-exact-caption1" : "-exact-subheadline")
+          button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex-grow=0 flex-shrink=0 min-width=(ultraCompact ? 48 : 64) padding=(ultraCompact ? "2px 8px" : "4px 12px") min-height=(ultraCompact ? 26 : 44):
+            text "Pinned" font=(ultraCompact ? "-exact-caption1" : "-exact-subheadline")
       else:
         row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
           button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
@@ -3237,7 +3193,7 @@ component CatalogControls:
           button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
             text "Pinned"
       if compact:
-        button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=44 min-height=44:
+        button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=(ultraCompact ? 28 : 44) min-height=(ultraCompact ? 26 : 44):
           image "symbol:more"
         column id="catalog-options" popover="auto" role="menu" position="absolute":
           button press=chooseField("name") role="menuitemradio" aria-checked=(field == "name") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-name":
