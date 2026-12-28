@@ -2125,8 +2125,8 @@ component Wawona:
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       if !usesAppleTabs || !browsingMachines:
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 4 : 8) padding=(isUltraCompact ? "6px 8px 4px" : "12px 16px 8px") box-sizing="border-box" width="100%":
-                          row display="flex" align-items="center" gap=(isUltraCompact ? 4 : 8) width="100%":
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 24px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
+                          row display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 6 : 8) width="100%":
                             if isWearable && browsingMachines:
                               text "Machines" font="-exact-headline"
                                 color="-exact-label"
@@ -2141,13 +2141,12 @@ component Wawona:
                                   image "symbol:settings" width=18 height=18 color="-exact-label"
                             elif browsingMachines:
                               if isUltraCompact:
-                                text "Machines" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 flex=1 min-width=0 line-clamp=1
-                                button press=openSearch appearance="none" testId="watch-search-open" aria-label="Search machines" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                                  image "symbol:search" width=15 height=15 color="-exact-label"
-                                button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=28 min-height=28 width=28 height=28 padding=0 flex-shrink=0:
-                                  image "symbol:add" font-size="-exact-subheadline"
-                                button appearance="none" press=openSettings aria-label="Settings" testId="watch-settings-open" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                                  image "symbol:settings" width=15 height=15 color="-exact-label"
+                                button press=openSearch appearance="none" testId="watch-search-open" aria-label="Search machines" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                                  image "symbol:search" width=14 height=14 color="-exact-label"
+                                button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=26 min-height=26 width=26 height=26 padding=0 flex-shrink=0:
+                                  image "symbol:add" font-size="-exact-footnote"
+                                button appearance="none" press=openSettings aria-label="Settings" testId="watch-settings-open" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                                  image "symbol:settings" width=14 height=14 color="-exact-label"
                               else:
                                 h1 "Machines" flex=1 min-width=0
                                 button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
@@ -2261,26 +2260,26 @@ component Wawona:
                                         for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
                                           let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                          button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(isUltraCompact ? 38 : page.platform == "ios" ? 44 : 48) padding-block=6 padding-inline=(isUltraCompact ? 4 : 0) box-sizing="border-box":
-                                            row align-items="center" gap=(isUltraCompact ? 6 : 8) min-width=0 width="100%":
+                                          button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(isUltraCompact ? 34 : page.platform == "ios" ? 44 : 48) padding-block=6 padding-inline=(isUltraCompact ? 6 : 0) box-sizing="border-box":
+                                            row align-items="center" gap=(isUltraCompact ? 5 : 8) min-width=0 width="100%":
                                               if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
-                                                image "symbol:package" width=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
+                                                image "symbol:package" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
+                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
                                                   color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
-                                                image "symbol:open-app" width=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
+                                                image "symbol:open-app" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
+                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
                                                   color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               elif m.icon == "symbol:link":
-                                                image "symbol:link" width=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
+                                                image "symbol:link" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
+                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
                                                   color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               else:
-                                                image "symbol:layers" width=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
-                                                  height=(isUltraCompact ? 16 : usesAppleTabs ? 20 : 24)
+                                                image "symbol:layers" width=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
+                                                  height=(isUltraCompact ? 14 : usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
                                                   color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               column flex=1 min-width=0 gap=1 align-items="flex-start":
@@ -2516,15 +2515,15 @@ component Wawona:
                   elif e.name == "settings":
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
-                    header testId="wawona-settings-header" display="flex" align-items="center" gap=(isUltraCompact ? 6 : 12) padding=(isUltraCompact ? "6px 8px 4px" : "12px 16px") width="100%" box-sizing="border-box":
+                    header testId="wawona-settings-header" display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 6 : 12) padding=(isUltraCompact ? "14px 28px 4px" : "12px 16px") width="100%" box-sizing="border-box":
                       if !usesAppleTabs && page.platform != "web":
                         button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
                           text "Done" color="AccentColor"
                       if !isWearable:
                         if isUltraCompact:
-                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
-                            image "symbol:back" width=15 height=15 color="AccentColor"
-                          text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 flex=1 min-width=0 line-clamp=1
+                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=26 height=26 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                            image "symbol:back" width=14 height=14 color="AccentColor"
+                          text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
                         else:
                           h1 "Settings" flex=1 min-width=0
                     scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background":

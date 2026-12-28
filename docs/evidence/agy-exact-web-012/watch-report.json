@@ -1,0 +1,576 @@
+{
+  "results": [
+    {
+      "name": "watch-rect-184x224",
+      "w": 184,
+      "h": 224,
+      "section": "machines",
+      "file": "watch-rect-184x224-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 184,
+          "vh": 224,
+          "scrollW": 184,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 79,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 142,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-rect-184x224",
+      "w": 184,
+      "h": 224,
+      "section": "settings",
+      "file": "watch-rect-184x224-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 184,
+          "vh": 224,
+          "scrollW": 184,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-round-192x192",
+      "w": 192,
+      "h": 192,
+      "section": "machines",
+      "file": "watch-round-192x192-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 192,
+          "vh": 192,
+          "scrollW": 192,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 83,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 150,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-round-192x192",
+      "w": 192,
+      "h": 192,
+      "section": "settings",
+      "file": "watch-round-192x192-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 192,
+          "vh": 192,
+          "scrollW": 192,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-round-227x227",
+      "w": 227,
+      "h": 227,
+      "section": "machines",
+      "file": "watch-round-227x227-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 227,
+          "vh": 227,
+          "scrollW": 227,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 101,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 185,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-round-227x227",
+      "w": 227,
+      "h": 227,
+      "section": "settings",
+      "file": "watch-round-227x227-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 227,
+          "vh": 227,
+          "scrollW": 227,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-square-240x240",
+      "w": 240,
+      "h": 240,
+      "section": "machines",
+      "file": "watch-square-240x240-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 240,
+          "vh": 240,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 107,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 198,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-square-240x240",
+      "w": 240,
+      "h": 240,
+      "section": "settings",
+      "file": "watch-square-240x240-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 240,
+          "vh": 240,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-rect-240x280",
+      "w": 240,
+      "h": 280,
+      "section": "machines",
+      "file": "watch-rect-240x280-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 240,
+          "vh": 280,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 107,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 198,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-rect-240x280",
+      "w": 240,
+      "h": 280,
+      "section": "settings",
+      "file": "watch-rect-240x280-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 240,
+          "vh": 280,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-flat-tire-240x240",
+      "w": 240,
+      "h": 240,
+      "section": "machines",
+      "file": "watch-flat-tire-240x240-machines.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/",
+        "viewport": {
+          "vw": 240,
+          "vh": 240,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 107,
+            "y": 14,
+            "w": 26,
+            "h": 26
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 21,
+            "y": 65,
+            "w": 198,
+            "h": 34
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    {
+      "name": "watch-flat-tire-240x240",
+      "w": 240,
+      "h": 240,
+      "section": "settings",
+      "file": "watch-flat-tire-240x240-settings.png",
+      "dom": {
+        "url": "http://127.0.0.1:18814/settings",
+        "viewport": {
+          "vw": 240,
+          "vh": 240,
+          "scrollW": 240,
+          "hOverflow": false
+        },
+        "add": null,
+        "scopeAll": null,
+        "scopeGroup": null,
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": false,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": false,
+        "rowCount": 0,
+        "rowIds": [],
+        "firstRow": null,
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}
