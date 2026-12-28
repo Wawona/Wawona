@@ -299,6 +299,7 @@ component Wawona:
   action closeSearch:
     searchOpen = false
     machineQuery = ""
+    settingsQuery = ""
     libraryOffset = 0
   state libraryScope = "all"
   state orderField = "name" persist
@@ -859,36 +860,59 @@ component Wawona:
               if (e.name == "settings" || e.name == "section") && isWide:
                 column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
                   head title="Settings"
-                  header id="wawona-settings-toolbar" aria-label="Settings" testId="wawona-settings-toolbar" display="flex" align-items="center" gap=8 padding="12px 16px" box-sizing="border-box":
-                    text "Settings" role="heading" aria-level=1 flex=1 min-width=0
-                    button id="settings-done" appearance="none" press=closeSettings aria-label="Done" title="Done" testId="settings-done" padding="4px 10px" border-radius=6:
-                      text "Done" color="AccentColor"
+                  if page.platform != "web":
+                    header id="wawona-settings-toolbar" aria-label="Settings" testId="wawona-settings-toolbar" display="flex" align-items="center" gap=8 padding="12px 16px" box-sizing="border-box":
+                      text "Settings" role="heading" aria-level=1 flex=1 min-width=0
+                      button id="settings-done" appearance="none" press=closeSettings aria-label="Done" title="Done" testId="settings-done" padding="4px 10px" border-radius=6:
+                        text "Done" color="AccentColor"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
                     column testId="wawona-settings-sidebar" overflow="hidden" width=(page.platform == "macos" ? 216 : 272) min-width=(page.platform == "macos" ? 190 : 240) flex-shrink=0 height="100%" display="flex" flex-direction="column" background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background") border-right-style="solid" border-right-width=(page.platform == "macos" ? 0 : 1) border-right-color="-exact-separator" box-sizing="border-box":
                       column padding="8px 10px 6px" box-sizing="border-box" width="100%":
-                        input type="search"
-                          value=settingsQuery
-                          input=searchSettings
-                          placeholder="Search"
-                          aria-label="Search settings"
-                          testId="settings-search"
-                          width="100%"
-                          min-width=0
-                          min-height=28
-                          border-radius=999
-                          padding="5px 12px"
-                          box-sizing="border-box"
-                          background-color="-exact-fill"
+                        if page.platform == "web":
+                          row width="100%" align-items="center" gap=6 padding="0px 10px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
+                            image "symbol:search" alt="" width=14 height=14 flex-shrink=0 color="-exact-secondary-label"
+                            input type="search"
+                              value=settingsQuery
+                              input=searchSettings
+                              placeholder="Search Settings"
+                              aria-label="Search settings"
+                              testId="settings-search"
+                              flex=1
+                              min-width=0
+                              min-height=30
+                              padding="5px 2px"
+                              border-width=0
+                              background-color="transparent"
+                              box-sizing="border-box"
+                        else:
+                          input type="search"
+                            value=settingsQuery
+                            input=searchSettings
+                            placeholder="Search"
+                            aria-label="Search settings"
+                            testId="settings-search"
+                            width="100%"
+                            min-width=0
+                            min-height=28
+                            border-radius=999
+                            padding="5px 12px"
+                            box-sizing="border-box"
+                            background-color="-exact-fill"
                       SettingsCatalogList(
                         active=sectionId,
                         open=openSection,
                         wear=false,
-                        native=(page.platform == "macos"),
+                        native=(page.platform == "macos" || page.platform == "web"),
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
                     column flex=1 min-width=0 min-height=0 height="100%" display="flex" flex-direction="column" background-color="-exact-grouped-background":
-                      if page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
+                      if page.platform == "web":
+                        header id="wawona-settings-toolbar" testId="wawona-settings-section-header" appearance="none" display="flex" align-items="center" gap=12 padding="10px 16px" width="100%" box-sizing="border-box" border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                          h1 sectionTitle font="-exact-headline" flex=1 min-width=0
+                          button id="settings-done" appearance="none" press=closeSettings aria-label="Done" title="Done" testId="settings-done" padding="5px 12px" border-radius=8 flex-shrink=0:
+                            text "Done" color="AccentColor"
+                      elif page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
                         header testId="wawona-settings-section-header" appearance="none" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
                           h1 sectionTitle flex=1 min-width=0
                       scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
@@ -2456,12 +2480,12 @@ component Wawona:
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
                     header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" width="100%" box-sizing="border-box":
-                      if !usesAppleTabs:
+                      if !usesAppleTabs && page.platform != "web":
                         button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
                           text "Done" color="AccentColor"
                       if !isWearable:
                         h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
@@ -2470,6 +2494,40 @@ component Wawona:
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
+                    if page.platform == "web" && !isWide:
+                      nav testId="wawona-bottom-bar" aria-label="Primary navigation" display="flex" align-items="center" justify-content="space-between" gap=10 width="100%" box-sizing="border-box":
+                        if searchOpen:
+                          button appearance="none" press=closeSearch testId="bottom-search-back" aria-label="Back to tabs" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
+                            image "symbol:settings" alt="" width=18 height=18 color="-exact-label"
+                          row flex=1 min-width=0 align-items="center" gap=8 padding="0px 12px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
+                            image "symbol:search" alt="" width=16 height=16 flex-shrink=0 color="-exact-secondary-label"
+                            input type="search"
+                              value=settingsQuery
+                              input=searchSettings
+                              placeholder="Search settings"
+                              aria-label="Search settings"
+                              testId="settings-search"
+                              flex=1
+                              min-width=0
+                              min-height=40
+                              padding="6px 2px"
+                              border-width=0
+                              background-color="transparent"
+                              box-sizing="border-box"
+                          button appearance="none" press=closeSearch testId="bottom-search-close" aria-label="Close search" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
+                            image "symbol:close" alt="" width=18 height=18 color="-exact-label"
+                        else:
+                          row role="tablist" aria-label="Primary tabs" flex=1 min-width=0 align-items="center" gap=4 padding=4 border-radius=999:
+                            button appearance="none" role="tab" aria-selected=false press=closeSettings testId="bottom-tab-machines" flex=1 min-height=44 border-radius=999:
+                              row align-items="center" justify-content="center" gap=6:
+                                image "symbol:layers" alt="" width=16 height=16 color="-exact-label"
+                                text "Machines" font="-exact-subheadline" color="-exact-label"
+                            button appearance="none" role="tab" aria-selected=true testId="bottom-tab-settings" flex=1 min-height=44 border-radius=999:
+                              row align-items="center" justify-content="center" gap=6:
+                                image "symbol:settings" alt="" width=16 height=16 color="AccentColor"
+                                text "Settings" font="-exact-subheadline" color="AccentColor"
+                          button appearance="none" press=openSearch testId="bottom-search-open" aria-label="Search settings" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
+                            image "symbol:search" alt="" width=18 height=18 color="-exact-label"
                   elif e.name == "present":
                     header testId="wawona-present-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
                       if isWearable:

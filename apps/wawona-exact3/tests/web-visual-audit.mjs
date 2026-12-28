@@ -377,23 +377,50 @@ try {
   await cdp.mustClick('[data-testid="edit-cancel"], [data-testid="add-cancel"]');
   record('flow:edit-cancel', true, { editUrl });
 
-  // 5. Phone Settings REAL section navigation (Display, Input, Bridge, Tags)
+  // 5. Wide Settings full-height sidebar + active selection, then Phone Settings persistent tabs + sections
   await cdp.mustClick('[data-testid="toolbar-settings"]');
   await wait(350);
+  const wideSettingsGeom = await cdp.eval(`(() => {
+    const sb = document.querySelector('[data-testid="wawona-settings-sidebar"]');
+    const active = document.querySelector('[data-testid="settings-section-display"]');
+    return {
+      url: location.href,
+      sidebarTop: sb ? Math.round(sb.getBoundingClientRect().top) : null,
+      sidebarHeight: sb ? Math.round(sb.getBoundingClientRect().height) : null,
+      vh: window.innerHeight,
+      displaySelected: active?.getAttribute('aria-selected') || null,
+    };
+  })()`);
+  assert.equal(wideSettingsGeom.sidebarTop, 0, `desktop settings sidebar must start at y=0, got ${JSON.stringify(wideSettingsGeom)}`);
+  assert.equal(wideSettingsGeom.sidebarHeight, 800, `desktop settings sidebar must span 800px, got ${JSON.stringify(wideSettingsGeom)}`);
+  assert.equal(wideSettingsGeom.displaySelected, 'true', `display section must be selected on desktop settings`);
   await shot(cdp, 'desktop-settings-light.png');
+  record('settings:wide-full-height-sidebar', true, wideSettingsGeom);
+
   await setViewport(cdp, 390, 844, 'light');
   await wait(250);
   const phoneSettingsGeom = await cdp.eval(`(() => {
     const hdr = document.querySelector('[data-testid="wawona-settings-header"]');
     const r = hdr ? { x: Math.round(hdr.getBoundingClientRect().x), w: Math.round(hdr.getBoundingClientRect().width) } : null;
-    return { url: location.href, header: r, vw: window.innerWidth };
+    const settingsTab = document.querySelector('[data-testid="bottom-tab-settings"]');
+    return {
+      url: location.href,
+      header: r,
+      vw: window.innerWidth,
+      hasBottomBar: !!document.querySelector('[data-testid="wawona-bottom-bar"]'),
+      settingsTabSelected: settingsTab?.getAttribute('aria-selected') || null,
+      hasDoneBtn: !!document.querySelector('[data-testid="settings-close"]'),
+    };
   })()`);
   assert.equal(phoneSettingsGeom.header?.w, 390, `phone settings header must span 390px, got ${JSON.stringify(phoneSettingsGeom)}`);
+  assert.equal(phoneSettingsGeom.hasBottomBar, true, 'phone settings root must persist bottom navigation bar');
+  assert.equal(phoneSettingsGeom.settingsTabSelected, 'true', 'Settings tab must be selected on Settings root');
+  assert.equal(phoneSettingsGeom.hasDoneBtn, false, 'phone settings root must not show redundant Done button');
   await shot(cdp, 'phone-settings-light.png');
   await setViewport(cdp, 390, 844, 'dark');
   await shot(cdp, 'phone-settings-dark.png');
   await setViewport(cdp, 390, 844, 'light');
-  record('settings:phone-full-width', true, phoneSettingsGeom);
+  record('settings:phone-persistent-tabs', true, phoneSettingsGeom);
 
   for (const [id, heading] of [
     ['display', 'Display'],
@@ -419,7 +446,7 @@ try {
     record(`settings:section-${id}`, true, sec);
   }
 
-  await cdp.mustClick('[data-testid="settings-close"]');
+  await cdp.mustClick('[data-testid="bottom-tab-machines"]');
   await wait(350);
 
   // 6. Portrait expandable bottom Search flow
