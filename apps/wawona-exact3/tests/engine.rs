@@ -143,6 +143,7 @@ fn routes(plan: exact_plan::Plan) {
     for (label, route) in [
         ("Pinned", "/"),
         ("All", "/"),
+        ("Search", "/search"),
         ("Settings", "/settings"),
         ("Machines", "/"),
         ("Add Machine", "/add"),
@@ -164,18 +165,22 @@ fn routes(plan: exact_plan::Plan) {
             .filter(|(r, _)| r.role == exact_scene::Role::Tab as u32)
             .map(|(r, _)| (r.node, r.state))
             .collect();
-        assert_eq!(tabs.len(), 2);
+        assert_eq!(tabs.len(), 3);
         assert_eq!(
-            [tabs[0].1, tabs[1].1],
-            if label == "Settings" { [0, 1] } else { [1, 0] }
+            [tabs[0].1, tabs[1].1, tabs[2].1],
+            match label {
+                "Settings" => [0, 1, 0],
+                "Search" => [0, 0, 1],
+                _ => [1, 0, 0],
+            }
         );
         let stack: Vec<_> = scene
             .entries()
             .iter()
-            .filter(|(e, s)| e.node != 0 && s != "/settings")
+            .filter(|(e, s)| e.node != 0 && s != "/settings" && s != "/search")
             .map(|(_, s)| s.as_str())
             .collect();
-        if route == "/settings" {
+        if route == "/settings" || route == "/search" {
             assert!(scene
                 .entries()
                 .iter()

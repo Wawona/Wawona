@@ -77,6 +77,7 @@ routes nav:
     machine "/m/:id"
   tab settings "/settings" split width=312 minWidth=600:
     section "/settings/:id"
+  tab search "/search"
 
 type Viewport = {
   width: number,
@@ -293,6 +294,9 @@ component Wawona:
   // Notice banner for validation, mutation failures, and planned-feature feedback.
   state machinesNotice = ""
   state machineQuery = ""
+  state previousQuery = ""
+  state previousClient = ""
+  state searchReturn = "machines"
   state libraryScope = "all"
   state orderField = "name" persist
   state orderDirection = "asc" persist
@@ -494,6 +498,9 @@ component Wawona:
     else:
       machinesNotice = "Unpin a machine first. You can pin up to six."
   action pickTab(name: string):
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
     nav = select(nav, name)
   action follow(url: string):
     nav = go(nav, url)
@@ -550,11 +557,14 @@ component Wawona:
   action selectMachine(id: string):
     selectedSidebarId = id
     if !isWide:
+      if nav.tab == "search":
+        machineQuery = previousQuery
+      let stack = nav.tab == "search" ? select(nav, "machines") : nav
       let url = path("detail", id)
-      if top(nav).name == "detail":
-        nav = replace(nav, url)
+      if top(stack).name == "detail":
+        nav = replace(stack, url)
       else:
-        nav = push(nav, url)
+        nav = push(stack, url)
   action togglePinnedGroup:
     collapsedPinned = !collapsedPinned
   action toggleMachinesGroup:
@@ -753,7 +763,22 @@ component Wawona:
   action closeSettings:
     nav = select(nav, "machines")
 
+  action openCatalogSearch:
+    if nav.tab != "search":
+      previousQuery = machineQuery
+      previousClient = activeClientTab
+      searchReturn = nav.tab
+      activeClientTab = ""
+      nav = select(nav, "search")
+  action dismissCatalogSearch:
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
+      nav = select(nav, searchReturn)
   action selectRootTab(name: string):
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
     nav = select(nav, name)
 
   action setColorOperations(on: bool):
@@ -2052,13 +2077,18 @@ component Wawona:
                                     text color="-exact-label" "Stop"
               else:
                 column navigationKey=`${e.id}` align-items=(usesAppleTabs && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
-                  if e.name == "machines":
-                    if usesAppleTabs && browsingMachines:
+                  if e.name == "machines" || (usesAppleTabs && e.name == "search"):
+                    if e.name == "search":
+                      header testId="catalog-search-header":
+                        h1 "Search"
+                        input type="search" autofocus=true value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="catalog-search" cancel=dismissCatalogSearch
+                    elif usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
                         h1 "Machines"
                         button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
                           image "symbol:add"
-                        input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
+                        if viewport.width >= 600:
+                          input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       if !usesAppleTabs || !browsingMachines:
                         header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
@@ -2436,6 +2466,10 @@ component Wawona:
         button role="tab" aria-controls="panel-settings" aria-selected=(nav.tab == "settings") press=selectRootTab("settings") testId="tab-settings" flex=1:
           image "symbol:settings"
           text "Settings"
+        if usesAppleTabs && (viewport.width < 600 || nav.tab == "search"):
+          button role="tab" rel="search" aria-controls="panel-search" aria-selected=(nav.tab == "search") press=openCatalogSearch testId="tab-search" flex=1:
+            image "symbol:search"
+            text "Search"
       dialog id="confirm-delete" role="alertdialog" aria-label=`Remove ${pendingDeleteName}?` testId="confirm-delete-dialog":
         text "This removes the machine profile from Wawona."
         button "Remove" press=confirmDeleteMachine destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete-yes"
