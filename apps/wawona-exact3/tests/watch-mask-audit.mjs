@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Strict full-rectangle watch mask DOM geometry + real CDP menu/search/collection alignment audit.
-// Diagnostic mask only (not a hardware claim).
+// Strict watch mask geometry + REAL CDP touch/wheel/keyboard interaction audit.
+// Diagnostic mask only (not a hardware claim). Zero programmatic .click() or scrollTop=.
 // Usage: bun apps/wawona-exact3/tests/watch-mask-audit.mjs <pubDir> [shotOutDir] [exactServeMjs] [chromeBin]
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,6 +55,31 @@ try {
     ws.send(JSON.stringify({ id: k, method, params }));
   });
 
+  async function tap(selector) {
+    const pos = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return null;
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`,
+    })).result.value;
+    assert.ok(pos, `tap target missing or hidden: ${selector}`);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', clickCount: 1 });
+    await wait(260);
+  }
+
+  async function wheel(x, y, deltaY, steps = 4) {
+    for (let i = 0; i < steps; i++) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY });
+      await wait(90);
+    }
+    await wait(200);
+  }
+
   async function saveShot(name) {
     if (!shotOutDir) return;
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
@@ -100,137 +125,133 @@ try {
           ...rectInfo(el),
           text: el.textContent.trim(),
         }));
-        const fullyVisibleRows = rows.filter(r => r.y >= 0 && r.bottom <= H - CHIN).length;
         const maxRowGap = rows.length >= 2 ? Math.max(...rows.slice(1).map((r, i) => r.y - rows[i].bottom)) : 0;
         return {
-          name: ${JSON.stringify(prof.name)},
           hOverflow: document.documentElement.scrollWidth > W + 1,
           headerBtns,
           rowCount: rows.length,
-          fullyVisibleRows,
           maxRowGap,
           firstRow: rows[0] || null,
-          rows,
+          rowOrder: rows.map(r => r.id),
         };
       })()`,
     })).result.value;
 
     assert.equal(geom.hOverflow, false, `${prof.name}: horizontal overflow`);
-    assert.equal(geom.headerBtns.length, 2, `${prof.name}: expected single 2-button watch header`);
+    assert.equal(geom.headerBtns.length, 2, `${prof.name}: expected 2-button watch header`);
     for (const b of geom.headerBtns) {
       assert.equal(b.allCornersSafe, true, `${prof.name}: header button ${b.id} clips shape boundary: ${JSON.stringify(b)}`);
     }
     assert.ok(geom.firstRow && geom.firstRow.y < prof.h / 2, `${prof.name}: first row below midpoint`);
     assert.ok(geom.maxRowGap <= 8, `${prof.name}: unexpected row gap ${geom.maxRowGap}px`);
 
-    // Open full-screen watch overflow view (no floating popover!)
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
-    await wait(300);
-    const menuCheck = (await send('Runtime.evaluate', {
+    // 1. Real CDP wheel scroll down on Machines -> verify last row reachable above chin
+    await wheel(prof.w / 2, prof.h / 2, 120, 4);
+    const machinesScrollAfterDown = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
-        const W = ${prof.w}, H = ${prof.h}, R = W / 2;
-        const screen = document.querySelector('[data-testid="watch-actions-screen"]');
-        const items = [...document.querySelectorAll('[data-testid="watch-actions-screen"] button')].map(b => {
-          const r = b.getBoundingClientRect();
-          return { id: b.dataset.testid, x: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), fitsW: r.left >= -0.5 && r.right <= W + 0.5 };
-        });
-        const back = document.querySelector('[data-testid="watch-actions-back"]');
-        const br = back ? back.getBoundingClientRect() : null;
-        const backSafe = br ? [[br.left, br.top], [br.right, br.top], [br.left, br.bottom], [br.right, br.bottom]].every(([x, y]) => Math.hypot(x - R, y - R) <= R + 0.5) : false;
+        const sc = document.querySelector('[data-testid="wawona-machines"]');
+        const el = document.querySelector('[data-testid="wwn.machines.row.laptop"]');
+        const r = el ? el.getBoundingClientRect() : null;
         return {
-          hasScreen: !!screen,
-          hasFloatingPopover: !!document.querySelector('#catalog-options:popover-open'),
-          itemCount: items.length,
-          allFitWidth: items.every(i => i.fitsW),
-          backSafe,
-          firstItem: items[0] || null,
+          scrollTop: sc ? Math.round(sc.scrollTop) : 0,
+          lastRow: r ? { y: Math.round(r.top), bottom: Math.round(r.bottom), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} } : null,
         };
       })()`,
     })).result.value;
-    assert.equal(menuCheck.hasScreen, true, `${prof.name}: missing watch-actions-screen`);
+    assert.ok(machinesScrollAfterDown.lastRow && machinesScrollAfterDown.lastRow.visibleAboveChin, `${prof.name}: last machine row not reachable via wheel scroll`);
+
+    // 2. Scroll back up via wheel so watch-actions-open is visible, then tap -> verify Options starts at scrollTop === 0!
+    await wheel(prof.w / 2, prof.h / 2, -160, 4);
+    await tap('[data-testid="watch-actions-open"]');
+    const menuCheck = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const W = ${prof.w}, R = W / 2;
+        const sc = document.querySelector('[data-testid="watch-actions-scroll"]');
+        const back = document.querySelector('[data-testid="watch-actions-back"]');
+        const br = back ? back.getBoundingClientRect() : null;
+        const items = [...document.querySelectorAll('[data-testid="watch-actions-screen"] button')].map(b => {
+          const r = b.getBoundingClientRect();
+          return { id: b.dataset.testid, w: Math.round(r.width), fitsW: r.left >= -0.5 && r.right <= W + 0.5 };
+        });
+        return {
+          hasIsolatedScroll: !!sc,
+          optionsScrollTop: sc ? Math.round(sc.scrollTop) : -1,
+          hasFloatingPopover: !!document.querySelector('#catalog-options:popover-open'),
+          itemCount: items.length,
+          allFitWidth: items.every(i => i.fitsW),
+          backSafe: br ? [[br.left, br.top], [br.right, br.top], [br.left, br.bottom], [br.right, br.bottom]].every(([x, y]) => Math.hypot(x - R, y - R) <= R + 0.5) : false,
+        };
+      })()`,
+    })).result.value;
+    assert.equal(menuCheck.hasIsolatedScroll, true, `${prof.name}: missing isolated Options scroll container`);
+    assert.equal(menuCheck.optionsScrollTop, 0, `${prof.name}: Options inherited non-zero scrollTop=${menuCheck.optionsScrollTop}`);
     assert.equal(menuCheck.hasFloatingPopover, false, `${prof.name}: floating popover must not open on watch`);
     assert.equal(menuCheck.allFitWidth, true, `${prof.name}: menu item overflows viewport width`);
     assert.equal(menuCheck.backSafe, true, `${prof.name}: watch-actions-back clips circular rim`);
     await saveShot(`${prof.name}-menu.png`);
 
-    // Tap Search from watch-actions-screen -> verify single toolbar, no duplicate close x, first result y < 85
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-search-open"]')?.click()` });
-    await wait(300);
+    // 3. Test real tap Pinned only -> asserts pinnedCount === 2
+    await tap('[data-testid="scope-pinned"]');
+    const pinnedCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
+    assert.equal(pinnedCount, 2, `${prof.name}: Pinned only expected 2 rows, got ${pinnedCount}`);
+
+    // 4. Test real tap All machines -> restores 4 rows
+    await tap('[data-testid="watch-actions-open"]');
+    await tap('[data-testid="scope-all"]');
+    const allCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
+    assert.equal(allCount, 4, `${prof.name}: All machines expected 4 rows, got ${allCount}`);
+
+    // 5. Test real tap Search -> single toolbar, no duplicate x, real typing Linux, empty state, close
+    await tap('[data-testid="watch-actions-open"]');
+    await tap('[data-testid="watch-search-open"]');
     const searchCheck = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
-        const input = document.querySelector('[data-testid="machines-search"]');
         const addBtn = document.querySelector('[data-testid="machine-add"]');
-        const closeBtn = document.querySelector('[data-testid="watch-search-close"]');
         const first = document.querySelector('[data-testid^="wwn.machines.row."]');
-        const ir = input ? input.getBoundingClientRect() : null;
-        const fr = first ? first.getBoundingClientRect() : null;
-        const cr = closeBtn ? closeBtn.getBoundingClientRect() : null;
         return {
-          hasInput: !!input,
           addHiddenDuringSearch: !addBtn || addBtn.getBoundingClientRect().width === 0,
           closeBtnCount: document.querySelectorAll('[data-testid="watch-search-close"]').length,
-          inputY: ir ? Math.round(ir.top) : 999,
-          firstResultY: fr ? Math.round(fr.top) : 999,
-          closeRight: cr ? Math.round(cr.right) : 0,
-          inputLeft: ir ? Math.round(ir.left) : 0,
+          firstResultY: first ? Math.round(first.getBoundingClientRect().top) : 999,
         };
       })()`,
     })).result.value;
-    assert.equal(searchCheck.hasInput, true, `${prof.name}: search input missing`);
-    assert.equal(searchCheck.addHiddenDuringSearch, true, `${prof.name}: extra [+] toolbar band must hide during search`);
-    assert.equal(searchCheck.closeBtnCount, 1, `${prof.name}: expected single close/back button`);
-    assert.ok(searchCheck.firstResultY < 85, `${prof.name}: search first result too low (y=${searchCheck.firstResultY})`);
+    assert.equal(searchCheck.addHiddenDuringSearch, true, `${prof.name}: extra [+] band visible during search`);
+    assert.equal(searchCheck.closeBtnCount, 1, `${prof.name}: expected 1 close button`);
+    assert.ok(searchCheck.firstResultY < 85, `${prof.name}: first result too low (y=${searchCheck.firstResultY})`);
     await saveShot(`${prof.name}-search.png`);
 
-    // Real keyboard typing "Linux" via CDP Input.insertText
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="machines-search"]')?.focus()` });
-    await wait(100);
+    await tap('[data-testid="machines-search"]');
     await send('Input.insertText', { text: 'Linux' });
     await wait(350);
     const typedCheck = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
         const rows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.textContent.replace(/\\n/g, ''));
-        return {
-          query: document.querySelector('[data-testid="machines-search"]')?.value,
-          rows,
-          hasSpaceInDesktopLinux: rows.some(t => t.includes('Desktop Linux')),
-        };
+        return { query: document.querySelector('[data-testid="machines-search"]')?.value, rows, hasSpace: rows.some(t => t.includes('Desktop Linux')) };
       })()`,
     })).result.value;
-    assert.equal(typedCheck.query, 'Linux', `${prof.name}: query mismatch`);
-    assert.ok(typedCheck.rows.length >= 1, `${prof.name}: Linux query returned 0 rows`);
-    assert.equal(typedCheck.hasSpaceInDesktopLinux, true, `${prof.name}: MatchName lost whitespace in ${JSON.stringify(typedCheck.rows)}`);
+    assert.equal(typedCheck.query, 'Linux');
+    assert.equal(typedCheck.hasSpace, true, `${prof.name}: MatchName lost space: ${JSON.stringify(typedCheck.rows)}`);
     await saveShot(`${prof.name}-search-linux.png`);
 
-    // Close search returns to Machines with 4 rows
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-search-close"]')?.click()` });
+    // Empty state via real typing
+    await send('Input.insertText', { text: 'zzznomatch' });
     await wait(300);
+    const hasEmpty = (await send('Runtime.evaluate', { returnByValue: true, expression: `!!document.querySelector('[data-testid="machines-empty-search"]')` })).result.value;
+    assert.equal(hasEmpty, true, `${prof.name}: missing empty-search state`);
+
+    // Close search returns to Machines with 4 rows
+    await tap('[data-testid="watch-search-close"]');
     const afterCloseCount = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
-    assert.equal(afterCloseCount, 4, `${prof.name}: closing search expected 4 rows, got ${afterCloseCount}`);
+    assert.equal(afterCloseCount, 4, `${prof.name}: closing search expected 4 rows`);
 
-    // Scroll-to-last reachability on Machines
-    await send('Runtime.evaluate', { expression: `const sc = document.querySelector('[data-testid="wawona-machines"]'); if (sc) sc.scrollTop = sc.scrollHeight;` });
-    await wait(200);
-    const lastRow = (await send('Runtime.evaluate', {
-      returnByValue: true,
-      expression: `(() => {
-        const el = document.querySelector('[data-testid="wwn.machines.row.laptop"]');
-        if (!el) return null;
-        const r = el.getBoundingClientRect();
-        return { y: Math.round(r.top), bottom: Math.round(r.bottom), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} };
-      })()`,
-    })).result.value;
-    assert.ok(lastRow && lastRow.visibleAboveChin, `${prof.name}: last machine row not reachable above chin`);
-
-    // Collection geometry parity: Machines vs Settings first row x, width, height within <= 1px
+    // 6. Test Options -> Settings -> collection parity (<=1px) + wheel scroll to last row (Dependencies) + back
     const mRow = geom.firstRow;
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-actions-open"]')?.click()` });
-    await wait(250);
-    await send('Runtime.evaluate', { expression: `document.querySelector('[data-testid="watch-settings-open"]')?.click()` });
-    await wait(350);
+    await tap('[data-testid="watch-actions-open"]');
+    await tap('[data-testid="watch-settings-open"]');
     const sGeom = (await send('Runtime.evaluate', {
       returnByValue: true,
       expression: `(() => {
@@ -244,29 +265,105 @@ try {
         };
       })()`,
     })).result.value;
-    assert.equal(sGeom.displayHasSvg, true, `${prof.name}: Settings Display missing icon`);
-    assert.equal(sGeom.graphicsHasSvg, true, `${prof.name}: Settings Graphics missing icon`);
+    assert.equal(sGeom.displayHasSvg, true, `${prof.name}: Display missing icon`);
+    assert.equal(sGeom.graphicsHasSvg, true, `${prof.name}: Graphics missing icon`);
     const dx = Math.abs(mRow.x - sGeom.displayRect.x);
     const dw = Math.abs(mRow.w - sGeom.displayRect.w);
     const dh = Math.abs(mRow.h - sGeom.displayRect.h);
-    assert.ok(dx <= 1 && dw <= 1 && dh <= 1, `${prof.name}: collection geometry mismatch dx=${dx} dw=${dw} dh=${dh} (M=${JSON.stringify(mRow)} S=${JSON.stringify(sGeom.displayRect)})`);
-    await saveShot(`${prof.name}-settings.png`);
+    assert.ok(dx <= 1 && dw <= 1 && dh <= 1, `${prof.name}: collection parity failed dx=${dx} dw=${dw} dh=${dh}`);
+
+    await wheel(prof.w / 2, prof.h / 2, 160, 6);
+    const lastSettings = (await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const el = document.querySelector('[data-testid="settings-section-dependencies"]');
+        const r = el ? el.getBoundingClientRect() : null;
+        return r ? { y: Math.round(r.top), bottom: Math.round(r.bottom), visibleAboveChin: r.top >= 0 && r.bottom <= ${prof.h - prof.chin} } : null;
+      })()`,
+    })).result.value;
+    assert.ok(lastSettings && lastSettings.visibleAboveChin, `${prof.name}: Settings last row (Dependencies) not reachable via wheel scroll: ${JSON.stringify(lastSettings)}`);
+
+    // Back from Settings to Machines
+    await tap('[data-testid="watch-settings-back"]');
+    const backToMachines = (await send('Runtime.evaluate', { returnByValue: true, expression: `document.querySelectorAll('[data-testid^="wwn.machines.row."]').length` })).result.value;
+    assert.equal(backToMachines, 4, `${prof.name}: Settings back failed`);
 
     checks.push({
       name: prof.name,
       headerBtns: geom.headerBtns,
       firstRowY: geom.firstRow.y,
-      fullyVisibleRows: geom.fullyVisibleRows,
       maxRowGap: geom.maxRowGap,
       menuCheck,
+      pinnedCount,
+      allCount,
       searchCheck,
       typedCheck,
+      hasEmpty,
       collectionDelta: { dx, dw, dh },
-      lastRowAfterScroll: lastRow,
+      lastRowAfterWheel: machinesScrollAfterDown.lastRow,
+      lastSettingsAfterWheel: lastSettings,
     });
   }
 
-  console.log(JSON.stringify({ ok: true, checks }));
+  // 7. Restored 184x224 rectangular wrapping check + Sort order change check
+  await send('Emulation.setDeviceMetricsOverride', { width: 184, height: 224, deviceScaleFactor: 2, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Page.navigate', { url: `http://127.0.0.1:${servePort}/` });
+  await wait(700);
+  const rectCheck = (await send('Runtime.evaluate', {
+    returnByValue: true,
+    expression: `(() => {
+      const apple = document.querySelector('[data-testid="wwn.machines.row.apple-container"] [data-testid="wwn.machines.match-name"]');
+      const r = document.querySelector('[data-testid="wwn.machines.row.apple-container"]')?.getBoundingClientRect();
+      const order = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(e => e.dataset.testid);
+      const range = document.createRange();
+      if (apple) range.selectNodeContents(apple);
+      const textRects = [...range.getClientRects()];
+      const fullyReadable = !!r && !!apple && textRects.length > 0 &&
+        textRects.every(t => t.left >= r.left - 1 && t.right <= r.right + 1 &&
+          t.top >= r.top - 1 && t.bottom <= r.bottom + 1) &&
+        apple.scrollWidth <= apple.clientWidth + 1 && apple.scrollHeight <= apple.clientHeight + 1;
+      return {
+        hOverflow: document.documentElement.scrollWidth > 185,
+        appleText: apple ? apple.textContent : '',
+        appleWrapped: apple ? apple.getBoundingClientRect().height > 20 : false,
+        fullyReadable,
+        firstRowY: r ? Math.round(r.top) : 999,
+        order,
+      };
+    })()`,
+  })).result.value;
+  assert.equal(rectCheck.hOverflow, false, '184x224: horizontal overflow');
+  assert.equal(rectCheck.appleText, 'Apple Container');
+  assert.equal(rectCheck.fullyReadable, true, '184x224: full name must fit or wrap without clipping');
+  assert.ok(rectCheck.firstRowY < 112, `184x224: first row below midpoint (${rectCheck.firstRowY})`);
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 160, height: 192, deviceScaleFactor: 2, mobile: true });
+  await wait(350);
+  const tight = (await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+    const a = document.querySelector('[data-testid="wwn.machines.row.apple-container"] [data-testid="wwn.machines.match-name"]');
+    const row = document.querySelector('[data-testid="wwn.machines.row.apple-container"]')?.getBoundingClientRect();
+    const range = document.createRange(); if (a) range.selectNodeContents(a);
+    const rects = [...range.getClientRects()]; const lineYs = new Set(rects.map(t=>Math.round(t.top)));
+    return {text:a?.textContent, lines:lineYs.size, unclipped:!!row && rects.length>0 && rects.every(t=>t.left>=row.left-1&&t.right<=row.right+1&&t.bottom<=row.bottom+1)};
+  })()` })).result.value;
+  assert.equal(tight.text, 'Apple Container');
+  assert.ok(tight.lines >= 2 && tight.unclipped, '160px narrow name must wrap without clipping');
+  await send('Emulation.setDeviceMetricsOverride', { width: 184, height: 224, deviceScaleFactor: 2, mobile: true });
+  await wait(250);
+
+  // Scroll down inside Options via real wheel and tap Descending to prove sort changes row order!
+  await tap('[data-testid="watch-actions-open"]');
+  await wheel(92, 120, 140, 2);
+  await tap('[data-testid="machine-direction-desc"]');
+  const descOrder = (await send('Runtime.evaluate', {
+    returnByValue: true,
+    expression: `[...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(e => e.dataset.testid)`,
+  })).result.value;
+  assert.equal(descOrder.length, 4, `Sort Descending expected 4 machine rows, got ${JSON.stringify(descOrder)}`);
+  assert.notDeepEqual(descOrder, rectCheck.order, `Sort Descending did not change order: ${JSON.stringify(descOrder)}`);
+
+  console.log(JSON.stringify({ ok: true, rect: rectCheck, descOrder, checks }));
   ws.close();
 } finally {
   try { chrome.kill('SIGTERM'); } catch {}

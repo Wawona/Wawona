@@ -2164,7 +2164,7 @@ component Wawona:
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       if (!usesAppleTabs || !browsingMachines) && (!isUltraCompact || searchOpen || watchMenuOpen):
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "14px 28px 4px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "12px 28px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
                           if !isUltraCompact:
                             row display="flex" align-items="center" justify-content="flex-start" gap=8 width="100%":
                               if isWearable && browsingMachines:
@@ -2194,8 +2194,8 @@ component Wawona:
                                   button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                                     image "symbol:settings" width=20 height=20 color="-exact-label"
                           if isUltraCompact && watchMenuOpen && browsingMachines:
-                            row width="100%" align-items="center" justify-content="center" gap=6:
-                              button appearance="none" press=closeWatchMenu testId="watch-actions-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                            row width="100%" align-items="center" justify-content="center" gap=2:
+                              button appearance="none" press=closeWatchMenu testId="watch-actions-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
                                 image "symbol:back" width=15 height=15 color="AccentColor"
                               text "Options" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
                           elif isUltraCompact && searchOpen && browsingMachines:
@@ -2238,65 +2238,66 @@ component Wawona:
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
-                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
-                            if isUltraCompact && watchMenuOpen:
+                          if isUltraCompact && watchMenuOpen:
+                            scroll id="watch-options-scroll" flex=1 min-height=0 width="100%" background-color="-exact-grouped-background" testId="watch-actions-scroll":
                               column padding="2px 4px 36px" box-sizing="border-box" width="100%" testId="watch-actions-screen":
-                                list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" aria-label="Machine options":
-                                  section:
-                                    button press=openSearch testId="watch-search-open" aria-label="Search machines" padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" aria-label="Machine options":
+                                  section margin-top=8:
+                                    button press=openSearch testId="watch-search-open" aria-label="Search machines" padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
                                         text "Search" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
-                                    button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         image "symbol:settings" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
                                         text "Settings" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
-                                    button press=watchScopeMachines("all") testId="scope-all" aria-label="All machines" aria-selected=(libraryScope == "all") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchScopeMachines("all") testId="scope-all" aria-label="All machines" aria-selected=(libraryScope == "all") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "All machines" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if libraryScope == "all":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchScopeMachines("pinned") testId="scope-pinned" aria-label="Pinned only" aria-selected=(libraryScope == "pinned") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchScopeMachines("pinned") testId="scope-pinned" aria-label="Pinned only" aria-selected=(libraryScope == "pinned") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Pinned only" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if libraryScope == "pinned":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchOrderMachines("name") testId="machine-sort-name" aria-label="Sort by name" aria-selected=(orderField == "name") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchOrderMachines("name") testId="machine-sort-name" aria-label="Sort by name" aria-selected=(orderField == "name") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Sort: Name" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if orderField == "name":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchOrderMachines("kind") testId="machine-sort-kind" aria-label="Sort by kind" aria-selected=(orderField == "kind") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchOrderMachines("kind") testId="machine-sort-kind" aria-label="Sort by kind" aria-selected=(orderField == "kind") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Sort: Kind" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if orderField == "kind":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchOrderMachines("status") testId="machine-sort-status" aria-label="Sort by status" aria-selected=(orderField == "status") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchOrderMachines("status") testId="machine-sort-status" aria-label="Sort by status" aria-selected=(orderField == "status") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Sort: Status" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if orderField == "status":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchDirectMachines("asc") testId="machine-direction-asc" aria-label="Ascending" aria-selected=(orderDirection == "asc") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchDirectMachines("asc") testId="machine-direction-asc" aria-label="Ascending" aria-selected=(orderDirection == "asc") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Ascending" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if orderDirection == "asc":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchDirectMachines("desc") testId="machine-direction-desc" aria-label="Descending" aria-selected=(orderDirection == "desc") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchDirectMachines("desc") testId="machine-direction-desc" aria-label="Descending" aria-selected=(orderDirection == "desc") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "Descending" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if orderDirection == "desc":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
-                                    button press=watchFilterMachines("") testId="machine-tag-all" aria-label="All tags" aria-selected=(tagFilter == "") padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                    button press=watchFilterMachines("") testId="machine-tag-all" aria-label="All tags" aria-selected=(tagFilter == "") padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         text "All tags" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                         if tagFilter == "":
                                           image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
                                     for tag in tags.slice(0, 128) key=tag.id:
-                                      button press=watchFilterMachines(tag.id) testId=`machine-tag-${tag.id}` aria-label=tag.name aria-selected=(tagFilter == tag.id) padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+                                      button press=watchFilterMachines(tag.id) testId=`machine-tag-${tag.id}` aria-label=tag.name aria-selected=(tagFilter == tag.id) padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                         row align-items="center" gap=8 width="100%":
                                           text tag.name font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
                                           if tagFilter == tag.id:
                                             image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
+                          scroll id=`content-${e.id}` flex=1 min-height=0 display=(isUltraCompact && watchMenuOpen ? "none" : "flex") flex-direction="column" testId="wawona-machines" background-color="-exact-grouped-background":
                             if !(isUltraCompact && watchMenuOpen) && !isWearable && !(isUltraCompact && searchOpen):
                               column padding=(isUltraCompact ? "12px 24px 2px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 if isUltraCompact:
@@ -2359,9 +2360,9 @@ component Wawona:
                                     button press=openAdd buttonStyle="bordered-prominent" testId="machines-empty-add" aria-label="Pair remote":
                                       text "Pair remote"
                                 else:
-                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
-                                    if isUltraCompact:
-                                      section:
+                                  if isUltraCompact:
+                                    list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
+                                      section margin-top=(searchOpen ? 11 : 5):
                                         for m in shownMachines key=m.id:
                                           let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
@@ -2375,7 +2376,8 @@ component Wawona:
                                                   parts=highlightPartsOf(m.id, nameHighlights),
                                                   wrap=true
                                                 )
-                                    else:
+                                  else:
+                                    list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
                                         section:
                                           header:
@@ -2619,13 +2621,13 @@ component Wawona:
                   elif e.name == "settings":
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
-                    header testId="wawona-settings-header" display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 6 : 12) padding=(isUltraCompact ? "14px 28px 4px" : "12px 16px") width="100%" box-sizing="border-box":
+                    header testId="wawona-settings-header" display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 2 : 12) padding=(isUltraCompact ? "12px 28px 2px" : "12px 16px") width="100%" box-sizing="border-box":
                       if !usesAppleTabs && page.platform != "web":
                         button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
                           text "Done" color="AccentColor"
                       if !isWearable:
                         if isUltraCompact:
-                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
                             image "symbol:back" width=15 height=15 color="AccentColor"
                           text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
                         else:
@@ -2787,7 +2789,7 @@ component SettingsCatalogRow:
           SettingsSectionIcon(id=id, size=16, color=(selected ? "AccentColorText" : tint))
           text label font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label")
     elif compact:
-      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="7px 10px" min-height=34 width="100%" box-sizing="border-box":
+      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
         row align-items="center" gap=8 width="100%":
           SettingsSectionIcon(id=id, size=15, color=tint)
           text label font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
@@ -2820,18 +2822,33 @@ component SettingsCatalogList:
           if !settingsHasMatch(query, cloudSync, desktop):
             text padding="12px 10px" font="-exact-footnote" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
     elif wear:
-      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
-        section:
+      list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+        section margin-top=8:
           for id in ["display", "input", "about"] key=id:
             SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=true, showChevron=false)
+    elif compact:
+      list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+        section margin-top=8:
+          SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
-          for id in ["display", "input", "graphics", "environment", "tags", "icloudSync", "desktop", "permissions", "bridge", "ssh", "about", "dependencies"] key=id:
-            if (id != "icloudSync" || cloudSync) && (id != "desktop" || desktop) && settingsMatches(query, settingsSectionTitle(id)):
-              SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=compact, showChevron=!compact)
-          if !settingsHasMatch(query, cloudSync, desktop):
-            text padding="16px" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
+          SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
+
+component SettingsCompactEntries:
+  props:
+    active: string
+    open: action
+    compact: bool
+    cloudSync: bool
+    desktop: bool
+    query: string
+  view:
+    for id in ["display", "input", "graphics", "environment", "tags", "icloudSync", "desktop", "permissions", "bridge", "ssh", "about", "dependencies"] key=id:
+      if (id != "icloudSync" || cloudSync) && (id != "desktop" || desktop) && settingsMatches(query, settingsSectionTitle(id)):
+        SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=compact, showChevron=!compact)
+    if !settingsHasMatch(query, cloudSync, desktop):
+      text padding="16px" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
 
 // Pair / edit remote: connect method + optional bridge socket or SSH (advanced).
 component MachineConnectForm:
