@@ -1625,9 +1625,6 @@ component Wawona:
                             text "Check Now"
                       elif sectionId == "bridge":
                         section accent-color="-exact-system-orange":
-                          header:
-                            text "Bridge"
-                          text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                           PrefSelect(
                             id="guestRuntime",
                             title="Guest Runtime",
@@ -1656,6 +1653,8 @@ component Wawona:
                             on=rootlessWindows,
                             set=setRootlessWindows
                           )
+                          footer:
+                            text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                       elif sectionId == "ssh":
                         section accent-color="-exact-system-blue":
                           header:
@@ -2602,79 +2601,91 @@ component SettingsCatalogList:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color=(sidebar ? "transparent" : "-exact-grouped-background") testId="wawona-settings-catalog":
         section:
           if query == "" || "display".includes(query):
-            button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
                 text "Display" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "input".includes(query):
-            button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
                 text "Input" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "graphics".includes(query):
-            button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
                 text "Graphics" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "env vars environment variables".includes(query):
             button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
               row align-items="center" gap=12 width="100%":
                 image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
                 text "Env Vars" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "tags".includes(query):
             button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
               row align-items="center" gap=12 width="100%":
                 image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
                 text "Tags" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if cloudSync:
             if query == "" || "icloud sync".includes(query):
-              button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+              button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
                 row align-items="center" gap=12 width="100%":
                   image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
                   text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
-                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                  if !sidebar:
+                    image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if desktop:
             if query == "" || "desktop".includes(query):
-              button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+              button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
                 row align-items="center" gap=12 width="100%":
                   image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
                   text "Desktop" color="-exact-label" flex=1 text-align="left"
-                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                  if !sidebar:
+                    image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "permissions".includes(query):
-            button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
                 text "Permissions" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "bridge bridge socket".includes(query):
-            button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
                 text "Bridge" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "ssh secure shell".includes(query):
-            button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
                 text "SSH" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "about".includes(query):
-            button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
                 text "About" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if query == "" || "dependencies".includes(query):
-            button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding=(sidebar ? "8px 16px" : "12px 16px") width="100%":
+            button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
                 text "Dependencies" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
 
 // Pair / edit remote: connect method + optional bridge socket or SSH (advanced).
 component MachineConnectForm:
@@ -2933,7 +2944,7 @@ component PrefField:
         testId=`input-${id}`
         flex=1
         min-width=0
-        text-align="left"
+        text-align=(page.platform == "ios" || page.platform == "ipados" ? "right" : "left")
 
 // One Settings action row: same inset as a switch, so the label lines up.
 component PrefAction:
