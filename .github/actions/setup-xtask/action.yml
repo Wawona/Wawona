@@ -41,16 +41,10 @@ runs:
         fi
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
-    - name: Select Xcode
-      if: runner.os == 'macOS' && inputs.host_proof != 'true'
-      shell: bash
-      run: cargo xtask ci select-xcode
-
-    # The standalone xtask has no product slice linkage. Cargo's macOS
-    # product runner intentionally requires slice metadata, so bootstrap
-    # this host-only proof tool directly before selecting the pinned Xcode.
-    - name: Bootstrap host proof tool and select pinned Xcode
-      if: runner.os == 'macOS' && inputs.host_proof == 'true'
+    # Selecting Xcode must work on a completely clean checkout, before the
+    # native product slice exists. All macOS lanes use the standalone tool.
+    - name: Bootstrap xtask and select pinned Xcode
+      if: runner.os == 'macOS'
       shell: bash
       run: |
         set -euo pipefail

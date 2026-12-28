@@ -127,6 +127,8 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: macos-test
+      - name: Verify clean host-tool bootstrap and product runner
+        run: sh tests/verify-macos-xtask-bootstrap.sh
       - name: Native libxkbcommon
         run: |
           cargo xtask deps get macosx --build

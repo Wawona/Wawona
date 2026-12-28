@@ -184,6 +184,12 @@ pub fn get(a: GetArgs) -> Result<()> {
         }
         if a.build && sdk != "src" {
             build::build(&sdk, &dst)?;
+            // The default output is a live local slice. Keep explicit --out
+            // staging relocatable for deps pack, but prepare the default
+            // macOS slice for the strict Cargo runner immediately.
+            if sdk == "macosx" && a.out.is_none() {
+                expand_slice_placeholders(&dst)?;
+            }
             continue;
         }
         let Some(e) = lock.slices.get(&sdk) else {
@@ -195,7 +201,7 @@ pub fn get(a: GetArgs) -> Result<()> {
         };
         if read(dst.join(".sha256")).ok().as_deref() == Some(e.sha256.as_str()) {
             if sdk == "macosx" {
-                write_dyld_library_path_sidecar(&dst)?;
+                expand_slice_placeholders(&dst)?;
             }
             eprintln!("{sdk}: up to date");
             continue;
@@ -436,6 +442,35 @@ fn push(sdk: &str, archive: &Path, nar: &str) -> Result<()> {
 mod tests {
     use super::{local_only_slices, on_ghcr, Entry, Lock};
     use std::collections::BTreeMap;
+
+    #[test]
+    fn source_macos_placeholder_metadata_and_sidecar() {
+        let dir = std::env::temp_dir().join(format!(
+            "wawona-bootstrap-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let raw = r#"{"lib_dirs":["@SLICE@/pkg/xkbcommon/lib","@SLICE@/pkg/pixman/lib"]}"#;
+        super::write(dir.join("slice.json"), raw).unwrap();
+        super::write(dir.join("dyld_library_path"), "stale\n").unwrap();
+        super::expand_slice_placeholders(&dir).unwrap();
+        let abs = dir.canonicalize().unwrap();
+        let text = super::read(dir.join("slice.json")).unwrap();
+        assert!(!text.contains("@SLICE@"));
+        assert_eq!(
+            super::read(dir.join("dyld_library_path"))
+                .unwrap()
+                .trim_end(),
+            format!("{0}/pkg/xkbcommon/lib:{0}/pkg/pixman/lib", abs.display())
+        );
+        super::expand_slice_placeholders(&dir).unwrap();
+        assert_eq!(super::read(dir.join("slice.json")).unwrap(), text);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn local_proof_nars_stay_off_ghcr() {

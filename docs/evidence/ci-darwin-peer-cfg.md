@@ -80,3 +80,13 @@ ran with rustc 1.100.1 on arm64 macOS (exit 0, 4 passed). This is only
 a mathematical regression check; full compositor compile and WLCS
 comparison on both Linux architectures must still run. Do not claim a
 conformance improvement before it is measured.
+
+## Dual-architecture conformance result (691ad1fd)
+
+[Workflow 52195295544](https://github.com/Wawona/Wawona/actions/runs/52195295544): x86_64 and aarch64 both concluded success. Raw GoogleTest: 1,221 passed, four self-tests skipped, zero actual failed tests. Existing scorer: 1,221/1,225 scored, grade A, 99.673%, conforms true (four self-test dispositions are counted as failed by the scorer). No scorer threshold or protocol gate changed. [Verification 52195207526](https://github.com/Wawona/Wawona/actions/runs/52195207526) passed all eight jobs; org quality still fails formatting and the legacy MCP shell packaging policy. These are independent gates.
+
+## macOS first-slice bootstrap regression
+
+Observed on arm64 macOS, Rust/Cargo 1.100.1, using two deliberately tiny standalone Cargo fixture binaries and the exact repository runner. The old `cargo xtask` command exited 1 with `native slice sidecar missing` on a clean tree; the candidate executed the exact standalone host tool before the slice exists. The product fixture and another binary named `xtask` in a different location both exited 1 when the sidecar was absent. With a nonempty fixture sidecar the product fixture executed. The host-only exception is confined to the canonical `xtask/target/debug/xtask`; the product runner remains unchanged otherwise.
+
+The default `deps get macosx --build` now invokes the existing placeholder expansion and sidecar writer used for fetched slices; explicit `--out` staging remains relocatable for packing. An offline Cargo fixture compiled the exact existing expansion, read/write and native-link parser functions and passed a relocation/stale-sidecar/idempotence test; the same test is added to xtask. A separate actual native-link parser test rejected both unexpanded and unmanaged Homebrew paths. This is first-slice bootstrap/metadata proof, not a full source-slice build or product package pass. The existing framebuffer ABI, legacy Python MCP policy, formatting and full product gates must still pass before development merge.
