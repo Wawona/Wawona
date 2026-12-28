@@ -9,7 +9,9 @@ on:
       - "src/tests/wlcs/**"
       - "xtask/src/wlcs.rs"
       - "xtask/src/wlcs_run.rs"
+      - "xtask/src/toolchain.rs"
       - "rust-toolchain.toml"
+      - "toolchain.toml"
       - "Cargo.toml"
       - ".github/actions/setup-xtask/**"
       - ".github/actions/setup-workspace-source/**"
@@ -23,7 +25,9 @@ on:
       - "src/tests/wlcs/**"
       - "xtask/src/wlcs.rs"
       - "xtask/src/wlcs_run.rs"
+      - "xtask/src/toolchain.rs"
       - "rust-toolchain.toml"
+      - "toolchain.toml"
       - "Cargo.toml"
       - ".github/actions/setup-xtask/**"
       - ".github/actions/setup-workspace-source/**"
@@ -31,18 +35,26 @@ on:
       - ".github/workflows/wayland-conformance.yml"
   schedule:
     - cron: "30 8 * * *"
-  workflow_dispatch: {}
+    - cron: "15 9 * * 0"
+  workflow_dispatch:
+    inputs:
+      upstream_preview:
+        description: Audit unmodified pinned upstream development snapshot
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: wayland-conformance-${{ github.ref }}
+  group: wayland-conformance-${{ github.ref }}-${{ (inputs.upstream_preview || github.event.schedule == '15 9 * * 0') && 'preview' || 'release' }}
   cancel-in-progress: true
 
 jobs:
   wlcs:
-    name: "WLCS (${{ matrix.system }})"
+    name: "${{ (inputs.upstream_preview || github.event.schedule == '15 9 * * 0') && 'WLCS upstream preview' || 'WLCS' }} (${{ matrix.system }})"
+    env:
+      WLCS_PREVIEW: ${{ inputs.upstream_preview || github.event.schedule == '15 9 * * 0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -83,16 +95,26 @@ jobs:
           grep -q '^!' "$WAWONA_XKB_DATAROOT/rules/evdev"
           export WAWONA_XKB_DATAROOT
           cargo xtask deps get src
-          cargo xtask ci wlcs-run --output-dir wlcs-results
+          args=()
+          if [ "$WLCS_PREVIEW" = true ]; then
+            args+=(--upstream-preview)
+          fi
+          cargo xtask ci wlcs-run "${args[@]}"
 
       - name: Publish conformance summary
-        if: ${{ always() && hashFiles('wlcs-results/summary.md') != '' }}
-        run: cat wlcs-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+        if: ${{ always() && (hashFiles('wlcs-results/summary.md') != '' || hashFiles('wlcs-upstream-results/summary.md') != '') }}
+        run: |
+          if [ "$WLCS_PREVIEW" = true ]; then
+            echo '## Unmodified upstream preview (not release result)' >> "$GITHUB_STEP_SUMMARY"
+            cat wlcs-upstream-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat wlcs-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload WLCS reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: wlcs-${{ matrix.system }}
-          path: wlcs-results/
+          name: ${{ env.WLCS_PREVIEW == 'true' && 'wlcs-upstream' || 'wlcs' }}-${{ matrix.system }}
+          path: ${{ env.WLCS_PREVIEW == 'true' && 'wlcs-upstream-results/' || 'wlcs-results/' }}
           if-no-files-found: ignore

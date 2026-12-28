@@ -23,3 +23,8 @@ aarch64 = "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"
 [wlcs]
 version = "1.8.1"
 sha256 = "6faaa0ac942d388bbabfac8840949a0548d351400005adca008df6291ee99819"
+
+# Unmodified upstream development snapshot, separate audit (not release grading).
+[wlcs_preview]
+revision = "1f6863933c60de45c299422d56a51d8cfd5d11e0"
+sha256 = "b2dded58e70324d1ebca7a72ed17a91fabf0207c06fbb91b70cd4dc9ffda6ed3"

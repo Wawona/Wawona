@@ -1,7 +1,7 @@
 /*
  * WLCS adapter for Wawona's production WWNCore C ABI.
  *
- * Compile against the WLCS headers from nixpkgs. Never mirror these structs:
+ * Compile against the pinned upstream WLCS headers. Never mirror these structs:
  * WLCS has extended WlcsDisplayServer over time and a locally copied layout can
  * silently call the wrong function pointer.
  */
@@ -422,7 +422,8 @@ static WlcsDisplayServer *wawona_create_server(
     }
     atomic_init(&server->event_thread_running, false);
     server->base = (WlcsDisplayServer){
-        .version = WLCS_DISPLAY_SERVER_VERSION,
+        /* We implement v3; v4 adds a keyboard hook not yet wired. */
+        .version = 3,
         .start = wawona_start,
         .stop = wawona_stop,
         .create_client_socket = wawona_create_client_socket,
