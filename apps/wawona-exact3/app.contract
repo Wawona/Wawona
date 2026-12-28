@@ -2263,9 +2263,10 @@ component Wawona:
                                               if usesAppleTabs:
                                                 image "symbol:circle" alt="" width=10 height=10 flex-shrink=0 color=(m.tag != "" ? tagColorFor(m.tag, tags) : hasTab ? connectionColor(hasTab) : "transparent")
                                               else:
-                                                row align-items="center" gap=4 flex-shrink=1 min-width=0:
+                                                row align-items="center" gap=4 flex-shrink=0 min-width=0:
                                                   image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
-                                                  text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
+                                                  if !(page.platform == "web" && viewport.width < 420):
+                                                    text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
                                                 image "symbol:forward-chevron" width=12
                                                   height=12
                                                   flex-shrink=0

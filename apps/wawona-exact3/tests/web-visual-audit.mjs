@@ -290,7 +290,15 @@ try {
       assert.equal(dom.hasBottomBar, true, `${name}: portrait must show bottom navigation bar`);
       assert.equal(dom.settings, null, `${name}: portrait must not duplicate Settings gear in header`);
     }
-    record(`viewport:${name}`, true, { addH: dom.add?.rect?.h, scopeH: dom.scopeAll?.rect?.h, sidebarTop: dom.sidebarTop, hasBottomBar: dom.hasBottomBar, addContrast: dom.add?.contrast });
+    if (w === 320) {
+    const titleFit = await cdp.eval(`(() => {
+      const el = document.querySelector('[data-testid="wwn.machines.row.apple-container"] [data-testid="wwn.machines.match-name"]');
+      return el ? { text: el.textContent.trim(), scrollW: el.scrollWidth, clientW: el.clientWidth } : null;
+    })()`);
+    assert.ok(titleFit && titleFit.scrollW <= titleFit.clientW + 1, `320px Apple Container title must not truncate: ${JSON.stringify(titleFit)}`);
+    record('320px:title-untruncated', true, titleFit);
+  }
+  record(`viewport:${name}`, true, { addH: dom.add?.rect?.h, scopeH: dom.scopeAll?.rect?.h, sidebarTop: dom.sidebarTop, hasBottomBar: dom.hasBottomBar, addContrast: dom.add?.contrast });
   }
 
   // Interactive flows on desktop light
@@ -397,6 +405,27 @@ try {
   assert.equal(wideSettingsGeom.displaySelected, 'true', `display section must be selected on desktop settings`);
   await shot(cdp, 'desktop-settings-light.png');
   record('settings:wide-full-height-sidebar', true, wideSettingsGeom);
+
+  // True wide Settings search filter: Bridge -> 1 row, nonsense -> 0 + empty state, clear -> 10 rows
+  const typeDesktopSettings = async (text) => {
+    await cdp.eval(`(() => { const s = document.querySelector('[data-testid="settings-search"]'); if (!s) throw new Error('desktop settings-search missing'); s.focus(); s.select(); })()`);
+    await pressKey(cdp, 'Backspace', 'Backspace', 8);
+    if (text) await cdp.send('Input.insertText', { text });
+    await wait(250);
+    return await cdp.eval(`({
+      rows: [...document.querySelectorAll('[data-testid^="settings-section-"]')].filter(el => el.dataset.testid !== 'settings-section-back' && el.dataset.testid !== 'settings-section-close' && el.offsetParent !== null).map(el => el.dataset.testid),
+      hasEmpty: !!document.querySelector('[data-testid="settings-empty-search"]'),
+    })`);
+  };
+  const wideBridge = await typeDesktopSettings('Bridge');
+  assert.deepEqual(wideBridge.rows, ['settings-section-bridge'], `wide settings "Bridge" must show only bridge, got ${JSON.stringify(wideBridge.rows)}`);
+  await shot(cdp, 'desktop-settings-search-bridge.png');
+  const wideEmpty = await typeDesktopSettings('zzzznotfound');
+  assert.deepEqual(wideEmpty.rows, [], `wide settings nonsense must show 0 rows, got ${JSON.stringify(wideEmpty.rows)}`);
+  assert.equal(wideEmpty.hasEmpty, true, 'wide settings empty search state missing');
+  const wideClear = await typeDesktopSettings('');
+  assert.equal(wideClear.rows.length, 10, `wide settings clear must restore 10 rows, got ${wideClear.rows.length}`);
+  record('settings:wide-search-filter', true, { wideBridge, wideEmpty, restoredCount: wideClear.rows.length });
 
   await setViewport(cdp, 390, 844, 'light');
   await wait(250);
