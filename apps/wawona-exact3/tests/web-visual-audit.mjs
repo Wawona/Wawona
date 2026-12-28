@@ -261,6 +261,7 @@ try {
 
   const report = { url, captures: {}, interactions: {}, checks, consoleErrors: [], pageErrors: [] };
   const viewports = [
+    ['phone-320-light', 320, 568, 'light'],
     ['phone-portrait-light', 390, 844, 'light'],
     ['phone-portrait-dark', 390, 844, 'dark'],
     ['phone-landscape-light', 844, 390, 'light'],
@@ -446,8 +447,32 @@ try {
     record(`settings:section-${id}`, true, sec);
   }
 
+  // Verify Settings root search opens, accepts typing, and dismiss restores tabs
+  await cdp.mustClick('[data-testid="bottom-search-open"]');
+  await wait(200);
+  await cdp.eval(`(() => { const s = document.querySelector('[data-testid="settings-search"]'); if (!s) throw new Error('settings-search missing'); s.focus(); })()`);
+  await cdp.send('Input.insertText', { text: 'Bridge' });
+  await wait(250);
+  const settingsSearchVal = await cdp.eval(`document.querySelector('[data-testid="settings-search"]')?.value ?? null`);
+  assert.equal(settingsSearchVal, 'Bridge', `expected settings search value Bridge, got ${settingsSearchVal}`);
+  await shot(cdp, 'phone-settings-search-open.png');
+  await cdp.mustClick('[data-testid="bottom-search-close"]');
+  await wait(250);
+  const settingsTabRestored = await cdp.eval(`document.querySelector('[data-testid="bottom-tab-settings"]')?.getAttribute('aria-selected')`);
+  assert.equal(settingsTabRestored, 'true', 'closing settings search must restore Settings tab');
+  record('settings:phone-search-and-restore', true, { settingsSearchVal, settingsTabRestored });
+
   await cdp.mustClick('[data-testid="bottom-tab-machines"]');
   await wait(350);
+
+  // Verify browser history back/forward
+  await cdp.eval(`history.back()`);
+  await wait(350);
+  const histBack = await cdp.eval(`location.href`);
+  await cdp.eval(`history.forward()`);
+  await wait(350);
+  const histFwd = await cdp.eval(`location.href`);
+  record('history:back-forward', true, { histBack, histFwd });
 
   // 6. Portrait expandable bottom Search flow
   await setViewport(cdp, 390, 844, 'light');
@@ -481,7 +506,7 @@ try {
   assert.equal(cdp.pageErrors.length, 0, `page errors: ${cdp.pageErrors.join('; ')}`);
 
   await writeFile(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ ok: true, passedChecks: checks.length, consoleErrors: 0, pageErrors: 0 }));
+  console.log(JSON.stringify({ ok: true, passedChecks: checks.length, consoleErrors: 0, pageErrors: 0, checks: checks.map((c) => c.name) }));
 } finally {
   try { ws?.close(); } catch {}
   try { chrome.kill('SIGTERM'); } catch {}

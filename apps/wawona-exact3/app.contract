@@ -920,7 +920,7 @@ component Wawona:
                           if sectionId == "display":
                             section accent-color="-exact-system-blue":
                               header:
-                                text "Display"
+                                text (page.platform == "web" ? "" : "Display")
                               PrefSwitch(
                                 id="colorOperations",
                                 title="Color Operations / HDR",
@@ -1329,7 +1329,7 @@ component Wawona:
                       if sectionId == "display":
                         section:
                           header:
-                            text "Display"
+                            text (page.platform == "web" ? "" : "Display")
                           PrefSwitch(
                             id="colorOperations",
                             title="Color Operations / HDR",
@@ -3003,7 +3003,7 @@ component MatchName:
     else:
       row flex=1 min-width=0 overflow="hidden" flex-wrap="nowrap" gap=0 align-items="baseline" testId="wwn.machines.match-name":
         for p in parts key=p.i:
-          text flex-shrink=0 background-color=(p.hit ? "-exact-system-yellow" : "transparent") color="-exact-label" p.ch
+          text flex-shrink=0 background-color=(p.hit ? "-exact-fill" : "transparent") font-weight=(p.hit ? 700 : 400) color=(p.hit ? "AccentColor" : "-exact-label") p.ch
 
 // Wide Machines sidebar row: promotes into host native sidebar (sourceList / rail).
 component MachineSidebarRow:
