@@ -193,7 +193,7 @@ fn routes(plan: exact_plan::Plan) {
             let (visit, column) = entry(&scene);
             assert_eq!(column, 0);
             for (width, height, expected) in [
-                (667., 375., 0),
+                (667., 375., 1),
                 (844., 390., 1),
                 (1194., 834., 1),
                 (520., 834., 0),

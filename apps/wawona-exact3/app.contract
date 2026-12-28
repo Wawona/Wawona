@@ -70,7 +70,7 @@ style SecondaryPill:
   background-color="-exact-secondary-grouped-background"
 
 routes nav:
-  tab machines "/" split width=320 minWidth=760:
+  tab machines "/" split width=312 minWidth=600:
     present "/machine/:id"
     detail "/remote/:id"
     add "/add"
@@ -2001,72 +2001,81 @@ component Wawona:
                                 button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                   text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items="center" navigationBar="auto" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
+                    if usesAppleTabs && browsingMachines:
+                      header testId="wawona-machines-header":
+                        h1 "Machines"
+                        button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
+                          image "symbol:add"
+                        input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
-                      header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
-                        row display="flex" align-items="center" gap=8 width="100%":
-                          if isWearable && browsingMachines:
-                            text "Machines" font="-exact-headline"
-                              color="-exact-label"
-                              role="heading"
-                              aria-level=1
-                              testId="wear-machines-title"
-                              flex=1
+                      if !usesAppleTabs || !browsingMachines:
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
+                          row display="flex" align-items="center" gap=8 width="100%":
+                            if isWearable && browsingMachines:
+                              text "Machines" font="-exact-headline"
+                                color="-exact-label"
+                                role="heading"
+                                aria-level=1
+                                testId="wear-machines-title"
+                                flex=1
+                                min-width=0
+                                line-clamp=1
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                                  image "symbol:settings" width=18 height=18 color="-exact-label"
+                            elif browsingMachines:
+                              h1 "Machines" flex=1 min-width=0
+                              button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
+                                image "symbol:add" font-size="-exact-title3"
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
+                                  image "symbol:settings" width=22 height=22 color="AccentColor"
+                            else:
+                              h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+                              button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                image "symbol:close" width=20 height=20 color="-exact-label"
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                  image "symbol:settings" width=20 height=20 color="-exact-label"
+                          if browsingMachines && !isWearable && !usesAppleTabs:
+                            input type="search"
+                              value=machineQuery
+                              input=searchMachines
+                              placeholder="Search machines"
+                              aria-label="Search machines"
+                              aria-keyshortcuts="Meta+f Control+f"
+                              title="Search machines"
+                              testId="machines-search"
                               min-width=0
-                              line-clamp=1
-                            if !usesAppleTabs:
-                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                                image "symbol:settings" width=18 height=18 color="-exact-label"
-                          elif browsingMachines:
-                            h1 "Machines" flex=1 min-width=0
-                            button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
-                              image "symbol:add" font-size="-exact-title3"
-                            if !usesAppleTabs:
-                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
-                                image "symbol:settings" width=22 height=22 color="AccentColor"
-                          else:
-                            h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
-                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:close" width=20 height=20 color="-exact-label"
-                            if !usesAppleTabs:
-                              button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                                image "symbol:settings" width=20 height=20 color="-exact-label"
-                        if !isWearable && clientTabEncs.length > 0:
+                              border-radius=10
+                              padding="8px 14px"
+                              background-color="-exact-fill"
+                      if !isWearable && clientTabEncs.length > 0:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
                             for enc in clientTabEncs key=enc:
                               button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
-                        if browsingMachines && !isWearable:
-                          input type="search"
-                            value=machineQuery
-                            input=searchMachines
-                            placeholder="Search machines"
-                            aria-label="Search machines"
-                            aria-keyshortcuts="Meta+f Control+f"
-                            title="Search machines"
-                            testId="machines-search"
-                            min-width=0
-                            border-radius=10
-                            padding="8px 14px"
-                            background-color="-exact-fill"
-                          CatalogControls(
-                            scope=libraryScope,
-                            chooseScope=scopeMachines,
-                            tags=tags,
-                            filter=tagFilter,
-                            chooseTag=filterMachines,
-                            field=orderField,
-                            chooseField=orderMachines,
-                            direction=orderDirection,
-                            chooseDirection=directMachines
-                          )
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
-                          CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
+                            if !isWearable:
+                              column padding="0px 16px 8px" box-sizing="border-box" width="100%":
+                                CatalogControls(
+                                  scope=libraryScope,
+                                  chooseScope=scopeMachines,
+                                  tags=tags,
+                                  filter=tagFilter,
+                                  chooseTag=filterMachines,
+                                  field=orderField,
+                                  chooseField=orderMachines,
+                                  direction=orderDirection,
+                                  chooseDirection=directMachines
+                                )
+                            CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if isWearable:
                               column gap=6 padding="4px 18px 28px" box-sizing="border-box" background-color="-exact-background" testId="wawona-machines-wear-list":
                                 if machinesNotice != "":
