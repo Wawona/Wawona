@@ -1,0 +1,16 @@
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' started.
+    t =    11.81s Tap "tab-settings" Button
+    t =    16.09s Tap "settings-section-display" Button
+scroll frames (62.0, 132.0, 302.0, 206.0) (364.0, 78.0, 448.0, 196.0) bar (0.0, 338.0, 874.0, 64.0)
+WawonaProductUITests.swift:400: error: -[WawonaProductUITests.Adaptive013 testLibrary] : XCTAssertEqualWithAccuracy failed: ("274.0") is not equal to ("338.0") +/- ("1.0")
+    t =    18.79s Swipe up "wawona-settings-display" ScrollView
+edge switch-multipleClients (717.0, 198.0, 63.0, 28.0) tab top 338.0
+    t =    20.12s Swipe up "wawona-settings" ScrollView
+edge settings-section-dependencies (78.0, 268.66666666666663, 270.0, 52.0) tab top 338.0
+    t =    22.13s Tap "tab-machines" Button
+    t =    27.25s Tap "wwn.machines.row.north" Button
+    t =    29.35s     Device orientation changed to Portrait
+    t =    31.59s Tap "BackButton" Button
+    t =    34.88s Tap "tab-search" Button
+    t =    39.66s Tap "Close" Button
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' failed (42.540 seconds).

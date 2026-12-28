@@ -1,0 +1,10 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     1.17s     Device orientation changed to Landscape Left
+    t =     7.16s Tap "wwn.machines.row.north" Button
+    t =     9.16s Tap "tab-settings" Button
+    t =    13.11s Tap "settings-search" SearchField
+    t =    16.62s Tap "settings-section-bridge" Button
+    t =    19.79s Tap "Close" Button
+    t =    23.74s Tap "settings-section-display" Button
+    t =    24.57s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' passed (28.930 seconds).

@@ -1,0 +1,22 @@
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' started.
+    t =     0.21s     Device orientation changed to Landscape Left
+    t =    10.29s Tap "tab-settings" Button
+    t =    14.36s Tap "settings-section-display" Button
+    t =    16.34s Swipe up "wawona-settings-display" ScrollView
+    t =    17.34s Swipe up "wawona-settings-display" ScrollView
+    t =    18.36s Swipe up "wawona-settings-display" ScrollView
+edge switch-multipleClients (717.0, 340.00000000000006, 63.0, 28.0) tab top 338.0
+WawonaProductUITests.swift:383: error: -[WawonaProductUITests.Adaptive013 testLibrary] : XCTAssertLessThanOrEqual failed: ("368.00000000000006") is greater than ("338.0")
+    t =    19.88s Swipe up "wawona-settings" ScrollView
+    t =    20.96s Swipe up "wawona-settings" ScrollView
+    t =    21.99s Swipe up "wawona-settings" ScrollView
+edge settings-section-dependencies (78.0, 346.66666666666663, 270.0, 52.0) tab top 338.0
+WawonaProductUITests.swift:383: error: -[WawonaProductUITests.Adaptive013 testLibrary] : XCTAssertLessThanOrEqual failed: ("398.66666666666663") is greater than ("338.0")
+    t =    23.53s Tap "tab-machines" Button
+    t =    28.63s Tap "wwn.machines.row.north" Button
+    t =    30.64s     Device orientation changed to Portrait
+    t =    32.85s Tap "BackButton" Button
+    t =    36.17s Tap "tab-search" Button
+WawonaProductUITests.swift:413: error: -[WawonaProductUITests.Adaptive013 testLibrary] : XCTAssertTrue failed
+    t =    46.10s Tap "Close" Button
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' failed (48.759 seconds).

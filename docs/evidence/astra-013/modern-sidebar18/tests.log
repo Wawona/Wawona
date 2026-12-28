@@ -1,0 +1,11 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     8.55s Tap "wwn.machines.row.north" Button
+    t =    10.60s Tap "tab-settings" Button
+    t =    14.55s Tap "settings-search" SearchField
+    t =    18.63s Tap "settings-section-bridge" Button
+    t =    20.75s Tap "settings-search" SearchField
+    t =    21.90s Tap "Clear text" Button
+    t =    24.18s Tap "settings-section-display" Button
+    t =    25.12s Tap "tab-machines" Button
+WawonaProductUITests.swift:414: error: -[WawonaProductUITests.Sidebar013 testLibrary] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate '"wwn.m
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' failed (29.220 seconds).
