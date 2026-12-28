@@ -388,6 +388,7 @@ component Wawona:
   // Wear identity comes from the host platform, never from window size.
   // A narrow macOS window stays a desktop. A large TV stays a TV.
   derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive isUltraCompact = page.platform == "web" && viewport.width <= 280
   derive usesAppleTabs = page.platform == "ios" || page.platform == "ipados"
   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
   derive isTelevision = page.platform == "tvos"
@@ -2124,8 +2125,8 @@ component Wawona:
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       if !usesAppleTabs || !browsingMachines:
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
-                          row display="flex" align-items="center" gap=8 width="100%":
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 4 : 8) padding=(isUltraCompact ? "8px 10px 4px" : "12px 16px 8px") box-sizing="border-box" width="100%":
+                          row display="flex" align-items="center" gap=(isUltraCompact ? 4 : 8) width="100%":
                             if isWearable && browsingMachines:
                               text "Machines" font="-exact-headline"
                                 color="-exact-label"
@@ -2139,7 +2140,10 @@ component Wawona:
                                 button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
                                   image "symbol:settings" width=18 height=18 color="-exact-label"
                             elif browsingMachines:
-                              h1 "Machines" flex=1 min-width=0
+                              if isUltraCompact:
+                                text "Machines" font="-exact-headline" color="-exact-label" role="heading" aria-level=1 flex=1 min-width=0 line-clamp=1
+                              else:
+                                h1 "Machines" flex=1 min-width=0
                               button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
                                 image "symbol:add" font-size="-exact-title3"
                               if !usesAppleTabs && page.platform != "web":
@@ -2175,7 +2179,7 @@ component Wawona:
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
-                            if !isWearable:
+                            if !isWearable && !isUltraCompact:
                               column padding="0px 16px 8px" box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=(usesAppleTabs || page.platform == "web"),
@@ -2209,7 +2213,7 @@ component Wawona:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
                             else:
                               column padding=(usesAppleTabs ? "0px 0px 16px" : "8px 12px 16px") gap=8 testId="wawona-machines-list-wrap":
-                                if !usesAppleTabs:
+                                if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
                                   row align-items="center" gap=8 padding=12 border-radius=12 background-color="-exact-secondary-grouped-background" testId="machines-notice":
@@ -2296,15 +2300,17 @@ component Wawona:
                             button appearance="none" press=closeSearch testId="bottom-search-close" aria-label="Close search" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
                               image "symbol:close" alt="" width=18 height=18 color="-exact-label"
                           else:
-                            row role="tablist" aria-label="Primary tabs" flex=1 min-width=0 align-items="center" gap=4 padding=4 border-radius=999:
-                              button appearance="none" role="tab" aria-selected=true testId="bottom-tab-machines" flex=1 min-height=44 border-radius=999:
+                            row role="tablist" aria-label="Primary tabs" flex=1 min-width=0 align-items="center" gap=(isUltraCompact ? 2 : 4) padding=(isUltraCompact ? 2 : 4) border-radius=999:
+                              button appearance="none" role="tab" aria-selected=true aria-label="Machines" testId="bottom-tab-machines" flex=1 min-width=(isUltraCompact ? 44 : 0) min-height=44 border-radius=999:
                                 row align-items="center" justify-content="center" gap=6:
                                   image "symbol:layers" alt="" width=16 height=16 color="AccentColor"
-                                  text "Machines" font="-exact-subheadline" color="AccentColor"
-                              button appearance="none" role="tab" aria-selected=false press=openSettings testId="bottom-tab-settings" flex=1 min-height=44 border-radius=999:
+                                  if !isUltraCompact:
+                                    text "Machines" font="-exact-subheadline" color="AccentColor"
+                              button appearance="none" role="tab" aria-selected=false aria-label="Settings" press=openSettings testId="bottom-tab-settings" flex=1 min-width=(isUltraCompact ? 44 : 0) min-height=44 border-radius=999:
                                 row align-items="center" justify-content="center" gap=6:
                                   image "symbol:settings" alt="" width=16 height=16 color="-exact-label"
-                                  text "Settings" font="-exact-subheadline" color="-exact-label"
+                                  if !isUltraCompact:
+                                    text "Settings" font="-exact-subheadline" color="-exact-label"
                             button appearance="none" press=openSearch testId="bottom-search-open" aria-label="Search machines" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
                               image "symbol:search" alt="" width=18 height=18 color="-exact-label"
                       for enc in clientTabEncs key=enc:
@@ -2485,12 +2491,15 @@ component Wawona:
                   elif e.name == "settings":
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
-                    header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" width="100%" box-sizing="border-box":
+                    header testId="wawona-settings-header" display="flex" align-items="center" gap=(isUltraCompact ? 6 : 12) padding=(isUltraCompact ? "8px 12px 4px" : "12px 16px") width="100%" box-sizing="border-box":
                       if !usesAppleTabs && page.platform != "web":
                         button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
                           text "Done" color="AccentColor"
                       if !isWearable:
-                        h1 "Settings" flex=1 min-width=0
+                        if isUltraCompact:
+                          text "Settings" font="-exact-headline" color="-exact-label" role="heading" aria-level=1 flex=1 min-width=0 line-clamp=1
+                        else:
+                          h1 "Settings" flex=1 min-width=0
                     scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
@@ -2524,15 +2533,17 @@ component Wawona:
                           button appearance="none" press=closeSearch testId="bottom-search-close" aria-label="Close search" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
                             image "symbol:close" alt="" width=18 height=18 color="-exact-label"
                         else:
-                          row role="tablist" aria-label="Primary tabs" flex=1 min-width=0 align-items="center" gap=4 padding=4 border-radius=999:
-                            button appearance="none" role="tab" aria-selected=false press=closeSettings testId="bottom-tab-machines" flex=1 min-height=44 border-radius=999:
+                          row role="tablist" aria-label="Primary tabs" flex=1 min-width=0 align-items="center" gap=(isUltraCompact ? 2 : 4) padding=(isUltraCompact ? 2 : 4) border-radius=999:
+                            button appearance="none" role="tab" aria-selected=false aria-label="Machines" press=closeSettings testId="bottom-tab-machines" flex=1 min-width=(isUltraCompact ? 44 : 0) min-height=44 border-radius=999:
                               row align-items="center" justify-content="center" gap=6:
                                 image "symbol:layers" alt="" width=16 height=16 color="-exact-label"
-                                text "Machines" font="-exact-subheadline" color="-exact-label"
-                            button appearance="none" role="tab" aria-selected=true testId="bottom-tab-settings" flex=1 min-height=44 border-radius=999:
+                                if !isUltraCompact:
+                                  text "Machines" font="-exact-subheadline" color="-exact-label"
+                            button appearance="none" role="tab" aria-selected=true aria-label="Settings" testId="bottom-tab-settings" flex=1 min-width=(isUltraCompact ? 44 : 0) min-height=44 border-radius=999:
                               row align-items="center" justify-content="center" gap=6:
                                 image "symbol:settings" alt="" width=16 height=16 color="AccentColor"
-                                text "Settings" font="-exact-subheadline" color="AccentColor"
+                                if !isUltraCompact:
+                                  text "Settings" font="-exact-subheadline" color="AccentColor"
                           button appearance="none" press=openSearch testId="bottom-search-open" aria-label="Search settings" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
                             image "symbol:search" alt="" width=18 height=18 color="-exact-label"
                   elif e.name == "present":
