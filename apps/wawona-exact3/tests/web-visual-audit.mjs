@@ -447,32 +447,62 @@ try {
     record(`settings:section-${id}`, true, sec);
   }
 
-  // Verify Settings root search opens, accepts typing, and dismiss restores tabs
+  // Verify Settings root search ACTUALLY filters rows, opens filtered section, shows empty state, and restores
   await cdp.mustClick('[data-testid="bottom-search-open"]');
   await wait(200);
-  await cdp.eval(`(() => { const s = document.querySelector('[data-testid="settings-search"]'); if (!s) throw new Error('settings-search missing'); s.focus(); })()`);
-  await cdp.send('Input.insertText', { text: 'Bridge' });
-  await wait(250);
-  const settingsSearchVal = await cdp.eval(`document.querySelector('[data-testid="settings-search"]')?.value ?? null`);
-  assert.equal(settingsSearchVal, 'Bridge', `expected settings search value Bridge, got ${settingsSearchVal}`);
+  const typeSettings = async (text) => {
+    await cdp.eval(`(() => { const s = document.querySelector('[data-testid="settings-search"]'); if (!s) throw new Error('settings-search missing'); s.focus(); s.select(); })()`);
+    await pressKey(cdp, 'Backspace', 'Backspace', 8);
+    if (text) await cdp.send('Input.insertText', { text });
+    await wait(300);
+    return await cdp.eval(`({
+      value: document.querySelector('[data-testid="settings-search"]')?.value ?? null,
+      rows: [...document.querySelectorAll('[data-testid^="settings-section-"]')].filter(el => el.dataset.testid !== 'settings-section-back' && el.dataset.testid !== 'settings-section-close' && el.offsetParent !== null).map(el => el.dataset.testid),
+      hasEmpty: !!document.querySelector('[data-testid="settings-empty-search"]'),
+    })`);
+  };
+  const bridgeFilter = await typeSettings('Bridge');
   await shot(cdp, 'phone-settings-search-open.png');
+  assert.deepEqual(bridgeFilter.rows, ['settings-section-bridge'], `settings search "Bridge" must show only bridge row, got ${JSON.stringify(bridgeFilter.rows)}`);
+
+  await cdp.mustClick('[data-testid="settings-section-bridge"]');
+  await wait(300);
+  const bridgeUrl = await cdp.eval(`location.href`);
+  const bridgeHeading = await cdp.eval(`document.querySelector('[data-testid="wawona-settings-section-header"] h1')?.textContent?.trim() || null`);
+  assert.ok(bridgeUrl.endsWith('/settings/bridge'), `expected /settings/bridge, got ${bridgeUrl}`);
+  assert.equal(bridgeHeading, 'Bridge', `expected heading Bridge, got ${bridgeHeading}`);
+  await cdp.mustClick('[data-testid="settings-section-back"]');
+  await wait(250);
+
+  const emptySettings = await typeSettings('zzzznotfound');
+  assert.deepEqual(emptySettings.rows, [], `settings search "zzzznotfound" must show 0 rows, got ${JSON.stringify(emptySettings.rows)}`);
+  assert.equal(emptySettings.hasEmpty, true, 'settings empty search state missing');
+
   await cdp.mustClick('[data-testid="bottom-search-close"]');
   await wait(250);
-  const settingsTabRestored = await cdp.eval(`document.querySelector('[data-testid="bottom-tab-settings"]')?.getAttribute('aria-selected')`);
-  assert.equal(settingsTabRestored, 'true', 'closing settings search must restore Settings tab');
-  record('settings:phone-search-and-restore', true, { settingsSearchVal, settingsTabRestored });
+  const settingsRestored = await cdp.eval(`({
+    tab: document.querySelector('[data-testid="bottom-tab-settings"]')?.getAttribute('aria-selected'),
+    count: [...document.querySelectorAll('[data-testid^="settings-section-"]')].filter(el => el.dataset.testid !== 'settings-section-back' && el.dataset.testid !== 'settings-section-close' && el.offsetParent !== null).length,
+  })`);
+  assert.equal(settingsRestored.tab, 'true', 'closing settings search must restore Settings tab');
+  assert.equal(settingsRestored.count, 10, `closing settings search must restore 10 rows, got ${settingsRestored.count}`);
+  record('settings:phone-search-and-restore', true, { bridgeFilter, emptySettings, settingsRestored });
 
   await cdp.mustClick('[data-testid="bottom-tab-machines"]');
   await wait(350);
+  const machinesUrl = await cdp.eval(`location.href`);
+  assert.ok(!machinesUrl.includes('/settings'), `expected root machines route, got ${machinesUrl}`);
 
-  // Verify browser history back/forward
+  // Verify browser history back/forward actually navigates between /settings and /
   await cdp.eval(`history.back()`);
   await wait(350);
   const histBack = await cdp.eval(`location.href`);
+  assert.ok(histBack.endsWith('/settings'), `history.back() must return to /settings, got ${histBack}`);
   await cdp.eval(`history.forward()`);
   await wait(350);
   const histFwd = await cdp.eval(`location.href`);
-  record('history:back-forward', true, { histBack, histFwd });
+  assert.ok(!histFwd.includes('/settings'), `history.forward() must return to /, got ${histFwd}`);
+  record('history:back-forward', true, { machinesUrl, histBack, histFwd });
 
   // 6. Portrait expandable bottom Search flow
   await setViewport(cdp, 390, 844, 'light');

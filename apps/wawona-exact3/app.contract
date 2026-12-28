@@ -140,6 +140,8 @@ type MachineTag = {
 fn tagInk(color: string) -> string = color == "Red" ? "-exact-system-red" : color == "Green" ? "-exact-system-green" : color == "Orange" ? "-exact-system-orange" : color == "Yellow" ? "-exact-system-yellow" : color == "Purple" ? "-exact-system-purple" : color == "Gray" ? "-exact-secondary-label" : "-exact-system-blue"
 // Both catalog stores project validated tag names with comma separators.
 fn hasTag(names: string, name: string) -> bool = ("," + names + ",").includes("," + name + ",") || ("," + names + ",").includes(", " + name + ",")
+fn settingsMatches(q: string, label: string) -> bool = q.trim() == "" || label.toLowerCase().includes(q.trim().toLowerCase())
+fn settingsHasMatch(q: string, cloudSync: bool, desktop: bool) -> bool = q.trim() == "" || settingsMatches(q, "Display") || settingsMatches(q, "Input") || settingsMatches(q, "Graphics") || settingsMatches(q, "Env Vars") || settingsMatches(q, "Tags") || (cloudSync && settingsMatches(q, "iCloud Sync")) || (desktop && settingsMatches(q, "Desktop")) || settingsMatches(q, "Permissions") || settingsMatches(q, "Bridge") || settingsMatches(q, "SSH") || settingsMatches(q, "About") || settingsMatches(q, "Dependencies")
 fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 128).find(t => hasTag(names, t.name))?.color ?? "Gray")
 
 fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 2048).find(h => h.id == id)?.context ?? ""
@@ -904,7 +906,8 @@ component Wawona:
                         wear=false,
                         native=(page.platform == "macos" || page.platform == "web"),
                         cloudSync=showCloudSync,
-                        desktop=showDesktop
+                        desktop=showDesktop,
+                        query=settingsQuery
                       )
                     column flex=1 min-width=0 min-height=0 height="100%" display="flex" flex-direction="column" background-color="-exact-grouped-background":
                       if page.platform == "web":
@@ -2492,7 +2495,8 @@ component Wawona:
                         wear=isWearable,
                         native=false,
                         cloudSync=showCloudSync,
-                        desktop=showDesktop
+                        desktop=showDesktop,
+                        query=settingsQuery
                       )
                     if page.platform == "web" && !isWide:
                       nav testId="wawona-bottom-bar" aria-label="Primary navigation" display="flex" align-items="center" justify-content="space-between" gap=10 width="100%" box-sizing="border-box":
@@ -2579,61 +2583,74 @@ component SettingsCatalogList:
     native: bool
     cloudSync: bool
     desktop: bool
+    query: string
   view:
     if native:
       // Compact AppKit source-list rows with per-section accent selection.
       list id="wawona-settings-catalog" listStyle="none" flex=1 min-height=0 min-width=0 width="100%" overflow-x="hidden" overflow-y="auto" padding="6px 8px" box-sizing="border-box" testId="wawona-settings-catalog" aria-label="Settings":
         section:
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") background-color=(active == "display" ? "-exact-system-blue" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:layers" width=16 height=16 color=(active == "display" ? "AccentColorText" : "-exact-system-blue")
-              text "Display" font="-exact-subheadline" color=(active == "display" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") background-color=(active == "input" ? "-exact-system-purple" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:adjust" width=16 height=16 color=(active == "input" ? "AccentColorText" : "-exact-system-purple")
-              text "Input" font="-exact-subheadline" color=(active == "input" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") background-color=(active == "graphics" ? "-exact-system-red" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:activity" width=16 height=16 color=(active == "graphics" ? "AccentColorText" : "-exact-system-red")
-              text "Graphics" font="-exact-subheadline" color=(active == "graphics" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") background-color=(active == "environment" ? "-exact-system-teal" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:list" width=16 height=16 color=(active == "environment" ? "AccentColorText" : "-exact-system-teal")
-              text "Env Vars" font="-exact-subheadline" color=(active == "environment" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") background-color=(active == "tags" ? "-exact-system-orange" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:hashtag" width=16 height=16 color=(active == "tags" ? "AccentColorText" : "-exact-system-orange")
-              text "Tags" font="-exact-subheadline" color=(active == "tags" ? "AccentColorText" : "-exact-label")
-          if cloudSync:
+          if settingsMatches(query, "Display"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") background-color=(active == "display" ? "-exact-system-blue" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:layers" width=16 height=16 color=(active == "display" ? "AccentColorText" : "-exact-system-blue")
+                text "Display" font="-exact-subheadline" color=(active == "display" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Input"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") background-color=(active == "input" ? "-exact-system-purple" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:adjust" width=16 height=16 color=(active == "input" ? "AccentColorText" : "-exact-system-purple")
+                text "Input" font="-exact-subheadline" color=(active == "input" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Graphics"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") background-color=(active == "graphics" ? "-exact-system-red" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:activity" width=16 height=16 color=(active == "graphics" ? "AccentColorText" : "-exact-system-red")
+                text "Graphics" font="-exact-subheadline" color=(active == "graphics" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Env Vars"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") background-color=(active == "environment" ? "-exact-system-teal" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:list" width=16 height=16 color=(active == "environment" ? "AccentColorText" : "-exact-system-teal")
+                text "Env Vars" font="-exact-subheadline" color=(active == "environment" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Tags"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") background-color=(active == "tags" ? "-exact-system-orange" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:hashtag" width=16 height=16 color=(active == "tags" ? "AccentColorText" : "-exact-system-orange")
+                text "Tags" font="-exact-subheadline" color=(active == "tags" ? "AccentColorText" : "-exact-label")
+          if cloudSync && settingsMatches(query, "iCloud Sync"):
             button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") background-color=(active == "icloudSync" ? "-exact-system-cyan" : "transparent"):
               row align-items="center" gap=8 width="100%":
                 image "symbol:download" width=16 height=16 color=(active == "icloudSync" ? "AccentColorText" : "-exact-system-cyan")
                 text "iCloud Sync" font="-exact-subheadline" color=(active == "icloudSync" ? "AccentColorText" : "-exact-label")
-          if desktop:
+          if desktop && settingsMatches(query, "Desktop"):
             button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") background-color=(active == "desktop" ? "-exact-system-teal" : "transparent"):
               row align-items="center" gap=8 width="100%":
                 image "symbol:open-app" width=16 height=16 color=(active == "desktop" ? "AccentColorText" : "-exact-system-teal")
                 text "Desktop" font="-exact-subheadline" color=(active == "desktop" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") background-color=(active == "permissions" ? "-exact-system-purple" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:person" width=16 height=16 color=(active == "permissions" ? "AccentColorText" : "-exact-system-purple")
-              text "Permissions" font="-exact-subheadline" color=(active == "permissions" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") background-color=(active == "bridge" ? "-exact-system-orange" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:link" width=16 height=16 color=(active == "bridge" ? "AccentColorText" : "-exact-system-orange")
-              text "Bridge" font="-exact-subheadline" color=(active == "bridge" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") background-color=(active == "ssh" ? "-exact-system-blue" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:lock" width=16 height=16 color=(active == "ssh" ? "AccentColorText" : "-exact-system-blue")
-              text "SSH" font="-exact-subheadline" color=(active == "ssh" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") background-color=(active == "about" ? "-exact-system-purple" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:info" width=16 height=16 color=(active == "about" ? "AccentColorText" : "-exact-system-purple")
-              text "About" font="-exact-subheadline" color=(active == "about" ? "AccentColorText" : "-exact-label")
-          button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") background-color=(active == "dependencies" ? "-exact-system-brown" : "transparent"):
-            row align-items="center" gap=8 width="100%":
-              image "symbol:package" width=16 height=16 color=(active == "dependencies" ? "AccentColorText" : "-exact-system-brown")
-              text "Dependencies" font="-exact-subheadline" color=(active == "dependencies" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Permissions"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") background-color=(active == "permissions" ? "-exact-system-purple" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:person" width=16 height=16 color=(active == "permissions" ? "AccentColorText" : "-exact-system-purple")
+                text "Permissions" font="-exact-subheadline" color=(active == "permissions" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Bridge"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") background-color=(active == "bridge" ? "-exact-system-orange" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:link" width=16 height=16 color=(active == "bridge" ? "AccentColorText" : "-exact-system-orange")
+                text "Bridge" font="-exact-subheadline" color=(active == "bridge" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "SSH"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") background-color=(active == "ssh" ? "-exact-system-blue" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:lock" width=16 height=16 color=(active == "ssh" ? "AccentColorText" : "-exact-system-blue")
+                text "SSH" font="-exact-subheadline" color=(active == "ssh" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "About"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") background-color=(active == "about" ? "-exact-system-purple" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:info" width=16 height=16 color=(active == "about" ? "AccentColorText" : "-exact-system-purple")
+                text "About" font="-exact-subheadline" color=(active == "about" ? "AccentColorText" : "-exact-label")
+          if settingsMatches(query, "Dependencies"):
+            button appearance="none" width="100%" min-height=30 padding="5px 10px" border-radius=6 box-sizing="border-box" press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") background-color=(active == "dependencies" ? "-exact-system-brown" : "transparent"):
+              row align-items="center" gap=8 width="100%":
+                image "symbol:package" width=16 height=16 color=(active == "dependencies" ? "AccentColorText" : "-exact-system-brown")
+                text "Dependencies" font="-exact-subheadline" color=(active == "dependencies" ? "AccentColorText" : "-exact-label")
+          if !settingsHasMatch(query, cloudSync, desktop):
+            text padding="12px 10px" font="-exact-footnote" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
     elif wear:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
@@ -2646,68 +2663,80 @@ component SettingsCatalogList:
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
-          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-              text "Display" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "Input" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
-              text "Graphics" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
-            row align-items="center" gap=12 width="100%":
-              image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
-              text "Env Vars" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
-            row align-items="center" gap=12 width="100%":
-              image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-              text "Tags" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if cloudSync:
+          if settingsMatches(query, "Display"):
+            button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+                text "Display" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Input"):
+            button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "Input" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Graphics"):
+            button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
+                text "Graphics" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Env Vars"):
+            button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
+              row align-items="center" gap=12 width="100%":
+                image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
+                text "Env Vars" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Tags"):
+            button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
+              row align-items="center" gap=12 width="100%":
+                image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+                text "Tags" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if cloudSync && settingsMatches(query, "iCloud Sync"):
             button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding="12px 16px" width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
                 text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
                 image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          if desktop:
+          if desktop && settingsMatches(query, "Desktop"):
             button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding="12px 16px" width="100%":
               row align-items="center" gap=12 width="100%":
                 image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
                 text "Desktop" color="-exact-label" flex=1 text-align="left"
                 image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "Permissions" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-              text "Bridge" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-              text "SSH" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "About" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
-              text "Dependencies" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Permissions"):
+            button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "Permissions" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Bridge"):
+            button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+                text "Bridge" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "SSH"):
+            button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+                text "SSH" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "About"):
+            button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "About" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if settingsMatches(query, "Dependencies"):
+            button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding="12px 16px" width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
+                text "Dependencies" color="-exact-label" flex=1 text-align="left"
+                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if !settingsHasMatch(query, cloudSync, desktop):
+            text padding="16px" color="-exact-secondary-label" testId="settings-empty-search" "No matching settings"
 
 // Pair / edit remote: connect method + optional bridge socket or SSH (advanced).
 component MachineConnectForm:

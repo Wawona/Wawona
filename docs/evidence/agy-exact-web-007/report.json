@@ -1,0 +1,1063 @@
+{
+  "url": "http://127.0.0.1:18792/",
+  "captures": {
+    "phone-320-light": {
+      "file": "phone-320-light.png",
+      "bytes": 71829,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 320,
+          "vh": 568,
+          "scrollW": 320,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 257,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 19,
+            "y": 67,
+            "w": 115,
+            "h": 44
+          }
+        },
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": true,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 192,
+            "w": 262,
+            "h": 48
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-portrait-light": {
+      "file": "phone-portrait-light.png",
+      "bytes": 83953,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 327,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 19,
+            "y": 67,
+            "w": 150,
+            "h": 44
+          }
+        },
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": true,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 192,
+            "w": 332,
+            "h": 48
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-portrait-dark": {
+      "file": "phone-portrait-dark.png",
+      "bytes": 80539,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 390,
+          "vh": 844,
+          "scrollW": 390,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 327,
+            "y": 12,
+            "w": 47,
+            "h": 44
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 19,
+            "y": 67,
+            "w": 150,
+            "h": 44
+          }
+        },
+        "sidebarTop": null,
+        "sidebarHeight": null,
+        "hasBottomBar": true,
+        "settings": null,
+        "addLeftOfSettings": false,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 29,
+            "y": 192,
+            "w": 332,
+            "h": 48
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(0, 0, 0)",
+        "scheme": "dark",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-landscape-light": {
+      "file": "phone-landscape-light.png",
+      "bytes": 107020,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 844,
+          "vh": 390,
+          "scrollW": 844,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 745,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 390,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 796,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "phone-landscape-dark": {
+      "file": "phone-landscape-dark.png",
+      "bytes": 109222,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 844,
+          "vh": 390,
+          "scrollW": 844,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 745,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 390,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 796,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(0, 0, 0)",
+        "scheme": "dark",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "tablet-light": {
+      "file": "tablet-light.png",
+      "bytes": 153393,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 768,
+          "vh": 1024,
+          "scrollW": 768,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 669,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 1024,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 720,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "tablet-dark": {
+      "file": "tablet-dark.png",
+      "bytes": 157079,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 768,
+          "vh": 1024,
+          "scrollW": 768,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 669,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 1024,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 720,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(0, 0, 0)",
+        "scheme": "dark",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "desktop-light": {
+      "file": "desktop-light.png",
+      "bytes": 159994,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 1181,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 800,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(242, 242, 247)",
+        "scheme": "light",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    },
+    "desktop-dark": {
+      "file": "desktop-dark.png",
+      "bytes": 163544,
+      "dom": {
+        "url": "http://127.0.0.1:18792/",
+        "viewport": {
+          "vw": 1280,
+          "vh": 800,
+          "scrollW": 1280,
+          "hOverflow": false
+        },
+        "add": {
+          "rect": {
+            "x": 1181,
+            "y": 10,
+            "w": 43,
+            "h": 32
+          },
+          "bg": "rgb(0, 117, 255)",
+          "color": "rgb(255, 255, 255)",
+          "contrast": 4.21,
+          "styleAttr": "bordered-prominent"
+        },
+        "scopeAll": {
+          "rect": {
+            "x": 12,
+            "y": 46,
+            "w": 104,
+            "h": 28
+          }
+        },
+        "sidebarTop": 0,
+        "sidebarHeight": 800,
+        "hasBottomBar": false,
+        "settings": {
+          "rect": {
+            "x": 1232,
+            "y": 10,
+            "w": 32,
+            "h": 32
+          },
+          "label": "Settings"
+        },
+        "addLeftOfSettings": true,
+        "selectsCount": 0,
+        "hasFilterMenuBtn": true,
+        "rowCount": 4,
+        "rowIds": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "firstRow": {
+          "id": "wwn.machines.row.apple-container",
+          "rect": {
+            "x": 8,
+            "y": 112,
+            "w": 255,
+            "h": 38
+          },
+          "visibleInViewport": true
+        },
+        "unnamedVisibleButtons": 0,
+        "bodyBg": "rgb(0, 0, 0)",
+        "scheme": "dark",
+        "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "activeTag": "BODY",
+        "activeTestId": null
+      }
+    }
+  },
+  "interactions": {
+    "searchLab": {
+      "value": "Lab",
+      "rows": [
+        "wwn.machines.row.lab"
+      ],
+      "hasEmpty": false
+    },
+    "searchEmpty": {
+      "value": "zzzznotfound",
+      "rows": [],
+      "hasEmpty": true
+    },
+    "searchCleared": {
+      "value": "",
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ],
+      "hasEmpty": false
+    },
+    "scopePinned": {
+      "rows": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk"
+      ],
+      "checked": "true"
+    },
+    "filterMenuOpen": {
+      "open": true,
+      "items": [
+        "Sort by name",
+        "Sort by kind",
+        "Sort by status",
+        "Ascending",
+        "Descending",
+        "All tags",
+        "Local",
+        "Home",
+        "Work",
+        "Remote"
+      ],
+      "separators": 0
+    },
+    "landscapeFilterMenu": {
+      "open": true,
+      "bottom": 392,
+      "vh": 390,
+      "scrollH": 350,
+      "clientH": 242
+    },
+    "portraitSearchLab": {
+      "value": "Lab",
+      "rows": [
+        "wwn.machines.row.lab"
+      ],
+      "hasEmpty": false
+    },
+    "keyboardFocus": {
+      "url": "http://127.0.0.1:18792/",
+      "viewport": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "hOverflow": false
+      },
+      "add": {
+        "rect": {
+          "x": 1181,
+          "y": 10,
+          "w": 43,
+          "h": 32
+        },
+        "bg": "rgb(0, 117, 255)",
+        "color": "rgb(255, 255, 255)",
+        "contrast": 4.21,
+        "styleAttr": "bordered-prominent"
+      },
+      "scopeAll": {
+        "rect": {
+          "x": 12,
+          "y": 46,
+          "w": 104,
+          "h": 28
+        }
+      },
+      "sidebarTop": 0,
+      "sidebarHeight": 800,
+      "hasBottomBar": false,
+      "settings": {
+        "rect": {
+          "x": 1232,
+          "y": 10,
+          "w": 32,
+          "h": 32
+        },
+        "label": "Settings"
+      },
+      "addLeftOfSettings": true,
+      "selectsCount": 0,
+      "hasFilterMenuBtn": true,
+      "rowCount": 4,
+      "rowIds": [
+        "wwn.machines.row.apple-container",
+        "wwn.machines.row.desk",
+        "wwn.machines.row.lab",
+        "wwn.machines.row.laptop"
+      ],
+      "firstRow": {
+        "id": "wwn.machines.row.apple-container",
+        "rect": {
+          "x": 8,
+          "y": 112,
+          "w": 255,
+          "h": 38
+        },
+        "visibleInViewport": true
+      },
+      "unnamedVisibleButtons": 0,
+      "bodyBg": "rgb(242, 242, 247)",
+      "scheme": "light",
+      "browserVersion": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+      "activeTag": "BUTTON",
+      "activeTestId": "scope-all"
+    }
+  },
+  "checks": [
+    {
+      "name": "viewport:phone-320-light",
+      "ok": true,
+      "detail": {
+        "addH": 44,
+        "scopeH": 44,
+        "sidebarTop": null,
+        "hasBottomBar": true,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:phone-portrait-light",
+      "ok": true,
+      "detail": {
+        "addH": 44,
+        "scopeH": 44,
+        "sidebarTop": null,
+        "hasBottomBar": true,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:phone-portrait-dark",
+      "ok": true,
+      "detail": {
+        "addH": 44,
+        "scopeH": 44,
+        "sidebarTop": null,
+        "hasBottomBar": true,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:phone-landscape-light",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:phone-landscape-dark",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:tablet-light",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:tablet-dark",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:desktop-light",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "viewport:desktop-dark",
+      "ok": true,
+      "detail": {
+        "addH": 32,
+        "scopeH": 28,
+        "sidebarTop": 0,
+        "hasBottomBar": false,
+        "addContrast": 4.21
+      }
+    },
+    {
+      "name": "search:Lab-only",
+      "ok": true,
+      "detail": {
+        "value": "Lab",
+        "rows": [
+          "wwn.machines.row.lab"
+        ],
+        "hasEmpty": false
+      }
+    },
+    {
+      "name": "search:empty-state",
+      "ok": true,
+      "detail": {
+        "value": "zzzznotfound",
+        "rows": [],
+        "hasEmpty": true
+      }
+    },
+    {
+      "name": "search:cleared",
+      "ok": true,
+      "detail": {
+        "value": "",
+        "rows": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk",
+          "wwn.machines.row.lab",
+          "wwn.machines.row.laptop"
+        ],
+        "hasEmpty": false
+      }
+    },
+    {
+      "name": "scope:pinned",
+      "ok": true,
+      "detail": {
+        "rows": [
+          "wwn.machines.row.apple-container",
+          "wwn.machines.row.desk"
+        ],
+        "checked": "true"
+      }
+    },
+    {
+      "name": "menu:open-grouped",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "items": [
+          "Sort by name",
+          "Sort by kind",
+          "Sort by status",
+          "Ascending",
+          "Descending",
+          "All tags",
+          "Local",
+          "Home",
+          "Work",
+          "Remote"
+        ],
+        "separators": 0
+      }
+    },
+    {
+      "name": "menu:escape-dismiss",
+      "ok": true,
+      "detail": {
+        "closed": true
+      }
+    },
+    {
+      "name": "menu:landscape-fits",
+      "ok": true,
+      "detail": {
+        "open": true,
+        "bottom": 392,
+        "vh": 390,
+        "scrollH": 350,
+        "clientH": 242
+      }
+    },
+    {
+      "name": "flow:add-cancel",
+      "ok": true,
+      "detail": {
+        "addUrl": "http://127.0.0.1:18792/add"
+      }
+    },
+    {
+      "name": "flow:edit-cancel",
+      "ok": true,
+      "detail": {
+        "editUrl": "http://127.0.0.1:18792/m/apple-container"
+      }
+    },
+    {
+      "name": "settings:wide-full-height-sidebar",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings",
+        "sidebarTop": 0,
+        "sidebarHeight": 800,
+        "vh": 800,
+        "displaySelected": "true"
+      }
+    },
+    {
+      "name": "settings:phone-persistent-tabs",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings",
+        "header": {
+          "x": 0,
+          "w": 390
+        },
+        "vw": 390,
+        "hasBottomBar": true,
+        "settingsTabSelected": "true",
+        "hasDoneBtn": false
+      }
+    },
+    {
+      "name": "settings:section-display",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings/display",
+        "hasContainer": true,
+        "heading": "Display"
+      }
+    },
+    {
+      "name": "settings:section-input",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings/input",
+        "hasContainer": true,
+        "heading": "Input"
+      }
+    },
+    {
+      "name": "settings:section-bridge",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings/bridge",
+        "hasContainer": true,
+        "heading": "Bridge"
+      }
+    },
+    {
+      "name": "settings:section-tags",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:18792/settings/tags",
+        "hasContainer": true,
+        "heading": "Tags"
+      }
+    },
+    {
+      "name": "settings:phone-search-and-restore",
+      "ok": true,
+      "detail": {
+        "bridgeFilter": {
+          "value": "Bridge",
+          "rows": [
+            "settings-section-bridge"
+          ],
+          "hasEmpty": false
+        },
+        "emptySettings": {
+          "value": "zzzznotfound",
+          "rows": [],
+          "hasEmpty": true
+        },
+        "settingsRestored": {
+          "tab": "true",
+          "count": 10
+        }
+      }
+    },
+    {
+      "name": "history:back-forward",
+      "ok": true,
+      "detail": {
+        "machinesUrl": "http://127.0.0.1:18792/",
+        "histBack": "http://127.0.0.1:18792/settings",
+        "histFwd": "http://127.0.0.1:18792/"
+      }
+    },
+    {
+      "name": "portrait:expandable-search",
+      "ok": true,
+      "detail": {
+        "portraitSearchLab": {
+          "value": "Lab",
+          "rows": [
+            "wwn.machines.row.lab"
+          ],
+          "hasEmpty": false
+        },
+        "portraitAfterClose": {
+          "hasBottomTabs": true,
+          "rows": [
+            "wwn.machines.row.apple-container",
+            "wwn.machines.row.desk",
+            "wwn.machines.row.lab",
+            "wwn.machines.row.laptop"
+          ]
+        }
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}
