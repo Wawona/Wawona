@@ -172,6 +172,8 @@ fn slugFromName(name: string) -> string = name.trim().toLowerCase().replaceAll("
 fn tabMachineId(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(0) ?? ""
 fn overrideValue(items: string[], id: string, fallback: string) -> string = match items.slice(0, 32).find(v => tabMachineId(v) == id) { case some(v) => tabClientKey(v), case none => fallback }
 fn tabClientKey(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(1) ?? "client"
+fn resolvedLaunch(overrides: string[32], id: string, fallback: string) -> string = overrideValue(overrides, id, "inherit") == "inherit" ? fallback : overrideValue(overrides, id, "inherit")
+
 fn tabLabel(enc: string) -> string = enc.slice(0, 96).split("|").slice(0, 3).at(2) ?? "Client"
 
 fn machineHasClientTab(mid: string, encs: string[]) -> bool = encs.slice(0, 16).some(t => tabMachineId(t) == mid)
@@ -321,7 +323,10 @@ component Wawona:
     libraryScope = "all"
   state pinnedExpanded = true persist
   state hoveringPinned = false
-  state startBehavior = "window" persist
+  // PortControls currently accepts only the bundled AppKit GTK host. Remote
+  // sessions and the single-scene mobile presenter cannot choose a window.
+  derive windowPresenter = page.platform == "macos" && libraryRows.some(m => m.kind == "PORT" && m.id == "ports-gtk") ? "ports-gtk" : ""
+  state startBehavior = "auto" persist
   state sortTags = false persist
   state portCommand = ""
   state launchOverrides: string[32] = [] persist
@@ -738,7 +743,8 @@ component Wawona:
       profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id).concat([`${id}|${draftEmulation}`]).slice(0, 32)
       profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id).concat([`${id}|${draftGraphics}`]).slice(0, 32)
       profileScale = profileScale.filter(v => tabMachineId(v) != id).concat([`${id}|${draftScale}`]).slice(0, 32)
-      launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
+      if windowPresenter != "" && id == windowPresenter:
+        launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
       decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
       send profileSaved = machineProfilePut(catalogInput, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, machines.some(m => m.id == id && m.pinned), draftTag.trim(), tagColor)
       machinesNotice = usesAppleTabs ? "" : editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
@@ -945,13 +951,14 @@ component Wawona:
                                 on=colorOperations,
                                 set=setColorOperations
                               )
-                              if page.platform == "macos":
+                              if windowPresenter != "":
                                 PrefSelect(
                                   id="startBehavior",
                                   title="Default Start Behavior",
                                   value=startBehavior,
                                   set=setStartBehavior
                                 ):
+                                  option "Auto" value="auto"
                                   option "New Window" value="window"
                                   option "New Tab" value="tab"
                                   option "Ask" value="ask"
@@ -1850,6 +1857,7 @@ component Wawona:
                               setScale=changeScaleOverride,
                               decoration=draftDecoration,
                               setDecoration=setDecoration,
+                              canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                               defaultLaunch=startBehavior,
                               defaultSsd=forceSsd,
                               isMac=true,
@@ -1909,6 +1917,7 @@ component Wawona:
                                 setScale=changeScaleOverride,
                                 decoration=draftDecoration,
                                 setDecoration=setDecoration,
+                                canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                                 defaultLaunch=startBehavior,
                                 defaultSsd=forceSsd,
                                 isMac=true,
@@ -2000,10 +2009,11 @@ component Wawona:
                                   text (m.scope == "CONTAINER" ? "Container" : m.scope == "SSH" ? "SSH" : m.scope == "BRIDGE" ? "Bridge" : "Pairing helper") color="-exact-secondary-label"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Session"
-                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
-                                  image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
-                                  text "Open in" color="-exact-label" flex=1
-                                  text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
+                                if windowPresenter != "" && m.id == windowPresenter:
+                                  row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                    image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                    text "Open in" color="-exact-label" flex=1
+                                    text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "auto" ? "Auto" : effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
                                 row align-items="center" gap=8 min-height=36:
                                   image "symbol:adjust" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
                                   text "Decorations" color="-exact-label" flex=1
@@ -2275,6 +2285,7 @@ component Wawona:
                               width="100%"
                               machineId=tabMachineId(enc)
                               clientKey=tabClientKey(enc)
+                              infoMode=(windowPresenter != "" && tabMachineId(enc) == windowPresenter ? resolvedLaunch(launchOverrides, windowPresenter, startBehavior) : "")
                               host=overrideValue(hostOverrides, tabMachineId(enc), "")
                               user=overrideValue(userOverrides, tabMachineId(enc), "")
                               port=overrideValue(portOverrides, tabMachineId(enc), "")
@@ -2346,6 +2357,7 @@ component Wawona:
                           setScale=changeScaleOverride,
                           decoration=draftDecoration,
                           setDecoration=setDecoration,
+                          canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                           defaultLaunch=startBehavior,
                           defaultSsd=forceSsd,
                           isMac=(page.platform == "macos"),
@@ -2404,6 +2416,7 @@ component Wawona:
                           setScale=changeScaleOverride,
                           decoration=draftDecoration,
                           setDecoration=setDecoration,
+                          canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                           defaultLaunch=startBehavior,
                           defaultSsd=forceSsd,
                           isMac=(page.platform == "macos"),
@@ -2480,6 +2493,7 @@ component Wawona:
                         min-height=360
                         width="100%"
                         machineId=machineId
+                        infoMode=(windowPresenter != "" && machineId == windowPresenter ? resolvedLaunch(launchOverrides, windowPresenter, startBehavior) : "")
                         host=overrideValue(hostOverrides, machineId, "")
                         user=overrideValue(userOverrides, machineId, "")
                         port=overrideValue(portOverrides, machineId, "")
@@ -2678,6 +2692,7 @@ component MachineConnectForm:
     setScale: action
     decoration: string
     setDecoration: action
+    canChooseLaunch: bool
     defaultLaunch: string
     defaultSsd: bool
     local: bool
@@ -2745,11 +2760,13 @@ component MachineConnectForm:
           section:
             header:
               text "Session"
-            PrefSelect(id="profileLaunch", title="Open in", value=launch, set=setLaunch):
-              option (defaultLaunch == "tab" ? "Default (New Tab)" : defaultLaunch == "ask" ? "Default (Ask)" : "Default (New Window)") value="inherit"
-              option "New Window" value="window"
-              option "New Tab" value="tab"
-              option "Ask" value="ask"
+            if canChooseLaunch:
+              PrefSelect(id="profileLaunch", title="Open in", value=launch, set=setLaunch):
+                option (defaultLaunch == "auto" ? "Default (Auto)" : defaultLaunch == "tab" ? "Default (New Tab)" : defaultLaunch == "ask" ? "Default (Ask)" : "Default (New Window)") value="inherit"
+                option "Auto" value="auto"
+                option "New Window" value="window"
+                option "New Tab" value="tab"
+                option "Ask" value="ask"
             PrefSelect(
               id="profileDecoration",
               title="Decorations",
