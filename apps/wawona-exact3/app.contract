@@ -1699,6 +1699,7 @@ component Wawona:
                           box-sizing="border-box"
                           background-color="-exact-fill"
                         CatalogControls(
+                          compact=usesAppleTabs,
                           scope=libraryScope,
                           chooseScope=scopeMachines,
                           tags=tags,
@@ -2001,7 +2002,7 @@ component Wawona:
                                 button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                   text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` align-items="center" navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items=(usesAppleTabs && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
                     if usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
@@ -2053,18 +2054,19 @@ component Wawona:
                               padding="8px 14px"
                               background-color="-exact-fill"
                       if !isWearable && clientTabEncs.length > 0:
-                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
-                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
-                              text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
+                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
+                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                              text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
                             for enc in clientTabEncs key=enc:
-                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
-                                text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
+                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                                text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
                             if !isWearable:
                               column padding="0px 16px 8px" box-sizing="border-box" width="100%":
                                 CatalogControls(
+                                  compact=usesAppleTabs,
                                   scope=libraryScope,
                                   chooseScope=scopeMachines,
                                   tags=tags,
@@ -2094,7 +2096,8 @@ component Wawona:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
                             else:
                               column padding="8px 12px 16px" gap=8 testId="wawona-machines-list-wrap":
-                                text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
+                                if !usesAppleTabs:
+                                  text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
                                   row align-items="center" gap=8 padding=12 border-radius=12 background-color="-exact-secondary-grouped-background" testId="machines-notice":
                                     text flex=1 color="-exact-secondary-label" machinesNotice
@@ -2113,46 +2116,49 @@ component Wawona:
                                     for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
                                       section:
                                         header:
-                                          text group
+                                          text (usesAppleTabs && visiblePins.length == 0 ? "" : group)
                                         for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
                                           let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
                                           button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 box-sizing="border-box":
                                             row align-items="center" gap=8 min-width=0 width="100%":
                                               if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
-                                                image "symbol:package" width=24
-                                                  height=24
+                                                image "symbol:package" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
-                                                  color=tagColorFor(m.tag, tags)
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
-                                                image "symbol:open-app" width=24
-                                                  height=24
+                                                image "symbol:open-app" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
-                                                  color=tagColorFor(m.tag, tags)
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               elif m.icon == "symbol:link":
-                                                image "symbol:link" width=24
-                                                  height=24
+                                                image "symbol:link" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
-                                                  color=tagColorFor(m.tag, tags)
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               else:
-                                                image "symbol:layers" width=24
-                                                  height=24
+                                                image "symbol:layers" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
                                                   flex-shrink=0
-                                                  color=tagColorFor(m.tag, tags)
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
                                               column flex=1 min-width=0 gap=2 align-items="flex-start":
                                                 MatchName(
                                                   name=m.name,
                                                   query=queryNorm,
                                                   parts=highlightPartsOf(m.id, nameHighlights)
                                                 )
-                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
-                                              row align-items="center" gap=4 flex-shrink=1 min-width=0:
-                                                image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
-                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
-                                              image "symbol:forward-chevron" width=12
-                                                height=12
-                                                flex-shrink=0
-                                                color="-exact-tertiary-label"
+                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 (usesAppleTabs && hasTab ? statusText : m.subtitle)
+                                              if usesAppleTabs:
+                                                image "symbol:circle" alt="" width=10 height=10 flex-shrink=0 color=(m.tag != "" ? tagColorFor(m.tag, tags) : hasTab ? connectionColor(hasTab) : "transparent")
+                                              else:
+                                                row align-items="center" gap=4 flex-shrink=1 min-width=0:
+                                                  image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
+                                                  text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
+                                                image "symbol:forward-chevron" width=12
+                                                  height=12
+                                                  flex-shrink=0
+                                                  color="-exact-tertiary-label"
                       for enc in clientTabEncs key=enc:
                         column role="tabpanel" id=`client-panel-${enc}` flex=1 min-height=0 display=(activeClientTab == enc ? "flex" : "none") flex-direction="column" testId=`wawona-client-panel-${tabMachineId(enc)}`:
                           column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
@@ -2960,6 +2966,7 @@ component CatalogPager:
 
 component CatalogControls:
   props:
+    compact: bool
     scope: string
     chooseScope: action
     tags: MachineTag[]
@@ -2970,21 +2977,41 @@ component CatalogControls:
     direction: string
     chooseDirection: action
   view:
-    column width="100%" gap=4:
-      row role="radiogroup" aria-label="Machines scope" width="100%" min-height=44:
+    column width="100%" gap=4 flex-direction=(compact ? "row" : "column"):
+      row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
         button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
           text "All"
         button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
           text "Pinned"
-      row width="100%" flex-wrap="wrap" gap=4:
-        select value=filter change=chooseTag aria-label="Filter by tag" testId="machine-tag-filter" min-height=44 min-width=88 flex=1:
-          option value="" "All tags"
+      if compact:
+        button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=44 min-height=44:
+          image "symbol:more"
+        column id="catalog-options" popover="auto" role="menu" position="absolute":
+          button press=chooseField("name") role="menuitemradio" aria-checked=(field == "name") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-name":
+            text "Sort by name"
+          button press=chooseField("kind") role="menuitemradio" aria-checked=(field == "kind") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-kind":
+            text "Sort by kind"
+          button press=chooseField("status") role="menuitemradio" aria-checked=(field == "status") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-status":
+            text "Sort by status"
+          button press=chooseDirection("asc") role="menuitemradio" aria-checked=(direction == "asc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-asc":
+            text "Ascending"
+          button press=chooseDirection("desc") role="menuitemradio" aria-checked=(direction == "desc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-desc":
+            text "Descending"
+          button press=chooseTag("") role="menuitemradio" aria-checked=(filter == "") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-tag-all":
+            text "All tags"
           for tag in tags.slice(0, 128) key=tag.id:
-            option value=tag.id tag.name
-        select value=field change=chooseField aria-label="Sort machines by" testId="machine-sort" min-height=44 min-width=80 flex=1:
-          option value="name" "Name"
-          option value="kind" "Kind"
-          option value="status" "Status"
-        select value=direction change=chooseDirection aria-label="Sort direction" testId="machine-direction" min-height=44 min-width=112 flex=1:
-          option value="asc" "Ascending"
-          option value="desc" "Descending"
+            button press=chooseTag(tag.id) role="menuitemradio" aria-checked=(filter == tag.id) popovertarget="catalog-options" popovertargetaction="hide" testId=`machine-tag-${tag.id}`:
+              text tag.name
+      else:
+        row width="100%" flex-wrap="wrap" gap=4:
+          select value=filter change=chooseTag aria-label="Filter by tag" testId="machine-tag-filter" min-height=44 min-width=88 flex=1:
+            option value="" "All tags"
+            for tag in tags.slice(0, 128) key=tag.id:
+              option value=tag.id tag.name
+          select value=field change=chooseField aria-label="Sort machines by" testId="machine-sort" min-height=44 min-width=80 flex=1:
+            option value="name" "Name"
+            option value="kind" "Kind"
+            option value="status" "Status"
+          select value=direction change=chooseDirection aria-label="Sort direction" testId="machine-direction" min-height=44 min-width=112 flex=1:
+            option value="asc" "Ascending"
+            option value="desc" "Descending"
