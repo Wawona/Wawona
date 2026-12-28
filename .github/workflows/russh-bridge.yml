@@ -1,0 +1,43 @@
+name: "Gate: Russh bridge"
+on:
+  pull_request:
+    paths:
+      - 'crates/wawona-ssh/**'
+      - 'verification/russh-bridge/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'crates/wawona-bridge/**'
+      - 'apps/wawona-exact3/tests/bridge-fixture/**'
+      - '.github/workflows/russh-bridge.yml'
+      - 'rust-toolchain.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: russh-bridge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  transport:
+    name: "Real OpenSSH and Wawona bridge"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install stock OpenSSH test fixture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openssh-server openssh-client cmake
+          sudo install -d -m 0755 /run/sshd
+          test "$(id -u)" != 0
+          ssh -V
+      - name: Build actual Wawona read-only bridge fixture
+        run: |
+          cargo build --locked --manifest-path apps/wawona-exact3/tests/bridge-fixture/Cargo.toml \
+            --example browser_fixture --target-dir "$RUNNER_TEMP/wawona-bridge-fixture"
+          echo "WAWONA_BRIDGE_FIXTURE=$RUNNER_TEMP/wawona-bridge-fixture/debug/examples/browser_fixture" >> "$GITHUB_ENV"
+      - name: Test pinned encrypted transport and authenticated bridge
+        run: cargo test --locked --manifest-path verification/russh-bridge/Cargo.toml -- --nocapture

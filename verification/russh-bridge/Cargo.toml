@@ -1,0 +1,27 @@
+# Isolated hosted transport test uses the exact internal production source.
+# No duplicated implementation; root product workspace owns release linkage.
+[workspace]
+[package]
+name = "wawona-ssh"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+[lib]
+path = "../../crates/wawona-ssh/src/lib.rs"
+[[test]]
+name = "transport"
+path = "../../crates/wawona-ssh/tests/transport.rs"
+[[example]]
+name = "native_link_probe"
+path = "../../crates/wawona-ssh/examples/native_link_probe.rs"
+[dependencies]
+russh = { version = "=0.67.1", default-features = false, features = ["aws-lc-rs", "cipher-aes-gcm"] }
+tokio = { version = "1", features = ["net", "time", "io-util", "rt"] }
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "net", "time", "io-util"] }
+tempfile = "3"
+futures-util = "0.3"
+serde_json = "1"
+png = "0.18"

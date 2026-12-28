@@ -87,3 +87,18 @@ mod tests {
         assert_eq!(hint.frame_seq, 7);
     }
 }
+
+// The secure SSH channel is optional until the native session owner and
+// secure credential provider are wired. Browser/watch transports must not
+// claim arbitrary native TCP support.
+#[cfg(all(
+    feature = "ssh",
+    any(
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android",
+        target_os = "linux",
+        target_os = "windows"
+    )
+))]
+pub use wawona_ssh as ssh;

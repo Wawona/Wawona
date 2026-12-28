@@ -1,0 +1,18 @@
+[package]
+name = "wawona-ssh"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+russh = { version = "=0.67.1", default-features = false, features = ["aws-lc-rs", "cipher-aes-gcm"] }
+tokio = { version = "1", features = ["net", "time", "io-util", "rt"] }
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "net", "time", "io-util"] }
+tempfile = "3"
+futures-util = "0.3"
+serde_json = "1"
+png = "0.18"
