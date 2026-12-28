@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/wawona-bridge"]
+members = [".", "crates/wawona-bridge", "crates/wawona-ssh"]
 # Its own workspace: it must run before .deps supplies the path crates.
 exclude = ["xtask", "third_party/wayland-backend"]
 
@@ -88,7 +88,6 @@ chrono = "0.4"
 # Prefer rustix for sandbox-safe FS/net/event/mm/process. libc stays only where
 # FFI ABIs and legacy call sites still need it; do not grow new libc usage.
 libc = "0.2.180"
-ssh2 = { version = "0.9", default-features = false, optional = true }
 ash = "0.38"
 libloading = "0.8"
 getrandom = "0.2"
@@ -168,6 +167,8 @@ wayland-scanner = "0.31.8"
 
 
 [features]
+# Native encrypted remote bridge; opt-in until native session/key providers pass.
+bridge-ssh = ["wawona-bridge/ssh"]
 default = ["desktop-protocols"]
 # Desktop-only Wayland protocols (DRM, XWayland, screen capture, session lock).
 # Disable for App Store builds: `--no-default-features`
@@ -203,7 +204,6 @@ linux-ui = ["dep:glib", "dep:gtk4", "dep:cairo-rs", "dep:libadwaita", "dep:png"]
 
 # RETIRED host-Wayland pivot: waypipe and coreutils features removed.
 # waypipe = ["dep:waypipe"]
-# waypipe-ssh = ["waypipe", "dep:ssh2"]
 # coreutils = ["dep:coreutils"]
 
 [[bin]]
