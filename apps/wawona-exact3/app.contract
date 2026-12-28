@@ -603,7 +603,7 @@ component Wawona:
       activeClientTab = next.at(next.length - 1) ?? ""
     if runningMachine == id:
       runningMachine = ""
-    machinesNotice = `Closed session.`
+    machinesNotice = usesAppleTabs ? "" : `Closed session.`
   action hydrateEditDraft(id: string):
     aimedMachine = id
     editHydratedFor = id
@@ -655,7 +655,7 @@ component Wawona:
     profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id)
     profileScale = profileScale.filter(v => tabMachineId(v) != id)
     send profileSaved = machineProfileDelete(catalogInput, id)
-    machinesNotice = `Removed ${id}.`
+    machinesNotice = usesAppleTabs ? "" : `Removed ${id}.`
     if (top(nav).name == "machine" && editorRouteId == id) || (top(nav).name == "detail" && top(nav).params.id == id):
       nav = go(select(nav, "machines"), "/")
   action setDraftName(v: string):
@@ -709,7 +709,7 @@ component Wawona:
       launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
       decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
       send profileSaved = machineProfilePut(catalogInput, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, machines.some(m => m.id == id && m.pinned), draftTag.trim(), tagColor)
-      machinesNotice = editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
+      machinesNotice = usesAppleTabs ? "" : editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
   action afterProfileSaved:
     match failure(profileSaved):
       case some(f):
@@ -2104,16 +2104,16 @@ component Wawona:
                               background-color="-exact-fill"
                       if !isWearable && clientTabEncs.length > 0:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
-                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
                             for enc in clientTabEncs key=enc:
-                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
                             if !isWearable:
-                              column padding="0px 16px 8px" box-sizing="border-box" width="100%":
+                              column padding=(usesAppleTabs ? "0px 16px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=usesAppleTabs,
                                   scope=libraryScope,
