@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
-// Reusable headless Chromium CDP visual and interaction audit runner for Wawona Exact 3 Web.
+// Strict headless Chromium CDP visual and interaction audit runner for Wawona Exact 3 Web.
+// Exits nonzero if ANY mandatory assertion fails.
 // Usage:
 //   bun apps/wawona-exact3/tests/web-visual-audit.mjs <pubDir> <outDir> [exactServeMjs] [chromeBin]
-// Requires `<pubDir>.json` next to `<pubDir>` from `exact --static-web build ... --json`.
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -106,6 +107,16 @@ class CDP {
     }
     return r.result?.value;
   }
+  async mustClick(selector) {
+    const ok = await this.eval(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+    assert.equal(ok, true, `required element missing for click: ${selector}`);
+    await wait(300);
+  }
 }
 
 async function shot(cdp, filename) {
@@ -128,6 +139,31 @@ async function setViewport(cdp, width, height, scheme = 'light') {
   await wait(250);
 }
 
+async function pressKey(cdp, key, code, windowsVirtualKeyCode) {
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+  await wait(120);
+}
+
+async function clearAndTypeSearch(cdp, text) {
+  await cdp.eval(`(() => {
+    const s = document.querySelector('[data-testid="machines-search"]');
+    if (!s) throw new Error('machines-search missing');
+    s.focus();
+    s.select();
+  })()`);
+  await pressKey(cdp, 'Backspace', 'Backspace', 8);
+  if (text) {
+    await cdp.send('Input.insertText', { text });
+  }
+  await wait(350);
+  return await cdp.eval(`({
+    value: document.querySelector('[data-testid="machines-search"]')?.value ?? null,
+    rows: [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.dataset.testid),
+    hasEmpty: !!document.querySelector('[data-testid="machines-empty"], [data-testid="machines-empty-search"]'),
+  })`);
+}
+
 async function auditDom(cdp) {
   return await cdp.eval(`(() => {
     const q = (s) => document.querySelector(s);
@@ -136,9 +172,26 @@ async function auditDom(cdp) {
       const r = el.getBoundingClientRect();
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
     };
+    const parseRgb = (s) => {
+      const m = /rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/.exec(s || '');
+      return m ? [+m[1], +m[2], +m[3]] : null;
+    };
+    const relLum = (rgb) => {
+      const [r, g, b] = rgb.map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (fg, bg) => {
+      const a = parseRgb(fg), b = parseRgb(bg);
+      if (!a || !b) return null;
+      const l1 = relLum(a), l2 = relLum(b);
+      return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+    };
     const add = q('[data-testid="machine-add"]');
     const settings = q('[data-testid="toolbar-settings"]');
-    const search = q('[data-testid="machines-search"]');
+    const scopeAll = q('[data-testid="scope-all"]');
     const firstRow = q('[data-testid^="wwn.machines.row."]');
     const allRows = [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')];
     const vw = window.innerWidth;
@@ -148,40 +201,35 @@ async function auditDom(cdp) {
       if (style.display === 'none' || style.visibility === 'hidden' || b.offsetParent === null) return false;
       return !(b.getAttribute('aria-label') || b.textContent || b.getAttribute('title') || '').trim();
     }).length;
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const addBg = add ? getComputedStyle(add).backgroundColor : null;
+    const addColor = add ? getComputedStyle(add).color : null;
     return {
       url: location.href,
-      title: document.title,
       viewport: { vw, vh, scrollW: document.documentElement.scrollWidth, hOverflow: document.documentElement.scrollWidth > vw + 1 },
-      add: add ? { rect: rect(add), bg: getComputedStyle(add).backgroundColor, color: getComputedStyle(add).color, styleAttr: add.getAttribute('data-exact-button-style') } : null,
+      add: add ? { rect: rect(add), bg: addBg, color: addColor, contrast: contrast(addColor, addBg), styleAttr: add.getAttribute('data-exact-button-style') } : null,
+      scopeAll: scopeAll ? { rect: rect(scopeAll) } : null,
       settings: settings ? { rect: rect(settings), label: settings.getAttribute('aria-label') } : null,
       addLeftOfSettings: !!(add && settings && add.getBoundingClientRect().left < settings.getBoundingClientRect().left),
-      search: search ? { rect: rect(search), value: search.value } : null,
       selectsCount: document.querySelectorAll('select').length,
       hasFilterMenuBtn: !!q('[data-testid="machine-options"]'),
       rowCount: allRows.length,
       rowIds: allRows.map(r => r.dataset.testid),
-      firstRow: firstRow ? { id: firstRow.dataset.testid, rect: rect(firstRow), visibleInViewport: firstRow.getBoundingClientRect().top < vh && firstRow.getBoundingClientRect().bottom > 0, bg: getComputedStyle(firstRow).backgroundColor } : null,
+      firstRow: firstRow ? { id: firstRow.dataset.testid, rect: rect(firstRow), visibleInViewport: firstRow.getBoundingClientRect().top < vh && firstRow.getBoundingClientRect().bottom > 0 } : null,
       unnamedVisibleButtons,
-      browserVersion: navigator.userAgent,
+      bodyBg,
       scheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      browserVersion: navigator.userAgent,
       activeTag: document.activeElement?.tagName,
       activeTestId: document.activeElement?.dataset?.testid || null,
     };
   })()`);
 }
 
-async function typeText(cdp, text) {
-  await cdp.send('Input.insertText', { text });
-  await wait(250);
-}
-
-async function pressKey(cdp, key, code, windowsVirtualKeyCode) {
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
-  await wait(120);
-}
-
 let ws;
+const checks = [];
+const record = (name, ok, detail) => checks.push({ name, ok, detail });
+
 try {
   await waitForUrl(`http://127.0.0.1:${servePort}/`);
   const targets = await (await waitForUrl(`http://127.0.0.1:${cdpPort}/json/list`)).json();
@@ -201,7 +249,7 @@ try {
   await cdp.send('Page.navigate', { url });
   await wait(1200);
 
-  const report = { url, captures: {}, interactions: {}, consoleErrors: [], pageErrors: [] };
+  const report = { url, captures: {}, interactions: {}, checks, consoleErrors: [], pageErrors: [] };
   const viewports = [
     ['phone-portrait-light', 390, 844, 'light'],
     ['phone-portrait-dark', 390, 844, 'dark'],
@@ -216,116 +264,149 @@ try {
   for (const [name, w, h, scheme] of viewports) {
     await setViewport(cdp, w, h, scheme);
     const bytes = await shot(cdp, `${name}.png`);
-    report.captures[name] = { file: `${name}.png`, bytes, dom: await auditDom(cdp) };
+    const dom = await auditDom(cdp);
+    report.captures[name] = { file: `${name}.png`, bytes, dom };
+    assert.equal(dom.viewport.hOverflow, false, `${name}: horizontal overflow detected`);
+    assert.equal(dom.unnamedVisibleButtons, 0, `${name}: unnamed visible button found`);
+    assert.equal(dom.addLeftOfSettings, true, `${name}: Add must be left of Settings`);
+    assert.equal(dom.selectsCount, 0, `${name}: expected compact popover instead of raw select stack`);
+    assert.equal(dom.firstRow?.visibleInViewport, true, `${name}: first row must be visible`);
+    assert.equal(dom.add?.bg, 'rgb(0, 117, 255)', `${name}: Add button must be primary blue`);
+    record(`viewport:${name}`, true, { addH: dom.add?.rect?.h, scopeH: dom.scopeAll?.rect?.h, addContrast: dom.add?.contrast });
   }
 
   // Interactive flows on desktop light
   await setViewport(cdp, 1280, 800, 'light');
-  await wait(200);
 
-  // 1. Real keyboard typing in search and clear
-  await cdp.eval(`(() => { const s = document.querySelector('[data-testid="machines-search"]'); if (s) { s.focus(); s.select(); } })()`);
-  await typeText(cdp, 'Lab');
-  await wait(350);
-  report.interactions.searchTypeLab = await cdp.eval(`({
-    value: document.querySelector('[data-testid="machines-search"]')?.value,
-    rows: [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.dataset.testid),
-  })`);
+  // 1. Search quality: Lab -> ONLY lab; nonsense -> 0 rows; clear -> 4 rows
+  const searchLab = await clearAndTypeSearch(cdp, 'Lab');
+  report.interactions.searchLab = searchLab;
   await shot(cdp, 'desktop-search-lab.png');
+  assert.deepEqual(searchLab.rows, ['wwn.machines.row.lab'], `expected only Lab box, got ${JSON.stringify(searchLab.rows)}`);
+  record('search:Lab-only', true, searchLab);
 
-  // Clear via Backspace
-  for (let i = 0; i < 4; i++) await pressKey(cdp, 'Backspace', 'Backspace', 8);
-  await wait(300);
-  report.interactions.searchCleared = await cdp.eval(`({
-    value: document.querySelector('[data-testid="machines-search"]')?.value,
-    rows: [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.dataset.testid),
-  })`);
+  const searchNone = await clearAndTypeSearch(cdp, 'zzzznotfound');
+  report.interactions.searchEmpty = searchNone;
+  await shot(cdp, 'desktop-search-empty.png');
+  assert.deepEqual(searchNone.rows, [], `expected 0 rows for nonsense query, got ${JSON.stringify(searchNone.rows)}`);
+  assert.equal(searchNone.hasEmpty, true, 'expected empty state message for nonsense query');
+  record('search:empty-state', true, searchNone);
+
+  const searchCleared = await clearAndTypeSearch(cdp, '');
+  report.interactions.searchCleared = searchCleared;
+  assert.equal(searchCleared.rows.length, 4, `expected 4 rows after clear, got ${searchCleared.rows.length}`);
+  record('search:cleared', true, searchCleared);
 
   // 2. Scope Pinned -> All
-  await cdp.eval(`document.querySelector('[data-testid="scope-pinned"]')?.click()`);
-  await wait(250);
-  report.interactions.scopePinned = await cdp.eval(`({
+  await cdp.mustClick('[data-testid="scope-pinned"]');
+  const pinnedState = await cdp.eval(`({
     rows: [...document.querySelectorAll('[data-testid^="wwn.machines.row."]')].map(r => r.dataset.testid),
     checked: document.querySelector('[data-testid="scope-pinned"]')?.getAttribute('aria-checked'),
   })`);
-  await cdp.eval(`document.querySelector('[data-testid="scope-all"]')?.click()`);
-  await wait(250);
+  report.interactions.scopePinned = pinnedState;
+  assert.deepEqual(pinnedState.rows, ['wwn.machines.row.apple-container', 'wwn.machines.row.desk']);
+  assert.equal(pinnedState.checked, 'true');
+  record('scope:pinned', true, pinnedState);
+  await cdp.mustClick('[data-testid="scope-all"]');
 
-  // 3. Compact filter/sort popover menu
-  await cdp.eval(`document.querySelector('[data-testid="machine-options"]')?.click()`);
-  await wait(250);
-  report.interactions.filterMenuOpen = await cdp.eval(`({
+  // 3. Popover filter/sort menu: grouped separators, open, Escape dismiss, landscape scroll
+  await cdp.mustClick('[data-testid="machine-options"]');
+  const menuState = await cdp.eval(`({
     open: !!document.querySelector('#catalog-options:popover-open'),
     items: [...document.querySelectorAll('#catalog-options button[role="menuitemradio"]')].map(b => b.textContent.trim()),
+    separators: document.querySelectorAll('#catalog-options hr').length,
   })`);
+  report.interactions.filterMenuOpen = menuState;
   await shot(cdp, 'desktop-filter-menu.png');
-  await cdp.eval(`document.querySelector('[data-testid="machine-sort-kind"]')?.click()`);
-  await wait(250);
-  await cdp.eval(`document.querySelector('[data-testid="machine-options"]')?.click()`);
+  assert.equal(menuState.open, true, 'filter popover must open');
+  assert.equal(menuState.separators, 2, 'filter popover must have 2 group separators');
+  record('menu:open-grouped', true, menuState);
+
+  // Escape dismiss
+  await pressKey(cdp, 'Escape', 'Escape', 27);
   await wait(200);
-  await cdp.eval(`document.querySelector('[data-testid="machine-sort-name"]')?.click()`);
-  await wait(200);
+  const menuClosed = await cdp.eval(`!document.querySelector('#catalog-options:popover-open')`);
+  assert.equal(menuClosed, true, 'Escape must dismiss filter popover');
+  record('menu:escape-dismiss', true, { closed: menuClosed });
 
-  // 4. Add -> Cancel
-  await cdp.eval(`document.querySelector('[data-testid="machine-add"]')?.click()`);
-  await wait(450);
-  report.interactions.addOpen = {
-    url: await cdp.eval(`location.href`),
-    hasCancel: await cdp.eval(`!!document.querySelector('[data-testid="add-cancel"], [data-testid="edit-cancel"]')`),
-  };
-  await shot(cdp, 'desktop-add-light.png');
-  await cdp.eval(`(() => { const b = document.querySelector('[data-testid="add-cancel"], [data-testid="edit-cancel"]'); if (b) b.click(); })()`);
-  await wait(450);
-
-  // 5. Edit -> Cancel
-  await cdp.eval(`document.querySelector('[data-testid="inspector-edit"]')?.click()`);
-  await wait(450);
-  report.interactions.editOpen = {
-    url: await cdp.eval(`location.href`),
-  };
-  await cdp.eval(`(() => { const b = document.querySelector('[data-testid="edit-cancel"], [data-testid="add-cancel"]'); if (b) b.click(); })()`);
-  await wait(450);
-
-  // 6. Settings desktop + phone portrait + section click/back
-  await cdp.eval(`document.querySelector('[data-testid="toolbar-settings"]')?.click()`);
-  await wait(500);
-  await shot(cdp, 'desktop-settings-light.png');
-  report.interactions.settingsDesktop = await cdp.eval(`({
-    url: location.href,
-    hasSidebar: !!document.querySelector('[data-testid="wawona-settings-sidebar"]'),
-    hasForm: !!document.querySelector('[data-testid="wawona-settings-form"]'),
-  })`);
-
-  await setViewport(cdp, 390, 844, 'light');
-  await wait(350);
-  report.interactions.settingsPhone = await cdp.eval(`(() => {
-    const hdr = document.querySelector('[data-testid="wawona-settings-header"]');
-    const list = document.querySelector('[data-testid="wawona-settings"] [data-exact-list]');
-    const r = (el) => el ? { x: Math.round(el.getBoundingClientRect().x), w: Math.round(el.getBoundingClientRect().width) } : null;
-    return { url: location.href, header: r(hdr), list: r(list), vw: window.innerWidth };
+  // Narrow landscape popover scroll check
+  await setViewport(cdp, 844, 390, 'light');
+  await cdp.mustClick('[data-testid="machine-options"]');
+  const landscapeMenu = await cdp.eval(`(() => {
+    const m = document.querySelector('#catalog-options');
+    const r = m.getBoundingClientRect();
+    return { open: m.matches(':popover-open'), bottom: Math.round(r.bottom), vh: window.innerHeight, scrollH: m.scrollHeight, clientH: m.clientHeight };
   })()`);
-  await shot(cdp, 'phone-settings-light.png');
+  report.interactions.landscapeFilterMenu = landscapeMenu;
+  await shot(cdp, 'phone-landscape-filter-menu.png');
+  assert.equal(landscapeMenu.open, true);
+  assert.ok(landscapeMenu.bottom <= landscapeMenu.vh + 2, `landscape menu clipped: bottom=${landscapeMenu.bottom} vh=${landscapeMenu.vh}`);
+  await pressKey(cdp, 'Escape', 'Escape', 27);
+  await wait(150);
+  record('menu:landscape-fits', true, landscapeMenu);
 
-  await setViewport(cdp, 390, 844, 'dark');
-  await wait(300);
-  await shot(cdp, 'phone-settings-dark.png');
+  // 4. Add -> Cancel & Edit -> Cancel
+  await setViewport(cdp, 1280, 800, 'light');
+  await cdp.mustClick('[data-testid="machine-add"]');
+  const addUrl = await cdp.eval(`location.href`);
+  await shot(cdp, 'desktop-add-light.png');
+  assert.ok(addUrl.endsWith('/add'), `expected /add, got ${addUrl}`);
+  await cdp.mustClick('[data-testid="add-cancel"], [data-testid="edit-cancel"]');
+  record('flow:add-cancel', true, { addUrl });
 
-  // Click Display section on phone and back
+  await cdp.mustClick('[data-testid="inspector-edit"]');
+  const editUrl = await cdp.eval(`location.href`);
+  assert.ok(editUrl.includes('/m/'), `expected /m/:id, got ${editUrl}`);
+  await cdp.mustClick('[data-testid="edit-cancel"], [data-testid="add-cancel"]');
+  record('flow:edit-cancel', true, { editUrl });
+
+  // 5. Phone Settings REAL section navigation (Display, Input, Bridge, Tags)
+  await cdp.mustClick('[data-testid="toolbar-settings"]');
+  await wait(350);
+  await shot(cdp, 'desktop-settings-light.png');
   await setViewport(cdp, 390, 844, 'light');
   await wait(250);
-  await cdp.eval(`(() => { const b = document.querySelector('[data-testid="settings-nav-display"]'); if (b) b.click(); })()`);
-  await wait(350);
-  report.interactions.settingsSection = { url: await cdp.eval(`location.href`) };
-  await shot(cdp, 'phone-settings-display.png');
-  await cdp.eval(`(() => { const b = document.querySelector('[data-testid="settings-section-back"]'); if (b) b.click(); })()`);
-  await wait(350);
-  report.interactions.settingsBack = { url: await cdp.eval(`location.href`) };
+  const phoneSettingsGeom = await cdp.eval(`(() => {
+    const hdr = document.querySelector('[data-testid="wawona-settings-header"]');
+    const r = hdr ? { x: Math.round(hdr.getBoundingClientRect().x), w: Math.round(hdr.getBoundingClientRect().width) } : null;
+    return { url: location.href, header: r, vw: window.innerWidth };
+  })()`);
+  assert.equal(phoneSettingsGeom.header?.w, 390, `phone settings header must span 390px, got ${JSON.stringify(phoneSettingsGeom)}`);
+  await shot(cdp, 'phone-settings-light.png');
+  await setViewport(cdp, 390, 844, 'dark');
+  await shot(cdp, 'phone-settings-dark.png');
+  await setViewport(cdp, 390, 844, 'light');
+  record('settings:phone-full-width', true, phoneSettingsGeom);
 
-  // 7. Keyboard Tab focus check
-  await cdp.eval(`(() => { const b = document.querySelector('[data-testid="settings-close"]'); if (b) b.click(); })()`);
-  await wait(450);
+  for (const [id, heading] of [
+    ['display', 'Display'],
+    ['input', 'Input'],
+    ['bridge', 'Bridge'],
+    ['tags', 'Tags'],
+  ]) {
+    await cdp.mustClick(`[data-testid="settings-section-${id}"]`);
+    await wait(350);
+    const sec = await cdp.eval(`({
+      url: location.href,
+      hasContainer: !!document.querySelector('[data-testid="wawona-settings-${id}"]'),
+      heading: document.querySelector('[data-testid="wawona-settings-section-header"] h1')?.textContent?.trim() || null,
+    })`);
+    assert.ok(sec.url.endsWith(`/settings/${id}`), `expected /settings/${id}, got ${sec.url}`);
+    assert.equal(sec.hasContainer, true, `expected wawona-settings-${id} container`);
+    assert.equal(sec.heading, heading, `expected heading ${heading}, got ${sec.heading}`);
+    if (id === 'display') await shot(cdp, 'phone-settings-display.png');
+    await cdp.mustClick('[data-testid="settings-section-back"]');
+    await wait(250);
+    const backUrl = await cdp.eval(`location.href`);
+    assert.ok(backUrl.endsWith('/settings'), `expected back to /settings, got ${backUrl}`);
+    record(`settings:section-${id}`, true, sec);
+  }
+
+  await cdp.mustClick('[data-testid="settings-close"]');
+  await wait(350);
+
+  // 6. Keyboard focus check
   await setViewport(cdp, 1280, 800, 'light');
-  await wait(300);
   await pressKey(cdp, 'Tab', 'Tab', 9);
   await pressKey(cdp, 'Tab', 'Tab', 9);
   report.interactions.keyboardFocus = await auditDom(cdp);
@@ -333,17 +414,11 @@ try {
 
   report.consoleErrors = cdp.consoleErrors;
   report.pageErrors = cdp.pageErrors;
+  assert.equal(cdp.consoleErrors.length, 0, `console errors: ${cdp.consoleErrors.join('; ')}`);
+  assert.equal(cdp.pageErrors.length, 0, `page errors: ${cdp.pageErrors.join('; ')}`);
+
   await writeFile(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({
-    ok: true,
-    consoleErrors: cdp.consoleErrors.length,
-    pageErrors: cdp.pageErrors.length,
-    captures: Object.keys(report.captures).length,
-    searchTypeLab: report.interactions.searchTypeLab,
-    searchCleared: report.interactions.searchCleared,
-    filterMenuOpen: report.interactions.filterMenuOpen.open,
-    settingsPhone: report.interactions.settingsPhone,
-  }));
+  console.log(JSON.stringify({ ok: true, passedChecks: checks.length, consoleErrors: 0, pageErrors: 0 }));
 } finally {
   try { ws?.close(); } catch {}
   try { chrome.kill('SIGTERM'); } catch {}

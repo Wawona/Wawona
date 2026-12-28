@@ -54,15 +54,73 @@ pub(crate) fn fzf_score(pattern: &str, candidate: &str) -> Option<i32> {
     }
 }
 
-/// Fuzzy corpus: name + tags first, then application/command (subtitle),
-/// kind/scope/summary. Matches product `searchableText(for:)` (name, tags,
-/// launch command / client when name/tags alone would miss).
-fn searchable_text(m: &ChromeMachine) -> String {
-    format!(
-        "{} {} {} {} {} {}",
-        m.name, m.tag, m.subtitle, m.kind, m.scope, m.summary
-    )
-    .to_lowercase()
+fn split_words(text: &str) -> Vec<String> {
+    text.to_lowercase()
+        .split(|c: char| c.is_whitespace() || matches!(c, '_' | '/' | '.' | ',' | ':' | '·' | '-'))
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+fn tight_subsequence_score(pattern: &str, word: &str) -> Option<i32> {
+    let p: Vec<char> = pattern.to_lowercase().chars().collect();
+    let w: Vec<char> = word.to_lowercase().chars().collect();
+    if p.len() < 2 || p.len() > w.len() {
+        return None;
+    }
+    let mut pi = 0usize;
+    let mut wi = 0usize;
+    let mut last: isize = -1;
+    let mut score = 0i32;
+    while pi < p.len() && wi < w.len() {
+        if p[pi] == w[wi] {
+            if last >= 0 {
+                let gap = wi as isize - last - 1;
+                if gap > 2 {
+                    return None;
+                }
+                score += if gap == 0 { 14 } else { -(gap as i32) * 2 };
+            } else if wi == 0 {
+                score += 10;
+            }
+            score += 8;
+            last = wi as isize;
+            pi += 1;
+        }
+        wi += 1;
+    }
+    (pi == p.len()).then_some(score.min(200))
+}
+
+fn score_field(term: &str, raw: &str, weight: i32, allow_fuzzy: bool) -> Option<i32> {
+    let value = raw.trim().to_lowercase();
+    if value.is_empty() {
+        return None;
+    }
+    if value == term {
+        return Some(weight + 1000);
+    }
+    let words = split_words(&value);
+    if words.iter().any(|w| w.starts_with(term)) {
+        return Some(weight + 500);
+    }
+    if value.contains(term) {
+        return Some(weight + 250);
+    }
+    if !allow_fuzzy {
+        return None;
+    }
+    let mut best = words
+        .iter()
+        .filter_map(|w| tight_subsequence_score(term, w))
+        .max();
+    if best.is_none() {
+        let compact: String = words.concat();
+        if compact.chars().count() <= 24 {
+            best = tight_subsequence_score(term, &compact);
+        }
+    }
+    best.map(|s| weight + s)
 }
 
 fn query_terms(query: &str) -> Vec<String> {
@@ -73,16 +131,28 @@ fn query_terms(query: &str) -> Vec<String> {
         .collect()
 }
 
-/// Score one machine against all whitespace terms; `None` if any term misses.
+/// Score one machine against all whitespace terms using per-field matching
+/// (no cross-field subsequence spanning).
 pub(crate) fn machine_score(m: &ChromeMachine, query: &str) -> Option<i32> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
         return Some(0);
     }
-    let hay = searchable_text(m);
+    let fields: [(&str, i32, bool); 6] = [
+        (&m.name, 400, true),
+        (&m.tag, 260, true),
+        (&m.subtitle, 200, false),
+        (&m.kind, 120, false),
+        (&m.scope, 120, false),
+        (&m.summary, 60, false),
+    ];
     let mut total = 0i32;
     for term in query_terms(trimmed) {
-        total += fzf_score(&term, &hay)?;
+        let best = fields
+            .iter()
+            .filter_map(|(value, weight, allow_fuzzy)| score_field(&term, value, *weight, *allow_fuzzy))
+            .max()?;
+        total += best;
     }
     Some(total)
 }
@@ -186,6 +256,88 @@ mod tests {
         assert!(fzf_score("nat", "Native Shell").is_some());
         assert!(fzf_score("gpu", "vkcube gpu").is_some());
         assert!(fzf_score("contain", "gtk container apple").is_some());
+    }
+
+    #[test]
+    fn lab_matches_only_lab_box_not_cross_field_subsequences() {
+        let mk = |id, name, subtitle, scope, summary, tag| ChromeMachine {
+            id: id.into(),
+            name: name.into(),
+            subtitle: subtitle.into(),
+            kind: "REMOTE".into(),
+            scope: scope.into(),
+            summary: summary.into(),
+            icon: "".into(),
+            thumbnail: "".into(),
+            running: false,
+            pinned: false,
+            tag: tag.into(),
+        };
+        let apple = mk(
+            "apple-container",
+            "Apple Container",
+            "Apple Container · bridge",
+            "CONTAINER",
+            "Linux Wayland apps in Apple Container. Guest agent publishes the bridge socket; host presents toplevels.",
+            "Local",
+        );
+        let desk = mk(
+            "desk",
+            "Desktop Linux",
+            "pairing helper · bridge",
+            "HELPER",
+            "Trusted Linux desktop runs the pairing helper. Wayland guests stream over Wawona bridge.",
+            "Home",
+        );
+        let laptop = mk(
+            "laptop",
+            "Travel laptop",
+            "wawona-bridge · socket",
+            "BRIDGE",
+            "Direct bridge control socket on a remote host you already paired.",
+            "Work",
+        );
+        let lab = mk(
+            "lab",
+            "Lab box",
+            "ssh · bridge advanced",
+            "SSH",
+            "Advanced: SSH reachability then bridge tunnel. Power users only.",
+            "Remote",
+        );
+
+        assert!(machine_score(&lab, "Lab").is_some());
+        assert!(machine_score(&lab, "lAb").is_some());
+        assert!(machine_score(&apple, "Lab").is_none());
+        assert!(machine_score(&desk, "Lab").is_none());
+        assert!(machine_score(&laptop, "Lab").is_none());
+        assert!(machine_score(&lab, "zzzznotfound").is_none());
+        assert!(machine_score(&lab, "ssh").is_some());
+        assert!(machine_score(&laptop, "work").is_some());
+        assert!(machine_score(&desk, "dsk").is_some());
+        assert!(machine_score(&desk, "trusted").is_some());
+    }
+
+    #[test]
+    fn exact_word_and_substring_outrank_fuzzy() {
+        let mk = |id: &str, name: &str| ChromeMachine {
+            id: id.into(),
+            name: name.into(),
+            subtitle: "".into(),
+            kind: "REMOTE".into(),
+            scope: "BRIDGE".into(),
+            summary: "".into(),
+            icon: "".into(),
+            thumbnail: "".into(),
+            running: false,
+            pinned: false,
+            tag: "".into(),
+        };
+        let exact = machine_score(&mk("a", "lab"), "lab").unwrap();
+        let word = machine_score(&mk("b", "Lab box"), "lab").unwrap();
+        let sub = machine_score(&mk("c", "prelabbox"), "lab").unwrap();
+        let fuzzy = machine_score(&mk("d", "l_a_b"), "lab").unwrap();
+        assert!(exact > word && word > sub && sub > fuzzy);
     }
 
     #[test]

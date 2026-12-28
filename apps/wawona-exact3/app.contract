@@ -3080,10 +3080,12 @@ component CatalogControls:
             text "Sort by kind"
           button press=chooseField("status") role="menuitemradio" aria-checked=(field == "status") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-status":
             text "Sort by status"
+          hr
           button press=chooseDirection("asc") role="menuitemradio" aria-checked=(direction == "asc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-asc":
             text "Ascending"
           button press=chooseDirection("desc") role="menuitemradio" aria-checked=(direction == "desc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-desc":
             text "Descending"
+          hr
           button press=chooseTag("") role="menuitemradio" aria-checked=(filter == "") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-tag-all":
             text "All tags"
           for tag in tags.slice(0, 128) key=tag.id:

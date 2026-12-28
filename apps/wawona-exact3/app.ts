@@ -241,19 +241,77 @@ function fzfScore(pattern: string, candidate: string): number | null {
   return pi === p.length ? score : null;
 }
 
-function searchableText(m: Machine): string {
-  return `${m.name} ${m.tag} ${m.subtitle} ${m.kind} ${m.scope} ${m.summary}`.toLowerCase();
+function splitWords(text: string): string[] {
+  return text.toLowerCase().split(/[\s_/.,:·-]+/).filter(Boolean);
+}
+
+function tightSubsequenceScore(pattern: string, word: string): number | null {
+  const p = Array.from(pattern.toLowerCase());
+  const w = Array.from(word.toLowerCase());
+  if (p.length < 2 || p.length > w.length) return null;
+  let pi = 0;
+  let wi = 0;
+  let last = -1;
+  let score = 0;
+  while (pi < p.length && wi < w.length) {
+    if (p.at(pi) === w.at(wi)) {
+      if (last >= 0) {
+        const gap = wi - last - 1;
+        if (gap > 2) return null;
+        score += gap === 0 ? 14 : -gap * 2;
+      } else {
+        score += wi === 0 ? 10 : 0;
+      }
+      score += 8;
+      last = wi;
+      pi += 1;
+    }
+    wi += 1;
+  }
+  return pi === p.length ? Math.min(score, 200) : null;
+}
+
+function scoreField(term: string, raw: string, weight: number, allowFuzzy: boolean): number | null {
+  const value = raw.trim().toLowerCase();
+  if (!value) return null;
+  if (value === term) return weight + 1000;
+  const words = splitWords(value);
+  if (words.some((w) => w.startsWith(term))) return weight + 500;
+  if (value.includes(term)) return weight + 250;
+  if (!allowFuzzy) return null;
+  let best: number | null = null;
+  for (const w of words) {
+    const s = tightSubsequenceScore(term, w);
+    if (s !== null && (best === null || s > best)) best = s;
+  }
+  if (best === null) {
+    const compact = words.join('');
+    if (compact.length <= 24) best = tightSubsequenceScore(term, compact);
+  }
+  return best === null ? null : weight + best;
 }
 
 function machineScore(m: Machine, query: string): number | null {
   const trimmed = query.trim();
   if (!trimmed) return 0;
-  const hay = searchableText(m);
+  const fields: readonly [string, number, boolean][] = [
+    [m.name, 400, true],
+    [m.tag, 260, true],
+    [m.subtitle, 200, false],
+    [m.kind, 120, false],
+    [m.scope, 120, false],
+    [m.summary, 60, false],
+  ];
   let total = 0;
-  for (const term of trimmed.split(/\s+/).filter(Boolean)) {
-    const s = fzfScore(term.toLowerCase(), hay);
-    if (s === null) return null;
-    total += s;
+  for (const rawTerm of trimmed.split(/\s+/).filter(Boolean)) {
+    const term = rawTerm.toLowerCase();
+    let best: number | null = null;
+    for (const [value, weight, allowFuzzy] of fields) {
+      const s = scoreField(term, value, weight, allowFuzzy);
+      if (s !== null && (best === null || s > best)) best = s;
+    }
+    if (best === null) return null;
+    total += best;
   }
   return total;
 }
