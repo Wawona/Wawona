@@ -1325,7 +1325,7 @@ component Wawona:
                   scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
                     list listStyle="inset-grouped" background-color="-exact-grouped-background":
                       if sectionId == "display":
-                        section:
+                        section accent-color="-exact-system-blue":
                           header:
                             text (usesAppleTabs ? "" : "Display")
                           PrefSwitch(
