@@ -3,6 +3,11 @@
 Authority: `Wawona/docs/mode-a-b.md`. Prefer that doc when Mode B is framed as
 only macOS iland Desktop.
 
+Binding [Apple OS longevity and native UI fidelity](wawona-apple-os-longevity.md):
+Mode A retains the compliant verified store range; Mode B targets iOS/iPadOS
+13.0 through latest permanently. Exact UI quality is identical in both;
+actual install channels, available APIs and device proof vary.
+
 ## Definitions
 
 - **Mode A**. App Store / TestFlight / Play / store-shaped builds. Compliance

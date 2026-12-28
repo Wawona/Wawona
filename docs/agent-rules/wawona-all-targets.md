@@ -31,6 +31,10 @@ Authority: repo-root [`platforms.json`](../../platforms.json).
 
 `ALL_TARGETS` is **not** "whatever boots on this Mac."
 
+This also applies to OS releases within a target. Follow
+[Apple OS longevity and native UI fidelity](wawona-apple-os-longevity.md):
+report per-version/per-mode evidence and keep old stock UI idioms.
+
 ## Exact UI
 
 Wawona Exact chrome lives in `exact/apps/wawona/app.contract` (sibling Exact

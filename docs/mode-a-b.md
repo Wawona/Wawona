@@ -17,6 +17,11 @@ Desktop dylib), [`swinging-bridge.md`](./swinging-bridge.md), [`vms-containers.m
 
 Tracking: [#162](https://github.com/Wawona/Wawona/issues/162).
 
+**Longevity rule:** [Apple OS longevity and native UI fidelity](agent-rules/wawona-apple-os-longevity.md).
+Mode A has an evolving verified store-compliant range. Mode B permanently
+targets iOS/iPadOS 13.0 through latest with separate per-channel install
+qualification. Both modes must meet version-specific Exact UI quality gates.
+
 ---
 
 ## Mode A. App Store / Play compliance
@@ -66,14 +71,18 @@ iPadOS products start at iPadOS 13. iOS 11 and 12 are not supported.
 
 | iOS version | Mode A normal IPA | Mode B TrollStore `.tipa` | Mode B Sileo `.deb` |
 |---:|---|---|---|
-| 13 | iOS 13+ binary | Not available | iOS 13+ binary |
-| 14-16 | iOS 13+ binary | iOS 14+ binary | iOS 13+ binary |
-| 17 | iOS 13+ binary | 17.0 only | iOS 13+ binary where jailbroken |
-| 18 | iOS 13+ binary | Not a permanent-signing target | iOS 13+ binary where jailbroken |
-| 26 | iOS 13+ binary | TrollStore Lite lab only on jailbroken iOS | iOS 13+ binary where jailbroken |
+| 13 | If store, SDK and host permit and verified | Not available | Targeted, where supported and verified |
+| 14-16 | If store, SDK and host permit and verified | Eligible versions only | Targeted, where supported and verified |
+| 17 | If store, SDK and host permit and verified | 17.0 only | Targeted, where supported and verified |
+| 18 | If store, SDK and host permit and verified | Not a permanent-signing target | Targeted, where supported and verified |
+| 26 and later | If store, SDK and host permit and verified | Verify channel eligibility independently | Targeted, where supported and verified |
 
-The artifact floor is enforced in Nix and CI: Mode A normal IPA = 13.0,
-TrollStore `.tipa` = 14.0, Sileo `.deb` = 13.0. Latest SDK is used for all.
+The intended Mode B artifact floor is 13.0 (Sileo `.deb`) and 14.0
+(TrollStore `.tipa`, subject to actual eligibility). Mode A's effective floor
+is independently determined per release. Qualify the deployment, signing
+and runtime lanes in Cargo/xtask and CI; use an older compatible toolchain
+where required. This table specifies targets and channel constraints, not
+verified availability of every artifact.
 
 TrollStore and Sileo are separate products. The TrollStore build is
 `com.aspauldingcode.Wawona.ModeB`, packaged as
