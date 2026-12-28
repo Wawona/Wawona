@@ -1,7 +1,7 @@
 # Law inventory for LAWS.bend.
 # Each line is: name sha256 of the law header plus its non-comment body.
-# Update this file only in the same edit as an approved law change.
-# Agents may change proofs and Rust helpers. A dropped or rewritten law fails prove bend until this lock changes.
+# Add new requirements alongside their proofs; ordinary PRs retain accepted base entries.
+# An owner-reviewed policy change is required to rewrite or remove an accepted law.
 stop_idempotent f400ea3304377a4da5a1464b516548505bad31025e4b3273061c56ce74804714
 leaves_idle ef5ebc2b989ab2237f6b70df5cd1b1b01d9f6df61a05a4c06c90040e652b04cd
 ends_running 6a7a1fe37cab846466adae719140dda3eaf268576fe3b944b2772ca7738cd32f
@@ -89,3 +89,6 @@ frac_misaligned 32cb91f7097e6f8a6acf0a582ab0c89023c0670e119427c5c1dcc44a3b0d390c
 sole_sidebar_promotes d7dad279d9776eaf56c755c9ac2ec5516e0cb07f2039a044f8812ce4a875c141
 sole_sidebar_stays d9c4d4798c0d060cdefafed32f48b41772a185521cba67697319f3644cd304b7
 painted_becomes_catalog 6e5be66041ec5facec49a5e3a6a3e28eca9f55b74e414dd26239d9ac9a8a29f3
+retained_requirement_kept b5f7a693c6d34debab5962231f4cb6417c0e587d3c852524efb65229bfceab7d
+retained_requirement_changed_refused dcf7584127b89f6300932c3ced64fb211b7c468d5e1481a65a6fbfbf1b3659c0
+additional_requirement_allowed 9a2c011706d448bedb4cfc4ac3c00f020e544f11c0a055f7f98f59593106d8ae

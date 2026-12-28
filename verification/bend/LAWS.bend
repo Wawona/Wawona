@@ -323,3 +323,15 @@ law sole_sidebar_stays:
 
 law painted_becomes_catalog:
   {Job.sole_sidebar(Job.PaintedSidebar{}) == Job.CatalogSidebar{} : Job.Chrome}
+
+# An accepted requirement cannot disappear or change in an ordinary edit.
+law retained_requirement_kept:
+  {Job.retention_admits(True{}, True{}) == True{} : Bool}
+
+law retained_requirement_changed_refused:
+  {Job.retention_admits(True{}, False{}) == False{} : Bool}
+
+# Adding requirements does not break the existing inventory.
+law additional_requirement_allowed:
+  for unchanged: Bool
+  {Job.retention_admits(False{}, unchanged) == True{} : Bool}

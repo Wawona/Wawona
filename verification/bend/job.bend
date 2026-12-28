@@ -401,3 +401,10 @@ def sole_sidebar(c: Chrome) -> Chrome:
     case LibrarySidebar{}: CatalogSidebar{}
     case CatalogSidebar{}: CatalogSidebar{}
     case PaintedSidebar{}: CatalogSidebar{}
+
+# Admission of a previously accepted North Star requirement.
+# The Rust gate compares exact law-lock entries and target membership.
+def retention_admits(required: Bool, unchanged: Bool) -> Bool:
+  match required:
+    case False{}: True{}
+    case True{}: unchanged

@@ -108,7 +108,7 @@ Push and PR on `development` / `master`. Final job name **Verification report**
 | `cargo xtask prove nix` | parse all `.nix`, flake metadata; no Nix formatter floor (alejandra/nixfmt forbidden); `nix flake check` stays in Gate: packages |
 | `cargo xtask verify no-nix-store` | product surfaces must not embed `/nix/store` paths |
 | `cargo xtask verify no-nix-shell-entry` | `scripts/` and `fastlane/` must not require `nix develop` / `nix build` as entry |
-| `cargo xtask prove bend` | Bend 2.0.40 on `verification/bend` (`bend PROOF.bend` and `--verdict`). Session, nav, keyboard eligibility, clamp axis, SSH port, and protocol predicates. Error if a `.c`/`.h`/`.js` output sits in that directory. Error if `LAWS.bend` disagrees with `laws.lock` |
+| `cargo xtask prove bend` | Bend 2.0.40 on `verification/bend` (`bend PROOF.bend` and `--verdict`). Session, nav, keyboard eligibility, clamp axis, SSH port, and protocol predicates. Error if a `.c`/`.h`/`.js` output sits in that directory. Error if `LAWS.bend` disagrees with `laws.lock`, or accepted laws/target memberships are lost relative to the immutable PR base. Required North Star child job of Verification report |
 
 Helpers: `src/core/invariants.rs`, `src/core/generation_counter.rs`,
 `src/core/wayland/protocol_proofs.rs`, `src/platform/cproof/wawona_cproof.h`,
