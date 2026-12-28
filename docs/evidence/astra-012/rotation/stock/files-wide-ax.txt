@@ -1,0 +1,3 @@
+                                NavigationBar, 0x1089e6940, {{0.0, 24.0}, {874.0, 108.0}}, identifier: 'FullDocumentManagerViewControllerNavigationBar'
+                                  SearchField, 0x1089e7d40, {{78.0, 78.0}, {718.0, 44.0}}, label: 'Search', placeholderValue: 'Search'
+                    TabBar, 0x1112dd900, {{0.0, 338.0}, {874.0, 64.0}}, identifier: 'DOC.browsingModeTabBar', label: 'Tab Bar'

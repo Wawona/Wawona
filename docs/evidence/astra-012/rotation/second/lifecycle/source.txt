@@ -1,0 +1,7 @@
+3B98B263-BF46-4C14-9C83-2B8AC7E94288 iphone
+ad834941bc7d891bc0ebdd03d10397bec4ad517c
+ddcdb88cfc08999756af924f78ce0cc3ee5b6b06
+Xcode 27.3
+Build version 27C47
+27.3
+8b97d7ab0baca6234924f0224aa6dd30d0ee1599127b9f6f726f158b786be70a  Wawona.app/Wawona

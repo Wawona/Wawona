@@ -1,0 +1,7 @@
+              NavigationBar, 0x11070e440, {{0.0, 62.0}, {440.0, 106.0}}, identifier: 'Machines'
+                              SearchField, 0x107d3ae40, {{28.0, 890.0}, {384.0, 28.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+                  Button, 0x110590140, {{16.0, 168.0}, {204.0, 44.0}}, identifier: 'scope-all', label: 'All'
+                  Button, 0x110590500, {{220.0, 168.0}, {204.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned', Selected
+                  Button, 0x1105908c0, {{16.0, 216.0}, {133.3, 44.0}}, identifier: 'machine-tag-filter', label: 'Filter by tag'
+                  Button, 0x110590dc0, {{153.3, 216.0}, {133.3, 44.0}}, identifier: 'machine-sort', label: 'Sort machines by'
+                    TabBar, 0x11058c280, {{0.0, 873.0}, {440.0, 83.0}}, label: 'Tab Bar'

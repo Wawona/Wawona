@@ -1,0 +1,1 @@
+                  Button, 0x112b10500, {{220.0, 168.0}, {204.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned', Selected

@@ -1,0 +1,6 @@
+
+running 1 test
+test build::swift_hooks::tests::split_without_inspector_selects_the_uikit_column_owner ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 758 filtered out; finished in 0.00s
+

@@ -1,0 +1,12 @@
+xcodebuild exit 65
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Native012 testStock]' started.
+    t =    35.16s     Device orientation changed to Landscape Left
+    t =    35.82s     Interface orientation changed to Landscape Right
+    t =    39.38s         Interface orientation changed to Portrait
+    t =    77.81s     Device orientation changed to Portrait
+    t =    80.20s     Device orientation changed to Landscape Left
+WawonaProductUITests.swift:420: error: -[WawonaProductUITests.Native012 testStock] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)")
+    t =   103.33s     Device orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Native012 testStock]' failed (104.069 seconds).
+** TEST FAILED **

@@ -1,0 +1,5 @@
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' started.
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' passed (28.485 seconds).
+Test Case '-[WawonaProductUITests.ProductColumns012 testColumns]' started.
+WawonaProductUITests.swift:394: error: -[WawonaProductUITests.ProductColumns012 testColumns] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.ProductColumns012 testColumns]' failed (40.148 seconds).
