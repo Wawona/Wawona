@@ -1,0 +1,9 @@
+              NavigationBar, {{312.0, 24.0}, {562.0, 54.0}}, identifier: '_TtCC6Wawona9SplitHostP33_CE8FB279DFA4BA1B29156F748A1F63D211EmptyDetail'
+              Toolbar, {{312.0, 0.0}, {562.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Toolbar, {{312.0, 0.0}, {562.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+                    TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                          Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+                            Image, {{343.7, 349.3}, {21.3, 21.7}}, identifier: 'square.3.layers.3d', label: 'Three layered squares in three-dimensional perspective'
+                          Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings'
+                            Image, {{449.0, 350.0}, {20.3, 20.3}}, identifier: 'gearshape.fill', label: 'Gear shape, filled'

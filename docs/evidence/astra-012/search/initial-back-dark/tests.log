@@ -1,0 +1,10 @@
+Test Case '-[WawonaProductUITests.SplitReturn testLibrary]' started.
+    t =     1.11s     Device orientation changed to Landscape Left
+    t =     8.24s Tap "tab-settings" Button
+    t =    12.13s Tap "settings-section-display" Button
+    t =    14.07s Tap "tab-machines" Button
+    t =    18.12s Tap "wwn.machines.row.north" Button
+    t =    20.22s     Device orientation changed to Portrait
+    t =    21.85s Tap "BackButton" Button
+WawonaProductUITests.swift:344: error: -[WawonaProductUITests.SplitReturn testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.SplitReturn testLibrary]' failed (24.323 seconds).

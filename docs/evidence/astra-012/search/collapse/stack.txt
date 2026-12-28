@@ -1,0 +1,46 @@
+EXC_CRASH BF682381-A6FB-4339-8481-C581BCAADE34
+__exceptionPreprocess
+objc_exception_throw
+_userInfoForFileAndLine
+-[UINavigationBar layoutSubviews]
+?
+?
+-[UIView(CALayerDelegate) layoutSublayersOfLayer:]
+-[UINavigationBar layoutSublayersOfLayer:]
+-[CALayer layoutSublayers]
+CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transactio
+CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason)
+-[UIView(Hierarchy) layoutBelowIfNeeded]
+-[UINavigationController _positionNavigationBarHidden:edge:initialOffset:]
+-[UINavigationController _positionNavigationBarHidden:edge:]
+-[UINavigationController _updateBarsForCurrentInterfaceOrientationAndForceBarLayout:]
+-[UIViewController viewDidMoveToWindow:shouldAppearOrDisappear:]
+-[UINavigationController viewDidMoveToWindow:shouldAppearOrDisappear:]
+-[UIView(Internal) _didMoveFromWindow:toWindow:]
+-[UIView(Internal) _didMoveFromWindow:toWindow:]
+-[UIView(Internal) _didMoveFromWindow:toWindow:]
+-[UIView(Internal) _didMoveFromWindow:toWindow:]
+-[UIView(Internal) _didMoveFromWindow:toWindow:]
+__45-[UIView(Hierarchy) _postMovedFromSuperview:]_block_invoke
+-[NSISEngine withBehaviors:performModifications:]
+-[UIView _postMovedFromSuperview:]
+-[UIView(Internal) _addSubview:positioned:relativeTo:]
+function signature specialization <Arg[1] = Stack Promoted from Box> of closure #1 (__C.UINavigationController) -> () in Wawona.TabBarHost.teardown(restoringSession: Wawona.SessionView?) -> ()
+Wawona.TabBarHost.teardown(restoringSession: Wawona.SessionView?) -> ()
+partial apply forwarder for closure #1 () -> () in Wawona.TabBarHost.(rebuildTabController in _BDEB26F15415B20A668056D686E198E6)(on: Wawona.SessionView) -> ()
+partial apply forwarder for reabstraction thunk helper from @callee_guaranteed () -> () to @escaping @callee_guaranteed () -> ()
+reabstraction thunk helper from @escaping @callee_guaranteed () -> () to @callee_unowned @convention(block) () -> ()
++[UIView(Animation) performWithoutAnimation:]
+Wawona.TabBarHost.(rebuildTabController in _BDEB26F15415B20A668056D686E198E6)(on: Wawona.SessionView) -> ()
+Wawona.TabBarHost.sync(on: Wawona.SessionView) -> ()
+Wawona.SessionView.apply(Wawona.Revision) throws -> [Swift.UInt32]
+Wawona.SessionView.take() -> ()
+partial apply forwarder for closure #2 @Swift.MainActor () -> () in closure #2 (__C.CFRunLoopObserverRef?, __C.CFRunLoopActivity) -> () in Wawona.SessionView.take() -> ()
+merged reabstraction thunk helper from @escaping @callee_guaranteed () -> () to @escaping @callee_unowned @convention(block) () -> ()
+_dispatch_call_block_and_release
+_dispatch_client_callout
+<deduplicated_symbol>
+_dispatch_main_queue_drain
+_dispatch_main_queue_callback_4CF
+__CFRUNLOOP_IS_SERVICING_THE_MAIN_DISPATCH_QUEUE__
+__CFRunLoopRun

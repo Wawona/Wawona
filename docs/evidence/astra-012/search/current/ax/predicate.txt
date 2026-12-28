@@ -1,0 +1,4 @@
+    t =    29.59s Checking `Expect predicate `hittable == 1` for object "tab-search" Button`
+    t =    30.62s Checking `Expect predicate `hittable == 1` for object "tab-search" Button`
+    t =    31.62s Checking `Expect predicate `hittable == 1` for object "tab-search" Button`
+    t =    32.58s Checking `Expect predicate `hittable == 1` for object "tab-search" Button`

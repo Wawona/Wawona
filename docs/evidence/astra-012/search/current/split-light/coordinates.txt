@@ -1,0 +1,2 @@
+physical tap (319.0, 791.0, 62.0, 62.0) AX hittable false
+physical tap (346.0, 490.0, 48.0, 48.0) AX hittable false

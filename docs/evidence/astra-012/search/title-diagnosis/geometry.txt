@@ -1,0 +1,7 @@
+Label to root, class, alpha, clipsToBounds, frame in window coordinates
+UILabel 1.00 0 {{15.999999999999986, 119.66666666666667}, {153.33333333333331, 40.666666666666671}} UIExtendedGrayColorSpace 0 0
+_UINavigationBarLargeTitleView 1.00 0 {{0, 116}, {402, 52}} (null)
+Wawona.SceneScroll 1.00 1 {{0, 212}, {402, 830}} (null)
+Wawona.SceneBox 1.00 0 {{0, 168}, {402, 874}}
+Wawona.SceneContent 1.00 0 {{0, 0}, {402, 874}} UIExtendedGrayColorSpace 0 0
+UIViewControllerWrapperView 1.00 0 {{0, 0}, {402, 874}} (null)
