@@ -1,0 +1,226 @@
+name: Wawona actual Wear product carrier
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-actual-product-carrier.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-actual-product-carrier
+  cancel-in-progress: false
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52567542842
+          github-token: ${{ github.token }}
+          name: wawona-wear-capability-product-admission
+          path: prior-admission
+      - name: Verify previous actual product admission receipt and preserve provenance
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(cat prior-admission/product.txt)" = 1b82dec8ff35adf483692a5b74ae9f5ed919e770
+          test "$(cat prior-admission/native-host-source.txt)" = 34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          test "$(cat prior-admission/provider-source.txt)" = 9643c3d877b774364db761519a95b9fa0d1f0b01
+          test "$(cat prior-admission/product-build.exit)" = 0
+          test "$(cat prior-admission/native-module-admission.exit)" = 0
+          grep -F 'product-plan=verified; native-module-staging=verified; backend-capability=not-qualified' prior-admission/status.txt
+          expected=$(awk '{print $1}' prior-admission/product-plan.sha256)
+          printf '%s  %s\n' "$expected" prior-admission/wawona-wear.plan | sha256sum -c
+          test "$(git hash-object prior-admission/existing-android-provider.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          sha256sum prior-admission/wawona-wear.plan prior-admission/ExactModules.json prior-admission/existing-android-provider.kt > proof/prior-admission-digests.txt
+      - name: Fetch immutable shared Wawona Contract and actual native Wear host
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          product=4c0c672e8a97a38c6e808922c1898a8725791df4
+          base=280e3ddaf630dafd9bc61672925cf720cdaa1437
+          framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          git init product
+          git -C product remote add origin https://github.com/Wawona/Wawona.git
+          git -C product fetch --depth=1 origin "$product" "$base"
+          git -C product checkout --detach "$product"
+          test "$(git -C product rev-parse HEAD)" = "$product"
+          test "$(git -C product diff --name-only "$base" "$product")" = apps/wawona-exact3/app.contract
+          git -C product diff "$base" "$product" -- apps/wawona-exact3/app.contract > proof/shared-contract.diff
+          # Product source is the approved successor with three native Back
+          # selector IDs. Retain the earlier admitted plan separately.
+          git init previous-product
+          git -C previous-product remote add origin https://github.com/Wawona/Wawona.git
+          git -C previous-product fetch --depth=1 origin 1b82dec8ff35adf483692a5b74ae9f5ed919e770
+          git -C previous-product show FETCH_HEAD:apps/wawona-exact3/app.contract > proof/admitted-prior.contract
+          diff -u proof/admitted-prior.contract product/apps/wawona-exact3/app.contract > proof/current-back-selector.diff || test "$?" -eq 1
+          test "$(git hash-object proof/admitted-prior.contract)" = "$(cat prior-admission/product-contract-blob.txt)"
+          provider=9643c3d877b774364db761519a95b9fa0d1f0b01
+          module=apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt
+          git init provider-src
+          git -C provider-src remote add origin https://github.com/Wawona/Wawona.git
+          git -C provider-src fetch --depth=1 origin "$provider"
+          test "$(git -C provider-src rev-parse "$provider:$module")" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          git -C provider-src show "$provider:$module" > proof/existing-android-provider.kt
+          test "$(git hash-object proof/existing-android-provider.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          printf '%s\n' "$provider" > proof/provider-source.txt
+          printf '%s\n' "$product" > proof/product.txt
+          git -C product rev-parse HEAD:apps/wawona-exact3/app.contract > proof/product-contract-blob.txt
+          sha256sum product/apps/wawona-exact3/app.contract > proof/product-contract.sha256
+          cp product/exact3-integration.toml proof/product-framework-pin.toml
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$framework"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
+          printf '%s\n' "$framework" > proof/native-host-source.txt
+          # This is a reconciled compatibility probe, NOT a repin of the product's
+          # canonical framework. Keep both provenance facts independently.
+          declared=$(sed -n 's/^pinned_commit = "\([0-9a-f]\{40\}\)"/\1/p' product/exact3-integration.toml)
+          test "${#declared}" -eq 40
+          git init declared-framework
+          git -C declared-framework remote add origin https://github.com/Wawona/exact.git
+          set +e
+          git -C declared-framework fetch --depth=1 origin "$declared" > proof/declared-framework-fetch.log 2>&1
+          fetch_rc=$?
+          set -e
+          printf 'declared=%s\nprobe=%s\nfetch_exit=%s\n' "$declared" "$framework" "$fetch_rc" > proof/framework-pins.txt
+      - name: Stage actual single Product Contract and explicit watch host configuration
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          stage="$GITHUB_WORKSPACE/wear-exact/apps/wawona-wear-product-probe"
+          mkdir -p "$stage"
+          cp -a "$GITHUB_WORKSPACE/product/apps/wawona-exact3/." "$stage/"
+          cmp "$stage/app.contract" "$GITHUB_WORKSPACE/product/apps/wawona-exact3/app.contract"
+          cp "$stage/app.json" ../proof/original-manifest.json
+          jq '.host.android = ((.host.android // {}) + {wear:true,minSdkVersion:29})' "$stage/app.json" > "$stage/manifest.new"
+          mv "$stage/manifest.new" "$stage/app.json"
+          cp "$stage/app.json" ../proof/staged-manifest.json
+          sha256sum "$stage/app.contract" "$stage/app.json" > ../proof/staged-inputs.sha256
+          # Reuse the existing product Android module and keep actual capability
+          # gate absent/false (UI-only, no backend qualification).
+          mkdir -p "$stage/modules/wawona-present/android"
+          cp ../proof/existing-android-provider.kt "$stage/modules/wawona-present/android/WawonaPresent.kt"
+          test "$(git hash-object "$stage/modules/wawona-present/android/WawonaPresent.kt")" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          # Never strip the real native module or substitute a demo provider.
+          test -s "$stage/modules/wawona-present/module.contract"
+          find "$stage/modules/wawona-present" -maxdepth 2 -type f | sort > ../proof/product-presenter-files.txt
+          if test -d "$stage/modules/wawona-present/android"; then
+              echo present > ../proof/android-presenter-directory.txt
+          else
+              echo missing > ../proof/android-presenter-directory.txt
+          fi
+      - name: Install pinned native Android carrier toolchain
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-linux-android wasm32-unknown-unknown
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+          echo "R8_JAR=$ANDROID_HOME/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
+      - name: Compile the real shared Contract through the reconciled Wear host
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu --target x86_64-linux-android --target wasm32-unknown-unknown
+          bash "$GITHUB_WORKSPACE/scripts/provision-exact-ts-tools.sh" "$PWD" "$RUNNER_TEMP/exact-ts-tools" "$GITHUB_WORKSPACE/proof/ts-tools"
+          export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/exact-ts-tools"
+          echo "EXACT_TS_TOOLS_DIR=$EXACT_TS_TOOLS_DIR" >> "$GITHUB_ENV"
+          cargo +1.100.1 build --locked --offline --profile host-dev -p contract --bin contract 2>&1 | tee ../proof/compiler-build.log
+          compiler=target/host-dev/contract
+          sha256sum "$compiler" > ../proof/compiler.sha256
+          set +e
+          "$compiler" build apps/wawona-wear-product-probe/app.contract --target android -o ../proof/wawona-wear.plan --json > ../proof/product-build.json 2> ../proof/product-build.stderr
+          plan_status=$?
+          set -e
+          printf '%s\n' "$plan_status" > ../proof/product-build.exit
+          if [ "$plan_status" -ne 0 ] || ! test -s ../proof/wawona-wear.plan; then
+            echo 'product-plan=blocked; native-Wear-compatibility-probe=not-admitted; native-mount=not-run; emulator=not-run' > ../proof/status.txt
+            cat ../proof/product-build.json ../proof/product-build.stderr
+            exit 1
+          fi
+          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
+      - name: Require actual Android presenter staging with the compiled product plan
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool 2>&1 | tee ../proof/tool-build.log
+          set +e
+          target/host-dev/exact-android-tool stage-native-views ../proof/wawona-wear.plan apps/wawona-wear-product-probe "$RUNNER_TEMP/native-stage" > ../proof/native-module-admission.log 2>&1
+          module_status=$?
+          set -e
+          printf '%s\n' "$module_status" > ../proof/native-module-admission.exit
+          if [ "$module_status" -ne 0 ]; then
+            echo 'product-plan=verified; native-module-staging=blocked; native-mount=not-run; emulator=not-run' > ../proof/status.txt
+            cat ../proof/native-module-admission.log
+            exit 1
+          fi
+          test -s "$RUNNER_TEMP/native-stage/ExactModules.json"
+          cp "$RUNNER_TEMP/native-stage/ExactModules.json" ../proof/
+          echo 'product-plan=verified; native-module-staging=verified; backend-capability=not-qualified; package=not-run; native-mount=not-run; emulator=not-run; physical-watch=not-run' > ../proof/status.txt
+      - name: Build actual canonical signed x86_64 Wear carrier from product source
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/proof/wawona-wear-carrier.apk"
+          app="$PWD/apps/wawona-wear-product-probe"
+          sdk="$RUNNER_TEMP/exact-carrier-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools,ndk}
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
+          ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          ln -s "$ANDROID_HOME/cmdline-tools" "$sdk/cmdline-tools"
+          ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" bash android/hybrid/build.sh "$app" --core --abi x86_64 --profile host-dev --out "$out" 2>&1 | tee ../proof/carrier-build.log
+          test -s "$out"
+          sha256sum "$out" > ../proof/carrier-apk.sha256
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -c -P 16 4 "$out"
+          "$bt/apksigner" verify --verbose "$out" | tee ../proof/carrier-signature.txt
+          "$bt/aapt2" dump badging "$out" > ../proof/carrier-badging.txt
+          grep -Fx "native-code: 'x86_64'" ../proof/carrier-badging.txt
+          grep -q 'android.hardware.type.watch' ../proof/carrier-badging.txt
+          unzip -p "$out" assets/app.plan > ../proof/packaged.plan
+          cmp ../proof/wawona-wear.plan ../proof/packaged.plan
+          unzip -p "$out" assets/ExactModules.json > ../proof/packaged-ExactModules.json
+          cmp ../proof/ExactModules.json ../proof/packaged-ExactModules.json
+          unzip -Z1 "$out" > ../proof/carrier-apk-files.txt
+          grep -Fx assets/app.ibc ../proof/carrier-apk-files.txt
+          unzip -p "$out" assets/app.ibc > ../proof/packaged.ibc
+          unzip -p "$out" lib/x86_64/libexact_android.so > "$RUNNER_TEMP/carrier.so"
+          readelf -h "$RUNNER_TEMP/carrier.so" > ../proof/carrier-native-elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' ../proof/carrier-native-elf.txt
+          sha256sum ../proof/packaged.plan ../proof/packaged.ibc ../proof/packaged-ExactModules.json "$RUNNER_TEMP/carrier.so" > ../proof/carrier-payload.sha256
+          pkg=$(jq -er .app.id "$app/app.json")
+          printf '%s\n' "$pkg" > ../proof/package.txt
+          echo 'actual product signed carrier verified; native stock row projection not mounted; no readiness claim' > ../proof/status.txt
+      - name: Launch actual carrier on one signed round Wear OS emulator for internal baseline
+        run: |
+          set -euo pipefail
+          bash scripts/verify-wear-product-carrier.sh proof
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wawona-wear-actual-product-carrier
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
