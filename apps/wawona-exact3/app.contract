@@ -3148,7 +3148,7 @@ component CatalogControls:
           text "Pinned"
       if compact:
         button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=44 min-height=44:
-          image "symbol:more"
+          image "symbol:filter"
         column id="catalog-options" popover="auto" role="menu" position="absolute":
           button press=chooseField("name") role="menuitemradio" aria-checked=(field == "name") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-name":
             text "Sort by name"
