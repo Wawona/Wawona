@@ -1,0 +1,15 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Rows021 testRows]' started.
+    t =     0.08s     Device orientation changed to Portrait
+    t =     3.88s     Device orientation changed to Landscape Left
+    t =     3.93s         Interface orientation changed to Landscape Right
+    t =    10.22s Tap "wwn.machines.row.test" Cell
+    t =    11.81s Tap "wwn.machines.row.north" Cell
+    t =    28.00s Tap "tab-settings" Button
+    t =    30.02s Tap "settings-section-display" Cell
+    t =    39.15s Tap "tab-machines" Button
+    t =    39.59s     Device orientation changed to Portrait
+    t =    40.10s     Interface orientation changed to Portrait
+    t =    42.19s Tap "BackButton" Button
+Test Case '-[WawonaProductUITests.Rows021 testRows]' passed (51.773 seconds).
+** TEST SUCCEEDED **

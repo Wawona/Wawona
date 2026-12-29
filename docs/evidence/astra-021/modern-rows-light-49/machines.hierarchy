@@ -1,0 +1,37 @@
+row UIImageView 0 {{343.66666666666669, 349.33333333333331}, {21.333333333333314, 21.666666666666686}} parent=_UITabButton:0 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row UIImageView 0 {{343.66666666666669, 349.33333333333331}, {21.333333333333314, 21.666666666666686}} parent=_UITabButton:0 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row Wawona.PlainTypographyLabel 141 {{62, 78}, {0, 0}} parent=Wawona.SceneBox:82 ax=(null) label=Machines hidden=0
+row Wawona.PlainTypographyLabel 65588 {{364, 78}, {0, 0}} parent=Wawona.SceneBox:65554 ax=(null) label=North hidden=0
+row Wawona.SceneImageView 146 {{62, 78}, {0, 0}} parent=Wawona.SceneButton:142 ax=plus label=add hidden=0
+row Wawona.SceneImageView 145 {{62, 78}, {0, 0}} parent=Wawona.SceneButton:143 ax=sidebar.left label=split view horizontally left hidden=0
+row Wawona.SceneImageView 65592 {{364, 78}, {0, 0}} parent=Wawona.SceneButton:65589 ax=pin label=pin hidden=0
+row Wawona.SceneImageView 65591 {{364, 78}, {0, 0}} parent=Wawona.SceneButton:65590 ax=slider.horizontal.3 label=edit hidden=0
+row UIImageView 0 {{74, 84.333333333333329}, {23, 21.666666666666671}} parent=UIView:0 ax=plus label=add hidden=0
+row UIImageView 0 {{74, 83.333333333333329}, {30.666666666666671, 23.666666666666671}} parent=UIView:0 ax=sidebar.left label=split view horizontally left hidden=0
+row UIImageView 0 {{78, 84.5}, {111, 31}} parent=Wawona.RadioSegments:0 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{189, 84.5}, {111, 31}} parent=Wawona.RadioSegments:0 ax=(null) label=(null) hidden=0
+row Wawona.SceneImageView 136 {{304, 78}, {0, 0}} parent=Wawona.SceneButton:122 ax=line.3.horizontal.decrease label=filter hidden=0
+row UIImageView 0 {{50, 346}, {20.666666666666671, 19.333333333333314}} parent=UISearchBarTextField:144 ax=magnifyingglass label=Search hidden=0
+row UIImageView -1030 {{189, 84.5}, {0, 31}} parent=UIImageView:0 ax=(null) label=(null) hidden=0
+row UIImageView -1030 {{300, 84.5}, {0, 31}} parent=UIImageView:0 ax=(null) label=(null) hidden=0
+row Wawona.PlainTypographyLabel 224 {{62, 122}, {0, 0}} parent=Wawona.SceneBox:207 ax=(null) label=Machines hidden=1
+row UILabel 0 {{86, 86}, {0, 15.666666666666657}} parent=UIStackView:0 ax=(null) label=Wayland compositor running. Connect a wl_shm client to the private session socket. hidden=0
+row UILabel 0 {{86, 111.66666666666667}, {0, 13.333333333333329}} parent=UIStackView:0 ax=(null) label=session=north · clients=0 · frames=0 · released=0 · touch=multi-touch /tmp/wwnPXqB9n/wayland-0 hidden=0
+row UILabel 0 {{86, 86}, {0, 15.666666666666657}} parent=UIStackView:0 ax=(null) label=Wayland compositor running. Connect a wl_shm client to the private session socket. hidden=0
+row UILabel 0 {{86, 111.66666666666667}, {0, 13.333333333333329}} parent=UIStackView:0 ax=(null) label=session=test · clients=0 · frames=0 · released=0 · touch=multi-touch /tmp/wwnVSn89u/wayland-0 hidden=0
+row UILabel 0 {{124, 89.666666666666671}, {19, 20.333333333333329}} parent=UIView:0 ax=(null) label=All hidden=0
+row UILabel 0 {{218, 89.666666666666671}, {52.666666666666629, 20.333333333333329}} parent=UIView:0 ax=(null) label=Pinned hidden=0
+row UIImageView 0 {{189, 84.5}, {0, 31}} parent=UIImageView:-1030 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{300, 84.5}, {0, 31}} parent=UIImageView:-1030 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{312.33333333333337, 91.666666666666671}, {27, 16.666666666666657}} parent=UIView:0 ax=line.3.horizontal.decrease label=filter hidden=0
+row Wawona.SceneControl 210 {{78, 122}, {270, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.north label=North, pairing helper · bridge, Tab Open hidden=0
+row Wawona.SceneControl 211 {{78, 176}, {270, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.test label=Test, pairing helper · bridge, Tab Open hidden=0
+row UIView 0 {{78, 122}, {270, 54}} parent=Wawona.SceneControl:210 ax=(null) label=(null) hidden=0
+row Wawona.PlainTypographyLabel 222 {{126, 128}, {43.328125, 22}} parent=Wawona.SceneControl:210 ax=wwn.machines.match-name label=North hidden=0
+row Wawona.PlainTypographyLabel 223 {{126, 152}, {58.09375, 18}} parent=Wawona.SceneControl:210 ax=(null) label=Tab Open hidden=0
+row Wawona.SceneImageView 219 {{98, 139}, {20, 20}} parent=Wawona.SceneControl:210 ax=link label=link hidden=0
+row Wawona.SceneImageView 221 {{318, 144}, {10, 10}} parent=Wawona.SceneControl:210 ax=circle label=Circle hidden=0
+row Wawona.PlainTypographyLabel 216 {{126, 182}, {32.09375, 22}} parent=Wawona.SceneControl:211 ax=wwn.machines.match-name label=Test hidden=0
+row Wawona.PlainTypographyLabel 217 {{126, 206}, {58.09375, 18}} parent=Wawona.SceneControl:211 ax=(null) label=Tab Open hidden=0
+row Wawona.SceneImageView 213 {{98, 193}, {20, 20}} parent=Wawona.SceneControl:211 ax=link label=link hidden=0
+row Wawona.SceneImageView 215 {{318, 198}, {10, 10}} parent=Wawona.SceneControl:211 ax=circle label=Circle hidden=0

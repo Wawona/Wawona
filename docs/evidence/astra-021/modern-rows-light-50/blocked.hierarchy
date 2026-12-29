@@ -1,0 +1,33 @@
+hit UIListContentView tag=0 enabled=1
+hit _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell tag=0 enabled=1
+hit UICollectionView tag=0 enabled=1
+hit Wawona.SceneBox tag=209 enabled=1
+hit Wawona.SceneBox tag=207 enabled=1
+hit Wawona.SceneScroll tag=206 enabled=1
+hit Wawona.SceneBox tag=111 enabled=1
+hit Wawona.SceneScroll tag=109 enabled=1
+hit Wawona.SceneBox tag=83 enabled=1
+hit Wawona.SceneContent tag=81 enabled=1
+hit UIViewControllerWrapperView tag=0 enabled=1
+hit UINavigationTransitionView tag=0 enabled=1
+hit UILayoutContainerView tag=0 enabled=1
+hit _UISplitViewControllerAdaptiveColumnView tag=0 enabled=1
+hit _UISplitViewControllerAdaptiveColumnContainerView tag=0 enabled=1
+hit _UISplitViewControllerAdaptiveColumnContainerView tag=0 enabled=1
+hit UIView tag=0 enabled=1
+hit UIView tag=0 enabled=1
+hit UIViewControllerWrapperView tag=0 enabled=1
+hit UITransitionView tag=0 enabled=1
+hit UILayoutContainerView tag=0 enabled=1
+hit Wawona.SessionView tag=0 enabled=1
+hit UIView tag=0 enabled=1
+hit UIDropShadowView tag=0 enabled=1
+hit UITransitionView tag=0 enabled=1
+hit UIWindow tag=0 enabled=1
+row Wawona.SceneControl 210 {{78, 122}, {270, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.north label=North, pairing helper · bridge, Tab Open hidden=1
+row Wawona.SceneControl 211 {{78, 176}, {270, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.test label=Test, pairing helper · bridge, Tab Open hidden=1
+row UICollectionView 0 {{78, 122}, {270, 108}} parent=Wawona.SceneBox:209 ax=(null) label=(null) hidden=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 122}, {270, 54}} parent=UICollectionView:0 ax=wwn.machines.row.north label=North, pairing helper · bridge, Tab Open hidden=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 176}, {270, 54}} parent=UICollectionView:0 ax=wwn.machines.row.test label=Test, pairing helper · bridge, Tab Open hidden=0
+row UIListContentView 0 {{78, 122}, {226, 54}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 176}, {226, 54}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0

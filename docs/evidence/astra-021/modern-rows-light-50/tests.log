@@ -1,0 +1,7 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Rows021 testRows]' started.
+    t =     4.25s     Device orientation changed to Landscape Left
+    t =     4.33s         Interface orientation changed to Landscape Right
+346: error: -[WawonaProductUITests.Rows021 testRows] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Rows021 testRows]' failed (30.259 seconds).
+** TEST FAILED **
