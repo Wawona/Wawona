@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib,re
 root=Path(__file__).resolve().parent
 pins={47:("fa3f78a488ffa316142ea4cd5c1fad19811a7904","c893e7e6407d353d840766b9d8cf8ee64611c1f9")}
+pins[48]=('4e88747479e49ac3cebfbe45653b28320c8d11d1','653d21d6cd4b4fcd4b5feee6bfe781e91205440b')
 def require(ok,case):
     if not ok:raise SystemExit(str(case))
 def hashes(f):
@@ -30,7 +31,7 @@ for run in sorted(root.glob('modern-*')):
     status=(run/'exit').read_text().strip()
     print(run.name,'exit',status)
     require(status=='0' and 'TEST SUCCEEDED' in (run/'tests.log').read_text(),run)
-    if '-rail-' in run.name or '-named-' in run.name or '-native-' in run.name:
+    if '-clearance-' in run.name or '-native-' in run.name:
         for state in ['full','zero','one','unpinned','two','selected','rotated','restored']:
             ax=tree(state)
             require(ax.count("'machine-add'")==1 and ax.count("'tab-settings'")==1,(run,state))
@@ -43,11 +44,16 @@ for run in sorted(root.glob('modern-*')):
             else:
                 require("sidebar-expand" in ax and 'machines-search' not in ax,state)
                 require(frame(state,'inspector-start')[0]+100 < frame('full','inspector-start')[0],state)
-                require(frame(state,'catalog-rail')[2]==94,state)
+                width=frame(state,'catalog-rail')[2]
+                if '-clearance-' in run.name:
+                    require(add[0]>=62 and add[0]+add[2] <= frame(state,'sidebar-expand')[0],state)
+                    require(112<=width<=160,(state,width))
+                else:
+                    require(width==94,state)
                 require('Selected' in ax,state)
                 for row in [line for line in ax.splitlines() if 'wwn.machines.row.' in line]:
                     x,y,w,h=map(float,re.search(r'\{\{([-.\d]+), ([-.\d]+)\}, \{([.\d]+), ([.\d]+)\}\}',row).groups())
-                    require(62<=x and x+w<=156 and w>=44 and h>=44,(run,state,row))
+                    require(62<=x and x+w<=62+width and w>=44 and h>=44,(run,state,row))
         require('TabBar,' in tree('portrait') and 'tab-search' in tree('portrait'),run)
         require(frame('search','SearchField,')[1]+frame('search','SearchField,')[3] < frame('search','Keyboard,')[1],run)
         require("label: 'Done'" in tree('settings'),run)

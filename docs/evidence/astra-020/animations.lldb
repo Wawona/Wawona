@@ -1,0 +1,4 @@
+expr -l objc++ -- @import UIKit
+expr -l objc++ -O -- ({ NSMutableArray *q=[NSMutableArray array]; for (UIWindow *w in [UIApplication sharedApplication].windows) [q addObject:w.layer]; NSMutableString *s=[NSMutableString string]; for(NSUInteger i=0;i<q.count;i++){CALayer *l=q[i]; if(l.sublayers) [q addObjectsFromArray:l.sublayers]; for(NSString *k in l.animationKeys){CAAnimation *a=[l animationForKey:k];[s appendFormat:@"%@ %@ duration=%.3f repeats=%.1f speed=%.1f",NSStringFromClass([a class]),k,a.duration,a.repeatCount,a.speed];for(CALayer *p=l;p;p=p.superlayer) if(p.delegate)[s appendFormat:@" %@",NSStringFromClass([p.delegate class])];[s appendString:@"\n"];}} s;})
+detach
+quit

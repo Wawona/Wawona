@@ -1,0 +1,16 @@
+Call graph:
+    150 Thread   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 150 start  (in dyld) + 6652
+    +   150 start_sim  (in dyld_sim) + 20
+    +     150 ???  (in Wawona)  load address omitted + 0xe2e0
+    +       150 ???  (in Wawona)  load address omitted + 0x2354
+    +         150 UIApplicationMain  (in UIKitCore) + 124
+    +           150 GSEventRunModal  (in GraphicsServices) + 116
+    +             150 _CFRunLoopRunSpecificWithOptions  (in CoreFoundation) + 496
+    +               137 __CFRunLoopRun  (in CoreFoundation) + 1100
+    +               ! 136 __CFRunLoopServiceMachPort  (in CoreFoundation) + 156
+    +               ! : 136 mach_msg  (in libsystem_kernel.dylib) + 20
+    +               ! :   136 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484
+    +               ! :     136 mach_msg2_internal  (in libsystem_kernel.dylib) + 72
+    +               ! :       136 mach_msg2_trap  (in libsystem_kernel.dylib) + 8
+    +               ! 1 __CFRunLoopServiceMachPort  (in CoreFoundation) + 176

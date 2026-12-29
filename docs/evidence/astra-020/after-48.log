@@ -1,0 +1,14 @@
+ios exit 0
+6219af2caba5d94d1a69bc4697553a369676ea553b0a2847ec1366bf748018d1  app.plan
+macos exit 0
+6219af2caba5d94d1a69bc4697553a369676ea553b0a2847ec1366bf748018d1  app.plan
+android exit 1
+[{"code":"contract-module-target-unsupported","file":"apps/wawona-exact3/app.json","id":"contract-module-target-unsupported","message":"Remove `local/wawona-present` for `android` or choose a supported target. local/wawona-present needs a android implementation under modules/wawona-present/android/","name":"local/wawona-present","pointer"
+web exit 0
+3b4075762a1b2a97151a208da47539a47dd68684d37646b095c0ec4b2a6d8c47  app.plan
+linux exit 0
+3b4075762a1b2a97151a208da47539a47dd68684d37646b095c0ec4b2a6d8c47  app.plan
+windows exit 1
+[{"code":"contract-module-target-unsupported","file":"apps/wawona-exact3/app.json","id":"contract-module-target-unsupported","message":"Remove `local/wawona-present` for `windows` or choose a supported target. local/wawona-present needs a windows implementation under modules/wawona-present/windows/","name":"local/wawona-present","pointer"
+tvos exit 1
+[{"code":"contract-module-target-unsupported","file":"apps/wawona-exact3/app.json","id":"contract-module-target-unsupported","message":"Remove `local/wawona-present` for `tvos` or choose a supported target. local/wawona-present needs a tvos implementation under modules/wawona-present/tvos/","name":"local/wawona-present","pointer":"/packag
