@@ -16,6 +16,9 @@ on:
       - "xtask/src/gfx.rs"
       - "xtask/src/tip.rs"
       - "xtask/src/exact_host.rs"
+      - "xtask/src/exact_source.rs"
+      - "exact3-integration.toml"
+      - "apps/wawona-exact3/**"
       - "scripts/wawona-bridge/**"
       - "scripts/exact-staging/**"
       - "Cargo.toml"
@@ -24,6 +27,9 @@ on:
       - ".github/actions/setup-xtask/**"
       - ".github/actions/setup-workspace-source/**"
       - "deps.lock"
+      - "deps.sources.toml"
+      - "xtask/src/deps/build.rs"
+      - "native_link.rs"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
   pull_request:
@@ -37,6 +43,9 @@ on:
       - "xtask/src/gfx.rs"
       - "xtask/src/tip.rs"
       - "xtask/src/exact_host.rs"
+      - "xtask/src/exact_source.rs"
+      - "exact3-integration.toml"
+      - "apps/wawona-exact3/**"
       - "scripts/wawona-bridge/**"
       - "scripts/exact-staging/**"
       - "Cargo.toml"
@@ -45,6 +54,9 @@ on:
       - ".github/actions/setup-xtask/**"
       - ".github/actions/setup-workspace-source/**"
       - "deps.lock"
+      - "deps.sources.toml"
+      - "xtask/src/deps/build.rs"
+      - "native_link.rs"
       - "Makefile"
       - ".github/workflows/host-wayland.yml"
   workflow_dispatch:
@@ -81,15 +93,23 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: host-wayland
+      - name: Admit committed Exact 3 product handoff
+        id: exact-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin="$(cargo xtask exact-source-pin)"
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Wawona/exact
           path: exact
-          ref: master
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - uses: ./.github/actions/setup-xtask
-        with:
-          key: host-wayland
+          ref: ${{ steps.exact-source.outputs.pin }}
+          persist-credentials: false
       - name: macOS tip and deps mirror
         env:
           EXACT_ROOT: ${{ github.workspace }}/exact

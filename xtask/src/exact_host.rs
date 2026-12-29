@@ -439,6 +439,12 @@ pub fn build_apple_ui_live(t: &ExactTarget, url: &str) -> Result<PathBuf> {
 
 fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -> Result<PathBuf> {
     let exact = exact_root()?;
+    if t.name == "macos" && !matches!(link, ExactLink::UiOnly)
+        && (crate::exact_source::ExactSource::present(&root())
+            || std::env::var("GITHUB_ACTIONS").ok().as_deref() == Some("true"))
+    {
+        return build_exact3_macos(&exact);
+    }
     let link_args = match link {
         ExactLink::Full => prepare_link(t.sdk)?,
         ExactLink::Quick => prepare_link_quick(t.sdk)?,
@@ -481,6 +487,131 @@ fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -
     run(&mut c)?;
     let app = find_wawona_app(&exact, t.name)?;
     mirror_exact_tip_at(t.name, &app)
+}
+
+/// Build the committed product with the *pinned* Exact 3 native CLI, never
+/// the historical Exact 2 `apps/wawona` bun build. Stage beneath Exact/apps
+/// so the product data/logic Cargo paths (`../../../data/seam`, etc.) resolve
+/// to the admitted framework. No tracked source is rewritten.
+fn build_exact3_macos(exact: &Path) -> Result<PathBuf> {
+    use crate::exact_source::ExactSource;
+    use std::process::Stdio;
+    let source = ExactSource::load(&root())?;
+    source.check_framework(exact)?;
+    let _lock = ExactStageLock::acquire()?;
+    // Reject missing XKB data up front, not after expensive Rust/Swift links.
+    crate::backend::macosx_xkb_config_root(&root()).context("macOS XKB runtime data is not provisioned by the source slice; supply the pinned complete database before product qualification")?;
+    let lib = root().join(".build/backend/macosx/lib");
+    // `deps get macosx --build` is the source-based CI prerequisite.
+    // Cargo's incremental artifacts may be reused, but a cached archive
+    // without a fresh successful backend invocation is not product proof.
+    deps::get(deps::GetArgs {
+        sdks: vec!["src".into()], build: false, out: None,
+    })?;
+    backend::main(backend::Args { slice: "macosx".into(), profile: None, out: None })?;
+    let slice = root().join(".deps/macosx/slice.json");
+    let raw = fs::read_to_string(&slice).context("build the macOS source slice first")?;
+    let dirs = crate::native_link::lib_dirs(&raw).map_err(anyhow::Error::msg)?;
+    if !lib.join("libwawona.a").is_file()
+        || !dirs
+            .iter()
+            .any(|d| Path::new(d).join("libxkbcommon.a").is_file())
+    {
+        bail!("Exact 3 requires actual linked Wawona and XKB archives");
+    }
+
+    let staged = exact
+        .join("apps")
+        .join(format!(".wawona-ci-{}", std::process::id()));
+    fs::create_dir(&staged).context("create isolated Exact 3 product stage")?;
+    struct Stage(PathBuf);
+    impl Drop for Stage {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let stage = Stage(staged);
+    let mut archive = cmd("git")
+        .current_dir(root())
+        .args(["archive", "--format=tar", &source.product_tree])
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let result =
+        tar::Archive::new(archive.stdout.take().context("archive stdout")?).unpack(&stage.0);
+    let status = archive.wait()?;
+    result?;
+    if !status.success() {
+        bail!("committed Exact product archive failed: {status}");
+    }
+    let manifest = stage.0.join("app.json");
+    let raw = fs::read_to_string(&manifest)?;
+    let product: Value = serde_json::from_str(&raw)?;
+    let link = product
+        .pointer("/host/macos/link")
+        .and_then(Value::as_array)
+        .context("missing product host.macos.link")?;
+    let mut tokens = vec![format!("-L{}", lib.display())];
+    tokens.extend(dirs.iter().map(|d| format!("-L{d}")));
+    for token in link {
+        let token = token.as_str().context("non-string macOS linker token")?;
+        if token.starts_with("-L") {
+            bail!("product contains a workstation library path: {token}");
+        }
+        tokens.push(token.to_owned());
+    }
+    if !tokens.iter().any(|t| t == "-lwawona") || !tokens.iter().any(|t| t == "-lxkbcommon") {
+        bail!("product manifest must explicitly link Wawona and XKB");
+    }
+    patch_app_json_host_link(&manifest, "macos", &tokens)?;
+    // Build the source CLI under its own rust-toolchain.toml, not Wawona's
+    // inherited nightly. Do not point EXACT_TOOLCHAIN_ROOT at a source checkout
+    // (that variable selects an installed host pack, not source build mode).
+    let target_dir = exact.join("target");
+    run(cmd("cargo")
+        .current_dir(exact)
+        .env_remove("RUSTUP_TOOLCHAIN")
+        .env_remove("EXACT_TOOLCHAIN_ROOT")
+        .env_remove("RUSTFLAGS")
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .env_remove("CARGO_TARGET_DIR")
+        .args([
+            "build",
+            "--locked",
+            "-p",
+            "exact-cli",
+            "--bin",
+            "exact",
+            "--target-dir",
+        ])
+        .arg(&target_dir))?;
+    let cli = target_dir.join("debug/exact");
+    let out = root().join(".build/exact3-wawona-macos-output");
+    if out.exists() {
+        fs::remove_dir_all(&out)?;
+    }
+    run(cmd(cli)
+        .current_dir(&stage.0)
+        .env_remove("RUSTUP_TOOLCHAIN")
+        .env_remove("EXACT_TOOLCHAIN_ROOT")
+        .env_remove("RUSTFLAGS")
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .env_remove("CARGO_TARGET_DIR")
+        .args(["build", "macos", "--unsigned", "--out"])
+        .arg(&out)
+        .arg("--json"))?;
+    let app = out.join("Wawona.app");
+    if !app.join("Contents/MacOS/Wawona").is_file() {
+        bail!("Exact 3 CLI did not emit the Wawona native executable");
+    }
+    source.check_framework(exact)?;
+    let product_after = ExactSource::load(&root())?;
+    if product_after.pin != source.pin
+        || product_after.product_head != source.product_head
+        || product_after.product_tree != source.product_tree
+    {
+        bail!("product source or pin changed during native build");
+    }
+    mirror_exact_tip_at("macos", &app)
 }
 
 /// Public bundle id for Exact `apps/wawona` (agent grade, `cargo ui`, …).

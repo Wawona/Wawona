@@ -121,6 +121,18 @@ pub fn main(a: Args) -> Result<()> {
 
 fn fingerprint() -> Result<String> {
     let mut h = Sha256::new();
+    if crate::exact_source::ExactSource::present(&root()) {
+        // Product source and framework version are authoritative, not the
+        // old Exact checkout's app directory or a stale cached product stamp.
+        let source = crate::exact_source::ExactSource::load(&root())?;
+        let exact = exact_host::exact_root()?;
+        source.check_framework(&exact)?;
+        h.update(source.pin.as_bytes());
+        h.update(source.product_tree.as_bytes());
+        h.update(source.product_head.as_bytes());
+        return Ok(format!("{:x}", h.finalize()));
+    }
+
     for rel in PRODUCT_PATHS {
         let p = root().join(rel);
         if p.is_dir() {

@@ -9,6 +9,7 @@ mod ci;
 mod deps;
 mod exact_agent;
 mod exact_host;
+mod exact_source;
 mod gen;
 mod gate;
 mod gfx;
@@ -72,6 +73,8 @@ enum Cmd {
     Agent(exact_agent::Cmd),
     /// Run tests: rust, ios (Exact host) or android.
     Test(product::Args),
+    /// Validate the committed Exact 3 handoff and emit the full framework SHA.
+    ExactSourcePin,
     /// Write `.deps/macosx/dyld_library_path` from the shared `lib_dirs` reader.
     WriteSliceDyld,
     /// Run `cargo test` with the host slice on the linker and the dynamic loader.
@@ -169,6 +172,7 @@ fn main() -> Result<()> {
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
+        Cmd::ExactSourcePin => exact_source::print_pin(),
         Cmd::WriteSliceDyld => deps::write_dyld_library_path_sidecar(&util::root().join(".deps/macosx")),
         Cmd::Test(a) => product::test(a),
         Cmd::RustTest { cargo_args } => rust_test(cargo_args),
@@ -319,19 +323,35 @@ mod native_link_tests {
         let dirs = crate::native_link::lib_dirs(&raw).unwrap();
         let slice_root = deps.canonicalize().unwrap();
         for dir in &dirs {
-            assert!(Path::new(dir).canonicalize().unwrap().starts_with(&slice_root), "external lib dir: {dir}");
+            assert!(
+                Path::new(dir)
+                    .canonicalize()
+                    .unwrap()
+                    .starts_with(&slice_root),
+                "external lib dir: {dir}"
+            );
         }
         assert_eq!(sidecar.trim_end(), dirs.join(":"));
-        assert_eq!(crate::backend::macosx_dyld_library_path_with_extra(root, None).unwrap(), sidecar.trim_end());
+        assert_eq!(
+            crate::backend::macosx_dyld_library_path_with_extra(root, None).unwrap(),
+            sidecar.trim_end()
+        );
         // The current source recipe deliberately builds a minimal static XKB
         // archive, not a historical dylib tree or Pixman dependency.
-        let archives: Vec<_> =
-            dirs.iter().map(|d| Path::new(d).join("libxkbcommon.a")).filter(|p| p.is_file()).collect();
+        let archives: Vec<_> = dirs
+            .iter()
+            .map(|d| Path::new(d).join("libxkbcommon.a"))
+            .filter(|p| p.is_file())
+            .collect();
         assert_eq!(archives.len(), 1, "exactly one admitted XKB static archive");
         let archive = &archives[0];
         assert!(archive.canonicalize().unwrap().starts_with(&slice_root));
         assert_eq!(&std::fs::read(archive).unwrap()[..8], b"!<arch>\n");
-        let listing = std::process::Command::new("xcrun").args(["ar", "-t"]).arg(archive).output().unwrap();
+        let listing = std::process::Command::new("xcrun")
+            .args(["ar", "-t"])
+            .arg(archive)
+            .output()
+            .unwrap();
         assert!(listing.status.success() && !listing.stdout.is_empty());
         assert!(std::process::Command::new("xcrun")
             .args(["lipo", "-verify_arch", "arm64"])
@@ -339,5 +359,39 @@ mod native_link_tests {
             .status()
             .unwrap()
             .success());
+        let xkb = deps.join("bundle/Resources/share/X11/xkb");
+        assert_eq!(crate::backend::macosx_xkb_config_root(root).unwrap(), xkb);
+        assert!(xkb.join("LICENSE.debian").is_file());
+        // Actual linked native keymap compilation from the generated database,
+        // deliberately excluding host defaults. A directory of empty files
+        // or an incomplete source tar cannot pass this test.
+        let fixture = TestRoot::new();
+        let c = fixture.0.join("keymap.c");
+        let exe = fixture.0.join("keymap");
+        std::fs::write(
+            &c,
+            r#"
+#include <xkbcommon/xkbcommon.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_DEFAULT_INCLUDES);
+    if (!ctx || !xkb_context_include_path_append(ctx, argv[1])) return 2;
+    struct xkb_rule_names names = {.rules = "evdev", .model = "pc105", .layout = "us"};
+    struct xkb_keymap *map = xkb_keymap_new_from_names(ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    if (!map) return 3;
+    struct xkb_state *state = xkb_state_new(map);
+    if (!state) return 4;
+    xkb_keycode_t code = xkb_keymap_key_by_name(map, "AC01");
+    int ok = code != XKB_KEYCODE_INVALID && xkb_state_key_get_one_sym(state, code) == XKB_KEY_a;
+    xkb_state_unref(state);
+    xkb_keymap_unref(map);
+    xkb_context_unref(ctx);
+    return ok ? 0 : 5;
+}
+"#).unwrap();
+        let include = archive.parent().unwrap().parent().unwrap().join("include");
+        assert!(std::process::Command::new("xcrun").args(["--sdk", "macosx", "clang", "-I"]).arg(include).arg(&c).arg(archive).arg("-o").arg(&exe).status().unwrap().success());
+        assert!(std::process::Command::new(exe).arg(xkb).status().unwrap().success());
     }
 }

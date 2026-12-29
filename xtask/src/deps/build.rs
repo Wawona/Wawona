@@ -25,6 +25,14 @@ struct Sources {
     slices: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pkg: BTreeMap<String, Recipe>,
+    macos_xkb_data: Option<DataRecipe>,
+}
+
+#[derive(Deserialize, serde::Serialize)]
+struct DataRecipe {
+    version: String,
+    url: String,
+    sha256: String,
 }
 
 #[derive(Deserialize, serde::Serialize)]
@@ -143,6 +151,9 @@ pub fn build(sdk: &str, dst: &Path) -> Result<()> {
         build_pkg(sdk, name, r, &tc, &cache, &dst.join("pkg").join(name))?;
         built.push(name.as_str());
     }
+    if sdk == "macosx" {
+        stage_xkb_data(all.macos_xkb_data.as_ref().context("macOS source slice missing pinned XKB data recipe")?, &cache, dst)?;
+    }
     write_slice_json(dst, &built)?;
     let _ = std::fs::remove_file(dst.join(".sha256"));
     eprintln!("{sdk}: {} ({})", dst.display(), built.join(" "));
@@ -162,6 +173,9 @@ pub fn slice_id(sdk: &str) -> Result<String> {
             Some(r) => h.update(recipe_id(sdk, r)?.as_bytes()),
             None => h.update(b"missing"),
         }
+    }
+    if sdk == "macosx" {
+        h.update(serde_json::to_vec(all.macos_xkb_data.as_ref().context("macOS source slice missing pinned XKB data recipe")?)?);
     }
     Ok(format!("sha256-src-{}", super::hex(&h.finalize())))
 }
@@ -310,27 +324,85 @@ fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
-fn unpack(name: &str, r: &Recipe, cache: &Path) -> Result<PathBuf> {
+fn fetch_verified(name: &str, url: &str, sha: &str, cache: &Path) -> Result<PathBuf> {
     std::fs::create_dir_all(cache)?;
-    let file = cache.join(r.url.rsplit('/').next().unwrap_or(name));
-    if !file.exists() || super::sha256_file(&file)? != r.sha256 {
-        eprintln!("{name}: downloading {}", r.url);
+    let file = cache.join(url.rsplit('/').next().unwrap_or(name));
+    if !file.exists() || super::sha256_file(&file)? != sha {
+        eprintln!("{name}: downloading {}", url);
         let tmp = file.with_extension("part");
-        let mut body = ureq::get(&r.url).call().with_context(|| format!("GET {}", r.url))?.into_body();
+        let mut body = ureq::get(url).call().with_context(|| format!("GET {}", url))?.into_body();
         let mut f = std::fs::File::create(&tmp)?;
         std::io::copy(&mut body.as_reader(), &mut f)?;
         let got = super::sha256_file(&tmp)?;
-        if got != r.sha256 {
+        if got != sha {
             let _ = std::fs::remove_file(&tmp);
-            bail!("{name}: sha256 {got} does not match deps.sources.toml {}", r.sha256);
+            bail!("{name}: sha256 {got} does not match deps.sources.toml {}", sha);
         }
         std::fs::rename(&tmp, &file)?;
     }
+    Ok(file)
+}
+
+fn unpack(name: &str, r: &Recipe, cache: &Path) -> Result<PathBuf> {
+    let file = fetch_verified(name, &r.url, &r.sha256, cache)?;
     let dir = cache.join(format!("{name}-{}-src", r.version));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     run(cmd("tar").arg("-xf").arg(&file).arg("-C").arg(&dir).arg("--strip-components=1"))?;
     Ok(dir)
+}
+
+/// Stage the generated XKB runtime data from a checksum-verified, data-only
+/// archive. The package's maintainer scripts and control metadata are never run.
+fn stage_xkb_data(recipe: &DataRecipe, cache: &Path, dst: &Path) -> Result<()> {
+    let package = fetch_verified("xkb-data", &recipe.url, &recipe.sha256, cache)?;
+    let work = root().join("target/deps-build/macosx/xkb-data");
+    if work.exists() {
+        std::fs::remove_dir_all(&work)?;
+    }
+    std::fs::create_dir_all(&work)?;
+    let archive = work.join("data.tar.xz");
+    let data = std::process::Command::new("/usr/bin/ar")
+        .args(["-p"])
+        .arg(&package)
+        .arg("data.tar.xz")
+        .output()?;
+    if !data.status.success() || data.stdout.is_empty() {
+        bail!("XKB data archive extraction failed");
+    }
+    std::fs::write(&archive, data.stdout)?;
+    run(cmd("tar")
+        .arg("-xf")
+        .arg(&archive)
+        .arg("-C")
+        .arg(&work)
+        .args(["./usr/share/X11/xkb", "./usr/share/doc/xkb-data/copyright"]))?;
+    let tree = work.join("usr/share/X11/xkb");
+    for part in [
+        "rules/evdev",
+        "symbols/us",
+        "keycodes/evdev",
+        "types/complete",
+        "compat/complete",
+    ] {
+        if !tree.join(part).is_file() || std::fs::metadata(tree.join(part))?.len() == 0 {
+            bail!("incomplete XKB data: {part}");
+        }
+    }
+    let dest = dst.join("bundle/Resources/share/X11/xkb");
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest)?;
+    }
+    std::fs::create_dir_all(dest.parent().unwrap())?;
+    // The package contains three relative rules aliases. Preserve them; the
+    // destination is a private slice, and the verified archive is immutable.
+    run(cmd("cp").args(["-R", "-P"]).arg(&tree).arg(&dest))?;
+    std::fs::copy(
+        work.join("usr/share/doc/xkb-data/copyright"),
+        dest.join("LICENSE.debian"),
+    )?;
+    write(dest.join(".source-sha256"), &recipe.sha256)?;
+    Ok(())
 }
 
 fn write_slice_json(dst: &Path, pkgs: &[&str]) -> Result<()> {
