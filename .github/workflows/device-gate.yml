@@ -41,6 +41,8 @@ on:
       - ".github/workflows/device-e2e-macos.yml"
       - ".github/workflows/device-e2e-linux.yml"
       - ".github/workflows/device-gate.yml"
+      - "scripts/ci/required-scorecard.sh"
+      - "Tests/verify-ci-scorecard.sh"
       - ".github/workflows/product-build.yml"
       - ".github/ci-product-matrix.json"
       - "xtask/src/ci/**"
@@ -153,82 +155,23 @@ jobs:
       - e2e-android
       - e2e-macos
       - e2e-linux
-    if: always() && !cancelled()
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Not the latest commit
-        if: needs.tip.outputs.is_tip != 'true'
-        run: |
-          echo "::notice::SKIP. Newer commit exists. Ignore this run."
-          {
-            echo "# RESULT"
-            echo ""
-            echo "**SKIP** - not the latest commit."
-            echo ""
-            echo "Open the newest Gate: products run instead."
-          } >>"$GITHUB_STEP_SUMMARY"
-
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify fail-closed scorecard fixtures
+        run: bash Tests/verify-ci-scorecard.sh
       - name: Scorecard
-        if: needs.tip.outputs.is_tip == 'true'
         env:
+          TIP_RESULT: ${{ needs.tip.result }}
+          TIP_IS_TIP: ${{ needs.tip.outputs.is_tip }}
+          TIP_REASON: ${{ needs.tip.outputs.reason }}
           E2E_IOS: ${{ needs.e2e-ios.result }}
           E2E_ANDROID: ${{ needs.e2e-android.result }}
           E2E_MACOS: ${{ needs.e2e-macos.result }}
           E2E_LINUX: ${{ needs.e2e-linux.result }}
           PRODUCTS: ${{ needs.products.result }}
-        run: |
-          set -euo pipefail
-          word() {
-            case "$1" in
-              success) echo PASS ;;
-              failure|cancelled) echo FAIL ;;
-              skipped) echo SKIP ;;
-              *) echo "$1" ;;
-            esac
-          }
-          fail=0
-          {
-            echo "# RESULT"
-            echo ""
-            echo "Read this table. Green tip needs every row PASS."
-            echo ""
-            echo "| What | Result |"
-            echo "|---|---|"
-            echo "| Product matrix (ci-product-matrix.json) | $(word "$PRODUCTS") |"
-            echo "| iOS opens | $(word "$E2E_IOS") |"
-            echo "| Android opens | $(word "$E2E_ANDROID") |"
-            echo "| macOS opens | $(word "$E2E_MACOS") |"
-            echo "| Linux catalog | $(word "$E2E_LINUX") |"
-            echo ""
-          } >>"$GITHUB_STEP_SUMMARY"
-          for pair in \
-            "Products:$PRODUCTS" \
-            "iOS:$E2E_IOS" \
-            "Android:$E2E_ANDROID" \
-            "macOS:$E2E_MACOS" \
-            "Linux catalog:$E2E_LINUX"; do
-            name="${pair%%:*}"
-            result="${pair#*:}"
-            echo "$name -> $(word "$result")"
-            if [[ "$result" != "success" ]]; then
-              echo "::error::$name failed (got $result). Fix that before promoting."
-              fail=1
-            fi
-          done
-          if [[ "$fail" -eq 0 ]]; then
-            {
-              echo "## Verdict"
-              echo ""
-              echo "**PASS** - all products OK. Tip can promote when Verification and Gate: packages are also green."
-            } >>"$GITHUB_STEP_SUMMARY"
-            echo "RESULT: PASS"
-          else
-            {
-              echo "## Verdict"
-              echo ""
-              echo "**FAIL** - fix the red row(s). Do not promote."
-            } >>"$GITHUB_STEP_SUMMARY"
-            echo "RESULT: FAIL"
-          fi
-          exit "$fail"
+        run: bash scripts/ci/required-scorecard.sh products
