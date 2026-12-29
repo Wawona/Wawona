@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 46208a9d32baba9bd94807d9b4975d8bf6b36e48
+          ref: 7eceacaea05c31cd0c9de2b5a3a5ed75885dfbfb
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
