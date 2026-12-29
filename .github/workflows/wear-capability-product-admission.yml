@@ -27,17 +27,18 @@ jobs:
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           git init product
           git -C product remote add origin https://github.com/Wawona/Wawona.git
-          git -C product fetch --depth=1 origin "$product"
-          git -C product checkout --detach FETCH_HEAD
+          git -C product fetch --depth=1 origin "$product" "$base"
+          git -C product checkout --detach "$product"
           test "$(git -C product rev-parse HEAD)" = "$product"
-          git -C product fetch --depth=1 origin "$base"
           test "$(git -C product diff --name-only "$base" "$product")" = apps/wawona-exact3/app.contract
           git -C product diff "$base" "$product" -- apps/wawona-exact3/app.contract > proof/shared-contract.diff
           provider=9643c3d877b774364db761519a95b9fa0d1f0b01
           module=apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt
-          git -C product fetch --depth=1 origin "$provider"
-          test "$(git -C product rev-parse "$provider:$module")" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
-          git -C product show "$provider:$module" > proof/existing-android-provider.kt
+          git init provider-src
+          git -C provider-src remote add origin https://github.com/Wawona/Wawona.git
+          git -C provider-src fetch --depth=1 origin "$provider"
+          test "$(git -C provider-src rev-parse "$provider:$module")" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          git -C provider-src show "$provider:$module" > proof/existing-android-provider.kt
           test "$(git hash-object proof/existing-android-provider.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
           printf '%s\n' "$provider" > proof/provider-source.txt
           printf '%s\n' "$product" > proof/product.txt
