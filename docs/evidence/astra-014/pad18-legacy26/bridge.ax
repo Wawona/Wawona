@@ -1,0 +1,17 @@
+Window (Main), {{0.0, 0.0}, {1180.0, 820.0}}
+NavigationBar, {{0.0, 88.0}, {312.0, 50.0}}, identifier: 'Settings'
+SearchField, {{20.0, 95.0}, {208.0, 36.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings', value: Bri, Keyboard Focused
+NavigationBar, {{312.0, 88.0}, {868.0, 50.0}}, identifier: 'Bridge'
+StaticText, {{720.0, 103.0}, {52.5, 20.5}}, label: 'Bridge'
+Other, {{0.0, 0.0}, {1180.0, 820.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 138.0}, {312.0, 260.0}}, identifier: 'wawona-settings'
+ScrollView, {{0.0, 138.0}, {312.0, 69.5}}, identifier: 'wawona-settings-catalog'
+Button, {{20.0, 138.0}, {272.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge', Selected
+StaticText, {{62.0, 153.0}, {218.0, 22.0}}, label: 'Bridge'
+ScrollView, {{312.0, 138.0}, {868.0, 260.0}}, identifier: 'wawona-settings-bridge'
+StaticText, {{348.0, 190.0}, {621.5, 22.0}}, label: 'Guest Runtime'
+Button, {{981.5, 183.0}, {162.5, 36.0}}, identifier: 'select-guestRuntime', label: 'Guest Runtime'
+StaticText, {{348.0, 240.0}, {324.0, 22.0}}, label: 'Control Socket'
+TextField, {{684.0, 240.0}, {460.0, 22.0}}, identifier: 'input-bridgeControlSock', label: 'Control Socket', placeholderValue: '/tmp/wawona-bridge.sock', value: /tmp/wawona-bridge...
+Switch, {{1093.0, 283.0}, {51.0, 31.0}}, identifier: 'switch-rootlessWindows', label: 'Rootless Windows', value: 1
+StaticText, {{348.0, 332.0}, {796.0, 36.0}}, label: 'Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host.'

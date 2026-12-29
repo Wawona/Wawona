@@ -1,0 +1,3 @@
+Window (Main), {{0.0, 0.0}, {834.0, 1210.0}}
+NavigationBar, {{0.0, 32.0}, {834.0, 106.0}}
+StaticText, {{20.0, 89.5}, {130.0, 41.0}}, label: 'Recents'

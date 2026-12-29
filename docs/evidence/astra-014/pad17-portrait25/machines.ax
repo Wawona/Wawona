@@ -1,0 +1,27 @@
+Window (Main), {{0.0, 0.0}, {820.0, 1180.0}}
+NavigationBar, {{0.0, 24.0}, {312.0, 102.0}}, identifier: 'Machines'
+StaticText, {{118.0, 39.0}, {76.5, 20.5}}, label: 'Machines'
+Button, {{258.5, 27.0}, {41.5, 44.0}}, identifier: 'machine-add', label: 'Add Machine'
+SearchField, {{20.0, 75.0}, {272.0, 36.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+NavigationBar, {{312.0, 24.0}, {508.0, 50.0}}, identifier: 'North'
+StaticText, {{543.0, 39.0}, {46.0, 20.5}}, label: 'North'
+Button, {{709.5, 27.0}, {46.5, 44.0}}, identifier: 'inspector-pin', label: 'Pin machine'
+Button, {{764.0, 27.0}, {44.0, 44.0}}, identifier: 'inspector-edit', label: 'Edit machine'
+Other, {{0.0, 0.0}, {820.0, 1180.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 126.0}, {312.0, 989.0}}, identifier: 'wawona-machines'
+Button, {{16.0, 126.0}, {116.0, 44.0}}, identifier: 'scope-all', label: 'All', Selected
+Button, {{132.0, 126.0}, {116.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned'
+Other, {{0.0, 170.0}, {312.0, 121.5}}, identifier: 'wawona-machines-list-wrap'
+ScrollView, {{0.0, 170.0}, {312.0, 105.5}}, identifier: 'wawona-machines-rows', label: 'Machines'
+Button, {{20.0, 204.0}, {272.0, 54.0}}, identifier: 'wwn.machines.row.north', label: 'North, pairing helper · bridge, Remote', Selected
+StaticText, {{64.0, 210.0}, {43.3, 22.0}}, identifier: 'wwn.machines.match-name', label: 'North'
+Other, {{16.0, 126.0}, {232.0, 44.0}}, identifier: '109', label: 'Machines scope'
+Other, {{0.0, 126.0}, {312.0, 1180.0}}, identifier: 'wawona-client-panel-library'
+Other, {{312.0, 74.0}, {508.0, 1180.0}}, identifier: 'wawona-machine-inspector'
+Button, {{332.0, 86.0}, {62.0, 44.0}}, identifier: 'inspector-start', label: 'Start'
+StaticText, {{332.0, 86.0}, {0.0, 0.0}}, label: 'Start'
+StaticText, {{344.0, 97.5}, {37.5, 20.5}}, label: 'Start'
+Button, {{332.0, 234.5}, {468.0, 52.0}}, identifier: 'inspector-tags', label: 'Edit machine tags'
+TabBar, {{0.0, 1115.0}, {820.0, 65.0}}, label: 'Tab Bar'
+Button, {{109.0, 1116.0}, {304.0, 49.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+Button, {{417.0, 1116.0}, {294.0, 49.0}}, identifier: 'tab-settings', label: 'Settings'

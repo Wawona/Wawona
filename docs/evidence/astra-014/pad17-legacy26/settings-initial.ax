@@ -1,0 +1,30 @@
+Window (Main), {{0.0, 0.0}, {1180.0, 820.0}}
+NavigationBar, {{0.0, 24.0}, {312.0, 102.0}}, identifier: 'Settings'
+StaticText, {{123.0, 39.0}, {66.5, 20.5}}, label: 'Settings'
+SearchField, {{20.0, 75.0}, {272.0, 36.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings'
+NavigationBar, {{312.0, 24.0}, {868.0, 50.0}}, identifier: 'Display'
+Other, {{0.0, 0.0}, {1180.0, 820.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 126.0}, {312.0, 629.0}}, identifier: 'wawona-settings'
+ScrollView, {{0.0, 126.0}, {312.0, 589.5}}, identifier: 'wawona-settings-catalog'
+Button, {{20.0, 126.0}, {272.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+Button, {{20.0, 178.0}, {272.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{20.0, 230.0}, {272.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{20.0, 282.0}, {272.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{20.0, 334.0}, {272.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{20.0, 386.0}, {272.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{20.0, 438.0}, {272.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{20.0, 490.0}, {272.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+StaticText, {{62.0, 505.0}, {218.0, 22.0}}, label: 'Bridge'
+Button, {{20.0, 542.0}, {272.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{20.0, 594.0}, {272.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{20.0, 646.0}, {272.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{312.0, 74.0}, {868.0, 681.0}}, identifier: 'wawona-settings-display'
+Switch, {{1093.0, 118.0}, {51.0, 31.0}}, identifier: 'switch-colorOperations', label: 'Color Operations / HDR', value: 1
+Switch, {{1093.0, 169.0}, {51.0, 31.0}}, identifier: 'switch-forceSsd', label: 'Force Server-Side Decorations', value: 0
+Switch, {{1093.0, 220.0}, {51.0, 31.0}}, identifier: 'switch-respectSafeArea', label: 'Respect Safe Area', value: 1
+Button, {{1036.0, 271.0}, {108.0, 36.0}}, identifier: 'select-compositorBackend', label: 'Display Backend'
+Switch, {{1093.0, 327.0}, {51.0, 31.0}}, identifier: 'switch-nestedCompositors', label: 'Nested Compositors', value: 1
+Switch, {{1093.0, 378.0}, {51.0, 31.0}}, identifier: 'switch-multipleClients', label: 'Multiple Clients', value: 1
+TabBar, {{0.0, 755.0}, {1180.0, 65.0}}, label: 'Tab Bar'
+Button, {{169.0, 756.0}, {424.0, 49.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{597.0, 756.0}, {414.0, 49.0}}, identifier: 'tab-settings', label: 'Settings', Selected

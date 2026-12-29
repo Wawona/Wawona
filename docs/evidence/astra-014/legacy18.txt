@@ -1,0 +1,9 @@
+bar Machines {{0, 88}, {312, 116}} style=0 mode=2
+bar North {{0, 88}, {508, 50}} style=0 mode=2
+UIView {{0, 0}, {272, 54}} color=UIExtendedGrayColorSpace 1 1 radius=10.000000
+Wawona.PlainTypographyLabel {{44, 6}, {43.328125, 22}} color=UIExtendedGrayColorSpace 0 0 radius=0.000000
+Wawona.PlainTypographyLabel {{44, 30}, {133.234375, 18}} color=(null) radius=0.000000
+Wawona.SceneImageView {{16, 17}, {20, 20}} color=(null) radius=0.000000
+Wawona.SceneImageView {{246, 22}, {10, 10}} color=(null) radius=0.000000
+selected <UIBackgroundConfiguration: <address>; Base Style = List Sidebar Cell; cornerRadius = 10; backgroundColor = <UIDynamicSystemColor: <address>; name = systemBackgroundColor>; shadowProperties = <UIShadowProperties: <address>; color = UIExtendedGrayColorSpace 0 1;; opacity = 0.08; radius = 12.0; offset = (0.0, 4.0)>>
+selected <UIBackgroundConfiguration: <address>; Base Style = List Accompanied Sidebar Cell; cornerRadius = 10; backgroundColor = <UIDynamicSystemColor: <address>; name = systemBackgroundColor>; shadowProperties = <UIShadowProperties: <address>; color = UIExtendedGrayColorSpace 0 1;; opacity = 0.08; radius = 12.0; offset = (0.0, 4.0)>>

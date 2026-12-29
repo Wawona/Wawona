@@ -1,0 +1,14 @@
+pad17-portrait24 machines (20.0, 204.0, 292.0, 54.0) ffffff 288 f2f2f7 288
+pad17-portrait24 bridge (20.0, 490.0, 292.0, 52.0) ffffff 288 ffffff 288
+pad27-portrait24 machines (16.0, 272.0, 280.0, 54.0) ced2dc 288 e2e6f0 288
+pad27-portrait24 bridge (16.0, 558.0, 280.0, 52.0) ced2dc 288 e2e6f0 288
+pad17-portrait25 machines (20.0, 204.0, 272.0, 54.0) dedee3 288 f2f2f7 288
+pad17-portrait25 bridge (20.0, 490.0, 272.0, 52.0) dedee3 288 f2f2f7 288
+pad17-legacy25 return (20.0, 204.0, 272.0, 54.0) dedee3 288 f2f2f7 288
+pad17-legacy25 bridge-closed (20.0, 490.0, 272.0, 52.0) dedee3 288 f2f2f7 288
+pad17-legacy26 return (20.0, 204.0, 272.0, 54.0) dedee3 288 f2f2f7 288
+pad17-legacy26 bridge-closed (20.0, 490.0, 272.0, 52.0) dedee3 288 f2f2f7 288
+pad18-legacy25 return (20.0, 268.0, 272.0, 54.0) ffffff 288 ffffff 288
+pad18-legacy25 bridge-closed (20.0, 568.0, 272.0, 52.0) ffffff 288 ffffff 288
+pad18-legacy26 return (20.0, 268.0, 272.0, 54.0) ffffff 288 f2f2f7 288
+pad18-legacy26 bridge-closed (20.0, 568.0, 272.0, 52.0) ffffff 288 f2f2f7 288

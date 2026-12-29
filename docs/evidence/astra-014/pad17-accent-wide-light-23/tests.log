@@ -1,0 +1,11 @@
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' started.
+    t =     3.85s Tap "tab-settings" Button
+    t =     5.35s Tap "settings-section-display" Button
+    t =     9.34s Tap "settings-section-input" Button
+    t =    13.35s Tap "settings-section-graphics" Button
+    t =    17.61s Tap "settings-section-bridge" Button
+    t =    21.69s Tap "settings-section-about" Button
+    t =    24.64s Tap "settings-section-display" Button
+    t =    27.67s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' passed (29.552 seconds).
+** TEST SUCCEEDED **

@@ -48,21 +48,36 @@ with tempfile.TemporaryDirectory() as tmp:
             require('select-logLevel' in (folder/'about.ax').read_text(),'picker')
             require("label: 'Info', Selected" in (folder/'menu.ax').read_text(),'Info')
             print(folder.name,'ok')
+    for n in (23,24):
+        for dev,shape in [('pad17','wide')]+([('pad27','wide')] if n==23 else []):
+            for theme,colors in expected.items():
+                folder=root/f'{dev}-accent-{shape}-{theme}-{n}'
+                check(folder)
+                for key,color in zip(['display','input','graphics','bridge','return'],colors):
+                    actual=sample(folder,key)
+                    require(actual==color,(folder,key,actual,color))
+                require('select-logLevel' in (folder/'about.ax').read_text(),folder)
 def manifest(path):
     return {k:v for v,k in (row.split('  ',1) for row in path.read_text().splitlines())}
-for n,pin in [(22,'b57b8d6256f74b11f5e24cc6ba326868d80b1eef'),(23,'66dbb9735714e7fe6a28f7ee31a4cfbf694a2094')]:
+for n,pin in [(22,'b57b8d6256f74b11f5e24cc6ba326868d80b1eef'),(23,'66dbb9735714e7fe6a28f7ee31a4cfbf694a2094'),(24,'a2646712c6c9ca3b3cd69399d213647dc4b7b1ce'),(25,'f2bb6263795bc8ca6075ec957a5caa43b0bfb64d'),(26,'786bc403b832e7699b74f8370918827d71b2e926')]:
     build=root/f'build{n}'
     receipt=build/'Wawona.app.astra-receipt'
     attrs=dict(line.split('=',1) for line in receipt.read_text().splitlines()[:8])
-    require(attrs['product']==pin and attrs['framework']=='0ba47de3134276db04cb8f7cbd953a2221a040b3','pin')
+    require(attrs['product']==pin and attrs['framework']==('40af7c9b98c3f4e094eb06a53801d8583d14f4fd' if n==26 else '5ec65cd4c9999754d12bff6674c6d62a3508624a' if n==25 else '36d88b006e1ff085d71952b91c7119aa70ca8532' if n==24 else '0ba47de3134276db04cb8f7cbd953a2221a040b3'),'pin')
     art=manifest(build/'artifacts.sha256')
     require(digest(receipt)==art[receipt.name] and art['link.map']==attrs['link_map_sha256'],'receipt')
-    installed=manifest(build/f'modern-installed{n}.sha256')
+    profile='pad17' if n>=24 else 'modern'
+    installed=manifest(build/f'{profile}-installed{n}.sha256')
     require(installed['Wawona']==attrs['executable_sha256'],'app')
     for file in ('Wawona','Info.plist','app.ibc'):
         require(installed[file]==art['Wawona.app/'+file],file)
     for path in build.glob('*-installed*.sha256'):
         require(manifest(path)==installed,path)
+for dev in ("pad17","pad27"):
+    check(root/f'{dev}-stock14')
+    for n in (23,24):
+        check(root/f'{dev}-portrait{n}')
+        require((root/f'build{n}/{dev}-installed{n}.sha256').is_file(),dev)
 split=root/'modern-split23'
 check(split)
 for state in ('rotated','selected-test','restored','after-north','after-test'):
@@ -74,3 +89,17 @@ for key in ('north','test'):
     require('wwn.compositor.surface' in ax and 'wawona-present-'+key in ax and 'session-close-active' in ax,key)
 require('wawona-settings-display' in (split/'settings-rotated.ax').read_text(),'Settings')
 print('Pinned builds and session selection verified')
+
+for dev in ('pad17','pad18'):
+    for n in (25,26):
+        d=root/f'{dev}-legacy{n}'
+        check(d)
+        require((root/f'build{n}/{dev}-installed{n}.sha256').is_file(), dev)
+        for name,term in [('return','wwn.machines.row.north'),('bridge-closed','settings-section-bridge')]:
+            ax=(d/(name+'.ax')).read_text()
+            require(re.search(re.escape(term)+".*Selected",ax),d)
+            def bounds(needle):
+                row=next(r for r in ax.splitlines() if needle in r)
+                return list(map(float,re.search(r'\{\{([-.\d]+), ([-.\d]+)\}, \{([.\d]+), ([.\d]+)\}\}',row).groups()))
+            row=bounds(term)
+            require(row[3]>=44 and row[0::2]==bounds("SearchField,")[0::2],(d,name,row))

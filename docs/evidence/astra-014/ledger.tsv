@@ -33,3 +33,79 @@ d62172c4a0bbc6c16b29a273cd234585fec08852c775de1ee93f6bd44345a6b0	modern-split23/
 428be405075b863142f4ea0e51a158bd2999a708c3e3954e6ea178cbf55704e7	modern-split23/rotated.png	scope-all, wwn.machines.row.north, tab-machines	Review selection and visibility
 4a0618fef090f42e4005cecee4ca44669092555c5e5dfe5155306668b695a73b	modern-split23/selected-test.png	scope-all, wwn.machines.row.test, tab-machines	Review selection and visibility
 8830eeebed1a35b390db0c615a795ef1d95eee2ab62e2866640d6ae5b26e1da6	modern-split23/settings-rotated.png	settings-section-display, tab-settings	Review selection and visibility
+d89651520d92ad6b95207f810967a600d56aaedb46a89e88953a4b92507a23cd	pad17-accent-wide-dark-23/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+4d7db0238bcc075307156086adfc881bad7bca1093f8c90500c073555df4062c	pad17-accent-wide-dark-23/bridge.png	Orange Bridge track	Compare against native section role
+9ff482e152112407a9537bfa0195fe5157f7824b98a66e4497e8164f6859347b	pad17-accent-wide-dark-23/display.png	Blue Display track	Compare against native section role
+b58412f3994328fbacf6b0f1b4b09a89a5733c71b2e0e8da5e406d029862c2be	pad17-accent-wide-dark-23/graphics.png	Red Graphics track	Compare against native section role
+ad69cd78e1ea4c869a80e0c6adca45e388d919866dbe6d2d753c91a5abd27780	pad17-accent-wide-dark-23/input.png	Purple Input track	Compare against native section role
+cc8675e53c8883bf6efe08e89776dbf4e58262fd7d70af79a0c7db0c8403e37e	pad17-accent-wide-dark-23/machines.png	Root Machines selected	Check isolation after route change
+5f11f04f55a97abf3abb703896e1d812dfb9dd11006db3e7688af7c3d35add9e	pad17-accent-wide-dark-24/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+bc0299b0eaae909e5897883d3b8c126573e59009b5fe39d79872ca84182920dc	pad17-accent-wide-dark-24/bridge.png	Orange Bridge track	Compare against native section role
+3c9c594c3e2d7af4ce9367d07bd1d5d2d120a718a93dce1c58e40fa4a8c8eb23	pad17-accent-wide-dark-24/display.png	Blue Display track	Compare against native section role
+8c35db033195d880d192860b4227101e9b70a0e834c484ae6fd10ce2efd0bffd	pad17-accent-wide-dark-24/graphics.png	Red Graphics track	Compare against native section role
+780e7245647b19532653390bf48c38e3397e83a3475eafffebcd4b4bb01f4ac3	pad17-accent-wide-dark-24/input.png	Purple Input track	Compare against native section role
+873732686a8e78714de9e74cf2ffdd83d0c403fe2bea47b7e3d3982ca1fc53bb	pad17-accent-wide-dark-24/machines.png	Root Machines selected	Check isolation after route change
+ae50932742e60c9d5393808cf587226b481cf9aa1bfce9cb404fe827af1fd84a	pad17-accent-wide-light-23/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+2534c83c0d11eb0571e67353830cab13d3679b2f8618a2eb869ee33878b6e614	pad17-accent-wide-light-23/bridge.png	Orange Bridge track	Compare against native section role
+4960729f4b6def0b6791b5eb78a2a93e32a387dc3c20a8f01a056e8b40326681	pad17-accent-wide-light-23/display.png	Blue Display track	Compare against native section role
+d6571b6215209701429e56e2961938f40a4a3a2c17d7fd23a9866acb66ae7160	pad17-accent-wide-light-23/graphics.png	Red Graphics track	Compare against native section role
+bdef64ca55ace48964807eb3f6d5dc7d54dba298fb439843bacdda95487792af	pad17-accent-wide-light-23/input.png	Purple Input track	Compare against native section role
+3e64b4a906058387ea770438c8e1b0c96f746251dcdd8641f649e8ee773df838	pad17-accent-wide-light-23/machines.png	Root Machines selected	Check isolation after route change
+d577a6b245bec3d8ec564d474766a23ff78e43c0f67f35b5123d297353c8b16a	pad17-accent-wide-light-24/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+1b3c2211afb49f8bd8ed3e7007e954e78db0f3fa1fdf35a599b84086bdc65460	pad17-accent-wide-light-24/bridge.png	Orange Bridge track	Compare against native section role
+0127e4a49e74b998d30d6980b1949d0ebda9f68c5ce48661fa887734d7bcb598	pad17-accent-wide-light-24/display.png	Blue Display track	Compare against native section role
+b069a8688b6273bdcdedbc80a617f4028d2a9d5ca354d31d15a75ff07e094a0a	pad17-accent-wide-light-24/graphics.png	Red Graphics track	Compare against native section role
+f1039557133f2e0487cd0284c03ca8c502ea57ff9ea5fd06f4d2f892a3984ae0	pad17-accent-wide-light-24/input.png	Purple Input track	Compare against native section role
+120c80fff63c2dd429826fdbecd5b80c488a79391673107d1887155c4c99f469	pad17-accent-wide-light-24/machines.png	Root Machines selected	Check isolation after route change
+0315390cac82c22f98c882a0ab18b772f53566691018501b2fc7f1781bd7295e	pad17-legacy25/bridge-closed.png	Cancel restored the full catalog with Bridge selected	Compare selection and search field bounds
+19d7d82278699c7b791c263e8408216fd21445c104e52bc8affc767588105b1c	pad17-legacy25/bridge.png	Display filtered out while editing Bri	Compare selection and search field bounds
+38e6d761de863fd81ca8a0df4ecc56eb81e837e45aed494898330ba065153de7	pad17-legacy25/catalog.png	scope-all, wwn.machines.row.north, tab-machines	Compare selection and search field bounds
+98873ab085461d98b47fc4567b42f7bda1de39377c344b6042869ac4d0d69d9d	pad17-legacy25/display.png	Blue Display track	Compare selection and search field bounds
+4c82b0ca27dec851d61689bac62f2ee138be8764eb880f9a374152fdfa2ede02	pad17-legacy25/filtered-settings.png	Display filtered out while editing Bri	Compare selection and search field bounds
+68f23c60ad762aac50367530cf43b569b5d84aa27cb64ff8ed6d63a55e8a52b6	pad17-legacy26/bridge-closed.png	Cancel restored the full catalog with Bridge selected	Compare selection and search field bounds
+aee14318a838f6da460d629ff171fb3a3aff96226f2734fa04a5fe67b648a468	pad17-legacy26/bridge.png	Display filtered out while editing Bri	Compare selection and search field bounds
+4dd8993a86caf00aa2e99a77c558c2666afd14429311dcd513111d74b13d537e	pad17-legacy26/catalog.png	scope-all, wwn.machines.row.north, tab-machines	Compare selection and search field bounds
+c0bacdfba1f07dc9e431e616e38cda02aaf78a97aa3d7770415d0019f42fbcd8	pad17-legacy26/display.png	Blue Display track	Compare selection and search field bounds
+d5c4c445b2ce4cc89c69c9f96a53b862d841285eb6b17f67c19c7d4955c0324c	pad17-legacy26/filtered-settings.png	Display filtered out while editing Bri	Compare selection and search field bounds
+269eed893e54df18087a9a0eb5445df05f4b3fd63a72877085098d00a8c57c79	pad17-portrait23/bridge.png	Guest Runtime picker at y=294.5	Compare title, search and first control positions with geometry.py
+172a190555b19d7e3df0c1d6f22c745e067cbd09a8ff389987c9b3f15f96391f	pad17-portrait23/machines.png	North inspector visible with native search	Compare title, search and first control positions with geometry.py
+2e980ea499876de4dc1a7adb40c2995fe45079d3912c6c76c47c0ba50c52f5b4	pad17-portrait24/bridge.png	Guest Runtime picker at y=119.0	Compare title, search and first control positions with geometry.py
+e384367f1c7445d500e5994b1e35364eb7a22f27fc001faa373e849576698624	pad17-portrait24/machines.png	North inspector visible with native search	Compare title, search and first control positions with geometry.py
+f816d89c95fafdd7c4689b866b3ecd93bae447584100ba4236a3fb80472d6b59	pad17-portrait25/bridge.png	Guest Runtime picker at y=119.0	Compare title, search and first control positions with geometry.py
+786cffc345dacde8f884f65384590bd7a0d849167ee41dc65fe540071f5a4c10	pad17-portrait25/machines.png	North inspector visible with native search	Compare title, search and first control positions with geometry.py
+adc6f7ce5d98266702a953b46b15e801a33bc7a1825d19b357b2e5bfe7d2c25e	pad17-search25/bridge.png	Display filtered out while editing Bri	Compare selection and search field bounds
+625c4cf9367c94c2826a5f143c04b86aeea4dc013bb1b6fe901a995671ece79f	pad17-search25/catalog.png	scope-all, wwn.machines.row.north, tab-machines	Compare selection and search field bounds
+89ba6822c5b07425988c79f7657cc7114a6d0a85fef1f957d5804b8e932d7f56	pad17-search25/filtered-settings.png	Display filtered out while editing Bri	Compare selection and search field bounds
+8a29e141ee4d7887340a2bdea342071fb6edef2f2bd05e474e5a32a557fded6d	pad17-search25/settings-initial.png	settings-section-bridge, tab-settings	Compare selection and search field bounds
+1d151c469e14bb9658e166e3a4cda88f890688a239e35fdb51bcf4ac03941ac5	pad18-legacy25/bridge-closed.png	Cancel restored the full catalog with Bridge selected	Restore contrast behind white system selection
+3e97b528d4ebb4fd7f1f2db24930421e2661baf71cadfea73cb97d849b070fd8	pad18-legacy25/bridge.png	Display filtered out while editing Bri	Compare selection and search field bounds
+d5c5e8aa1c202b5cf6bef7f0a33384fb1199913670c5cca25a1d7eb483736c00	pad18-legacy25/catalog.png	scope-all, wwn.machines.row.north	Compare selection and search field bounds
+28b3d83559a3aca820085560748f36cfd1d227911e124c65741322d0891dafea	pad18-legacy25/display.png	Blue Display track	Compare selection and search field bounds
+753bef9090af42445f28ba1b08891a424891a9d5ec2c70201d2c8af99c4f0fa8	pad18-legacy25/filtered-settings.png	Display filtered out while editing Bri	Compare selection and search field bounds
+ce6bc45d565ca08f7603f6068c3a13e1320c1bf62e66ec28af45fe63b33a8805	pad18-legacy25/return.png	North restored after tab change	Restore contrast behind white system selection
+2c84b578afbc4ef90635f3e5317f993d75a20998558b80f3baaf331f70c89eda	pad18-legacy25/settings-initial.png	settings-section-display	Compare selection and search field bounds
+dab7893388471183a5ead482453a059352281784c1f6ed20942e31c9f6df8949	pad18-legacy26/bridge-closed.png	Cancel restored the full catalog with Bridge selected	Compare selection and search field bounds
+7f7955b9998d7e40573b4bcbcb62d7e749761dbd0340e00d9daeb5c6e1256b6b	pad18-legacy26/bridge.png	Display filtered out while editing Bri	Compare selection and search field bounds
+fe34f778a26f310d1a448a84551a31629025ae957b127b5676a105eb7b692e69	pad18-legacy26/catalog.png	scope-all, wwn.machines.row.north	Compare selection and search field bounds
+4b2eff14f2c26ef7b5865395b937208c4f098d19ac5b51b2fa1b61b322eb36e9	pad18-legacy26/display.png	Blue Display track	Compare selection and search field bounds
+7588e17d461dccffc588971029f77cfeccd2e574ae81674612f4c994502a7b14	pad18-legacy26/filtered-settings.png	Display filtered out while editing Bri	Compare selection and search field bounds
+44b7ab568485d962ff12223954ea5a0353a7891194b967984a08e0f50b896c8b	pad18-legacy26/return.png	North restored after tab change	Compare selection and search field bounds
+ca90e3c67530e861484321e47393464fa996bd10ecf92158b64a86ede1a92d91	pad18-legacy26/settings-initial.png	settings-section-display	Compare selection and search field bounds
+bd17036f7fd5a0ade8604907e630abc4d0892927844c7337d148419589857c8e	pad27-accent-wide-dark-23/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+f4b6ac114ad978cb99291e9b09cbe57f18053950bf1ef0f613076a5f2f589b75	pad27-accent-wide-dark-23/bridge.png	Orange Bridge track	Compare against native section role
+34e799595aef096b85d4c5a8b45c17a0e6f586aeb80e2a4c75bd009f69e9be2d	pad27-accent-wide-dark-23/display.png	Blue Display track	Compare against native section role
+3df97635d555dd3896dc7879269bc48978fb404ab4aff2a8e426c5d14194b18a	pad27-accent-wide-dark-23/graphics.png	Red Graphics track	Compare against native section role
+9ac2ee53e315654e47a52564cbdc2b83e869bc2925e7b45a1f94b2d8a3ac0cf0	pad27-accent-wide-dark-23/input.png	Purple Input track	Compare against native section role
+af9c6a373dbb7ee8e8b32bae422c8053b2b1335d5ba9e029afc520368d27b92a	pad27-accent-wide-dark-23/machines.png	Root Machines selected	Check isolation after route change
+e964b4db1f2c85bf2f19de1d33e67901d643011202c0508a3d7816abaa05d988	pad27-accent-wide-dark-23/return.png	Display restored blue	Check isolation after route change
+555ff61b063b3dc4504eab84aee5d941a9ff4821c93ff3b31bb7a1da1856419a	pad27-accent-wide-light-23/about.png	Native Log Level popup	Keep system menu and neutral label contrast
+750fdab6b972136395888f254f23a803090d379187eb36cabb9204d97c9ddb56	pad27-accent-wide-light-23/bridge.png	Orange Bridge track	Compare against native section role
+f847b40b74ef7163592f7fb7d0f24aedcf8bcfcbc98bac8362300942a1048e5b	pad27-accent-wide-light-23/display.png	Blue Display track	Compare against native section role
+d22818cc4a0ff15c17cccf35e56b67235efb8c58d56017985f35a64204f3105f	pad27-accent-wide-light-23/graphics.png	Red Graphics track	Compare against native section role
+610f7eb8603b8b595126132ce9ed5ca7a02d826d0affbe80209f48b53c2b214b	pad27-accent-wide-light-23/input.png	Purple Input track	Compare against native section role
+8866d3e324ea3f3f69150d8677dec8398009319672ea46597388b6d3ab691172	pad27-accent-wide-light-23/machines.png	Root Machines selected	Check isolation after route change
+56b38df0aa0d662154df461b50b709f7fdf4f52d7eadb155b4a3da03b5b31ef1	pad27-accent-wide-light-23/return.png	Display restored blue	Check isolation after route change
+3d58d2548dc0a00e5f6899de31c0c3b9c7b08f776c954856633bd5d399346372	pad27-portrait23/bridge.png	Guest Runtime picker at y=360.5	Compare title, search and first control positions with geometry.py
+8c17173de116d1406cf31914d5ba63e5d0eda92be8abc8dd4fbe39d0dd4c28f3	pad27-portrait23/machines.png	North inspector visible with native search	Compare title, search and first control positions with geometry.py
+2a89e8c3e409aaf9be6fdcbcb573321e8ba5a72c0aec5655f96812e9bca22d1d	pad27-portrait24/bridge.png	Guest Runtime picker at y=185.0	Compare title, search and first control positions with geometry.py
+0f72490a6730465e3c296b5c125ab4e660251be7a31bd67e6709de5fceac4cad	pad27-portrait24/machines.png	North inspector visible with native search	Compare title, search and first control positions with geometry.py

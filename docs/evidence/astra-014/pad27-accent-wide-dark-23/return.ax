@@ -1,0 +1,32 @@
+Window (Main), {{0.0, 0.0}, {1210.0, 834.0}}
+NavigationBar, {{0.0, 86.0}, {312.0, 160.0}}, identifier: 'Settings'
+Button, {{262.0, 90.0}, {36.0, 36.0}}, label: 'Hide Sidebar'
+StaticText, {{16.0, 143.5}, {133.0, 41.0}}, label: 'Settings'
+SearchField, {{16.0, 192.0}, {280.0, 44.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings'
+NavigationBar, {{0.0, 86.0}, {1210.0, 106.0}}, identifier: 'Display'
+Other, {{0.0, 0.0}, {1210.0, 834.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 246.0}, {312.0, 568.0}}, identifier: 'wawona-settings'
+ScrollView, {{0.0, 246.0}, {312.0, 589.5}}, identifier: 'wawona-settings-catalog'
+Button, {{16.0, 246.0}, {280.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+Button, {{16.0, 298.0}, {280.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{16.0, 350.0}, {280.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{16.0, 402.0}, {280.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{16.0, 454.0}, {280.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{16.0, 506.0}, {280.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{16.0, 558.0}, {280.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{16.0, 610.0}, {280.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+StaticText, {{62.0, 625.0}, {194.0, 22.0}}, label: 'Bridge'
+Button, {{16.0, 662.0}, {280.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{16.0, 714.0}, {280.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{16.0, 766.0}, {280.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{312.0, 192.0}, {898.0, 622.0}}, identifier: 'wawona-settings-display'
+Switch, {{1111.0, 236.0}, {63.0, 28.0}}, identifier: 'switch-colorOperations', label: 'Color Operations / HDR', value: 1
+Switch, {{1111.0, 284.0}, {63.0, 28.0}}, identifier: 'switch-forceSsd', label: 'Force Server-Side Decorations', value: 0
+Switch, {{1111.0, 332.0}, {63.0, 28.0}}, identifier: 'switch-respectSafeArea', label: 'Respect Safe Area', value: 1
+Button, {{1066.0, 380.0}, {108.0, 36.0}}, identifier: 'select-compositorBackend', label: 'Display Backend'
+Switch, {{1111.0, 436.0}, {63.0, 28.0}}, identifier: 'switch-nestedCompositors', label: 'Nested Compositors', value: 1
+Switch, {{1111.0, 484.0}, {63.0, 28.0}}, identifier: 'switch-multipleClients', label: 'Multiple Clients', value: 1
+Button, {{503.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{503.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{610.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+Button, {{610.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected

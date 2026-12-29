@@ -1,0 +1,14 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     0.19s     Device orientation changed to Landscape Left
+    t =     0.20s     Interface orientation changed to Landscape Right
+    t =     4.00s Tap "wwn.machines.row.north" Button
+    t =     5.94s Tap "tab-settings" Button
+    t =     7.70s Tap "settings-search" SearchField
+    t =    10.70s Tap "settings-section-bridge" Button
+    t =    12.64s Tap "Clear text" Button
+    t =    16.79s Tap "Cancel" Button
+    t =    20.06s Tap "settings-section-display" Button
+    t =    20.74s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' passed (22.731 seconds).
+** TEST SUCCEEDED **
