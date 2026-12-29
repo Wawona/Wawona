@@ -1,0 +1,101 @@
+name: Wear authoritative device boot and production source selection
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-native-boot-identity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-native-boot-identity
+  cancel-in-progress: false
+jobs:
+  typed-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52581844160
+          github-token: ${{ github.token }}
+          name: wear-native-catalog-ownership-seam
+          path: checked-mount
+      - name: Apply exact prior native host source, typed boot and production selection correction
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          pin=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(cat checked-mount/parent.txt)" = "$pin"
+          grep -F 'wear native ownership: one hit/AX owner' checked-mount/native-ownership-jvm.log
+          cp checked-mount/unchanged-control.exit checked-mount/native-ownership.exit checked-mount/native-ownership-jvm.log proof/
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checked-mount/native-catalog-ownership.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checked-mount/native-catalog-ownership.patch"
+          prefix=docs/wearos-exact3/native-product-projection
+          python3 "$prefix/apply-wear-typed-boot.py" wear-exact
+          python3 "$prefix/apply-wear-stock-source-selection.py" wear-exact
+          git -C wear-exact add android
+          git -C wear-exact diff --cached --check
+          git -C wear-exact write-tree > proof/candidate-tree.txt
+          git -C wear-exact diff --cached --binary > proof/typed-boot-and-selection.patch
+          printf '%s\n' "$pin" > proof/parent.txt
+      - name: Verify actual production shell picks exactly one stock host implementation
+        run: |
+          set -euo pipefail
+          bash -n wear-exact/android/hybrid/build.sh
+          python3 - <<'PY' | tee proof/production-source-selection.log
+          import pathlib,re,subprocess,os,shlex,tempfile
+          root=pathlib.Path("wear-exact").resolve()
+          s=(root/"android/hybrid/build.sh").read_text()
+          offset=s.index('echo "[3/6] Compiling Kotlin/Java sources..."')
+          start=s.index('set --\nfor f in ',offset)
+          end=s.index('\nif [ "$has_clock"',start)
+          root_loop=s[start:end]
+          start=s.index('if [ "$has_native_views" = "1" ]; then\n    for nvh in ',end)
+          end=s.index('\nfi',start)+len('\nfi')
+          native_loop=s[start:end]
+          code=root_loop+"\n"+native_loop+"\nprintf '%s\\n' \"$@\""
+          for enabled in [0,1]:
+              env=os.environ.copy()
+              for var in re.findall(r'\$(has_[a-z_]+)',code): env[var]="0"
+              with tempfile.TemporaryDirectory() as tmp:
+                  env.update(root=str(root),stage=tmp,nv_stage=tmp,world_game="",material_sp="0",has_native_views=str(enabled))
+                  result=subprocess.check_output(["bash","-e","-c",code],env=env,text=True).splitlines()
+              native=[x for x in result if x.endswith("/WearStockCatalogHost.kt")]
+              stub=[x for x in result if x.endswith("/WearStockCatalogHostStub.kt")]
+              assert (len(native),len(stub))==((1,0) if enabled else (0,1)),(enabled,native,stub)
+              print("actual build.sh source selection: native="+str(enabled)+" full="+str(len(native))+" stub="+str(len(stub))+" PASS")
+          PY
+      - name: Verify first actual Rust scene route receives typed native device identity
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 test --locked --offline --profile host-dev -p exact-android --lib --features ibex-carrier native_watch_identity_is_fixed_before_initial_route -- --nocapture 2>&1 | tee ../proof/initial-boot-rust-test.log
+          grep -F 'native_watch_identity_is_fixed_before_initial_route ... ok' ../proof/initial-boot-rust-test.log
+      - name: Typecheck all native device JNI boot entry points including clock and in-app
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          RUSTFLAGS='--cfg exact_android_open_url --cfg exact_page --cfg exact_wall_clock' cargo +1.100.1 check --locked --offline --profile host-dev -p exact-android --lib --features ibex-carrier 2>&1 | tee ../proof/jni-boot-check.log
+          echo 'production full/stub source selection verified; Rust typed boot first frame + nonwatch + immutable late identity verified; JNI entry points typechecked; physical emulator and stock package not run by this gate' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-native-boot-identity-candidate
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
