@@ -39,7 +39,7 @@ object WearCatalogProjectionTest {
             WearCatalogProjection.Kind.Heading, WearCatalogProjection.Kind.Command,
             WearCatalogProjection.Kind.Radio, WearCatalogProjection.Kind.Toggle))
         check(r.rows[1].labels == listOf("Desktop Linux", "Remote"))
-        check(r.rows[1].symbols == listOf(WearCatalogProjection.Symbol("symbol:open-app", null)))
+        check(r.rows[1].symbols == listOf(WearCatalogProjection.Symbol("symbol:open-app", null, 160f, 48f)))
         check(r.rows[1].accessibleLabel == "Desktop Linux, Remote" && r.rows[1].selected)
         check(r.rows[2].checked && r.rows[2].enabled)
         check(r.rows[3].checked && !r.rows[3].enabled && r.rows[3].target == null)
@@ -74,7 +74,7 @@ object WearCatalogProjectionTest {
             imageUrl = "exact-vec:0,0,24,24,1:M0,0;L24,24;Z"
             textFlags = 16; textColor = 0xFF00AA44.toInt()
         }
-        check(ready(resolved).rows[1].symbols == listOf(WearCatalogProjection.Symbol("exact-vec:0,0,24,24,1:M0,0;L24,24;Z", 0xFF00AA44.toInt())))
+        check(ready(resolved).rows[1].symbols == listOf(WearCatalogProjection.Symbol("exact-vec:0,0,24,24,1:M0,0;L24,24;Z", 0xFF00AA44.toInt(), 160f, 48f)))
         val image = scene()
         image.nodes.getValue(9).imageUrl = "assets/private.png"
         refused(image)
