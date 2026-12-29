@@ -326,9 +326,10 @@ impl WawonaCore {
         let name = socket.file_name().and_then(|n| n.to_str()).ok_or_else(refusal)?;
         let metadata = std::fs::symlink_metadata(dir).map_err(|_| refusal())?;
         if dir.canonicalize().map_err(|_| refusal())? != dir
-            || socket.exists()
+            || !matches!(std::fs::symlink_metadata(socket), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
             || !metadata.is_dir() || metadata.uid() != rustix::process::geteuid().as_raw()
-            || metadata.permissions().mode() & 0o077 != 0
+            || metadata.permissions().mode() & 0o777 != 0o700
+            || std::fs::read_dir(dir).map_err(|_| refusal())?.next().is_some()
         {
             return Err(refusal());
         }
@@ -399,7 +400,7 @@ impl WawonaCore {
             Compositor::with_runtime(config.clone(), runtime_dir)
         } else {
             match runtime_dir {
-                Some(dir) => Compositor::new_at(config.clone(), dir, false),
+                Some(dir) => Compositor::new_at(config.clone(), dir, false, true),
                 None => Compositor::new(config.clone()),
             }
         }.map_err(|e| CompositorError::initialization_failed(e.to_string()))?;

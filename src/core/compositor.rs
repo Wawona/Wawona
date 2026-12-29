@@ -406,16 +406,25 @@ impl Compositor {
             }
             None => Self::ensure_runtime_dir()?.into(),
         };
-        Self::new_at(config, &runtime_dir, owned_dir.is_some())
+        Self::new_at(config, &runtime_dir, owned_dir.is_some(), owned_dir.is_some())
     }
 
     /// Use an explicitly selected app-private runtime directory without
     /// changing the process environment or touching an existing host socket.
-    pub(crate) fn new_at(config: CompositorConfig, runtime_dir: &std::path::Path, shm_only: bool) -> Result<Self> {
+    pub(crate) fn new_at(
+        config: CompositorConfig,
+        runtime_dir: &std::path::Path,
+        shm_only: bool,
+        fresh_socket: bool,
+    ) -> Result<Self> {
         tracing::info!("Creating compositor with socket: {}", config.socket_name);
         let display = Display::new().context("Failed to create Wayland display")?;
         let mut socket_manager = SocketManager::new(runtime_dir)?;
-        socket_manager.bind_primary(&config.socket_name)?;
+        if fresh_socket {
+            socket_manager.bind_primary_fresh(&config.socket_name)?;
+        } else {
+            socket_manager.bind_primary(&config.socket_name)?;
+        }
 
         tracing::info!(
             "Compositor listening on: {}",

@@ -5,8 +5,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: linux-exact3-product-preview
-  cancel-in-progress: true
+  group: linux-exact3-product-reconcile-1229
+  cancel-in-progress: false
 jobs:
   product:
     if: github.ref == 'refs/heads/ben/linux-reconcile-1229'
@@ -96,6 +96,16 @@ jobs:
           done
           ldd "$so" | tee evidence/core-ldd.txt
           ! grep -q 'not found' evidence/core-ldd.txt
+      - name: Verify shared bridge transport and private socket refusal
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
+          export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/bridge-test-link.tsv"
+          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer 2>&1 | tee evidence/bridge-tests.txt
+          cargo test --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --lib fresh_primary_never_removes_existing_socket_or_lock_entries 2>&1 | tee evidence/private-socket-test.txt
+          grep -q '1 passed; 0 failed' evidence/private-socket-test.txt
       - name: Build only required actual v2 guest and client executables
         env:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
@@ -227,6 +237,15 @@ jobs:
           test "$(grep -c 'actual wl_pointer release count=' "$out/actual-client.log")" = 1
           grep -q 'actual wl_pointer press/release triggered magenta commit' "$out/actual-client.log"
           ! ss -Htn state established | grep -F ":$port"
+      - name: Exact native root settings reopen and private path regression
+        working-directory: exact-candidate
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          RUSTFLAGS: '--cfg exact_native --cfg exact_scene_admission'
+        run: |
+          set -euo pipefail
+          cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib root_settings -- --nocapture 2>&1 | tee ../evidence/root-settings-tests.txt
+          grep -Eq '[1-9][0-9]* passed; 0 failed' ../evidence/root-settings-tests.txt
       - name: Hash actual evidence
         if: always()
         run: |

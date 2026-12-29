@@ -63,20 +63,40 @@ impl SocketManager {
         })
     }
 
-    /// Bind the primary Wayland socket
+    /// Bind the primary Wayland socket using the legacy stale-socket policy.
     pub fn bind_primary(&mut self, socket_name: &str) -> Result<()> {
-        let socket_path = self.runtime_dir.join(socket_name);
+        self.bind_primary_mode(socket_name, false)
+    }
 
-        // #223: the compositor-host LaunchAgent may already own this path.
-        // Never unlink a live peer (orphans the host listen fd → ENOENT).
-        if crate::domain::quit_policy::wayland_socket_is_live(&socket_path) {
-            anyhow::bail!(
-                "Wayland socket {} is already owned by a live compositor; refusing to unlink",
-                socket_path.display()
-            );
-        }
-        if crate::domain::quit_policy::may_unlink_wayland_socket(&socket_path) {
-            let _ = std::fs::remove_file(&socket_path);
+    /// Bind only in a private caller-owned runtime directory with no
+    /// pre-existing socket or lock entry, including dangling symlinks.
+    pub(crate) fn bind_primary_fresh(&mut self, socket_name: &str) -> Result<()> {
+        self.bind_primary_mode(socket_name, true)
+    }
+
+    fn bind_primary_mode(&mut self, socket_name: &str, fresh: bool) -> Result<()> {
+        let socket_path = self.runtime_dir.join(socket_name);
+        if fresh {
+            let lock_path = self.runtime_dir.join(format!("{socket_name}.lock"));
+            for path in [&socket_path, &lock_path] {
+                match std::fs::symlink_metadata(path) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                    _ => anyhow::bail!("Refusing existing or unreadable private socket entry {}", path.display()),
+                }
+            }
+        } else {
+
+            // #223: the compositor-host LaunchAgent may already own this path.
+            // Never unlink a live peer (orphans the host listen fd → ENOENT).
+            if crate::domain::quit_policy::wayland_socket_is_live(&socket_path) {
+                anyhow::bail!(
+                    "Wayland socket {} is already owned by a live compositor; refusing to unlink",
+                    socket_path.display()
+                );
+            }
+            if crate::domain::quit_policy::may_unlink_wayland_socket(&socket_path) {
+                let _ = std::fs::remove_file(&socket_path);
+            }
         }
 
         tracing::info!("Binding primary socket: {}", socket_path.display());
@@ -274,6 +294,42 @@ mod tests {
         let dir = env::temp_dir().join(format!("wawona-test-{}-{}", std::process::id(), timestamp));
         let _ = std::fs::create_dir_all(&dir);
         dir
+    }
+
+    #[test]
+    fn fresh_primary_never_removes_existing_socket_or_lock_entries() {
+        use std::os::unix::{fs::symlink, net::UnixListener};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("wayland-0");
+        let lock = dir.path().join("wayland-0.lock");
+        let absent = dir.path().join("absent");
+        let mut manager = SocketManager::new(dir.path()).unwrap();
+
+        symlink(&absent, &path).unwrap();
+        assert!(manager.bind_primary_fresh("wayland-0").is_err());
+        assert_eq!(std::fs::read_link(&path).unwrap(), absent);
+        std::fs::remove_file(&path).unwrap();
+
+        std::fs::write(&path, b"owned elsewhere").unwrap();
+        assert!(manager.bind_primary_fresh("wayland-0").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"owned elsewhere");
+        std::fs::remove_file(&path).unwrap();
+
+        let listener = UnixListener::bind(&path).unwrap();
+        assert!(manager.bind_primary_fresh("wayland-0").is_err());
+        assert!(std::os::unix::net::UnixStream::connect(&path).is_ok());
+        drop(listener);
+        std::fs::remove_file(&path).unwrap();
+
+        symlink(&absent, &lock).unwrap();
+        assert!(manager.bind_primary_fresh("wayland-0").is_err());
+        assert_eq!(std::fs::read_link(&lock).unwrap(), absent);
+        std::fs::remove_file(&lock).unwrap();
+
+        manager.bind_primary_fresh("wayland-0").unwrap();
+        assert!(path.exists());
+        manager.close_all();
+        assert!(!path.exists());
     }
 
     #[test]
