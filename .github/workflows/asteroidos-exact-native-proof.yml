@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: b4e741425d58de6e391041ab780ece48298d6a94
+          ref: 6bc2a3eb2ea67dd59ebaabd3ac1004460177fbb1
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -168,7 +168,7 @@ jobs:
                         image "symbol:checkmark" width=14 height=14
           """)
           selected={"square-240","round-240","flat-tire-30-wide-gesture"}
-          manifest={"scope":"Actual shared product DataSource and native Qt catalog; temporary sole-port diagnostic applied. No final shared route, contour morph, physical-watch or Wayland acceptance.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"b4e741425d58de6e391041ab780ece48298d6a94","profiles":[]}
+          manifest={"scope":"Actual shared product DataSource and native Qt catalog; temporary sole-port diagnostic applied. No final shared route, contour morph, physical-watch or Wayland acceptance.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"6bc2a3eb2ea67dd59ebaabd3ac1004460177fbb1","profiles":[]}
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           for profile in profiles:
            if profile["id"] not in selected:continue
@@ -192,6 +192,7 @@ jobs:
                result["exit"]=rc;result["log_sha256"]=sha(log)
                if rc:raise RuntimeError("native Qt actual catalog refused")
                trace=log.read_text()
+               assert "actual native Qt text measurement receipt" in trace,"native typography receipt missing"
                assert "native stock atomic icon fits" in trace,"stock atomic IconButton proof missing"
                assert "native stock ListRow fits" in trace,"stock ListRow proof missing"
                assert f'verified result "{expected}"' in trace
