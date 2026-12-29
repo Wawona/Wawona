@@ -5,6 +5,7 @@
 set -euo pipefail
 proof=$(realpath "$1")
 mode=${2:-carrier}
+requested_device=${3:-}
 case "$mode" in carrier) apk="$proof/wawona-wear-carrier.apk"; suffix=carrier-only ;; stock) apk="$proof/wawona-wear-stock-native.apk"; suffix=stock-product ;; *) exit 2 ;; esac
 pkg=$(cat "$proof/package.txt")
 test -s "$apk"
@@ -32,26 +33,44 @@ chmod 600 "$ANDROID_USER_HOME/adbkey"
 export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
 adb start-server
 export ANDROID_SERIAL=emulator-5554
-mkdir -p "$proof/runtime"
-"$sdk/emulator/emulator" -accel-check | tee "$proof/runtime/acceleration.txt"
-"$avdmanager" list device > "$proof/runtime/devices.txt"
-device=$(sed -n 's/.*or "\([^"]*wear[^"]*round[^"]*\)".*/\1/p' "$proof/runtime/devices.txt" | LC_ALL=C sort -u | head -1)
+runtime="$proof/runtime"
+if [ -n "$requested_device" ]; then
+  case "$requested_device" in wearos_large_round|wearos_square) ;; *) exit 2 ;; esac
+  runtime="$proof/runtime-$requested_device"
+fi
+mkdir -p "$runtime"
+"$sdk/emulator/emulator" -accel-check | tee "$runtime/acceleration.txt"
+"$avdmanager" list device > "$runtime/devices.txt"
+if [ -n "$requested_device" ]; then
+  device="$requested_device"
+  grep -F "\"$device\"" "$runtime/devices.txt" >/dev/null
+else
+  device=$(sed -n 's/.*or "\([^"]*wear[^"]*round[^"]*\)".*/\1/p' "$runtime/devices.txt" | LC_ALL=C sort -u | head -1)
+fi
 test -n "$device"
-printf '%s\n' "$device" > "$proof/runtime/device-profile.txt"
-name="actual-wawona-wear-$mode"
+printf '%s\n' "$device" > "$runtime/device-profile.txt"
+name="actual-wawona-wear-$mode-$device"
 printf 'no\n' | "$avdmanager" create avd --force --name "$name" --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/$name.avd"
-"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$proof/runtime/emulator.log" 2>&1 &
+"$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$runtime/emulator.log" 2>&1 &
 pid=$!
 cleanup() {
-  adb logcat -b crash -d -v threadtime > "$proof/runtime/crash.log" 2>&1 || true
-  adb logcat -d -s ExactWearStock:I > "$proof/runtime/stock-mount-log.txt" 2>&1 || true
-  adb shell dumpsys activity exit-info "$pkg" > "$proof/runtime/exit-info.txt" 2>&1 || true
+  local rc=$?
+  adb logcat -b crash -d -v threadtime > "$runtime/crash.log" 2>&1 || true
+  adb logcat -d -s ExactWearStock:I > "$runtime/stock-mount-log.txt" 2>&1 || true
+  adb shell dumpsys activity exit-info "$pkg" > "$runtime/exit-info.txt" 2>&1 || true
   adb emu kill >/dev/null 2>&1 || true
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
   adb kill-server >/dev/null 2>&1 || true
   rm -f "$ANDROID_USER_HOME/adbkey" "$ANDROID_USER_HOME/adbkey.pub"
   "$avdmanager" delete avd --name "$name" >/dev/null 2>&1 || true
+  if [ "$rc" -ne 0 ]; then
+    echo "Actual Wear runtime failed on $device; retained foreground and native refusal evidence" >&2
+    tail -40 "$runtime/stock-mount-log.txt" >&2 || true
+    grep -E 'topResumedActivity|ResumedActivity' "$runtime/"*.activities | tail -8 >&2 || true
+    tail -20 "$runtime/exit-info.txt" >&2 || true
+  fi
+  exit "$rc"
 }
 trap cleanup EXIT
 for n in $(seq 1 180); do
@@ -60,16 +79,20 @@ for n in $(seq 1 180); do
       [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
   sleep 2
 done
-adb devices -l > "$proof/runtime/adb-devices.txt"
+adb devices -l > "$runtime/adb-devices.txt"
 test "$(adb get-state 2>/dev/null || true)" = device
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
 test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
-adb shell pm list features > "$proof/runtime/features.txt"
-grep -Fq 'android.hardware.type.watch' "$proof/runtime/features.txt"
-adb shell wm size > "$proof/runtime/wm-size.txt"
-adb shell wm density > "$proof/runtime/wm-density.txt"
-adb install -r "$apk" | tee "$proof/runtime/install.txt"
-grep -Fq Success "$proof/runtime/install.txt"
+adb shell pm list features > "$runtime/features.txt"
+grep -Fq 'android.hardware.type.watch' "$runtime/features.txt"
+adb shell wm size > "$runtime/wm-size.txt"
+adb shell wm density > "$runtime/wm-density.txt"
+adb shell am get-config > "$runtime/device-configuration.txt"
+if [ -n "$requested_device" ]; then
+  case "$device" in wearos_large_round) grep -E -- "-round(-|$)" "$runtime/device-configuration.txt" ;; wearos_square) grep -E -- "-notround(-|$)" "$runtime/device-configuration.txt" ;; esac
+fi
+adb install -r "$apk" | tee "$runtime/install.txt"
+grep -Fq Success "$runtime/install.txt"
 sleep 25
 adb shell input keyevent KEYCODE_WAKEUP
 observe() {
@@ -125,63 +148,112 @@ PY
 }
 ready=0
 for n in $(seq 1 10); do
-  adb shell am start -W -n "$pkg/exact.android.ExactActivity" > "$proof/runtime/start-$n.txt" 2>&1 || true
+  adb shell am start -W -n "$pkg/exact.android.ExactActivity" > "$runtime/start-$n.txt" 2>&1 || true
   sleep 3
-  if observe "$proof/runtime/machines.xml"; then
-    adb exec-out screencap -p > "$proof/runtime/initial-observed-$suffix.png"
-    if machine_target "$proof/runtime/machines.xml" > "$proof/runtime/row-tap.txt"; then ready=1; break; fi
+  if observe "$runtime/machines.xml"; then
+    adb exec-out screencap -p > "$runtime/initial-observed-$suffix.png"
+    if machine_target "$runtime/machines.xml" > "$runtime/row-tap.txt"; then ready=1; break; fi
   fi
 done
 test "$ready" -eq 1
 if [ "$mode" = stock ]; then
-  adb logcat -d -s ExactWearStock:I > "$proof/runtime/initial-stock-mount.txt"
-  grep -F "Native catalog mounted" "$proof/runtime/initial-stock-mount.txt"
+  adb logcat -d -s ExactWearStock:I > "$runtime/initial-stock-mount.txt"
+  grep -F "Native catalog mounted" "$runtime/initial-stock-mount.txt"
+  python3 - "$runtime" "$pkg" <<'PY' | tee "$runtime/geometry.json"
+import pathlib,re,sys,json,xml.etree.ElementTree as ET
+out,pkg=sys.argv[1:]; d=pathlib.Path(out)
+wm=(d/"wm-size.txt").read_text()
+size=re.search(r"(?:Physical|Override) size:\s*(\d+)x(\d+)",wm)
+assert size
+width,height=map(int,size.groups())
+nodes=[n for n in ET.parse(d/"machines.xml").iter("node") if n.get("package")==pkg]
+root=next(n for n in nodes if n.get("resource-id")==pkg+":id/wawona-root")
+bounds=list(map(int,re.findall(r"-?\d+",root.get("bounds",""))))
+assert len(bounds)==4
+native=[]
+for n in nodes:
+    if n.get("class")!="android.widget.Button" or n.get("clickable")!="true":continue
+    label=n.get("content-desc","") or n.get("text","")
+    b=list(map(int,re.findall(r"-?\d+",n.get("bounds",""))))
+    if "," in label and len(b)==4:
+        native.append({"label":label,"bounds":b,"widthPx":b[2]-b[0],"heightPx":b[3]-b[1]})
+assert native
+print(json.dumps({"profile":(d/"device-profile.txt").read_text().strip(),"physicalPx":[width,height],"rootBounds":bounds,"rootWidthRatio":(bounds[2]-bounds[0])/width,"nativeMachineRows":native},indent=2))
+PY
 fi
-adb exec-out screencap -p > "$proof/runtime/machines-$suffix.png"
-read -r x y < "$proof/runtime/row-tap.txt"
+adb exec-out screencap -p > "$runtime/machines-$suffix.png"
+read -r x y < "$runtime/row-tap.txt"
 adb shell input tap "$x" "$y"
 sleep 2
 ready=0
 for n in $(seq 1 8); do
-  if observe "$proof/runtime/detail.xml" && grep -Fq 'detail-back' "$proof/runtime/detail.xml"; then ready=1; break; fi
+  if observe "$runtime/detail.xml" && grep -Fq 'detail-back' "$runtime/detail.xml"; then ready=1; break; fi
   sleep 2
 done
 test "$ready" -eq 1
-adb exec-out screencap -p > "$proof/runtime/detail-$suffix.png"
-if grep -Fq 'inspector-start' "$proof/runtime/detail.xml"; then
+adb exec-out screencap -p > "$runtime/detail-$suffix.png"
+if grep -Fq 'inspector-start' "$runtime/detail.xml"; then
   echo 'Unexpected visible start action on default-deny wearable' >&2
   exit 1
 fi
 adb shell input keyevent KEYCODE_BACK
 ready=0
 for n in $(seq 1 8); do
-  if observe "$proof/runtime/return.xml" && machine_target "$proof/runtime/return.xml" >/dev/null; then ready=1; break; fi
+  if observe "$runtime/return.xml" && machine_target "$runtime/return.xml" >/dev/null; then ready=1; break; fi
   sleep 2
 done
 test "$ready" -eq 1
-adb exec-out screencap -p > "$proof/runtime/return-$suffix.png"
-target "$proof/runtime/return.xml" watch-actions-open > "$proof/runtime/options-tap.txt"
-read -r x y < "$proof/runtime/options-tap.txt"
+adb exec-out screencap -p > "$runtime/return-$suffix.png"
+target "$runtime/return.xml" watch-actions-open > "$runtime/options-tap.txt"
+read -r x y < "$runtime/options-tap.txt"
 adb shell input tap "$x" "$y"
 ready=0
 for n in $(seq 1 8); do
-  if observe "$proof/runtime/options.xml" && target "$proof/runtime/options.xml" watch-settings-open > "$proof/runtime/settings-tap.txt"; then ready=1; break; fi
+  if observe "$runtime/options.xml" && target "$runtime/options.xml" watch-settings-open > "$runtime/settings-tap.txt"; then ready=1; break; fi
   sleep 2
 done
 test "$ready" -eq 1
-adb exec-out screencap -p > "$proof/runtime/options-$suffix.png"
-read -r x y < "$proof/runtime/settings-tap.txt"
+adb exec-out screencap -p > "$runtime/options-$suffix.png"
+read -r x y < "$runtime/settings-tap.txt"
 adb shell input tap "$x" "$y"
 ready=0
 for n in $(seq 1 8); do
-  if observe "$proof/runtime/settings.xml" && grep -Fiq "settings" "$proof/runtime/settings.xml" && grep -Fiq "display" "$proof/runtime/settings.xml"; then ready=1; break; fi
+  if observe "$runtime/settings.xml" && grep -Fiq "settings" "$runtime/settings.xml" && grep -Fiq "display" "$runtime/settings.xml"; then ready=1; break; fi
   sleep 2
 done
 test "$ready" -eq 1
-adb exec-out screencap -p > "$proof/runtime/settings-$suffix.png"
-sha256sum "$proof/runtime/"*.png "$proof/runtime/"*.xml > "$proof/runtime/capture-sha256.txt"
+adb exec-out screencap -p > "$runtime/settings-$suffix.png"
 if [ "$mode" = stock ]; then
-  echo 'Actual canonical Wawona stock M3 machine catalog mounted with native AX button and no duplicate Canvas machine rows; real tap/detail/back/options/settings. Stock paint only qualified on admitted machine rows; other views may retain Canvas; contour not qualified; backend readiness not asserted.' > "$proof/status.txt"
-else
-  echo 'Actual canonical Wawona carrier launched; real AX-derived row and options taps, detail/back/settings verified. Canvas carrier baseline only; stock native M3 row mount not yet run. Backend readiness not asserted.' > "$proof/status.txt"
+  python3 - "$runtime/settings.xml" "$pkg" <<'PY' > "$runtime/settings-native-tap.txt"
+import re,sys,xml.etree.ElementTree as ET
+path,pkg=sys.argv[1:]
+nodes=[n for n in ET.parse(path).iter("node") if n.get("package")==pkg]
+assert not any(n.get("resource-id","").startswith(pkg+":id/settings-section-") for n in nodes), "duplicate Canvas Settings rows"
+for n in nodes:
+    if n.get("class")!="android.widget.Button" or n.get("clickable")!="true" or n.get("enabled")!="true": continue
+    label=n.get("content-desc","") or n.get("text","")
+    if "display" not in label.lower(): continue
+    b=list(map(int,re.findall(r"-?\d+",n.get("bounds",""))))
+    if len(b)==4 and b[2]>b[0] and b[3]>b[1]:
+        print((b[0]+b[2])//2,(b[1]+b[3])//2)
+        sys.exit(0)
+sys.exit(1)
+PY
+  read -r x y < "$runtime/settings-native-tap.txt"
+  adb shell input tap "$x" "$y"
+  ready=0
+  for n in $(seq 1 8); do
+    if observe "$runtime/display.xml" && grep -Fq 'wawona-settings-display' "$runtime/display.xml"; then ready=1; break; fi
+    sleep 2
+  done
+  test "$ready" -eq 1
+  adb exec-out screencap -p > "$runtime/display-$suffix.png"
 fi
+sha256sum "$runtime/"*.png "$runtime/"*.xml > "$runtime/capture-sha256.txt"
+if [ "$mode" = stock ]; then
+  echo 'Actual canonical Wawona stock M3 machine catalog mounted with native AX button and no duplicate Canvas machine rows; real tap/detail/back/options/settings. Stock paint qualified on the native machine catalog and settings section list; section contents and options may retain Canvas; contour not qualified; backend readiness not asserted.' > "$runtime/status.txt"
+else
+  echo 'Actual canonical Wawona carrier launched; real AX-derived row and options taps, detail/back/settings verified. Canvas carrier baseline only; stock native M3 row mount not yet run. Backend readiness not asserted.' > "$runtime/status.txt"
+fi
+
+if [ -z "$requested_device" ]; then cp "$runtime/status.txt" "$proof/status.txt"; fi
