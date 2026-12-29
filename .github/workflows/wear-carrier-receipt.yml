@@ -1,0 +1,66 @@
+name: Wear carrier immutable runtime receipt diagnosis
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-carrier-receipt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-carrier-receipt
+  cancel-in-progress: false
+jobs:
+  artifact-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52581077194
+          github-token: ${{ github.token }}
+          name: wawona-wear-actual-product-carrier
+          path: archived
+          skip-decompress: true
+      - name: Read exact retained carrier runtime receipt without rebuilding or relaunching
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          mapfile -t archives < <(find archived -type f)
+          test "${#archives[@]}" = 1
+          archive="${archives[0]}"
+          printf '%s  %s\n' 42393aae2967f3a1e5eb1d0392cc580515f79047eeeaa86d673264de0e9ae355 "$archive" | sha256sum -c
+          unzip -Z1 "$archive" | grep -E '(^status.txt$|^runtime/|^package.txt$|^carrier-apk.sha256$)' > proof/receipt-inventory.txt
+          cat proof/receipt-inventory.txt
+          python3 - "$archive" <<'PY' | tee proof/runtime-diagnosis.txt
+          import sys,zipfile,xml.etree.ElementTree as ET
+          z=zipfile.ZipFile(sys.argv[1])
+          names=set(z.namelist())
+          for name in sorted(names):
+              if name in {"status.txt","package.txt","runtime/install.txt","runtime/device-profile.txt","runtime/wm-size.txt","runtime/wm-density.txt"} or name.startswith("runtime/start-") and name.endswith(".txt"):
+                  print("\n==",name,"==")
+                  print(z.read(name).decode("utf8","replace")[:3500])
+              if name in {"runtime/crash.log","runtime/exit-info.txt"}:
+                  print("\n==",name,"==")
+                  print(z.read(name).decode("utf8","replace")[-18000:])
+              if name.startswith("runtime/") and name.endswith(".xml"):
+                  print("\n==",name,"==")
+                  try:
+                      root=ET.fromstring(z.read(name))
+                      for n in root.iter("node"):
+                          print({k:n.get(k,"") for k in ("package","class","resource-id","text","content-desc","clickable","enabled","bounds")})
+                  except ET.ParseError as e: print("AX decode failed:",e)
+              if name.startswith("runtime/") and name.endswith(".activities"):
+                  print("\n==",name,"top activities ==")
+                  for line in z.read(name).decode("utf8","replace").splitlines():
+                      if any(s in line for s in ("topResumedActivity","ResumedActivity","mTopResumedActivity","mResumedActivity")):
+                          print(line[:1000])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-carrier-receipt-diagnosis
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
