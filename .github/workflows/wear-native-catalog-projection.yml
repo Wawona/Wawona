@@ -86,6 +86,7 @@ jobs:
           # This product-host candidate must not contain the previous fixed
           # reference screen or a second TransformingLazyColumn layout owner.
           rm "$sdk/src/main/java/exact/wear/material3/WearMaterialScreen.kt"
+          # The public authored SceneNode dimensions are compile-verified separately.
           # The verified Exact host jar is compile-only. It must never be
           # carried into the Wear SDK AAR or duplicate runtime host classes.
           printf '\ndependencies { compileOnly(files("%s", "%s")) }\n' "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar" "$RUNNER_TEMP/host-wear-api.jar" >> "$sdk/build.gradle.kts"
