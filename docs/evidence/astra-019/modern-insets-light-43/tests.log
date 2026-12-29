@@ -1,0 +1,12 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Insets019 testLibrary]' started.
+    t =     0.56s     Device orientation changed to Landscape Left
+    t =     2.12s             Interface orientation changed to Landscape Right
+    t =     9.80s Tap "tab-settings" Button
+    t =    19.11s Tap "settings-search" SearchField
+    t =    26.41s Tap "Clear text" Button
+    t =    28.72s Tap "close" Button
+    t =    36.37s Tap "settings-section-dependencies" Button
+383: error: -[WawonaProductUITests.Insets019 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Insets019 testLibrary]' failed (38.503 seconds).
+** TEST FAILED **
