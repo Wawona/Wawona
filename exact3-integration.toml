@@ -6,7 +6,7 @@ repo = "https://github.com/Wawona/exact.git"
 branch = "astra/apple-004"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "40af7c9b98c3f4e094eb06a53801d8583d14f4fd"
+pinned_commit = "ca6bae44d1c7178c45d549f3f3a7f6904e9b7987"
 pr_number = 9
 hermes_registry = "js/api/src/hermes.rs"
 
