@@ -1,5 +1,9 @@
 # Contributing to Wawona
 
+## Wawona's North Star
+
+All work follows [NORTH_STAR](NORTH_STAR.md) and the [ALL_TARGETS platform scope](platforms.json). Include target-specific evidence or explicit blockers, and run `cargo xtask verify north-star`. A green policy check is not a runtime or release certification.
+
 ## Wayland protocols
 
 Protocol work follows the **Wayland Protocol Compatibility Policy**:

@@ -16,6 +16,7 @@ name = "wwn-shm-handshake"
 path = "src/bin/wwn-shm-handshake.rs"
 
 [dependencies]
+wawona-north-star = { path = "../verification/north-star" }
 wawona-bridge = { path = "../crates/wawona-bridge" }
 libc = "0.2"
 anyhow = "1"

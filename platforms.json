@@ -17,18 +17,82 @@
       "linux",
       "carplay",
       "android_auto",
+      "external_display",
+      "iphone_duo",
+      "android_foldables",
+      "android_xr"
+    ],
+    "APPLE_TARGETS": [
+      "ios",
+      "ipados",
+      "macos",
+      "visionos",
+      "tvos",
+      "watchos",
+      "iphone_duo"
+    ],
+    "MOBILE_TARGETS": [
+      "ios",
+      "ipados",
+      "android",
+      "iphone_duo",
+      "android_foldables"
+    ],
+    "DESKTOP_TARGETS": [
+      "macos",
+      "windows",
+      "linux"
+    ],
+    "WEARABLE_TARGETS": [
+      "watchos",
+      "wearos",
+      "asteroidos"
+    ],
+    "VEHICLE_TARGETS": [
+      "carplay",
+      "android_auto"
+    ],
+    "DISPLAY_TARGETS": [
       "external_display"
     ],
-    "APPLE_TARGETS": ["ios", "ipados", "macos", "visionos", "tvos", "watchos"],
-    "MOBILE_TARGETS": ["ios", "ipados", "android"],
-    "DESKTOP_TARGETS": ["macos", "windows", "linux"],
-    "WEARABLE_TARGETS": ["watchos", "wearos", "asteroidos"],
-    "VEHICLE_TARGETS": ["carplay", "android_auto"],
-    "DISPLAY_TARGETS": ["external_display"],
-    "TV_TARGETS": ["tvos"],
-    "WEB_TARGETS": ["web"],
-    "EXACT_HOSTS": ["ios", "ipados", "macos", "android", "web", "windows", "asteroidos", "tvos", "watchos", "visionos", "linux", "wearos", "carplay", "android_auto", "external_display"],
-    "SHARED_CORE": ["exact-contract", "rust-domain"]
+    "TV_TARGETS": [
+      "tvos"
+    ],
+    "WEB_TARGETS": [
+      "web"
+    ],
+    "EXACT_HOSTS": [
+      "ios",
+      "ipados",
+      "macos",
+      "android",
+      "web",
+      "windows",
+      "asteroidos",
+      "tvos",
+      "watchos",
+      "visionos",
+      "linux",
+      "wearos",
+      "carplay",
+      "android_auto",
+      "external_display",
+      "iphone_duo",
+      "android_foldables",
+      "android_xr"
+    ],
+    "SHARED_CORE": [
+      "exact-contract",
+      "rust-domain"
+    ],
+    "FOLDABLE_TARGETS": [
+      "iphone_duo",
+      "android_foldables"
+    ],
+    "SPATIAL_TARGETS": [
+      "visionos",
+      "android_xr"
+    ]
   },
   "targets": [
     {
@@ -149,7 +213,71 @@
       "exact_host": "apple/ios",
       "product": "planned",
       "exact_ui": "planned",
-      "notes": "Exact ExternalDisplaySceneDelegate paint-only; Wawona ExternalSceneDelegate + pointer_remote / limited_touch seat. Primary owns input."
+      "notes": "Cross-platform output capability, not an Apple-only platform. exact_host identifies the existing planned Apple scene adapter path, not general support. Compare independent native iOS/iPadOS, Android, macOS, Windows, Linux and browser output paths. Probe mirroring, interactive extended windowing, input routing, hotplug, geometry, refresh and permissions per physical device.",
+      "host_profiles": [
+        {
+          "host": "ios",
+          "mode": "mirroring or noninteractive secondary scene",
+          "constraints": "UIKit system chooses scene role; do not assume interactive extended desktop.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle"
+        },
+        {
+          "host": "ipados",
+          "mode": "interactive extended windows on compatible iPads; mirroring otherwise",
+          "constraints": "System-managed scenes and compatible display/peripherals; device-specific proof.",
+          "source": "https://support.apple.com/en-us/105075"
+        },
+        {
+          "host": "android",
+          "mode": "supported Android 16 QPR3 phone desktop on connected display; supported tablet desktop spanning displays",
+          "constraints": "Hardware/OS and host policy dependent; use current Display and Window metrics; test hotplug, input and activity recreation.",
+          "source": "https://developer.android.com/develop/adaptive-apps/guides/support-connected-displays"
+        },
+        {
+          "host": "macos",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-window output relocation, focus, scaling and hotplug."
+        },
+        {
+          "host": "windows",
+          "mode": "native desktop multi-monitor",
+          "constraints": "Verify per-monitor DPI, focus, input routing and hotplug."
+        },
+        {
+          "host": "linux",
+          "mode": "native host compositor/window manager multi-output",
+          "constraints": "Verify applicable Wayland/X11 environment and output changes."
+        },
+        {
+          "host": "web",
+          "mode": "browser-permitted screen/window APIs",
+          "constraints": "Do not assume arbitrary external window placement or screen permissions."
+        }
+      ]
+    },
+    {
+      "id": "iphone_duo",
+      "label": "iPhone Duo",
+      "exact_host": "apple/ios",
+      "product": "planned",
+      "exact_ui": "planned",
+      "notes": "iOS 27 foldable device. Planned adaptive native UI and rootless client presentation; preserve state/session across inner and outer displays, safe areas, poses and Split View. No build or device proof claimed."
+    },
+    {
+      "id": "android_foldables",
+      "label": "Android foldables",
+      "exact_host": "android",
+      "product": "planned",
+      "exact_ui": "planned",
+      "notes": "Planned Android foldable and dual-screen device class. Runtime WindowManager folding feature, hinge/occlusion, adaptive window metrics, continuity and input routing; no model allowlist or support claim."
+    },
+    {
+      "id": "android_xr",
+      "label": "Android XR",
+      "exact_host": "android",
+      "product": "planned",
+      "exact_ui": "planned",
+      "notes": "Planned Android XR adaptive 2D panels first; native spatial presentation only as supported by device/runtime and verified. Jetpack XR host integration, spatial input, focus and lifecycle remain unverified."
     }
   ],
   "rules": [
