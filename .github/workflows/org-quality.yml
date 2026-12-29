@@ -144,7 +144,7 @@ jobs:
           # One osv-scanner process applies each IgnoredVulns id to the first
           # lockfile only. Scan the committed list one file at a time.
           # A new Cargo.lock or Gemfile.lock outside the excluded trees fails
-          # this step until it is added to osv-lockfiles.txt.
+          # this step until it is added to .github/osv-lockfiles.
           find . \( -name Cargo.lock -o -name Gemfile.lock \) \
             -not -path './target/*' \
             -not -path './.deps/*' \
@@ -155,6 +155,9 @@ jobs:
             | sed 's|^\./||' | sort > /tmp/osv-found.txt
           sort .github/osv-lockfiles > /tmp/osv-listed.txt
           diff -u /tmp/osv-listed.txt /tmp/osv-found.txt
+          # An inventory entry must also have exactly one actual scan step.
+          sed -n "s/^[[:space:]]*scan-args: --config osv-scanner\.toml --lockfile \([^[:space:]]*\)[[:space:]]*$/\1/p" .github/workflows/org-quality.yml | sort > /tmp/osv-scanned.txt
+          diff -u /tmp/osv-listed.txt /tmp/osv-scanned.txt
       - name: OSV dependency scan
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
@@ -179,6 +182,10 @@ jobs:
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
           scan-args: --config osv-scanner.toml --lockfile verification/helpers-check/Cargo.lock
+      - name: OSV North Star lab
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --config osv-scanner.toml --lockfile verification/lab/Cargo.lock
       - name: OSV North Star
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
