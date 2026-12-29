@@ -106,7 +106,10 @@ jobs:
           set -euo pipefail
           export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
           export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/bridge-test-link.tsv"
-          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer 2>&1 | tee evidence/bridge-tests.txt
+          # The package's external native example needs the real libwawona
+          # link closure. Unit/bin/integration tests remain exhaustive; the
+          # example is compiled and executed independently below.
+          cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib --bins --tests 2>&1 | tee evidence/bridge-tests.txt
           cargo test --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --lib fresh_primary_never_removes_existing_socket_or_lock_entries 2>&1 | tee evidence/private-socket-test.txt
           grep -q '1 passed; 0 failed' evidence/private-socket-test.txt
       - name: Build only required actual v2 guest and client executables
@@ -120,6 +123,67 @@ jobs:
           cargo build --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --bin wawona-bridge-wayland-guest --example web-shm-client 2>&1 | tee evidence/pointer-guest-build.txt
           base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
           sha256sum "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
+      - name: Link and exercise actual GTK Wayland CPU producer against rebuilt core
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          sha256sum -c evidence/core-sha256.txt
+          core_dir="$GITHUB_WORKSPACE/.build/backend/linux/lib"
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
+          export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/native-producer-link.tsv"
+          # Only this target receives the explicit validated native link search
+          # path; avoid rebuilding every dependency with global RUSTFLAGS.
+          cargo rustc --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --example linux_native_cpu_producer -- -L "native=$core_dir" 2>&1 | tee evidence/native-producer-build.txt
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          producer_bin="$base/examples/linux_native_cpu_producer"
+          test -x "$producer_bin"
+          readelf -d "$producer_bin" | tee evidence/native-producer-dynamic.txt
+          grep -F '[libwawona.so]' evidence/native-producer-dynamic.txt
+          env -u LD_PRELOAD -u LD_AUDIT LD_LIBRARY_PATH="$core_dir" ldd "$producer_bin" | tee evidence/native-producer-ldd.txt
+          grep -F "$core_dir/libwawona.so" evidence/native-producer-ldd.txt
+          ! grep -q 'not found' evidence/native-producer-ldd.txt
+          sha256sum "$producer_bin" > evidence/native-producer-sha256.txt
+
+          run=$(mktemp -d "$RUNNER_TEMP/wwn-local-producer.XXXXX")
+          chmod 700 "$run"
+          mkdir -m 700 "$run/runtime"
+          out="$GITHUB_WORKSPACE/evidence/native-producer"
+          mkdir -p "$out"
+          "$base/wawona-bridge-host" --control "$run/control.sock" --pool "$run/pool" > "$out/bridge-host.log" 2>&1 &
+          bridge=$!
+          producer=
+          cleanup() {
+            for pid in "$producer" "$bridge"; do
+              if test -n "$pid"; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+            done
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 100); do test -S "$run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
+          test -S "$run/control.sock"
+          env -u LD_PRELOAD -u LD_AUDIT LD_LIBRARY_PATH="$core_dir" "$producer_bin" "$run/control.sock" "$run/pool" "$run/runtime" "$out" "$run/stop" > "$out/producer.log" 2>&1 &
+          producer=$!
+          for i in $(seq 1 400); do test -s "$out/actual-wayland-source.json" && break; kill -0 "$producer"; sleep .1; done
+          test -s "$out/actual-wayland-source.png"
+          python3 - "$out" <<'PY'
+          import json,struct,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          r=json.loads((p/'actual-wayland-source.json').read_text())
+          assert r["source"]=="stock gtk4-demo through actual WawonaCore wl_shm"
+          assert r["width"]>0 and r["height"]>0 and r["surface"]>0 and r["sequence"]>0
+          assert r["stride"]==r["width"]*4 and r["oneImmutableFrame"] is True
+          b=(p/'actual-wayland-source.png').read_bytes()
+          assert b[:8]==b'\x89PNG\r\n\x1a\n' and b[12:16]==b'IHDR'
+          assert struct.unpack('>II',b[16:24])==(r["width"],r["height"])
+          PY
+          for i in $(seq 1 100); do grep -q 'owned commit' "$out/bridge-host.log" && break; kill -0 "$bridge"; sleep .1; done
+          grep -q 'owned commit' "$out/bridge-host.log"
+          touch "$run/stop"
+          wait "$producer"
+          producer=
+          test ! -e "$run/runtime/wayland-0"
+          printf 'Actual stock GTK client frame, owned bridge commit and teardown verified\n' | tee "$out/verdict.txt"
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
         env:
