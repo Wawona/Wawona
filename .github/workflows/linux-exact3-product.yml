@@ -155,7 +155,12 @@ jobs:
           producer=
           cleanup() {
             for pid in "$producer" "$bridge"; do
-              if test -n "$pid"; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+              if test -n "$pid"; then
+                kill "$pid" 2>/dev/null || true
+                for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep .1; done
+                if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+                wait "$pid" || true
+              fi
             done
           }
           trap cleanup EXIT
@@ -163,8 +168,18 @@ jobs:
           test -S "$run/control.sock"
           env -u LD_PRELOAD -u LD_AUDIT LD_LIBRARY_PATH="$core_dir" "$producer_bin" "$run/control.sock" "$run/pool" "$run/runtime" "$out" "$run/stop" > "$out/producer.log" 2>&1 &
           producer=$!
-          for i in $(seq 1 400); do test -s "$out/actual-wayland-source.json" && break; kill -0 "$producer"; sleep .1; done
-          test -s "$out/actual-wayland-source.png"
+          # Source writes PNG completely before its JSON receipt; wait for
+          # both and a parseable JSON document rather than sampling a partial write.
+          ready=false
+          for i in $(seq 1 400); do
+            if test -s "$out/actual-wayland-source.png" && test -s "$out/actual-wayland-source.json"               && python3 -c 'import json,sys;json.load(open(sys.argv[1]))' "$out/actual-wayland-source.json" 2>/dev/null; then
+              ready=true
+              break
+            fi
+            kill -0 "$producer"
+            sleep .1
+          done
+          test "$ready" = true
           python3 - "$out" <<'PY'
           import json,struct,sys
           from pathlib import Path
@@ -180,9 +195,19 @@ jobs:
           for i in $(seq 1 100); do grep -q 'owned commit' "$out/bridge-host.log" && break; kill -0 "$bridge"; sleep .1; done
           grep -q 'owned commit' "$out/bridge-host.log"
           touch "$run/stop"
+          for i in $(seq 1 100); do kill -0 "$producer" 2>/dev/null || break; sleep .1; done
+          if kill -0 "$producer" 2>/dev/null; then
+            echo 'Actual producer failed to exit within ten seconds of the Stop marker' >&2
+            exit 1
+          fi
           wait "$producer"
           producer=
-          test ! -e "$run/runtime/wayland-0"
+          for entry in wayland-0 wayland-0.lock; do
+            if test -e "$run/runtime/$entry" || test -L "$run/runtime/$entry"; then
+              echo "Owned runtime entry remains after Stop: $entry" >&2
+              exit 1
+            fi
+          done
           printf 'Actual stock GTK client frame, owned bridge commit and teardown verified\n' | tee "$out/verdict.txt"
       - name: Build actual Exact CLI and materialize immutable provider SDK
         working-directory: exact-candidate
