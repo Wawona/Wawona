@@ -1,0 +1,23 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Phone014 testLibrary]' started.
+    t =     0.44s     Device orientation changed to Landscape Left
+    t =     1.00s             Interface orientation changed to Landscape Right
+    t =    12.17s Tap "machines-search" SearchField
+Filtered machines true
+    t =    21.89s Tap "close" Button
+    t =    26.22s Tap "tab-settings" Button
+    t =    29.83s Tap "settings-section-display" Button
+    t =    33.63s Tap "settings-search" SearchField
+Filtered settings true
+    t =    41.31s Tap "close" Button
+    t =    45.45s Tap "tab-machines" Button
+    t =    47.90s     Device orientation changed to Portrait
+    t =    47.93s     Interface orientation changed to Portrait
+    t =    49.69s     Device orientation changed to Landscape Left
+    t =    49.75s     Interface orientation changed to Landscape Right
+    t =    52.37s     Device orientation changed to Portrait
+    t =    52.41s     Interface orientation changed to Portrait
+    t =    55.64s Tap "BackButton" Button
+417: error: -[WawonaProductUITests.Phone014 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Phone014 testLibrary]' failed (83.999 seconds).
+** TEST FAILED **
