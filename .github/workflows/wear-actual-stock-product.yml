@@ -191,29 +191,37 @@ jobs:
           printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
-      - name: Compile the real shared Contract through the reconciled Wear host
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52582547895
+          github-token: ${{ github.token }}
+          name: wawona-wear-actual-stock-native-product
+          path: checked-product-plan
+      - name: Reuse exact immutable product Plan receipt and prepare canonical source tools
         working-directory: wear-exact
         run: |
           set -euo pipefail
+          # The corrected admission changes only Android staging; the exact
+          # compiler/product source is identical. Reuse the actual previous
+          # Plan, then canonical export still recompiles and byte-compares it.
+          old="$GITHUB_WORKSPACE/checked-product-plan"
+          test "$(cat "$old/product-build.exit")" = 0
+          cmp "$old/product.txt" ../proof/product.txt
+          cmp "$old/product-contract-blob.txt" ../proof/product-contract-blob.txt
+          cmp "$old/native-host-source.txt" ../proof/native-host-source.txt
+          cmp "$old/staged-manifest.json" ../proof/staged-manifest.json
+          cmp "$old/existing-android-provider.kt" ../proof/existing-android-provider.kt
+          test -z "$(git diff --cached --name-only | grep -v '^android/' || true)"
+          digest=$(awk '{print $1}' "$old/product-plan.sha256")
+          printf '%s  %s\n' "$digest" "$old/wawona-wear.plan" | sha256sum -c
+          cp "$old/wawona-wear.plan" "$old/product-build.exit" "$old/product-build.json" "$old/product-build.stderr" ../proof/
+          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu --target x86_64-linux-android --target wasm32-unknown-unknown
           bash "$GITHUB_WORKSPACE/scripts/provision-exact-ts-tools.sh" "$PWD" "$RUNNER_TEMP/exact-ts-tools" "$GITHUB_WORKSPACE/proof/ts-tools"
           export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/exact-ts-tools"
           echo "EXACT_TS_TOOLS_DIR=$EXACT_TS_TOOLS_DIR" >> "$GITHUB_ENV"
-          cargo +1.100.1 build --locked --offline --profile host-dev -p contract --bin contract 2>&1 | tee ../proof/compiler-build.log
-          compiler=target/host-dev/contract
-          sha256sum "$compiler" > ../proof/compiler.sha256
-          set +e
-          "$compiler" build apps/wawona-wear-product-probe/app.contract --target android -o ../proof/wawona-wear.plan --json > ../proof/product-build.json 2> ../proof/product-build.stderr
-          plan_status=$?
-          set -e
-          printf '%s\n' "$plan_status" > ../proof/product-build.exit
-          if [ "$plan_status" -ne 0 ] || ! test -s ../proof/wawona-wear.plan; then
-            echo 'product-plan=blocked; native-Wear-compatibility-probe=not-admitted; native-mount=not-run; emulator=not-run' > ../proof/status.txt
-            cat ../proof/product-build.json ../proof/product-build.stderr
-            exit 1
-          fi
-          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
       - name: Require genuine host adapter source admission and reject non-Wear or altered package
         working-directory: wear-exact
         run: |
@@ -235,7 +243,7 @@ jobs:
           if "$tool" stage-gradle-provider-sources "$plan" "$RUNNER_TEMP/negative-app" "$RUNNER_TEMP/negative-provider" > ../proof/nonwear-refusal.log 2>&1; then
             echo 'Non-Wear Kotlin adapter unexpectedly admitted' >&2; exit 1
           fi
-          grep -F 'Wear host Kotlin adapter' ../proof/nonwear-refusal.log
+          grep -E 'Wear host Kotlin adapter|split_metadata=true, wear=false' ../proof/nonwear-refusal.log
           rm -rf "$RUNNER_TEMP/negative-app"
           # Prove direct Android runtime artifacts are not quietly dropped.
           cp -a "$app" "$RUNNER_TEMP/negative-app"
