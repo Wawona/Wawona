@@ -2822,7 +2822,7 @@ component MachineConnectForm:
                 option value="bridge" "Bridge socket"
                 option value="ssh" "SSH (advanced)"
             footer:
-              text width="100%" min-width=0 white-space="normal" flex-shrink=0 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
+              text font="-exact-footnote" width="100%" min-width=0 white-space="normal" flex-shrink=0 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
           if connect == "bridge" || connect == "container":
             section:
               header:
