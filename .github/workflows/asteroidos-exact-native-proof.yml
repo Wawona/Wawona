@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: c3f8068668e2495d38d85f0fc509ce20736f954e
+          ref: afd55c8826b7c19211d3450e4e2b458cfc5333ff
           path: exact-sdk
           persist-credentials: false
       - name: Prepare pinned native Qt inputs
@@ -119,7 +119,7 @@ jobs:
                     {**round240,"id":"flat-tire-240x216-tight","size":[240,216],"shape":"flat-tire:24",
                      "toolkit":{**round240["toolkit"],"flat_tire":24}}]
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          manifest={"scope":"Independent Exact Contract; actual desktop Qt native PageHeader/ListRow/IconButton, native DeviceSpecs shape profile, real UI input. Physical AsteroidOS and Wawona product not tested. Stock native PageHeader/ListItem density followup; simple stock ListItem admission remains open.","exact_pin":"c3f8068668e2495d38d85f0fc509ce20736f954e","contract_sha256":sha(contract),"cases":[],"negative":[]}
+          manifest={"scope":"Independent Exact Contract; actual desktop Qt native PageHeader/ListRow/IconButton, native DeviceSpecs shape profile, real UI input. Physical AsteroidOS and Wawona product not tested. Stock native PageHeader/ListItem density followup; simple stock ListItem admission remains open.","exact_pin":"afd55c8826b7c19211d3450e4e2b458cfc5333ff","contract_sha256":sha(contract),"cases":[],"negative":[]}
           for name in ("chrome-geometry-tests","chrome-contract-tests"):
             p=evidence/(name+".exit")
             code=int(p.read_text()) if p.exists() else -1
