@@ -87,26 +87,35 @@ jobs:
     needs: changed-files
     if: needs.changed-files.outputs.rust_changed == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup component add rustfmt
-      - uses: ./.github/actions/setup-workspace-source
-      - name: Stub dangling Terminal symlinks for fmt
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: rust-format
+      - name: Fetch real source slice for module resolution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cargo xtask deps get src
+      - name: Format all owned workspace packages
         shell: bash
         run: |
-          # src/term/{cell,engine,ffi_surface,key_input}.rs are committed as
-          # symlinks into .deps/src/terminal, which this job does not fetch.
-          # rustfmt follows the broken links and aborts, so replace them with
-          # tiny stubs for the format check only.
-          for f in src/term/*.rs; do
-            if [[ -L "$f" && ! -e "$f" ]]; then
-              rm -f "$f"
-              printf '// stub for fmt; real file from .deps/src/terminal\n' > "$f"
-            fi
-          done
-      - run: cargo fmt --all -- --check
+          set -euo pipefail
+          # `cargo fmt --all` traverses sibling path dependencies. Their
+          # formatting policy belongs to the dependency repository, not ours.
+          # Metadata includes implicit members (e.g. wawona-laws) and future
+          # packages without admitting third-party source.
+          cargo metadata --locked --no-deps --format-version 1 > "$RUNNER_TEMP/workspace.json"
+          mapfile -t packages < <(jq -r '.packages[].name' "$RUNNER_TEMP/workspace.json")
+          test "${#packages[@]}" -gt 0
+          args=()
+          for package in "${packages[@]}"; do args+=(--package "$package"); done
+          cargo fmt "${args[@]}" -- --check
+
 
   dependency-review:
     name: Dependency review

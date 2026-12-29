@@ -970,28 +970,29 @@ impl CompositorState {
         let buf = self.buffers.get(&(client, buffer_id))?.read().ok()?;
         let resource = buf.resource.clone()?;
         drop(buf);
-        let copied = smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
-            let format = match data.format {
-                Format::Xrgb8888 => ShmFormat::Xrgb8888,
-                Format::Argb8888 => ShmFormat::Argb8888,
-                _ => return None,
-            };
-            let off = data.offset as usize;
-            let need = (data.height as usize).saturating_mul(data.stride as usize);
-            if off.saturating_add(need) > pool_len {
-                return None;
-            }
-            // SAFETY: `off..off+need` is inside the mapped pool.
-            let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
-            Some((
-                pixels,
-                data.width as u32,
-                data.height as u32,
-                data.stride as u32,
-                format,
-            ))
-        })
-        .ok()??;
+        let copied =
+            smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
+                let format = match data.format {
+                    Format::Xrgb8888 => ShmFormat::Xrgb8888,
+                    Format::Argb8888 => ShmFormat::Argb8888,
+                    _ => return None,
+                };
+                let off = data.offset as usize;
+                let need = (data.height as usize).saturating_mul(data.stride as usize);
+                if off.saturating_add(need) > pool_len {
+                    return None;
+                }
+                // SAFETY: `off..off+need` is inside the mapped pool.
+                let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
+                Some((
+                    pixels,
+                    data.width as u32,
+                    data.height as u32,
+                    data.stride as u32,
+                    format,
+                ))
+            })
+            .ok()??;
         let (pixels, width, height, stride, format) = copied;
         Some(ImportedShm {
             surface_id,

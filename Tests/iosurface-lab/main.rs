@@ -150,19 +150,9 @@ fn pixels(surface: *mut u8) -> Option<(u32, u32)> {
             let _ = IOSurfaceUnlock(surface, 1, ptr::null_mut());
             return None;
         }
-        let first = u32::from_le_bytes([
-            *base,
-            *base.add(1),
-            *base.add(2),
-            *base.add(3),
-        ]);
+        let first = u32::from_le_bytes([*base, *base.add(1), *base.add(2), *base.add(3)]);
         let last_p = base.add(stride * (HEIGHT as usize - 1) + 4 * (WIDTH as usize - 1));
-        let last = u32::from_le_bytes([
-            *last_p,
-            *last_p.add(1),
-            *last_p.add(2),
-            *last_p.add(3),
-        ]);
+        let last = u32::from_le_bytes([*last_p, *last_p.add(1), *last_p.add(2), *last_p.add(3)]);
         let _ = IOSurfaceUnlock(surface, 1, ptr::null_mut());
         Some((first, last))
     }
@@ -219,10 +209,7 @@ fn consumer_mach(name: &str) {
 
 fn parent_cross_lookup(global: bool) {
     let surface = create_surface(global);
-    println!(
-        "producer global={global} created={}",
-        !surface.is_null()
-    );
+    println!("producer global={global} created={}", !surface.is_null());
     if surface.is_null() {
         return;
     }
@@ -252,9 +239,7 @@ fn parent_cross_lookup(global: bool) {
             let mut out = String::new();
             let _ = child.stdout.take().unwrap().read_to_string(&mut out);
             let status = child.wait();
-            println!(
-                "producer global={global} child_status={status:?} held_id={id}\n{out}"
-            );
+            println!("producer global={global} child_status={status:?} held_id={id}\n{out}");
         }
         Err(err) => println!("producer global={global} spawn failed {err}"),
     }
@@ -366,9 +351,7 @@ fn parent_xpc_same_process() {
         unsafe { CFRelease(object) };
     }
     unsafe { CFRelease(surface) };
-    println!(
-        "producer xpc cross_process=not_run reason=no launchd service or inherited endpoint"
-    );
+    println!("producer xpc cross_process=not_run reason=no launchd service or inherited endpoint");
 }
 
 fn send_right(conn: i32, port: u32, tag: u8) -> bool {
@@ -419,7 +402,10 @@ fn recv_right(conn: i32) -> Option<(u8, u32)> {
     let fd = i32::from_ne_bytes(fd_bytes);
     let mut port = 0u32;
     let kr = unsafe { fileport_makeport(fd, &mut port) };
-    println!("sock-recv tag={} fd={fd} fileport_makeport={kr} port={port}", iov_buf[0]);
+    println!(
+        "sock-recv tag={} fd={fd} fileport_makeport={kr} port={port}",
+        iov_buf[0]
+    );
     if kr != 0 || port == 0 {
         return None;
     }
@@ -642,7 +628,9 @@ fn parent_xfer() {
     spawn_xfer(&name_b, 2, 0xDEAD);
     let wrong = import_once(port_b, 0xB2, 2, &mut seen_b);
     spawn_xfer("dev.wawona.lab.guessed", 1, 0xA1);
-    println!("xfer-summary a={ok_a} b={ok_b} replay_imported={replay} wrong_token_imported={wrong}");
+    println!(
+        "xfer-summary a={ok_a} b={ok_b} replay_imported={replay} wrong_token_imported={wrong}"
+    );
     unsafe {
         mach_port_deallocate(mach_task_self(), port_a);
         mach_port_deallocate(mach_task_self(), port_b);

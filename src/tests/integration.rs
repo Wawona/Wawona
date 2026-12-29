@@ -1289,7 +1289,10 @@ fn offscreen_composes_two_wayland_surfaces() {
 
     let id_a = env.server_client.id();
     let id_b = server2.id();
-    let import = |env: &TestEnv, client: wayland_server::backend::ClientId, surface: &WlSurface| -> ImportedShm {
+    let import = |env: &TestEnv,
+                  client: wayland_server::backend::ClientId,
+                  surface: &WlSurface|
+     -> ImportedShm {
         let proto = surface.id().protocol_id();
         let surface_id = *env
             .state
@@ -1316,7 +1319,12 @@ fn offscreen_composes_two_wayland_surfaces() {
                 assert!(off.saturating_add(need) <= pool_len);
                 // SAFETY: the range is inside the mapped pool.
                 let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
-                (pixels, data.width as u32, data.height as u32, data.stride as u32)
+                (
+                    pixels,
+                    data.width as u32,
+                    data.height as u32,
+                    data.stride as u32,
+                )
             })
             .expect("shm");
         ImportedShm {
@@ -1338,10 +1346,23 @@ fn offscreen_composes_two_wayland_surfaces() {
     layer_b.y = 2;
     eprintln!(
         "compose clients surface_a={} surface_b={} buf_a={} buf_b={}",
-        layer_a.surface_id, layer_b.surface_id, layer_a.pixels.len(), layer_b.pixels.len()
+        layer_a.surface_id,
+        layer_b.surface_id,
+        layer_a.pixels.len(),
+        layer_b.pixels.len()
     );
-    assert_eq!(sample(&layer_a.pixels, layer_a.stride, 0, 0), [9, 1, 2, 255]);
-    let mut frame = composite(1, 1, 6, 6, [0, 0, 0, 255], &[layer_a.clone(), layer_b.clone()]);
+    assert_eq!(
+        sample(&layer_a.pixels, layer_a.stride, 0, 0),
+        [9, 1, 2, 255]
+    );
+    let mut frame = composite(
+        1,
+        1,
+        6,
+        6,
+        [0, 0, 0, 255],
+        &[layer_a.clone(), layer_b.clone()],
+    );
     assert!(!frame.native_scanout);
     assert_eq!(sample(&frame.pixels, frame.stride, 0, 0), [0, 0, 0, 255]);
     assert_eq!(sample(&frame.pixels, frame.stride, 1, 1), [9, 1, 2, 255]);
@@ -1354,8 +1375,14 @@ fn offscreen_composes_two_wayland_surfaces() {
     assert!(!frame.pixels.chunks(4).any(|p| p == [3, 3, 3, 255]));
 
     env.state.headless_host = true;
-    let win_a = env.state.get_window_by_surface(layer_a.surface_id).expect("wa");
-    let win_b = env.state.get_window_by_surface(layer_b.surface_id).expect("wb");
+    let win_a = env
+        .state
+        .get_window_by_surface(layer_a.surface_id)
+        .expect("wa");
+    let win_b = env
+        .state
+        .get_window_by_surface(layer_b.surface_id)
+        .expect("wb");
     let idw_a = win_a.read().expect("a").id;
     let idw_b = win_b.read().expect("b").id;
     {
@@ -1375,21 +1402,33 @@ fn offscreen_composes_two_wayland_surfaces() {
     assert_eq!(sample(&scene.pixels, scene.stride, 1, 1), [9, 1, 2, 255]);
     assert_eq!(sample(&scene.pixels, scene.stride, 3, 2), [1, 2, 9, 255]);
     {
-        let w = env.state.get_window_by_surface(layer_a.surface_id).expect("wa2");
+        let w = env
+            .state
+            .get_window_by_surface(layer_a.surface_id)
+            .expect("wa2");
         w.write().expect("move").x = 0;
     }
     let moved = env.state.compose_offscreen(6, 6, 10);
     assert_eq!(sample(&moved.pixels, moved.stride, 0, 1), [9, 1, 2, 255]);
     assert_ne!(sample(&moved.pixels, moved.stride, 1, 1), [9, 1, 2, 255]);
     {
-        let w = env.state.get_window_by_surface(layer_a.surface_id).expect("wa3");
+        let w = env
+            .state
+            .get_window_by_surface(layer_a.surface_id)
+            .expect("wa3");
         w.write().expect("back").x = 1;
     }
     env.state.window_tree.stacking_order = vec![idw_b, idw_a];
     let stacked = env.state.compose_offscreen(6, 6, 11);
-    assert_eq!(sample(&stacked.pixels, stacked.stride, 3, 2), [40, 0, 0, 255]);
+    assert_eq!(
+        sample(&stacked.pixels, stacked.stride, 3, 2),
+        [40, 0, 0, 255]
+    );
     {
-        let w = env.state.get_window_by_surface(layer_b.surface_id).expect("wb2");
+        let w = env
+            .state
+            .get_window_by_surface(layer_b.surface_id)
+            .expect("wb2");
         w.write().expect("hide").minimized = true;
     }
     let hidden = env.state.compose_offscreen(6, 6, 12);
@@ -1417,8 +1456,14 @@ fn offscreen_composes_two_wayland_surfaces() {
     env.wait_roundtrip(&mut q1, &mut c1);
     let kept = scene.pixels.clone();
     let repainted = env.state.compose_offscreen(6, 6, 13);
-    assert_eq!(sample(&repainted.pixels, repainted.stride, 2, 1), [7, 7, 7, 255]);
-    assert_eq!(sample(&repainted.pixels, repainted.stride, 3, 1), [8, 8, 8, 255]);
+    assert_eq!(
+        sample(&repainted.pixels, repainted.stride, 2, 1),
+        [7, 7, 7, 255]
+    );
+    assert_eq!(
+        sample(&repainted.pixels, repainted.stride, 3, 1),
+        [8, 8, 8, 255]
+    );
     assert_eq!(sample(&kept, scene.stride, 2, 1), [40, 0, 0, 255]);
     let mut layer_a2 = import(&env, id_a.clone(), &surface_a);
     layer_a2.x = 1;
@@ -1445,7 +1490,10 @@ fn offscreen_composes_two_wayland_surfaces() {
     };
     let mut backend = fb_contract::TestOutput::new();
     let rejected = backend.submit_output(&handed);
-    assert_eq!(rejected, fb_contract::HandoffOutcome::Rejected { frame_id: 1 });
+    assert_eq!(
+        rejected,
+        fb_contract::HandoffOutcome::Rejected { frame_id: 1 }
+    );
     assert!(!backend.native_scanout);
     assert!(!backend.session_active);
     assert_eq!(handed.pixels.len(), frame.pixels.len());

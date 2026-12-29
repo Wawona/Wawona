@@ -260,7 +260,9 @@ mod tests {
     #[test]
     fn bufferless_commit_does_not_invent_geometry() {
         let before = SizeAuthority::AwaitingFirstCommit;
-        let d = before.clone().on_client_commit(0, 0, 0, 0, 1, false, false, true);
+        let d = before
+            .clone()
+            .on_client_commit(0, 0, 0, 0, 1, false, false, true);
         assert_eq!(d.authority, before);
         assert!(!d.apply_client_size);
         assert!(!d.emit_size_changed);

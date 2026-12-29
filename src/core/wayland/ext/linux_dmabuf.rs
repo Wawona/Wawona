@@ -140,7 +140,11 @@ fn validate_iosurface_params(
 ) -> Result<ValidatedIOSurface, ImportReject> {
     use zwp_linux_buffer_params_v1::Error;
     if width <= 0 || height <= 0 {
-        return Err(import_reject("non-positive dimensions", Error::InvalidDimensions, false));
+        return Err(import_reject(
+            "non-positive dimensions",
+            Error::InvalidDimensions,
+            false,
+        ));
     }
     if !matches!(format, DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888) {
         return Err(import_reject(
@@ -150,13 +154,25 @@ fn validate_iosurface_params(
         ));
     }
     if params.fds.len() != 1 || params.plane_indices.as_slice() != [0] {
-        return Err(import_reject("plane set is not a single plane 0", Error::PlaneSet, false));
+        return Err(import_reject(
+            "plane set is not a single plane 0",
+            Error::PlaneSet,
+            false,
+        ));
     }
     if params.offsets.as_slice() != [0] {
-        return Err(import_reject("plane offset is not zero", Error::OutOfBounds, false));
+        return Err(import_reject(
+            "plane offset is not zero",
+            Error::OutOfBounds,
+            false,
+        ));
     }
     if params.strides.len() != 1 || params.modifiers.len() != 1 {
-        return Err(import_reject("plane metadata is incomplete", Error::Incomplete, false));
+        return Err(import_reject(
+            "plane metadata is incomplete",
+            Error::Incomplete,
+            false,
+        ));
     }
     let modifier = params.modifiers[0];
     if modifier & IOSURFACE_MODIFIER == 0 {
@@ -168,7 +184,11 @@ fn validate_iosurface_params(
     }
     let encoded_id = modifier & !IOSURFACE_MODIFIER;
     if encoded_id == 0 {
-        return Err(import_reject("IOSurface id is zero", Error::InvalidWlBuffer, true));
+        return Err(import_reject(
+            "IOSurface id is zero",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     }
     if encoded_id > u32::MAX as u64 {
         return Err(import_reject(
@@ -179,7 +199,11 @@ fn validate_iosurface_params(
     }
     let id = encoded_id as u32;
     let Some(owner) = crate::core::surface::buffer::retain_iosurface(id) else {
-        return Err(import_reject("IOSurfaceLookup failed", Error::InvalidWlBuffer, true));
+        return Err(import_reject(
+            "IOSurfaceLookup failed",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     };
     let raw = owner.raw();
     let actual_width = unsafe { IOSurfaceGetWidth(raw) };
@@ -568,30 +592,30 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                         return;
                     }
                 };
-                    let buffer_resource = data_init.init(buffer_id, ());
-                    let internal_id = buffer_resource.id().protocol_id();
-                    let backing_id = validated.id;
-                    let buffer = make_iosurface_buffer(
-                        internal_id,
-                        width,
-                        height,
-                        format,
-                        buffer_resource,
-                        validated,
-                    );
-                    state.buffers.insert(
-                        (client_id, internal_id),
-                        std::sync::Arc::new(std::sync::RwLock::new(buffer)),
-                    );
-                    tracing::info!(
-                        target: "wwn.dmabuf",
-                        op = "create_immed",
-                        internal_id,
-                        backing_id,
-                        width,
-                        height,
-                        "imported retained IOSurface"
-                    );
+                let buffer_resource = data_init.init(buffer_id, ());
+                let internal_id = buffer_resource.id().protocol_id();
+                let backing_id = validated.id;
+                let buffer = make_iosurface_buffer(
+                    internal_id,
+                    width,
+                    height,
+                    format,
+                    buffer_resource,
+                    validated,
+                );
+                state.buffers.insert(
+                    (client_id, internal_id),
+                    std::sync::Arc::new(std::sync::RwLock::new(buffer)),
+                );
+                tracing::info!(
+                    target: "wwn.dmabuf",
+                    op = "create_immed",
+                    internal_id,
+                    backing_id,
+                    width,
+                    height,
+                    "imported retained IOSurface"
+                );
             }
             zwp_linux_buffer_params_v1::Request::Destroy => {
                 let key = (_client.id(), resource.id().protocol_id());
@@ -775,7 +799,10 @@ mod create_immed_survival {
         }
     }
 
-    fn flush_and_read(display: &mut Display<CompositorState>, queue: &mut wayland_client::EventQueue<impl DispatchAll>) {
+    fn flush_and_read(
+        display: &mut Display<CompositorState>,
+        queue: &mut wayland_client::EventQueue<impl DispatchAll>,
+    ) {
         let _ = display.flush_clients();
         if let Some(guard) = queue.prepare_read() {
             let _ = guard.read();

@@ -89,7 +89,9 @@ pub fn import_iosurface_mach_port(port: u32) -> Result<ImportedIOSurface, &'stat
         unsafe { CFRelease(raw.cast_const()) };
         return Err("planes");
     }
-    let rows = (height as u64).checked_mul(stride as u64).ok_or("overflow")?;
+    let rows = (height as u64)
+        .checked_mul(stride as u64)
+        .ok_or("overflow")?;
     if stride < width.saturating_mul(4) || rows > alloc as u64 || alloc > isize::MAX as usize {
         unsafe { CFRelease(raw.cast_const()) };
         return Err("size");

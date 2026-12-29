@@ -9,7 +9,9 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use wayland_client::protocol::{wl_buffer, wl_compositor, wl_registry, wl_shm, wl_shm_pool, wl_surface};
+use wayland_client::protocol::{
+    wl_buffer, wl_compositor, wl_registry, wl_shm, wl_shm_pool, wl_surface,
+};
 use wayland_client::{Connection, Dispatch, QueueHandle};
 use wayland_protocols::xdg::shell::client::{xdg_surface, xdg_toplevel, xdg_wm_base};
 use wayland_server::ListeningSocket;
@@ -33,7 +35,12 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Role {
         _: &Connection,
         qh: &QueueHandle<Self>,
     ) {
-        if let wl_registry::Event::Global { name, interface, version } = event {
+        if let wl_registry::Event::Global {
+            name,
+            interface,
+            version,
+        } = event
+        {
             match interface.as_str() {
                 "wl_compositor" => {
                     state.compositor = Some(registry.bind(name, version.min(4), qh, ()));
@@ -199,7 +206,12 @@ fn first_pixel(state: &CompositorState, sid: u32) -> [u8; 4] {
     let client = surface.client_id.clone().expect("client");
     let buffer_id = surface.current.buffer_id.expect("buffer");
     drop(surface);
-    let buf = state.buffers.get(&(client, buffer_id)).expect("buf").read().unwrap();
+    let buf = state
+        .buffers
+        .get(&(client, buffer_id))
+        .expect("buf")
+        .read()
+        .unwrap();
     let resource = buf.resource.clone().expect("resource");
     drop(buf);
     smithay::wayland::shm::with_buffer_contents(&resource, |ptr, _, _| {
@@ -215,7 +227,13 @@ fn sample(buf: &[u8], stride: u32, x: u32, y: u32) -> [u8; 4] {
     [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
 }
 
-fn boot(path: &std::path::Path) -> (wayland_server::Display<CompositorState>, CompositorState, ListeningSocket) {
+fn boot(
+    path: &std::path::Path,
+) -> (
+    wayland_server::Display<CompositorState>,
+    CompositorState,
+    ListeningSocket,
+) {
     let env = TestEnv::new();
     let socket = ListeningSocket::bind(path).expect("bind");
     (env.display, env.state, socket)
@@ -262,7 +280,11 @@ fn filesystem_two_processes_reach_output_contract() {
         child_a.id(),
         child_b.id()
     );
-    assert!(sock_path.exists(), "socket missing at {}", sock_path.display());
+    assert!(
+        sock_path.exists(),
+        "socket missing at {}",
+        sock_path.display()
+    );
     let start = Instant::now();
     let mut accepted = 0u32;
     while start.elapsed() < Duration::from_secs(15) && state.buffers.len() < 2 {
@@ -357,11 +379,7 @@ fn filesystem_two_processes_reach_output_contract() {
     );
     eprintln!(
         "handoff frame={} bytes={} socket_clients={} surfaces={} {}",
-        handed.frame_id,
-        copied,
-        accepted,
-        sid_a,
-        sid_b
+        handed.frame_id, copied, accepted, sid_a, sid_b
     );
     // Overlap is B. Movement of A must change a pixel that was A's.
     assert_eq!(sample(&handed.pixels, handed.stride, 0, 0), [9, 1, 2, 255]);
@@ -389,11 +407,17 @@ fn filesystem_two_processes_reach_output_contract() {
         if first_pixel(&state, sid_a) == [3, 4, 5, 255] {
             break;
         }
-        assert!(Instant::now() < replaced_deadline, "second buffer commit missing");
+        assert!(
+            Instant::now() < replaced_deadline,
+            "second buffer commit missing"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
     let replaced = state.compose_offscreen(4, 4, 25);
-    assert_eq!(sample(&replaced.pixels, replaced.stride, 0, 0), [3, 4, 5, 255]);
+    assert_eq!(
+        sample(&replaced.pixels, replaced.stride, 0, 0),
+        [3, 4, 5, 255]
+    );
     let before_gpu = fb_backend_macos::pool_bytes_copied();
     assert_eq!(fb_backend_macos::pool_configure(4, 4), 0);
     let mut generation = 0u64;
@@ -401,14 +425,30 @@ fn filesystem_two_processes_reach_output_contract() {
     assert_ne!(native_id, 0);
     assert_ne!(generation, 0);
     assert_eq!(
-        fb_backend_macos::pool_metal_store(native_id, generation, &replaced.pixels, 4, 4, replaced.stride),
+        fb_backend_macos::pool_metal_store(
+            native_id,
+            generation,
+            &replaced.pixels,
+            4,
+            4,
+            replaced.stride
+        ),
         0
     );
     let gpu_copied = fb_backend_macos::pool_bytes_copied() - before_gpu;
     assert_eq!(gpu_copied, replaced.pixels.len() as u64);
-    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
-    assert_eq!(fb_backend_macos::pool_complete(native_id, generation.wrapping_sub(1)), -1);
-    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
+    assert_eq!(
+        fb_backend_macos::pool_pixel(native_id, 0, 0),
+        [3, 4, 5, 255]
+    );
+    assert_eq!(
+        fb_backend_macos::pool_complete(native_id, generation.wrapping_sub(1)),
+        -1
+    );
+    assert_eq!(
+        fb_backend_macos::pool_pixel(native_id, 0, 0),
+        [3, 4, 5, 255]
+    );
     let native_handed = fb_contract::ComposedOutput {
         output_id: replaced.output_id,
         frame_id: replaced.frame_id,
@@ -426,13 +466,20 @@ fn filesystem_two_processes_reach_output_contract() {
         fb_contract::HandoffOutcome::Rejected { frame_id: 25 }
     ));
     assert_eq!(native_handed.pixels, replaced.pixels);
-    assert_eq!(fb_backend_macos::pool_pixel(native_id, 0, 0), [3, 4, 5, 255]);
+    assert_eq!(
+        fb_backend_macos::pool_pixel(native_id, 0, 0),
+        [3, 4, 5, 255]
+    );
     assert_eq!(fb_backend_macos::pool_complete(native_id, generation), 0);
     fb_backend_macos::pool_shutdown();
     let shm_import_bytes = 16u64 * 2 * 4;
     eprintln!(
         "gpu frame=25 iosurface={} gen={} gpu_copied={} shm_import_estimate={} output_bytes={}",
-        native_id, generation, gpu_copied, shm_import_bytes, replaced.pixels.len()
+        native_id,
+        generation,
+        gpu_copied,
+        shm_import_bytes,
+        replaced.pixels.len()
     );
     let _ = child_b.kill();
     let _ = child_b.wait();
