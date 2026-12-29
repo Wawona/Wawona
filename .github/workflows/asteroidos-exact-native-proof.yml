@@ -1,4 +1,4 @@
-name: AsteroidOS native adaptive metrics Rust closure
+name: AsteroidOS native adaptive composed style Rust trial
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,26 +24,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: be120518c2c81eb1e8d251de4dd9121da1512d22
+          ref: e25c4f0c400436e8942bf23106ed4cc7d4d82438
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Bind actual prior native A/B proof to test-only descendant
+      - name: Verify isolated composed native source and frozen parent
         run: |
           set -euxo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = "be120518c2c81eb1e8d251de4dd9121da1512d22"
-          test "$(git rev-parse HEAD^{tree})" = "aefdb838e6b2198eeacf7f80c06d75c8d8b50359"
-          test "$(git rev-parse HEAD^)" = "6a3e3d57f4c075a1cce98959bc00ee1917a3e754"
-          test "$(git rev-parse HEAD^1^{tree})" = "1b60367e376a392127e25ba82edd69485a6f1a40"
+          test "$(git rev-parse HEAD)" = "e25c4f0c400436e8942bf23106ed4cc7d4d82438"
+          test "$(git rev-parse HEAD^{tree})" = "4cf948c201490d852641dad048dd0ae3ed88abbe"
+          test "$(git rev-parse HEAD^)" = "be120518c2c81eb1e8d251de4dd9121da1512d22"
+          test "$(git rev-parse HEAD^1^{tree})" = "aefdb838e6b2198eeacf7f80c06d75c8d8b50359"
           git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
-          printf '%s\n' Cargo.lock engine/core-layout/src/convert/tests.rs engine/core/src/layout_seam/tests.rs host/asteroid/Cargo.toml > "$evidence/expected-test-paths.txt"
+          printf '%s\n' engine/core-engine/src/terminal_native_minimum.rs engine/core-layout/src/convert/tests.rs engine/core-plan/src/state/turns.rs engine/core/src/layout_seam.rs engine/core/src/layout_seam/session.rs host/asteroid/src/adaptive_metrics.rs host/linux/src/host/native_actions.rs > "$evidence/expected-test-paths.txt"
           diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
           git diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$evidence/test-only.patch"
-          cat "$evidence/test-only.patch"
+          git diff HEAD^ HEAD > "$evidence/composed-native-source.patch"
+          cat "$evidence/composed-native-source.patch"
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
       - name: Prepare pinned Rust toolchain
         run: |
@@ -60,10 +60,13 @@ jobs:
           cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
           code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows 2>&1 | tee "$evidence/previous-native-contour-regression.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/previous-native-contour-regression.exit"
+          code=0
           cargo +1.101.0 test --locked -p exact-core --lib native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade 2>&1 | tee "$evidence/native-effective-core-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-effective-core-tests.exit"
           code=0
-          cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive_effective_style_real_solver_geometry_rolls_back_together 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
+          cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-effective-solver-tests.exit"
       - name: Require exact test counts and successful assertions
         run: |
@@ -74,11 +77,13 @@ jobs:
           tests=[
               ("native-adaptive-metric-tests",[
                   "measured_adaptive_metrics_only_replace_generated_dimensions_and_revoke_by_generation",
+                  "real_icon_bearing_adaptive_row_accepts_full_composed_native_offer_and_actual_press",
                   "nearest_list_and_retired_measurement_cannot_authorize_new_owner",
                   "resize_revokes_provider_until_new_actual_viewport_generation",
                   "invalid_and_stale_native_stock_geometry_never_becomes_offer"]),
+              ("previous-native-contour-regression",["actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows"]),
               ("native-effective-core-tests",["native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade"]),
-              ("native-effective-solver-tests",["native_adaptive_effective_style_real_solver_geometry_rolls_back_together"])]
+              ("native-effective-solver-tests",["native_adaptive_effective_style_real_solver_geometry_rolls_back_together","composed_native_adaptive_presentation_keeps_actual_solver_and_scene_in_one_transaction"])]
           results=[]
           for stem,names in tests:
               code=int((evidence/(stem+".exit")).read_text())
@@ -87,17 +92,17 @@ jobs:
               count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
               results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
           receipt={
-              "scope":"Rust test-only descendant of genuine measured desktop Qt native A/B; no new Qt case or Wawona product run",
-              "exact_pin":"be120518c2c81eb1e8d251de4dd9121da1512d22",
-              "exact_tree":"aefdb838e6b2198eeacf7f80c06d75c8d8b50359",
+              "scope":"Isolated phase1 composed native Rust trial, actual shared scene and solver tests only; no Qt or Wawona product run",
+              "exact_pin":"e25c4f0c400436e8942bf23106ed4cc7d4d82438",
+              "exact_tree":"4cf948c201490d852641dad048dd0ae3ed88abbe",
               "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
               "prior_native_run":52612105404,
               "prior_native_artifact_id":18184355727,
               "prior_native_artifact_sha256":"78cdd87f8d96916df40e9ec2e423e53660d47a85b849e3d023f099f1f36d041c",
               "prior_native_cases":[18,18],
               "prior_native_comparisons":[9,9],
-              "prior_native_formal_verdict":"failure; separate Rust test setup blocked",
-              "source_changes":"only two cfg(test) modules and existing exact-scene dev-only dependency + lock edge; prior native source code and Qt unchanged",
+              "prior_native_formal_verdict":"failure; test setup corrected by separate Rust closure 52614374213 on frozen prior source",
+              "source_changes":"seven exact core/engine/host and test files; no Qt/native viewport or Wawona Contract changes. Prior native A/B applies to frozen source only, not this changed production source. Actual icon+text product, authored fill width, continuous composed contour and wider viewport unqualified",
               "results":results,
               "pass":all(r["pass"] for r in results)}
           (evidence/"rust-closure-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n");print(json.dumps(receipt,indent=2))
@@ -107,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-adaptive-metrics-rust-closure
+          name: asteroid-native-composed-style-rust-trial
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
