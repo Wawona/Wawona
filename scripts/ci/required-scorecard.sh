@@ -68,11 +68,11 @@ if [[ "$tip_result" == success ]]; then
         tip_ok=true ;;
     esac
   elif [[ "$tip_is_tip" == false ]] &&
-       [[ "$tip_reason" =~ ^superseded:tip=([0-9a-f]{7}):sha=([0-9a-f]{7})$ ]]; then
+       [[ "$tip_reason" =~ ^superseded:tip=([0-9a-f]{40}):sha=([0-9a-f]{40})$ ]]; then
     newer="${BASH_REMATCH[1]}"
     checked="${BASH_REMATCH[2]}"
     if [[ "${GITHUB_SHA-}" =~ ^[0-9a-f]{40}$ ]] &&
-       [[ "$checked" == "${GITHUB_SHA:0:7}" && "$newer" != "$checked" ]]; then
+       [[ "$checked" == "$GITHUB_SHA" && "$newer" != "$checked" ]]; then
       superseded=true
       tip_ok=true
       for pair in "${rows[@]}"; do

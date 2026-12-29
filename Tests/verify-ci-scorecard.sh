@@ -83,16 +83,18 @@ for mode in verification products; do
   TIP_REASON=unexpected
   assert_case "$mode" FAIL tip-reason-invalid
   reset_case
-  TIP_IS_TIP=false TIP_REASON=superseded:tip=abcdef0:sha=1234567
+  TIP_IS_TIP=false TIP_REASON=superseded:tip=abcdef0123456789abcdef0123456789abcdef01:sha=$GITHUB_SHA
   for lane in "${lanes[@]}"; do export "$lane=skipped"; done
   assert_case "$mode" SUPERSEDED genuine-superseded
-  TIP_REASON=superseded:tip=abcdef0:sha=deadbee
+  TIP_REASON=superseded:tip=abcdef0123456789abcdef0123456789abcdef01:sha=deadbeefdeadbeefdeadbeefdeadbeefdeadbeef
   assert_case "$mode" FAIL wrong-sha
-  TIP_REASON=superseded:tip=1234567:sha=1234567
+  TIP_REASON=superseded:tip=$GITHUB_SHA:sha=$GITHUB_SHA
   assert_case "$mode" FAIL same-sha
+  TIP_REASON=superseded:tip=abcdef0:sha=1234567
+  assert_case "$mode" FAIL short-sha-proof
   TIP_REASON=not-a-real-supersede-proof
   assert_case "$mode" FAIL unverified-superseded
-  TIP_REASON=superseded:tip=abcdef0:sha=1234567
+  TIP_REASON=superseded:tip=abcdef0123456789abcdef0123456789abcdef01:sha=$GITHUB_SHA
   TIP_RESULT=abandoned
   assert_case "$mode" FAIL failed-tip-cannot-supersede
   TIP_RESULT=success
