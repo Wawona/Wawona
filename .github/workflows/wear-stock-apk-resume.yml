@@ -42,6 +42,22 @@ jobs:
           name: wawona-wear-actual-stock-native-product
           path: archive-final
           skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52614505373
+          github-token: ${{ github.token }}
+          name: wawona-wear-stock-existing-apk-qualified
+          path: archive-parser
+          skip-decompress: true
+      - name: Verify immutable successful parser test receipt from previous run
+        run: |
+          set -euo pipefail
+          mapfile -t archives < <(find archive-parser -type f)
+          test "${#archives[@]}" = 1
+          printf '%s  %s\n' c0f78707eded79d2d2bcd26b83facf632c31db3fc50049741b3391023c1e0b68 "${archives[0]}" | sha256sum -c
+          unzip -q "${archives[0]}" -d previous-verifier
+          test -s previous-verifier/verifier-badging-tests.log
       - name: Validate exact retained checkpoint and final signed APK, including immutable source bytes
         run: |
           set -euo pipefail
@@ -105,17 +121,6 @@ jobs:
           git -C wear-exact diff --binary > proof/verifier-only.patch
           git -C wear-exact add android/tool/src/hybrid_verify.rs
           git -C wear-exact write-tree > proof/verifier-source-tree.txt
-      - name: Verify parser positives and strict missing/wrong/optional/mixed/duplicate negatives; compile only verifier
-        working-directory: wear-exact
-        run: |
-          set -euo pipefail
-          rustup toolchain install 1.100.1 --profile minimal
-          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
-          cargo +1.100.1 test --locked --offline --profile host-dev -p exact-android-tool --lib wear_product_badging_tests -- --nocapture 2>&1 | tee ../proof/verifier-badging-tests.log
-          grep -F 'accepts_official_indented_required_watch_and_exact_abi ... ok' ../proof/verifier-badging-tests.log
-          grep -F 'rejects_missing_wrong_optional_duplicate_watch_and_wrong_or_mixed_abi ... ok' ../proof/verifier-badging-tests.log
-          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool
-          sha256sum target/host-dev/exact-android-tool > ../proof/verifier-binary.sha256
       - name: Restore official verification tools; reconstruct only prior deterministic resource marker
         run: |
           set -euo pipefail
@@ -128,10 +133,38 @@ jobs:
           old="$GITHUB_WORKSPACE/checkpoint/host"
           binding="$RUNNER_TEMP/optimized-binding"
           new="$RUNNER_TEMP/rebound-host"
-          # The archived original verifier binds the final APK's genuine
-          # optimized resource bytes to the same source and original Plan.
-          checkpoint/exact-android-tool bind-gradle-optimized-reference "$old/assets/app.plan" checkpoint/app proof/wawona-wear-stock-native.apk "$old/assets/ExactResources.json" "$binding" | tee proof/optimized-binding-replay.log
-          cmp "$binding/ExactModules.json" "$old/assets/ExactModules.json"
+          # Final is already rebound. Read the original optimized inventory
+          # from its authenticated stored asset and independently check both
+          # the retained identity and actual resource table.
+          apk="$GITHUB_WORKSPACE/proof/wawona-wear-stock-native.apk"
+          mkdir "$binding"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --Werr "$apk" > proof/replay-signer.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > proof/replayed-resource-table.txt
+          cmp proof/replayed-resource-table.txt retained/optimized-resource-table.txt
+          cmp proof/replayed-resource-table.txt retained/final-resource-table.txt
+          python3 - "$apk" "$old" "$binding" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          apk,old,binding=map(pathlib.Path,sys.argv[1:])
+          expected=json.loads(pathlib.Path("retained/rebound-ExactHostIdentity.json").read_text())
+          with zipfile.ZipFile(apk) as z:
+              for member in ("app.plan","ExactModules.json","ExactResources.json"):
+                  name="assets/"+member
+                  matches=[i for i in z.infolist() if i.filename==name]
+                  assert len(matches)==1 and matches[0].compress_type==zipfile.ZIP_STORED,name
+                  data=z.read(matches[0])
+                  if member=="ExactResources.json":
+                      assert hashlib.sha256(data).hexdigest()==expected["resourcesSha256"]
+                  else:
+                      assert data==(old/"assets"/member).read_bytes(),member
+                  (binding/member).write_bytes(data)
+          module=(binding/"ExactModules.json").read_bytes()
+          inventory=(binding/"ExactResources.json").read_bytes()
+          # Exact native_views.rs::release_class, no mark/identity relaxation.
+          marker="ExactModuleRelease_"+hashlib.sha256(module+b"\0"+inventory).hexdigest()
+          (binding/"release.kt").write_text("package exact.android.app\n\ninternal class "+marker+"\n")
+          print(marker)
+          PY
+          checkpoint/exact-android-tool verify-gradle-optimized-dumps retained/unoptimized-resource-table.txt proof/replayed-resource-table.txt "$old/assets/ExactResources.json" "$binding/ExactResources.json" | tee proof/resource-table-compare-replayed.txt
           classes="$RUNNER_TEMP/marker-classes"
           mkdir "$classes"
           "$kotlinc" -module-name exact-resource-marker -jvm-target 17 -no-stdlib -no-reflect -classpath "$stdlib" -d "$classes" "$binding/release.kt" 2>&1 | tee proof/marker-replay.log
@@ -148,6 +181,20 @@ jobs:
           # the original complete rebound receipt; no new payload or signing.
           cmp "$new/sha256.txt" retained/rebound-host-sha256.txt
           cp "$new/sha256.txt" proof/replayed-final-host.sha256
+      - name: Restore verified parser receipt and compile only corrected verifier if marker matches
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cmp ../proof/verifier-only.patch ../previous-verifier/verifier-only.patch
+          cmp ../proof/verifier-source-tree.txt ../previous-verifier/verifier-source-tree.txt
+          cp ../previous-verifier/verifier-badging-tests.log ../proof/
+          grep -F 'accepts_official_indented_required_watch_and_exact_abi ... ok' ../proof/verifier-badging-tests.log
+          grep -F 'rejects_missing_wrong_optional_duplicate_watch_and_wrong_or_mixed_abi ... ok' ../proof/verifier-badging-tests.log
+          grep -F '2 passed; 0 failed' ../proof/verifier-badging-tests.log
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          CARGO_PROFILE_DEV_DEBUG=0 cargo +1.100.1 build --locked --offline -p exact-android-tool --bin exact-android-tool
+          sha256sum target/debug/exact-android-tool > ../proof/verifier-binary.sha256
       - name: Verify exact existing signed APK completely with corrected verifier
         run: |
           set -euo pipefail
@@ -158,7 +205,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > proof/final-merged-manifest.xml
           cmp proof/final-merged-manifest.xml retained/final-merged-manifest.xml
           java wear-exact/android/gradle-sdk-packager/tests/VerifyWearFixtureManifest.java proof/final-merged-manifest.xml --exact-product "$(cat proof/package.txt)" | tee proof/final-manifest-verification.txt
-          wear-exact/target/host-dev/exact-android-tool verify-gradle-product-payload "$apk" "$RUNNER_TEMP/rebound-host" checkpoint/app | tee proof/stock-final-payload.log
+          wear-exact/target/debug/exact-android-tool verify-gradle-product-payload "$apk" "$RUNNER_TEMP/rebound-host" checkpoint/app | tee proof/stock-final-payload.log
           echo 'exact pre-existing signed APK payload verified; emulator not run; native stock mount not yet qualified' > proof/status.txt
       - name: Launch same immutable signed product on actual round and square Wear device profiles
         run: |
