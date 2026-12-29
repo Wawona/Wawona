@@ -293,6 +293,10 @@ jobs:
           jq -n --arg hash "$digest" --arg closure "$closure" '{format:1,capability:"wear-material3",factory:"exact.wear.material3.ExactWearStockRendererFactoryImpl",sdkArtifactSha256:$hash,closureSha256:$closure}' > "$input/host-stock-sdk.json"
           cp "$input/host-stock-sdk.json" "$input/artifacts.tsv" proof/
           app=wear-exact/apps/wawona-wear-product-probe/app.json
+          # Generic packager independently hashes this exact canonical manifest.
+          cp "$app" "$input/app.json"
+          test -f "$input/app.json" && test ! -L "$input/app.json"
+          cmp "$input/app.json" proof/staged-manifest.json
           pkg=$(jq -er '.host.android.applicationId // (.app.id | gsub("-";"_"))' "$app")
           name=$(jq -er '.app.name' "$app")
           printf '%s\n' "$pkg" > proof/package.txt
@@ -354,6 +358,45 @@ jobs:
           grep -Fx exact/android/WearStockCatalogHost.class ../proof/stock-host-classes.txt
           ! grep -Fx exact/wear/material3/ExactWearStockRendererFactoryImpl.class ../proof/stock-host-classes.txt
           cp "$host/ExactHostIdentity.json" "$host/sha256.txt" "$host/sdk-native-libs.tsv" ../proof/
+          # Check the real packager's required app.json before any AGP signing.
+          test -f "$input/app.json" && test ! -L "$input/app.json"
+          cmp "$input/app.json" "$app/app.json"
+          manifest_sha=$(jq -er .manifestSha256 "$host/ExactHostIdentity.json")
+          printf '%s  %s\n' "$manifest_sha" "$input/app.json" | sha256sum -c | tee ../proof/packager-manifest-binding.txt
+      - name: Seal reusable genuine canonical host and resource binding before signing
+        run: |
+          set -euo pipefail
+          checkpoint="$RUNNER_TEMP/wawona-stock-checkpoint"
+          host="$RUNNER_TEMP/wawona-stock-host"
+          input="$RUNNER_TEMP/stock-input"
+          binding="$RUNNER_TEMP/product-binding"
+          app="$GITHUB_WORKSPACE/wear-exact/apps/wawona-wear-product-probe"
+          tool="$GITHUB_WORKSPACE/wear-exact/target/host-dev/exact-android-tool"
+          test -x "$tool"
+          (cd "$host" && sha256sum -c sha256.txt)
+          mkdir -p "$checkpoint/sdk-input-metadata" "$checkpoint/provenance"
+          cp -a "$host" "$checkpoint/host"
+          cp -a "$binding" "$checkpoint/binding"
+          cp -a "$app" "$checkpoint/app"
+          cp "$tool" "$checkpoint/exact-android-tool"
+          # The 77 SDK dependencies are already stored as independent raw
+          # immutable artifacts. Preserve exact metadata and their hashes,
+          # not a duplicate archive of all third-party SDK files.
+          for member in AndroidManifest.xml app.json app.properties proguard-rules.pro artifacts.tsv host-stock-sdk.json; do
+            test -f "$input/$member" && test ! -L "$input/$member"
+            cp "$input/$member" "$checkpoint/sdk-input-metadata/"
+          done
+          cmp "$checkpoint/host/required-sdk-artifacts.tsv" "$checkpoint/sdk-input-metadata/artifacts.tsv"
+          cp proof/stock-host.patch proof/stock-host-tree.txt proof/product.txt proof/native-host-source.txt proof/provider-source.txt proof/product-contract-blob.txt proof/staged-inputs.sha256 proof/stock-host-classes.txt proof/packager-manifest-binding.txt "$checkpoint/provenance/"
+          test -z "$(find "$checkpoint" -type l -print)"
+          (cd "$checkpoint" && find . -type f ! -name checkpoint.sha256 -print0 | sort -z | xargs -0 sha256sum > checkpoint.sha256 && sha256sum -c checkpoint.sha256)
+          cp "$checkpoint/checkpoint.sha256" proof/host-checkpoint-sha256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: wawona-wear-stock-host-checkpoint
+          path: ${{ runner.temp }}/wawona-stock-checkpoint/
+          retention-days: 7
+          if-no-files-found: error
       - name: Sign genuine AGP candidate and bind optimized resources to exact module release
         run: |
           set -euo pipefail
