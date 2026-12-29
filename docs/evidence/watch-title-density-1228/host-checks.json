@@ -1,0 +1,24 @@
+{
+  "web": {
+    "verdict": "pass",
+    "exit_code": 0,
+    "errors": []
+  },
+  "macos": {
+    "verdict": "pass",
+    "exit_code": 0,
+    "errors": []
+  },
+  "ios": {
+    "verdict": "pass",
+    "exit_code": 0,
+    "errors": []
+  },
+  "android": {
+    "verdict": "findings",
+    "exit_code": 1,
+    "errors": [
+      "[contract-module-target-unsupported] /packages/0: Remove `local/wawona-present` for `android` or choose a supported target. local/wawona-present needs a android implementation under modules/wawona-present/android/"
+    ]
+  }
+}

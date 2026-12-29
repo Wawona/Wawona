@@ -1370,7 +1370,7 @@ component Wawona:
                     AdaptiveGroupedList(compact=isUltraCompact):
                       if sectionId == "display":
                         section:
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text (page.platform == "web" ? "" : "Display")
                           PrefSwitch(
                             id="colorOperations",
@@ -1415,8 +1415,8 @@ component Wawona:
                             text color="-exact-secondary-label" padding-bottom=6 "Display Backend chooses how a nested compositor presents."
                       elif sectionId == "input":
                         section accent-color="-exact-system-purple":
-                          header:
-                            text (isUltraCompact ? "" : "Input")
+                          header display=(isUltraCompact ? "none" : "flex"):
+                            text "Input"
                           if page.platform != "macos":
                             PrefSelect(
                               id="touchInputType",
@@ -1475,7 +1475,7 @@ component Wawona:
                             text "Host keymap bridge. No layout picker."
                       elif sectionId == "tags":
                         section accent-color="-exact-system-orange":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "Tags"
                           for tagItem in tags key=tagItem.id:
                             row align-items="center" gap=10 min-height=44 padding="4px 16px":
@@ -1527,8 +1527,8 @@ component Wawona:
                               text "Delete Tag Everywhere" color="-exact-system-red"
                       elif sectionId == "graphics":
                         section accent-color="-exact-system-red":
-                          header:
-                            text (isUltraCompact ? "" : "Graphics")
+                          header display=(isUltraCompact ? "none" : "flex"):
+                            text "Graphics"
                           if !isUltraCompact:
                             row padding=16:
                               text color="-exact-secondary-label" (page.platform == "web" ? "Graphics backend selection is not available in this Web interface." : "Forced: Vulkan ICD by OS (26+ KosmicKrisp, else MoltenVK). OpenGL via Zink to Vulkan. No user pickers.")
@@ -1549,7 +1549,7 @@ component Wawona:
                               text font="-exact-footnote" color="-exact-secondary-label" "Graphics backend selection is not available in this Web interface."
                       elif sectionId == "environment":
                         section accent-color="-exact-system-teal":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "Env Vars"
                           row padding=16:
                             text color="-exact-secondary-label" "Environment variables are configured on each machine."
@@ -1601,7 +1601,7 @@ component Wawona:
                               text color="-exact-secondary-label" "Desktop Replacement is unavailable on this platform."
                       elif sectionId == "permissions":
                         section accent-color="-exact-system-purple":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "Privacy"
                           button press=openPrivacySettings("screen") testId="settings-permissions-screen" aria-label="Screen Capture":
                             text "Screen Capture"
@@ -1646,8 +1646,8 @@ component Wawona:
                             text "Check Now"
                       elif sectionId == "bridge":
                         section accent-color="-exact-system-orange":
-                          header:
-                            text (isUltraCompact ? "" : "Bridge")
+                          header display=(isUltraCompact ? "none" : "flex"):
+                            text "Bridge"
                           if !isUltraCompact:
                             text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                           PrefSelect(
@@ -1683,7 +1683,7 @@ component Wawona:
                               text font="-exact-footnote" color="-exact-secondary-label" "Start Bridge on the guest, forward its control socket, then choose the same socket in the machine profile. SSH forwards the remote connection."
                       elif sectionId == "ssh":
                         section accent-color="-exact-system-blue":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "SSH"
                           PrefSwitch(
                             id="sshEnabled",
@@ -1730,7 +1730,7 @@ component Wawona:
                             option "Public Key" value="public-key"
                       elif sectionId == "about":
                         section accent-color="-exact-system-purple":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "About"
                           PrefSelect(
                             id="logLevel",
@@ -1746,7 +1746,7 @@ component Wawona:
                             text color="-exact-secondary-label" "Wawona"
                       elif sectionId == "dependencies":
                         section accent-color="-exact-system-brown":
-                          header:
+                          header display=(isUltraCompact ? "none" : "flex"):
                             text "Dependencies"
                           row padding=16:
                             text color="-exact-secondary-label" "Dependency slices are build artifacts. This screen does not list them."
@@ -2103,7 +2103,7 @@ component Wawona:
                             let hasTab = machineHasClientTab(m.id, clientTabEncs)
                             column padding="2px 4px 28px" width="100%" box-sizing="border-box":
                               list listStyle="inset-grouped" cardInset=4 width="100%" aria-label="Machine information":
-                                section margin-top=8:
+                                section margin-top=2:
                                   row min-height=34 padding="6px 6px" align-items="center" gap=6:
                                     MachineIcon(icon=m.icon, size=16, color=tagColorFor(m.tag, tags))
                                     column flex=1 min-width=0 gap=1:
@@ -2116,6 +2116,9 @@ component Wawona:
                                   if hasTab:
                                     button press=stopMachine(m.id) testId="inspector-stop" min-height=36 padding="6px 6px":
                                       text "Stop" font="-exact-subheadline" color="-exact-system-red"
+                                  if sessionThumbnails:
+                                    row padding="4px 6px" justify-content="center" min-height=64:
+                                      MachinePreviewEmpty(machineName=m.name)
                                   button press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" min-height=36 padding="6px 6px":
                                     row align-items="center" gap=6:
                                       image "symbol:pencil" alt="" width=14 height=14 color="AccentColor"
@@ -2218,7 +2221,7 @@ component Wawona:
                         input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
                       if (!usesAppleTabs || !browsingMachines) && (!isUltraCompact || searchOpen || watchMenuOpen):
-                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact ? "12px 28px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=(isUltraCompact ? 3 : 8) padding=(isUltraCompact && watchMenuOpen ? "0px" : isUltraCompact ? "12px 28px 2px" : "12px 16px 8px") align-items=(isUltraCompact ? "center" : "stretch") box-sizing="border-box" width="100%":
                           if !isUltraCompact:
                             row display="flex" align-items="center" justify-content="flex-start" gap=8 width="100%":
                               if isWearable && browsingMachines:
@@ -2248,12 +2251,7 @@ component Wawona:
                                   button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
                                     image "symbol:settings" width=20 height=20 color="-exact-label"
                           if isUltraCompact && watchMenuOpen && browsingMachines:
-                            // The 32px back target contains a 15px glyph with 3px trailing inset.
-                            // Balance its invisible leading width without narrowing its hit area.
-                            row width="100%" align-items="center" justify-content="center" gap=2 padding-right=14 box-sizing="border-box":
-                              button appearance="none" press=closeWatchMenu testId="watch-actions-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
-                                image "symbol:back" width=15 height=15 color="AccentColor"
-                              text "Options" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
+                            WatchTitleRow(title="Options", backAction=closeWatchMenu, backId="watch-actions-back", backLabel="Back to Machines")
                           elif isUltraCompact && searchOpen && browsingMachines:
                             row width="100%" align-items="center" gap=6:
                               button appearance="none" press=closeSearch testId="watch-search-close" aria-label="Close search" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
@@ -2298,7 +2296,7 @@ component Wawona:
                             scroll id="watch-options-scroll" flex=1 min-height=0 width="100%" background-color="-exact-grouped-background" testId="watch-actions-scroll":
                               column padding="2px 4px 36px" box-sizing="border-box" width="100%" testId="watch-actions-screen":
                                 list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" aria-label="Machine options":
-                                  section margin-top=8:
+                                  section margin-top=2:
                                     button press=openSearch testId="watch-search-open" aria-label="Search machines" padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
                                       row align-items="center" gap=8 width="100%":
                                         image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
@@ -2681,16 +2679,15 @@ component Wawona:
                   elif e.name == "settings":
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
-                    header testId="wawona-settings-header" display="flex" align-items="center" justify-content=(isUltraCompact ? "center" : "flex-start") gap=(isUltraCompact ? 2 : 12) padding=(isUltraCompact ? "12px 42px 2px 28px" : "12px 16px") width="100%" box-sizing="border-box":
-                      if !usesAppleTabs && page.platform != "web":
-                        button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
-                          text "Done" color="AccentColor"
-                      if !isWearable:
-                        if isUltraCompact:
-                          button appearance="none" press=closeSettings testId="watch-settings-back" aria-label="Back to Machines" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
-                            image "symbol:back" width=15 height=15 color="AccentColor"
-                          text "Settings" font="-exact-subheadline" color="-exact-label" role="heading" aria-level=1 min-width=0 line-clamp=1
-                        else:
+                    if isUltraCompact:
+                      header testId="wawona-settings-header" width="100%":
+                        WatchTitleRow(title="Settings", backAction=closeSettings, backId="watch-settings-back", backLabel="Back to Machines")
+                    else:
+                      header testId="wawona-settings-header" display="flex" align-items="center" justify-content="flex-start" gap=12 padding="12px 16px" width="100%" box-sizing="border-box":
+                        if !usesAppleTabs && page.platform != "web":
+                          button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
+                            text "Done" color="AccentColor"
+                        if !isWearable:
                           h1 "Settings" flex=1 min-width=0
                     scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
                       SettingsCatalogList(
@@ -2850,10 +2847,45 @@ component WatchPageHeader:
     backId: string
     backLabel: string
   view:
-    header display="flex" align-items="center" justify-content="center" gap=2 padding="12px 42px 2px 28px" width="100%" box-sizing="border-box":
-      button appearance="none" press=backAction testId=backId aria-label=backLabel width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="flex-end" padding-right=3 box-sizing="border-box":
-        image "symbol:back" width=15 height=15 color="AccentColor"
-      text title font="-exact-subheadline" role="heading" aria-level=1 min-width=0 line-clamp=1 color="-exact-label"
+    WatchTitleRow(title=title, backAction=backAction, backId=backId, backLabel=backLabel)
+
+// The screen midpoint, not the combined icon + title group, is the anchor.
+// Maintain the actual circular 32pt hit target; reserve an equal trailing slot.
+// A conservative round-safe inset is used on compact Web presentations; it is
+// not claimed to identify a physical device's shape. Longer names get a
+// standalone centered heading, not an ellipsis or a smaller touch target.
+component WatchTitleRow:
+  props:
+    title: string
+    backAction: action
+    backId: string
+    backLabel: string
+  resource titleViewport = exactViewport() as shape Viewport
+  derive sideInset = titleViewport.width < 184 ? 22 + (titleViewport.width - 160) * 0.30 : 32 + (titleViewport.width - 192) * 0.38
+  derive separateTitle = title.length > 8 || (titleViewport.width < 184 && title.length > 6)
+  view:
+    column width="100%" box-sizing="border-box" gap=0:
+      row width="100%" align-items="center" justify-content="center" gap=0 padding-top=16 padding-bottom=0 padding-inline=sideInset box-sizing="border-box":
+        button appearance="none" press=backAction testId=backId aria-label=backLabel width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" box-sizing="border-box":
+          image "symbol:back" width=15 height=15 color="AccentColor"
+        if !separateTitle:
+          text title font="-exact-subheadline" role="heading" aria-level=1 flex=1 min-width=0 text-align="center" line-clamp=1 color="-exact-label"
+        else:
+          column flex=1 min-width=0
+        column width=32 height=32 flex-shrink=0 aria-hidden=true
+      if separateTitle:
+        text title font="-exact-subheadline" role="heading" aria-level=1 width="100%" text-align="center" min-width=0 color="-exact-label" padding="0px 12px 2px" box-sizing="border-box"
+
+// Preview shell is shared with future host-backed thumbnail data. No remote
+// image URL, live connection, or placeholder screenshot is loaded by this
+// empty state. Seed catalog thumbnail strings are not real frame evidence.
+component MachinePreviewEmpty:
+  props:
+    machineName: string
+  view:
+    column width="100%" max-width=128 height=60 align-items="center" justify-content="center" gap=3 border-radius=9 background-color="-exact-fill" testId="machine-session-thumbnail-empty" role="status" aria-label=`No session preview for ${machineName}`:
+      image "symbol:display" alt="" width=20 height=20 color="-exact-secondary-label"
+      text "No preview yet" font="-exact-caption1" color="-exact-secondary-label" text-align="center"
 
 component WatchFormHeader:
   props:
@@ -2929,7 +2961,7 @@ component SettingsCatalogList:
             SettingsCatalogRow(id=id, active=active, open=open, native=false, compact=true, showChevron=false)
     elif compact:
       list listStyle="inset-grouped" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
-        section margin-top=8:
+        section margin-top=2:
           SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
@@ -2999,8 +3031,8 @@ component MachineConnectForm:
     scroll flex=1 min-height=0 testId="wawona-connect-form":
       AdaptiveGroupedList(compact=compact):
         section:
-          header:
-            text (compact ? "" : local ? "Local Application" : "Machine")
+          header display=(compact ? "none" : "flex"):
+            text (local ? "Local Application" : "Machine")
           row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 8 : 16) gap=(compact ? 3 : 12) testId="pair-name":
             text "Name" flex-shrink=0 white-space="nowrap" color="-exact-label"
             input type="text"

@@ -83,7 +83,7 @@ try {
   const profile = JSON.parse(process.env.WATCH_PROFILE || '{"w":192,"h":192,"shape":"round","chin":0}');
   const inspect = async () => (await send('Runtime.evaluate',{returnByValue:true,expression:`(() => {
     const visible = e => {const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(e).visibility!=='hidden'};
-    return {url:location.pathname, viewport:[innerWidth,innerHeight], overflow:document.documentElement.scrollWidth>innerWidth+1, headings:[...document.querySelectorAll('h1,h2,h3,[role=heading]')].filter(visible).map(e=>({text:e.textContent.trim(),y:e.getBoundingClientRect().top})), buttons:[...document.querySelectorAll('button,input,select,textarea,[role=button]')].filter(visible).map(e=>({id:e.getAttribute('data-testid'),text:e.getAttribute('aria-label')||e.textContent.trim(),x:Math.round(e.getBoundingClientRect().left),y:Math.round(e.getBoundingClientRect().top),w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)}))};
+    return {url:location.pathname, viewport:[innerWidth,innerHeight], overflow:document.documentElement.scrollWidth>innerWidth+1, headings:[...document.querySelectorAll('h1,h2,h3,[role=heading]')].filter(visible).map(e=>{const r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=e.getBoundingClientRect();return {text:e.textContent.trim(),x:t.left,y:t.top,w:t.width,h:t.height,delta:(t.left+t.right)/2-innerWidth/2,unclipped:t.left>=b.left-0.5&&t.right<=b.right+0.5&&t.top>=b.top-0.5&&t.bottom<=b.bottom+0.5}}), buttons:[...document.querySelectorAll('button,input,select,textarea,[role=button]')].filter(visible).map(e=>({id:e.getAttribute('data-testid'),text:e.getAttribute('aria-label')||e.textContent.trim(),x:Math.round(e.getBoundingClientRect().left),y:Math.round(e.getBoundingClientRect().top),w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height)}))};
   })()`})).result.value;
   const captures = {};
   const {w,h,shape,chin}=profile;
@@ -122,11 +122,23 @@ try {
   }
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:true});
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+  const theme=process.env.WATCH_THEME || 'light';
+  assert.ok(['light','dark'].includes(theme), 'invalid watch theme');
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme}]});
   await fresh();
   const shapeProbe=(await send('Runtime.evaluate',{returnByValue:true,expression:`({rect:matchMedia('(shape: rect)').matches,round:matchMedia('(shape: round)').matches,shape:matchMedia('(shape)').matches,media:matchMedia('(shape: round)').media,viewTimeline:CSS.supports('animation-timeline','view()'),screen:[screen.width,screen.height],viewport:[innerWidth,innerHeight]})`})).result.value;
   await capture('machines');
   if(await action('wwn.machines.row.apple-container')) {
     await capture('machine-detail');
+    const previewSelector='[data-testid="machine-session-thumbnail-empty"]';
+    let preview = null;
+    for(let i=0;i<7;i++){
+      preview=(await send('Runtime.evaluate',{returnByValue:true,expression:`(() => {const e=document.querySelector(${JSON.stringify(previewSelector)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height,label:e.getAttribute('aria-label'),text:e.textContent.trim(),externalImages:e.querySelectorAll('img').length};})()`})).result.value;
+      if(preview && preview.y>=48 && preview.y+preview.h<=h-12)break;
+      await wheel(w/2,h/2,preview&&preview.y<48?-36:36,1);
+    }
+    assert.ok(preview && preview.y>=48 && preview.y+preview.h<=h-12 && preview.externalImages===0 && preview.text.includes('No preview yet') && preview.label.includes('Apple Container'), `preview state not reachable or misleading: ${JSON.stringify(preview)}`);
+    await capture('machine-thumbnail-empty');
     if(await action('inspector-edit')) {
       await capture('edit-machine');
       await wheel(w/2,h*0.7,120,3);
@@ -139,7 +151,7 @@ try {
     await wheel(w/2,h*0.7,110,3);
     await capture('add-machine-scrolled');
   }
-  for(const section of ['display','input','graphics','bridge']) {
+  for(const section of ['display','input','graphics','bridge','permissions','dependencies','environment','tags','ssh','about']) {
     await fresh();
     if(!await action('watch-actions-open'))continue;
     if(!await action('watch-settings-open'))continue;
@@ -151,12 +163,13 @@ try {
     }
   }
   const expected = {
-    'machines': '/', 'machine-detail': '/remote/apple-container',
+    'machines': '/', 'machine-detail': '/remote/apple-container', 'machine-thumbnail-empty':'/remote/apple-container',
     'edit-machine': '/m/apple-container', 'edit-machine-scrolled': '/m/apple-container',
     'add-machine': '/add', 'add-machine-scrolled': '/add',
     'settings-display': '/settings/display', 'settings-display-scrolled': '/settings/display',
     'settings-input': '/settings/input', 'settings-graphics': '/settings/graphics',
     'settings-bridge': '/settings/bridge', 'settings-bridge-scrolled': '/settings/bridge',
+    'settings-permissions':'/settings/permissions','settings-dependencies':'/settings/dependencies','settings-environment':'/settings/environment','settings-tags':'/settings/tags','settings-ssh':'/settings/ssh','settings-about':'/settings/about',
   };
   for (const [view, route] of Object.entries(expected)) {
     const result = captures[view];
@@ -164,6 +177,16 @@ try {
     assert.equal(result.url, route, `${view}: incorrect route`);
     assert.deepEqual(result.viewport, [w, h], `${view}: wrong viewport`);
     assert.equal(result.overflow, false, `${view}: horizontal overflow`);
+    if(view!=='machines'){
+      const title=result.headings[0];
+      assert.ok(title && Math.abs(title.delta)<=0.75 && title.unclipped, `${view}: title not centered or clipped ${JSON.stringify(title)}`);
+      if(shape==='round' && w===h){
+        assert.ok([[title.x,title.y],[title.x+title.w,title.y],[title.x,title.y+title.h],[title.x+title.w,title.y+title.h]].every(([x,y])=>Math.hypot(x-w/2,y-h/2)<=w/2+0.5), `${view}: title crosses circular mask`);
+      }
+      for(const b of result.buttons.filter(b=>['detail-back','settings-section-back','edit-cancel','add-cancel','add-save','add-save-body'].includes(b.id))){
+        assert.ok(title.x>=b.x+b.w-1||title.x+title.w<=b.x+1||title.y>=b.y+b.h-1||title.y+title.h<=b.y+1, `${view}: title overlaps navigation hit target ${b.id}`);
+      }
+    }
     for (const control of result.buttons) {
       assert.ok(control.x >= -1 && control.x + control.w <= w + 1, `${view}: horizontally clipped control ${control.id}`);
     }
@@ -171,6 +194,19 @@ try {
   for (const [view, id] of [['machine-detail','inspector-start'],['add-machine','input-pair-name'],['edit-machine','input-pair-name'],['settings-display','switch-colorOperations'],['settings-input','select-touchInputType'],['settings-graphics','switch-sessionThumbnails'],['settings-bridge','select-guestRuntime']]) {
     assert.ok(captures[view].buttons.some(b=>b.id===id && b.y>=44 && b.y+b.h<=h), `${view}: primary control not in viewport`);
   }
-  console.log(JSON.stringify({ok:true,profile,shapeProbe,captures},null,2));
+  // The empty state is per-machine, never a seed/mock image, and disappears
+  // when the existing Session Thumbnails setting is turned off in real UI.
+  await fresh();
+  assert.ok(await action('wwn.machines.row.desk'), 'second machine not reachable');
+  const previewLabel=await send('Runtime.evaluate',{returnByValue:true,expression:`document.querySelector('[data-testid="machine-session-thumbnail-empty"]')?.getAttribute('aria-label')`});
+  assert.equal(previewLabel.result.value,'No session preview for Desktop Linux');
+  await fresh();
+  assert.ok(await action('watch-actions-open') && await action('watch-settings-open') && await action('settings-section-graphics'), 'graphics settings unreachable');
+  assert.ok(await action('switch-sessionThumbnails'), 'thumbnail setting not actionable');
+  await fresh();
+  assert.ok(await action('wwn.machines.row.apple-container'), 'machine not reachable after preference change');
+  const previewOff=await send('Runtime.evaluate',{returnByValue:true,expression:`!document.querySelector('[data-testid="machine-session-thumbnail-empty"]')`});
+  assert.equal(previewOff.result.value,true,'preview remains when Session Thumbnails disabled');
+  console.log(JSON.stringify({ok:true,profile,theme,shapeProbe,captures,thumbnailChecks:{secondMachine:true,disabledHidden:true}},null,2));
   ws.close()
 } finally { try{chrome.kill('SIGTERM')}catch{};try{server.kill('SIGTERM')}catch{} }

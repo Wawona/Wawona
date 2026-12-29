@@ -1,0 +1,1051 @@
+{
+  "ok": true,
+  "profile": {
+    "w": 227,
+    "h": 227,
+    "shape": "round",
+    "chin": 0
+  },
+  "shapeProbe": {
+    "rect": false,
+    "round": false,
+    "shape": false,
+    "media": "(shape: round)",
+    "viewTimeline": true,
+    "screen": [
+      227,
+      227
+    ],
+    "viewport": [
+      227,
+      227
+    ]
+  },
+  "captures": {
+    "machines": {
+      "url": "/",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [],
+      "buttons": [
+        {
+          "id": "machine-add",
+          "text": "Add Machine",
+          "x": 75,
+          "y": 12,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "id": "watch-actions-open",
+          "text": "Machines menu",
+          "x": 119,
+          "y": 12,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "id": "wwn.machines.row.apple-container",
+          "text": "Apple Container, Apple Container · bridge, Container",
+          "x": 9,
+          "y": 56,
+          "w": 209,
+          "h": 34
+        },
+        {
+          "id": "wwn.machines.row.desk",
+          "text": "Desktop Linux, pairing helper · bridge, Remote",
+          "x": 9,
+          "y": 90,
+          "w": 209,
+          "h": 34
+        },
+        {
+          "id": "wwn.machines.row.lab",
+          "text": "Lab box, ssh · bridge advanced, Remote",
+          "x": 9,
+          "y": 124,
+          "w": 209,
+          "h": 34
+        },
+        {
+          "id": "wwn.machines.row.laptop",
+          "text": "Travel laptop, wawona-bridge · socket, Remote",
+          "x": 9,
+          "y": 158,
+          "w": 209,
+          "h": 34
+        }
+      ]
+    },
+    "machine-detail": {
+      "url": "/remote/apple-container",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Machine",
+          "x": 84.390625,
+          "y": 23.5,
+          "w": 58.203125,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "detail-back",
+          "text": "Back to Machines",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "inspector-start",
+          "text": "Start",
+          "x": 9,
+          "y": 96,
+          "w": 209,
+          "h": 36
+        },
+        {
+          "id": "inspector-edit",
+          "text": "Edit machine",
+          "x": 9,
+          "y": 200,
+          "w": 209,
+          "h": 36
+        }
+      ]
+    },
+    "machine-thumbnail-empty": {
+      "url": "/remote/apple-container",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Machine",
+          "x": 84.390625,
+          "y": 23.5,
+          "w": 58.203125,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "detail-back",
+          "text": "Back to Machines",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "inspector-start",
+          "text": "Start",
+          "x": 9,
+          "y": 96,
+          "w": 209,
+          "h": 36
+        },
+        {
+          "id": "inspector-edit",
+          "text": "Edit machine",
+          "x": 9,
+          "y": 200,
+          "w": 209,
+          "h": 36
+        }
+      ]
+    },
+    "edit-machine": {
+      "url": "/m/apple-container",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Edit",
+          "x": 99.984375,
+          "y": 19.5,
+          "w": 27.03125,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "edit-cancel",
+          "text": "Cancel",
+          "x": 64,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "add-save-body",
+          "text": "Save",
+          "x": 131,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "input-pair-name",
+          "text": "Machine name",
+          "x": 17,
+          "y": 72,
+          "w": 193,
+          "h": 34
+        },
+        {
+          "id": "input-pair-tag",
+          "text": "Comma-separated tags",
+          "x": 17,
+          "y": 141,
+          "w": 193,
+          "h": 34
+        },
+        {
+          "id": "select-tagColor",
+          "text": "New Tag Color",
+          "x": 15,
+          "y": 210,
+          "w": 197,
+          "h": 36
+        }
+      ]
+    },
+    "edit-machine-scrolled": {
+      "url": "/m/apple-container",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Edit",
+          "x": 99.984375,
+          "y": 19.5,
+          "w": 27.03125,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "edit-cancel",
+          "text": "Cancel",
+          "x": 64,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "add-save-body",
+          "text": "Save",
+          "x": 131,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "select-pair-method",
+          "text": "Connect method",
+          "x": 17,
+          "y": -17,
+          "w": 193,
+          "h": 36
+        },
+        {
+          "id": "input-pair-bridge-sock",
+          "text": "Bridge control socket",
+          "x": 17,
+          "y": 147,
+          "w": 193,
+          "h": 34
+        }
+      ]
+    },
+    "add-machine": {
+      "url": "/add",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Add",
+          "x": 99.671875,
+          "y": 19.5,
+          "w": 27.640625,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "add-cancel",
+          "text": "Cancel",
+          "x": 64,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "add-save",
+          "text": "Save",
+          "x": 131,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "input-pair-name",
+          "text": "Machine name",
+          "x": 17,
+          "y": 72,
+          "w": 193,
+          "h": 34
+        },
+        {
+          "id": "input-pair-tag",
+          "text": "Comma-separated tags",
+          "x": 17,
+          "y": 141,
+          "w": 193,
+          "h": 34
+        }
+      ]
+    },
+    "add-machine-scrolled": {
+      "url": "/add",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Add",
+          "x": 99.671875,
+          "y": 19.5,
+          "w": 27.640625,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "add-cancel",
+          "text": "Cancel",
+          "x": 64,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "add-save",
+          "text": "Save",
+          "x": 131,
+          "y": 12,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "input-pair-summary",
+          "text": "Summary",
+          "x": 17,
+          "y": 131,
+          "w": 193,
+          "h": 96
+        }
+      ]
+    },
+    "settings-display": {
+      "url": "/settings/display",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Display",
+          "x": 88.015625,
+          "y": 23.5,
+          "w": 50.96875,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "switch-colorOperations",
+          "text": "Color Operations / HDR",
+          "x": 168,
+          "y": 55,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-forceSsd",
+          "text": "Force Server-Side Decorations",
+          "x": 168,
+          "y": 99,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-respectSafeArea",
+          "text": "Respect Safe Area",
+          "x": 168,
+          "y": 143,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "select-compositorBackend",
+          "text": "Display Backend",
+          "x": 15,
+          "y": 206,
+          "w": 197,
+          "h": 36
+        }
+      ]
+    },
+    "settings-display-scrolled": {
+      "url": "/settings/display",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Display",
+          "x": 88.015625,
+          "y": 23.5,
+          "w": 50.96875,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "switch-respectSafeArea",
+          "text": "Respect Safe Area",
+          "x": 168,
+          "y": -21,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "select-compositorBackend",
+          "text": "Display Backend",
+          "x": 15,
+          "y": 42,
+          "w": 197,
+          "h": 36
+        },
+        {
+          "id": "switch-nestedCompositors",
+          "text": "Nested Compositors",
+          "x": 168,
+          "y": 94,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-multipleClients",
+          "text": "Multiple Clients",
+          "x": 168,
+          "y": 138,
+          "w": 44,
+          "h": 26
+        }
+      ]
+    },
+    "settings-input": {
+      "url": "/settings/input",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Input",
+          "x": 95.4375,
+          "y": 23.5,
+          "w": 36.109375,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "select-touchInputType",
+          "text": "Touch Input Type",
+          "x": 15,
+          "y": 74,
+          "w": 197,
+          "h": 36
+        },
+        {
+          "id": "switch-showVirtualCursor",
+          "text": "Show Virtual Cursor",
+          "x": 168,
+          "y": 126,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-touchPointerEmulation",
+          "text": "Touch Pointer Emulation",
+          "x": 168,
+          "y": 170,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-touchpadMode",
+          "text": "Touchpad Mode",
+          "x": 168,
+          "y": 214,
+          "w": 44,
+          "h": 26
+        }
+      ]
+    },
+    "settings-graphics": {
+      "url": "/settings/graphics",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Graphics",
+          "x": 82.625,
+          "y": 23.5,
+          "w": 61.75,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "switch-sessionThumbnails",
+          "text": "Session Thumbnails",
+          "x": 168,
+          "y": 55,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "switch-rootlessWindows",
+          "text": "Rootless Windows",
+          "x": 168,
+          "y": 99,
+          "w": 44,
+          "h": 26
+        }
+      ]
+    },
+    "settings-bridge": {
+      "url": "/settings/bridge",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Bridge",
+          "x": 90.75,
+          "y": 23.5,
+          "w": 45.5,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "select-guestRuntime",
+          "text": "Guest Runtime",
+          "x": 15,
+          "y": 74,
+          "w": 197,
+          "h": 36
+        },
+        {
+          "id": "input-bridgeControlSock",
+          "text": "Control Socket",
+          "x": 15,
+          "y": 145,
+          "w": 197,
+          "h": 34
+        },
+        {
+          "id": "switch-rootlessWindows",
+          "text": "Rootless Windows",
+          "x": 168,
+          "y": 195,
+          "w": 44,
+          "h": 26
+        }
+      ]
+    },
+    "settings-bridge-scrolled": {
+      "url": "/settings/bridge",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Bridge",
+          "x": 90.75,
+          "y": 23.5,
+          "w": 45.5,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "input-bridgeControlSock",
+          "text": "Control Socket",
+          "x": 15,
+          "y": 35,
+          "w": 197,
+          "h": 34
+        },
+        {
+          "id": "switch-rootlessWindows",
+          "text": "Rootless Windows",
+          "x": 168,
+          "y": 85,
+          "w": 44,
+          "h": 26
+        }
+      ]
+    },
+    "settings-permissions": {
+      "url": "/settings/permissions",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Permissions",
+          "x": 71.3125,
+          "y": 48,
+          "w": 84.359375,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "settings-permissions-screen",
+          "text": "Screen Capture",
+          "x": 9,
+          "y": 68,
+          "w": 209,
+          "h": 52
+        },
+        {
+          "id": "settings-permissions-accessibility",
+          "text": "Accessibility",
+          "x": 9,
+          "y": 120,
+          "w": 209,
+          "h": 52
+        },
+        {
+          "id": "settings-permissions-microphone",
+          "text": "Microphone",
+          "x": 9,
+          "y": 172,
+          "w": 209,
+          "h": 52
+        },
+        {
+          "id": "settings-permissions-camera",
+          "text": "Camera",
+          "x": 9,
+          "y": 224,
+          "w": 209,
+          "h": 52
+        }
+      ]
+    },
+    "settings-dependencies": {
+      "url": "/settings/dependencies",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Dependencies",
+          "x": 64.375,
+          "y": 48,
+          "w": 98.25,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        }
+      ]
+    },
+    "settings-environment": {
+      "url": "/settings/environment",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Env Vars",
+          "x": 83.890625,
+          "y": 23.5,
+          "w": 59.21875,
+          "h": 17,
+          "delta": 0,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        }
+      ]
+    },
+    "settings-tags": {
+      "url": "/settings/tags",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "Tags",
+          "x": 97.203125,
+          "y": 23.5,
+          "w": 32.578125,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "settings-tag-row-tag-1",
+          "text": "Edit Local",
+          "x": 53,
+          "y": 62,
+          "w": 33,
+          "h": 30
+        },
+        {
+          "id": null,
+          "text": "Move Local up",
+          "x": 96,
+          "y": 53,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": null,
+          "text": "Move Local down",
+          "x": 154,
+          "y": 53,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": "settings-tag-row-tag-2",
+          "text": "Edit Home",
+          "x": 53,
+          "y": 118,
+          "w": 33,
+          "h": 30
+        },
+        {
+          "id": null,
+          "text": "Move Home up",
+          "x": 96,
+          "y": 109,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": null,
+          "text": "Move Home down",
+          "x": 154,
+          "y": 109,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": "settings-tag-row-tag-3",
+          "text": "Edit Work",
+          "x": 53,
+          "y": 174,
+          "w": 33,
+          "h": 30
+        },
+        {
+          "id": null,
+          "text": "Move Work up",
+          "x": 96,
+          "y": 165,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": null,
+          "text": "Move Work down",
+          "x": 154,
+          "y": 165,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": null,
+          "text": "Move Remote up",
+          "x": 96,
+          "y": 221,
+          "w": 48,
+          "h": 48
+        },
+        {
+          "id": null,
+          "text": "Move Remote down",
+          "x": 154,
+          "y": 221,
+          "w": 48,
+          "h": 48
+        }
+      ]
+    },
+    "settings-ssh": {
+      "url": "/settings/ssh",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "SSH",
+          "x": 98.78125,
+          "y": 23.5,
+          "w": 29.421875,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "switch-sshEnabled",
+          "text": "Enable SSH",
+          "x": 168,
+          "y": 55,
+          "w": 44,
+          "h": 26
+        },
+        {
+          "id": "input-sshHost",
+          "text": "SSH Host",
+          "x": 74,
+          "y": 104,
+          "w": 128,
+          "h": 34
+        },
+        {
+          "id": "input-sshUser",
+          "text": "SSH User",
+          "x": 74,
+          "y": 160,
+          "w": 128,
+          "h": 34
+        },
+        {
+          "id": "input-sshPort",
+          "text": "SSH Port",
+          "x": 74,
+          "y": 216,
+          "w": 128,
+          "h": 34
+        }
+      ]
+    },
+    "settings-about": {
+      "url": "/settings/about",
+      "viewport": [
+        227,
+        227
+      ],
+      "overflow": false,
+      "headings": [
+        {
+          "text": "About",
+          "x": 92.5625,
+          "y": 23.5,
+          "w": 41.859375,
+          "h": 17,
+          "delta": -0.0078125,
+          "unclipped": true
+        }
+      ],
+      "buttons": [
+        {
+          "id": "settings-section-back",
+          "text": "Back to Settings",
+          "x": 45,
+          "y": 16,
+          "w": 32,
+          "h": 32
+        },
+        {
+          "id": "select-logLevel",
+          "text": "Log Level",
+          "x": 15,
+          "y": 74,
+          "w": 197,
+          "h": 36
+        }
+      ]
+    }
+  },
+  "thumbnailChecks": {
+    "secondMachine": true,
+    "disabledHidden": true
+  }
+}

@@ -100,9 +100,12 @@ try {
     const hit = (x,y) => back.contains(document.elementFromPoint(x,y));
     const inner = Array.from({length:64},(_,i)=>i*Math.PI/32).every(t=>hit(cx+(r-1)*Math.cos(t),cy+(r-1)*Math.sin(t)));
     const cornersExcluded = [[br.left+0.5,br.top+0.5],[br.right-0.5,br.top+0.5],[br.left+0.5,br.bottom-0.5],[br.right-0.5,br.bottom-0.5]].every(([x,y])=>!hit(x,y));
-    const delta = (gr.left+tr.right)/2-R;
+    const delta = (tr.left+tr.right)/2-R;
+    const titleSafe = [[tr.left,tr.top],[tr.right,tr.top],[tr.left,tr.bottom],[tr.right,tr.bottom]].every(([x,y])=>Math.hypot(x-R,y-height/2)<=R+0.5 && y<=height-chin);
+    const titleFits = tr.left >= title.getBoundingClientRect().left-0.5 && tr.right <= title.getBoundingClientRect().right+0.5;
+    const noOverlap = tr.left >= br.right-0.5 || tr.top >= br.bottom-0.5;
     return {safe: within && inner && cornersExcluded && br.width >= 31.9 && br.height >= 31.9,
-      centered: Math.abs(delta) <= 2, delta, width:br.width,height:br.height,cx,cy,r,within,inner,cornersExcluded};
+      centered: Math.abs(delta) <= 0.75 && titleSafe && titleFits && noOverlap, titleSafe, titleFits, noOverlap, delta, width:br.width,height:br.height,cx,cy,r,within,inner,cornersExcluded};
   }
 
   const checks = [];
@@ -209,7 +212,7 @@ try {
     assert.equal(menuCheck.hasFloatingPopover, false, `${prof.name}: floating popover must not open on watch`);
     assert.equal(menuCheck.allFitWidth, true, `${prof.name}: menu item overflows viewport width`);
     const optionsNav = (await send('Runtime.evaluate',{returnByValue:true,expression:`(${navGeometry.toString()})("watch-actions-back",${prof.w},${prof.h},${prof.chin})`})).result.value;
-    assert.ok(optionsNav.safe && optionsNav.centered, `${prof.name}: Options navigation shape or optical alignment ${JSON.stringify(optionsNav)}`);
+    assert.ok(optionsNav.safe && optionsNav.centered, `${prof.name}: Options navigation shape or display-center alignment ${JSON.stringify(optionsNav)}`);
     await saveShot(`${prof.name}-menu.png`);
 
     // 3. Test real tap Pinned only -> asserts pinnedCount === 2
@@ -286,7 +289,7 @@ try {
       })()`,
     })).result.value;
     const settingsNav = (await send('Runtime.evaluate',{returnByValue:true,expression:`(${navGeometry.toString()})("watch-settings-back",${prof.w},${prof.h},${prof.chin})`})).result.value;
-    assert.ok(settingsNav.safe && settingsNav.centered, `${prof.name}: Settings navigation shape or optical alignment ${JSON.stringify(settingsNav)}`);
+    assert.ok(settingsNav.safe && settingsNav.centered, `${prof.name}: Settings navigation shape or display-center alignment ${JSON.stringify(settingsNav)}`);
     await saveShot(`${prof.name}-settings.png`);
     assert.equal(sGeom.displayHasSvg, true, `${prof.name}: Display missing icon`);
     assert.equal(sGeom.graphicsHasSvg, true, `${prof.name}: Graphics missing icon`);
