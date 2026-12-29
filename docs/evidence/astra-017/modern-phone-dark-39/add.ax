@@ -1,0 +1,13 @@
+Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+NavigationBar, {{0.0, 78.0}, {402.0, 106.0}}, identifier: 'Add Machine'
+Button, {{20.0, 82.0}, {36.0, 36.0}}, identifier: 'add-cancel', label: 'Cancel'
+Button, {{346.0, 82.0}, {36.0, 36.0}}, identifier: 'add-save', label: 'Add Machine', Disabled
+ScrollView, {{0.0, 184.0}, {402.0, 840.0}}
+ScrollView, {{0.0, 184.0}, {402.0, 538.3}}, identifier: 'wawona-connect-form'
+ScrollView, {{0.0, 184.0}, {402.0, 538.3}}
+TextField, {{161.3, 235.3}, {208.7, 22.0}}, identifier: 'input-pair-name', label: 'Machine name', placeholderValue: 'Home Linux'
+TextField, {{157.0, 279.3}, {213.0, 22.0}}, identifier: 'input-pair-tag', label: 'Comma-separated tags', placeholderValue: 'Work, Linux'
+StaticText, {{36.0, 362.3}, {330.0, 20.3}}, label: 'Connection'
+StaticText, {{36.0, 490.7}, {330.0, 18.0}}, label: 'Use the pairing helper on a trusted Linux desktop.'
+TextView, {{32.0, 597.0}, {338.0, 96.0}}, identifier: 'input-pair-summary', label: 'Summary'
+Toolbar, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'Toolbar', label: 'Toolbar'
