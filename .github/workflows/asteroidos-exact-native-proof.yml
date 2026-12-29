@@ -1,4 +1,4 @@
-name: AsteroidOS actual native authored-bar Settings route
+name: AsteroidOS native stock controls and current catalog diagnostic
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 7eceacaea05c31cd0c9de2b5a3a5ed75885dfbfb
+          ref: b4e741425d58de6e391041ab780ece48298d6a94
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -32,6 +32,13 @@ jobs:
           repository: Wawona/Wawona
           ref: 36f9b797d26b34171fb0b3434b645faac3535459
           path: provider
+          sparse-checkout: apps/wawona-exact3
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Wawona/Wawona
+          ref: 4c0c672e8a97a38c6e808922c1898a8725791df4
+          path: current-product
           sparse-checkout: apps/wawona-exact3
           persist-credentials: false
       - name: Prepare pinned native Qt inputs
@@ -47,6 +54,7 @@ jobs:
           {
             git -C exact-sdk rev-parse HEAD
             git -C provider rev-parse HEAD
+            git -C current-product rev-parse HEAD
           } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
       - name: Build actual Wawona DataSource and shared native route driver
         run: |
@@ -58,6 +66,7 @@ jobs:
           done
           exit "$code"
       - name: Build actual stock toolkit and native Exact runner
+        id: qtbuild
         run: |
           set -euxo pipefail
           python3 exact-sdk/host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
@@ -104,10 +113,111 @@ jobs:
           export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           export WWN_SETTINGS_EVIDENCE="$RUNNER_TEMP/native-frame-evidence/settings-navigation"
           python3 provider/apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-settings-navigation.py "$GITHUB_WORKSPACE/exact-sdk/host/asteroid/qt/pairs/native" "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" "$RUNNER_TEMP/native-product-driver/target/debug/wawona-asteroid-product-frame-driver" "$GITHUB_WORKSPACE/provider/apps/wawona-exact3/app.contract" | tee "$RUNNER_TEMP/native-frame-evidence/settings-navigation.log"
+      - name: Actual current shared product catalog diagnostic and stock AX
+        if: ${{ always() && steps.qtbuild.conclusion == 'success' }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-frame-evidence/current-catalog-diagnostic"
+          mkdir -p "$evidence" "$RUNNER_TEMP/current-product-driver"
+          test "$(git -C current-product rev-parse HEAD)" = 4c0c672e8a97a38c6e808922c1898a8725791df4
+          sha256sum current-product/apps/wawona-exact3/app.contract > "$evidence/immutable-source.sha256"
+          printf '%s' 'LS0tIGEvYXBwcy93YXdvbmEtZXhhY3QzL2FwcC5jb250cmFjdAorKysgYi9hcHBzL3dhd29uYS1leGFjdDMvYXBwLmNvbnRyYWN0CkBAIC0yNDIwLDE0ICsyNDIwLDE0IEBACiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0ZXh0IHRhZy5uYW1lIGZvbnQ9Ii1leGFjdC1zdWJoZWFkbGluZSIgY29sb3I9Ii1leGFjdC1sYWJlbCIgZmxleD0xIHRleHQtYWxpZ249ImxlZnQiCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiB0YWdGaWx0ZXIgPT0gdGFnLmlkOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpbWFnZSAic3ltYm9sOmNoZWNrbWFyayIgYWx0PSIiIHdpZHRoPTEzIGhlaWdodD0xMyBmbGV4LXNocmluaz0wIGNvbG9yPSJBY2NlbnRDb2xvciIKLSAgICAgICAgICAgICAgICAgICAgICAgICAgc2Nyb2xsIGlkPWBjb250ZW50LSR7ZS5pZH1gIGZsZXg9MSBtaW4taGVpZ2h0PTAgZGlzcGxheT0oaXNVbHRyYUNvbXBhY3QgJiYgd2F0Y2hNZW51T3BlbiA/ICJub25lIiA6ICJmbGV4IikgZmxleC1kaXJlY3Rpb249ImNvbHVtbiIgdGVzdElkPSJ3YXdvbmEtbWFjaGluZXMiIGJhY2tncm91bmQtY29sb3I9Ii1leGFjdC1ncm91cGVkLWJhY2tncm91bmQiOgorICAgICAgICAgICAgICAgICAgICAgICAgICBjb2x1bW4gaWQ9YGNvbnRlbnQtbGF5b3V0LSR7ZS5pZH1gIGZsZXg9MSBtaW4taGVpZ2h0PTAgZGlzcGxheT0oaXNVbHRyYUNvbXBhY3QgJiYgd2F0Y2hNZW51T3BlbiA/ICJub25lIiA6ICJmbGV4IikgZmxleC1kaXJlY3Rpb249ImNvbHVtbiIgdGVzdElkPSJ3YXdvbmEtbWFjaGluZXMiIGJhY2tncm91bmQtY29sb3I9Ii1leGFjdC1ncm91cGVkLWJhY2tncm91bmQiOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlmICEoaXNVbHRyYUNvbXBhY3QgJiYgd2F0Y2hNZW51T3BlbikgJiYgIShpc1VsdHJhQ29tcGFjdCAmJiBzZWFyY2hPcGVuKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbHVtbiBwYWRkaW5nPShpc1VsdHJhQ29tcGFjdCA/ICIwcHgiIDogIjBweCAxNnB4IDhweCIpIGJveC1zaXppbmc9ImJvcmRlci1ib3giIHdpZHRoPSIxMDAlIjoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgaXNVbHRyYUNvbXBhY3Q6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgV2F0Y2hDYXRhbG9nQmFuZChnYXA9MTApOgotICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYnV0dG9uIHByZXNzPW9wZW5BZGQgYnV0dG9uU3R5bGU9ImJvcmRlcmVkLXByb21pbmVudCIgdGVzdElkPSJtYWNoaW5lLWFkZCIgYXJpYS1sYWJlbD0iQWRkIE1hY2hpbmUiIHRpdGxlPSJBZGQgTWFjaGluZSIgbWluLXdpZHRoPTM0IG1pbi1oZWlnaHQ9MzQgd2lkdGg9MzQgaGVpZ2h0PTM0IHBhZGRpbmc9MCBmbGV4LXNocmluaz0wOgorICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYnV0dG9uIHByZXNzPW9wZW5BZGQgYnV0dG9uU3R5bGU9ImJvcmRlcmVkLXByb21pbmVudCIgdGVzdElkPSJtYWNoaW5lLWFkZCIgYXJpYS1sYWJlbD0iQWRkIE1hY2hpbmUiIHRpdGxlPSJBZGQgTWFjaGluZSIgbWluLXdpZHRoPTQwIG1pbi1oZWlnaHQ9NDAgd2lkdGg9NDAgaGVpZ2h0PTQwIHBhZGRpbmc9MCBmbGV4LXNocmluaz0wOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpbWFnZSAic3ltYm9sOmFkZCIgZm9udC1zaXplPSItZXhhY3Qtc3ViaGVhZGxpbmUiCi0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBidXR0b24gYXBwZWFyYW5jZT0ibm9uZSIgcHJlc3M9b3BlbldhdGNoTWVudSB0ZXN0SWQ9IndhdGNoLWFjdGlvbnMtb3BlbiIgYXJpYS1sYWJlbD0iTWFjaGluZXMgbWVudSIgd2lkdGg9MzQgaGVpZ2h0PTM0IG1pbi13aWR0aD0zNCBtaW4taGVpZ2h0PTM0IGJvcmRlci1yYWRpdXM9OTk5IGZsZXgtc2hyaW5rPTAgZGlzcGxheT0iZmxleCIgYWxpZ24taXRlbXM9ImNlbnRlciIganVzdGlmeS1jb250ZW50PSJjZW50ZXIiIGJhY2tncm91bmQtY29sb3I9Ii1leGFjdC1maWxsIjoKKyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGJ1dHRvbiBhcHBlYXJhbmNlPSJub25lIiBwcmVzcz1vcGVuV2F0Y2hNZW51IHRlc3RJZD0id2F0Y2gtYWN0aW9ucy1vcGVuIiBhcmlhLWxhYmVsPSJNYWNoaW5lcyBtZW51IiB3aWR0aD00MCBoZWlnaHQ9NDAgbWluLXdpZHRoPTQwIG1pbi1oZWlnaHQ9NDAgYm9yZGVyLXJhZGl1cz05OTkgZmxleC1zaHJpbms9MCBkaXNwbGF5PSJmbGV4IiBhbGlnbi1pdGVtcz0iY2VudGVyIiBqdXN0aWZ5LWNvbnRlbnQ9ImNlbnRlciIgYmFja2dyb3VuZC1jb2xvcj0iLWV4YWN0LWZpbGwiOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpbWFnZSAic3ltYm9sOm1vcmUiIHdpZHRoPTE4IGhlaWdodD0xOCBjb2xvcj0iLWV4YWN0LWxhYmVsIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBlbHNlOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIENhdGFsb2dDb250cm9scygKQEAgLTI0NTAsNyArMjQ1MCw3IEBACiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgIShpc1VsdHJhQ29tcGFjdCAmJiB3YXRjaE1lbnVPcGVuKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIENhdGFsb2dQYWdlcihzdGFydD1wYWdlU3RhcnQsIGNvdW50PW9yZGVyZWRNYWNoaW5lcy5sZW5ndGgsIG92ZXJmbG93PWNhdGFsb2dPdmVyZmxvdywgcHJldmlvdXM9cHJldmlvdXNNYWNoaW5lcywgYWR2YW5jZT1uZXh0TWFjaGluZXMpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgIShpc1VsdHJhQ29tcGFjdCAmJiB3YXRjaE1lbnVPcGVuKToKLSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGNvbHVtbiBwYWRkaW5nPSh1c2VzQXBwbGVUYWJzID8gIjBweCAwcHggMTZweCIgOiBpc1VsdHJhQ29tcGFjdCA/ICIycHggNHB4IDM2cHgiIDogIjhweCAxMnB4IDE2cHgiKSBnYXA9KGlzVWx0cmFDb21wYWN0ID8gMiA6IDgpIHRlc3RJZD0id2F3b25hLW1hY2hpbmVzLWxpc3Qtd3JhcCI6CisgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb2x1bW4gZmxleD0xIG1pbi1oZWlnaHQ9MCBwYWRkaW5nPSh1c2VzQXBwbGVUYWJzID8gIjBweCAwcHggMTZweCIgOiBpc1VsdHJhQ29tcGFjdCA/ICIycHggNHB4IDM2cHgiIDogIjhweCAxMnB4IDE2cHgiKSBnYXA9KGlzVWx0cmFDb21wYWN0ID8gMiA6IDgpIHRlc3RJZD0id2F3b25hLW1hY2hpbmVzLWxpc3Qtd3JhcCI6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlmICF1c2VzQXBwbGVUYWJzICYmICFpc1VsdHJhQ29tcGFjdDoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0ZXh0IGZvbnQ9Ii1leGFjdC1mb290bm90ZSIgY29sb3I9Ii1leGFjdC1zZWNvbmRhcnktbGFiZWwiIHRlc3RJZD0id2F3b25hLW1hY2hpbmVzLXN1YnRpdGxlIiAiUGFpcmVkIHJlbW90ZXMgwrcgV2F5bGFuZCBvdmVyIHRoZSB3aXJlIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiBtYWNoaW5lc05vdGljZSAhPSAiIjoKQEAgLTI0NjgsNyArMjQ2OCw3IEBACiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRleHQgIlBhaXIgcmVtb3RlIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBlbHNlOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlmIGlzVWx0cmFDb21wYWN0OgotICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGlzdCBsaXN0U3R5bGU9ImFkYXB0aXZlLWVsbGlwdGljYWwiIGNhcmRJbnNldD00IGZsZXg9MSBtaW4taGVpZ2h0PTAgYmFja2dyb3VuZC1jb2xvcj0iLWV4YWN0LWdyb3VwZWQtYmFja2dyb3VuZCIgdGVzdElkPSJ3YXdvbmEtbWFjaGluZXMtcm93cyIgYXJpYS1sYWJlbD0iTWFjaGluZXMiOgorICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGlzdCBpZD1gY29udGVudC0ke2UuaWR9YCBsaXN0U3R5bGU9ImFkYXB0aXZlLWVsbGlwdGljYWwiIGNhcmRJbnNldD00IGZsZXg9MSBtaW4taGVpZ2h0PTAgYmFja2dyb3VuZC1jb2xvcj0iLWV4YWN0LWdyb3VwZWQtYmFja2dyb3VuZCIgdGVzdElkPSJ3YXdvbmEtbWFjaGluZXMtcm93cyIgYXJpYS1sYWJlbD0iTWFjaGluZXMiOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBzZWN0aW9uIGNsYXNzPUNvbXBhY3RDYXRhbG9nU2VjdGlvbjoKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBmb3IgbSBpbiBzaG93bk1hY2hpbmVzIGtleT1tLmlkOgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbGV0IGhhc1RhYiA9IGNhblByZXNlbnRNYWNoaW5lICYmIG1hY2hpbmVIYXNDbGllbnRUYWIobS5pZCwgY2xpZW50VGFiRW5jcykgJiYgKCFpc1dlYXJhYmxlIHx8IChhY3RpdmVQcmVzZW50ZXJNYXRjaGVzICYmIHRhYk1hY2hpbmVJZChhY3RpdmVDbGllbnRUYWIpID09IG0uaWQpKQo=' | base64 --decode > "$evidence/sole-port-diagnostic.patch"
+          test "$(sha256sum "$evidence/sole-port-diagnostic.patch" | cut -d' ' -f1)" = 6fa0799ea319423abd28b77eeefcd7ffeb0ca2ce8cf9d191bfc466e776120d10
+          git -C current-product apply --check "$evidence/sole-port-diagnostic.patch"
+          git -C current-product apply "$evidence/sole-port-diagnostic.patch"
+          sha256sum current-product/apps/wawona-exact3/app.contract > "$evidence/diagnostic-source.sha256"
+          ln -s "$RUNNER_TEMP/native-product-driver/target" "$RUNNER_TEMP/current-product-driver/target"
+          bash provider/apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh exact-sdk current-product/apps/wawona-exact3 "$RUNNER_TEMP/current-product-driver" 2>&1 | tee "$evidence/current-driver.log"
+          cp "$RUNNER_TEMP/current-product-driver/source-binary.sha256" "$evidence/current-source-binary.sha256"
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          export QT_QUICK_BACKEND=software
+          export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
+          python3 - <<'PY'
+          import hashlib,json,os,signal,subprocess,sys
+          from pathlib import Path
+          from PIL import Image
+          native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
+          sys.path.insert(0,str(native))
+          from shape_fixture import native_profile,geometry_mask
+          root=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"/"current-catalog-diagnostic"
+          root.mkdir(parents=True,exist_ok=True)
+          probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
+          driver=Path(os.environ["RUNNER_TEMP"])/"current-product-driver"/"target/debug/wawona-asteroid-product-frame-driver"
+          contract=Path("current-product/apps/wawona-exact3/app.contract").resolve()
+          profiles=json.loads((native/"watch-profiles.json").read_text())["profiles"]
+          fixture=root/"primitive-contract-regression.contract"
+          fixture.write_text("""component App:
+            state status = "Waiting"
+            action atomic:
+              status = "Atomic applied"
+            action pair:
+              status = "Pair applied"
+            view:
+              column width="100%" height="100%" box-sizing="border-box" padding-top="env(safe-area-inset-top)" padding-right="env(safe-area-inset-right)" padding-bottom="env(safe-area-inset-bottom)" padding-left="env(safe-area-inset-left)":
+                button buttonStyle="bordered-prominent" press=atomic aria-label="Atomic icon" width=40 height=40:
+                  image "symbol:add" font-size="-exact-subheadline"
+                list listStyle="inset-grouped" flex=1 min-height=0 width="100%":
+                  section:
+                    text status height=26 width="100%"
+                    button appearance="none" press=pair aria-label="Pair row" width="100%" height=40:
+                      row width="100%" align-items="center" gap=4:
+                        image "symbol:display" width=14 height=14
+                        text "Pair" flex=1 min-width=0
+                        image "symbol:checkmark" width=14 height=14
+          """)
+          selected={"square-240","round-240","flat-tire-30-wide-gesture"}
+          manifest={"scope":"Actual shared product DataSource and native Qt catalog; temporary sole-port diagnostic applied. No final shared route, contour morph, physical-watch or Wayland acceptance.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"b4e741425d58de6e391041ab780ece48298d6a94","profiles":[]}
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          for profile in profiles:
+           if profile["id"] not in selected:continue
+           entry={"profile":profile,"cases":[]}
+           folder=root/profile["id"]
+           try:
+            with native_profile(profile,folder) as env:
+             env["HOME"]=str(folder/"catalog-test-home");Path(env["HOME"]).mkdir(exist_ok=True)
+             cases=[("top","Apple Container, Apple Container · bridge, Container","Apple Container",[],contract)]
+             if profile["id"]=="round-240":cases.append(("bottom","Travel laptop, wawona-bridge · socket, Remote","Travel laptop",["scroll:bottom"],contract))
+             if profile["id"]=="square-240":
+              cases.extend([("primitive-atomic-touch","Atomic applied","Atomic applied",["touch:Atomic icon"],fixture),("primitive-pair-touch","Pair applied","Pair applied",["touch:Atomic icon","touch:Pair row"],fixture)])
+             for name,expected,visible,actions,case_contract in cases:
+              result={"name":name,"expected":expected,"actions":actions,"status":"failed"}
+              log=folder/(name+".log");png=folder/(name+".png")
+              try:
+               with log.open("wb") as stream:
+                proc=subprocess.Popen([str(probe),"--exact-adaptive",str(driver),str(case_contract),str(png),expected,*actions],env=env,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
+                try:rc=proc.wait(timeout=90)
+                except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);proc.wait();rc=124
+               result["exit"]=rc;result["log_sha256"]=sha(log)
+               if rc:raise RuntimeError("native Qt actual catalog refused")
+               trace=log.read_text()
+               assert "native stock atomic icon fits" in trace,"stock atomic IconButton proof missing"
+               assert "native stock ListRow fits" in trace,"stock ListRow proof missing"
+               assert f'verified result "{expected}"' in trace
+               if "scroll:bottom" in actions:assert "actual native scroll drag" in trace and "native scroll reached bottom" in trace
+               for action in actions:
+                if action.startswith("touch:"):assert f'native synthetic touch action "{action[6:]}"' in trace
+               captures=[json.loads(line.split("native visible caption contrast ",1)[1]) for line in trace.splitlines() if "native visible caption contrast " in line]
+               assert any(visible in c["text"] and c["contrast"]>=4.5 and c["ink_pixels"]>=4 for c in captures),"expected actual visible caption missing"
+               actual=Image.open(png).convert("RGBA");assert actual.size==tuple(profile["size"])
+               actual.putalpha(geometry_mask(profile["size"],profile["shape"]))
+               derivative=folder/(name+".mask-diagnostic.png");actual.save(derivative)
+               result.update(status="pass",raw_sha256=sha(png),mask_diagnostic_sha256=sha(derivative),captions=captures)
+              except Exception as exc:result["failure"]=str(exc)
+              entry["cases"].append(result);print(profile["id"],name,result["status"],result.get("failure",""),flush=True)
+           except Exception as exc:entry["failure"]=str(exc)
+           manifest["profiles"].append(entry)
+           (root/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          catalog_pass=sum(c["status"]=="pass" and not c["name"].startswith("primitive-") for p in manifest["profiles"] for c in p["cases"])
+          primitive_pass=sum(c["status"]=="pass" and c["name"].startswith("primitive-") for p in manifest["profiles"] for c in p["cases"])
+          print(f"{catalog_pass}/4 actual current product catalog native cases passed; {primitive_pass}/2 native primitive touch regressions passed")
+          raise SystemExit(0 if catalog_pass==4 and primitive_pass==2 else 1)
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: asteroid-native-settings-navigation
+          name: asteroid-native-stock-current-catalog-diagnostic
           path: ${{ runner.temp }}/native-frame-evidence/
           retention-days: 7
           if-no-files-found: warn
