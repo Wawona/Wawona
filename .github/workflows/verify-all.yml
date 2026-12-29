@@ -236,41 +236,23 @@ jobs:
   report:
     # Job name is a GitHub ruleset check. Keep exact: Verification report
     name: Verification report
-    if: always() && !cancelled()
+    # A cancelled dependency is a non-success, not a reason to suppress the
+    # required reporter. Workflow cancellation may still cancel this job.
+    if: always()
     needs: [tip, formal, heavy, c-owned, swift, kotlin, product-nixfree]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Not the latest commit
-        if: needs.tip.outputs.is_tip != 'true'
-        run: |
-          echo "::notice::Skipped. A newer commit exists. This is OK."
-          {
-            echo "# Verification"
-            echo ""
-            echo "**SKIP:** Not the latest commit. Look at the newer run."
-            echo ""
-            echo "Safe to ignore this run."
-          } >>"$GITHUB_STEP_SUMMARY"
-
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        if: needs.tip.outputs.is_tip == 'true'
-      - uses: ./.github/actions/setup-xtask
-        if: needs.tip.outputs.is_tip == 'true'
         with:
-          key: verify-report
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: needs.tip.outputs.is_tip == 'true'
-        with:
-          pattern: ndjson-*
-          merge-multiple: true
-          path: verification-out
-      - name: Write the report
-        if: needs.tip.outputs.is_tip == 'true'
-        run: cargo xtask report summarize verification-out --markdown verification-out/verification-report.md
+          persist-credentials: false
+      - name: Verify fail-closed scorecard fixtures
+        run: bash Tests/verify-ci-scorecard.sh
       - name: Scorecard
-        if: needs.tip.outputs.is_tip == 'true'
         env:
+          TIP_RESULT: ${{ needs.tip.result }}
+          TIP_IS_TIP: ${{ needs.tip.outputs.is_tip }}
+          TIP_REASON: ${{ needs.tip.outputs.reason }}
           FORMAL: ${{ needs.formal.result }}
           HEAVY: ${{ needs.heavy.result }}
           C: ${{ needs.c-owned.result }}
@@ -279,60 +261,32 @@ jobs:
           NIXFREE: ${{ needs.product-nixfree.result }}
         run: |
           set -euo pipefail
-          word() {
-            case "$1" in
-              success) echo PASS ;;
-              failure|cancelled) echo FAIL ;;
-              skipped) echo SKIP ;;
-              *) echo "$1" ;;
-            esac
-          }
-          fail=0
-          {
-            echo "# RESULT"
-            echo ""
-            echo "Safety checks on shared helpers. Not the full app installers."
-            echo ""
-            echo "| Check | Result |"
-            echo "|---|---|"
-            echo "| Rust proofs | $(word "$FORMAL") |"
-            echo "| Rust fuzz | $(word "$HEAVY") |"
-            echo "| C helpers | $(word "$C") |"
-            echo "| Swift policy | $(word "$SWIFT") |"
-            echo "| Kotlin / Android lint | $(word "$KOTLIN") |"
-            echo "| No Nix in tree | $(word "$NIXFREE") |"
-            echo ""
-          } >>"$GITHUB_STEP_SUMMARY"
-          for pair in \
-            "Rust proofs:$FORMAL" \
-            "Rust fuzz:$HEAVY" \
-            "C helpers:$C" \
-            "Swift:$SWIFT" \
-            "Kotlin:$KOTLIN" \
-            "Nix-free tree:$NIXFREE"; do
-            name="${pair%%:*}"
-            result="${pair#*:}"
-            echo "$name → $(word "$result")"
-            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-              echo "::error::$name failed."
-              fail=1
-            fi
-          done
-          if [[ "$fail" -eq 0 ]]; then
-            {
-              echo "## Verdict"
-              echo ""
-              echo "**PASS:** Verification OK for this tip."
-            } >>"$GITHUB_STEP_SUMMARY"
-          else
-            {
-              echo "## Verdict"
-              echo ""
-              echo "**FAIL:** Fix the red row(s) above before promoting."
-            } >>"$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-      - if: always() && needs.tip.outputs.is_tip == 'true'
+          rc=0
+          bash scripts/ci/required-scorecard.sh verification || rc=$?
+          # Keep provider conclusions with the raw analyzer artifacts: an
+          # absent report file must not look like a clean analyzer result.
+          mkdir -p verification-out
+          cp "$GITHUB_STEP_SUMMARY" verification-out/required-scorecard.md
+          exit "$rc"
+
+      # Preserve diagnostic artifacts from a failed check. Do not provision
+      # dependencies for a genuinely superseded or unverified tip.
+      - uses: ./.github/actions/setup-xtask
+        id: report-setup
+        if: always() && needs.tip.result == 'success' && needs.tip.outputs.is_tip == 'true'
+        with:
+          key: verify-report
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        id: report-download
+        if: always() && steps.report-setup.outcome == 'success'
+        with:
+          pattern: ndjson-*
+          merge-multiple: true
+          path: verification-out
+      - name: Write the report
+        if: always() && steps.report-download.outcome == 'success'
+        run: cargo xtask report summarize verification-out --markdown verification-out/verification-report.md
+      - if: always() && needs.tip.result == 'success' && needs.tip.outputs.is_tip == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: verification-report

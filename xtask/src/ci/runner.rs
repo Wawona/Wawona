@@ -3,6 +3,7 @@
 
 use crate::util::*;
 use anyhow::{bail, Context, Result};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Appends `K=V` lines to the file a GitHub Actions variable names, or
@@ -23,6 +24,54 @@ fn env(k: &str) -> String {
     std::env::var(k).unwrap_or_default()
 }
 
+fn valid_commit_sha(value: &str) -> bool {
+    value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+/// Exactly one full SHA and exact ref are required, not a cached tracking
+/// branch, peeled tag, short SHA, or a response containing multiple matches.
+fn parse_remote_tip(stdout: &str, full_ref: &str) -> Option<String> {
+    let mut lines = stdout.lines();
+    let (sha, observed_ref) = lines.next()?.split_once('\t')?;
+    (lines.next().is_none() && observed_ref == full_ref && valid_commit_sha(sha))
+        .then(|| sha.to_owned())
+}
+
+/// Ask the configured remote for its current branch directly. Unlike reading
+/// origin/<branch> after an ignored fetch, a failed connection, missing ref,
+/// or invalid response can never confer supersede eligibility.
+fn remote_branch_tip(repo: &Path, branch: &str) -> Option<String> {
+    let full_ref = format!("refs/heads/{branch}");
+    let check = cmd("git").current_dir(repo).args(["check-ref-format", &full_ref]).output().ok()?;
+    if !check.status.success() { return None; }
+    let remote = cmd("git").current_dir(repo)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .args(["ls-remote", "--exit-code", "--refs", "origin", &full_ref])
+        .output().ok()?;
+    if !remote.status.success() { return None; }
+    parse_remote_tip(std::str::from_utf8(&remote.stdout).ok()?, &full_ref)
+}
+
+fn classify_branch_tip(repo: &Path, sha: &str, branch: &str) -> (bool, String, String) {
+    // A missing/mismatched checkout cannot be skipped. Run the checks.
+    if !valid_commit_sha(sha) || branch.is_empty() {
+        return (true, "missing-sha-or-ref".into(), "Could not validate commit or branch. Running checks to be safe.".into());
+    }
+    let checked_out = try_output(cmd("git").current_dir(repo).args(["rev-parse", "HEAD"]));
+    if checked_out.as_deref() != Some(sha) {
+        return (true, "tip-unresolved".into(), "Could not validate the checked-out commit. Running checks to be safe.".into());
+    }
+    match remote_branch_tip(repo, branch) {
+        None => (true, "tip-unresolved".into(), "Could not verify the remote branch tip. Running checks to be safe.".into()),
+        Some(t) if t == sha => (true, "branch-tip".into(), format!("This is the latest commit on {branch}.")),
+        Some(t) => (
+            false,
+            format!("superseded:tip={t}:sha={sha}"),
+            format!("Not the current commit anymore (remote tip: {}). Skipping this run, not a verification pass.", &t[..7]),
+        ),
+    }
+}
+
 /// Soft supersede for WIP CI (wawona-ci-no-cancel): an obsolete commit sets
 /// is_tip=false and stays green; the tip runs the real checks. Always exits 0.
 pub fn tip(force: bool) -> Result<()> {
@@ -38,20 +87,11 @@ pub fn tip(force: bool) -> Result<()> {
     } else if event == "pull_request" {
         (true, "pull_request".into(), "Pull request. Running checks on this PR commit.".into())
     } else {
-        let _ = cmd("git").args(["fetch", "--no-tags", "--depth=1", "origin", &branch]).output();
-        match try_output(cmd("git").args(["rev-parse", &format!("origin/{branch}")])) {
-            None => (true, "tip-unresolved".into(), "Could not see the branch tip. Running checks to be safe.".into()),
-            Some(t) if t == sha => (true, "branch-tip".into(), format!("This is the latest commit on {branch}.")),
-            Some(t) => (
-                false,
-                format!("superseded:tip={}:sha={}", &t[..7], &sha[..sha.len().min(7)]),
-                format!("Not the latest commit anymore (newer: {}). Skipping. This is OK, not a failure.", &t[..7]),
-            ),
-        }
+        classify_branch_tip(&std::env::current_dir()?, &sha, &branch)
     };
     gh_append("GITHUB_OUTPUT", &[format!("is_tip={is_tip}"), format!("reason={reason}")])?;
     if !env("GITHUB_STEP_SUMMARY").is_empty() {
-        let verdict = if is_tip { "**YES. Run the checks.**" } else { "**NO. Skipped (not a failure).**" };
+        let verdict = if is_tip { "**YES. Run the checks.**" } else { "**SUPERSEDED. Not verification or promotion evidence.**" };
         gh_append(
             "GITHUB_STEP_SUMMARY",
             &[
@@ -60,8 +100,112 @@ pub fn tip(force: bool) -> Result<()> {
             ],
         )?;
     }
-    println!("Latest commit: {}. {human}", if is_tip { "YES" } else { "NO (skipped)" });
+    println!("Latest commit: {}. {human}", if is_tip { "YES" } else { "SUPERSEDED" });
     Ok(())
+}
+
+#[cfg(test)]
+mod tip_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            let path = loop {
+                let path = std::env::temp_dir().join(format!(
+                    "wawona-ci-tip-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => break path,
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("create fixture: {e}"),
+                }
+            };
+            Self(path)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    fn git(path: &Path, args: &[&str]) -> String {
+        output(cmd("git").current_dir(path).args(args)).unwrap()
+    }
+
+    #[test]
+    fn remote_tip_exact_output_only() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let r = "refs/heads/development";
+        let valid = format!("{sha}\t{r}\n");
+        assert_eq!(parse_remote_tip(&valid, r), Some(sha.into()));
+        for malformed in [
+            "".into(),
+            format!("1234567\t{r}\n"),
+            format!("{sha}\trefs/tags/development\n"),
+            format!("{sha}\trefs/heads/sub/development\n"),
+            format!("{valid}{valid}"),
+            format!("{sha} {r}\n"),
+            format!("{}\t{r}\n", sha.to_uppercase()),
+            format!("{sha}\t{r}\nwarning"),
+        ] {
+            assert_eq!(parse_remote_tip(&malformed, r), None, "{malformed:?}");
+        }
+    }
+
+    #[test]
+    fn live_local_remote_not_stale_tracking_ref_controls_tip() {
+        let fixture = Fixture::new();
+        let remote = fixture.0.join("remote.git");
+        let producer = fixture.0.join("producer");
+        let runner = fixture.0.join("runner");
+        std::fs::create_dir(&remote).unwrap();
+        std::fs::create_dir(&producer).unwrap();
+        git(&remote, &["init", "--bare"]);
+        git(&producer, &["init", "--initial-branch=development"]);
+        git(&producer, &["config", "user.name", "CI Fixture"]);
+        git(&producer, &["config", "user.email", "fixture@example.invalid"]);
+        git(&producer, &["-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "old"]);
+        git(&producer, &["remote", "add", "origin", remote.to_str().unwrap()]);
+        git(&producer, &["push", "origin", "development"]);
+        let old = git(&producer, &["rev-parse", "HEAD"]);
+        git(&fixture.0, &["clone", "--branch", "development", remote.to_str().unwrap(), runner.to_str().unwrap()]);
+
+        // Actual old HEAD is the current remote branch, so run.
+        assert_eq!(classify_branch_tip(&runner, &old, "development").0, true);
+        assert_eq!(classify_branch_tip(&runner, &old, "development").1, "branch-tip");
+
+        git(&producer, &["-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "new"]);
+        git(&producer, &["push", "origin", "development"]);
+        let new = git(&producer, &["rev-parse", "HEAD"]);
+        // Tracking ref intentionally still old; the remote advertisement is new.
+        assert_eq!(git(&runner, &["rev-parse", "origin/development"]), old);
+        let decision = classify_branch_tip(&runner, &old, "development");
+        assert!(!decision.0);
+        assert_eq!(decision.1, format!("superseded:tip={new}:sha={old}"));
+
+        for bad in ["missing", "bad..ref", "*", "refs/heads/development"] {
+            let decision = classify_branch_tip(&runner, &old, bad);
+            assert!(decision.0);
+            assert_eq!(decision.1, "tip-unresolved");
+        }
+        assert!(classify_branch_tip(&runner, "short", "development").0);
+        // Missing or wrong checkout cannot be skipped even if remote exists.
+        assert!(classify_branch_tip(&runner, &new, "development").0);
+        git(&runner, &["fetch", "origin", "development"]);
+        git(&runner, &["checkout", "--detach", &new]);
+        assert_eq!(classify_branch_tip(&runner, &new, "development").1, "branch-tip");
+        git(&runner, &["checkout", "--detach", &old]);
+        // Successful fetch left the tracking ref at new. Force the local
+        // transport to fail and ensure that stale ref cannot supersede old.
+        assert_eq!(git(&runner, &["rev-parse", "origin/development"]), new);
+        git(&runner, &["remote", "set-url", "origin", fixture.0.join("missing.git").to_str().unwrap()]);
+        let decision = classify_branch_tip(&runner, &old, "development");
+        assert!(decision.0);
+        assert_eq!(decision.1, "tip-unresolved");
+    }
 }
 
 /// The CI Xcode pin (the xcode-27 image). Bumping it is a deliberate change:

@@ -6,6 +6,66 @@
 
 use super::*;
 
+/// In the compositor-managed scene, the window position anchors the XDG
+/// window geometry, not the buffer origin. Keep CSD and SSD placement
+/// independent of whether presentation crops client pixels. Native rootless
+/// hosts retain their platform-owned view/window coordinate convention.
+fn headless_window_scene_origin(
+    position: (i32, i32),
+    geometry: Option<(i32, i32, i32, i32)>,
+    crop_origin: (i32, i32),
+) -> (i32, i32) {
+    let Some((gx, gy, _, _)) = geometry.filter(|(_, _, w, h)| *w > 0 && *h > 0) else {
+        return position;
+    };
+    let translate = |position: i32, crop: i32, geometry: i32| {
+        (i64::from(position) + i64::from(crop) - i64::from(geometry))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+    };
+    (
+        translate(position.0, crop_origin.0, gx),
+        translate(position.1, crop_origin.1, gy),
+    )
+}
+
+#[cfg(test)]
+mod window_scene_origin_tests {
+    use super::headless_window_scene_origin as origin;
+
+    #[test]
+    fn csd_anchors_xdg_geometry_not_surface_origin() {
+        assert_eq!(
+            origin((200, 280), Some((35, 12, 165, 308)), (0, 0)),
+            (165, 268)
+        );
+        assert_eq!(origin((76, 54), Some((12, 5, 183, 97)), (0, 0)), (64, 49));
+    }
+
+    #[test]
+    fn ssd_cropped_presentation_preserves_same_buffer_origin() {
+        assert_eq!(origin((76, 54), Some((12, 5, 183, 97)), (12, 5)), (76, 54));
+        assert_eq!(origin((76, 54), Some((-5, -7, 183, 97)), (0, 0)), (81, 61));
+    }
+
+    #[test]
+    fn placement_without_valid_xdg_geometry_is_unchanged() {
+        assert_eq!(origin((76, 54), None, (0, 0)), (76, 54));
+        assert_eq!(origin((76, 54), Some((12, 5, 0, 97)), (0, 0)), (76, 54));
+    }
+
+    #[test]
+    fn hostile_extreme_offsets_do_not_overflow() {
+        assert_eq!(
+            origin(
+                (i32::MAX, i32::MIN),
+                Some((i32::MIN, i32::MAX, 1, 1)),
+                (0, 0)
+            ),
+            (i32::MAX, i32::MIN)
+        );
+    }
+}
+
 impl CompositorState {
     /// Report presentation feedback
     pub fn report_presentation_feedback(
@@ -738,12 +798,13 @@ impl CompositorState {
                 }
                 node.set_size(render_width, render_height);
 
+                let xdg_geometry = geom_by_surface.get(&window.surface_id).copied();
+                let mut crop_origin = (0, 0);
                 // Crop client-drawn CSD chrome from the buffer when appropriate.
                 // CSD mode uses client geometry; Force SSD still crops if the client
                 // keeps painting decorations (weston-terminal over waypipe, etc.).
                 if let Some(surf_ref) = self.get_surface(window.surface_id) {
                     let surf = surf_ref.read().unwrap();
-                    let xdg_geometry = geom_by_surface.get(&window.surface_id).copied();
                     let window_policy = window.decoration_policy.unwrap_or(self.decoration_policy);
                     if let Some((inter_x1, inter_y1, inter_w, inter_h)) =
                         crate::core::wayland::xdg::decoration::resolve_window_content_geometry(
@@ -767,9 +828,19 @@ impl CompositorState {
                             // Kiosk surfaces stay output-sized; only crop in presentation.
                             if !is_kiosk_window {
                                 node.set_size(inter_w as u32, inter_h as u32);
+                                crop_origin = (inter_x1, inter_y1);
                             }
                         }
                     }
+                }
+
+                if self.headless_host && !is_kiosk_window {
+                    let (x, y) = headless_window_scene_origin(
+                        (window.x, window.y),
+                        xdg_geometry,
+                        crop_origin,
+                    );
+                    node.set_position(x, y);
                 }
 
                 // wp_viewport.set_source is buffer-local; override UV crop when set.
@@ -800,7 +871,11 @@ impl CompositorState {
                 new_scene.add_node(node);
                 new_scene.add_child(root_id, node_id);
 
-                let geom_offset = (window.geometry_x, window.geometry_y);
+                let geom_offset = if self.headless_host && !is_kiosk_window {
+                    crop_origin
+                } else {
+                    (window.geometry_x, window.geometry_y)
+                };
                 self.add_subsurfaces_to_scene(
                     &mut new_scene,
                     node_id,
@@ -895,28 +970,29 @@ impl CompositorState {
         let buf = self.buffers.get(&(client, buffer_id))?.read().ok()?;
         let resource = buf.resource.clone()?;
         drop(buf);
-        let copied = smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
-            let format = match data.format {
-                Format::Xrgb8888 => ShmFormat::Xrgb8888,
-                Format::Argb8888 => ShmFormat::Argb8888,
-                _ => return None,
-            };
-            let off = data.offset as usize;
-            let need = (data.height as usize).saturating_mul(data.stride as usize);
-            if off.saturating_add(need) > pool_len {
-                return None;
-            }
-            // SAFETY: `off..off+need` is inside the mapped pool.
-            let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
-            Some((
-                pixels,
-                data.width as u32,
-                data.height as u32,
-                data.stride as u32,
-                format,
-            ))
-        })
-        .ok()??;
+        let copied =
+            smithay::wayland::shm::with_buffer_contents(&resource, |ptr, pool_len, data| {
+                let format = match data.format {
+                    Format::Xrgb8888 => ShmFormat::Xrgb8888,
+                    Format::Argb8888 => ShmFormat::Argb8888,
+                    _ => return None,
+                };
+                let off = data.offset as usize;
+                let need = (data.height as usize).saturating_mul(data.stride as usize);
+                if off.saturating_add(need) > pool_len {
+                    return None;
+                }
+                // SAFETY: `off..off+need` is inside the mapped pool.
+                let pixels = unsafe { std::slice::from_raw_parts(ptr.add(off), need) }.to_vec();
+                Some((
+                    pixels,
+                    data.width as u32,
+                    data.height as u32,
+                    data.stride as u32,
+                    format,
+                ))
+            })
+            .ok()??;
         let (pixels, width, height, stride, format) = copied;
         Some(ImportedShm {
             surface_id,

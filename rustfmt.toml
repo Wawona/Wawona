@@ -1,0 +1,3 @@
+# These paths are immutable source-slice symlinks, not Wawona-authored files.
+# Format the owning repository at its own pin; never rewrite imported source.
+ignore = ["src/term/cell.rs", "src/term/engine.rs", "src/term/ffi_surface.rs", "src/term/key_input.rs"]

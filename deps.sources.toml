@@ -21,6 +21,16 @@ iphonesimulator = ["zlib", "expat", "pixman"]
 # CI builds this slice. It does not fetch the laptop sha256-local proof.
 macosx = ["xkbcommon"]
 
+# XKB is a runtime database, not a C library. Upstream source archives do
+# not contain generated rules/evdev; Debian's architecture-independent
+# data archive contains the generated files. Extract only the data and its
+# license, never install or execute the package. Pin from the official archive
+# https://packages.debian.org/trixie/all/xkb-data/download (SHA-256 verified).
+[xkb_data]
+version = "2.42-1"
+url = "https://deb.debian.org/debian/pool/main/x/xkeyboard-config/xkb-data_2.42-1_all.deb"
+sha256 = "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada"
+
 [pkg.zlib]
 version = "1.3.1"
 url = "https://zlib.net/fossils/zlib-1.3.1.tar.gz"

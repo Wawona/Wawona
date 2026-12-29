@@ -284,16 +284,18 @@ pub fn host_cargo_test(cargo_args: &[String]) -> Result<()> {
 /// Colon-separated `.deps/macosx` lib dirs for `DYLD_LIBRARY_PATH` when running
 /// cargo-built binaries that link the slice dylibs.
 pub fn macosx_dyld_library_path(root: &Path) -> Result<String> {
+    let extra = std::env::var("DYLD_LIBRARY_PATH").ok();
+    macosx_dyld_library_path_with_extra(root, extra.as_deref())
+}
+
+pub(crate) fn macosx_dyld_library_path_with_extra(root: &Path, extra: Option<&str>) -> Result<String> {
     let deps = root.join(".deps/macosx");
     let raw = read(deps.join("slice.json")).with_context(|| {
-        format!(
-            "{} is missing. Run: cargo xtask deps get macosx",
-            deps.join("slice.json").display()
-        )
+        format!("{} is missing. Run: cargo xtask deps get macosx", deps.join("slice.json").display())
     })?;
     let base = crate::native_link::dyld_library_path(&raw).map_err(|e| anyhow::anyhow!(e))?;
-    Ok(match std::env::var("DYLD_LIBRARY_PATH") {
-        Ok(extra) if !extra.trim().is_empty() => format!("{base}:{extra}"),
+    Ok(match extra {
+        Some(extra) if !extra.trim().is_empty() => format!("{base}:{extra}"),
         _ => base,
     })
 }

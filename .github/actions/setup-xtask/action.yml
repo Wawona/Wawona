@@ -30,7 +30,7 @@ runs:
           target
           xtask/target
           .deps
-        key: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('.github/actions/setup-workspace-source/action.yml') }}-${{ hashFiles('Cargo.lock', 'xtask/Cargo.lock', 'deps.lock', 'rust-toolchain.toml') }}
+        key: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('.github/actions/setup-workspace-source/action.yml') }}-${{ hashFiles('Cargo.lock', 'xtask/Cargo.lock', 'deps.lock', 'deps.sources.toml', 'xtask/src/deps/build.rs', 'xtask/overlays/**', 'rust-toolchain.toml') }}
         restore-keys: xtask-${{ runner.os }}-${{ inputs.key }}-${{ hashFiles('.github/actions/setup-workspace-source/action.yml') }}-
 
     - name: rustup
@@ -41,16 +41,10 @@ runs:
         fi
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
-    - name: Select Xcode
-      if: runner.os == 'macOS' && inputs.host_proof != 'true'
-      shell: bash
-      run: cargo xtask ci select-xcode
-
-    # The standalone xtask has no product slice linkage. Cargo's macOS
-    # product runner intentionally requires slice metadata, so bootstrap
-    # this host-only proof tool directly before selecting the pinned Xcode.
-    - name: Bootstrap host proof tool and select pinned Xcode
-      if: runner.os == 'macOS' && inputs.host_proof == 'true'
+    # Selecting Xcode must work on a completely clean checkout, before the
+    # native product slice exists. All macOS lanes use the standalone tool.
+    - name: Bootstrap xtask and select pinned Xcode
+      if: runner.os == 'macOS'
       shell: bash
       run: |
         set -euo pipefail

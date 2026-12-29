@@ -9,6 +9,7 @@ mod ci;
 mod deps;
 mod exact_agent;
 mod exact_host;
+mod exact_source;
 mod gen;
 mod gate;
 mod gfx;
@@ -72,6 +73,8 @@ enum Cmd {
     Agent(exact_agent::Cmd),
     /// Run tests: rust, ios (Exact host) or android.
     Test(product::Args),
+    /// Validate the committed Exact 3 handoff and emit the full framework SHA.
+    ExactSourcePin,
     /// Write `.deps/macosx/dyld_library_path` from the shared `lib_dirs` reader.
     WriteSliceDyld,
     /// Run `cargo test` with the host slice on the linker and the dynamic loader.
@@ -169,6 +172,7 @@ fn main() -> Result<()> {
         Cmd::Run(a) => product::run_app(a),
         Cmd::Ui(a) => product::ui(a),
         Cmd::Agent(c) => exact_agent::main(c),
+        Cmd::ExactSourcePin => exact_source::print_pin(),
         Cmd::WriteSliceDyld => deps::write_dyld_library_path_sidecar(&util::root().join(".deps/macosx")),
         Cmd::Test(a) => product::test(a),
         Cmd::RustTest { cargo_args } => rust_test(cargo_args),
@@ -216,20 +220,27 @@ mod native_link_tests {
         assert!(crate::native_link::require_arch("aarch64", arch).is_err());
     }
 
+    /// Real LC_ID_DYLIB layout: no dependency on an old laptop's Nix slice.
     #[test]
-    fn slice_lib_dirs_cover_more_than_one_library() {
-        let raw = include_str!("../../.deps/macosx/slice.json");
-        let dirs = crate::native_link::lib_dirs(raw).unwrap();
-        assert!(dirs.len() > 1, "{}", dirs.len());
-        let xkb = dirs.iter().find(|d| d.contains("libxkbcommon")).expect("xkb");
-        let pixman = dirs.iter().find(|d| d.contains("pixman")).expect("pixman");
-        assert_ne!(xkb, pixman);
-        let file = std::path::Path::new(xkb).join("libxkbcommon.0.dylib");
-        let bytes = std::fs::read(&file).unwrap();
-        let id = crate::native_link::dylib_install_name(&bytes).unwrap();
-        assert!(id.starts_with("/nix/store/"), "{id}");
-        assert_ne!(id, file.display().to_string());
-        assert!(file.starts_with(env!("CARGO_MANIFEST_DIR").trim_end_matches("/xtask")));
+    fn dylib_install_name_handles_relative_id_and_truncation() {
+        let id = b"@rpath/libfixture.1.dylib\0";
+        let command_size = (24 + id.len() + 7) & !7;
+        let mut image = vec![0u8; 32 + command_size];
+        for (offset, value) in [
+            (0, 0xfeed_facfu32),
+            (4, 0x0100_000c),
+            (12, 6),
+            (16, 1),
+            (20, command_size as u32),
+            (32, 0xd),
+            (36, command_size as u32),
+            (40, 24),
+        ] {
+            image[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        image[56..56 + id.len()].copy_from_slice(id);
+        assert_eq!(crate::native_link::dylib_install_name(&image).as_deref(), Some("@rpath/libfixture.1.dylib"));
+        assert_eq!(crate::native_link::dylib_install_name(&image[..image.len() - 1]), None);
     }
 
     #[test]
@@ -238,60 +249,162 @@ mod native_link_tests {
         assert!(crate::native_link::reject_unmanaged_prefix("/nix/store/abc/lib").is_err());
     }
 
+    // Git's index preserves exact spelling on both APFS and Linux. Test
+    // fixture lookup against it, rather than relying on case-insensitive stat.
+    #[test]
+    fn native_link_fixture_has_exact_tracked_case() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let files = std::process::Command::new("git")
+            .current_dir(root).args(["ls-files", "-z"]).output().unwrap();
+        assert!(files.status.success());
+        let files = files.stdout.split(|byte| *byte == 0).collect::<Vec<_>>();
+        assert!(files.contains(&b"Tests/fixtures/native-slice-lib-dirs-regression.json".as_slice()));
+        assert!(!files.contains(&b"tests/fixtures/native-slice-lib-dirs-regression.json".as_slice()));
+    }
+
     #[test]
     fn dyld_path_matches_fixture_lib_dirs_order() {
-        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        let raw = include_str!("../../Tests/fixtures/native-slice-lib-dirs-regression.json");
         let dirs = crate::native_link::lib_dirs(raw).unwrap();
-        assert_eq!(
-            dirs,
-            [
-                "/tmp/wawona-fixture/pkg/bar/lib",
-                "/tmp/wawona-fixture/pkg/foo/lib"
-            ]
-        );
+        assert_eq!(dirs, ["/tmp/wawona-fixture/pkg/bar/lib", "/tmp/wawona-fixture/pkg/foo/lib"]);
         let dyld = crate::native_link::dyld_library_path(raw).unwrap();
-        assert_eq!(
-            dyld,
-            "/tmp/wawona-fixture/pkg/bar/lib:/tmp/wawona-fixture/pkg/foo/lib"
-        );
-        let serde_dirs: Vec<String> = serde_json::from_str::<crate::backend::SliceJson>(raw)
-            .unwrap()
-            .lib_dirs;
+        assert_eq!(dyld, "/tmp/wawona-fixture/pkg/bar/lib:/tmp/wawona-fixture/pkg/foo/lib");
+        let serde_dirs: Vec<String> = serde_json::from_str::<crate::backend::SliceJson>(raw).unwrap().lib_dirs;
         assert_eq!(serde_dirs.join(":"), dyld);
+    }
+
+    struct TestRoot(std::path::PathBuf);
+    impl TestRoot {
+        fn new() -> Self {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            let path = loop {
+                let path = std::env::temp_dir().join(format!(
+                    "wawona-native-link-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => break path,
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("create test root: {e}"),
+                }
+            };
+            Self(path)
+        }
+    }
+    impl Drop for TestRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
     }
 
     #[test]
     fn stale_sidecar_is_overwritten_by_writer() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let deps = root.join(".deps/macosx");
-        let json = std::fs::read_to_string(deps.join("slice.json")).expect("macosx slice");
-        let good = crate::native_link::dyld_library_path(&json).unwrap();
+        let fixture = TestRoot::new();
+        let deps = fixture.0.join(".deps/macosx");
+        std::fs::create_dir_all(&deps).unwrap();
+        let raw = include_str!("../../Tests/fixtures/native-slice-lib-dirs-regression.json");
+        std::fs::write(deps.join("slice.json"), raw).unwrap();
+        let good = crate::native_link::dyld_library_path(raw).unwrap();
         let sidecar = deps.join("dyld_library_path");
         std::fs::write(&sidecar, "STALE_SIDEcar_VALUE\n").unwrap();
         crate::deps::write_dyld_library_path_sidecar(&deps).expect("rewrite sidecar");
-        let got = std::fs::read_to_string(&sidecar).unwrap().trim_end().to_string();
-        assert_eq!(got, good);
+        assert_eq!(std::fs::read_to_string(&sidecar).unwrap().trim_end(), good);
+        assert_eq!(crate::backend::macosx_dyld_library_path_with_extra(&fixture.0, None).unwrap(), good);
+        let extra = "/tmp/wawona-fixture-extra/lib";
+        assert_eq!(
+            crate::backend::macosx_dyld_library_path_with_extra(&fixture.0, Some(extra)).unwrap(),
+            format!("{good}:{extra}")
+        );
+        std::fs::remove_file(deps.join("slice.json")).unwrap();
+        assert!(crate::backend::macosx_dyld_library_path_with_extra(&fixture.0, None).is_err());
     }
 
+    // Native proof is mandatory in the macOS package job AFTER deps get.
+    // Host-only xtask tests must not require or mutate a prebuilt SDK slice.
+    #[cfg(target_os = "macos")]
     #[test]
-    fn live_macosx_sidecar_matches_native_link() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    #[ignore = "requires the real `cargo xtask deps get macosx --build` source slice; invoked by packages.yml"]
+    fn live_macosx_source_slice_matches_native_link() {
+        use std::path::Path;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let deps = root.join(".deps/macosx");
-        let json = std::fs::read_to_string(deps.join("slice.json")).expect("macosx slice");
-        let sidecar = std::fs::read_to_string(deps.join("dyld_library_path"))
-            .unwrap_or_else(|_| {
-                crate::deps::write_dyld_library_path_sidecar(&deps).expect("write sidecar");
-                std::fs::read_to_string(deps.join("dyld_library_path")).expect("dyld sidecar")
-            })
-            .trim_end()
-            .to_string();
+        let raw = std::fs::read_to_string(deps.join("slice.json")).expect("macosx source slice");
+        let sidecar_file = deps.join("dyld_library_path");
+        let sidecar = std::fs::read_to_string(&sidecar_file).expect("generated sidecar");
+        let dirs = crate::native_link::lib_dirs(&raw).unwrap();
+        let slice_root = deps.canonicalize().unwrap();
+        for dir in &dirs {
+            assert!(
+                Path::new(dir)
+                    .canonicalize()
+                    .unwrap()
+                    .starts_with(&slice_root),
+                "external lib dir: {dir}"
+            );
+        }
+        assert_eq!(sidecar.trim_end(), dirs.join(":"));
         assert_eq!(
-            crate::native_link::dyld_library_path(&json).unwrap(),
-            sidecar
+            crate::backend::macosx_dyld_library_path_with_extra(root, None).unwrap(),
+            sidecar.trim_end()
         );
-        // The cargo runner may already export this path. The function appends
-        // a caller path, so the base comparison clears it first.
-        std::env::remove_var("DYLD_LIBRARY_PATH");
-        assert_eq!(crate::backend::macosx_dyld_library_path(root).unwrap(), sidecar);
+        // The current source recipe deliberately builds a minimal static XKB
+        // archive, not a historical dylib tree or Pixman dependency.
+        let archives: Vec<_> = dirs
+            .iter()
+            .map(|d| Path::new(d).join("libxkbcommon.a"))
+            .filter(|p| p.is_file())
+            .collect();
+        assert_eq!(archives.len(), 1, "exactly one admitted XKB static archive");
+        let archive = &archives[0];
+        assert!(archive.canonicalize().unwrap().starts_with(&slice_root));
+        assert_eq!(&std::fs::read(archive).unwrap()[..8], b"!<arch>\n");
+        let listing = std::process::Command::new("xcrun")
+            .args(["ar", "-t"])
+            .arg(archive)
+            .output()
+            .unwrap();
+        assert!(listing.status.success() && !listing.stdout.is_empty());
+        assert!(std::process::Command::new("xcrun")
+            .args(["lipo", "-verify_arch", "arm64"])
+            .arg(archive)
+            .status()
+            .unwrap()
+            .success());
+        let xkb = deps.join("bundle/Resources/share/X11/xkb");
+        assert_eq!(crate::backend::macosx_xkb_config_root(root).unwrap(), xkb);
+        assert!(xkb.join("LICENSE.debian").is_file());
+        // Actual linked native keymap compilation from the generated database,
+        // deliberately excluding host defaults. A directory of empty files
+        // or an incomplete source tar cannot pass this test.
+        let fixture = TestRoot::new();
+        let c = fixture.0.join("keymap.c");
+        let exe = fixture.0.join("keymap");
+        std::fs::write(
+            &c,
+            r#"
+#include <xkbcommon/xkbcommon.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
+int main(int argc, char **argv) {
+    if (argc != 2) return 1;
+    struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_DEFAULT_INCLUDES);
+    if (!ctx || !xkb_context_include_path_append(ctx, argv[1])) return 2;
+    struct xkb_rule_names names = {.rules = "evdev", .model = "pc105", .layout = "us"};
+    struct xkb_keymap *map = xkb_keymap_new_from_names(ctx, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
+    if (!map) return 3;
+    struct xkb_state *state = xkb_state_new(map);
+    if (!state) return 4;
+    xkb_keycode_t code = xkb_keymap_key_by_name(map, "AC01");
+    int ok = code != XKB_KEYCODE_INVALID && xkb_state_key_get_one_sym(state, code) == XKB_KEY_a;
+    xkb_state_unref(state);
+    xkb_keymap_unref(map);
+    xkb_context_unref(ctx);
+    return ok ? 0 : 5;
+}
+"#).unwrap();
+        let include = archive.parent().unwrap().parent().unwrap().join("include");
+        assert!(std::process::Command::new("xcrun").args(["--sdk", "macosx", "clang", "-I"]).arg(include).arg(&c).arg(archive).arg("-o").arg(&exe).status().unwrap().success());
+        assert!(std::process::Command::new(exe).arg(xkb).status().unwrap().success());
     }
 }

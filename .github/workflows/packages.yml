@@ -92,6 +92,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
+      - name: Provision pinned XKB test database
+        run: cargo xtask deps xkb-data
       - name: Rust tests
         run: cargo test --lib --tests --locked
       - name: Protocol status manifest is up to date
@@ -127,16 +129,23 @@ jobs:
       - uses: ./.github/actions/setup-xtask
         with:
           key: macos-test
+      - name: Verify clean host-tool bootstrap and product runner
+        run: sh tests/verify-macos-xtask-bootstrap.sh
       - name: Native libxkbcommon
         run: |
           cargo xtask deps get macosx --build
           lib="$GITHUB_WORKSPACE/.deps/macosx/pkg/xkbcommon/lib"
           echo "PKG_CONFIG_LIBDIR=$lib/pkgconfig" >> "$GITHUB_ENV"
           echo "LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
+      - name: Verify real macOS source slice and generated loader sidecar
+        working-directory: xtask
+        run: cargo test --locked native_link_tests::live_macosx_source_slice_matches_native_link -- --ignored --exact
       - name: Cargo path dependencies
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
+      - name: Provision pinned XKB test database
+        run: cargo xtask deps xkb-data
       - name: Rust tests
         run: cargo test --lib --tests --locked
       - name: Swift tests

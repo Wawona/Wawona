@@ -7,7 +7,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        revision=5ae418aafcb011153f3fdefa19e8cc741f1918b7
+        revision=a7efd496141b077f6a53db10dc440581ed83aaed
         destination="$GITHUB_WORKSPACE/../framebuffer-replace"
         if [[ ! -e "$destination" ]]; then
           git init --quiet "$destination"

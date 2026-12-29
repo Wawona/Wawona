@@ -9,12 +9,21 @@ pub struct Toolchain {
     pub android: Android,
     pub appimagetool: AppImageTool,
     pub wlcs: Wlcs,
+    #[serde(default)]
+    pub wlcs_preview: Option<WlcsPreview>,
 }
 
 /// The pinned WLCS release tarball.
 #[derive(Deserialize)]
 pub struct Wlcs {
     pub version: String,
+    pub sha256: String,
+}
+
+/// Immutable upstream WLCS development snapshot, never a floating branch.
+#[derive(Deserialize)]
+pub struct WlcsPreview {
+    pub revision: String,
     pub sha256: String,
 }
 

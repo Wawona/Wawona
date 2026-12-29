@@ -1215,11 +1215,7 @@ pub extern "C" fn WWNCoreNotifyDisplayed(
 
 /// `discarded` for this content update only. Not a present, and not a newer commit.
 #[no_mangle]
-pub extern "C" fn WWNCoreDiscardContent(
-    core: *mut WWNCore,
-    surface_id: u32,
-    content_seq: u64,
-) {
+pub extern "C" fn WWNCoreDiscardContent(core: *mut WWNCore, surface_id: u32, content_seq: u64) {
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if core.is_null() {
             return;
@@ -1231,11 +1227,7 @@ pub extern "C" fn WWNCoreDiscardContent(
 
 /// Frame callback only. Does not emit `wp_presentation.presented`.
 #[no_mangle]
-pub extern "C" fn WWNCoreNotifyFramePaced(
-    core: *mut WWNCore,
-    surface_id: u32,
-    timestamp_ms: u32,
-) {
+pub extern "C" fn WWNCoreNotifyFramePaced(core: *mut WWNCore, surface_id: u32, timestamp_ms: u32) {
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if core.is_null() {
             return;
@@ -1247,20 +1239,13 @@ pub extern "C" fn WWNCoreNotifyFramePaced(
 
 /// `keep_oldest != 0` when the oldest committed feedback is already on the GPU.
 #[no_mangle]
-pub extern "C" fn WWNCoreDiscardUnshown(
-    core: *mut WWNCore,
-    surface_id: u32,
-    keep_oldest: u8,
-) {
+pub extern "C" fn WWNCoreDiscardUnshown(core: *mut WWNCore, surface_id: u32, keep_oldest: u8) {
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if core.is_null() {
             return;
         }
         let core = unsafe { &*core };
-        let _ = core.discard_unshown(
-            super::types::SurfaceId { id: surface_id },
-            keep_oldest != 0,
-        );
+        let _ = core.discard_unshown(super::types::SurfaceId { id: surface_id }, keep_oldest != 0);
     }));
 }
 

@@ -78,7 +78,17 @@ pub fn composite(
         }
     }
     for layer in layers {
-        blit_layer(&mut pixels, stride, width, height, layer, 0, 0, width, height);
+        blit_layer(
+            &mut pixels,
+            stride,
+            width,
+            height,
+            layer,
+            0,
+            0,
+            width,
+            height,
+        );
     }
     OffscreenOutput {
         output_id,
@@ -164,14 +174,23 @@ mod tests {
     fn out_px(format: ShmFormat, src: [u8; 4], dst: [u8; 4]) -> [u8; 4] {
         let painted = composite(1, 1, 1, 1, dst, &[layer(format, src)]);
         let i = 0;
-        [painted.pixels[i], painted.pixels[i + 1], painted.pixels[i + 2], painted.pixels[i + 3]]
+        [
+            painted.pixels[i],
+            painted.pixels[i + 1],
+            painted.pixels[i + 2],
+            painted.pixels[i + 3],
+        ]
     }
 
     #[test]
     fn xrgb_ignores_unused_byte() {
         let rgb = [10u8, 20, 30];
         for unused in [0u8, 128, 255] {
-            let got = out_px(ShmFormat::Xrgb8888, [rgb[0], rgb[1], rgb[2], unused], [1, 2, 3, 255]);
+            let got = out_px(
+                ShmFormat::Xrgb8888,
+                [rgb[0], rgb[1], rgb[2], unused],
+                [1, 2, 3, 255],
+            );
             assert_eq!(got, [10, 20, 30, 255], "unused {unused}");
         }
     }
@@ -179,7 +198,10 @@ mod tests {
     #[test]
     fn argb_premultiplied_and_channels() {
         let white = [255u8, 255, 255, 255];
-        assert_eq!(out_px(ShmFormat::Argb8888, [0, 0, 255, 255], white), [0, 0, 255, 255]);
+        assert_eq!(
+            out_px(ShmFormat::Argb8888, [0, 0, 255, 255], white),
+            [0, 0, 255, 255]
+        );
         assert_eq!(out_px(ShmFormat::Argb8888, [0, 0, 0, 0], white), white);
         let partial = out_px(ShmFormat::Argb8888, [64, 0, 0, 128], white);
         assert_eq!(partial, [191, 127, 127, 255]);

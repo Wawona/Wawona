@@ -233,9 +233,12 @@ pub fn content_committed_index(
     if content == 0 {
         return None;
     }
-    slots.iter().enumerate().find_map(|(index, (id, seq, committed))| {
-        (*id == surface && *committed && *seq == content).then_some(index)
-    })
+    slots
+        .iter()
+        .enumerate()
+        .find_map(|(index, (id, seq, committed))| {
+            (*id == surface && *committed && *seq == content).then_some(index)
+        })
 }
 
 pub fn oldest_committed_index(slots: &[(u32, bool)], surface: u32) -> Option<usize> {
@@ -309,8 +312,7 @@ mod lifecycle_tests {
             match op {
                 0 => slots.push((surface, true, false)),
                 1 => {
-                    let view: Vec<(u32, bool)> =
-                        slots.iter().map(|(s, c, _)| (*s, *c)).collect();
+                    let view: Vec<(u32, bool)> = slots.iter().map(|(s, c, _)| (*s, *c)).collect();
                     let busy = slots.iter().any(|s| s.2);
                     if let Some(index) = unshown_discard_index(&view, surface, busy) {
                         if slots.get(index).is_some_and(|s| s.2) {
@@ -327,11 +329,12 @@ mod lifecycle_tests {
                     }
                 }
                 _ => {
-                    let view: Vec<(u32, bool)> =
-                        slots.iter().map(|(s, c, _)| (*s, *c)).collect();
+                    let view: Vec<(u32, bool)> = slots.iter().map(|(s, c, _)| (*s, *c)).collect();
                     if let Some(index) = oldest_committed_index(&view, surface) {
                         if !slots[index].2 && slots.iter().any(|s| s.2) {
-                            return Err("displayed a newer slot while an older submit was live".into());
+                            return Err(
+                                "displayed a newer slot while an older submit was live".into()
+                            );
                         }
                         slots.remove(index);
                     }
