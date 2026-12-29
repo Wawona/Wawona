@@ -1,4 +1,4 @@
-name: AsteroidOS passive viewport mixed-end geometry diagnostic
+name: AsteroidOS passive viewport full settled closure
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,26 +24,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8
+          ref: 931f1ac791b7065124171af9d8bf2f98ab05764b
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Verify isolated causal correction and frozen failed viewport parent
+      - name: Verify isolated test-only oracle correction and frozen production source
         run: |
           set -euxo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = "8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8"
-          test "$(git rev-parse HEAD^{tree})" = "748c92c7d3283cc1a56ea407ebcc253453935249"
-          test "$(git rev-parse HEAD^)" = "ca5cdb0cb15b5642f765f163150183a0a3f90d94"
-          test "$(git rev-parse HEAD^1^{tree})" = "10f3686ecfc5de5694ea7cdfa8f257029a773336"
+          test "$(git rev-parse HEAD)" = "931f1ac791b7065124171af9d8bf2f98ab05764b"
+          test "$(git rev-parse HEAD^{tree})" = "c136d51d07a0c0b5fb209dff0f1c520b1a8be344"
+          test "$(git rev-parse HEAD^)" = "8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8"
+          test "$(git rev-parse HEAD^1^{tree})" = "748c92c7d3283cc1a56ea407ebcc253453935249"
           git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
-          printf '%s\n' engine/core-layout/src/convert/tests.rs engine/core/src/layout_seam/session.rs host/asteroid/src/scroll.rs > "$evidence/expected-test-paths.txt"
+          printf '%s\n' host/asteroid/src/scroll.rs > "$evidence/expected-test-paths.txt"
           diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
           git diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$evidence/native-passive-viewport-epoch-correction.patch"
-          cat "$evidence/native-passive-viewport-epoch-correction.patch"
+          git diff HEAD^ HEAD > "$evidence/native-passive-viewport-test-only-oracle.patch"
+          cat "$evidence/native-passive-viewport-test-only-oracle.patch"
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
       - name: Prepare pinned Rust toolchain
         run: |
@@ -51,64 +51,110 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data libgl1 libegl1 libdrm2 libvulkan1 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 libx11-xcb1 libsm6 libice6
           rustup toolchain install 1.100.1 1.101.0 --profile minimal
-      - name: Instrument only the unchanged mixed-geometry test oracle
-        run: |
-          set -euxo pipefail
-          evidence="$RUNNER_TEMP/native-frame-evidence"
-          cd exact-sdk
-          test "$(git hash-object host/asteroid/src/scroll.rs)" = "7833371a5cb21f5317f83d5618650bb9efd7d96b"
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          p=Path("host/asteroid/src/scroll.rs")
-          source=p.read_text()
-          index=source.index("    #[test]\n    fn ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry(){")
-          end=source.index("    #[test]",index+len("    #[test]"))
-          target=source[index:end]
-          pairs=json.loads("[[\"    #[test]\\n    fn ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry(){\",\"    fn trace_mixed_frame(s:&WatchSession,frame:&NativeScrollScene,stage:&str){\\n        let (pending_token,painted)=s.pending_native_list.as_ref().expect(\\\"actual staged frame\\\");\\n        let guard=s.pending_scroll_guard.as_ref().expect(\\\"actual staged guard\\\");\\n        let raw_port=s.host.snapshot().window_frame(frame.target.node);\\n        let raw_height=s.host.snapshot().item(frame.target.node).map(|item|item.node.height);\\n        println!(\\\"MIXED_TRACE {stage} token={:?} pending={:?} guard={:?} settled={:?} raw_port={raw_port:?} owner_height={raw_height:?} scrollers={:?} visible={:?}\\\",\\n            frame.model.scene,pending_token,guard.scene,frame.target,painted.scrollers,guard.visible);\\n        for row in &frame.rows {\\n            if let NativeListItem::Action(a)=&row.item{\\n                let raw=s.host.snapshot().window_frame(a.target.node);\\n                let owner=s.host.snapshot().parent(a.target.node);\\n                let parent=owner.and_then(|node|s.host.snapshot().window_frame(node));\\n                let controls=painted.controls.iter().filter(|c|c.node==a.target.node).collect::<Vec<_>>();\\n                let raw_full=row.rect.y as f32>=frame.target.offset\\n                    &&(row.rect.y+row.rect.h)as f32<=frame.target.offset+frame.target.port.h as f32;\\n                let snapped=Rect{x:row.rect.x+frame.target.port.x,y:row.rect.y+frame.target.port.y-frame.target.offset.round()as i32,w:row.rect.w,h:row.rect.h};\\n                println!(\\\"MIXED_ROW {stage} name={:?} target={:?} relative={:?} scrolling={} raw={raw:?} parent={parent:?} raw_full={raw_full} rounded_absolute={snapped:?} rounded_clip={:?} safe={} actual_control={controls:?} guard_visible={}\\\",\\n                    a.label,a.target,row.rect,row.scrolling,snapped.intersect(frame.target.port),s.safe_native_rect(snapped),guard.visible.contains(&a.target.node));\\n            }\\n        }\\n    }\\n\\n    #[test]\\n    fn ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry(){\"],[\"                let token=scene.model.scene;let port=scene.target;\",\"                trace_mixed_frame(&session,&scene,\\\"before_end\\\");\\n                let token=scene.model.scene;let port=scene.target;\"],[\"                let end=(port.content_height-port.port.h as f32).max(0.)as f64;\",\"                println!(\\\"MIXED_TRACE initial acknowledged token={:?} old_action={old:?}\\\",session.presented_scroll_guard.as_ref().map(|g|g.scene));\\n                let end=(port.content_height-port.port.h as f32).max(0.)as f64;\\n                println!(\\\"MIXED_TRACE request end={end} original_port={port:?} original_token={token:?}\\\");\"],[\"                let at_end=session.stage_native_scroll_scene().unwrap();\",\"                println!(\\\"MIXED_TRACE original stale-action and second-sample guards passed\\\");\\n                let at_end=session.stage_native_scroll_scene().unwrap();\\n                trace_mixed_frame(&session,&at_end,\\\"at_end\\\");\"],[\"                assert_eq!(session.native_action(other,NativeActionRequest::Press).unwrap(),NativeActionResult::RejectedStale);\",\"                println!(\\\"MIXED_TRACE visible Other target={other:?} pending={:?}\\\",session.pending_scroll_guard.as_ref().map(|g|g.scene));\\n                assert_eq!(session.native_action(other,NativeActionRequest::Press).unwrap(),NativeActionResult::RejectedStale);\"],[\"                session.acknowledge_native_list(at_end.model.scene).unwrap();\",\"                session.acknowledge_native_list(at_end.model.scene).unwrap();\\n                println!(\\\"MIXED_TRACE end acknowledged token={:?} target={other:?}\\\",session.presented_scroll_guard.as_ref().map(|g|g.scene));\"]]")
-          for anchor,replacement in pairs:
-              assert target.count(anchor)==1, anchor
-              target=target.replace(anchor,replacement,1)
-          patched=source[:index]+target+source[end:]
-          # Exact production prefix and all other tests remain bytes identical;
-          # all original assert and unwrap lines remain exactly as written.
-          old_asserts=[line for line in source[index:end].splitlines() if "assert" in line or ".unwrap()" in line]
-          new_asserts=[line for line in target.splitlines() if "assert" in line or ".unwrap()" in line]
-          assert old_asserts==new_asserts
-          p.write_text(patched)
-          PY
-          test "$(git diff --name-only)" = "host/asteroid/src/scroll.rs"
-          git diff --check
-          git diff > "$evidence/instrumentation-test-only.patch"
-          cat "$evidence/instrumentation-test-only.patch"
-          git hash-object host/asteroid/src/scroll.rs > "$evidence/instrumented-test-blob.txt"
-      - name: Execute unchanged mixed and obstructed geometry test only
+      - name: Execute all required Rust closure gates, retaining each result
         run: |
           set -eo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           cd exact-sdk
           code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry -- --show-output 2>&1 | tee "$evidence/mixed-geometry-diagnostic.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/mixed-geometry-diagnostic.exit"
-          python3 - "$evidence" <<'PY'
-          import sys,json,re
-          from pathlib import Path
-          out=Path(sys.argv[1])
-          log=(out/"mixed-geometry-diagnostic.log").read_text()
-          code=int((out/"mixed-geometry-diagnostic.exit").read_text())
-          traces=[line for line in log.splitlines() if line.startswith(("MIXED_TRACE ","MIXED_ROW "))]
-          (out/"mixed-geometry-traces.txt").write_text("\n".join(traces)+"\n")
-          result=code==0 and bool(re.search(r"(?m)^test scroll::tests::ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry \.\.\. ok$",log)) and bool(re.search(r"(?m)^test result: ok\. 1 passed; 0 failed;",log))
-          receipt={"scope":"diagnostic instrumented test only, no production edit, unchanged strict assertion","exact_pin":"8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8","exact_tree":"748c92c7d3283cc1a56ea407ebcc253453935249","prior_run":52626613024,"prior_artifact_id":18190435229,"prior_zip_sha256":"7356a952fa081bd719b965863503b217979b0727f022ef0961429ed3fba29e9f","prior_gate":"13/14; mixed end Option unwrap; six shape actual Rust scene passed","instrumented_test_blob":(out/"instrumented-test-blob.txt").read_text().strip(),"exit":code,"trace_lines":len(traces),"pass":result}
-          (out/"mixed-geometry-diagnostic-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
-          print(json.dumps(receipt,indent=2))
-          if not result: raise SystemExit(1)
+          cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows 2>&1 | tee "$evidence/previous-native-contour-regression.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/previous-native-contour-regression.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core --lib native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade 2>&1 | tee "$evidence/native-effective-core-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-effective-core-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-effective-solver-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core-layout --lib measured_native_inline_span_resolves_authored_percent_and_fixed_boxes_in_real_solver 2>&1 | tee "$evidence/native-inline-span-solver-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-inline-span-solver-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core-layout --lib measured_passive_viewport_shell_expands_actual_scroll_without_changing_safe_header 2>&1 | tee "$evidence/native-passive-viewport-solver-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-passive-viewport-solver-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib passive_shape_shell_uses_full_display_width_and_real_full_band_rows_without_header_drift -- --show-output 2>&1 | tee "$evidence/native-passive-shape-settled-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-passive-shape-settled-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry -- --show-output 2>&1 | tee "$evidence/native-passive-negative-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-passive-negative-tests.exit"
+      - name: Require exact test counts and successful assertions
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          evidence=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
+          tests=[
+              ("native-adaptive-metric-tests",[
+                  "measured_adaptive_metrics_only_replace_generated_dimensions_and_revoke_by_generation",
+                  "real_icon_bearing_adaptive_row_accepts_full_composed_native_offer_and_actual_press",
+                  "actual_compound_adaptive_row_resolves_authored_fill_against_measured_inline_span",
+                  "nearest_list_and_retired_measurement_cannot_authorize_new_owner",
+                  "resize_revokes_provider_until_new_actual_viewport_generation",
+                  "invalid_and_stale_native_stock_geometry_never_becomes_offer"]),
+              ("previous-native-contour-regression",["actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows"]),
+              ("native-effective-core-tests",["native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade"]),
+              ("native-effective-solver-tests",["native_adaptive_effective_style_real_solver_geometry_rolls_back_together","composed_native_adaptive_presentation_keeps_actual_solver_and_scene_in_one_transaction"]),
+              ("native-inline-span-solver-tests",["measured_native_inline_span_resolves_authored_percent_and_fixed_boxes_in_real_solver"]),
+              ("native-passive-viewport-solver-tests",["measured_passive_viewport_shell_expands_actual_scroll_without_changing_safe_header"]),
+              ("native-passive-shape-settled-tests",["passive_shape_shell_uses_full_display_width_and_real_full_band_rows_without_header_drift"]),
+              ("native-passive-negative-tests",["ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry"])]
+          results=[]
+          for stem,names in tests:
+              code=int((evidence/(stem+".exit")).read_text())
+              log=(evidence/(stem+".log")).read_text()
+              checks={name:bool(re.search(r"(?m)^test (?:[\w]+::)*"+re.escape(name)+r" \.\.\. ok$",log)) for name in names}
+              count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
+              results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
+          receipt={
+              "scope":"Isolated phase2B test-only settled geometry closure, real shared Contract/solver geometry with explicitly synthetic shape/stock provider facts only. No Qt, physical, motion/performance, or Wawona product proof. Same-revision older-event admission remains phase2C.",
+              "exact_pin":"931f1ac791b7065124171af9d8bf2f98ab05764b",
+              "exact_tree":"c136d51d07a0c0b5fb209dff0f1c520b1a8be344",
+              "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
+              "prior_native_run":52612105404,
+              "prior_native_artifact_id":18184355727,
+              "prior_native_artifact_sha256":"78cdd87f8d96916df40e9ec2e423e53660d47a85b849e3d023f099f1f36d041c",
+              "prior_native_cases":[18,18],
+              "prior_native_comparisons":[9,9],
+              "prior_native_formal_verdict":"failure; test setup corrected by separate Rust closure 52614374213 on frozen prior source",
+              "source_changes":"one file, +48/-2 test-only oracle correction; no production change; actual raw and painted control, full clip and safe guard, original 0.3125px false-negative, genuine partly clipped negative and actual post-ACK activation/state",
+              "frozen_production_pin":"8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8",
+              "frozen_production_tree":"748c92c7d3283cc1a56ea407ebcc253453935249",
+              "test_only_patch_sha256":"52d8aa4ecaac2492bb71fb1e416d6e5cd9f8c9b03d368343797432295fc6cbfb",
+              "failed_epoch_recheck_run":52626613024,
+              "failed_epoch_recheck_artifact_id":18190435229,
+              "failed_epoch_recheck_artifact_sha256":"7356a952fa081bd719b965863503b217979b0727f022ef0961429ed3fba29e9f",
+              "failed_epoch_recheck_gates":"13/14, actual six-shape gate passed; mixed final row oracle failure",
+              "mixed_diagnostic_run":52628364779,
+              "mixed_diagnostic_artifact_id":18188704117,
+              "mixed_diagnostic_sha256":"25c1fb71fc8d6baae39bb267b0d1735ecef3a21cf370c2db1bcc041c41e606fa",
+              "mixed_diagnostic":"unchanged test failed; actual full row admitted, old oracle combined rounded y with raw fractional offset by 0.3125px",
+              "unresolved":"native independent presentation and motion epochs for stale post-scroll events; same core scene revision may remain after pure scroll",
+              "failed_prior_viewport_pin":"ca5cdb0cb15b5642f765f163150183a0a3f90d94",
+              "failed_prior_viewport_run":52624785220,
+              "failed_prior_viewport_artifact_id":18189027918,
+              "failed_prior_viewport_artifact_sha256":"569dab0feb407915f5b202c3f3cbf9e0512bdfbf950035a6228e70c79e4c03ad",
+              "failed_prior_viewport_gates":"12/14; standalone solver pass, real contract implied relative and premature display hold refused",
+              "prior_inline_span_exact_pin":"9ee34fee12cdff5ba565190348904310bd174233",
+              "prior_inline_span_rust_run":52620721248,
+              "prior_inline_span_rust_artifact_id":18185968462,
+              "prior_inline_span_rust_artifact_sha256":"55ecf80a2b6fac0b8026f1fdc0e685f19f38f885f5a230c3ffe09090b1321f5a",
+              "prior_composed_exact_pin":"e25c4f0c400436e8942bf23106ed4cc7d4d82438",
+              "prior_composed_rust_run":52617431989,
+              "prior_composed_rust_artifact_id":18185668584,
+              "prior_composed_rust_artifact_sha256":"ac4c51def6ee2b2b31b419e3a51471683e3c53025bbeb63f1b5eaf8f821a3935",
+              "results":results,
+              "pass":all(r["pass"] for r in results)}
+          (evidence/"rust-closure-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n");print(json.dumps(receipt,indent=2))
+          if not receipt["pass"]:raise SystemExit(1)
           PY
-      - name: Preserve diagnostic only and original source pin
+      - name: Preserve Rust closure proof and all raw receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-passive-viewport-mixed-diagnostic
+          name: asteroid-native-passive-viewport-settled-closure
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
