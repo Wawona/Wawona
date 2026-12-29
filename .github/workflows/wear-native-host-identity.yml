@@ -1,0 +1,117 @@
+name: Wear generic immutable host product identity
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-native-host-identity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-native-host-identity
+  cancel-in-progress: false
+jobs:
+  source-and-negative-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch immutable reconciled Exact and apply source-only identity candidate
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          pin=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-gradle-host-identity.py wear-exact
+          git -C wear-exact add android
+          git -C wear-exact diff --cached --check
+          git -C wear-exact diff --cached --binary > proof/host-identity.patch
+          git -C wear-exact write-tree > proof/candidate-tree.txt
+          printf '%s\n' "$pin" > proof/parent.txt
+          bash -n wear-exact/android/hybrid/build.sh
+          cat proof/candidate-tree.txt
+      - name: Compile exact Android tool and run complete unit suite including fail-closed identity negatives
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 test --locked --offline --profile host-dev -p exact-android-tool --lib 2>&1 | tee ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::exact_host_identity_accepts_complete_bound_fixture' ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::rejects_manifest_app_id_mismatch_and_abi_mismatch' ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::rejects_missing_app_asset_and_module_even_with_resealed_receipt' ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::rejects_stale_host_checksum_and_stale_identity' ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::rejects_bad_closure_after_rebinding_its_hash' ../proof/android-tool-tests.log
+          grep -F 'gradle_host_identity::tests::rejects_unadmitted_stock_sdk_artifact' ../proof/android-tool-tests.log
+          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-reference-raw-sdk-closure
+          path: prior-sdk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-exact-gradle-host-export
+          path: prior-host
+      - name: Verify actual admitted SDK native libraries and preserve reference-only compatibility
+        run: |
+          set -euo pipefail
+          (cd prior-sdk && sha256sum -c sha256.txt)
+          (cd prior-host/host && sha256sum -c sha256.txt)
+          cmp prior-sdk/artifacts.tsv prior-host/host/required-sdk-artifacts.tsv
+          test "$(cat prior-host/source.txt)" = 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          mkdir -p "$RUNNER_TEMP/compiler-only"
+          lib=$(awk -F '\t' '$1 ~ /^org.jetbrains.kotlin:kotlin-stdlib:/ && $3=="jar" {print $2 ".jar"}' prior-sdk/artifacts.tsv)
+          test -s "prior-sdk/artifacts/$lib"
+          java wear-exact/android/gradle-sdk-packager/tests/GradleProviderClasspath.java prior-sdk "$RUNNER_TEMP/compiler-only" "prior-sdk/artifacts/$lib" x86_64 | tee proof/sdk-native-closure.log
+          cp "$RUNNER_TEMP/compiler-only/sdk-native-libs.tsv" proof/
+          grep -F 'lib/x86_64/libandroidx.graphics.path.so' proof/sdk-native-libs.tsv
+          # Retain immutable signed reference inputs. Negative app identity
+          # must be rejected before any generic product APK can be assembled.
+          fixture="$RUNNER_TEMP/reference-fixture"
+          mkdir -p "$fixture"/{java,assets,jniLibs}
+          cp -a prior-sdk/artifacts prior-sdk/artifacts.tsv "$fixture/"
+          printf 'applicationId=dev.exact.wearmaterialreference\nminSdk=29\ntargetSdk=36\nabi=x86_64\n' > "$fixture/app.properties"
+          awk '$0 !~ /<uses-sdk /' prior-host/host/AndroidManifest.unmerged.xml |
+            sed -e 's/EXACT_PACKAGE/dev.exact.wearmaterialreference/g' -e 's/EXACT_APP_NAME/Wear Material Reference/g' > "$fixture/AndroidManifest.xml"
+          : > "$fixture/proguard-rules.pro"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          gradle="$RUNNER_TEMP/gradle-9.4.1/bin/gradle"
+          packager=wear-exact/android/gradle-sdk-packager
+          "$gradle" -p "$packager" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict -PexactSdkInput="$fixture" -PexactHostInput="$GITHUB_WORKSPACE/prior-host/host" help 2>&1 | tee proof/reference-gradle-config.log
+          sed -i 's/applicationId=dev.exact.wearmaterialreference/applicationId=dev.exact.unadmittedproduct/' "$fixture/app.properties"
+          set +e
+          "$gradle" -p "$packager" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict -PexactSdkInput="$fixture" -PexactHostInput="$GITHUB_WORKSPACE/prior-host/host" help > proof/reference-id-mismatch.log 2>&1
+          rc=$?
+          set -e
+          test "$rc" -ne 0
+          grep -F 'reference-only host receipt cannot admit another product' proof/reference-id-mismatch.log
+          echo 'actual Android tool unit/identity negatives passed; actual raw SDK native closure digest and prior reference Gradle config verified; mismatched reference ID rejected; generic stock factory/package not mounted' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-generic-host-identity-candidate
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

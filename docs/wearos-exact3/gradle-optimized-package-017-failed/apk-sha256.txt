@@ -1,0 +1,3 @@
+e4d60abf0b6f605909d4a13119956e406bfa2efd8024809c4b1df493de2c36fe  proof/wear-reference.apk
+c717d80857fefc1a35b5fbfe8987ffe1f2598e1486cf998b83385162ef94c8f4  /home/runner/work/_temp/libexact_android.so
+4e56c996f13670e70082658de7880c4020eabf4f25e43387f88ed78a713fc9f0  /home/runner/work/_temp/libandroidx.graphics.path.so

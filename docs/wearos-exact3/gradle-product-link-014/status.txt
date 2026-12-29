@@ -1,0 +1,1 @@
+actual-reference-product-gradle-manifest-and-resources=verified; exact-provider-resource-binding=verified; provider-Kotlin-compile=not-run; exact-product-package=not-run; runtime=not-run

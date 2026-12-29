@@ -1,0 +1,3 @@
+proof/exact/wear-reference.apk: OK
+proof/stock/compose-starter.apk: OK
+apps/wear-material3-reference/app.contract: OK

@@ -1,0 +1,7 @@
+# Wear actual AGP resource archive and typed binder refusal 013
+
+Run [51944284549](https://github.com/Wawona/Wawona/actions/runs/51944284549), job 160601644834 failed at actual strict binder. Exact source 5f6260c938cec3788d07437965c9447fe7a9855e. Independently verified [artifact 17910922346](https://github.com/Wawona/Wawona/actions/runs/51944284549/artifacts/17910922346) ZIP SHA-256 ba48a40840c567bdf9bbd6fd3d31012e99286cfda26988457d0ab54220aa3bd4.
+
+Actual AGP declared-task output linking succeeded, reusing 77 independently checksum-admitted SDK artifacts; exact produced processed resource archive SHA-256 6d447a790d42566a11f1aa4bfcaf29d341b6b5883a34e6cc5d2efaf60cebd847, 86 actual ZIP members (manifest, 84 resources, stored resources.arsc). Actual Exact binder compiled and refused AAPT2-generated inline drawable resource res/drawable/$wear_m3c_check_animation__0.xml, whose legitimate generated filename had not been admitted by older direct resource path grammar.
+
+Corrected Exact source 92bb35dee24177ec997417f6a5e881269f89f61a recognizes narrowly the actual AAPT2 generated inline drawable form with a dollar prefix, lowercase name, double underscore, decimal index, .xml suffix; other folders/extensions, traversal, nested dollar and invalid index remain refused, with integrated tests. New focused workflow reuses exact independently verified already-linked archive and actual canonical plan, compiling only the binder and tests. No redundant SDK or Gradle build. No final provider binding result, native APK or UI claim yet.

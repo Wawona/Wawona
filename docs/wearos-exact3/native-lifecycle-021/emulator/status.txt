@@ -1,0 +1,1 @@
+native-nested-Activity-attach=verified; actual-Continue-tap=verified; detach-reattach=verified; Exact-product=not-run; physical-watch=not-run

@@ -1,0 +1,1 @@
+sdk-fixture-gradle-resource-link=verified-reused; exact-provider-resource-binding=verified; exact-product-package=not-run; runtime=not-run

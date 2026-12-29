@@ -1,0 +1,86 @@
+--------- beginning of crash
+12-26 18:27:23.928   420   420 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 420 (android.hardwar), pid 420 (android.hardwar)
+12-26 18:27:23.988  1222  1222 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-26 18:27:23.988  1222  1222 F DEBUG   : Build fingerprint: 'google/sdk_gwear_x86_64/emu64xa:16/BP2A.250605.006.E4/13659021:user/release-keys'
+12-26 18:27:23.988  1222  1222 F DEBUG   : Revision: '0'
+12-26 18:27:23.988  1222  1222 F DEBUG   : ABI: 'x86_64'
+12-26 18:27:23.988  1222  1222 F DEBUG   : Timestamp: 2026-12-26 18:27:23.957187730+0000
+12-26 18:27:23.988  1222  1222 F DEBUG   : Process uptime: 0s
+12-26 18:27:23.988  1222  1222 F DEBUG   : Cmdline: /vendor/bin/hw/android.hardware.sensors-service.multihal
+12-26 18:27:23.988  1222  1222 F DEBUG   : pid: 420, tid: 420, name: android.hardwar  >>> /vendor/bin/hw/android.hardware.sensors-service.multihal <<<
+12-26 18:27:23.988  1222  1222 F DEBUG   : uid: 1000
+12-26 18:27:23.988  1222  1222 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-26 18:27:23.988  1222  1222 F DEBUG   : Abort message: 'activationOnChangeSensorEvent:231: unexpected sensor type: 26'
+12-26 18:27:23.988  1222  1222 F DEBUG   :     rax 0000000000000000  rbx 00000000000001a4  rcx 00007cb736eab424  rdx 0000000000000006
+12-26 18:27:23.988  1222  1222 F DEBUG   :     r8  00007ffdfb034c30  r9  00007ffdfb034c30  r10 00007ffdfb034bf0  r11 0000000000000207
+12-26 18:27:23.988  1222  1222 F DEBUG   :     r12 0000000000000010  r13 00007cb4a2968700  r14 00000000000001a4  r15 00007cb4a29687e0
+12-26 18:27:23.988  1222  1222 F DEBUG   :     rdi 00000000000001a4  rsi 00000000000001a4
+12-26 18:27:23.988  1222  1222 F DEBUG   :     rbp 00007ffdfb034c90  rsp 00007ffdfb034bf0  rip 00007cb736eab424
+12-26 18:27:23.988  1222  1222 F DEBUG   : 14 total frames
+12-26 18:27:23.988  1222  1222 F DEBUG   : backtrace:
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #00 pc 000000000006a424  /apex/com.android.runtime/lib64/bionic/libc.so (abort+196) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #01 pc 000000000000c98d  /system/lib64/liblog.so (__android_log_default_aborter+13) (BuildId: c87905705866f7a4b762e2c708c635cd)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #02 pc 000000000000cafb  /system/lib64/liblog.so (__android_log_assert+315) (BuildId: c87905705866f7a4b762e2c708c635cd)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #03 pc 000000000000a4e4  /vendor/lib64/hw/android.hardware.sensors@2.1-impl.ranchu.so (goldfish::MultihalSensors::activationOnChangeSensorEvent(int, android::hardware::sensors::V2_1::SensorInfo const&) const+212) (BuildId: f5255c612c8b0eee4ef094d75bec6597)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #04 pc 0000000000009fd8  /vendor/lib64/hw/android.hardware.sensors@2.1-impl.ranchu.so (goldfish::MultihalSensors::activate(int, bool)+152) (BuildId: f5255c612c8b0eee4ef094d75bec6597)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #05 pc 0000000000015ab2  /vendor/bin/hw/android.hardware.sensors-service.multihal (android::hardware::sensors::V2_1::implementation::SubHalWrapperBase<android::hardware::sensors::V2_0::implementation::ISensorsSubHal>::activate(int, bool)+18) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #06 pc 000000000001112d  /vendor/bin/hw/android.hardware.sensors-service.multihal (android::hardware::sensors::V2_1::implementation::HalProxy::activate(int, bool)+77) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #07 pc 0000000000008bfd  /vendor/bin/hw/android.hardware.sensors-service.multihal (non-virtual thunk to aidl::android::hardware::sensors::implementation::HalProxyAidl::activate(int, bool)+45) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #08 pc 000000000000eb80  /vendor/lib64/android.hardware.sensors-V3-ndk.so (aidl::android::hardware::sensors::_aidl_android_hardware_sensors_ISensors_onTransact(AIBinder*, unsigned int, AParcel const*, AParcel*)+208) (BuildId: cb8c8276e1c696733971df6aa106528d)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #09 pc 00000000000102ae  /system/lib64/libbinder_ndk.so (ABBinder::onTransact(unsigned int, android::Parcel const&, android::Parcel*, unsigned int)+190) (BuildId: 539680657566bf34a24aeb6699b7d097)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #10 pc 0000000000044e32  /system/lib64/libbinder.so (android::IPCThreadState::executeCommand(int)+1362) (BuildId: c09febca3bf6ce00394dbc9ec4a63b7e)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #11 pc 000000000004ebd3  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+355) (BuildId: c09febca3bf6ce00394dbc9ec4a63b7e)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #12 pc 00000000000083d6  /vendor/bin/hw/android.hardware.sensors-service.multihal (main+502) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:23.988  1222  1222 F DEBUG   :       #13 pc 0000000000064dc5  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+117) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+12-26 18:27:24.138  1236  1236 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1236 (android.hardwar), pid 1236 (android.hardwar)
+12-26 18:27:24.176  1255  1255 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-26 18:27:24.176  1255  1255 F DEBUG   : Build fingerprint: 'google/sdk_gwear_x86_64/emu64xa:16/BP2A.250605.006.E4/13659021:user/release-keys'
+12-26 18:27:24.176  1255  1255 F DEBUG   : Revision: '0'
+12-26 18:27:24.176  1255  1255 F DEBUG   : ABI: 'x86_64'
+12-26 18:27:24.176  1255  1255 F DEBUG   : Timestamp: 2026-12-26 18:27:24.157174229+0000
+12-26 18:27:24.176  1255  1255 F DEBUG   : Process uptime: 0s
+12-26 18:27:24.176  1255  1255 F DEBUG   : Cmdline: /vendor/bin/hw/android.hardware.sensors-service.multihal
+12-26 18:27:24.176  1255  1255 F DEBUG   : pid: 1236, tid: 1236, name: android.hardwar  >>> /vendor/bin/hw/android.hardware.sensors-service.multihal <<<
+12-26 18:27:24.176  1255  1255 F DEBUG   : uid: 1000
+12-26 18:27:24.176  1255  1255 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-26 18:27:24.176  1255  1255 F DEBUG   : Abort message: 'activationOnChangeSensorEvent:231: unexpected sensor type: 26'
+12-26 18:27:24.176  1255  1255 F DEBUG   :     rax 0000000000000000  rbx 00000000000004d4  rcx 000072d0e5745424  rdx 0000000000000006
+12-26 18:27:24.176  1255  1255 F DEBUG   :     r8  00007ffc8b6fb0c0  r9  00007ffc8b6fb0c0  r10 00007ffc8b6fb080  r11 0000000000000207
+12-26 18:27:24.176  1255  1255 F DEBUG   :     r12 0000000000000010  r13 000072ce54c26700  r14 00000000000004d4  r15 000072ce54c267e0
+12-26 18:27:24.176  1255  1255 F DEBUG   :     rdi 00000000000004d4  rsi 00000000000004d4
+12-26 18:27:24.176  1255  1255 F DEBUG   :     rbp 00007ffc8b6fb120  rsp 00007ffc8b6fb080  rip 000072d0e5745424
+12-26 18:27:24.176  1255  1255 F DEBUG   : 14 total frames
+12-26 18:27:24.176  1255  1255 F DEBUG   : backtrace:
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #00 pc 000000000006a424  /apex/com.android.runtime/lib64/bionic/libc.so (abort+196) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #01 pc 000000000000c98d  /system/lib64/liblog.so (__android_log_default_aborter+13) (BuildId: c87905705866f7a4b762e2c708c635cd)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #02 pc 000000000000cafb  /system/lib64/liblog.so (__android_log_assert+315) (BuildId: c87905705866f7a4b762e2c708c635cd)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #03 pc 000000000000a4e4  /vendor/lib64/hw/android.hardware.sensors@2.1-impl.ranchu.so (goldfish::MultihalSensors::activationOnChangeSensorEvent(int, android::hardware::sensors::V2_1::SensorInfo const&) const+212) (BuildId: f5255c612c8b0eee4ef094d75bec6597)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #04 pc 0000000000009fd8  /vendor/lib64/hw/android.hardware.sensors@2.1-impl.ranchu.so (goldfish::MultihalSensors::activate(int, bool)+152) (BuildId: f5255c612c8b0eee4ef094d75bec6597)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #05 pc 0000000000015ab2  /vendor/bin/hw/android.hardware.sensors-service.multihal (android::hardware::sensors::V2_1::implementation::SubHalWrapperBase<android::hardware::sensors::V2_0::implementation::ISensorsSubHal>::activate(int, bool)+18) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #06 pc 000000000001112d  /vendor/bin/hw/android.hardware.sensors-service.multihal (android::hardware::sensors::V2_1::implementation::HalProxy::activate(int, bool)+77) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #07 pc 0000000000008bfd  /vendor/bin/hw/android.hardware.sensors-service.multihal (non-virtual thunk to aidl::android::hardware::sensors::implementation::HalProxyAidl::activate(int, bool)+45) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #08 pc 000000000000eb80  /vendor/lib64/android.hardware.sensors-V3-ndk.so (aidl::android::hardware::sensors::_aidl_android_hardware_sensors_ISensors_onTransact(AIBinder*, unsigned int, AParcel const*, AParcel*)+208) (BuildId: cb8c8276e1c696733971df6aa106528d)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #09 pc 00000000000102ae  /system/lib64/libbinder_ndk.so (ABBinder::onTransact(unsigned int, android::Parcel const&, android::Parcel*, unsigned int)+190) (BuildId: 539680657566bf34a24aeb6699b7d097)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #10 pc 0000000000044e32  /system/lib64/libbinder.so (android::IPCThreadState::executeCommand(int)+1362) (BuildId: c09febca3bf6ce00394dbc9ec4a63b7e)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #11 pc 000000000004ebd3  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+355) (BuildId: c09febca3bf6ce00394dbc9ec4a63b7e)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #12 pc 00000000000083d6  /vendor/bin/hw/android.hardware.sensors-service.multihal (main+502) (BuildId: 351069cc2da958bae0e83e2c43d6c5f9)
+12-26 18:27:24.176  1255  1255 F DEBUG   :       #13 pc 0000000000064dc5  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+117) (BuildId: fcb82240218d1473de1e3d2137c0be35)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: FATAL EXCEPTION: main
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: Process: dev.exact.wearmaterialreference, PID: 3918
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: exact.android.ExactNativeViewHost$SanitizedNativeViewException: native view attach failed tag=local-s14-wear-material3-wear-material-screen error=IllegalStateException
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactNativeViewHost$$ExternalSyntheticLambda20.invoke$3(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:112)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactModuleContext.captureTicketsOnFailure$main(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:21)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactNativeViewHost.createAndConfigureBinding(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:114)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactNativeViewHost.sync(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:1360)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactNativeViewHost$$ExternalSyntheticLambda27.invoke$3(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:300)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactModuleContext.captureTicketsOnFailure$main(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:21)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.ExactActivity$$ExternalSyntheticLambda58.run(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:350)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at exact.android.OwnerResults$Batch.run(r8-map-id-1355da9eca846b1f195fde674af60e9575f5649f658193eaa12f164ec03fd65f:16)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:995)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:103)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:338)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 18:28:27.596  3918  3918 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)

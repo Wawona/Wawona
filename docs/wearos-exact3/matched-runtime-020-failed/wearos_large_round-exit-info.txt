@@ -1,0 +1,8 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: dev.exact.wearmaterialreference
+    Historical Process Exit for uid=10083
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 18:28:27.627 pid=3918 realUid=10083 packageUid=10083 definingUid=10083 user=0
+          process=dev.exact.wearmaterialreference reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null

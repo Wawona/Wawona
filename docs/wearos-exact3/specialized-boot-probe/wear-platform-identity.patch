@@ -1,0 +1,26 @@
+diff --git a/android/hybrid/src/lib.rs b/android/hybrid/src/lib.rs
+index 85ab2a5d135c966df8e00e50a4dc98679a0252b8..269eb65468a8b198184030031d9cbc720c1449e9 100644
+--- a/android/hybrid/src/lib.rs
++++ b/android/hybrid/src/lib.rs
+@@ -353,7 +353,7 @@
+         inputs: BootInputs<'_>,
+     ) -> Result<Self, String> {
+         let BootInputs { kept, ibc, .. } = inputs;
+-        #[cfg(any(exact_page, not(exact_core_product)))]
++        // Host identity is independent of the optional window-visibility resource.
+         engine.set_host_platform(inputs.is_watch.then_some("wearos"));
+         #[cfg(any(exact_wall_clock, not(exact_core_product)))]
+         let wall_clock = wall_clock::launch_facts(&mut engine, inputs.wall_clock);
+diff --git a/android/hybrid/src/window.rs b/android/hybrid/src/window.rs
+index b79475701fd4fe4737c0ec09806ff6e2e1d1e87c..fcfebfa54e56356ad0c9ebb11e306520ef5faa99 100644
+--- a/android/hybrid/src/window.rs
++++ b/android/hybrid/src/window.rs
+@@ -281,7 +281,7 @@
+         )
+         .map_err(|r| format!("the session refused the plan: {r}"))?;
+         let crate::BootInputs { kept, ibc, .. } = inputs;
+-        #[cfg(any(exact_page, not(exact_core_product)))]
++        // Host identity is independent of the optional window-visibility resource.
+         engine.set_host_platform(inputs.is_watch.then_some("wearos"));
+         #[cfg(any(exact_wall_clock, not(exact_core_product)))]
+         let wall_clock = crate::wall_clock::launch_facts(&mut engine, inputs.wall_clock);

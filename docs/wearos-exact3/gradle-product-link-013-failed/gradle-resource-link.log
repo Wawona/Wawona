@@ -1,0 +1,46 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+w: file:///home/runner/work/Wawona/Wawona/wear-exact/android/gradle-sdk-packager/build.gradle.kts:73:14: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/Wawona/Wawona/wear-exact/android/gradle-sdk-packager/build.gradle.kts:74:16: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/Wawona/Wawona/wear-exact/android/gradle-sdk-packager/build.gradle.kts:75:17: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
+
+> Task :preBuild UP-TO-DATE
+> Task :preReleaseBuild UP-TO-DATE
+> Task :checkReleaseAarMetadata
+> Task :mapReleaseSourceSetPaths
+> Task :processReleaseNavigationResources
+> Task :generateReleaseResources
+> Task :compileReleaseNavigationResources
+> Task :packageReleaseResources
+> Task :parseReleaseLocalResources
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :mergeReleaseResources
+
+> Task :processReleaseMainManifest FAILED
+/home/runner/work/_temp/verified-sdk-input/AndroidManifest.xml:4:5-74 Error:
+	The <uses-sdk> tag was detected in your main AndroidManifest.xml file. While its use is still permitted for specifying tools:overrideLibrary, it is no longer allowed for controlling SDK versions (e.g., targetSdkVersion, minSdkVersion). Starting with Android Gradle Plugin 9.0.0, these attributes have been deprecated within the manifest.
+
+To fix: Remove <uses-sdk> from your AndroidManifest.xml.
+
+See https://developer.android.com/r/studio-ui/build/manifest-merger for more information about the manifest merger.
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':processReleaseMainManifest'.
+> Manifest merger failed : The <uses-sdk> tag was detected in your main AndroidManifest.xml file. While its use is still permitted for specifying tools:overrideLibrary, it is no longer allowed for controlling SDK versions (e.g., targetSdkVersion, minSdkVersion). Starting with Android Gradle Plugin 9.0.0, these attributes have been deprecated within the manifest.
+  
+  To fix: Remove <uses-sdk> from your AndroidManifest.xml.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 29s
+11 actionable tasks: 11 executed

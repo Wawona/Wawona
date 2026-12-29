@@ -1,0 +1,130 @@
+name: Wear retained specialized boot ordinary-bin replay (no APK)
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-specialized-native-bin-replay.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-specialized-native-bin-replay
+  cancel-in-progress: false
+jobs:
+  replay-native-bin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 1
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52607963194
+          github-token: ${{ github.token }}
+          name: wawona-wear-stock-host-checkpoint
+          path: archive-host
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52626658031
+          github-token: ${{ github.token }}
+          name: wear-product-specialized-boot-regression
+          path: archive-emitted
+          skip-decompress: true
+      - name: Verify immutable original host checkpoint and retained canonical specialization inputs
+        run: |
+          set -euo pipefail
+          mkdir -p proof checkpoint retained
+          mapfile -t h < <(find archive-host -type f)
+          mapfile -t e < <(find archive-emitted -type f)
+          test "${#h[@]}" = 1 && test "${#e[@]}" = 1
+          printf '%s  %s\n' 842d6b6fe43bca34fa35f333abd46c7d4bd0315b65c84796d9dc8dccb93f8813 "${h[0]}" | sha256sum -c
+          printf '%s  %s\n' 09b0ab32c937cc13ebbf81ba6924334bd6d7d86c5e7b4401c691e8af926a379d "${e[0]}" | sha256sum -c
+          unzip -q "${h[0]}" -d checkpoint
+          unzip -q "${e[0]}" -d retained
+          cmp checkpoint/checkpoint.sha256 retained/checkpoint.sha256
+          product=4c0c672e8a97a38c6e808922c1898a8725791df4
+          test "$(cat checkpoint/provenance/product.txt)" = "$product"
+          git init product-source
+          git -C product-source remote add origin https://github.com/Wawona/Wawona.git
+          git -C product-source fetch --depth=1 origin "$product"
+          for member in .gitignore .posit/workbench.json; do
+            if ! test -f "checkpoint/app/$member"; then
+              mkdir -p "$(dirname "checkpoint/app/$member")"
+              git -C product-source show "$product:apps/wawona-exact3/$member" > "checkpoint/app/$member"
+            fi
+          done
+          test -z "$(find checkpoint retained -type l -print)"
+          (cd checkpoint && sha256sum -c checkpoint.sha256)
+          (cd checkpoint/host && sha256sum -c sha256.txt)
+          cmp checkpoint/sdk-input-metadata/app.json checkpoint/app/app.json
+          cmp checkpoint/host/required-sdk-artifacts.tsv checkpoint/sdk-input-metadata/artifacts.tsv
+          test "$(git hash-object checkpoint/app/app.contract)" = "$(cat checkpoint/provenance/product-contract-blob.txt)"
+          test "$(git hash-object checkpoint/app/modules/wawona-present/android/WawonaPresent.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          printf '%s  %s\n' 59eff9139171a6601e2806ef82bf827cfe55de8069c2010a0aa5218d82a56ef5 checkpoint/provenance/stock-host.patch | sha256sum -c
+          cmp checkpoint/host/assets/app.plan retained/app.plan
+          cmp checkpoint/host/assets/app.ibc retained/app.ibc
+          cp checkpoint/checkpoint.sha256 checkpoint/provenance/stock-host-tree.txt proof/
+          cp retained/specialized-native-build.log proof/original-example-harness-failure.log
+      - name: Restore exact original stock source only
+        run: |
+          set -euo pipefail
+          framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          test "$(cat checkpoint/provenance/native-host-source.txt)" = "$framework"
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$framework"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact add android
+          test "$(git -C wear-exact write-tree)" = 4d4c6d36070de7399cb65ab62c7bd7c5dc3cb6b0
+          test "$(git -C wear-exact write-tree)" = "$(cat checkpoint/provenance/stock-host-tree.txt)"
+          git -C wear-exact diff --cached --check
+      - name: Restore official canonical native compiler and prefetch locked target dependencies once
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;29.0.14206865'
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-linux-android
+          cd wear-exact
+          cargo +1.100.1 fetch --locked --target x86_64-linux-android
+          cargo +1.100.1 fetch --locked --offline --target x86_64-linux-android
+      - name: Verify ordinary bin target and regular dependency tree then build both unchanged native regressions offline
+        run: |
+          set -euo pipefail
+          prefix="$GITHUB_WORKSPACE/docs/wearos-exact3/specialized-boot-probe"
+          bash -n "$prefix/replay-native-bin.sh"
+          bash "$prefix/replay-native-bin.sh" "$GITHUB_WORKSPACE/wear-exact" "$GITHUB_WORKSPACE/checkpoint" "$GITHUB_WORKSPACE/retained" "$prefix" "$RUNNER_TEMP/probe-output" 2>&1 | tee proof/native-bin-replay.log
+          (cd "$RUNNER_TEMP/probe-output" && sha256sum -c probe-inputs.sha256)
+          test -x "$RUNNER_TEMP/probe-output/probe-baseline"
+          test -x "$RUNNER_TEMP/probe-output/probe-fixed"
+      - name: Execute all eight actual Android-target cases on one official x86_64 Wear emulator
+        run: |
+          set -euo pipefail
+          prefix="$GITHUB_WORKSPACE/docs/wearos-exact3/specialized-boot-probe"
+          bash "$prefix/boot-probe-emulator.sh" "$RUNNER_TEMP/probe-output" "$prefix/verify_probe_on_emulator.sh" 2>&1 | tee proof/native-boot-eight-cases.log
+          test -s "$RUNNER_TEMP/probe-output/product-probe-verdict.txt"
+      - name: Retain bounded native diagnostic outputs and evidence (not cargo cache)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          if test -d "$RUNNER_TEMP/probe-output"; then
+            find "$RUNNER_TEMP/probe-output" -maxdepth 1 -type f -exec cp -- '{}' proof/ \;
+          fi
+          if test -d "$RUNNER_TEMP/probe-output/emulator"; then cp -a "$RUNNER_TEMP/probe-output/emulator" proof/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-specialized-native-bin-replay
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

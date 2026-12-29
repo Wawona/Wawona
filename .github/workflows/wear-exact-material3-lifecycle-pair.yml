@@ -1,0 +1,260 @@
+name: Wear Exact 3 corrected matched Material3 emulator
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/wear-exact-material3-lifecycle-pair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-material3-lifecycle-pair-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  matched-material:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: wear-exact
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Fetch the exact package source and original stock source
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin 1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = 1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          # Only use the newer capture helper from its independent immutable
+          # pin; leave the exact APK source checkout at its actual older build.
+          git -C wear-exact fetch --depth=1 origin 1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          git -C wear-exact show 1342cf3abfaa40e21c12c6c98e6d11921da5de8e:docs/wearos-exact3/capture_pair.py > "$RUNNER_TEMP/wear-capture-pair.py"
+          git init wear-exact/stock-pinned
+          git -C wear-exact/stock-pinned remote add origin https://github.com/android/wear-os-samples.git
+          git -C wear-exact/stock-pinned fetch --depth=1 origin 38242717a0b173bf7e1fd562e14277907056da91
+          git -C wear-exact/stock-pinned checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact/stock-pinned rev-parse HEAD)" = 38242717a0b173bf7e1fd562e14277907056da91
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: wear-exact-native-lifecycle-signed-package
+          repository: Wawona/Wawona
+          run-id: 51996939122
+          github-token: ${{ github.token }}
+          path: wear-exact/proof/exact
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: stock-wear-material3-reference
+          repository: Wawona/Wawona
+          run-id: 51903496540
+          github-token: ${{ github.token }}
+          path: wear-exact/proof/stock
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Validate package source, hashes, signatures and actual x86_64 machine
+        run: |
+          set -euo pipefail
+          mkdir -p dist/pairs
+          printf '%s\n' 1342cf3abfaa40e21c12c6c98e6d11921da5de8e > dist/pairs/capture-harness-pin.txt
+          sha256sum "$RUNNER_TEMP/wear-capture-pair.py" > dist/pairs/capture-harness-sha256.txt
+          test "$(cat proof/exact/source.txt)" = "$(git rev-parse HEAD)"
+          test "$(cat proof/stock/source-commit.txt)" = "$(git -C stock-pinned rev-parse HEAD)"
+          printf '%s  %s\n' 31a999840b57e419a1685bf1bdb09abc6a97c2a07e5cfd49e21970731abed560 proof/exact/wear-reference.apk 16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f proof/stock/compose-starter.apk 841fc31a73545e4f7c902ddcca0f4c46833fe1ac5b3b8596b6debeab1255f479 apps/wear-material3-reference/app.contract | sha256sum -c | tee dist/pairs/input-hashes.txt
+          unzip -p proof/exact/wear-reference.apk lib/x86_64/libexact_android.so > "$RUNNER_TEMP/exact-wear-native.so"
+          echo "c717d80857fefc1a35b5fbfe8987ffe1f2598e1486cf998b83385162ef94c8f4  $RUNNER_TEMP/exact-wear-native.so" | sha256sum -c
+          readelf -h "$RUNNER_TEMP/exact-wear-native.so" | tee dist/pairs/native-elf.txt
+          grep -Eq 'Machine: +Advanced Micro Devices X86-64' dist/pairs/native-elf.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;37.0.0'
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -c -P 16 4 proof/exact/wear-reference.apk
+          "$bt/apksigner" verify --verbose proof/exact/wear-reference.apk | tee dist/pairs/exact-signature.txt
+          "$bt/apksigner" verify --verbose proof/stock/compose-starter.apk | tee dist/pairs/stock-signature.txt
+          "$bt/aapt2" dump badging proof/exact/wear-reference.apk > dist/pairs/exact-badging.txt
+          grep -Fx "native-code: 'x86_64'" dist/pairs/exact-badging.txt
+          grep -q 'android.hardware.type.watch' dist/pairs/exact-badging.txt
+      - name: Real native x86_64 Wear emulator, official stock and Exact paired per SDK shape
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm || { echo 'x86_64 runner has no KVM' > dist/pairs/blocked.txt; exit 1; }
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            command -v setfacl >/dev/null || { echo 'No scoped KVM ACL tool' > dist/pairs/blocked.txt; exit 1; }
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          sdk="$ANDROID_HOME"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          avdmanager="$sdk/cmdline-tools/latest/bin/avdmanager"
+          image='system-images;android-36;android-wear-signed;x86_64'
+          "$sdkmanager" --list > dist/pairs/sdk-list.txt
+          grep -F "$image" dist/pairs/sdk-list.txt || { echo 'Pinned signed x86_64 Wear image not available' > dist/pairs/blocked.txt; exit 1; }
+          "$sdkmanager" --install emulator platform-tools "$image"
+          export PATH="$sdk/platform-tools:$PATH"
+          adb version | tee dist/pairs/adb-version.txt
+          export ANDROID_USER_HOME="$RUNNER_TEMP/wear-paired-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME || true
+          umask 077
+          mkdir -p "$ANDROID_AVD_HOME"
+          # The prior signed emulator booted but ADB loaded a different key.
+          # Generate an ephemeral key in the emulator's own configuration
+          # directory and explicitly load it in this runner's own ADB server.
+          adb kill-server || true
+          adb keygen "$ANDROID_USER_HOME/adbkey"
+          chmod 600 "$ANDROID_USER_HOME/adbkey"
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          test -s "$ANDROID_USER_HOME/adbkey.pub"
+          trap 'adb kill-server >/dev/null 2>&1 || true; rm -f "$ANDROID_USER_HOME/adbkey" "$ANDROID_USER_HOME/adbkey.pub"' EXIT
+          adb start-server
+          # Keep normal guest authentication. Never force no-auth or embed
+          # private keys in APKs, artifacts or logs. Hash public keys only.
+          expected_pubkey=$(awk '{print $1; exit}' "$ANDROID_USER_HOME/adbkey.pub")
+          test -n "$expected_pubkey"
+          ensure_kvm() {
+            test -e /dev/kvm
+            if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+              command -v setfacl >/dev/null
+              sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+            fi
+            test -r /dev/kvm && test -w /dev/kvm
+            stat -c 'KVM mode %a owner %U group %G' /dev/kvm
+            "$sdk/emulator/emulator" -accel-check
+          }
+          ensure_kvm | tee dist/pairs/acceleration.txt
+          "$avdmanager" list device > dist/pairs/devices.txt
+          mapfile -t devices < <(sed -n 's/.*or "\([^"]*wear[^"]*\)".*/\1/p' dist/pairs/devices.txt | sort -u)
+          attempted=0; failed=0
+          for device in "${devices[@]}"; do
+            case "$device" in *round*|*square*|*rect*) ;; *) continue ;; esac
+            attempted=$((attempted+1))
+            set +e
+            (
+              set -euo pipefail
+              name="proof-$device"
+              # The first guest booted, but subsequent emulator starts lost
+              # KVM access on the same runner. Recheck at every profile start.
+              ensure_kvm | tee "dist/pairs/$device-acceleration.txt"
+              export ANDROID_SERIAL=emulator-5554
+              printf 'no\n' | "$avdmanager" create avd --force --name "$name" --package "$image" --device "$device" -p "$ANDROID_AVD_HOME/$name.avd" | tee "dist/pairs/$device-create.txt"
+              "$avdmanager" list avd | tee "dist/pairs/$device-manager.txt"
+              "$sdk/emulator/emulator" -list-avds | tee "dist/pairs/$device-avds.txt"
+              grep -Fx "$name" "dist/pairs/$device-avds.txt"
+              "$sdk/emulator/emulator" -avd "$name" -port 5554 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "dist/pairs/$device-emulator.log" 2>&1 &
+              emulator_pid=$!
+              trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true; wait "$emulator_pid" 2>/dev/null || true; "$avdmanager" delete avd --name "$name" >/dev/null 2>&1 || true' EXIT
+              for n in $(seq 1 180); do
+                kill -0 "$emulator_pid" 2>/dev/null || { echo 'Emulator exited before boot' >&2; exit 1; }
+                if [ "$(adb get-state 2>/dev/null || true)" = device ] &&
+                   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
+                # The emulator reports the public boot key. If it differs
+                # from the ADB server key, record hash mismatch promptly.
+                boot_pubkey=$(sed -n 's/.*androidboot.qemu.adb.pubkey=//p' "dist/pairs/$device-emulator.log" | head -1 | awk '{print $1}' || true)
+                if [ -n "$boot_pubkey" ] && [ "$boot_pubkey" != "$expected_pubkey" ]; then
+                  printf '%s' "$expected_pubkey" | sha256sum > "dist/pairs/$device-expected-public-key.sha256"
+                  printf '%s' "$boot_pubkey" | sha256sum > "dist/pairs/$device-guest-public-key.sha256"
+                  echo 'Emulator boot public key does not match disposable ADB key' >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+              adb devices -l | tee "dist/pairs/$device-adb-status.txt"
+              test "$(adb get-state 2>/dev/null || true)" = device
+              test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+              test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+              adb shell getprop ro.product.cpu.abilist | tee "dist/pairs/$device-abilist.txt"
+              # Allow signed Wear setup to settle naturally. Ordinary wake, no bypass.
+              sleep 25
+              adb shell input keyevent KEYCODE_WAKEUP
+              set +e
+              python3 "$RUNNER_TEMP/wear-capture-pair.py" --serial emulator-5554 --stock-source stock-pinned --stock-apk proof/stock/compose-starter.apk --exact-apk proof/exact/wear-reference.apk --exact-component dev.exact.wearmaterialreference/exact.android.ExactActivity --exact-commit "$(git rev-parse HEAD)" --exact-contract apps/wear-material3-reference/app.contract --matched-material --out "dist/pairs/$device"
+              pair_rc=$?
+              adb logcat -b crash -d -v threadtime > "dist/pairs/$device-crash.log" 2>&1
+              adb shell dumpsys activity exit-info dev.exact.wearmaterialreference > "dist/pairs/$device-exit-info.txt" 2>&1
+              printf 'pair_exit=%s\n' "$pair_rc" > "dist/pairs/$device-pair-exit.txt"
+              if [ "$pair_rc" -ne 0 ]; then exit "$pair_rc"; fi
+              # Separate native scroll proof. Re-enter each verified app with actual
+              # foreground hierarchy and derive the tap/gesture from current geometry.
+              set -e
+              java_test="$GITHUB_WORKSPACE/docs/wearos-exact3/VerifyWearReferenceScroll.java"
+              scroll_dir="dist/pairs/$device/scroll"
+              mkdir -p "$scroll_dir"
+              observe() {
+                local p=$1 out=$2
+                adb shell uiautomator dump /data/local/tmp/scroll-proof.xml >/dev/null 2>&1 &&
+                  adb exec-out cat /data/local/tmp/scroll-proof.xml > "$out" &&
+                  adb shell dumpsys activity activities > "$out.activities" &&
+                  grep -E 'topResumedActivity|ResumedActivity' "$out.activities" | grep -F "$p" >/dev/null
+              }
+              for label in stock exact; do
+                if [ "$label" = stock ]; then
+                  component=com.example.android.wearable.composestarter/.presentation.MainActivity
+                else
+                  component=dev.exact.wearmaterialreference/exact.android.ExactActivity
+                fi
+                p=${component%%/*}
+                adb shell am start -W -n "$component" > "$scroll_dir/$label-start.txt"
+                ready=0
+                for n in $(seq 1 6); do
+                  if observe "$p" "$scroll_dir/$label-home.xml" &&
+                     java "$java_test" tap "$p" "$scroll_dir/$label-home.xml" > "$scroll_dir/$label-tap.txt" 2>"$scroll_dir/$label-tap-error.txt"; then ready=1; break; fi
+                  sleep 2
+                done
+                test "$ready" -eq 1
+                read -r x y < "$scroll_dir/$label-tap.txt"
+                adb shell input tap "$x" "$y"
+                ready=0
+                for n in $(seq 1 6); do
+                  if observe "$p" "$scroll_dir/$label-before.xml" &&
+                     java "$java_test" gesture "$p" "$scroll_dir/$label-before.xml" > "$scroll_dir/$label-gesture.txt" 2>"$scroll_dir/$label-gesture-error.txt"; then ready=1; break; fi
+                  sleep 2
+                done
+                test "$ready" -eq 1
+                cp "$scroll_dir/$label-before.xml" "$scroll_dir/$label-before-capture.xml"
+                adb exec-out screencap -p > "$scroll_dir/$label-before.png"
+                observe "$p" "$scroll_dir/$label-before.xml"
+                java "$java_test" gesture "$p" "$scroll_dir/$label-before.xml" > "$scroll_dir/$label-gesture.txt"
+                read -r x1 y1 x2 y2 < "$scroll_dir/$label-gesture.txt"
+                adb shell input swipe "$x1" "$y1" "$x2" "$y2" 500
+                sleep 2
+                observe "$p" "$scroll_dir/$label-after.xml"
+                cp "$scroll_dir/$label-after.xml" "$scroll_dir/$label-after-capture.xml"
+                adb exec-out screencap -p > "$scroll_dir/$label-after.png"
+                observe "$p" "$scroll_dir/$label-after.xml"
+                java "$java_test" delta "$p" "$scroll_dir/$label-before.xml" "$scroll_dir/$label-after.xml" | tee "$scroll_dir/$label-delta.txt"
+                adb shell input keyevent KEYCODE_BACK
+                ready=0
+                for n in $(seq 1 6); do
+                  if observe "$p" "$scroll_dir/$label-return.xml" &&
+                     java "$java_test" tap "$p" "$scroll_dir/$label-return.xml" > "$scroll_dir/$label-return.txt" 2>"$scroll_dir/$label-return-error.txt"; then ready=1; break; fi
+                  sleep 2
+                done
+                test "$ready" -eq 1
+                cp "$scroll_dir/$label-return.xml" "$scroll_dir/$label-return-capture.xml"
+                adb exec-out screencap -p > "$scroll_dir/$label-return.png"
+                observe "$p" "$scroll_dir/$label-return.xml"
+                java "$java_test" tap "$p" "$scroll_dir/$label-return.xml" > "$scroll_dir/$label-return.txt"
+                sha256sum "$scroll_dir/$label-"*.{png,xml} > "$scroll_dir/$label-sha256.txt"
+              done
+              echo 'actual stock and exact native list scroll and return verified' > "$scroll_dir/status.txt"
+            )
+            rc=$?
+            set -e
+            printf 'exit=%s\n' "$rc" > "dist/pairs/$device-result.txt"
+            if [ "$rc" -ne 0 ]; then failed=$((failed+1)); fi
+          done
+          printf 'attempted=%s\nfailed=%s\n' "$attempted" "$failed" | tee dist/pairs/summary.txt
+          test "$attempted" -gt 0 && test "$failed" -eq 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: paired-wear-corrected-material3
+          path: wear-exact/dist/pairs/
+          retention-days: 7
+          if-no-files-found: warn

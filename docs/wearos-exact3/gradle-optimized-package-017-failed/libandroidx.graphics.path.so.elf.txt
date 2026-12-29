@@ -1,0 +1,46 @@
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          9224 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         24
+  Section header string table index: 23
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000230 0x000230 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x001ec0 0x001ec0 R E 0x4000
+  LOAD           0x001ec0 0x0000000000005ec0 0x0000000000005ec0 0x0003a8 0x0003a8 RW  0x4000
+  LOAD           0x002268 0x000000000000a268 0x000000000000a268 0x000000 0x000010 RW  0x4000
+  DYNAMIC        0x002058 0x0000000000006058 0x0000000000006058 0x0001c0 0x0001c0 RW  0x8
+  GNU_RELRO      0x001ec0 0x0000000000005ec0 0x0000000000005ec0 0x0003a8 0x001140 R   0x1
+  GNU_EH_FRAME   0x000d28 0x0000000000000d28 0x0000000000000d28 0x000034 0x000034 R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0
+  NOTE           0x000270 0x0000000000000270 0x0000000000000270 0x000098 0x000098 R   0x2
+  NOTE           0x000308 0x0000000000000308 0x0000000000000308 0x000024 0x000024 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00
+   01     .note.android.ident .note.gnu.build-id .dynsym .gnu.version .gnu.version_d .gnu.version_r .gnu.hash .hash .dynstr .rela.dyn .rela.plt .rodata .eh_frame_hdr .eh_frame .text .plt
+   02     .data.rel.ro .fini_array .dynamic .got.plt
+   03     .bss
+   04     .dynamic
+   05     .data.rel.ro .fini_array .dynamic .got.plt
+   06     .eh_frame_hdr
+   07
+   08     .note.android.ident
+   09     .note.gnu.build-id

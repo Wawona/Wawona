@@ -1,0 +1,194 @@
+name: Wear exact specialized native boot identity regression (no APK)
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-specialized-boot-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-specialized-boot-probe
+  cancel-in-progress: false
+jobs:
+  android-product-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 1
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52607963194
+          github-token: ${{ github.token }}
+          name: wawona-wear-stock-host-checkpoint
+          path: archive-host
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-reference-raw-sdk-closure
+          path: archive-sdk
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52577036432
+          github-token: ${{ github.token }}
+          name: wear-stock-row-geometry-candidate
+          path: archive-stock-sdk
+          skip-decompress: true
+      - name: Restore exact immutable product checkpoint and original SDK closure bytes
+        run: |
+          set -euo pipefail
+          mkdir -p proof checkpoint prior-sdk checked-stock-sdk sdk-input
+          mapfile -t h < <(find archive-host -type f)
+          mapfile -t a < <(find archive-sdk -type f)
+          mapfile -t b < <(find archive-stock-sdk -type f)
+          test "${#h[@]}" = 1 && test "${#a[@]}" = 1 && test "${#b[@]}" = 1
+          printf '%s  %s\n' 842d6b6fe43bca34fa35f333abd46c7d4bd0315b65c84796d9dc8dccb93f8813 "${h[0]}" | sha256sum -c
+          printf '%s  %s\n' f5a5be829ef6e99102b17183ea9a5f80c259a5f846002e99d2742844e756e345 "${a[0]}" | sha256sum -c
+          printf '%s  %s\n' 84f1afbae9ab509116f7bbcf69491d07b6ffbe538e741c66e37dacc6f1735169 "${b[0]}" | sha256sum -c
+          unzip -q "${h[0]}" -d checkpoint
+          unzip -q "${a[0]}" -d prior-sdk
+          unzip -q "${b[0]}" -d checked-stock-sdk
+          product=4c0c672e8a97a38c6e808922c1898a8725791df4
+          test "$(cat checkpoint/provenance/product.txt)" = "$product"
+          git init product-source
+          git -C product-source remote add origin https://github.com/Wawona/Wawona.git
+          git -C product-source fetch --depth=1 origin "$product"
+          for member in .gitignore .posit/workbench.json; do
+            if ! test -f "checkpoint/app/$member"; then
+              mkdir -p "$(dirname "checkpoint/app/$member")"
+              git -C product-source show "$product:apps/wawona-exact3/$member" > "checkpoint/app/$member"
+            fi
+          done
+          test -z "$(find checkpoint -type l -print)"
+          (cd checkpoint && sha256sum -c checkpoint.sha256)
+          (cd checkpoint/host && sha256sum -c sha256.txt)
+          cmp checkpoint/sdk-input-metadata/app.json checkpoint/app/app.json
+          cmp checkpoint/host/required-sdk-artifacts.tsv checkpoint/sdk-input-metadata/artifacts.tsv
+          test "$(git hash-object checkpoint/app/app.contract)" = "$(cat checkpoint/provenance/product-contract-blob.txt)"
+          test "$(git hash-object checkpoint/app/modules/wawona-present/android/WawonaPresent.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          printf '%s  %s\n' 59eff9139171a6601e2806ef82bf827cfe55de8069c2010a0aa5218d82a56ef5 checkpoint/provenance/stock-host.patch | sha256sum -c
+          printf '%s  %s\n' d2682e527ec4293455fb8b74f54110572068fe0e90d233f6ddb0fffdf3f93732 checkpoint/host/assets/app.plan | sha256sum -c
+          printf '%s  %s\n' adfc4bb8619e279a8a9ce990a3fe6f408273d6ecc458ec5e2e5e9d58f03fa2d6 checkpoint/host/assets/app.ibc | sha256sum -c
+          chmod +x checkpoint/exact-android-tool
+          cp checkpoint/checkpoint.sha256 checkpoint/provenance/stock-host-tree.txt proof/
+          cp -a checkpoint/sdk-input-metadata/. sdk-input/
+          python3 - <<'PY' | tee proof/sdk-closure-restoration.txt
+          import hashlib,pathlib,shutil
+          root=pathlib.Path("sdk-input")
+          prior=pathlib.Path("prior-sdk/artifacts")
+          sdk=pathlib.Path("checked-stock-sdk/native-wear-catalog-candidate.aar")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          expected=(root/"artifacts.tsv").read_text().splitlines()
+          assert len(expected)==77,len(expected)
+          stock_sha=digest(sdk)
+          (root/"artifacts").mkdir()
+          keys=set()
+          for row in expected:
+              coordinate,sha,kind=row.split("\t")
+              assert len(sha)==64 and kind in ("aar","jar")
+              file=f"{sha}.{kind}"
+              assert file not in keys or (root/"artifacts"/file).is_file()
+              src=sdk if coordinate=="local/wear-material3:sdk" else prior/file
+              assert src.is_file() and not src.is_symlink() and digest(src)==sha,(coordinate,src,sha)
+              if coordinate=="local/wear-material3:sdk":assert kind=="aar" and sha==stock_sha
+              target=root/"artifacts"/file
+              shutil.copy2(src,target)
+              assert digest(target)==sha
+              keys.add(file)
+              print(coordinate,sha,kind)
+          assert set(p.name for p in (root/"artifacts").iterdir())==keys
+          print("verified",len(expected),"admitted artifact entries",len(keys),"exact bytes")
+          PY
+          cmp sdk-input/artifacts.tsv checkpoint/host/required-sdk-artifacts.tsv
+          sha256sum checkpoint/exact-android-tool sdk-input/artifacts.tsv > proof/retained-tool-and-closure.sha256
+      - name: Reconstruct original exact stock source and validate two-line correction preflight
+        run: |
+          set -euo pipefail
+          framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          test "$(cat checkpoint/provenance/native-host-source.txt)" = "$framework"
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$framework"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact add android
+          test "$(git -C wear-exact write-tree)" = 4d4c6d36070de7399cb65ab62c7bd7c5dc3cb6b0
+          test "$(git -C wear-exact write-tree)" = "$(cat checkpoint/provenance/stock-host-tree.txt)"
+          python3 docs/wearos-exact3/specialized-boot-probe/prepare_probe.py "$GITHUB_WORKSPACE/wear-exact" "$GITHUB_WORKSPACE/checkpoint" "$RUNNER_TEMP/probe-output"
+          bash -n wear-exact/android/hybrid/build.sh
+          cp docs/wearos-exact3/specialized-boot-probe/wear-platform-identity.patch proof/
+      - name: Restore original official compiler SDK and fetch pinned dependencies
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;29.0.14206865' 'ndk;27.1.12297006'
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 x86_64-linux-android
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+          echo "R8_JAR=$ANDROID_HOME/build-tools/37.0.0/lib/d8.jar" >> "$GITHUB_ENV"
+          cd wear-exact
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 fetch --locked --target x86_64-linux-android
+      - name: Build original and corrected Android-target specialized native diagnostic executables only
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/exact-carrier-sdk"
+          mkdir -p "$sdk"/{platforms,build-tools,ndk}
+          ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
+          ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
+          ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          ln -s "$ANDROID_HOME/ndk/27.1.12297006" "$sdk/ndk/27.1.12297006"
+          ln -s "$ANDROID_HOME/cmdline-tools" "$sdk/cmdline-tools"
+          export EXACT_PRODUCT_PROBE_CHECKPOINT="$GITHUB_WORKSPACE/checkpoint"
+          export EXACT_PRODUCT_PROBE_OUT="$RUNNER_TEMP/probe-output"
+          app="$GITHUB_WORKSPACE/wear-exact/apps/wawona-wear-product-probe"
+          mkdir -p "$app"
+          cp -a "$GITHUB_WORKSPACE/checkpoint/app/." "$app/"
+          diff -qr "$GITHUB_WORKSPACE/checkpoint/app" "$app"
+          (cd wear-exact && ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" bash android/hybrid/build.sh "$app" --core --abi x86_64 --profile host-dev --gradle-host-export "$RUNNER_TEMP/never-exported" --gradle-sdk-input "$GITHUB_WORKSPACE/sdk-input" --gradle-binding-input "$GITHUB_WORKSPACE/checkpoint/binding") 2>&1 | tee proof/specialized-native-build.log
+          test ! -e "$RUNNER_TEMP/never-exported"
+          (cd "$EXACT_PRODUCT_PROBE_OUT" && sha256sum -c probe-inputs.sha256)
+          test -x "$EXACT_PRODUCT_PROBE_OUT/probe-baseline"
+          test -x "$EXACT_PRODUCT_PROBE_OUT/probe-fixed"
+      - name: One actual x86_64 Wear emulator executes all eight native diagnostic cases
+        run: |
+          set -euo pipefail
+          prefix=docs/wearos-exact3/specialized-boot-probe
+          bash "$prefix/boot-probe-emulator.sh" "$RUNNER_TEMP/probe-output" "$GITHUB_WORKSPACE/$prefix/verify_probe_on_emulator.sh" 2>&1 | tee proof/native-boot-eight-cases.log
+          test -s "$RUNNER_TEMP/probe-output/product-probe-verdict.txt"
+      - name: Preserve all bounded source, compiler and emulator receipts (never cargo object caches)
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          if test -d "$RUNNER_TEMP/probe-output"; then
+            find "$RUNNER_TEMP/probe-output" -maxdepth 1 -type f -exec cp -- '{}' proof/ \;
+          fi
+          if test -d "$RUNNER_TEMP/probe-output/emulator"; then cp -a "$RUNNER_TEMP/probe-output/emulator" proof/; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-product-specialized-boot-regression
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

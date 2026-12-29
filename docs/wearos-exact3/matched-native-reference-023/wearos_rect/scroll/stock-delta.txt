@@ -1,0 +1,1 @@
+actual native semantic list movement: {Example Button=Box[l=79, t=396, r=323, b=426], Example Content=Box[l=46, t=227, r=310, b=337], Example Title=Box[l=46, t=185, r=259, b=223], Header=Box[l=148, t=94, r=255, b=129]} -> {Example Button=Box[l=50, t=203, r=352, b=239], Example Content=Box[l=69, t=46, r=294, b=140], Example Title=Box[l=69, t=10, r=250, b=43]}

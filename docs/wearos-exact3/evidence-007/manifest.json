@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "scope": "Native WearOS emulator launcher and actual application visibility only; no physical device, full interaction, Exact demo parity, or shipping claim",
+  "workflow_run": 51921247314,
+  "artifact_id": 17901792179,
+  "artifact_sha256": "88330e5fa235fa806cf387e1952e046248ee06c4dd7743828f83dee33fdc282a",
+  "workflow_source": "9bfc824e1bda88d8b7cb9b761391a01c8a362eff",
+  "exact_apk_source": "24637ec80ea6f0f48c1eea41c90f29511142649d",
+  "capture_helper_source": "339bb2016c150670b173ecd70c0dc95012af7630",
+  "stock_source": "38242717a0b173bf7e1fd562e14277907056da91",
+  "independent_check": "ZIP digest, all 24 app PNG/XML digests matched capture receipts; all PNG dimensions matched; expected app labels and packages; all pairs distinct",
+  "profiles": [
+    {
+      "name": "wearos_large_round",
+      "dimensions": [
+        454,
+        454
+      ],
+      "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw227dp-w227dp-h227dp-small-notlong-round-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-454x454-v36\nabi: x86_64,arm64-v8a",
+      "sdk": 36,
+      "device_kind": "emulator",
+      "visible_app_capture": true,
+      "stock_interaction": "not-run",
+      "exact_hello_interaction": "not-applicable",
+      "files": {
+        "capture.json": "61c26a994932fd1e78da2ab85db1d4e48dc6c1dffc1a71861f11af739efe61bc",
+        "exact-after.xml": "52ab6ad84fe4f092e8231abfdd550e8c7921ed19fa15aa1928ed5d9e4fe68b8c",
+        "exact.png": "a38d6a72299733ec007633dedc1615b75cc9f55242b1a7a17acb236059a7db24",
+        "exact.xml": "52ab6ad84fe4f092e8231abfdd550e8c7921ed19fa15aa1928ed5d9e4fe68b8c",
+        "stock-after.xml": "e9791f933a5ea4a1467e4d5035263f603a5abd68179d54f47eaf53b6c447745c",
+        "stock.png": "a9f4706125e09564c45e42c0083fe581f751be356c86abb0b58c09109349296f",
+        "stock.xml": "e9791f933a5ea4a1467e4d5035263f603a5abd68179d54f47eaf53b6c447745c"
+      }
+    },
+    {
+      "name": "wearos_rect",
+      "dimensions": [
+        402,
+        476
+      ],
+      "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw201dp-w201dp-h238dp-small-notlong-notround-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-476x402-v36\nabi: x86_64,arm64-v8a",
+      "sdk": 36,
+      "device_kind": "emulator",
+      "visible_app_capture": true,
+      "stock_interaction": "not-run",
+      "exact_hello_interaction": "not-applicable",
+      "files": {
+        "capture.json": "83165633839ad8f23b04e96380ffde4a68a8c905178bfda83bf72661142edf94",
+        "exact-after.xml": "7e4e774fb72158cdca4f3c21fcd257b1853e4ef9bd793e48efd9ab6d9d46059b",
+        "exact.png": "f984fcae1582f5499d18f7557c16980b84dfefd78f4b7a57cdfb01e27de8e795",
+        "exact.xml": "7e4e774fb72158cdca4f3c21fcd257b1853e4ef9bd793e48efd9ab6d9d46059b",
+        "stock-after.xml": "a2de72822b7cfdbc1d7839a088311ba67618371a112de0b38348f2acda7d67dd",
+        "stock.png": "aea39d4849f5c6506e87cb8c89655b50db3ae4decba79bebea98999b6d7db746",
+        "stock.xml": "a2de72822b7cfdbc1d7839a088311ba67618371a112de0b38348f2acda7d67dd"
+      }
+    },
+    {
+      "name": "wearos_small_round",
+      "dimensions": [
+        384,
+        384
+      ],
+      "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw192dp-w192dp-h192dp-small-notlong-round-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-384x384-v36\nabi: x86_64,arm64-v8a",
+      "sdk": 36,
+      "device_kind": "emulator",
+      "visible_app_capture": true,
+      "stock_interaction": "not-run",
+      "exact_hello_interaction": "not-applicable",
+      "files": {
+        "capture.json": "e7049a83f5beedf980c6f796bce5b84172c1ce466f857660a15089c6350655ff",
+        "exact-after.xml": "ec49ef316f39cfcb7d52d83bc4e62d453a3f5b9bf03cc4040b83da860ea9fcf3",
+        "exact.png": "dd04eef07a409bef46f61ee7230703261e4c0106cbeb11cbd5e68166f4c19be7",
+        "exact.xml": "ec49ef316f39cfcb7d52d83bc4e62d453a3f5b9bf03cc4040b83da860ea9fcf3",
+        "stock-after.xml": "2271131c16b2529c2374a4a2fe208af9296e5e306520bac9082b32e0013b3b96",
+        "stock.png": "7f7a270d6c734bee25aeb6600b2c2971e427a275cf17c93dbc85530bf0eedcde",
+        "stock.xml": "2271131c16b2529c2374a4a2fe208af9296e5e306520bac9082b32e0013b3b96"
+      }
+    },
+    {
+      "name": "wearos_square",
+      "dimensions": [
+        360,
+        360
+      ],
+      "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw180dp-w180dp-h180dp-small-notlong-notround-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-360x360-v36\nabi: x86_64,arm64-v8a",
+      "sdk": 36,
+      "device_kind": "emulator",
+      "visible_app_capture": true,
+      "stock_interaction": "not-run",
+      "exact_hello_interaction": "not-applicable",
+      "files": {
+        "capture.json": "8b7197613e81d6f1033ddb7030d4f3fbd9d757c2bf3ac07f5411283fa349c8c6",
+        "exact-after.xml": "5a69587f46a19b57cbfc8cebd7d65af2a5ac5aac1f0a0e412ac664881e6f4e1c",
+        "exact.png": "e855799233a8a27e48438c0fadb3823f9d74baaeefe301f4416b00df1474d681",
+        "exact.xml": "5a69587f46a19b57cbfc8cebd7d65af2a5ac5aac1f0a0e412ac664881e6f4e1c",
+        "stock-after.xml": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816",
+        "stock.png": "133142de63e9e883aff6a569456b262116793f5f898a3216803c1f1508d4683d",
+        "stock.xml": "c7854d12ce44096a3fbdb97e08f1a0c5054c3fbb38f5aaac46f2ec4e9455c816"
+      }
+    }
+  ]
+}

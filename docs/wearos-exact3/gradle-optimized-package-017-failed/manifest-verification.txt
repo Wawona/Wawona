@@ -1,0 +1,1 @@
+Verified merged package, ABI-independent permissions, protected components, startup initializers and optional libraries

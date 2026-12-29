@@ -1,0 +1,3 @@
+package exact.android.app
+
+internal class ExactModuleRelease_2646fe14ded98635c27eb9a4f828990be1558a0a01614143b6e0e36fef7233aa

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "scope": "Native x86_64 Exact Wear framework source APK packaging (emulator ABI, not actual emulator launch)",
+  "framework_source": "24637ec80ea6f0f48c1eea41c90f29511142649d",
+  "test_only_followup": "16e842a38784e071d336967a21c9b5a740b103a1",
+  "workflow_source": "19432f9bf97e4e1cc6dbfbc66a60cc6fc7085ec2",
+  "run": "https://github.com/Wawona/Wawona/actions/runs/51910771067",
+  "jobs": [
+    {
+      "id": 160495293955,
+      "name": "exact",
+      "conclusion": "failure",
+      "package_step": "success",
+      "test_step": "failed to compile preexisting stale assemble fixture missing seventh argument; correction test-only"
+    },
+    {
+      "id": 160495293646,
+      "name": "stock",
+      "conclusion": "failure",
+      "blocked": "Pinned AGP9.1.0 plugin resolution from official repositories; AVD not attempted"
+    },
+    {
+      "id": 160504170341,
+      "name": "paired-x86_64",
+      "conclusion": "skipped"
+    }
+  ],
+  "artifact": {
+    "id": 17898187444,
+    "bytes": 2357265,
+    "sha256": "63e3d27a6f73fcf42f31ea3d56e644fca8626456af6c2239f1df019eda87edbf"
+  },
+  "apk": {
+    "bytes": 5214673,
+    "sha256": "c41a8ea2e4dfa5fd0c690e21071302d78043b5d5d6c709808d661fa35adf1adf",
+    "abi": "x86_64",
+    "package": "com.exact.hello",
+    "activity": "exact.android.ExactActivity",
+    "watch_feature": "android.hardware.type.watch",
+    "min_sdk": 29,
+    "target_sdk": 36,
+    "contract_sha256": "726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf",
+    "native_library": {
+      "path": "lib/x86_64/libexact_android.so",
+      "bytes": 4895856,
+      "elf_e_machine": 62,
+      "elf_type": "DYN",
+      "sha256": "8e73657e071a5a25e1fc5cbda778c85eff902682f5bd5f8dce775cb2412f0f0d"
+    },
+    "signature": "staged exact-android-tool verification and apksigner v3 passed, hosted 16KiB zipalign -c -P 16 4 passed"
+  },
+  "stock_retained": {
+    "source": "38242717a0b173bf7e1fd562e14277907056da91",
+    "run": 51903496540,
+    "artifact_id": 17894722917,
+    "artifact_sha256": "8232cae3479cd29e9cf76ac570c3246a86b8e45119b7890497d8d00f87a8b2ec",
+    "apk_sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+    "note": "Earlier unmodified official ComposeStarter APK independently verified. Reuse immutable artifact rather than treating current failed Gradle resolution as package success."
+  },
+  "admission": {
+    "total": 263,
+    "pass": 226,
+    "refused": 37,
+    "scope": "static Android target only",
+    "launch_not_run": 263,
+    "interaction_not_run": 263
+  },
+  "viewport_model": {
+    "profile_invalid": 11,
+    "rotary": 8
+  },
+  "independent_verification": "Downloaded artifact ZIP, matched SHA256, independently matched APK SHA256 and actual ELF e_machine and member byte digest; checked actual hosted signer/zipalign step, kept overall job failure explicit.",
+  "physical_device": false,
+  "release_claim": false,
+  "matched_native_capture": false
+}

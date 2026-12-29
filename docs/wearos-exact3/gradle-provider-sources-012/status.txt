@@ -1,0 +1,1 @@
+resolved-provider-sources=verified; SDK-closure=previously-admitted-separate; merged-manifest=not-run; provider-Kotlin-compile=not-run; product-resource-binding=not-run; product-package=not-run; runtime=not-run

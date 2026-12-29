@@ -1,0 +1,39 @@
+{
+  "scope": "emulator captures only; no visual, interaction, hardware or shipping verdict",
+  "serial": "emulator-5554",
+  "fingerprint": "google/sdk_gwear_x86_64/emu64xa:16/BP2A.250605.006.E4/13659021:user/release-keys",
+  "model": "sdk_gwear_x86_64",
+  "sdk": "36",
+  "size": "Physical size: 360x360",
+  "density": "Physical density: 320",
+  "configuration": "config: mcc310-mnc260-en-rUS-ldltr-sw180dp-w180dp-h180dp-small-notlong-notround-nowidecg-lowdr-port-watch-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-360x360-v36\nabi: x86_64,arm64-v8a",
+  "font_scale": "1.0",
+  "stock_source": "38242717a0b173bf7e1fd562e14277907056da91",
+  "exact_source_declared": "24637ec80ea6f0f48c1eea41c90f29511142649d",
+  "exact_contract_sha256": "726d599c7d232fa18ea30b0467e8e5164ee0f93e98547bae6d1d2b4e2577afcf",
+  "artifact_source_binding": "caller declares APK provenance; hashes bind captures to supplied APKs",
+  "captures": {
+    "stock": {
+      "component": "com.example.android.wearable.composestarter/.presentation.MainActivity",
+      "apk_sha256": "16e5849b9e81a6f19683560619bf4d7ed5e4d1905541e0f1c38d33e698d4596f",
+      "png_sha256": "a4a99458b28ba9de6a20ca040e6f8c23716f20e96b846012c701deef773fcf14",
+      "pixel_dimensions": [
+        360,
+        360
+      ],
+      "hierarchy_sha256": "71f24b7fd151e9fe489efdddf880c64aa06bf6778cabbe28cd05d94599d93eac",
+      "launch": "Starting: Intent { cmp=com.example.android.wearable.composestarter/.presentation.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.example.android.wearable.composestarter/.presentation.MainActivity\nTotalTime: 1811\nWaitTime: 1944\nComplete"
+    },
+    "exact": {
+      "component": "com.exact.hello/exact.android.ExactActivity",
+      "apk_sha256": "c41a8ea2e4dfa5fd0c690e21071302d78043b5d5d6c709808d661fa35adf1adf",
+      "png_sha256": "b828cdc09032841f206cf964593d80781963fc6793bd179497f8c42a164e2e3f",
+      "pixel_dimensions": [
+        360,
+        360
+      ],
+      "hierarchy_sha256": "71f24b7fd151e9fe489efdddf880c64aa06bf6778cabbe28cd05d94599d93eac",
+      "launch": "Starting: Intent { cmp=com.exact.hello/exact.android.ExactActivity }\nStatus: ok\nLaunchState: COLD\nActivity: com.exact.hello/exact.android.ExactActivity\nTotalTime: 542\nWaitTime: 545\nComplete"
+    }
+  }
+}

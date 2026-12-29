@@ -1,0 +1,79 @@
+name: Wear Material 3 native SDK admission
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-material3-sdk-admission.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wear-material3-native-sdk-admission
+  cancel-in-progress: false
+jobs:
+  wear-sdk:
+    if: github.event_name == 'workflow_dispatch' # Immutable SDK compile receipt already retained.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch immutable native Wear Material3 candidate
+        run: |
+          set -euo pipefail
+          pin=b711adeb40af11af431795148f0554f0d0846cea
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          mkdir -p proof
+          printf '%s\n' "$pin" > proof/exact-source.txt
+          printf '%s\n' 38242717a0b173bf7e1fd562e14277907056da91 > proof/reference-source.txt
+      - name: Install pinned official SDK and verified Gradle
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+      - name: Compile native Material 3 SDK and obtain candidate verification locks
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          # Discovery only. These locks must be reviewed and committed.
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --write-locks --write-verification-metadata sha256 exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-online.log
+          cp "$sdk/gradle.lockfile" proof/
+          cp "$sdk/gradle/verification-metadata.xml" proof/
+          cp "$sdk/build/wear-runtime.tsv" proof/
+          cp "$sdk/build/outputs/aar/"*.aar proof/
+          sha256sum proof/*.aar proof/gradle.lockfile proof/verification-metadata.xml proof/wear-runtime.tsv > proof/first-build-hashes.txt
+      - name: Strict offline replay and inspect actual runtime contribution closure
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          gradle -p "$sdk" --offline --no-daemon --max-workers=2 --console=plain --dependency-verification=strict clean exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-offline.log
+          cmp "$sdk/build/wear-runtime.tsv" proof/wear-runtime.tsv
+          cmp "$sdk/gradle.lockfile" proof/gradle.lockfile
+          cmp "$sdk/gradle/verification-metadata.xml" proof/verification-metadata.xml
+          mkdir -p proof/runtime-inspection
+          while IFS=$'\t' read -r module filename digest; do
+            case "$filename" in *.aar) ;; *) continue ;; esac
+            artifact=
+            while IFS= read -r path; do
+              if printf '%s  %s\n' "$digest" "$path" | sha256sum -c --status; then artifact="$path"; break; fi
+            done < <(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "$filename")
+            test -n "$artifact"
+            unzip -p "$artifact" AndroidManifest.xml > "proof/runtime-inspection/$digest-manifest.xml"
+            unzip -Z1 "$artifact" > "proof/runtime-inspection/$digest-members.txt"
+          done < proof/wear-runtime.tsv
+          sha256sum "$sdk/build/outputs/aar/"*.aar > proof/offline-build-hashes.txt
+          echo "native-sdk-compile=verified; strict-offline-dependency-replay=verified; exact-contract=not-run; exact-apk=not-run; native-foreground=not-run" > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-material3-native-sdk-admission
+          path: proof
+          retention-days: 7
+          if-no-files-found: warn

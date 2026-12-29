@@ -1,0 +1,277 @@
+name: Wear verify immutable signed stock APK and run actual shapes
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-stock-apk-resume.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-stock-apk-resume
+  cancel-in-progress: false
+jobs:
+  verify-existing-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52607963194
+          github-token: ${{ github.token }}
+          name: wawona-wear-stock-host-checkpoint
+          path: archive-host
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52607963194
+          github-token: ${{ github.token }}
+          name: wawona-wear-actual-stock-native-product
+          path: archive-final
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52614505373
+          github-token: ${{ github.token }}
+          name: wawona-wear-stock-existing-apk-qualified
+          path: archive-parser
+          skip-decompress: true
+      - name: Verify immutable successful parser test receipt from previous run
+        run: |
+          set -euo pipefail
+          mapfile -t archives < <(find archive-parser -type f)
+          test "${#archives[@]}" = 1
+          printf '%s  %s\n' c0f78707eded79d2d2bcd26b83facf632c31db3fc50049741b3391023c1e0b68 "${archives[0]}" | sha256sum -c
+          unzip -q "${archives[0]}" -d previous-verifier
+          test -s previous-verifier/verifier-badging-tests.log
+      - name: Validate exact retained checkpoint and final signed APK, including immutable source bytes
+        run: |
+          set -euo pipefail
+          mkdir -p checkpoint retained proof
+          mapfile -t host_archives < <(find archive-host -type f)
+          mapfile -t final_archives < <(find archive-final -type f)
+          test "${#host_archives[@]}" = 1 && test "${#final_archives[@]}" = 1
+          printf '%s  %s\n' 842d6b6fe43bca34fa35f333abd46c7d4bd0315b65c84796d9dc8dccb93f8813 "${host_archives[0]}" | sha256sum -c
+          printf '%s  %s\n' 8f86887c95cafa340d9d5bc41ecf3d1b656e68a62e5d3b0f9eaeaffe0512fa34 "${final_archives[0]}" | sha256sum -c
+          unzip -q "${host_archives[0]}" -d checkpoint
+          unzip -q "${final_archives[0]}" -d retained
+          cmp checkpoint/checkpoint.sha256 retained/host-checkpoint-sha256.txt
+          # Artifact upload defaults exclude hidden files. Recover only these
+          # two known public source files from their exact immutable owner,
+          # then still require every original checkpoint checksum.
+          product=4c0c672e8a97a38c6e808922c1898a8725791df4
+          test "$(cat checkpoint/provenance/product.txt)" = "$product"
+          git init product-source
+          git -C product-source remote add origin https://github.com/Wawona/Wawona.git
+          git -C product-source fetch --depth=1 origin "$product"
+          for member in .gitignore .posit/workbench.json; do
+            if ! test -f "checkpoint/app/$member"; then
+              mkdir -p "$(dirname "checkpoint/app/$member")"
+              git -C product-source show "$product:apps/wawona-exact3/$member" > "checkpoint/app/$member"
+            fi
+          done
+          test -z "$(find checkpoint -type l -print)"
+          (cd checkpoint && sha256sum -c checkpoint.sha256)
+          (cd checkpoint/host && sha256sum -c sha256.txt)
+          cmp checkpoint/sdk-input-metadata/app.json checkpoint/app/app.json
+          cmp checkpoint/host/required-sdk-artifacts.tsv checkpoint/sdk-input-metadata/artifacts.tsv
+          test "$(git hash-object checkpoint/app/app.contract)" = "$(cat checkpoint/provenance/product-contract-blob.txt)"
+          test "$(git hash-object checkpoint/app/modules/wawona-present/android/WawonaPresent.kt)" = 0fef87727bb474d4662a38e2508a2f85ed4454e9
+          manifest_sha=$(jq -er .manifestSha256 checkpoint/host/ExactHostIdentity.json)
+          printf '%s  %s\n' "$manifest_sha" checkpoint/app/app.json | sha256sum -c
+          apk=retained/wawona-wear-stock-native.apk
+          printf '%s  %s\n' 5d55ca88cbdc0a21fde249df1568ed04cc4f531c18fe56ba17b3f4afa049a9e1 "$apk" | sha256sum -c
+          cp "$apk" proof/wawona-wear-stock-native.apk
+          chmod +x checkpoint/exact-android-tool
+          cp checkpoint/checkpoint.sha256 proof/original-host-checkpoint.sha256
+          cp retained/rebound-host-sha256.txt retained/rebound-ExactHostIdentity.json proof/
+          cp retained/package.txt proof/
+          test "$(cat proof/package.txt)" = "$(jq -er .applicationId checkpoint/host/ExactHostIdentity.json)"
+          sha256sum proof/wawona-wear-stock-native.apk > proof/stock-apk.sha256
+      - name: Restore exact previously built host source and scope only the verifier whitespace correction
+        run: |
+          set -euo pipefail
+          framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          test "$(cat checkpoint/provenance/native-host-source.txt)" = "$framework"
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$framework"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checkpoint/provenance/stock-host.patch"
+          git -C wear-exact add android
+          test "$(git -C wear-exact write-tree)" = "$(cat checkpoint/provenance/stock-host-tree.txt)"
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-badging-whitespace.py wear-exact
+          test "$(git -C wear-exact diff --name-only)" = android/tool/src/hybrid_verify.rs
+          git -C wear-exact diff --check
+          git -C wear-exact diff --binary > proof/verifier-only.patch
+          git -C wear-exact add android/tool/src/hybrid_verify.rs
+          git -C wear-exact write-tree > proof/verifier-source-tree.txt
+          cmp proof/verifier-only.patch previous-verifier/verifier-only.patch
+          cmp proof/verifier-source-tree.txt previous-verifier/verifier-source-tree.txt
+          cp previous-verifier/verifier-badging-tests.log proof/
+          grep -F 'accepts_official_indented_required_watch_and_exact_abi ... ok' proof/verifier-badging-tests.log
+          grep -F 'rejects_missing_wrong_optional_duplicate_watch_and_wrong_or_mixed_abi ... ok' proof/verifier-badging-tests.log
+          grep -F '2 passed; 0 failed' proof/verifier-badging-tests.log
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-jni-exports-bsd.py wear-exact
+          test "$(git -C wear-exact diff --name-only)" = android/tool/src/hybrid_verify.rs
+          git -C wear-exact diff --check
+          git -C wear-exact diff --binary > proof/verifier-jni-bsd.patch
+          git -C wear-exact add android/tool/src/hybrid_verify.rs
+          git -C wear-exact write-tree > proof/verifier-fully-corrected-source-tree.txt
+      - name: Restore official verification tools; reconstruct only prior deterministic resource marker
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;27.1.12297006'
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          kotlinc="$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc"
+          stdlib="$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar"
+          old="$GITHUB_WORKSPACE/checkpoint/host"
+          binding="$RUNNER_TEMP/optimized-binding"
+          new="$RUNNER_TEMP/rebound-host"
+          # Final is already rebound. Read the original optimized inventory
+          # from its authenticated stored asset and independently check both
+          # the retained identity and actual resource table.
+          apk="$GITHUB_WORKSPACE/proof/wawona-wear-stock-native.apk"
+          mkdir "$binding"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --Werr "$apk" > proof/replay-signer.txt
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources "$apk" > proof/replayed-resource-table.txt
+          cmp proof/replayed-resource-table.txt retained/optimized-resource-table.txt
+          cmp proof/replayed-resource-table.txt retained/final-resource-table.txt
+          python3 - "$apk" "$old" "$binding" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          apk,old,binding=map(pathlib.Path,sys.argv[1:])
+          expected=json.loads(pathlib.Path("retained/rebound-ExactHostIdentity.json").read_text())
+          with zipfile.ZipFile(apk) as z:
+              for member in ("app.plan","ExactModules.json","ExactResources.json"):
+                  name="assets/"+member
+                  matches=[i for i in z.infolist() if i.filename==name]
+                  assert len(matches)==1 and matches[0].compress_type==zipfile.ZIP_STORED,name
+                  data=z.read(matches[0])
+                  if member=="ExactResources.json":
+                      assert hashlib.sha256(data).hexdigest()==expected["resourcesSha256"]
+                  else:
+                      assert data==(old/"assets"/member).read_bytes(),member
+                  (binding/member).write_bytes(data)
+          module=(binding/"ExactModules.json").read_bytes()
+          inventory=(binding/"ExactResources.json").read_bytes()
+          # Exact native_views.rs::release_class, no mark/identity relaxation.
+          marker="ExactModuleRelease_"+hashlib.sha256(module+b"\0"+inventory).hexdigest()
+          (binding/"release.kt").write_text("package exact.android.app\n\ninternal class "+marker+"\n")
+          print(marker)
+          PY
+          checkpoint/exact-android-tool verify-gradle-optimized-dumps retained/unoptimized-resource-table.txt proof/replayed-resource-table.txt "$old/assets/ExactResources.json" "$binding/ExactResources.json" | tee proof/resource-table-compare-replayed.txt
+          classes="$RUNNER_TEMP/marker-classes"
+          mkdir "$classes"
+          "$kotlinc" -module-name exact-resource-marker -jvm-target 17 -no-stdlib -no-reflect -classpath "$stdlib" -d "$classes" "$binding/release.kt" 2>&1 | tee proof/marker-replay.log
+          java wear-exact/android/gradle-sdk-packager/tests/RebindProviderMarker.java "$old/app-modules.jar" "$old/assets/ExactModules.json" "$old/assets/ExactResources.json" "$binding/ExactResources.json" "$classes" "$RUNNER_TEMP/rebound-modules.jar" | tee proof/marker-rebind-replay.log
+          cp -a "$old" "$new"
+          cp "$RUNNER_TEMP/rebound-modules.jar" "$new/app-modules.jar"
+          cp "$binding/ExactResources.json" "$new/assets/ExactResources.json"
+          sha=$(sha256sum "$new/assets/ExactResources.json" | awk '{print $1}')
+          jq --arg digest "$sha" '.resourcesSha256=$digest' "$new/ExactHostIdentity.json" > "$RUNNER_TEMP/rebound-identity.json"
+          mv "$RUNNER_TEMP/rebound-identity.json" "$new/ExactHostIdentity.json"
+          cmp "$new/ExactHostIdentity.json" retained/rebound-ExactHostIdentity.json
+          (cd "$new" && find . -type f ! -name sha256.txt -print0 | sort -z | xargs -0 sha256sum > sha256.txt && sha256sum -c sha256.txt)
+          # Resume only if the recreated canonical host is byte-identical to
+          # the original complete rebound receipt; no new payload or signing.
+          cmp "$new/sha256.txt" retained/rebound-host-sha256.txt
+          cp "$new/sha256.txt" proof/replayed-final-host.sha256
+      - name: Independently prove exact signed native ELF JNI exports with official SDK tools
+        run: |
+          set -euo pipefail
+          apk=proof/wawona-wear-stock-native.apk
+          lib="$RUNNER_TEMP/rebound-host/lib/x86_64/libexact_android.so"
+          llvm="$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$llvm/llvm-nm"
+          test -x "$llvm/llvm-readelf"
+          printf '%s  %s\n' 57d5bd3e855d0dbb412bbbd4e0cbc0ee6b5140d345541cb7a265eac4c399cc6d "$lib" | sha256sum -c
+          cmp "$lib" <(unzip -p "$apk" lib/x86_64/libexact_android.so)
+          "$llvm/llvm-nm" --dynamic --defined-only "$lib" > proof/actual-llvm-nm-bsd.txt
+          "$llvm/llvm-nm" --format=posix --dynamic --defined-only "$lib" > proof/actual-llvm-nm-posix.txt
+          "$llvm/llvm-readelf" --dyn-syms --wide "$lib" > proof/actual-llvm-readelf-dynsym.txt
+          python3 - <<'PY' | tee proof/actual-jni-export-preflight.txt
+          import pathlib,re
+          bsd=pathlib.Path("proof/actual-llvm-nm-bsd.txt").read_text().splitlines()
+          posix=pathlib.Path("proof/actual-llvm-nm-posix.txt").read_text().splitlines()
+          elf=pathlib.Path("proof/actual-llvm-readelf-dynsym.txt").read_text().splitlines()
+          for name in (
+              "Java_exact_android_ExactNativeViewHost_nativeCapability",
+              "Java_exact_android_Native_createInApp",
+              "Java_exact_android_IbexNative_createWithKeptAndIbc",
+              "Java_exact_android_IbexNative_createInAppWithIbc",
+          ):
+              b=[l for l in bsd if re.fullmatch(r"\s*[0-9a-fA-F]+\s+[TW]\s+"+name+r"\s*",l)]
+              p=[l for l in posix if re.fullmatch(name+r"\s+[TW]\s+[0-9a-fA-F]+\s+[0-9a-fA-F]+\s*",l)]
+              e=[l for l in elf if l.split()[-1:]==[name] and "FUNC" in l.split() and "GLOBAL" in l.split() and "UND" not in l.split()]
+              assert len(b)==len(p)==len(e)==1,(name,b,p,e)
+              print("BSD",b[0]); print("POSIX",p[0]); print("DYN",e[0])
+          PY
+      - name: Test only corrected typed JNI parser, compile and retain reusable verifier executable
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+          cargo +1.100.1 test --locked --offline -p exact-android-tool --lib wear_product_export_tests -- --nocapture 2>&1 | tee ../proof/verifier-jni-bsd-tests.log
+          grep -F 'actual_signed_product_bsd_jni_exports_are_admitted ... ok' ../proof/verifier-jni-bsd-tests.log
+          grep -F 'malformed_undefined_data_duplicate_prefix_and_posix_jni_exports_are_refused ... ok' ../proof/verifier-jni-bsd-tests.log
+          grep -F '2 passed; 0 failed' ../proof/verifier-jni-bsd-tests.log
+          cargo +1.100.1 build --locked --offline -p exact-android-tool --bin exact-android-tool
+          cp -p target/debug/exact-android-tool ../proof/verified-exact-android-tool
+          (cd ../proof && sha256sum verified-exact-android-tool > verifier-binary.sha256 && sha256sum -c verifier-binary.sha256)
+      - name: Verify exact existing signed APK completely with corrected verifier
+        run: |
+          set -euo pipefail
+          apk="$GITHUB_WORKSPACE/proof/wawona-wear-stock-native.apk"
+          printf '%s  %s\n' 5d55ca88cbdc0a21fde249df1568ed04cc4f531c18fe56ba17b3f4afa049a9e1 "$apk" | sha256sum -c
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --Werr "$apk" | tee proof/stock-final-signer.txt
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$apk"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > proof/final-merged-manifest.xml
+          cmp proof/final-merged-manifest.xml retained/final-merged-manifest.xml
+          java wear-exact/android/gradle-sdk-packager/tests/VerifyWearFixtureManifest.java proof/final-merged-manifest.xml --exact-product "$(cat proof/package.txt)" | tee proof/final-manifest-verification.txt
+          proof/verified-exact-android-tool verify-gradle-product-payload "$apk" "$RUNNER_TEMP/rebound-host" checkpoint/app 2>&1 | tee proof/stock-final-payload.log
+          echo 'exact pre-existing signed APK payload verified; emulator not run; native stock mount not yet qualified' > proof/status.txt
+      - name: Launch same immutable signed product on actual round and square Wear device profiles
+        run: |
+          set -euo pipefail
+          bash -n scripts/verify-wear-product-carrier.sh
+          bash scripts/verify-wear-product-carrier.sh proof stock wearos_large_round
+          bash scripts/verify-wear-product-carrier.sh proof stock wearos_square
+          python3 - <<'PY' | tee proof/shape-geometry-comparison.json
+          import pathlib,json
+          root=pathlib.Path("proof")
+          round_=json.loads((root/"runtime-wearos_large_round/geometry.json").read_text())
+          square=json.loads((root/"runtime-wearos_square/geometry.json").read_text())
+          assert round_["profile"]=="wearos_large_round" and square["profile"]=="wearos_square"
+          assert round_["physicalPx"]==[454,454] and square["physicalPx"]==[360,360]
+          assert 0.65 <= round_["rootWidthRatio"] <= 0.8,round_
+          assert square["rootWidthRatio"] >= 0.95,square
+          assert round_["nativeMachineRows"] and square["nativeMachineRows"]
+          print(json.dumps({"round":round_,"square":square,"qualification":"actual native device shape and conservative safe geometry; continuous Rust contour not yet integrated"},indent=2))
+          PY
+          echo 'actual existing signed Wawona stock-native APK, native Machines and Settings verified on round and square emulator; actual measured geometry and screenshots; dynamic row contour remains open; Wayland backend not asserted' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wawona-wear-stock-existing-apk-qualified
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

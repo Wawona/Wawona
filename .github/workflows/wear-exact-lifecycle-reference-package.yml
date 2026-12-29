@@ -1,0 +1,279 @@
+name: Wear Exact native lifecycle reference package
+on:
+  pull_request:
+    paths: ['.github/workflows/wear-exact-lifecycle-reference-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-exact-lifecycle-reference-package
+  cancel-in-progress: false
+jobs:
+  final-package:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-exact-gradle-host-export
+          path: canonical-host
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-reference-raw-sdk-closure
+          path: raw-sdk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51960757235
+          github-token: ${{ github.token }}
+          name: wear-exact-gradle-product-resource-binding
+          path: product-binding
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51993520898
+          github-token: ${{ github.token }}
+          name: wear-native-nested-lifecycle-regression
+          path: changed-sdk
+      - name: Verify immutable actual host, raw SDK closure and linked product inputs
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(cat canonical-host/source.txt)" = 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          test "$(cat product-binding/source.txt)" = 0dd0429d28ed1a0b34ecc50c8f9c7dd5db236bf5
+          (cd canonical-host/host && sha256sum -c sha256.txt)
+          (cd raw-sdk && sha256sum -c sha256.txt)
+          test "$(wc -l < raw-sdk/artifacts.tsv)" = 77
+          cmp raw-sdk/artifacts.tsv canonical-host/host/required-sdk-artifacts.tsv
+          cmp raw-sdk/artifacts.tsv product-binding/artifacts.tsv
+          cmp canonical-host/host/assets/app.plan product-binding/app.plan
+          cmp canonical-host/host/assets/ExactModules.json product-binding/ExactModules.json
+          cmp canonical-host/host/assets/ExactResources.json product-binding/ExactResources.json
+          printf '%s  %s\n' 756cf92fb874e15feec00993492c7084831b55b163e42c1d37172a1b2128c158 canonical-host/host/app-classes.jar 3a06331c7e50a1cc70fc7bfd6af39f7ee6bf8ceda128d7ebbab2f054bd47519f canonical-host/host/app-modules.jar c717d80857fefc1a35b5fbfe8987ffe1f2598e1486cf998b83385162ef94c8f4 canonical-host/host/lib/x86_64/libexact_android.so 4296a1d5ba55cdbbe800cf812e2ddc1d47dc7bca4a0bb47947d74855a2fd2a2b product-binding/processed-resources.ap_ 66dbe1cf2b1ae21dfc1d2b63c2ae16899859fe7e21c192e100b6beb135571f09 product-binding/ExactResources.json | sha256sum -c
+      - name: Fetch pinned packager and verification compiler only
+        run: |
+          set -euo pipefail
+          pin=1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          printf '%s\n' "$pin" > proof/source.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          rustup toolchain install 1.100.1 --profile minimal
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+      - name: Admit changed SDK class payload only; preserve exact resource and dependency closure
+        run: |
+          set -euo pipefail
+          test "$(cat changed-sdk/source.txt)" = "$(cat proof/source.txt)"
+          grep -F 'detach-reattach=verified' changed-sdk/emulator/status.txt
+          old=ba3511ce24e277238fac183f85e628787586787d990121de68271ffc9e6d282a
+          new=47d34cef2b3be00a9d825d02de716876fd017a8cce26721d28227e53168e4a78
+          before="raw-sdk/artifacts/$old.aar"
+          after=changed-sdk/exact-wear-material3-release.aar
+          printf '%s  %s\n' "$old" "$before" "$new" "$after" | sha256sum -c
+          unzip -Z1 "$before" | LC_ALL=C sort > proof/old-sdk-members.txt
+          unzip -Z1 "$after" | LC_ALL=C sort > proof/new-sdk-members.txt
+          cmp proof/old-sdk-members.txt proof/new-sdk-members.txt
+          test "$(uniq proof/new-sdk-members.txt | wc -l)" = "$(wc -l < proof/new-sdk-members.txt)"
+          while IFS= read -r member; do
+            case "$member" in */) continue ;; classes.jar) continue ;; esac
+            unzip -p "$before" "$member" > "$RUNNER_TEMP/old-member"
+            unzip -p "$after" "$member" > "$RUNNER_TEMP/new-member"
+            cmp "$RUNNER_TEMP/old-member" "$RUNNER_TEMP/new-member"
+            printf '%s %s\n' "$(sha256sum "$RUNNER_TEMP/new-member" | cut -d' ' -f1)" "$member"
+          done < proof/new-sdk-members.txt | tee proof/unchanged-sdk-payloads.txt
+          # The previous complete closure was checked against host and resource binding.
+          # Only the independently verified SDK classes AAR changes.
+          test "$(grep -Fc "$old" raw-sdk/artifacts.tsv)" = 1
+          sed "s/$old/$new/" raw-sdk/artifacts.tsv > proof/artifacts.tsv
+          cp proof/artifacts.tsv raw-sdk/artifacts.tsv
+          rm "$before"
+          cp "$after" "raw-sdk/artifacts/$new.aar"
+          (cd raw-sdk && while IFS=$'\t' read -r module digest ext; do
+            printf '%s  %s\n' "$digest" "artifacts/$digest.$ext" | sha256sum -c
+          done < artifacts.tsv) | tee proof/raw-sdk-reused-hashes.txt
+          test "$(wc -l < proof/artifacts.tsv)" = 77
+          # Exact host and plan are unchanged. Verify source trees rather than assuming.
+          git -C wear-exact fetch --depth=1 origin 055637ae4d30d03c3a47ecaba868b7d719949bc7
+          git -C wear-exact diff --name-only 055637ae4d30d03c3a47ecaba868b7d719949bc7 HEAD > proof/source-diff.txt
+          printf '%s\n' android/gradle-sdk-packager/fixtures/wear-native-sdk/java/exact/gradlefixture/NativeSdkActivity.java android/gradle-sdk-packager/tests/VerifyWearFixtureUi.java apps/wear-material3-reference/modules/wear-material3/android/SDK/src/main/java/exact/wear/material3/WearMaterialScreen.kt | LC_ALL=C sort > "$RUNNER_TEMP/expected-diff"
+          LC_ALL=C sort proof/source-diff.txt | cmp - "$RUNNER_TEMP/expected-diff"
+      - name: Canonical new provider release and unchanged resource preview binding
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool 2>&1 | tee ../proof/tool-build.log
+          tool=target/host-dev/exact-android-tool
+          "$tool" stage-gradle-provider-sources ../product-binding/app.plan apps/wear-material3-reference "$RUNNER_TEMP/new-provider" | tee ../proof/provider-stage.log
+          "$tool" bind-gradle-resources ../product-binding/app.plan apps/wear-material3-reference ../product-binding/processed-resources.ap_ "$RUNNER_TEMP/new-binding" | tee ../proof/new-binding.log
+          cmp "$RUNNER_TEMP/new-provider/ExactModules.unlinked.json" "$RUNNER_TEMP/new-binding/ExactModules.json"
+          # Resource bytes/identities remain exactly the same; only the module binding changes.
+          jq -cS .files ../product-binding/ExactResources.json > "$RUNNER_TEMP/old-resource-files"
+          jq -cS .files "$RUNNER_TEMP/new-binding/ExactResources.json" | cmp - "$RUNNER_TEMP/old-resource-files"
+          if cmp -s ../product-binding/ExactModules.json "$RUNNER_TEMP/new-binding/ExactModules.json"; then
+            echo 'Changed owner implementation was not reflected in canonical provider release'; exit 1
+          fi
+          sha256sum "$RUNNER_TEMP/new-provider/"*.kt "$RUNNER_TEMP/new-binding/"* > ../proof/new-provider-source-hashes.txt
+          cp "$RUNNER_TEMP/new-binding/"* ../proof/
+      - name: Compile actual generated provider against original exact native host API and changed SDK classes
+        run: |
+          set -euo pipefail
+          old="$GITHUB_WORKSPACE/canonical-host/host"
+          new="$GITHUB_WORKSPACE/new-host"
+          sdk=raw-sdk/artifacts/47d34cef2b3be00a9d825d02de716876fd017a8cce26721d28227e53168e4a78.aar
+          stdlib="$GITHUB_WORKSPACE/raw-sdk/artifacts/0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e.jar"
+          unzip -p "$sdk" classes.jar > "$RUNNER_TEMP/new-sdk-classes.jar"
+          # Retain the canonical host API only, matching hybrid/build.sh's exact provider isolation.
+          mkdir -p "$RUNNER_TEMP/api/exact/android" "$RUNNER_TEMP/api/META-INF" "$RUNNER_TEMP/host-classes" "$RUNNER_TEMP/new-module-classes"
+          unzip -oq "$old/app-classes.jar" -d "$RUNNER_TEMP/host-classes"
+          for cls in ExactActivityResult ExactOperationEntry ExactModule ExactModuleEntry ExactModuleContext ExactTicket ExactFrameTick ExactNativeEvents ExactNativeInstance ExactNativeFactory ExactNativeApiKt; do
+            for cf in "$RUNNER_TEMP/host-classes/exact/android/${cls}.class" "$RUNNER_TEMP/host-classes/exact/android/${cls}"'$'*.class; do
+              [ ! -f "$cf" ] || cp "$cf" "$RUNNER_TEMP/api/exact/android/"
+            done
+          done
+          cp "$RUNNER_TEMP/host-classes/META-INF/"*.kotlin_module "$RUNNER_TEMP/api/META-INF/"
+          (cd "$RUNNER_TEMP/api" && zip -q -r "$RUNNER_TEMP/exact-native-api.jar" .)
+          cp "$RUNNER_TEMP/new-binding/release.kt" "$RUNNER_TEMP/new-provider/"
+          "$KOTLINC" -module-name exact-app-modules -jvm-target 17 -no-stdlib -no-reflect -classpath "$ANDROID_HOME/platforms/android-36/android.jar:$stdlib:$RUNNER_TEMP/exact-native-api.jar:$RUNNER_TEMP/new-sdk-classes.jar" -d "$RUNNER_TEMP/new-module-classes" "$RUNNER_TEMP/new-provider/"*.kt 2>&1 | tee proof/provider-compile.log
+          cp -R "$old" "$new"
+          rm "$new/app-modules.jar"
+          (cd "$RUNNER_TEMP/new-module-classes" && zip -q -r "$new/app-modules.jar" .)
+          cp proof/ExactModules.json proof/ExactResources.json "$new/assets/"
+          cp proof/artifacts.tsv "$new/required-sdk-artifacts.tsv"
+          cmp "$new/app-classes.jar" "$old/app-classes.jar"
+          cmp "$new/lib/x86_64/libexact_android.so" "$old/lib/x86_64/libexact_android.so"
+          cmp "$new/assets/app.plan" "$old/assets/app.plan"
+          (cd "$new" && find . -type f ! -name sha256.txt -print0 | sort -z | xargs -0 sha256sum > sha256.txt && sha256sum -c sha256.txt)
+          unzip -Z1 "$new/app-modules.jar" > proof/provider-classes.txt
+          grep -Fx exact/android/app/GeneratedExactModuleEntry.class proof/provider-classes.txt
+          grep -Fx exact/local/wear_material3/WearMaterialModule.class proof/provider-classes.txt
+          cp "$new/sha256.txt" proof/host-sha256.txt
+      - name: Standard AGP actual candidate with new canonical module release and original native host
+        run: |
+          set -euo pipefail
+          packager=wear-exact/android/gradle-sdk-packager
+          input="$GITHUB_WORKSPACE/raw-sdk"
+          host="$GITHUB_WORKSPACE/new-host"
+          mkdir -p "$input"/{java,assets,jniLibs}
+          printf 'applicationId=dev.exact.wearmaterialreference\nminSdk=29\ntargetSdk=36\nabi=x86_64\n' > "$input/app.properties"
+          cp product-binding/product-manifest-input.xml "$input/AndroidManifest.xml"
+          cp wear-exact/android/hybrid/app/proguard-rules.pro "$input/proguard-rules.pro"
+          gradle -p "$packager" -PexactSdkInput="$input" -PexactHostInput="$host" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict assembleRelease 2>&1 | tee proof/candidate-assemble.log
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -f -P 16 4 "$packager/build/outputs/apk/release/"*-unsigned.apk "$RUNNER_TEMP/candidate-aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/diagnostic.keystore" -storepass android -keypass android -alias reference -keyalg RSA -keysize 2048 -validity 100 -dname CN=WearExactReferenceDiagnostic
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/diagnostic.keystore" --ks-pass pass:android --ks-key-alias reference --key-pass pass:android --out proof/wear-reference-candidate.apk "$RUNNER_TEMP/candidate-aligned.apk"
+          "$bt/apksigner" verify --verbose proof/wear-reference-candidate.apk | tee proof/candidate-signer.txt
+          "$bt/zipalign" -c -P 16 4 proof/wear-reference-candidate.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print proof/wear-reference-candidate.apk > proof/candidate-manifest.xml
+          cmp proof/candidate-manifest.xml product-binding/merged-manifest.xml
+          "$bt/aapt2" dump resources product-binding/processed-resources.ap_ > proof/unoptimized-resource-table.txt
+          "$bt/aapt2" dump resources proof/wear-reference-candidate.apk > proof/optimized-resource-table.txt
+      - name: Bind actual optimized candidate assets and resource table to new release
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          tool=target/host-dev/exact-android-tool
+          if "$tool" verify-gradle-reference-payload ../proof/wear-reference-candidate.apk ../new-host > ../proof/old-marker-refusal.log 2>&1; then
+            echo 'Unexpected acceptance of actual stale unoptimized marker'; exit 1
+          fi
+          grep -F 'compiled Android resources disagree with ExactResources.json' ../proof/old-marker-refusal.log
+          "$tool" bind-gradle-optimized-reference ../product-binding/app.plan apps/wear-material3-reference ../proof/wear-reference-candidate.apk ../new-host/assets/ExactResources.json "$RUNNER_TEMP/optimized-binding" | tee ../proof/optimized-bind.log
+          cmp "$RUNNER_TEMP/optimized-binding/ExactModules.json" ../new-host/assets/ExactModules.json
+          "$tool" verify-gradle-optimized-dumps ../proof/unoptimized-resource-table.txt ../proof/optimized-resource-table.txt ../new-host/assets/ExactResources.json "$RUNNER_TEMP/optimized-binding/ExactResources.json" | tee ../proof/resource-table-compare.txt
+          cp "$RUNNER_TEMP/optimized-binding/"* ../proof/
+      - name: Compile only regenerated canonical release marker; reuse all prior host/provider payloads
+        run: |
+          set -euo pipefail
+          old="$GITHUB_WORKSPACE/new-host"
+          new="$GITHUB_WORKSPACE/rebound-host"
+          stdlib="$GITHUB_WORKSPACE/raw-sdk/artifacts/0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e.jar"
+          test -s "$stdlib"
+          classes="$RUNNER_TEMP/marker-classes"
+          mkdir -p "$classes"
+          "$KOTLINC" -module-name exact-resource-marker -jvm-target 17 -no-stdlib -no-reflect -classpath "$stdlib" -d "$classes" proof/release.kt 2>&1 | tee proof/marker-compile.log
+          java wear-exact/android/gradle-sdk-packager/tests/RebindProviderMarker.java "$old/app-modules.jar" "$old/assets/ExactModules.json" "$old/assets/ExactResources.json" proof/ExactResources.json "$classes" "$RUNNER_TEMP/rebound-modules.jar" | tee proof/marker-rebind.log
+          cp -R "$old" "$new"
+          cp "$RUNNER_TEMP/rebound-modules.jar" "$new/app-modules.jar"
+          cp proof/ExactResources.json "$new/assets/ExactResources.json"
+          cmp "$new/app-classes.jar" "$old/app-classes.jar"
+          cmp "$new/lib/x86_64/libexact_android.so" "$old/lib/x86_64/libexact_android.so"
+          cmp "$new/assets/app.plan" "$old/assets/app.plan"
+          cmp "$new/assets/ExactModules.json" "$old/assets/ExactModules.json"
+          (cd "$new" && find . -type f ! -name sha256.txt -print0 | sort -z | xargs -0 sha256sum > sha256.txt && sha256sum -c sha256.txt)
+          cp "$new/sha256.txt" proof/rebound-host-sha256.txt
+          unzip -Z1 "$new/app-modules.jar" > proof/rebound-provider-classes.txt
+      - name: Standard AGP release package with full unchanged AARs and real host artifacts
+        run: |
+          set -euo pipefail
+          packager=wear-exact/android/gradle-sdk-packager
+          input="$GITHUB_WORKSPACE/raw-sdk"
+          host="$GITHUB_WORKSPACE/rebound-host"
+          mkdir -p "$input"/{java,assets,jniLibs}
+          printf 'applicationId=dev.exact.wearmaterialreference\nminSdk=29\ntargetSdk=36\nabi=x86_64\n' > "$input/app.properties"
+          cp product-binding/product-manifest-input.xml "$input/AndroidManifest.xml"
+          cp wear-exact/android/hybrid/app/proguard-rules.pro "$input/proguard-rules.pro"
+          gradle -p "$packager" -PexactSdkInput="$input" -PexactHostInput="$host" --offline --no-daemon --max-workers=2 --console=plain --dependency-verification=strict assembleRelease 2>&1 | tee proof/gradle-assemble.log
+          cp "$packager/build/outputs/logs/manifest-merger-release-report.txt" proof/
+          cp "$packager/build/outputs/mapping/release/configuration.txt" proof/r8-merged-rules.txt
+          cp "$packager/build/outputs/apk/release/"*-unsigned.apk "$RUNNER_TEMP/unsigned.apk"
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          "$bt/zipalign" -f -P 16 4 "$RUNNER_TEMP/unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/diagnostic.keystore" --ks-pass pass:android --ks-key-alias reference --key-pass pass:android --out proof/wear-reference.apk "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --verbose proof/wear-reference.apk | tee proof/signer.txt
+          "$bt/zipalign" -c -P 16 4 proof/wear-reference.apk
+          "$bt/aapt2" dump badging proof/wear-reference.apk > proof/badging.txt
+          grep -Fx "native-code: 'x86_64'" proof/badging.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print proof/wear-reference.apk > proof/merged-manifest.xml
+          cmp proof/merged-manifest.xml product-binding/merged-manifest.xml
+          java "$packager/tests/VerifyWearFixtureManifest.java" proof/merged-manifest.xml --exact-reference | tee proof/manifest-verification.txt
+          unzip -Z1 proof/wear-reference.apk > proof/apk-members.txt
+          unzip -p proof/wear-reference.apk lib/x86_64/libexact_android.so > "$RUNNER_TEMP/final-exact.so"
+          cmp "$RUNNER_TEMP/final-exact.so" "$host/lib/x86_64/libexact_android.so"
+          for entry in libexact_android.so libandroidx.graphics.path.so; do
+            unzip -p proof/wear-reference.apk "lib/x86_64/$entry" > "$RUNNER_TEMP/$entry"
+            readelf -h -lW "$RUNNER_TEMP/$entry" > "proof/$entry.elf.txt"
+            grep -Eq 'Machine: +Advanced Micro Devices X86-64' "proof/$entry.elf.txt"
+          done
+          sha256sum proof/wear-reference.apk "$RUNNER_TEMP/"libexact_android.so "$RUNNER_TEMP/"libandroidx.graphics.path.so > proof/apk-sha256.txt
+      - name: Verify actual AGP compressed resource inventory, DEX marker and baseline profile payload
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          target/host-dev/exact-android-tool verify-gradle-reference-payload ../proof/wear-reference.apk ../rebound-host 2>&1 | tee ../proof/exact-payload-verification.log
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump resources ../proof/wear-reference.apk > ../proof/final-resource-table.txt
+          cmp ../proof/final-resource-table.txt ../proof/optimized-resource-table.txt
+          echo 'actual-AGP-reference-signed-x86_64-package=verified; actual-compressed-resource-binding=verified; actual-DEX-release-marker=verified; retained-SDK-profiles=verified; emulator=not-run; physical-watch=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-exact-native-lifecycle-signed-package
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn

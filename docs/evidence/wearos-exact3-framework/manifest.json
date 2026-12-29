@@ -1,0 +1,21 @@
+{
+  "schema": "wawona-wear-framework-proof-v1",
+  "scope": "independent hosted proof only; does not change Wawona product or Android PR",
+  "exact_pr": 5,
+  "exact_commit": "8a8d8cc01b86f0bf3774494d80c5629945def157",
+  "source_stock": "38242717a0b173bf7e1fd562e14277907056da91",
+  "why": "No workflow runs appeared on Exact fork under either push or pull_request. Wawona's public Actions runner has proven availability.",
+  "actual_local_verified": {
+    "geometry_tests": 11,
+    "rotary_tests": 8,
+    "exit": 0,
+    "jar_sha256": "53aa31af5fcb883158e2b14a75e569b2816256e930b84cd4a54b59ce0a33a009"
+  },
+  "pending": [
+    "real ARM64 Wear package",
+    "original stock Material 3 APK",
+    "actual same-device emulator pairs across SDK-provided shapes",
+    "full demo device launch, interaction, Material 3 parity, actual Wawona client frames"
+  ],
+  "no_physical_claim": true
+}
