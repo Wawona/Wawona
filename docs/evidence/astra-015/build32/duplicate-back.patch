@@ -1,0 +1,42 @@
+diff --git a/apps/wawona-exact3/app.contract b/apps/wawona-exact3/app.contract
+index 83348d30..7bb26edf 100644
+--- a/apps/wawona-exact3/app.contract
++++ b/apps/wawona-exact3/app.contract
+@@ -2336,10 +2336,17 @@ component Wawona:
+                           button commandfor="machine-menu" command="close":
+                             text "Cancel"
+                   elif e.name == "add":
++                    if usesAppleTabs:
++                      header testId="add-machine-header":
++                        button press=back testId="add-cancel" aria-label="Cancel":
++                          image "symbol:close"
++                        h1 "Add Machine"
++                        button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" aria-label="Add Machine" disabled=(!canSaveProfile):
++                          image "symbol:checkmark"
+                     column testId="wawona-add" flex=1 min-height=0 width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box":
+                       if page.platform == "macos":
+                         text "Add Machine" font="-exact-title2" padding="16px 20px 8px"
+-                      else:
++                      elif !usesAppleTabs:
+                         header display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
+                           button id="back" appearance="none" press=back testId="add-cancel" aria-label="Cancel" display="flex" align-items="center" justify-content="center" width=40 height=40 border-radius=999:
+                             image "symbol:close" width=18 height=18 color="-exact-label"
+@@ -2395,10 +2402,17 @@ component Wawona:
+                           button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" disabled=(!canSaveProfile):
+                             text "Add Machine"
+                   elif e.name == "machine":
++                    if usesAppleTabs:
++                      header testId="machine-machine-header":
++                        button press=back testId="edit-cancel" aria-label="Cancel":
++                          image "symbol:close"
++                        h1 "Edit Machine"
++                        button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" aria-label="Save" disabled=(!canSaveProfile):
++                          image "symbol:checkmark"
+                     column testId="wawona-machine-detail" flex=1 min-height="100%" width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box" background-color="-exact-grouped-background":
+                       if page.platform == "macos":
+                         text "Edit Machine" font="-exact-title2" padding=20
+-                      else:
++                      elif !usesAppleTabs:
+                         header class=HeaderBar:
+                           button id="back" class=IconBtn press=back testId="edit-cancel" aria-label="Cancel":
+                             image "symbol:close" width=18 height=18 color="-exact-label"

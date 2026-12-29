@@ -3,7 +3,10 @@ from pathlib import Path
 import hashlib,re
 root=Path(__file__).resolve().parent
 pins={
-31:('936c98ac18ded8ca43e4a64d4a1d53b147ae6dcc','3fe047097de66333fa9e4154c68aca92a0215f95')}
+31:('936c98ac18ded8ca43e4a64d4a1d53b147ae6dcc','3fe047097de66333fa9e4154c68aca92a0215f95'),
+32:('0fc6e2f8689cf31a8c5e52005c1df557ead850ea','3fe047097de66333fa9e4154c68aca92a0215f95'),
+35:('23b869c12ac7799361108ba3753e9fba7ac26e74','3fe047097de66333fa9e4154c68aca92a0215f95'),
+36:('513f9be724a07eaf0bb97eb6fb69db09c8be5b49','3fe047097de66333fa9e4154c68aca92a0215f95')}
 def require(ok,case):
     if not ok:raise SystemExit(str(case))
 def hashes(f):
@@ -51,4 +54,27 @@ for theme in ('light','dark'):
     frame('back','wwn.machines.row.north')
     frame('library',"'machine-add'")
     frame('add',"'add-cancel'")
+run=root/'modern-phone-light-32'
+require((run/'exit').read_text().strip()=='65','redundant system Back')
+require('XCTAssertFalse failed' in (run/'tests.log').read_text(),run)
+for theme in ('light','dark'):
+    run=root/f'modern-phone-{theme}-36'
+    require((run/'exit').read_text().strip()=='0',run)
+    rests('rotated')
+    frame('back','wwn.machines.row.north')
+    for name,cancel,save in [('add','add-cancel','add-save'),('edit','edit-cancel','add-save-body')]:
+        ax=(run/(name+'.ax')).read_text()
+        require('BackButton' not in ax and ax.count("label: 'Cancel'")==1,(run,name))
+        require(frame(name,cancel)[0]<frame(name,save)[0],(run,name))
 print('Verified build, installed hashes, negative control and both phone flows')
+run=root/'modern-phone-light-35'
+require((run/'exit').read_text().strip()=='65' and '442: error:' in (run/'tests.log').read_text(),run)
+for theme in ('light','dark'):
+    for version,y in ((31,156),(36,122)):
+        run=root/f'modern-phone-{theme}-{version}'
+        require(frame('machines-rest','wwn.machines.row.north')==[78,y,270,54],run)
+        require(frame('machines-rest','machine-options')==[304,78,44,44],run)
+    for key in ('machines','settings'):
+        field=frame(key+'-typed','SearchField,')
+        require(field==[140,178,538,28],(run,field))
+        require(frame(key+'-typed','Keyboard,')[1]==222,run)
