@@ -1,0 +1,64 @@
+{
+  "artifacts": [
+    {
+      "bytes": 809,
+      "path": "policy.log",
+      "sha256": "7fc5d1fe1145f4164ec1ae0cb6825a5af8460e2f823b9a2f1bc73504f456d90e"
+    },
+    {
+      "bytes": 1458,
+      "path": "tests.log",
+      "sha256": "f8c990fa546ffc245e043bd05901c40634fffaba12c77d66ceca6eb7bb28b845"
+    }
+  ],
+  "policy_sha256": "aed1aa968e999c0176fc2e0ed76c0cead01b2d9c47b6764febef173f55dae81c",
+  "profile": {
+    "arch": "aarch64",
+    "kernel_identity": "ProductName:\t\tmacOS\nProductVersion:\t\t26.7.3\nBuildVersion:\t\t25G342",
+    "kernel_identity_command": [
+      "sw_vers"
+    ],
+    "os": "macos",
+    "physical_device": false,
+    "run_attempt": "1",
+    "run_id": "52008498091",
+    "runner_kind": "hosted_or_local_host_not_physical_verified",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "source": "98bcf2e139d410d0bd8fca374e7dacfa57ef2951"
+  },
+  "registry_sha256": "0ae2d89fa239eedb4dc315e5003b679de7e4b1ee8a90e7e0ba6782128ced9b00",
+  "release_claim": false,
+  "runs": [
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml",
+        "--",
+        "."
+      ],
+      "duration_ms": 3822,
+      "expected_exit": 0,
+      "log": "policy.log",
+      "observed_exit": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml"
+      ],
+      "duration_ms": 804,
+      "expected_exit": 0,
+      "log": "tests.log",
+      "observed_exit": 0
+    }
+  ],
+  "schema": 1,
+  "scope": "orchestration_policy_only",
+  "status": "verified"
+}

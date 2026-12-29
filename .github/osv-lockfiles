@@ -7,6 +7,7 @@ scripts/carplay/Cargo.lock
 third_party/wayland-backend/Cargo.lock
 tools/gallery-sync/Cargo.lock
 verification/helpers-check/Cargo.lock
+verification/lab/Cargo.lock
 verification/loom-counter/Cargo.lock
 verification/north-star/Cargo.lock
 xtask/Cargo.lock

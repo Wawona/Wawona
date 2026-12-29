@@ -1,0 +1,34 @@
+{
+  "convergence-plan.json": {
+    "raw_bytes": 34790,
+    "raw_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+    "archived_bytes": 34790,
+    "archived_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa"
+  },
+  "policy/receipt.json": {
+    "raw_bytes": 1813,
+    "raw_sha256": "fb7d866cb22c2a4289bd11ebd28b913e55f842a83badcf338f4ccdcb64618579",
+    "archived_bytes": 1814,
+    "archived_sha256": "58d82ebcdbd172c023c94d46e06d646b9452d9b4b0c14c1e0ec87e516245fb66"
+  },
+  "build/build-receipt.json": {
+    "raw_bytes": 10928,
+    "raw_sha256": "ec155b7ca273a154d20841f60416ee723ead29dfca5396372e651a7a4d29df0f",
+    "archived_bytes": 10929,
+    "archived_sha256": "e936fae34cb69439cdd8136c0691824de637a0f3168fc292e41683c054093089"
+  },
+  "native/native-build-receipt.json": {
+    "raw_bytes": 17580,
+    "raw_sha256": "aa4cece2f7a303b07bc37dfe53bc3bc42395f90b30b3f9296f31bf93db8e98ec",
+    "archived_bytes": 17581,
+    "archived_sha256": "292964754601667c42b2468d99d01fba41e0d1ba22cf2b58e7bfbe2b901ee2b8"
+  },
+  "native/repro-mismatch/after-app": {
+    "raw_bytes": 33488,
+    "raw_sha256": "27d9336cbe9b9c448911568bbf9b2c0a4e27143cd6df53712c2f356e1190d4e1"
+  },
+  "native/repro-mismatch/before-app": {
+    "raw_bytes": 33488,
+    "raw_sha256": "c0114ed7bb4669cca6644e92a37706bb2bca516a318b21ed262fa91abb71f51f"
+  }
+}

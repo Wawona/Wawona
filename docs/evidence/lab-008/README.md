@@ -1,0 +1,7 @@
+# Native fixture result
+
+Hosted Windows and Linux are verified on the exact immutable candidate. Windows COFF objects all report timestamp zero and raw linked executable and object clean-repeat hashes match. macOS's experimental no-UUID link completed, but the first native execution failed; the prior harness did not retain actual process status or bytes in that early error path. This is explicitly a failed gate, not a hash pass. Do not use no-UUID links for executables.
+
+The bounded follow-up replaces that invalid candidate with the Apple linker deterministic mode `-reproducible` used by Xcode/Swift Build. It keeps the UUID and native signature and requires actual `codesign --verify --strict` plus correct native process exit/output before raw hash comparison. See [Swift Build linker discussion](https://forums.swift.org/t/compile-cache-key-instability-from-non-deterministic-macro-plugin-binaries/86695) and [Apple TN3178](https://developer.apple.com/documentation/technotes/tn3178-checking-for-and-resolving-build-uuid-problems). On early runtime failure, the raw original binary and exit/status/stderr/metadata are now preserved instead of disappearing. No product flags or signature stripping, no artifact normalization. The new Mac candidate awaits actual host proof, and is the final scoped attempt.
+
+The North Star policy result passed; organization baseline failures are separate. No product or device support is inferred.

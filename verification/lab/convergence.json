@@ -1,0 +1,1933 @@
+{
+  "schema": 1,
+  "captured_at_utc": "2026-12-26T20:29:41Z",
+  "release_claim": false,
+  "physical_device": false,
+  "scope": "Frozen development planning; local dry-run Git trees not merge, build or release proof",
+  "nodes": [
+    {
+      "id": "exact#2",
+      "repo": "Wawona/exact",
+      "pr": 2,
+      "branch": "feat/exact3-wawona-platforms-hermes",
+      "head": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "tree": "f4cd4bd4003c044aea9ed603c214173a61a29482",
+      "base_branch": "exact3-upstream-base",
+      "base": "040fb9ae6c0775eb124309e387b815b4a0767720",
+      "merge_base": "040fb9ae6c0775eb124309e387b815b4a0767720",
+      "compare_status": "ahead",
+      "ahead": 18,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 53,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "android/hybrid/app/src/main/java/exact/android/CanvasPrimitives.kt",
+        "android/hybrid/app/src/main/java/exact/android/ExactCanvasView.kt",
+        "android/hybrid/app/src/main/java/exact/android/ExactFieldHost.kt",
+        "android/hybrid/app/src/main/java/exact/android/Scene.kt",
+        "android/hybrid/app/src/main/java/exact/android/page/ExactPage.kt",
+        "android/hybrid/build.sh",
+        "android/hybrid/src/delta.rs",
+        "android/hybrid/src/jni/page.rs",
+        "android/hybrid/src/window.rs",
+        "android/tool/src/hybrid_verify.rs",
+        "android/tool/src/hybrid_verify/package.rs",
+        "android/tool/src/native_views.rs",
+        "apple/swift/Applier.swift",
+        "apple/swift/ApplierApply.swift",
+        "apple/swift/ImageView.swift",
+        "apple/swift/InsetSearchTextField.swift",
+        "apple/tool/src/build/swift_link.rs",
+        "cli/src/ops/check.rs",
+        "engine/core-data/src/host_facts.rs",
+        "engine/core-engine/src/data.rs",
+        "engine/core-engine/src/input.rs",
+        "engine/core-engine/src/input/controls.rs",
+        "engine/core-plan/src/state/turns.rs",
+        "host/asteroid/Cargo.toml",
+        "host/asteroid/src/lib.rs",
+        "host/asteroid/src/qt.rs",
+        "host/macos/src/build.rs",
+        "host/macos/src/lib.rs",
+        "host/macos/src/links.rs",
+        "host/macos/src/links_optional.rs",
+        "host/macos/swift/Applier.swift",
+        "host/macos/swift/Chrome.swift",
+        "host/macos/swift/Controls.swift",
+        "host/macos/swift/Field.swift",
+        "host/macos/swift/FormControls.swift",
+        "host/macos/swift/Images.swift",
+        "host/macos/swift/MacSidebarSplit.swift",
+        "host/macos/swift/SessionView.swift",
+        "host/macos/swift/Text.swift",
+        "host/trials/tvos/Info.plist",
+        "host/trials/visionos/Info.plist",
+        "js/api/src/hermes.rs",
+        "js/api/src/lib.rs",
+        "kernel/tables/schema.json",
+        "labs/native-ui-ref/macos-search-split-lab.swift",
+        "tools/browser/app.schema.json",
+        "web/src/output.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "owner_base",
+      "requires": []
+    },
+    {
+      "id": "exact#3",
+      "repo": "Wawona/exact",
+      "pr": 3,
+      "branch": "ben/linux-exact3-native",
+      "head": "e7abe9d7a231bafac10007bb972b05275a495d9a",
+      "tree": "aded6984e2bf86682253659e7915d8f6714cab4d",
+      "base_branch": "feat/exact3-wawona-platforms-hermes",
+      "base": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "merge_base": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "compare_status": "diverged",
+      "ahead": 35,
+      "behind": 7,
+      "github_mergeable": true,
+      "changed_paths": 90,
+      "base_changed_paths": 6,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.lock",
+        "cli/src/ops/linux.rs",
+        "cli/src/ops/linux/providers.rs",
+        "cli/src/ops/linux/providers/libraries.rs",
+        "cli/src/ops/linux/providers/rustc-wrapper.sh",
+        "cli/src/ops/linux/providers/workspace.rs",
+        "cli/src/ops/linux/tests.rs",
+        "cli/src/ops/linux/updates.rs",
+        "engine/core-engine/src/terminal_companion.rs",
+        "host/linux/Cargo.toml",
+        "host/linux/api/src/documents.rs",
+        "host/linux/api/src/images.rs",
+        "host/linux/api/src/lib.rs",
+        "host/linux/api/src/presenter.rs",
+        "host/linux/api/src/providers.rs",
+        "host/linux/src/desktop.rs",
+        "host/linux/src/desktop/chrome.rs",
+        "host/linux/src/desktop/direct.rs",
+        "host/linux/src/desktop/direct/access.rs",
+        "host/linux/src/desktop/direct/tests.rs",
+        "host/linux/src/desktop/entry.rs",
+        "host/linux/src/desktop/linked_providers.rs",
+        "host/linux/src/desktop/native.rs",
+        "host/linux/src/desktop/native/content.rs",
+        "host/linux/src/desktop/origin_tests.rs",
+        "host/linux/src/desktop/script.rs",
+        "host/linux/src/desktop/windows.rs",
+        "host/linux/src/desktop/worker.rs",
+        "host/linux/src/desktop/worker/start.rs",
+        "host/linux/src/host.rs",
+        "host/linux/src/host/typing.rs",
+        "host/linux/src/lib.rs",
+        "host/linux/src/navigation.rs",
+        "host/linux/src/paint.rs",
+        "host/linux/src/settings.rs",
+        "host/linux/src/settings/tests.rs",
+        "host/linux/tests/desktop.rs",
+        "host/linux/tests/desktop/demo-admission-v54.json",
+        "host/linux/tests/desktop/metadata.rs",
+        "host/linux/tests/desktop/native.rs",
+        "host/linux/tests/desktop/projection.rs",
+        "host/linux/tests/desktop/row_program.rs",
+        "host/linux/tests/desktop/semantics.rs",
+        "host/linux/tests/route-modal.contract",
+        "host/linux/tests/support/panes.rs",
+        "kernel/schema/src/symbols.rs",
+        "kernel/tables/schema.json",
+        "modules/schema/src/codegen/linux.rs",
+        "modules/schema/src/local/tests.rs",
+        "scripts/stage-linux-provider-sdk.py"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "f5260a12b2790780c92da5733f00271dd6f9aea1",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "exact#2"
+      ]
+    },
+    {
+      "id": "exact#4",
+      "repo": "Wawona/exact",
+      "pr": 4,
+      "branch": "ben/asteroidos-exact3-native",
+      "head": "adb8ac1e0bf33f5dd8af517146f1321a31a719a2",
+      "tree": "a407dc182261c08a58d2cf6dc198f2335fb3b3dd",
+      "base_branch": "feat/exact3-wawona-platforms-hermes",
+      "base": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "merge_base": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "compare_status": "diverged",
+      "ahead": 76,
+      "behind": 7,
+      "github_mergeable": true,
+      "changed_paths": 558,
+      "base_changed_paths": 6,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.lock",
+        "host/asteroid/Cargo.toml",
+        "host/asteroid/examples/native_adaptive_view_driver.rs",
+        "host/asteroid/examples/native_pair_driver.rs",
+        "host/asteroid/examples/native_view_driver.rs",
+        "host/asteroid/qt/ExactActionRow.qml",
+        "host/asteroid/qt/ExactCommandRow.qml",
+        "host/asteroid/qt/ExactSwitchRow.qml",
+        "host/asteroid/qt/build-sdk.sh",
+        "host/asteroid/qt/capture_web_reference.py",
+        "host/asteroid/qt/evidence-001.json",
+        "host/asteroid/qt/evidence-002.json",
+        "host/asteroid/qt/evidence-003.json",
+        "host/asteroid/qt/evidence-004.json",
+        "host/asteroid/qt/exact-demo-matrix.json",
+        "host/asteroid/qt/lab/main.cpp",
+        "host/asteroid/qt/lab/main.qml",
+        "host/asteroid/qt/pairs/ExactReferenceList.qml",
+        "host/asteroid/qt/pairs/build-original.sh",
+        "host/asteroid/qt/pairs/contracts/alarm.contract",
+        "host/asteroid/qt/pairs/contracts/app.json",
+        "host/asteroid/qt/pairs/contracts/calculator.contract",
+        "host/asteroid/qt/pairs/contracts/calendar.contract",
+        "host/asteroid/qt/pairs/contracts/flashlight.contract",
+        "host/asteroid/qt/pairs/contracts/hello.contract",
+        "host/asteroid/qt/pairs/contracts/music.contract",
+        "host/asteroid/qt/pairs/contracts/settings.contract",
+        "host/asteroid/qt/pairs/contracts/stopwatch.contract",
+        "host/asteroid/qt/pairs/contracts/timer.contract",
+        "host/asteroid/qt/pairs/contracts/weather.contract",
+        "host/asteroid/qt/pairs/contracts/weatherfetch.contract",
+        "host/asteroid/qt/pairs/evidence-005.json",
+        "host/asteroid/qt/pairs/matrix.json",
+        "host/asteroid/qt/pairs/native/ExactNativePair.qml",
+        "host/asteroid/qt/pairs/native/ExactReferenceGrid.qml",
+        "host/asteroid/qt/pairs/native/app.json",
+        "host/asteroid/qt/pairs/native/download-verified.py",
+        "host/asteroid/qt/pairs/native/hello.contract",
+        "host/asteroid/qt/pairs/native/main.cpp",
+        "host/asteroid/qt/pairs/native/offscreen-square.json",
+        "host/asteroid/qt/pairs/native/scroll-reference.contract",
+        "host/asteroid/qt/pairs/native/sdk-lock.json",
+        "host/asteroid/qt/pairs/native/shape_fixture.py",
+        "host/asteroid/qt/pairs/native/stock-stopwatch-probe.cpp",
+        "host/asteroid/qt/pairs/native/swipe-reference.contract",
+        "host/asteroid/qt/pairs/native/verify-desktop.sh",
+        "host/asteroid/qt/pairs/native/verify-driver-protocol.py",
+        "host/asteroid/qt/pairs/native/verify-native-demo-catalog.py",
+        "host/asteroid/qt/pairs/native/verify-native-icons.py",
+        "host/asteroid/qt/pairs/native/verify-native-laps.py",
+        "host/asteroid/qt/pairs/native/verify-native-scroll.py",
+        "host/asteroid/qt/pairs/native/verify-native-shader.py",
+        "host/asteroid/qt/pairs/native/verify-shapes.py",
+        "host/asteroid/qt/pairs/native/verify-stopwatch-shapes.py",
+        "host/asteroid/qt/pairs/native/verify-stopwatch.py",
+        "host/asteroid/qt/pairs/native/verify-wawona-product.sh",
+        "host/asteroid/qt/pairs/native/view-fixture/adaptive.contract",
+        "host/asteroid/qt/pairs/native/view-fixture/app.contract",
+        "host/asteroid/qt/pairs/native/view-fixture/app.json",
+        "host/asteroid/qt/pairs/native/view-fixture/modules/watch/module.contract",
+        "host/asteroid/qt/pairs/native/watch-profiles.json",
+        "host/asteroid/qt/supported-web-matrix.json",
+        "host/asteroid/qt/watch-mask-demo-overlay.json",
+        "host/asteroid/qt/watch-region-mask-coverage.json",
+        "host/asteroid/src/band_calls.rs",
+        "host/asteroid/src/geometry.rs",
+        "host/asteroid/src/lib.rs",
+        "host/asteroid/src/native_views.rs",
+        "host/asteroid/src/pager.rs",
+        "host/asteroid/src/pairs.rs",
+        "host/asteroid/src/qt.rs",
+        "host/asteroid/src/region.rs",
+        "host/asteroid/src/scroll.rs",
+        "host/asteroid/src/swipe.rs",
+        "host/linux/Cargo.toml",
+        "host/linux/src/host.rs",
+        "host/linux/src/host/native_actions.rs",
+        "host/linux/src/host/native_actions/demo_matrix.rs",
+        "host/linux/src/host/stage_tests.rs",
+        "host/linux/src/lib.rs",
+        "host/linux/src/paint.rs",
+        "kernel/schema/src/symbols.rs",
+        "kernel/tables/schema.json",
+        "web/examples/watch_reference.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "3bf3bafcf54d6fa2479c9fd61e6ecb03966718e9",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "exact#2"
+      ]
+    },
+    {
+      "id": "exact#5",
+      "repo": "Wawona/exact",
+      "pr": 5,
+      "branch": "ben/wearos-exact3-native",
+      "head": "1342cf3abfaa40e21c12c6c98e6d11921da5de8e",
+      "tree": "034367dba6333215db749056111fe2525c95e4d1",
+      "base_branch": "feat/exact3-wawona-platforms-hermes",
+      "base": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "merge_base": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "compare_status": "diverged",
+      "ahead": 30,
+      "behind": 12,
+      "github_mergeable": true,
+      "changed_paths": 77,
+      "base_changed_paths": 11,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.lock",
+        "android/gradle-sdk-packager/build.gradle.kts",
+        "android/gradle-sdk-packager/fixtures/wear-native-sdk/app.properties",
+        "android/gradle-sdk-packager/fixtures/wear-native-sdk/java/exact/gradlefixture/NativeSdkActivity.java",
+        "android/gradle-sdk-packager/fixtures/wear-native-sdk/proguard-rules.pro",
+        "android/gradle-sdk-packager/gradle.lockfile",
+        "android/gradle-sdk-packager/gradle.properties",
+        "android/gradle-sdk-packager/settings.gradle.kts",
+        "android/gradle-sdk-packager/tests/GradleProviderClasspath.java",
+        "android/gradle-sdk-packager/tests/RebindProviderMarker.java",
+        "android/gradle-sdk-packager/tests/VerifyWearFixtureManifest.java",
+        "android/gradle-sdk-packager/tests/VerifyWearFixtureUi.java",
+        "android/hybrid/app/src/main/java/exact/android/CanvasHitTest.kt",
+        "android/hybrid/app/src/main/java/exact/android/ExactCanvasView.kt",
+        "android/hybrid/app/src/main/java/exact/android/ExactWindowInsets.kt",
+        "android/hybrid/app/src/main/java/exact/android/WearViewport.kt",
+        "android/hybrid/app/src/main/java/exact/android/page/ExactPage.kt",
+        "android/hybrid/build.sh",
+        "android/hybrid/tests/jvm/AndroidHybridRegressionTest.kt",
+        "android/hybrid/tests/jvm/WearViewportTest.kt",
+        "android/hybrid/tests/jvm_regressions.rs",
+        "android/tool/Cargo.toml",
+        "android/tool/src/hybrid_verify.rs",
+        "android/tool/src/hybrid_verify/package/tests.rs",
+        "android/tool/src/hybrid_verify_tests.rs",
+        "android/tool/src/main.rs",
+        "android/tool/src/native_views.rs",
+        "android/tool/src/native_views/gradle_assembly.rs",
+        "android/tool/src/native_views/resources.rs",
+        "android/tool/src/native_views/resources/tests.rs",
+        "android/tool/src/sdk.rs",
+        "android/tool/src/tool.rs",
+        "android/tool/src/verify.rs",
+        "apps/wear-material3-reference/app.contract",
+        "apps/wear-material3-reference/app.json",
+        "apps/wear-material3-reference/modules/wear-material3/android/SDK/build.gradle.kts",
+        "apps/wear-material3-reference/modules/wear-material3/android/SDK/gradle.lockfile",
+        "apps/wear-material3-reference/modules/wear-material3/android/SDK/gradle.properties",
+        "apps/wear-material3-reference/modules/wear-material3/android/SDK/settings.gradle.kts",
+        "apps/wear-material3-reference/modules/wear-material3/android/SDK/src/main/java/exact/wear/material3/WearMaterialScreen.kt",
+        "apps/wear-material3-reference/modules/wear-material3/android/WearMaterialModule.kt",
+        "apps/wear-material3-reference/modules/wear-material3/module.contract",
+        "toolchain/api/src/android_sdk.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "c20f0df02bcf3c2cb650f51fe0d422bd7e556966",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "exact#2"
+      ]
+    },
+    {
+      "id": "exact#7",
+      "repo": "Wawona/exact",
+      "pr": 7,
+      "branch": "ben/web-native-accent-contrast",
+      "head": "ad05d6d434de4e95d33581c97669ef8b73fb6c1c",
+      "tree": "ef0df7772e990b55ce670b653d2fb6b65a064d43",
+      "base_branch": "feat/exact3-wawona-platforms-hermes",
+      "base": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "merge_base": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "compare_status": "diverged",
+      "ahead": 2,
+      "behind": 7,
+      "github_mergeable": true,
+      "changed_paths": 3,
+      "base_changed_paths": 6,
+      "base_overlap": [],
+      "runtime_paths": [
+        "kernel/style/src/style/roles.rs",
+        "web/src/output.rs",
+        "web/src/output_tests.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "bcdd697a37413e2da47cc88a4d79f055c919b5f8",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "exact#2"
+      ]
+    },
+    {
+      "id": "wawona#256",
+      "repo": "Wawona/Wawona",
+      "pr": 256,
+      "branch": "cursor/windows-native-wayland-present",
+      "head": "7bdc3b9dd6144b393382b850a171f5a2904d7d36",
+      "tree": "bee501ef015888655d735f5392a5123390bc5ee1",
+      "base_branch": "development",
+      "base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "compare_status": "ahead",
+      "ahead": 63,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 1151,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        ".agent-device/deps-migration-inventory-macosx.json",
+        ".cargo/config.toml",
+        ".gitattributes",
+        ".gitignore",
+        "Cargo.lock",
+        "Cargo.toml",
+        "Tests/iosurface-lab/main.rs",
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "crates/wawona-portable-io/Cargo.toml",
+        "crates/wawona-portable-io/src/lib.rs",
+        "crates/wawona-portable-io/src/unix.rs",
+        "crates/wawona-portable-io/src/windows.rs",
+        "crates/wawona-portable-io/tests/windows_peer.rs",
+        "crates/wawona-portable-io/tests/windows_transfer.rs",
+        "crates/wawona-windows-host/Cargo.toml",
+        "crates/wawona-windows-host/c/libwayland-shm-client.c",
+        "crates/wawona-windows-host/src/bin/wawona-dmabuf-probe.rs",
+        "crates/wawona-windows-host/src/bin/wawona-machine-session.rs",
+        "crates/wawona-windows-host/src/bin/wawona-ole-drag-source.rs",
+        "crates/wawona-windows-host/src/bin/wawona-wayland-client.rs",
+        "crates/wawona-windows-host/src/bin/wawona-wayland-decoration-client.rs",
+        "crates/wawona-windows-host/src/bin/wawona-wayland-dnd-client.rs",
+        "crates/wawona-windows-host/src/bin/wawona-wayland-text-client.rs",
+        "crates/wawona-windows-host/src/bin/wawona-windows-gate.rs",
+        "crates/wawona-windows-host/src/bridge.rs",
+        "crates/wawona-windows-host/src/clipboard.rs",
+        "crates/wawona-windows-host/src/decoration.rs",
+        "crates/wawona-windows-host/src/demo.rs",
+        "crates/wawona-windows-host/src/desktop.rs",
+        "crates/wawona-windows-host/src/drop.rs",
+        "crates/wawona-windows-host/src/frame.rs",
+        "crates/wawona-windows-host/src/gpu_capability.rs",
+        "crates/wawona-windows-host/src/ime.rs",
+        "crates/wawona-windows-host/src/input.rs",
+        "crates/wawona-windows-host/src/ipc.rs",
+        "crates/wawona-windows-host/src/main.rs",
+        "crates/wawona-windows-host/src/present.rs",
+        "crates/wawona-windows-host/src/session_identity.rs",
+        "crates/wawona-windows-host/src/wayland.rs",
+        "platforms.json",
+        "src/bin/wawona-linux-ui.rs",
+        "src/bin/wawona-macos-compositor-host.rs",
+        "src/core/compositor.rs",
+        "src/core/input/xkb.rs",
+        "src/core/ipc.rs",
+        "src/core/socket_manager.rs",
+        "src/core/state/mod.rs",
+        "src/core/state/surfaces.rs",
+        "src/core/state/windows.rs",
+        "src/core/wayland/ext/darwin_ipc.rs",
+        "src/core/wayland/ext/data_control.rs",
+        "src/core/wayland/ext/drm_lease.rs",
+        "src/core/wayland/ext/gtk_primary_selection.rs",
+        "src/core/wayland/ext/input_method_v1.rs",
+        "src/core/wayland/ext/linux_dmabuf.rs",
+        "src/core/wayland/ext/linux_drm_syncobj.rs",
+        "src/core/wayland/ext/linux_explicit_sync.rs",
+        "src/core/wayland/ext/mod.rs",
+        "src/core/wayland/host_im.rs",
+        "src/core/wayland/mod.rs",
+        "src/core/wayland/selection_proxy.rs",
+        "src/core/wayland/wayland/display.rs",
+        "src/core/wayland/wlr/data_control.rs",
+        "src/core/wayland/wlr/gamma_control.rs",
+        "src/core/wayland/xdg/decoration.rs",
+        "src/core/wayland/xdg/extension_handlers.rs",
+        "src/core/wayland/xdg/shell_handler.rs",
+        "src/core/wayland/xdg/surface_validation.rs",
+        "src/darwin_cli/commands.rs",
+        "src/darwin_cli/format.rs",
+        "src/domain/quit_policy.rs",
+        "src/ffi/api.rs",
+        "src/ffi/bridge_present.rs",
+        "src/ffi/c_api.rs",
+        "src/ffi/ssh.rs",
+        "src/ffi/types.rs",
+        "src/linux/runtime.rs",
+        "src/linux/ui/terminal/session.rs",
+        "src/linux/ui/terminal/view.rs",
+        "src/tests/data_device.rs",
+        "src/tests/fs_compose.rs",
+        "src/tests/harness.rs",
+        "src/tests/integration.rs",
+        "src/tests/text_input.rs",
+        "src/tests/touch.rs",
+        "src/util/logging.rs",
+        "src/util/ssh.rs",
+        "xtask/src/deps/migrate.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#259"
+      ]
+    },
+    {
+      "id": "wawona#257",
+      "repo": "Wawona/Wawona",
+      "pr": 257,
+      "branch": "feat/exact3-bridge-matrix-guide",
+      "head": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "tree": "c68737dbdbfca0809bc92d424b1ef722ba7841b9",
+      "base_branch": "development",
+      "base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "compare_status": "ahead",
+      "ahead": 38,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 241,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Tests/ios-xcuitest/HostApp.swift",
+        "Tests/ios-xcuitest/WawonaProductUITests.swift",
+        "Tests/ios-xcuitest/wl_shm_handshake_client.py",
+        "apps/wawona-exact3/.gitignore",
+        "apps/wawona-exact3/.posit/workbench.json",
+        "apps/wawona-exact3/Cargo.lock",
+        "apps/wawona-exact3/Cargo.toml",
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/app.json",
+        "apps/wawona-exact3/app.ts",
+        "apps/wawona-exact3/art/Wawona.icon/icon.json",
+        "apps/wawona-exact3/assets/icon.ico",
+        "apps/wawona-exact3/data/Cargo.toml",
+        "apps/wawona-exact3/data/src/catalog.rs",
+        "apps/wawona-exact3/data/src/fuzzy.rs",
+        "apps/wawona-exact3/data/src/lib.rs",
+        "apps/wawona-exact3/data/src/profiles.rs",
+        "apps/wawona-exact3/logic/Cargo.toml",
+        "apps/wawona-exact3/logic/src/lib.rs",
+        "apps/wawona-exact3/modules/wawona-present/ios/WawonaPresent.swift",
+        "apps/wawona-exact3/modules/wawona-present/linux/lib.rs",
+        "apps/wawona-exact3/modules/wawona-present/macos/CompositorHostArgv.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/CompositorHostInProcess.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/HostKeymap.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/Organization.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/PortPresentation.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/Present.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/RootlessInputView.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/RootlessMetalWindow.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/RootlessPresentRouter.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/WWNMetalLab.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/WWNRootlessPresentScheduler.swift",
+        "apps/wawona-exact3/modules/wawona-present/macos/WawonaProcessLock.swift",
+        "apps/wawona-exact3/modules/wawona-present/module.contract",
+        "apps/wawona-exact3/modules/wawona-present/web/index.js",
+        "apps/wawona-exact3/package.json",
+        "apps/wawona-exact3/rust-toolchain.toml",
+        "apps/wawona-exact3/store.rs",
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "crates/wawona-bridge/src/ws_bridge_impl.rs",
+        "exact3-integration.toml",
+        "labs/native-ui-ref/macos-appkit/main.swift",
+        "scripts/install-wwn-mcp.sh",
+        "scripts/run_ios_xcuitest.sh",
+        "scripts/wwn-mcp",
+        "xtask/src/main.rs",
+        "xtask/src/ui_matrix.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "owner_base",
+      "requires": [
+        "exact#2",
+        "wawona#259"
+      ]
+    },
+    {
+      "id": "wawona#258",
+      "repo": "Wawona/Wawona",
+      "pr": 258,
+      "branch": "ben/linux-exact3-product",
+      "head": "338ca16c7d61a8ba8233d375ad52e83fa6389064",
+      "tree": "c022078e48625dedcbffebdaff70e7788fcbb57d",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "40d6ff425b7137fad5083d8e19b9ade5e0574d71",
+      "compare_status": "diverged",
+      "ahead": 53,
+      "behind": 31,
+      "github_mergeable": false,
+      "changed_paths": 195,
+      "base_changed_paths": 186,
+      "base_overlap": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/app.json",
+        "exact3-integration.toml"
+      ],
+      "runtime_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/app.json",
+        "apps/wawona-exact3/modules/wawona-present/linux/lib.rs",
+        "apps/wawona-exact3/tests/web-shm-client.rs",
+        "build.rs",
+        "crates/wawona-bridge/Cargo.toml",
+        "crates/wawona-bridge/examples/linux_native_cpu_producer.rs",
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "crates/wawona-bridge/src/lib.rs",
+        "crates/wawona-bridge/src/pool.rs",
+        "crates/wawona-bridge/src/protocol.rs",
+        "crates/wawona-bridge/src/read_only_viewer.rs",
+        "crates/wawona-bridge/src/read_only_viewer/pointer.rs",
+        "crates/wawona-bridge/src/seat.rs",
+        "crates/wawona-bridge/src/shm_transport.rs",
+        "crates/wawona-bridge/src/ws_bridge_impl.rs",
+        "crates/wawona-bridge/tests/read_only_viewer_host.rs",
+        "crates/wawona-guest-agent/src/main.rs",
+        "exact3-integration.toml",
+        "src/bin/wawona-bridge-wayland-guest.rs",
+        "src/core/compositor.rs",
+        "src/core/input/xkb.rs",
+        "src/ffi/api.rs",
+        "src/ffi/bridge_present.rs",
+        "src/ffi/bridge_viewer.rs",
+        "src/ffi/c_api.rs",
+        "src/ffi/mod.rs",
+        "verification/linux-exact3/native-client.contract",
+        "verification/linux-exact3/native-client.ts",
+        "verification/linux-exact3/native-interaction.py",
+        "verification/linux-exact3/native-window-resize.py",
+        "verification/linux-exact3/responsive-v54.patch",
+        "verification/linux-exact3/reuse-native-core.py",
+        "verification/linux-exact3/run-product-profile.sh",
+        "xtask/scripts/linux-core-frame-proof.py",
+        "xtask/scripts/linux-linker.sh",
+        "xtask/src/backend.rs",
+        "xtask/src/backend/linux.rs",
+        "xtask/src/backend/terminal_abi.rs",
+        "xtask/src/main.rs",
+        "xtask/src/proof_mac.rs"
+      ],
+      "dry_run": {
+        "state": "conflict",
+        "exit": 1,
+        "tree": "b01588069096682dfd080d08d2e6840d464b8239",
+        "conflicts": [
+          "apps/wawona-exact3/app.contract",
+          "exact3-integration.toml"
+        ]
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#257",
+        "wawona#269",
+        "wawona#260",
+        "exact#3"
+      ]
+    },
+    {
+      "id": "wawona#259",
+      "repo": "Wawona/Wawona",
+      "pr": 259,
+      "branch": "ben/north-star",
+      "head": "2e624ed50819f959ce5890cb47c84105f776b25e",
+      "tree": "d320ffa43567b837f7a46c2a4eaf8641221e95fe",
+      "base_branch": "development",
+      "base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "compare_status": "ahead",
+      "ahead": 8,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 19,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "platforms.json",
+        "verification/north-star/Cargo.lock",
+        "verification/north-star/Cargo.toml",
+        "verification/north-star/src/lib.rs",
+        "verification/north-star/src/main.rs",
+        "xtask/Cargo.lock",
+        "xtask/Cargo.toml",
+        "xtask/src/verify/mod.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "policy",
+      "requires": []
+    },
+    {
+      "id": "wawona#260",
+      "repo": "Wawona/Wawona",
+      "pr": 260,
+      "branch": "ben/web-exact3-authenticated-presentation",
+      "head": "3d85c42a909056600b8d578fd94747c4c981732c",
+      "tree": "c45af5f9f77cb75e9638dd51a5f8bf3f7ed937d9",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "1d60412135635341837a82720fd02f6baad29656",
+      "compare_status": "diverged",
+      "ahead": 41,
+      "behind": 13,
+      "github_mergeable": false,
+      "changed_paths": 402,
+      "base_changed_paths": 73,
+      "base_overlap": [
+        "apps/wawona-exact3/app.contract",
+        "exact3-integration.toml"
+      ],
+      "runtime_paths": [
+        "Cargo.toml",
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/modules/wawona-present/web/index.js",
+        "apps/wawona-exact3/tests/bridge-fixture/Cargo.lock",
+        "apps/wawona-exact3/tests/bridge-fixture/Cargo.toml",
+        "apps/wawona-exact3/tests/browser-present.mjs",
+        "apps/wawona-exact3/tests/browser-product.mjs",
+        "apps/wawona-exact3/tests/browser-wayland.mjs",
+        "apps/wawona-exact3/tests/cache-source-identity.sh",
+        "apps/wawona-exact3/tests/core-source-identity.py",
+        "apps/wawona-exact3/tests/web-shm-client.rs",
+        "build.rs",
+        "crates/wawona-bridge/examples/browser_fixture.rs",
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "crates/wawona-bridge/src/lib.rs",
+        "crates/wawona-bridge/src/pool.rs",
+        "crates/wawona-bridge/src/protocol.rs",
+        "crates/wawona-bridge/src/seat.rs",
+        "crates/wawona-bridge/src/shm_transport.rs",
+        "crates/wawona-bridge/src/ws_bridge_impl.rs",
+        "crates/wawona-guest-agent/src/main.rs",
+        "exact3-integration.toml",
+        "scripts/prepare-smithay-touch-cancel.py",
+        "scripts/wawona-bridge/apple-container-multi.sh",
+        "scripts/wawona-bridge/smoke-host.sh",
+        "scripts/wawona-bridge/start-host.sh",
+        "src/bin/wawona-bridge-wayland-guest.rs",
+        "src/core/compositor.rs",
+        "src/ffi/bridge_present.rs",
+        "tests/smithay-touch-cancel.rs",
+        "xtask/src/proof_mac.rs"
+      ],
+      "dry_run": {
+        "state": "conflict",
+        "exit": 1,
+        "tree": "9a00941ed3cef3f9ec90d426b31b551ed19a9200",
+        "conflicts": [
+          "apps/wawona-exact3/app.contract",
+          "exact3-integration.toml"
+        ]
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#257",
+        "wawona#269",
+        "exact#7"
+      ]
+    },
+    {
+      "id": "wawona#261",
+      "repo": "Wawona/Wawona",
+      "pr": 261,
+      "branch": "ben/android-exact3-native-package",
+      "head": "9643c3d877b774364db761519a95b9fa0d1f0b01",
+      "tree": "ca89ccdc99bd735598706530f44cd7206ddca47b",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "b62f385be385f9d72a99cf50bbeb3f2d21e26611",
+      "compare_status": "diverged",
+      "ahead": 7,
+      "behind": 24,
+      "github_mergeable": false,
+      "changed_paths": 20,
+      "base_changed_paths": 119,
+      "base_overlap": [],
+      "runtime_paths": [
+        "apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt",
+        "deps.sources.toml",
+        "src/core/compositor.rs",
+        "xtask/src/android_run.rs",
+        "xtask/src/backend.rs",
+        "xtask/src/deps/build.rs",
+        "xtask/src/exact_host.rs",
+        "xtask/src/main.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "84ae683ce17c3a94e12d8cd55df7d6cd8687d97f",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#257",
+        "wawona#269"
+      ]
+    },
+    {
+      "id": "wawona#262",
+      "repo": "Wawona/Wawona",
+      "pr": 262,
+      "branch": "ben/asteroidos-native-reference-proof",
+      "head": "6ec7563dbac30855b763b23424aac49726eeb48b",
+      "tree": "db07f46c563d7e3c55b032d880732b2ec769a0d4",
+      "base_branch": "development",
+      "base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "compare_status": "ahead",
+      "ahead": 39,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 1,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "proof_only",
+      "requires": [
+        "exact#4"
+      ]
+    },
+    {
+      "id": "wawona#265",
+      "repo": "Wawona/Wawona",
+      "pr": 265,
+      "branch": "ben/wearos-exact3-proof",
+      "head": "0b651f01be91a5de286c3d830b24e6c47cfb648e",
+      "tree": "b8d7eaac80ca9fd8919630ce7abe33eb5fb5a522",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "e34b8c6aeeee2efb5a6dd187c1b3b5acd0d9efa2",
+      "compare_status": "diverged",
+      "ahead": 37,
+      "behind": 15,
+      "github_mergeable": true,
+      "changed_paths": 228,
+      "base_changed_paths": 82,
+      "base_overlap": [],
+      "runtime_paths": [],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "89a2e5b77f309d65e1025d21ab1fee54a580438f",
+        "conflicts": []
+      },
+      "role": "proof_only",
+      "requires": [
+        "wawona#257",
+        "exact#5"
+      ]
+    },
+    {
+      "id": "wawona#269",
+      "repo": "Wawona/Wawona",
+      "pr": 269,
+      "branch": "ben/shared-profile-atomicity-v54",
+      "head": "432547919bc2ab62e02bde73ec3d68576bece57c",
+      "tree": "ea88f608997410a65d1855373112f942ec201924",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "1d60412135635341837a82720fd02f6baad29656",
+      "compare_status": "diverged",
+      "ahead": 3,
+      "behind": 13,
+      "github_mergeable": true,
+      "changed_paths": 19,
+      "base_changed_paths": 73,
+      "base_overlap": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/modules/wawona-profile-store/module.contract",
+        "apps/wawona-exact3/modules/wawona-profile-store/web/catalog-store.mjs",
+        "apps/wawona-exact3/modules/wawona-profile-store/web/index.mjs",
+        "apps/wawona-exact3/tests/check-profile-atomicity.sh",
+        "apps/wawona-exact3/tests/profile-atomicity.rs",
+        "apps/wawona-exact3/tests/profile-catalog-browser.mjs",
+        "src/domain/profile_store.rs",
+        "src/domain/profile_store/exact_catalog.rs",
+        "verification/profile-catalog-transaction/Cargo.lock",
+        "verification/profile-catalog-transaction/Cargo.toml",
+        "verification/profile-catalog-transaction/src/lib.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "f671aa59dfeee1e179082507c3ce0223988be049",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#257"
+      ]
+    },
+    {
+      "id": "wawona#270",
+      "repo": "Wawona/Wawona",
+      "pr": 270,
+      "branch": "ben/north-star-orchestration-lab",
+      "head": "08c594650560f88ef5634534a2983ea936158d1b",
+      "tree": "7b1e9b1817e683315f993845a74925e7141f57b2",
+      "base_branch": "ben/north-star",
+      "base": "2e624ed50819f959ce5890cb47c84105f776b25e",
+      "merge_base": "2e624ed50819f959ce5890cb47c84105f776b25e",
+      "compare_status": "ahead",
+      "ahead": 26,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 14,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "verification/lab/Cargo.lock",
+        "verification/lab/Cargo.toml",
+        "verification/lab/registry.json",
+        "verification/lab/src/build_graph.rs",
+        "verification/lab/src/main.rs",
+        "verification/lab/src/native_build.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "proof_only",
+      "requires": [
+        "wawona#259"
+      ]
+    },
+    {
+      "id": "wawona#272",
+      "repo": "Wawona/Wawona",
+      "pr": 272,
+      "branch": "ben/exact3-semantic-directional-tag-icons",
+      "head": "3a44bbd879b741b4e048901352f24914069e3095",
+      "tree": "3495bcc97a4f41c70a4843ea2bf2dc69db966926",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "1d60412135635341837a82720fd02f6baad29656",
+      "compare_status": "diverged",
+      "ahead": 1,
+      "behind": 13,
+      "github_mergeable": false,
+      "changed_paths": 1,
+      "base_changed_paths": 73,
+      "base_overlap": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "f01e5504b07833994f879a8cbe9251889ccb63f1",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#257",
+        "wawona#269",
+        "exact#4"
+      ]
+    },
+    {
+      "id": "wawona#273",
+      "repo": "Wawona/Wawona",
+      "pr": 273,
+      "branch": "ben/exact3-wearable-native-hit-targets",
+      "head": "dfc05771e769f4af1f7b0f3ed2f3b47f9a7b9158",
+      "tree": "90d5dbf3f19d9905b1ecbe32f0ad156eb2b845c4",
+      "base_branch": "ben/exact3-semantic-directional-tag-icons",
+      "base": "3a44bbd879b741b4e048901352f24914069e3095",
+      "merge_base": "3a44bbd879b741b4e048901352f24914069e3095",
+      "compare_status": "ahead",
+      "ahead": 1,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 1,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#272"
+      ]
+    },
+    {
+      "id": "wawona#274",
+      "repo": "Wawona/Wawona",
+      "pr": 274,
+      "branch": "ben/android-x86_64-native-product",
+      "head": "15171fcb94e02d964a74a910ae2cf19e78ff9551",
+      "tree": "47f599311cc9eeec2a43d854870faa315a53e22d",
+      "base_branch": "feat/exact3-bridge-matrix-guide",
+      "base": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "merge_base": "3b709512c1a49134ac7acf986e5345c4dac3c516",
+      "compare_status": "diverged",
+      "ahead": 17,
+      "behind": 12,
+      "github_mergeable": false,
+      "changed_paths": 89,
+      "base_changed_paths": 72,
+      "base_overlap": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt",
+        "deps.sources.toml",
+        "scripts/android-x86-proof/AndroidUiEvidence.java",
+        "scripts/android-x86-proof/replay.sh",
+        "src/core/compositor.rs",
+        "src/ffi/c_api.rs",
+        "xtask/src/android_run.rs",
+        "xtask/src/backend.rs",
+        "xtask/src/deps/build.rs",
+        "xtask/src/exact_host.rs",
+        "xtask/src/main.rs",
+        "xtask/src/product.rs",
+        "xtask/src/slices.rs"
+      ],
+      "dry_run": {
+        "state": "conflict",
+        "exit": 1,
+        "tree": "b9fbd5d21c872be920101ee5f0491d7342832783",
+        "conflicts": [
+          "apps/wawona-exact3/app.contract"
+        ]
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#261"
+      ]
+    },
+    {
+      "id": "wawona#275",
+      "repo": "Wawona/Wawona",
+      "pr": 275,
+      "branch": "ben/exact3-wearable-settings-scroll",
+      "head": "88a51169167140615aab2485adc9cd0dd8765880",
+      "tree": "d4395e0e957d6e96eba7b26026e6b141cfaeb51e",
+      "base_branch": "ben/exact3-wearable-native-hit-targets",
+      "base": "dfc05771e769f4af1f7b0f3ed2f3b47f9a7b9158",
+      "merge_base": "dfc05771e769f4af1f7b0f3ed2f3b47f9a7b9158",
+      "compare_status": "ahead",
+      "ahead": 2,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 1,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#273"
+      ]
+    },
+    {
+      "id": "wawona#276",
+      "repo": "Wawona/Wawona",
+      "pr": 276,
+      "branch": "ben/android-native-core-startup",
+      "head": "5e7d83bf072ee1ec449df7bb45632f5d48362e96",
+      "tree": "8afcd160e66a084f042024fa6bf395a2a5c0e075",
+      "base_branch": "ben/android-x86_64-native-product",
+      "base": "15171fcb94e02d964a74a910ae2cf19e78ff9551",
+      "merge_base": "e3f57f1d08172461dd9b2110c753ee1a189eee15",
+      "compare_status": "diverged",
+      "ahead": 3,
+      "behind": 2,
+      "github_mergeable": true,
+      "changed_paths": 20,
+      "base_changed_paths": 19,
+      "base_overlap": [],
+      "runtime_paths": [
+        "apps/wawona-exact3/modules/wawona-present/android/AndroidRuntimeData.kt",
+        "apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt",
+        "scripts/android-x86-proof/replay.sh",
+        "src/ffi/c_api.rs",
+        "xtask/src/android_xkb.rs",
+        "xtask/src/exact_host.rs",
+        "xtask/src/main.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "e7cf28a569b81decdb9e457ef1baa95f529e3b8d",
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#274"
+      ]
+    },
+    {
+      "id": "wawona#277",
+      "repo": "Wawona/Wawona",
+      "pr": 277,
+      "branch": "ben/shared-smithay-source-bootstrap",
+      "head": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+      "tree": "1eb044bdb960f91492b60a9b46252842b33eb3a7",
+      "base_branch": "ben/web-exact3-authenticated-presentation",
+      "base": "3d85c42a909056600b8d578fd94747c4c981732c",
+      "merge_base": "095ec21739cac957c15d270a118354e8297435ce",
+      "compare_status": "diverged",
+      "ahead": 4,
+      "behind": 7,
+      "github_mergeable": false,
+      "changed_paths": 21,
+      "base_changed_paths": 70,
+      "base_overlap": [],
+      "runtime_paths": [
+        ".gitattributes",
+        "xtask/Cargo.toml",
+        "xtask/src/bin/source-patch-bootstrap.rs",
+        "xtask/src/lib.rs",
+        "xtask/src/main.rs",
+        "xtask/src/source_patch_bootstrap_tests.rs",
+        "xtask/src/source_patches.rs"
+      ],
+      "dry_run": {
+        "state": "clean",
+        "exit": 0,
+        "tree": "e80ba9b801edfe8363c48f3f176e54ef0f7b815c",
+        "conflicts": []
+      },
+      "role": "source_profile",
+      "requires": [
+        "wawona#260"
+      ]
+    },
+    {
+      "id": "wawona#278",
+      "repo": "Wawona/Wawona",
+      "pr": 278,
+      "branch": "ben/asteroidos-native-frame-provider",
+      "head": "8593fb75d97906ac0162e149ae3c4fe9189af52b",
+      "tree": "dbae50971a7b4fd3388f5fe96734c97140958aea",
+      "base_branch": "ben/exact3-wearable-settings-scroll",
+      "base": "88a51169167140615aab2485adc9cd0dd8765880",
+      "merge_base": "88a51169167140615aab2485adc9cd0dd8765880",
+      "compare_status": "ahead",
+      "ahead": 22,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 196,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.cpp",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/WawonaFrameView.hpp",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/form-factor-baseline-046.json",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/native-frame-probe.cpp",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/native-product-mount.cpp",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/native_geometry_gate.py",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/qtwebsockets-lock.json",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/test_native_geometry_gate.py",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-product-shapes.py",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/verify-native-settings-navigation.py",
+        "apps/wawona-exact3/modules/wawona-present/asteroidos/verify-real-native-frame.py"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#275",
+        "wawona#262",
+        "wawona#260",
+        "exact#4"
+      ]
+    },
+    {
+      "id": "wawona#279",
+      "repo": "Wawona/Wawona",
+      "pr": 279,
+      "branch": "ben/android-shm-proof-source",
+      "head": "0187f3e70666c0cefe8c38c06b068a0a648227ed",
+      "tree": "5b6a4be6074eef6aa6281a096f1ba2657a689c6c",
+      "base_branch": "ben/android-native-core-startup",
+      "base": "5e7d83bf072ee1ec449df7bb45632f5d48362e96",
+      "merge_base": "5e7d83bf072ee1ec449df7bb45632f5d48362e96",
+      "compare_status": "ahead",
+      "ahead": 6,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 58,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.toml",
+        "apps/wawona-exact3/modules/wawona-present/android/SharedNativeShm.kt",
+        "apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt",
+        "scripts/android-x86-proof/AndroidShmColorEvidence.java",
+        "scripts/android-x86-proof/replay.sh",
+        "src/ffi/android_native_shm.rs",
+        "src/ffi/cpu_shm.rs",
+        "src/ffi/local_shm_probe.rs",
+        "src/ffi/mod.rs",
+        "xtask/src/backend.rs",
+        "xtask/src/exact_host.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#276"
+      ]
+    },
+    {
+      "id": "wawona#280",
+      "repo": "Wawona/Wawona",
+      "pr": 280,
+      "branch": "ben/smithay-windows-portable-convergence",
+      "head": "9670da02ec19564bdf8a20e842a839331b9769f2",
+      "tree": "40e71503cfc993a06ec87acce646f19a19823034",
+      "base_branch": "ben/shared-smithay-source-bootstrap",
+      "base": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+      "merge_base": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+      "compare_status": "ahead",
+      "ahead": 4,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 20,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "scripts/verify-windows-smithay-convergence.py"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "proof_only",
+      "requires": [
+        "wawona#277",
+        "wawona#256"
+      ]
+    },
+    {
+      "id": "wawona#281",
+      "repo": "Wawona/Wawona",
+      "pr": 281,
+      "branch": "ben/android-touch-proof-source",
+      "head": "87ce8ac257ae10195016d36ea37ceb5a3dd04c30",
+      "tree": "2014b28091169068d449eeeadb00909a569310b6",
+      "base_branch": "ben/android-shm-proof-source",
+      "base": "0187f3e70666c0cefe8c38c06b068a0a648227ed",
+      "merge_base": "0187f3e70666c0cefe8c38c06b068a0a648227ed",
+      "compare_status": "ahead",
+      "ahead": 3,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 76,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        "Cargo.toml",
+        "apps/wawona-exact3/modules/wawona-present/android/SharedNativeShm.kt",
+        "scripts/android-x86-proof/AndroidShmColorEvidence.java",
+        "scripts/android-x86-proof/AndroidUiEvidence.java",
+        "scripts/android-x86-proof/replay.sh",
+        "src/ffi/android_native_shm.rs",
+        "src/ffi/cpu_shm.rs",
+        "src/ffi/local_shm_probe.rs",
+        "xtask/src/backend.rs",
+        "xtask/src/exact_host.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "candidate",
+      "requires": [
+        "wawona#279",
+        "wawona#277"
+      ]
+    },
+    {
+      "id": "wawona#282",
+      "repo": "Wawona/Wawona",
+      "pr": 282,
+      "branch": "ben/smithay-windows-authenticated-profile",
+      "head": "8ced765b67fa29761c1232787dc05f99cebd2db9",
+      "tree": "11b4473b7a4ec8429db051b48c8dd8de0730a725",
+      "base_branch": "ben/smithay-windows-portable-convergence",
+      "base": "9670da02ec19564bdf8a20e842a839331b9769f2",
+      "merge_base": "9670da02ec19564bdf8a20e842a839331b9769f2",
+      "compare_status": "ahead",
+      "ahead": 2,
+      "behind": 0,
+      "github_mergeable": true,
+      "changed_paths": 25,
+      "base_changed_paths": 0,
+      "base_overlap": [],
+      "runtime_paths": [
+        ".gitattributes",
+        "scripts/verify-windows-smithay-profile.py",
+        "xtask/Cargo.toml",
+        "xtask/src/bin/smithay-windows-profile.rs",
+        "xtask/src/lib.rs",
+        "xtask/src/windows_smithay_profile.rs"
+      ],
+      "dry_run": {
+        "state": "base_ancestor",
+        "exit": null,
+        "tree": null,
+        "conflicts": []
+      },
+      "role": "source_profile",
+      "requires": [
+        "wawona#280",
+        "wawona#277"
+      ]
+    }
+  ],
+  "targets": {
+    "ios": {
+      "state": "blocked",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "next": "Reproduce local simulator XCUITest with pinned SDK and fail-closed runner; native storage and mobile protocol admission."
+    },
+    "ipados": {
+      "state": "blocked",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "next": "Same Apple harness plus iPad split, resize, rotation, keyboard/pointer and physical profile."
+    },
+    "macos": {
+      "state": "blocked",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "next": "Preserve AppKit native v54 parity; replay actual product/current durable store and physical interaction after shared pin."
+    },
+    "android": {
+      "state": "paused",
+      "nodes": [
+        "wawona#261",
+        "wawona#274",
+        "wawona#276",
+        "wawona#279",
+        "wawona#281",
+        "wawona#277",
+        "wawona#269"
+      ],
+      "next": "Converge signed native package and local SHM/input into common Contract/provider; physical, cancel, remote transport, GPU, IME open."
+    },
+    "web": {
+      "state": "paused",
+      "nodes": [
+        "wawona#260",
+        "exact#7",
+        "wawona#269"
+      ],
+      "next": "Reapply portable browser UI/transport while retaining current shared Contract; actual integrated current pin, durable product and physical/IME/multicontact."
+    },
+    "windows": {
+      "state": "blocked",
+      "nodes": [
+        "wawona#256",
+        "wawona#277",
+        "wawona#280",
+        "wawona#282",
+        "wawona#269"
+      ],
+      "next": "Resolve bridge host conflict on one portable core; generated source profile, no default lock mutation before native host/product proof."
+    },
+    "linux": {
+      "state": "active",
+      "nodes": [
+        "wawona#258",
+        "exact#3",
+        "wawona#260",
+        "wawona#269",
+        "wawona#277"
+      ],
+      "next": "Await actual native pointer integration run; reconcile shared Contract/pin, reuse canonical bridge and storage."
+    },
+    "wearos": {
+      "state": "paused",
+      "nodes": [
+        "wawona#265",
+        "exact#5",
+        "wawona#257",
+        "wawona#269"
+      ],
+      "next": "Corrected matched native emulator proof archived; converge actual Wawona product Contract/wearable primitives and stock layout gaps; no physical claim."
+    },
+    "asteroidos": {
+      "state": "blocked",
+      "nodes": [
+        "wawona#278",
+        "wawona#275",
+        "wawona#272",
+        "exact#4",
+        "wawona#262",
+        "wawona#260"
+      ],
+      "next": "050 zero-geometry Close Settings header: shared route/header regression before any new native jobs; 047 frame/input proof remains historical."
+    },
+    "visionos": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "next": "Native spatial/2D simulator, gaze/gesture, physical headset and app restrictions."
+    },
+    "tvos": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "next": "Stock focus and remote navigation, single display, permitted Wayland interaction."
+    },
+    "watchos": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257",
+        "wawona#273"
+      ],
+      "next": "Native crown/touch constrained shape/energy and permitted presentation."
+    },
+    "carplay": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "next": "Approved category and system-owned templates only; driver safety."
+    },
+    "android_auto": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "next": "Approved template/category, no custom freeform surfaces."
+    },
+    "external_display": {
+      "state": "planned",
+      "nodes": [
+        "wawona#257",
+        "wawona#256",
+        "wawona#258",
+        "wawona#274"
+      ],
+      "next": "Per host/device mirror vs extended, hotplug, input routing and permissions."
+    },
+    "iphone_duo": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "next": "Planned foldable category, no unverified device marketing claim."
+    },
+    "android_foldables": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#274"
+      ],
+      "next": "Actual adaptive emulator posture/hinge and physical foldable proof."
+    },
+    "android_xr": {
+      "state": "planned",
+      "nodes": [
+        "exact#2",
+        "wawona#274"
+      ],
+      "next": "XR panel and actual input constraints; native SDK and device proof."
+    }
+  },
+  "providers": {
+    "contract": {
+      "owner": "wawona#257",
+      "contributors": [
+        "wawona#258",
+        "wawona#260",
+        "wawona#269",
+        "wawona#274",
+        "wawona#272",
+        "wawona#273",
+        "wawona#275",
+        "wawona#278"
+      ],
+      "paths": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/app.json",
+        "apps/wawona-exact3/app.ts",
+        "exact3-integration.toml"
+      ],
+      "rule": "One shared product Contract/domain; resolve semantic changes against latest owner. Never replace with a platform fork."
+    },
+    "framework": {
+      "owner": "exact#2",
+      "contributors": [
+        "exact#3",
+        "exact#4",
+        "exact#5",
+        "exact#7"
+      ],
+      "paths": [
+        "Cargo.lock",
+        "kernel/schema/src/symbols.rs",
+        "web/src/output.rs"
+      ],
+      "rule": "Resolve semantic roles and feature/lock/provider closure once; independent clean merge-tree is not cumulative runtime compatibility."
+    },
+    "core": {
+      "owner": "wawona#257",
+      "contributors": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#260",
+        "wawona#261",
+        "wawona#274",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "paths": [
+        "src/core/compositor.rs",
+        "src/ffi/bridge_present.rs",
+        "src/ffi/c_api.rs",
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "rule": "One Rust core; consume portable ABI and scoped native host adapters. Never overwrite Windows guards."
+    },
+    "store": {
+      "owner": "wawona#269",
+      "contributors": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#260",
+        "wawona#274"
+      ],
+      "paths": [
+        "apps/wawona-exact3/modules/wawona-profile-store/module.contract",
+        "src/domain/profile_store.rs",
+        "apps/wawona-exact3/app.contract"
+      ],
+      "rule": "Candidate shared typed revisioned transaction. Native disk/IndexedDB receipt before Contract acknowledgment; current integration not verified."
+    },
+    "transport": {
+      "owner": "wawona#260",
+      "contributors": [
+        "wawona#257",
+        "wawona#256",
+        "wawona#258",
+        "wawona#278",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "paths": [
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "src/bin/wawona-bridge-wayland-guest.rs",
+        "src/ffi/bridge_present.rs"
+      ],
+      "rule": "One authenticated session/ownership and frame/input lifecycle, native adapters only. Local Android SHM and remote transport separate."
+    },
+    "smithay_source": {
+      "owner": "wawona#277",
+      "contributors": [
+        "wawona#256",
+        "wawona#280",
+        "wawona#282",
+        "wawona#281"
+      ],
+      "paths": [
+        "xtask/src/source_patches.rs",
+        "third_party/smithay-touch-cancel.patch",
+        "third_party/smithay-windows-portability.patch"
+      ],
+      "rule": "One authenticated stock 0.7.0 archive and common patch, ordered Windows-only delta. No canonical lock changes until scoped adoption verified."
+    },
+    "orchestration": {
+      "owner": "wawona#270",
+      "contributors": [
+        "wawona#259"
+      ],
+      "paths": [
+        "verification/lab/registry.json",
+        "platforms.json",
+        "NORTH_STAR.md"
+      ],
+      "rule": "Planning only, immutable evidence and separate active jobs; ledger remains authority."
+    }
+  },
+  "pair_checks": [
+    {
+      "repo": "Wawona/exact",
+      "left": "exact#3",
+      "right": "exact#4",
+      "merge_base": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "exit": 0,
+      "tree": "af00958ee647409e738e2764fc6289b2a9cab415",
+      "conflicts": []
+    },
+    {
+      "repo": "Wawona/exact",
+      "left": "exact#3",
+      "right": "exact#5",
+      "merge_base": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "exit": 0,
+      "tree": "f0b9aee4367ed8cdd42a78f0687c44371d853854",
+      "conflicts": []
+    },
+    {
+      "repo": "Wawona/exact",
+      "left": "exact#4",
+      "right": "exact#5",
+      "merge_base": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "exit": 0,
+      "tree": "6789f91497e6901af369b2ce99e58dcd46375f27",
+      "conflicts": []
+    },
+    {
+      "repo": "Wawona/Wawona",
+      "left": "wawona#256",
+      "right": "wawona#257",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "exit": 1,
+      "tree": "a4a22e5ca740095ed7e1914c3f310144be413922",
+      "conflicts": [
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs"
+      ]
+    }
+  ],
+  "active_jobs": [
+    {
+      "target": "linux",
+      "node": "wawona#258",
+      "run": 52003735387,
+      "job": 160789771894,
+      "state": "in_progress",
+      "source": "338ca16c7d61a8ba8233d375ad52e83fa6389064",
+      "reason": "native pointer integration; do not duplicate"
+    },
+    {
+      "target": "wearos",
+      "node": "wawona#265",
+      "run": 52000426908,
+      "job": 160779127328,
+      "state": "completed_archived",
+      "source": "0b651f01be91a5de286c3d830b24e6c47cfb648e",
+      "reason": "Agent archived exact corrected reference 76c1c61 after freeze; no duplicate native job, Wawona product pending convergence"
+    },
+    {
+      "target": "asteroidos",
+      "node": "wawona#278",
+      "run": 52000392186,
+      "job": 160779013631,
+      "state": "failed_stopped",
+      "source": "36f9b797d26b34171fb0b3434b645faac3535459",
+      "reason": "15 native actions applied; zero-sized Close Settings geometry, no further jobs"
+    }
+  ],
+  "apple_lane": {
+    "source": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+    "declared_exact_pin": "bcbc6b83ea8efe70fb3832fdf91ab2253826474b",
+    "reported_exact_pin": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+    "runner": "scripts/run_ios_xcuitest.sh",
+    "receipt": "docs/evidence/exact3-037/RECEIPT.md",
+    "state": "blocked_reproducibility",
+    "blockers": [
+      "Declared framework pin differs from reported 037 build; exact product source/test artifact bundle unbound.",
+      "Runner hardcodes local /Users app and /tmp project/client paths. Committed Tests/ios-xcuitest sources exist but project is absent.",
+      "Client failures and xcodebuild pipe failures masked by || true; shared sync directory is deleted and reused.",
+      "Declared SHA256SUMS.txt and raw xcresult absent from tracked 037 evidence tree; historical screenshots/JSON are not a fresh run.",
+      "Local simulator/platform dependencies and SDK availability must be probed on permitted Apple host; do not infer native runtime from build-for-testing."
+    ],
+    "prerequisites": [
+      "Resolve immutable product/framework pin and materialize native SDK inputs; parameterize app path, generated project, per-profile isolated sync + output, and committed test client.",
+      "Fail closed on client and xcodebuild exits, hash exact app bundle/package, captures and xcresult; never mark RUN_COMPLETE as success.",
+      "Discover actual simctl device/runtime IDs; prove iPhone/iPad native launch, gestures, rotation, stop/restart on same pinned artifact; physical devices separate.",
+      "Record Android provider, iOS deployment min and AF_UNIX permission constraints only if reproduced."
+    ],
+    "required_receipt_fields": [
+      "product_source",
+      "framework_source",
+      "contract_sha256",
+      "app_bundle_sha256",
+      "sdk_identity",
+      "simulator_profile",
+      "runner_source_sha256",
+      "client_source_sha256",
+      "build_exit",
+      "xcodebuild_exit",
+      "client_full_exit",
+      "client_restart_exit",
+      "socket_identity_and_teardown",
+      "capture_hashes",
+      "xcresult_sha256",
+      "physical_device_false"
+    ],
+    "observed_commands": [
+      [
+        "cargo",
+        "run",
+        "--locked",
+        "-p",
+        "exact-apple-tool",
+        "--",
+        "build",
+        "simulator",
+        "--app",
+        "<shared Contract path>",
+        "core"
+      ],
+      [
+        "xcrun",
+        "simctl",
+        "list",
+        "devices",
+        "available",
+        "-j"
+      ],
+      [
+        "xcodebuild",
+        "-version"
+      ],
+      [
+        "xcodebuild",
+        "test",
+        "-project",
+        "<generated project>",
+        "-scheme",
+        "WawonaProductUITests",
+        "-destination",
+        "id=<discovered simulator>",
+        "-resultBundlePath",
+        "<isolated result bundle>"
+      ]
+    ],
+    "command_scope": "Historical/required command shape, not executable until parameters, pinned inputs and fail-closed runner are admitted; no invocation by convergence CLI."
+  },
+  "proofs": [
+    {
+      "node": "wawona#260",
+      "state": "verified_development",
+      "source": "1af3914f374f8223dbf12f35e57ece8740a3a6e8",
+      "evidence": "3d85c42a909056600b8d578fd94747c4c981732c",
+      "exact": "ad05d6d434de4e95d33581c97669ef8b73fb6c1c",
+      "run": 51997122501,
+      "artifact": 17931885849,
+      "sha256": "e626de3fca0dff5da9512800a76699929feb2dc81d341c9a08702866724b0c60",
+      "scope": "Six actual native motion profiles, real wl_shm, fit negative, cancel and grant teardown; production core e072ab79. Earlier 30 profiles separately scoped.",
+      "limitations": "No current #257 merge; small single contact only, physical/IME/multitouch/GPU open, WPE cancel-only click suppression separately archived."
+    },
+    {
+      "node": "wawona#269",
+      "state": "verified_development",
+      "source": "92a8e4903c54bf6e60da33f79d8114f92e386943",
+      "evidence": "432547919bc2ab62e02bde73ec3d68576bece57c",
+      "exact": null,
+      "run": 51905369808,
+      "artifact": 17895992204,
+      "sha256": "a37ec0828ff1e636c2ccfcbf17e45adfa382bbd4d9e19443228f86208a94dfa0",
+      "scope": "Native 5/5 and real persistent IndexedDB 3 engines, conflict/abort/corruption refusal.",
+      "limitations": "Store module not registered by production Contract; actual device/platform adapters and migration remain open."
+    },
+    {
+      "node": "wawona#281",
+      "state": "verified_development",
+      "source": "03def5974a46ef8a0df74cf81ad760f06919bf40",
+      "evidence": "87ce8ac257ae10195016d36ea37ceb5a3dd04c30",
+      "exact": "710f60b1c9832243a1d5fce3bc41ff1498f27e54",
+      "run": 51971321471,
+      "artifact": 17921670925,
+      "sha256": "359bb5f850737df70a4a0fb10d010d4a7230d3d27ef953af6546d283be3bea65",
+      "scope": "Native x86_64 Pixel7+Tablet actual local SHM touch causal frame, 20/20 UI stages and 60 hashes; replay source483cf02.",
+      "limitations": "Proof-only activation; no remote transport, cancel, multitouch, IME, GPU or physical."
+    },
+    {
+      "node": "wawona#279",
+      "state": "verified_development",
+      "source": "a7be1618736ea6f328522862aec5ddd7f7dbefc1",
+      "evidence": "0187f3e70666c0cefe8c38c06b068a0a648227ed",
+      "exact": "710f60b1c9832243a1d5fce3bc41ff1498f27e54",
+      "run": 51957295914,
+      "artifact": 17915259139,
+      "sha256": "83ec4f21683f288ad0b9331922cfd418a4b65ef09145826a69ad793ee97a7974",
+      "scope": "Actual tablet local SHM, two frames/releases and worker/socket cleanup; replay source506f09f.",
+      "limitations": "Native emulator not hardware; local diagnostic not remote or input."
+    },
+    {
+      "node": "wawona#278",
+      "state": "blocked",
+      "source": "36f9b797d26b34171fb0b3434b645faac3535459",
+      "evidence": "8593fb75d97906ac0162e149ae3c4fe9189af52b",
+      "exact": "adb8ac1e0bf33f5dd8af517146f1321a31a719a2",
+      "run": 52000392186,
+      "artifact": 17932328304,
+      "sha256": "242c5dfb2a8f22415acbece522c9a55e1387a2d436e596518b894a458e27730d",
+      "scope": "050 actual native actions 15 applied, 0/15 destination admission, Close Settings 0x0.",
+      "limitations": "Prior 047 native frame pointer/touch/cancel evidence immutable a859833d, not reverified by 050; no physical watch."
+    },
+    {
+      "node": "wawona#265",
+      "state": "verified_development",
+      "source": "0b651f01be91a5de286c3d830b24e6c47cfb648e",
+      "evidence": "76c1c61cd00f778f63ffe9599137122d95e8461a",
+      "exact": "1342cf3abfaa40e21c12c6c98e6d11921da5de8e",
+      "run": 52000426908,
+      "artifact": 17933080831,
+      "sha256": "100530bda2956ebb2114e2378ee44caa49a696d062a9769f3d1b8a18b8e6863a",
+      "scope": "Actual corrected native stock+Exact emulator proof across four signed API36 KVM watch shapes: 8/8 native tap/back, real scroll/return, 48 original app PNGs, initial headline/back 100% exact pixels excluding clock; list 98.80–99.77%.",
+      "limitations": "Two stock lower icon buttons absent, scroll extent differs. No Wawona watch product or physical-device claim."
+    },
+    {
+      "node": "wawona#277",
+      "state": "verified_development",
+      "source": "78e22256d38eff61492ede3d9b7c183a9c61d7cb",
+      "evidence": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+      "exact": null,
+      "run": 51950649503,
+      "artifact": null,
+      "sha256": null,
+      "scope": "Actual three-host identical source bootstrap, 270 files; common stock patch source only.",
+      "limitations": "No product/default lock modification; Windows symlink refusal not exercised."
+    },
+    {
+      "node": "wawona#280",
+      "state": "verified_development",
+      "source": "02654c2ebf7c94c7a8c33b2b5aafdb59f65dc41f",
+      "evidence": "9670da02ec19564bdf8a20e842a839331b9769f2",
+      "exact": null,
+      "run": 51960911130,
+      "artifact": 17917182324,
+      "sha256": "50c9cabd9897e2ada6802deac1a0bb229864520e67c6fd5f9d1d7381168fb1fd",
+      "scope": "Actual Windows baseline cancel 0/2, corrected 2/2, 7 portable+24 paired ABI, unchanged #256 root lock.",
+      "limitations": "Scoped Windows native ABI, no product launch/device/GPU."
+    },
+    {
+      "node": "wawona#282",
+      "state": "verified_development",
+      "source": "625aa252cce3c0bebb646ef9c21516864892075b",
+      "evidence": "8ced765b67fa29761c1232787dc05f99cebd2db9",
+      "exact": null,
+      "run": 51969296417,
+      "artifact": 17920108536,
+      "sha256": "41c39ddc20b5ed1c628f299fbced258c51c459ebaec3f98c2ec06baa79d884b8",
+      "scope": "Exact generated 268 effective Windows source, 33/33 scoped real native tests; MIT and self-lock restored.",
+      "limitations": "No default lock or #256 changes; product and physical support separate."
+    },
+    {
+      "node": "wawona#257",
+      "state": "historical_unbound",
+      "source": null,
+      "evidence": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+      "exact": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "run": null,
+      "artifact": null,
+      "sha256": null,
+      "scope": "037 reported iPhone+ iPad simulator XCUITest causal pixels, touch, rotate, stop/restart.",
+      "limitations": "Actual current product build source/pin/raw xcresult unbound; hardcoded runner and masked failures. No current runtime or physical proof."
+    },
+    {
+      "node": "wawona#270",
+      "state": "partial",
+      "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e",
+      "evidence": "08c594650560f88ef5634534a2983ea936158d1b",
+      "exact": null,
+      "run": 51909466503,
+      "artifact": null,
+      "sha256": null,
+      "scope": "All three same-mtime stale source cache reproduced; clean package invalidation valid; policy and Rust tests.",
+      "limitations": "macOS native linked output reproducibility failed; Windows prior mismatch; no product speed/physical claim."
+    }
+  ],
+  "observed_job_update": "Wear #265 archive arrived after frozen Git snapshot; actual head drift is separately captured rather than silently moving code pins."
+}

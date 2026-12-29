@@ -1,0 +1,269 @@
+{
+  "bindings": {
+    "apps/wawona-exact3/app.contract": {
+      "blob": "17f5be544580127a9d07c0fcf2982db9668682cf",
+      "sha256": "8627d6de06660a01ffc70391440a5f755a0a4958c082e48786b0edc039e060b4"
+    },
+    "apps/wawona-exact3/app.ts": {
+      "blob": "7f7429b1b60ffe5c9326dcc0bc460507bd56167b",
+      "expected_blob": "1e82d584faf43415838b7bc132477f7ebd29d243",
+      "sha256": "1f779f72fa0bb51011b22f75b814a234c5395ba424d76c3e955e0183fbb096a1"
+    },
+    "apps/wawona-exact3/modules/wawona-present/module.contract": {
+      "blob": "b8a5eb57f882fa8a5b60a7fd82a684c8d799f350",
+      "expected_blob": "b8a5eb57f882fa8a5b60a7fd82a684c8d799f350",
+      "sha256": "0d92627a8cc5b46780ec0bd19548155fb879f171920743bd24a9c133a8a06c4d"
+    },
+    "crates/wawona-bridge/src/bin/wawona-bridge-host.rs": {
+      "blob": "560555915e56c3e0efea2223ebebce6adbab64dc",
+      "expected_blob": "560555915e56c3e0efea2223ebebce6adbab64dc",
+      "sha256": "294e58f9a879b7b98db53f4a092710aeca837c34d041b1d61d167a8bee8436f0"
+    },
+    "crates/wawona-bridge/src/lib.rs": {
+      "blob": "c5c86244bae428a42beeba037d9d7cfc3236efea",
+      "expected_blob": "c5c86244bae428a42beeba037d9d7cfc3236efea",
+      "sha256": "80cca76619cc8a7e01501df53682bebb0bf32749037514648c7c9ae35d97ace1"
+    },
+    "crates/wawona-bridge/src/protocol.rs": {
+      "blob": "ddc227cadc178890311777f4d5272bdd9435273b",
+      "expected_blob": "ddc227cadc178890311777f4d5272bdd9435273b",
+      "sha256": "f77db73a8fbee268b53951ed55199db9fc944daf6d6676bdf5b09ff070f7cbae"
+    },
+    "crates/wawona-bridge/src/seat.rs": {
+      "blob": "9395eda751951e457b70cec3b966012e785a9316",
+      "expected_blob": "9395eda751951e457b70cec3b966012e785a9316",
+      "sha256": "a27db232fe0ede56205cd946fb7237591373e53c89383d2c11736fe7521a8d9f"
+    },
+    "crates/wawona-bridge/src/shm_transport.rs": {
+      "blob": "96419472f2dbac6f6c52488a39cb0f32a5c40fc0",
+      "expected_blob": "96419472f2dbac6f6c52488a39cb0f32a5c40fc0",
+      "sha256": "c47b7e17e985e39455eb4205a108096a49eca13b3b2d8be1fabcacfea002ddef"
+    },
+    "crates/wawona-bridge/src/ws_bridge_impl.rs": {
+      "blob": "f31812677341e87f39c47fc1d3ef2865a2e92a4a",
+      "expected_blob": "f31812677341e87f39c47fc1d3ef2865a2e92a4a",
+      "sha256": "b068dc938a651642a1a3bc83298d9f056737b66dc71d42437b8b4c281225f3bb"
+    },
+    "exact3-integration.toml": {
+      "blob": "e70c94bf00b65ae0126e7233553c66d983536555",
+      "sha256": "f6727a964cbb5510e015620f93c3480d3007abd740c5d0e5c9630716533d949c"
+    },
+    "src/ffi/bridge_present.rs": {
+      "blob": "891015c4a737b92138cc353e7123734ae49696ee",
+      "expected_blob": "891015c4a737b92138cc353e7123734ae49696ee",
+      "sha256": "9116e58619cebae5f4021627fbd36a8be45a860ed9c4056a4a32badb888c1567"
+    }
+  },
+  "compiler_verified": false,
+  "contract": {
+    "allowed_sites": 2,
+    "binding_definitions": {
+      "machineId": "derivemachineId=top(nav).params.id",
+      "tabClientKey": "fntabClientKey(enc:string)->string=enc.slice(0,64).split(\"|\").slice(0,2).at(1)??\"client\"",
+      "tabMachineId": "fntabMachineId(enc:string)->string=enc.slice(0,64).split(\"|\").slice(0,2).at(0)??\"\""
+    },
+    "imports": 1,
+    "note": "Known two-site shape only; Exact compiler and runtime admission are separate.",
+    "refusals": [
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-graphics\"",
+        "line": 964,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-environment\"",
+        "line": 985,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-privacy\"",
+        "line": 1040,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-ssh\"",
+        "line": 1155,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-about\"",
+        "line": 1168,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-dependencies\"",
+        "line": 1189,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": "m.name",
+        "header": "wayland-presentmachineId=\"inspector\"",
+        "line": 1680,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": "m.name",
+        "header": "wayland-presentmachineId=\"inspector\"",
+        "line": 1750,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": "tagColor",
+        "header": "wayland-presentmachineId=\"draft-tags\"",
+        "line": 2386,
+        "machine_binding": null,
+        "shape": "unknown"
+      }
+    ],
+    "site_count": 11,
+    "sites": [
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-graphics\"",
+        "line": 964,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-environment\"",
+        "line": 985,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-privacy\"",
+        "line": 1040,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-ssh\"",
+        "line": 1155,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-about\"",
+        "line": 1168,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": null,
+        "header": "wayland-presentmachineId=\"settings-dependencies\"",
+        "line": 1189,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": "m.name",
+        "header": "wayland-presentmachineId=\"inspector\"",
+        "line": 1680,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": false,
+        "client_binding": "m.name",
+        "header": "wayland-presentmachineId=\"inspector\"",
+        "line": 1750,
+        "machine_binding": null,
+        "shape": "unknown"
+      },
+      {
+        "allowed": true,
+        "client_binding": "tabClientKey(enc)",
+        "header": "wayland-presenttestId=\"wwn.compositor.surface\"",
+        "line": 1939,
+        "machine_binding": "tabMachineId(enc)",
+        "shape": "tab"
+      },
+      {
+        "allowed": true,
+        "client_binding": null,
+        "header": "wayland-presenttestId=\"wwn.compositor.surface\"",
+        "line": 2139,
+        "machine_binding": "machineId",
+        "shape": "present_route"
+      },
+      {
+        "allowed": false,
+        "client_binding": "tagColor",
+        "header": "wayland-presentmachineId=\"draft-tags\"",
+        "line": 2386,
+        "machine_binding": null,
+        "shape": "unknown"
+      }
+    ],
+    "status": "rejected"
+  },
+  "declared_exact": "92c22d2bab434852765c6ba9c2d3f196e26440c1",
+  "exact": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+  "failures": [
+    {
+      "actual": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+      "declared": "92c22d2bab434852765c6ba9c2d3f196e26440c1",
+      "gate": "exact_pin"
+    },
+    {
+      "allowed_sites": 2,
+      "gate": "presenter_sites",
+      "site_count": 11
+    },
+    {
+      "actual": "7f7429b1b60ffe5c9326dcc0bc460507bd56167b",
+      "expected": "1e82d584faf43415838b7bc132477f7ebd29d243",
+      "gate": "canonical_blob",
+      "path": "apps/wawona-exact3/app.ts"
+    }
+  ],
+  "independent_runtime_verified": false,
+  "kind": "shared_product_structural_admission",
+  "note": "Reviewed exact source bytes and narrow lexical structural gate only; no build, runtime or device proof. Canonical blob drift requires review and new proof.",
+  "physical_device": false,
+  "product": "1aa088c38da339c516b1a283ccd7cd41966e5a28",
+  "release_claim": false,
+  "schema": 1,
+  "status": "rejected",
+  "wire_schema_owners": [
+    {
+      "count": 1,
+      "path": "crates/wawona-bridge/src/protocol.rs",
+      "sha256": "f77db73a8fbee268b53951ed55199db9fc944daf6d6676bdf5b09ff070f7cbae"
+    }
+  ]
+}

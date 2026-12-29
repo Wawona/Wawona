@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "source": "0838ec0753e8fc450ce019de88e0c6e0199cc28e",
+  "scope": "hosted synthetic compile/link fixture only",
+  "run": 52010015416,
+  "release_claim": false,
+  "physical_device": false,
+  "artifact_archives": [
+    {
+      "id": 17936152871,
+      "name": "wwn-lab-linux",
+      "sha256": "8a438cad3f358c14d7251afdc58910c3f420365bd6116b307d1fc0bf97b9e294",
+      "bytes": 23047
+    },
+    {
+      "id": 17935809712,
+      "name": "wwn-lab-macos",
+      "sha256": "31ce3d40d90d6d0440da79c9a481a02ada8438a84ca52a8c08870cf4bcb3a01d",
+      "bytes": 20804
+    },
+    {
+      "id": 17935767585,
+      "name": "wwn-lab-windows",
+      "sha256": "e8836c5e02b6d6fd57af63ac172db8898eb6cfb08aa330638753b9b48848c5b5",
+      "bytes": 23465
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160809949465,
+      "name": "policy-and-build-graph (windows-latest, windows)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160809949871,
+      "name": "policy-and-build-graph (macos-latest, macos)",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160809950041,
+      "name": "policy-and-build-graph (ubuntu-24.04, linux)",
+      "conclusion": "success"
+    }
+  ],
+  "results": {
+    "windows": {
+      "status": "verified",
+      "raw_clean_repeat": true,
+      "configuration_verified": true,
+      "coff_objects": {
+        "leaf": 0,
+        "main": 0,
+        "sibling": 0
+      },
+      "pe_timestamp": 3788462902
+    },
+    "linux": {
+      "status": "verified",
+      "raw_clean_repeat": true,
+      "configuration_verified": true
+    },
+    "macos": {
+      "status": "failed_early_runtime",
+      "observed_error": "cold: stale executable",
+      "exit": 1,
+      "native_receipt": null,
+      "flag": "-Wl,-no_uuid",
+      "qualification": "The linker completed; executable runtime status/output failed. Exact process status not captured by prior harness. No raw binary preserved in this run; prior actual default-link mismatch bytes in lab-007."
+    }
+  },
+  "candidate": {
+    "macos": "-Wl,-reproducible",
+    "requires": "nonzero Mach-O UUID, original signature metadata, actual codesign --verify --strict, native runtime stdout and exit, raw clean-repeat hashes",
+    "local_test": "11/11 passed",
+    "hosted": "pending"
+  },
+  "archive_note": "All three archives checked against advertised SHA-256; receipts include per-file raw and terminal-LF normalized archived hashes. One common convergence plan archived. No attempt to normalize compiled output."
+}

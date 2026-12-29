@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "scope": "orchestration-infrastructure-only",
+  "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e",
+  "run": 51909466503,
+  "release_claim": false,
+  "physical_device": false,
+  "hosts": [
+    {
+      "profile": {
+        "arch": "aarch64",
+        "kernel_identity": "ProductName:\t\tmacOS\nProductVersion:\t\t26.7.3\nBuildVersion:\t\t25G342",
+        "kernel_identity_command": [
+          "sw_vers"
+        ],
+        "os": "macos",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "51909466503",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e"
+      },
+      "job_id": 160491170657,
+      "artifact": {
+        "id": 17897301174,
+        "sha256": "8896315cbb9f00cfe8090abc897a43a91afb38d9abdf25c9b8b1f1a90e6643d7",
+        "bytes": 15138
+      },
+      "independent_receipt_member_hash_checks": 18,
+      "policy_status": "verified",
+      "lab_tests": "5 passed; 0 failed; all three registered Web/Linux/Android development observations bound by existing CLI tests",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "failed",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 297,
+            "fresh": false,
+            "output_sha256": "c7f7d12c141d335be6e13ad9424f942e3b25fc149035536a6d0a0468d006a01c",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 28,
+            "fresh": true,
+            "output_sha256": "c7f7d12c141d335be6e13ad9424f942e3b25fc149035536a6d0a0468d006a01c",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 191,
+            "fresh": false,
+            "output_sha256": "373f690436440e3e882ffec0dde4b19b7d9a0d5f300566b6d448f2b2c3acc385",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "native_repeat": {
+        "first_hash": "ca37a379891d2c3606680c7318e6e87f1c6929bb1677f79a689cfaec284e340f",
+        "repeat_hash": "9d8a5d7c7c45195d19f21e41460ab52a085bed23ec5ac63cec103eb715b57681",
+        "object_equality": [
+          {
+            "name": "leaf",
+            "matched": true
+          },
+          {
+            "name": "sibling",
+            "matched": true
+          },
+          {
+            "name": "main",
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "arch": "x86_64",
+        "kernel_identity": "Linux 7.0.0-1020-azure",
+        "kernel_identity_command": [
+          "uname",
+          "-sr"
+        ],
+        "os": "linux",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "51909466503",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e"
+      },
+      "job_id": 160491170480,
+      "artifact": {
+        "id": 17896564900,
+        "sha256": "087c4f634ad89fe0ab5034d1e9d5020eae956d521e232a78df7fe960e4400d69",
+        "bytes": 14885
+      },
+      "independent_receipt_member_hash_checks": 18,
+      "policy_status": "verified",
+      "lab_tests": "5 passed; 0 failed; all three registered Web/Linux/Android development observations bound by existing CLI tests",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "verified",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 65,
+            "fresh": false,
+            "output_sha256": "ae4461a4dd7aabda5ae841e371e43bf8e2f211b14924b73f311c8f39f6f5fac3",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 11,
+            "fresh": true,
+            "output_sha256": "ae4461a4dd7aabda5ae841e371e43bf8e2f211b14924b73f311c8f39f6f5fac3",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 49,
+            "fresh": false,
+            "output_sha256": "41ac3e2f6c11439097eb011deb93a5467174ae32df526666fd7e43888d5a5570",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "native_repeat": {
+        "first_hash": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+        "repeat_hash": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+        "object_equality": [
+          {
+            "name": "leaf",
+            "matched": true
+          },
+          {
+            "name": "sibling",
+            "matched": true
+          },
+          {
+            "name": "main",
+            "matched": true
+          }
+        ]
+      }
+    },
+    {
+      "profile": {
+        "arch": "x86_64",
+        "kernel_identity": "Microsoft Windows [Version 10.0.26100.34034]",
+        "kernel_identity_command": [
+          "cmd",
+          "/C",
+          "ver"
+        ],
+        "os": "windows",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "51909466503",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e"
+      },
+      "job_id": 160491170179,
+      "artifact": {
+        "id": 17896549394,
+        "sha256": "08c914b3d1e10f55b59600a8e9e6be07ba1dedde08edf08d293cec246ac4f2d3",
+        "bytes": 15321
+      },
+      "independent_receipt_member_hash_checks": 18,
+      "policy_status": "verified",
+      "lab_tests": "5 passed; 0 failed; all three registered Web/Linux/Android development observations bound by existing CLI tests",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "verified",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 220,
+            "fresh": false,
+            "output_sha256": "fba72302976001648a935c2c065fa89d3bca97d23856cf90fa256c333a83d17a",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 39,
+            "fresh": true,
+            "output_sha256": "fba72302976001648a935c2c065fa89d3bca97d23856cf90fa256c333a83d17a",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 174,
+            "fresh": false,
+            "output_sha256": "d3b5bbca6afdef47af7dc1dbc93e07eacbec1d5b502c204b6287fca7f3b18088",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "native_repeat": {
+        "first_hash": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+        "repeat_hash": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+        "object_equality": [
+          {
+            "name": "leaf",
+            "matched": true
+          },
+          {
+            "name": "sibling",
+            "matched": true
+          },
+          {
+            "name": "main",
+            "matched": true
+          }
+        ]
+      }
+    }
+  ],
+  "observations": [
+    "Actual same-mtime but changed source content reproduced stale source-A on all three hosted OSes. Targeted local package clean followed by real compile returned correct source-B on every host; no claim that raw compatible-prefix target restoration is safe.",
+    "Actual Rust clean-repeat deterministic across all three hosts this run; native C/C++ Linux and Windows matched this run, macOS linked binary still differs. Prior Windows native object mismatch exists in lab-003, so this single Windows repeat does not establish general determinism.",
+    "These are tiny build/test infrastructure fixtures; no broad product performance, physical device or release qualification."
+  ]
+}

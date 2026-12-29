@@ -1,0 +1,1252 @@
+{
+  "all_targets": 18,
+  "apple_lane": {
+    "blockers": [
+      "Declared framework pin differs from reported 037 build; exact product source/test artifact bundle unbound.",
+      "Runner hardcodes local /Users app and /tmp project/client paths. Committed Tests/ios-xcuitest sources exist but project is absent.",
+      "Client failures and xcodebuild pipe failures masked by || true; shared sync directory is deleted and reused.",
+      "Declared SHA256SUMS.txt and raw xcresult absent from tracked 037 evidence tree; historical screenshots/JSON are not a fresh run.",
+      "Local simulator/platform dependencies and SDK availability must be probed on permitted Apple host; do not infer native runtime from build-for-testing."
+    ],
+    "command_scope": "Historical/required command shape, not executable until parameters, pinned inputs and fail-closed runner are admitted; no invocation by convergence CLI.",
+    "declared_exact_pin": "bcbc6b83ea8efe70fb3832fdf91ab2253826474b",
+    "observed_commands": [
+      [
+        "cargo",
+        "run",
+        "--locked",
+        "-p",
+        "exact-apple-tool",
+        "--",
+        "build",
+        "simulator",
+        "--app",
+        "<shared Contract path>",
+        "core"
+      ],
+      [
+        "xcrun",
+        "simctl",
+        "list",
+        "devices",
+        "available",
+        "-j"
+      ],
+      [
+        "xcodebuild",
+        "-version"
+      ],
+      [
+        "xcodebuild",
+        "test",
+        "-project",
+        "<generated project>",
+        "-scheme",
+        "WawonaProductUITests",
+        "-destination",
+        "id=<discovered simulator>",
+        "-resultBundlePath",
+        "<isolated result bundle>"
+      ]
+    ],
+    "prerequisites": [
+      "Resolve immutable product/framework pin and materialize native SDK inputs; parameterize app path, generated project, per-profile isolated sync + output, and committed test client.",
+      "Fail closed on client and xcodebuild exits, hash exact app bundle/package, captures and xcresult; never mark RUN_COMPLETE as success.",
+      "Discover actual simctl device/runtime IDs; prove iPhone/iPad native launch, gestures, rotation, stop/restart on same pinned artifact; physical devices separate.",
+      "Record Android provider, iOS deployment min and AF_UNIX permission constraints only if reproduced."
+    ],
+    "receipt": "docs/evidence/exact3-037/RECEIPT.md",
+    "reported_exact_pin": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+    "required_receipt_fields": [
+      "product_source",
+      "framework_source",
+      "contract_sha256",
+      "app_bundle_sha256",
+      "sdk_identity",
+      "simulator_profile",
+      "runner_source_sha256",
+      "client_source_sha256",
+      "build_exit",
+      "xcodebuild_exit",
+      "client_full_exit",
+      "client_restart_exit",
+      "socket_identity_and_teardown",
+      "capture_hashes",
+      "xcresult_sha256",
+      "physical_device_false"
+    ],
+    "runner": "scripts/run_ios_xcuitest.sh",
+    "source": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+    "state": "blocked_reproducibility"
+  },
+  "frozen_base_conflicts": [
+    {
+      "conflicts": [
+        "apps/wawona-exact3/app.contract",
+        "exact3-integration.toml"
+      ],
+      "node": "wawona#258"
+    },
+    {
+      "conflicts": [
+        "apps/wawona-exact3/app.contract",
+        "exact3-integration.toml"
+      ],
+      "node": "wawona#260"
+    },
+    {
+      "conflicts": [
+        "apps/wawona-exact3/app.contract"
+      ],
+      "node": "wawona#274"
+    }
+  ],
+  "github_vs_local_discrepancies": [
+    "wawona#261",
+    "wawona#272",
+    "wawona#277"
+  ],
+  "head_drift": [],
+  "historical_proof_bindings": [
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [
+        "exact#7"
+      ],
+      "node": "wawona#260",
+      "observation": {
+        "artifact": 17931885849,
+        "evidence": "3d85c42a909056600b8d578fd94747c4c981732c",
+        "exact": "ad05d6d434de4e95d33581c97669ef8b73fb6c1c",
+        "limitations": "No current #257 merge; small single contact only, physical/IME/multitouch/GPU open, WPE cancel-only click suppression separately archived.",
+        "node": "wawona#260",
+        "run": 51997122501,
+        "scope": "Six actual native motion profiles, real wl_shm, fit negative, cancel and grant teardown; production core e072ab79. Earlier 30 profiles separately scoped.",
+        "sha256": "e626de3fca0dff5da9512800a76699929feb2dc81d341c9a08702866724b0c60",
+        "source": "1af3914f374f8223dbf12f35e57ece8740a3a6e8",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#269",
+      "observation": {
+        "artifact": 17895992204,
+        "evidence": "432547919bc2ab62e02bde73ec3d68576bece57c",
+        "exact": null,
+        "limitations": "Store module not registered by production Contract; actual device/platform adapters and migration remain open.",
+        "node": "wawona#269",
+        "run": 51905369808,
+        "scope": "Native 5/5 and real persistent IndexedDB 3 engines, conflict/abort/corruption refusal.",
+        "sha256": "a37ec0828ff1e636c2ccfcbf17e45adfa382bbd4d9e19443228f86208a94dfa0",
+        "source": "92a8e4903c54bf6e60da33f79d8114f92e386943",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#281",
+      "observation": {
+        "artifact": 17921670925,
+        "evidence": "87ce8ac257ae10195016d36ea37ceb5a3dd04c30",
+        "exact": "710f60b1c9832243a1d5fce3bc41ff1498f27e54",
+        "limitations": "Proof-only activation; no remote transport, cancel, multitouch, IME, GPU or physical.",
+        "node": "wawona#281",
+        "run": 51971321471,
+        "scope": "Native x86_64 Pixel7+Tablet actual local SHM touch causal frame, 20/20 UI stages and 60 hashes; replay source483cf02.",
+        "sha256": "359bb5f850737df70a4a0fb10d010d4a7230d3d27ef953af6546d283be3bea65",
+        "source": "03def5974a46ef8a0df74cf81ad760f06919bf40",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#279",
+      "observation": {
+        "artifact": 17915259139,
+        "evidence": "0187f3e70666c0cefe8c38c06b068a0a648227ed",
+        "exact": "710f60b1c9832243a1d5fce3bc41ff1498f27e54",
+        "limitations": "Native emulator not hardware; local diagnostic not remote or input.",
+        "node": "wawona#279",
+        "run": 51957295914,
+        "scope": "Actual tablet local SHM, two frames/releases and worker/socket cleanup; replay source506f09f.",
+        "sha256": "83ec4f21683f288ad0b9331922cfd418a4b65ef09145826a69ad793ee97a7974",
+        "source": "a7be1618736ea6f328522862aec5ddd7f7dbefc1",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [
+        "exact#4"
+      ],
+      "node": "wawona#278",
+      "observation": {
+        "artifact": 17932328304,
+        "evidence": "8593fb75d97906ac0162e149ae3c4fe9189af52b",
+        "exact": "adb8ac1e0bf33f5dd8af517146f1321a31a719a2",
+        "limitations": "Prior 047 native frame pointer/touch/cancel evidence immutable a859833d, not reverified by 050; no physical watch.",
+        "node": "wawona#278",
+        "run": 52000392186,
+        "scope": "050 actual native actions 15 applied, 0/15 destination admission, Close Settings 0x0.",
+        "sha256": "242c5dfb2a8f22415acbece522c9a55e1387a2d436e596518b894a458e27730d",
+        "source": "36f9b797d26b34171fb0b3434b645faac3535459",
+        "state": "blocked"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "same_frozen_source",
+      "framework_matches_frozen_nodes": [
+        "exact#5"
+      ],
+      "node": "wawona#265",
+      "observation": {
+        "artifact": 17933080831,
+        "evidence": "76c1c61cd00f778f63ffe9599137122d95e8461a",
+        "exact": "1342cf3abfaa40e21c12c6c98e6d11921da5de8e",
+        "limitations": "Two stock lower icon buttons absent, scroll extent differs. No Wawona watch product or physical-device claim.",
+        "node": "wawona#265",
+        "run": 52000426908,
+        "scope": "Actual corrected native stock+Exact emulator proof across four signed API36 KVM watch shapes: 8/8 native tap/back, real scroll/return, 48 original app PNGs, initial headline/back 100% exact pixels excluding clock; list 98.80–99.77%.",
+        "sha256": "100530bda2956ebb2114e2378ee44caa49a696d062a9769f3d1b8a18b8e6863a",
+        "source": "0b651f01be91a5de286c3d830b24e6c47cfb648e",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#277",
+      "observation": {
+        "artifact": null,
+        "evidence": "7b2667fda6fcd6c04c43add94ea7d4aefe922c4a",
+        "exact": null,
+        "limitations": "No product/default lock modification; Windows symlink refusal not exercised.",
+        "node": "wawona#277",
+        "run": 51950649503,
+        "scope": "Actual three-host identical source bootstrap, 270 files; common stock patch source only.",
+        "sha256": null,
+        "source": "78e22256d38eff61492ede3d9b7c183a9c61d7cb",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#280",
+      "observation": {
+        "artifact": 17917182324,
+        "evidence": "9670da02ec19564bdf8a20e842a839331b9769f2",
+        "exact": null,
+        "limitations": "Scoped Windows native ABI, no product launch/device/GPU.",
+        "node": "wawona#280",
+        "run": 51960911130,
+        "scope": "Actual Windows baseline cancel 0/2, corrected 2/2, 7 portable+24 paired ABI, unchanged #256 root lock.",
+        "sha256": "50c9cabd9897e2ada6802deac1a0bb229864520e67c6fd5f9d1d7381168fb1fd",
+        "source": "02654c2ebf7c94c7a8c33b2b5aafdb59f65dc41f",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#282",
+      "observation": {
+        "artifact": 17920108536,
+        "evidence": "8ced765b67fa29761c1232787dc05f99cebd2db9",
+        "exact": null,
+        "limitations": "No default lock or #256 changes; product and physical support separate.",
+        "node": "wawona#282",
+        "run": 51969296417,
+        "scope": "Exact generated 268 effective Windows source, 33/33 scoped real native tests; MIT and self-lock restored.",
+        "sha256": "41c39ddc20b5ed1c628f299fbced258c51c459ebaec3f98c2ec06baa79d884b8",
+        "source": "625aa252cce3c0bebb646ef9c21516864892075b",
+        "state": "verified_development"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "unbound",
+      "framework_matches_frozen_nodes": [
+        "exact#2"
+      ],
+      "node": "wawona#257",
+      "observation": {
+        "artifact": null,
+        "evidence": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+        "exact": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+        "limitations": "Actual current product build source/pin/raw xcresult unbound; hardcoded runner and masked failures. No current runtime or physical proof.",
+        "node": "wawona#257",
+        "run": null,
+        "scope": "037 reported iPhone+ iPad simulator XCUITest causal pixels, touch, rotate, stop/restart.",
+        "sha256": null,
+        "source": null,
+        "state": "historical_unbound"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    },
+    {
+      "binding": "historical_source",
+      "framework_matches_frozen_nodes": [],
+      "node": "wawona#270",
+      "observation": {
+        "artifact": null,
+        "evidence": "08c594650560f88ef5634534a2983ea936158d1b",
+        "exact": null,
+        "limitations": "macOS native linked output reproducibility failed; Windows prior mismatch; no product speed/physical claim.",
+        "node": "wawona#270",
+        "run": 51909466503,
+        "scope": "All three same-mtime stale source cache reproduced; clean package invalidation valid; policy and Rust tests.",
+        "sha256": null,
+        "source": "214a8695c40fadfb4d9b01cbaea4b609fff6eb0e",
+        "state": "partial"
+      },
+      "observed_head_matches_source": null,
+      "release_claim": false
+    }
+  ],
+  "jobs_dispatched": 0,
+  "kind": "convergence_plan",
+  "live_heads_checked": false,
+  "logical_prerequisite_levels": [
+    [
+      "exact#2",
+      "wawona#259"
+    ],
+    [
+      "exact#3",
+      "exact#4",
+      "exact#5",
+      "exact#7",
+      "wawona#256",
+      "wawona#257",
+      "wawona#270"
+    ],
+    [
+      "wawona#262",
+      "wawona#265",
+      "wawona#269"
+    ],
+    [
+      "wawona#260",
+      "wawona#261",
+      "wawona#272"
+    ],
+    [
+      "wawona#258",
+      "wawona#273",
+      "wawona#274",
+      "wawona#277"
+    ],
+    [
+      "wawona#275",
+      "wawona#276",
+      "wawona#280"
+    ],
+    [
+      "wawona#278",
+      "wawona#279",
+      "wawona#282"
+    ],
+    [
+      "wawona#281"
+    ]
+  ],
+  "manifest_sha256": "f741fdccb159467242360dedecb446b13c4b8b4fda07aefd23b82065f70cb1de",
+  "nodes": 26,
+  "note": "Planning only. Clean merge-tree is not merged code or compatibility. Historical proof binds only exact source; do not roll it forward. Reconcile one shared Contract/core/store/transport; no duplicate providers.",
+  "observed_jobs": [
+    {
+      "job": 160789771894,
+      "node": "wawona#258",
+      "reason": "native pointer integration; do not duplicate",
+      "run": 52003735387,
+      "source": "338ca16c7d61a8ba8233d375ad52e83fa6389064",
+      "state": "in_progress",
+      "target": "linux"
+    },
+    {
+      "job": 160779127328,
+      "node": "wawona#265",
+      "reason": "Agent archived exact corrected reference 76c1c61 after freeze; no duplicate native job, Wawona product pending convergence",
+      "run": 52000426908,
+      "source": "0b651f01be91a5de286c3d830b24e6c47cfb648e",
+      "state": "completed_archived",
+      "target": "wearos"
+    },
+    {
+      "job": 160779013631,
+      "node": "wawona#278",
+      "reason": "15 native actions applied; zero-sized Close Settings geometry, no further jobs",
+      "run": 52000392186,
+      "source": "36f9b797d26b34171fb0b3434b645faac3535459",
+      "state": "failed_stopped",
+      "target": "asteroidos"
+    }
+  ],
+  "pair_checks": [
+    {
+      "conflicts": [],
+      "exit": 0,
+      "left": "exact#3",
+      "merge_base": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+      "repo": "Wawona/exact",
+      "right": "exact#4",
+      "tree": "af00958ee647409e738e2764fc6289b2a9cab415"
+    },
+    {
+      "conflicts": [],
+      "exit": 0,
+      "left": "exact#3",
+      "merge_base": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "repo": "Wawona/exact",
+      "right": "exact#5",
+      "tree": "f0b9aee4367ed8cdd42a78f0687c44371d853854"
+    },
+    {
+      "conflicts": [],
+      "exit": 0,
+      "left": "exact#4",
+      "merge_base": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+      "repo": "Wawona/exact",
+      "right": "exact#5",
+      "tree": "6789f91497e6901af369b2ce99e58dcd46375f27"
+    },
+    {
+      "conflicts": [
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs"
+      ],
+      "exit": 1,
+      "left": "wawona#256",
+      "merge_base": "353ce5a0c8cf7f1fe40bcca2b94479058efd78d1",
+      "repo": "Wawona/Wawona",
+      "right": "wawona#257",
+      "tree": "a4a22e5ca740095ed7e1914c3f310144be413922"
+    }
+  ],
+  "physical_device": false,
+  "provider_boundaries": {
+    "contract": {
+      "contributors": [
+        "wawona#258",
+        "wawona#260",
+        "wawona#269",
+        "wawona#274",
+        "wawona#272",
+        "wawona#273",
+        "wawona#275",
+        "wawona#278"
+      ],
+      "owner": "wawona#257",
+      "paths": [
+        "apps/wawona-exact3/app.contract",
+        "apps/wawona-exact3/app.json",
+        "apps/wawona-exact3/app.ts",
+        "exact3-integration.toml"
+      ],
+      "rule": "One shared product Contract/domain; resolve semantic changes against latest owner. Never replace with a platform fork."
+    },
+    "core": {
+      "contributors": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#260",
+        "wawona#261",
+        "wawona#274",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "owner": "wawona#257",
+      "paths": [
+        "src/core/compositor.rs",
+        "src/ffi/bridge_present.rs",
+        "src/ffi/c_api.rs",
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "rule": "One Rust core; consume portable ABI and scoped native host adapters. Never overwrite Windows guards."
+    },
+    "framework": {
+      "contributors": [
+        "exact#3",
+        "exact#4",
+        "exact#5",
+        "exact#7"
+      ],
+      "owner": "exact#2",
+      "paths": [
+        "Cargo.lock",
+        "kernel/schema/src/symbols.rs",
+        "web/src/output.rs"
+      ],
+      "rule": "Resolve semantic roles and feature/lock/provider closure once; independent clean merge-tree is not cumulative runtime compatibility."
+    },
+    "orchestration": {
+      "contributors": [
+        "wawona#259"
+      ],
+      "owner": "wawona#270",
+      "paths": [
+        "verification/lab/registry.json",
+        "platforms.json",
+        "NORTH_STAR.md"
+      ],
+      "rule": "Planning only, immutable evidence and separate active jobs; ledger remains authority."
+    },
+    "smithay_source": {
+      "contributors": [
+        "wawona#256",
+        "wawona#280",
+        "wawona#282",
+        "wawona#281"
+      ],
+      "owner": "wawona#277",
+      "paths": [
+        "xtask/src/source_patches.rs",
+        "third_party/smithay-touch-cancel.patch",
+        "third_party/smithay-windows-portability.patch"
+      ],
+      "rule": "One authenticated stock 0.7.0 archive and common patch, ordered Windows-only delta. No canonical lock changes until scoped adoption verified."
+    },
+    "store": {
+      "contributors": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#260",
+        "wawona#274"
+      ],
+      "owner": "wawona#269",
+      "paths": [
+        "apps/wawona-exact3/modules/wawona-profile-store/module.contract",
+        "src/domain/profile_store.rs",
+        "apps/wawona-exact3/app.contract"
+      ],
+      "rule": "Candidate shared typed revisioned transaction. Native disk/IndexedDB receipt before Contract acknowledgment; current integration not verified."
+    },
+    "transport": {
+      "contributors": [
+        "wawona#257",
+        "wawona#256",
+        "wawona#258",
+        "wawona#278",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "owner": "wawona#260",
+      "paths": [
+        "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+        "src/bin/wawona-bridge-wayland-guest.rs",
+        "src/ffi/bridge_present.rs"
+      ],
+      "rule": "One authenticated session/ownership and frame/input lifecycle, native adapters only. Local Android SHM and remote transport separate."
+    }
+  },
+  "release_claim": false,
+  "runtime_path_overlap_count": 59,
+  "runtime_path_overlaps": [
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#277",
+        "wawona#282"
+      ],
+      "path": ".gitattributes",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258"
+      ],
+      "path": "Cargo.lock",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#260",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "Cargo.toml",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#260",
+        "wawona#269",
+        "wawona#272",
+        "wawona#273",
+        "wawona#274",
+        "wawona#275",
+        "wawona#278"
+      ],
+      "path": "apps/wawona-exact3/app.contract",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258"
+      ],
+      "path": "apps/wawona-exact3/app.json",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "apps/wawona-exact3/modules/wawona-present/android/SharedNativeShm.kt",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#261",
+        "wawona#274",
+        "wawona#276",
+        "wawona#279"
+      ],
+      "path": "apps/wawona-exact3/modules/wawona-present/android/WawonaPresent.kt",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258"
+      ],
+      "path": "apps/wawona-exact3/modules/wawona-present/linux/lib.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#260"
+      ],
+      "path": "apps/wawona-exact3/modules/wawona-present/web/index.js",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "apps/wawona-exact3/tests/web-shm-client.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "build.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#257",
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/bin/wawona-bridge-host.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/lib.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/pool.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/protocol.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/seat.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/shm_transport.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-bridge/src/ws_bridge_impl.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "crates/wawona-guest-agent/src/main.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#261",
+        "wawona#274"
+      ],
+      "path": "deps.sources.toml",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "exact3-integration.toml",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#259"
+      ],
+      "path": "platforms.json",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "scripts/android-x86-proof/AndroidShmColorEvidence.java",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#274",
+        "wawona#281"
+      ],
+      "path": "scripts/android-x86-proof/AndroidUiEvidence.java",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#274",
+        "wawona#276",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "scripts/android-x86-proof/replay.sh",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "src/bin/wawona-bridge-wayland-guest.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#260",
+        "wawona#261",
+        "wawona#274"
+      ],
+      "path": "src/core/compositor.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258"
+      ],
+      "path": "src/core/input/xkb.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "src/ffi/android_native_shm.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258"
+      ],
+      "path": "src/ffi/api.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "src/ffi/bridge_present.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#256",
+        "wawona#258",
+        "wawona#274",
+        "wawona#276"
+      ],
+      "path": "src/ffi/c_api.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "src/ffi/cpu_shm.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "src/ffi/local_shm_probe.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#279"
+      ],
+      "path": "src/ffi/mod.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#259",
+        "wawona#277",
+        "wawona#282"
+      ],
+      "path": "xtask/Cargo.toml",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#261",
+        "wawona#274"
+      ],
+      "path": "xtask/src/android_run.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#261",
+        "wawona#274",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "xtask/src/backend.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#261",
+        "wawona#274"
+      ],
+      "path": "xtask/src/deps/build.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#261",
+        "wawona#274",
+        "wawona#276",
+        "wawona#279",
+        "wawona#281"
+      ],
+      "path": "xtask/src/exact_host.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#277",
+        "wawona#282"
+      ],
+      "path": "xtask/src/lib.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#257",
+        "wawona#258",
+        "wawona#261",
+        "wawona#274",
+        "wawona#276",
+        "wawona#277"
+      ],
+      "path": "xtask/src/main.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "wawona#258",
+        "wawona#260"
+      ],
+      "path": "xtask/src/proof_mac.rs",
+      "repo": "Wawona/Wawona"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#3",
+        "exact#4",
+        "exact#5"
+      ],
+      "path": "Cargo.lock",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#5"
+      ],
+      "path": "android/hybrid/app/src/main/java/exact/android/ExactCanvasView.kt",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#5"
+      ],
+      "path": "android/hybrid/app/src/main/java/exact/android/page/ExactPage.kt",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#5"
+      ],
+      "path": "android/hybrid/build.sh",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#5"
+      ],
+      "path": "android/tool/src/hybrid_verify.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#5"
+      ],
+      "path": "android/tool/src/native_views.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#4"
+      ],
+      "path": "host/asteroid/Cargo.toml",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#4"
+      ],
+      "path": "host/asteroid/src/lib.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#4"
+      ],
+      "path": "host/asteroid/src/qt.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "host/linux/Cargo.toml",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "host/linux/src/host.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "host/linux/src/lib.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "host/linux/src/paint.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "kernel/schema/src/symbols.rs",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#3",
+        "exact#4"
+      ],
+      "path": "kernel/tables/schema.json",
+      "repo": "Wawona/exact"
+    },
+    {
+      "nodes": [
+        "exact#2",
+        "exact#7"
+      ],
+      "path": "web/src/output.rs",
+      "repo": "Wawona/exact"
+    }
+  ],
+  "schema": 1,
+  "snapshot_time": "2026-12-26T20:29:41Z",
+  "targets": {
+    "android": {
+      "next": "Converge signed native package and local SHM/input into common Contract/provider; physical, cancel, remote transport, GPU, IME open.",
+      "nodes": [
+        "wawona#261",
+        "wawona#274",
+        "wawona#276",
+        "wawona#279",
+        "wawona#281",
+        "wawona#277",
+        "wawona#269"
+      ],
+      "state": "paused"
+    },
+    "android_auto": {
+      "next": "Approved template/category, no custom freeform surfaces.",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "state": "planned"
+    },
+    "android_foldables": {
+      "next": "Actual adaptive emulator posture/hinge and physical foldable proof.",
+      "nodes": [
+        "exact#2",
+        "wawona#274"
+      ],
+      "state": "planned"
+    },
+    "android_xr": {
+      "next": "XR panel and actual input constraints; native SDK and device proof.",
+      "nodes": [
+        "exact#2",
+        "wawona#274"
+      ],
+      "state": "planned"
+    },
+    "asteroidos": {
+      "next": "050 zero-geometry Close Settings header: shared route/header regression before any new native jobs; 047 frame/input proof remains historical.",
+      "nodes": [
+        "wawona#278",
+        "wawona#275",
+        "wawona#272",
+        "exact#4",
+        "wawona#262",
+        "wawona#260"
+      ],
+      "state": "blocked"
+    },
+    "carplay": {
+      "next": "Approved category and system-owned templates only; driver safety.",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "state": "planned"
+    },
+    "external_display": {
+      "next": "Per host/device mirror vs extended, hotplug, input routing and permissions.",
+      "nodes": [
+        "wawona#257",
+        "wawona#256",
+        "wawona#258",
+        "wawona#274"
+      ],
+      "state": "planned"
+    },
+    "ios": {
+      "next": "Reproduce local simulator XCUITest with pinned SDK and fail-closed runner; native storage and mobile protocol admission.",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "state": "blocked"
+    },
+    "ipados": {
+      "next": "Same Apple harness plus iPad split, resize, rotation, keyboard/pointer and physical profile.",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "state": "blocked"
+    },
+    "iphone_duo": {
+      "next": "Planned foldable category, no unverified device marketing claim.",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "state": "planned"
+    },
+    "linux": {
+      "next": "Await actual native pointer integration run; reconcile shared Contract/pin, reuse canonical bridge and storage.",
+      "nodes": [
+        "wawona#258",
+        "exact#3",
+        "wawona#260",
+        "wawona#269",
+        "wawona#277"
+      ],
+      "state": "active"
+    },
+    "macos": {
+      "next": "Preserve AppKit native v54 parity; replay actual product/current durable store and physical interaction after shared pin.",
+      "nodes": [
+        "wawona#257",
+        "exact#2",
+        "wawona#269"
+      ],
+      "state": "blocked"
+    },
+    "tvos": {
+      "next": "Stock focus and remote navigation, single display, permitted Wayland interaction.",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "state": "planned"
+    },
+    "visionos": {
+      "next": "Native spatial/2D simulator, gaze/gesture, physical headset and app restrictions.",
+      "nodes": [
+        "exact#2",
+        "wawona#257"
+      ],
+      "state": "planned"
+    },
+    "watchos": {
+      "next": "Native crown/touch constrained shape/energy and permitted presentation.",
+      "nodes": [
+        "exact#2",
+        "wawona#257",
+        "wawona#273"
+      ],
+      "state": "planned"
+    },
+    "wearos": {
+      "next": "Corrected matched native emulator proof archived; converge actual Wawona product Contract/wearable primitives and stock layout gaps; no physical claim.",
+      "nodes": [
+        "wawona#265",
+        "exact#5",
+        "wawona#257",
+        "wawona#269"
+      ],
+      "state": "paused"
+    },
+    "web": {
+      "next": "Reapply portable browser UI/transport while retaining current shared Contract; actual integrated current pin, durable product and physical/IME/multicontact.",
+      "nodes": [
+        "wawona#260",
+        "exact#7",
+        "wawona#269"
+      ],
+      "state": "paused"
+    },
+    "windows": {
+      "next": "Resolve bridge host conflict on one portable core; generated source profile, no default lock mutation before native host/product proof.",
+      "nodes": [
+        "wawona#256",
+        "wawona#277",
+        "wawona#280",
+        "wawona#282",
+        "wawona#269"
+      ],
+      "state": "blocked"
+    }
+  }
+}

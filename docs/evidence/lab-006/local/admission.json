@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "scope": "local standalone lab validation, synthetic fixture only",
+  "toolchain": "Rust 1.100.1 Linux",
+  "commands": [
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "verification/lab/Cargo.toml"
+      ],
+      "exit": 0,
+      "result": "11 passed; 0 failed"
+    },
+    {
+      "argv": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "verification/lab/Cargo.toml",
+        "--",
+        "converge",
+        ".",
+        "observed.json"
+      ],
+      "exit": 0,
+      "result": "26 frozen nodes, 18 targets, 2 unreviewed candidate extensions, zero dispatch"
+    },
+    {
+      "argv": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "verification/lab/Cargo.toml",
+        "--",
+        "bench-native",
+        "/tmp/lab-check/native"
+      ],
+      "exit": 0,
+      "result": "clean-repeat object and linked executable hashes match"
+    },
+    {
+      "argv": [
+        "wawona-lab",
+        "verify-apple-receipt",
+        ".",
+        "historical.json",
+        ".",
+        ".",
+        "."
+      ],
+      "exit": 1,
+      "result": "historical, incomplete or promoted Apple receipt"
+    }
+  ],
+  "independent_runtime_verified": false,
+  "physical_device": false,
+  "release_claim": false
+}

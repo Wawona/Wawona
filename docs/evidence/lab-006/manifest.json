@@ -1,0 +1,276 @@
+{
+  "schema": 1,
+  "scope": "hosted planning and synthetic build graph only",
+  "run": 52005406156,
+  "source": "a1d590a9a8071820e74986986d9144cc382dcfea",
+  "north_star_run": 52005406214,
+  "org_quality_run": 52005406208,
+  "release_claim": false,
+  "physical_device": false,
+  "hosts": [
+    {
+      "os": "linux",
+      "arch": "x86_64",
+      "job": 160795102879,
+      "artifact": 17934328698,
+      "zip_sha256": "21620e219176a6b10cbde236541335b0ee7078f2ea26c1e646e3e49713112938",
+      "member_hashes_verified": 18,
+      "plan_sha256": "28cc72e3056324447f97e814d2c1c8b99c9b593e1649ec52b6934d1e773ad931",
+      "policy": "verified",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "verified",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 62,
+            "fresh": false,
+            "output_sha256": "ae4461a4dd7aabda5ae841e371e43bf8e2f211b14924b73f311c8f39f6f5fac3",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 11,
+            "fresh": true,
+            "output_sha256": "ae4461a4dd7aabda5ae841e371e43bf8e2f211b14924b73f311c8f39f6f5fac3",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 47,
+            "fresh": false,
+            "output_sha256": "41ac3e2f6c11439097eb011deb93a5467174ae32df526666fd7e43888d5a5570",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "profile": {
+        "arch": "x86_64",
+        "kernel_identity": "Linux 7.0.0-1018-aws",
+        "kernel_identity_command": [
+          "uname",
+          "-sr"
+        ],
+        "os": "linux",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "52005406156",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "a1d590a9a8071820e74986986d9144cc382dcfea"
+      },
+      "native_receipt_sha256": "f6b1949e5d8a4e994c5aaab1b0c41a6e28badfaea694062c4c1e3213b5d6eed4"
+    },
+    {
+      "os": "macos",
+      "arch": "aarch64",
+      "job": 160795103206,
+      "artifact": 17933659745,
+      "zip_sha256": "5ae07107cdc9e68f34b3477c1f3d96288e7aff9bab56a359ba93b8a3e047cedd",
+      "member_hashes_verified": 18,
+      "plan_sha256": "28cc72e3056324447f97e814d2c1c8b99c9b593e1649ec52b6934d1e773ad931",
+      "policy": "verified",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "failed",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 335,
+            "fresh": false,
+            "output_sha256": "c7f7d12c141d335be6e13ad9424f942e3b25fc149035536a6d0a0468d006a01c",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 38,
+            "fresh": true,
+            "output_sha256": "c7f7d12c141d335be6e13ad9424f942e3b25fc149035536a6d0a0468d006a01c",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 209,
+            "fresh": false,
+            "output_sha256": "373f690436440e3e882ffec0dde4b19b7d9a0d5f300566b6d448f2b2c3acc385",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "profile": {
+        "arch": "aarch64",
+        "kernel_identity": "ProductName:\t\tmacOS\nProductVersion:\t\t26.7.3\nBuildVersion:\t\t25G342",
+        "kernel_identity_command": [
+          "sw_vers"
+        ],
+        "os": "macos",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "52005406156",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "a1d590a9a8071820e74986986d9144cc382dcfea"
+      },
+      "native_receipt_sha256": "e030dfe2e1ee9a1060e13c8690060a5de8626c2e76ee29ee2cc94b6a23b63ee2"
+    },
+    {
+      "os": "windows",
+      "arch": "x86_64",
+      "job": 160795103397,
+      "artifact": 17933649756,
+      "zip_sha256": "8f47bdc43ff54e6dfc157f55447a7383964d805b4e96a5184b08bbc6bbe8ba55",
+      "member_hashes_verified": 18,
+      "plan_sha256": "28cc72e3056324447f97e814d2c1c8b99c9b593e1649ec52b6934d1e773ad931",
+      "policy": "verified",
+      "rust_reproducibility": "verified",
+      "native_reproducibility": "failed",
+      "cache_boundary": {
+        "classification": "negative-cache-boundary-fixture",
+        "content_keys": [
+          "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+          "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+        ],
+        "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+        "same_source_mtime_epoch": 1735689600,
+        "stages": [
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 190,
+            "fresh": false,
+            "output_sha256": "049730d3dc7f66f90912ec8db2a726cedf616d5735c3dfcc0462faf13a82d3a5",
+            "stage": "source-a"
+          },
+          {
+            "actual_stdout": "source-A",
+            "elapsed_ms": 30,
+            "fresh": true,
+            "output_sha256": "049730d3dc7f66f90912ec8db2a726cedf616d5735c3dfcc0462faf13a82d3a5",
+            "stage": "compatible-prefix-reuse-untrusted"
+          },
+          {
+            "actual_stdout": "source-B",
+            "elapsed_ms": 141,
+            "fresh": false,
+            "output_sha256": "4fe59d8cb2a2c3a637ee44acc9a35bde15bc5fb977205f1ff4cccbb22f6c4078",
+            "stage": "local-package-clean-rebuild"
+          }
+        ],
+        "untrusted_reuse_stale_output_reproduced": true
+      },
+      "profile": {
+        "arch": "x86_64",
+        "kernel_identity": "Microsoft Windows [Version 10.0.26100.34034]",
+        "kernel_identity_command": [
+          "cmd",
+          "/C",
+          "ver"
+        ],
+        "os": "windows",
+        "physical_device": false,
+        "run_attempt": "1",
+        "run_id": "52005406156",
+        "runner_kind": "hosted_or_local_host_not_physical_verified",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.100.1\nLLVM version: 23.1.5",
+        "source": "a1d590a9a8071820e74986986d9144cc382dcfea"
+      },
+      "native_receipt_sha256": "de2d06e81fd08b24263f3d0965595f98e67f273698f2358cf4f87b8d28c3964a"
+    }
+  ],
+  "three_host_plan_identical": true,
+  "org_quality": {
+    "own": "Changed-file EOF blank lines in convergence.json/convergence.rs/main.rs/test.log; missing lab Cargo.lock inventory",
+    "baseline": "Legacy no-Python violations scripts/install-wwn-mcp.sh and scripts/wwn-mcp; missing Tests/darwin-assoc/Cargo.lock inventory",
+    "workflow_security_and_dependency_review": "passed"
+  },
+  "archive_files": {
+    "linux/policy/receipt.json": {
+      "raw_bytes": 1774,
+      "raw_sha256": "c6db84ca2d664b1083296878117f82726bf365906b7a4911f80ae34a78216099",
+      "archived_bytes": 1775,
+      "archived_sha256": "9a8fe14a7f53813ac885a0f66a248524a4d55fcee1fdb9e4c22e26f6656d7816"
+    },
+    "linux/native/native-build-receipt.json": {
+      "raw_bytes": 16361,
+      "raw_sha256": "f6b1949e5d8a4e994c5aaab1b0c41a6e28badfaea694062c4c1e3213b5d6eed4",
+      "archived_bytes": 16362,
+      "archived_sha256": "12d3da829bc24df33304866127b6ca1872f814d7ab11d2bc656c21c8e13b9b80"
+    },
+    "linux/build/build-receipt.json": {
+      "raw_bytes": 10926,
+      "raw_sha256": "31d2383d091f360ce359ff7fb4d12939a9f24e4149d2d397b11f2e36aa7b7518",
+      "archived_bytes": 10927,
+      "archived_sha256": "7996d9a163323f57cdc23228eddbe6e054f56c80368a36e64af52b0ced891cf4"
+    },
+    "linux/convergence-plan.json": {
+      "raw_bytes": 34749,
+      "raw_sha256": "28cc72e3056324447f97e814d2c1c8b99c9b593e1649ec52b6934d1e773ad931",
+      "archived_bytes": 34749,
+      "archived_sha256": "28cc72e3056324447f97e814d2c1c8b99c9b593e1649ec52b6934d1e773ad931"
+    },
+    "macos/policy/receipt.json": {
+      "raw_bytes": 1814,
+      "raw_sha256": "aab95bcae0a935aff0dbdb95a8788b7e7709008de46db0cf740bffbb49532f84",
+      "archived_bytes": 1815,
+      "archived_sha256": "acd7403d2ee70a488c671c3c6589549dd073e077a34fb9b461b2c74c5245b114"
+    },
+    "macos/native/native-build-receipt.json": {
+      "raw_bytes": 16553,
+      "raw_sha256": "e030dfe2e1ee9a1060e13c8690060a5de8626c2e76ee29ee2cc94b6a23b63ee2",
+      "archived_bytes": 16554,
+      "archived_sha256": "62f096a43b9f4e3f6076d8a9035ba27ad203d5b37b3528cc243cb87d5df37888"
+    },
+    "macos/build/build-receipt.json": {
+      "raw_bytes": 10928,
+      "raw_sha256": "bff65094dd0e3d9216b2ec41cb0573c956fdcd78e958f058d1313044b24f5642",
+      "archived_bytes": 10929,
+      "archived_sha256": "a9037cc1f091885396719a6ff48cad3af48fd55b4606e4cf5fa994f3a911df45"
+    },
+    "windows/policy/receipt.json": {
+      "raw_bytes": 1808,
+      "raw_sha256": "b8f3586a24bbefb3788b4ecb584519ad79f8be1d7c034418c140e0ef21ac34ae",
+      "archived_bytes": 1809,
+      "archived_sha256": "22e26e4f3ce2e782b6a787e2109991a056e2889b4ed421579794c4738bca8d99"
+    },
+    "windows/native/native-build-receipt.json": {
+      "raw_bytes": 16593,
+      "raw_sha256": "de2d06e81fd08b24263f3d0965595f98e67f273698f2358cf4f87b8d28c3964a",
+      "archived_bytes": 16594,
+      "archived_sha256": "fa713e7f2ddced49d9626ce44164940ec99e7d76d030595aef268f6d20bbc8d9"
+    },
+    "windows/build/build-receipt.json": {
+      "raw_bytes": 11139,
+      "raw_sha256": "2727fc27eb1fa9c3920a28746c156637f70822496abb2ded40cc23b338b0c367",
+      "archived_bytes": 11140,
+      "archived_sha256": "993d0b90b3c2601f1ae8fbafaa13f09377db83ca667a5a2c4b47f363466edbce"
+    },
+    "local/plan.json": {
+      "raw_bytes": 36345,
+      "raw_sha256": "a64db2912ff08ef6deb96f214f4d0eb37bf93d9e5a665be3e9be0270cffb756c",
+      "archived_bytes": 36345,
+      "archived_sha256": "a64db2912ff08ef6deb96f214f4d0eb37bf93d9e5a665be3e9be0270cffb756c"
+    },
+    "local/native/native-build-receipt.json": {
+      "raw_bytes": 16551,
+      "raw_sha256": "cb360c843830ff8d50d14d33c9b717835a87282e2b71b00d8b6f5d41a96dcc26",
+      "archived_bytes": 16552,
+      "archived_sha256": "9fea059a93bba70df7f202fe7973dd476d433164e7d11842b6ad939b09313b96"
+    }
+  },
+  "archive_note": "Terminal whitespace normalized only to repository EOF convention; raw and archived hashes recorded separately. Native gate failed on macOS and Windows despite earlier job successes. No product runtime promoted."
+}

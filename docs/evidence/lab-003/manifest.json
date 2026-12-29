@@ -1,0 +1,987 @@
+{
+  "schema": 1,
+  "scope": "orchestration-infrastructure-only",
+  "source": "13b4bfeeee955adcd76f73d0d1df39187c2990fb",
+  "run": 51905683971,
+  "release_claim": false,
+  "physical_device": false,
+  "hosts": [
+    {
+      "os": "macos",
+      "job_id": 160479122082,
+      "artifact": {
+        "id": 17896090462,
+        "bytes": 14636,
+        "sha256": "639228b6893ff33457e328bb5e793961ebbd811f7c8b3fc2634021213606e302"
+      },
+      "rust": {
+        "status": "verified",
+        "stages": [
+          {
+            "stage": "cold",
+            "elapsed_ms": 680,
+            "hash": "efa82d3b341dda9bc7a63c11e374f0cbcea28e12059f7897ac80277fab5af142",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "elapsed_ms": 35,
+            "hash": "efa82d3b341dda9bc7a63c11e374f0cbcea28e12059f7897ac80277fab5af142",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "elapsed_ms": 243,
+            "hash": "b728a15fb7e13adb85ac3b86b9d09753029b2c776f9c24ddde4aa10e3edcc657",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "15",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "generated-input",
+            "elapsed_ms": 227,
+            "hash": "176500d2479bc213cd0f6a14a6c837dd405e090f0d5e705bad791f672881d234",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "16",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "build-env",
+            "elapsed_ms": 275,
+            "hash": "cdd7d0d11715665dc85bb86bb52602e9287908477ab5d3b22f740d282cb0d3ae",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "elapsed_ms": 591,
+            "hash": "cdd7d0d11715665dc85bb86bb52602e9287908477ab5d3b22f740d282cb0d3ae",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "elapsed_ms": 30,
+            "hash": "cdd7d0d11715665dc85bb86bb52602e9287908477ab5d3b22f740d282cb0d3ae",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "elapsed_ms": 638,
+            "hash": "cdd7d0d11715665dc85bb86bb52602e9287908477ab5d3b22f740d282cb0d3ae",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "native": {
+        "status": "failed",
+        "stages": [
+          {
+            "stage": "cold",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "fc5463c01ff5106c950df2f0adc15eed66bb19cdbdb86bd4184c515196cae678",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "c7f25720adab557ef0912dd1d70e9d9235aeb17ea1a32fe37c9e5fcb7f7924c9",
+            "link_driver_wall_ms": 49,
+            "link_reused": false,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "fc5463c01ff5106c950df2f0adc15eed66bb19cdbdb86bd4184c515196cae678",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "c7f25720adab557ef0912dd1d70e9d9235aeb17ea1a32fe37c9e5fcb7f7924c9",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "8a1cbf9101eca69522b1958c9c360c5b2b148503d49ed228a205dbe9733d5e37",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "84d4b8059af48761768b6193780c934e3756aea122b2eb804694847a2e0c5ad1",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "80134c5c03773531bedc47e52010c349a109647d0f06370e24b635bb6ca8b9be",
+            "link_driver_wall_ms": 45,
+            "link_reused": false,
+            "actual_stdout": "18",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "header",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "8f10e2927d23d2d8bc81b2536dce669d1f789a43caf94db823745660d81528a9",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "4b9cda8154104c97f171bd7438cff2e3a03e4dc33d786b55c373750494cd6595",
+            "link_driver_wall_ms": 47,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "9637df286c459a06a5515481ccd54af8c31aace030466d9f2c65dc580efb3941",
+            "link_driver_wall_ms": 48,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "9637df286c459a06a5515481ccd54af8c31aace030466d9f2c65dc580efb3941",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "tampered-cache",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "cbea7fd00966e20569934fa120a6e17646c704eee7bafe01039f6afc4ab64bb1",
+            "link_driver_wall_ms": 51,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "091484c56e80ef362d9d3cee2c7e2a6fa00fe2b0af7991d2faaf8fe26f1f6998",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "3c287c344b94070eff9afdf93f8d1c47ac203c32f6ff534cdda6adc685fd20b1",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "31c719d91da4cccc5aeaba70b8882e9b7bfff117e7af844222ffac44eb1c0220",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "4cf48f9e4484ec30a3fc496d2dc4f7580778aa7874d5be600cbcc627c0b8e9fe",
+            "link_driver_wall_ms": 46,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "negative_receipt_binding_tests": "5/5 lab tests passed, including existing Web proof pin"
+    },
+    {
+      "os": "linux",
+      "job_id": 160479122141,
+      "artifact": {
+        "id": 17895484905,
+        "bytes": 14462,
+        "sha256": "55ccff48a2f87935e83bf2e5898c9ba70a4b78b20cc757f02359b0850d6cec20"
+      },
+      "rust": {
+        "status": "verified",
+        "stages": [
+          {
+            "stage": "cold",
+            "elapsed_ms": 152,
+            "hash": "93e9a4d882e78e31453bc1eff92ddf40fccb1bc50c3b0f1ffbe6e22bb6cca626",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "elapsed_ms": 14,
+            "hash": "93e9a4d882e78e31453bc1eff92ddf40fccb1bc50c3b0f1ffbe6e22bb6cca626",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "elapsed_ms": 74,
+            "hash": "c721f270c8659e364430471666c4473dede6d5a397c71072eaf4796c896bea41",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "15",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "generated-input",
+            "elapsed_ms": 81,
+            "hash": "2d119f297b927780ea01bd61b80894b3e0f9ea1826f0af809da5cc6adb246e2c",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "16",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "build-env",
+            "elapsed_ms": 87,
+            "hash": "d8c420310c84c3a6ca7b7478d4a1428420512975535c3abfee2df54f6e21a121",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "elapsed_ms": 192,
+            "hash": "d8c420310c84c3a6ca7b7478d4a1428420512975535c3abfee2df54f6e21a121",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "elapsed_ms": 14,
+            "hash": "d8c420310c84c3a6ca7b7478d4a1428420512975535c3abfee2df54f6e21a121",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "elapsed_ms": 200,
+            "hash": "d8c420310c84c3a6ca7b7478d4a1428420512975535c3abfee2df54f6e21a121",
+            "pe_coff_timestamp": null,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "native": {
+        "status": "verified",
+        "stages": [
+          {
+            "stage": "cold",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "54085b5f03556d67ab37813045cae3b04e1e00c9ba6542231d0af8b27597cfd7",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "78e26b0b1d1aa4bd1864d2bce5e4d8819769138327bb4609e4a57dbad37f36d7",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "aef0997d647c3243ff69e7433e64429e657ca16d87013a01da575b6e343c4ce4",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "1233f7e3350bf5f47820fd090b8de83f8fdee6b96c4a9aeeee9d09717d5b0cca",
+            "link_driver_wall_ms": 70,
+            "link_reused": false,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "54085b5f03556d67ab37813045cae3b04e1e00c9ba6542231d0af8b27597cfd7",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "78e26b0b1d1aa4bd1864d2bce5e4d8819769138327bb4609e4a57dbad37f36d7",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "aef0997d647c3243ff69e7433e64429e657ca16d87013a01da575b6e343c4ce4",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "1233f7e3350bf5f47820fd090b8de83f8fdee6b96c4a9aeeee9d09717d5b0cca",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "9b4fd96d6fb16607b539d312b11e8806347d74ba8e6bbdf7779ba126f1eca794",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "78e26b0b1d1aa4bd1864d2bce5e4d8819769138327bb4609e4a57dbad37f36d7",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "aef0997d647c3243ff69e7433e64429e657ca16d87013a01da575b6e343c4ce4",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "8b2c4bf590f41c94a78ae9361ff09de1734e49e567ae3ba73193fb6808960c92",
+            "link_driver_wall_ms": 60,
+            "link_reused": false,
+            "actual_stdout": "18",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "header",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "60cc0ac53f112662b6f7cc2d1f2777bda24c3b1eedf639bff16a9379acdb37f9",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "78e26b0b1d1aa4bd1864d2bce5e4d8819769138327bb4609e4a57dbad37f36d7",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "cc7ec695f16816af9df9ccfdc6fe3360a77781f71d9618879c698c70253322a1",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "3313e47d64451e0b17bf388870ef4e46b868409ee4a07f9734ca2ead2e1860ca",
+            "link_driver_wall_ms": 60,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "c2ff7a0ff2b9967ee62b408b77c50fd391352a20cebd375027e2eff34a23235f",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "e123711decacbe22389fc2d326f8526fb68c38be1de1ca2a76f4acea8ffc6b6d",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "eae7461312a4ae4d29fb0305b74f112fb681bc88f2b0bf6b4bcf8796bc1fa236",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+            "link_driver_wall_ms": 59,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "c2ff7a0ff2b9967ee62b408b77c50fd391352a20cebd375027e2eff34a23235f",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "e123711decacbe22389fc2d326f8526fb68c38be1de1ca2a76f4acea8ffc6b6d",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "eae7461312a4ae4d29fb0305b74f112fb681bc88f2b0bf6b4bcf8796bc1fa236",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "tampered-cache",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "c2ff7a0ff2b9967ee62b408b77c50fd391352a20cebd375027e2eff34a23235f",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "e123711decacbe22389fc2d326f8526fb68c38be1de1ca2a76f4acea8ffc6b6d",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "eae7461312a4ae4d29fb0305b74f112fb681bc88f2b0bf6b4bcf8796bc1fa236",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+            "link_driver_wall_ms": 58,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "c2ff7a0ff2b9967ee62b408b77c50fd391352a20cebd375027e2eff34a23235f",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "e123711decacbe22389fc2d326f8526fb68c38be1de1ca2a76f4acea8ffc6b6d",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "eae7461312a4ae4d29fb0305b74f112fb681bc88f2b0bf6b4bcf8796bc1fa236",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "e3356d07be2e2f9e6ba03d9513d063147c2c0a5751298b94abf2f4a72adb5f31",
+            "link_driver_wall_ms": 57,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "negative_receipt_binding_tests": "5/5 lab tests passed, including existing Web proof pin"
+    },
+    {
+      "os": "windows",
+      "job_id": 160479122280,
+      "artifact": {
+        "id": 17895621972,
+        "bytes": 15005,
+        "sha256": "d61124c6936fdca9cac0b4331f83eefd0cdf05ecfe0980688de0c93445a759c9"
+      },
+      "rust": {
+        "status": "verified",
+        "stages": [
+          {
+            "stage": "cold",
+            "elapsed_ms": 599,
+            "hash": "28ab512eabd461a4c4bd94d8bce7def59901fe0b87006c8e900b6259c8e53adf",
+            "pe_coff_timestamp": 2556895167,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "elapsed_ms": 61,
+            "hash": "28ab512eabd461a4c4bd94d8bce7def59901fe0b87006c8e900b6259c8e53adf",
+            "pe_coff_timestamp": 2556895167,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "14",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "elapsed_ms": 272,
+            "hash": "c4fc1f3a2d6c84a11577a24066fcac7cd143c6912fa93b54259d90234acab790",
+            "pe_coff_timestamp": 3656411172,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "15",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "generated-input",
+            "elapsed_ms": 281,
+            "hash": "66792268942adbd7eea36095c7b3890cfcca0ce8b0437f6e508483f7de3eb645",
+            "pe_coff_timestamp": 2768953845,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "16",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "build-env",
+            "elapsed_ms": 279,
+            "hash": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+            "pe_coff_timestamp": 3799074527,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "elapsed_ms": 664,
+            "hash": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+            "pe_coff_timestamp": 3799074527,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "elapsed_ms": 55,
+            "hash": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+            "pe_coff_timestamp": 3799074527,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": true,
+              "lab-leaf": true,
+              "lab-sibling": true
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "elapsed_ms": 715,
+            "hash": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+            "pe_coff_timestamp": 3799074527,
+            "compiler_artifacts_fresh": {
+              "lab-consumer": false,
+              "lab-leaf": false,
+              "lab-sibling": false
+            },
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "native": {
+        "status": "failed",
+        "stages": [
+          {
+            "stage": "cold",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "60f1b93bdd6c8bb16c64b972dac054b8678c53e2ffe14fc48bb998c89c6a39f4",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "4de5b378161c13dab0460889130a759127e7ffa5a81beea52d16c0337b67f810",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "f8379955cd5c1d49d7b7f99c567a897b17c5bc245676ed80c393fa8e2b67ec59",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "b0f389ba96e9dbc640953e9892ad5f292425031a0880e3110766705de8b6ef97",
+            "link_driver_wall_ms": 1353,
+            "link_reused": false,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "60f1b93bdd6c8bb16c64b972dac054b8678c53e2ffe14fc48bb998c89c6a39f4",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "4de5b378161c13dab0460889130a759127e7ffa5a81beea52d16c0337b67f810",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "f8379955cd5c1d49d7b7f99c567a897b17c5bc245676ed80c393fa8e2b67ec59",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "b0f389ba96e9dbc640953e9892ad5f292425031a0880e3110766705de8b6ef97",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "17",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "leaf-source",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "bde9dc610f0ec7462ae1b197e7594ad1b2b8e6dee8d782c5bdd100dee83b617a",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "4de5b378161c13dab0460889130a759127e7ffa5a81beea52d16c0337b67f810",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "f8379955cd5c1d49d7b7f99c567a897b17c5bc245676ed80c393fa8e2b67ec59",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "a2866cf8f731afcc51c4d210430869c1cfc35108290cfd1d700fe0c8772416ed",
+            "link_driver_wall_ms": 90,
+            "link_reused": false,
+            "actual_stdout": "18",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "header",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "0cf3145832fef9499d47483b66d9075c6671bf3c735c76c82f3ac61d69a34c6d",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "4de5b378161c13dab0460889130a759127e7ffa5a81beea52d16c0337b67f810",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "ba6eeeb0b2ac21b51833465ebad746bdd1fb748528642d683ec232edbec4b164",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "612756448efbb4b02ab54b475e8be37850ac96d51a004851a9e94568b3eb40cb",
+            "link_driver_wall_ms": 96,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "compiler-flag",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "0cf3145832fef9499d47483b66d9075c6671bf3c735c76c82f3ac61d69a34c6d",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "f372bb0620598756ef612cf59bb07a7bb354127f5575e7551bed45ec3693b6ca",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "5c1551ca118ce75cc8070df43fb7fa53db548833e10ace66451792232c01e9c2",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+            "link_driver_wall_ms": 92,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "flag-no-op",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "0cf3145832fef9499d47483b66d9075c6671bf3c735c76c82f3ac61d69a34c6d",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "f372bb0620598756ef612cf59bb07a7bb354127f5575e7551bed45ec3693b6ca",
+                "reused": true
+              },
+              {
+                "name": "main",
+                "sha256": "5c1551ca118ce75cc8070df43fb7fa53db548833e10ace66451792232c01e9c2",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+            "link_driver_wall_ms": null,
+            "link_reused": true,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "tampered-cache",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "0cf3145832fef9499d47483b66d9075c6671bf3c735c76c82f3ac61d69a34c6d",
+                "reused": true
+              },
+              {
+                "name": "sibling",
+                "sha256": "580bda94940a918627c1a3204cd49689379570712d88e52af53c0e5a73191608",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "5c1551ca118ce75cc8070df43fb7fa53db548833e10ace66451792232c01e9c2",
+                "reused": true
+              }
+            ],
+            "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+            "link_driver_wall_ms": 96,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          },
+          {
+            "stage": "clean-repeat",
+            "object_sha256": [
+              {
+                "name": "leaf",
+                "sha256": "9093d86914e966765e11b2bb614989e1bf054eb3d7c63ecf335b9942230442cb",
+                "reused": false
+              },
+              {
+                "name": "sibling",
+                "sha256": "580bda94940a918627c1a3204cd49689379570712d88e52af53c0e5a73191608",
+                "reused": false
+              },
+              {
+                "name": "main",
+                "sha256": "31b9dc48b5b28a0ea70548d5bf438df930f11169fa8def4061d3cbf04ffec407",
+                "reused": false
+              }
+            ],
+            "executable_sha256": "3d72bbf7afa03ad926fec18bcddc2dd72f37a7ca18113cd8c725e67d2874be98",
+            "link_driver_wall_ms": 98,
+            "link_reused": false,
+            "actual_stdout": "20",
+            "runtime_exit": 0
+          }
+        ]
+      },
+      "negative_receipt_binding_tests": "5/5 lab tests passed, including existing Web proof pin"
+    }
+  ],
+  "observations": [
+    "Rust clean-repeat reproducibility verified on Linux/macOS/Windows; /Brepro made MSVC output deterministic without byte rewriting.",
+    "Native fixture Linux object and executable equal; macOS all objects equal but executable differs; Windows executable equal but leaf/main object hashes differ. Root cause not yet established. Semantic outputs and invalidation tests pass.",
+    "This is a tiny fixture; no Wawona production performance or release claim."
+  ]
+}
