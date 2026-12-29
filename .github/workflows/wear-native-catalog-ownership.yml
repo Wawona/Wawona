@@ -1,4 +1,4 @@
-name: Wear native catalog ownership baseline and candidate
+name: Wear native catalog mount, exclusive ownership and refresh
 on:
   push:
     branches: [ben/wearos-exact3-proof]
@@ -42,21 +42,24 @@ jobs:
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
           echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
           echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
-      - name: Reproduce full existing JVM control on unmodified reconciled source
-        working-directory: wear-exact
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52566282783
+          github-token: ${{ github.token }}
+          name: wear-native-catalog-ownership-seam
+          path: control
+      - name: Preserve immutable matching unmodified control instead of recompiling it
         run: |
           set -euo pipefail
-          test -z "$(git status --porcelain)"
-          CARGO_MANIFEST_DIR="$PWD/android/hybrid" rustc +1.100.1 --edition 2024 --test android/hybrid/tests/jvm_regressions.rs -o "$RUNNER_TEMP/exact-hybrid-control"
-          set +e
-          "$RUNNER_TEMP/exact-hybrid-control" --ignored --exact android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions --nocapture 2>&1 | tee ../proof/unchanged-control-jvm.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          printf '%s\n' "$rc" > ../proof/unchanged-control.exit
+          test "$(cat control/parent.txt)" = "$(cat proof/parent.txt)"
+          cp control/unchanged-control.exit proof/unchanged-control.exit
+          cp control/unchanged-control-jvm.log proof/unchanged-control-jvm.log
+          test "$(cat proof/unchanged-control.exit)" != 0
       - name: Apply the scoped candidate seam
         run: |
           set -euo pipefail
-          python3 docs/wearos-exact3/native-product-projection/apply-wear-catalog-ownership.py wear-exact
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-stock-host-mount.py wear-exact
           git -C wear-exact add android/hybrid
           git -C wear-exact diff --cached --check
           git -C wear-exact diff --cached --binary > proof/native-catalog-ownership.patch
@@ -76,7 +79,7 @@ jobs:
           set -e
           printf '%s\n' "$rc" > ../proof/native-ownership.exit
           if [ "$rc" -eq 0 ] && [ "$(cat ../proof/unchanged-control.exit)" -eq 0 ]; then
-            echo 'source-and-jvm-seam=verified; sdk-factory=not-linked; product-mount=not-run; emulator=not-run' > ../proof/status.txt
+            echo 'source-and-jvm-native-mount-adapter=verified; sdk-factory-not-linked-in-this-test; product-mount=not-run; emulator=not-run' > ../proof/status.txt
           else
             echo 'full-jvm-gate=failed; control-and-candidate-receipts-recorded; sdk-factory=not-linked; product-mount=not-run' > ../proof/status.txt
             exit 1
