@@ -73,3 +73,15 @@ for n,expected in [(40,(17,18,36)),(41,(13,18,18))]:
     require(m and tuple(map(float,m.groups()))==expected,metrics)
     require((run/'fit.png').stat().st_size>0,run)
 print('Editor persistence and default text measurements verified')
+require((root/'modern-fitXL41/exit').read_text().strip()=='0','XXXL test')
+require(re.search(r'font-size: 19\.00pt .*actual=.*\{330, 48\}\} fit=\{[\d.]+, 48\}',(root/'labelXL41.txt').read_text()),'XXXL fit')
+run=root/'modern-bounds42'
+require((run/'exit').read_text().strip()=='0',run)
+probe=(root/'bounds42.txt').read_text()
+for x,term in [(332,'Hide Sidebar'),(758,'machine-add'),(814,'tab-settings')]:
+    require(frame('bounds',term)==[x-18,28,36,36],term)
+    require(re.search(rf'^center={x} .*frame=.+\nsamples=1936/1936$',probe,re.M),term)
+for point in ['419, 112','492, 112']:
+    require('point={'+point+'} Wawona.SceneButton configured=1' in probe,point)
+require('point={196, 356} UISearchBarTextField' in probe,'search')
+print('XXXL label and toolbar point routing verified')

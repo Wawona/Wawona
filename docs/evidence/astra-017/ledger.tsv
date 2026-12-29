@@ -1,6 +1,8 @@
 sha256	image	observation	next action
+4a0e58cb32bab86554c5490971ffe0c807380f51ee6048b17b1c9903ff12723a	modern-bounds42/bounds.png	search fields 1 keyboard 0	Check position against frames.txt
 1459425e4d916cee3e39014a4b63ea5319e571e3de35a1f78780f76042a3b822	modern-fit40/fit.png	search fields 0 keyboard 0	Check position against frames.txt
 e6af8b56929a5fa9d6c13853a3a435c35e390f712de355a27bb83e5219164b9b	modern-fit41/fit.png	search fields 0 keyboard 0	Check position against frames.txt
+c42690ce3b03cd5ee483253907f9d88b46e6517bbc6cfe61866c7691edb0435d	modern-fitXL41/fit.png	search fields 0 keyboard 0	Check position against frames.txt
 cb2ec2cd4fb224cc3422564c8e2037c643a546851f7560f1c026dc051f5296e2	modern-phone-dark-39/add.png	search fields 0 keyboard 0	Check position against frames.txt
 1f49b28b9f2150d1f1af2a75889669d60d956a95651e858c0da53cf01c763737	modern-phone-dark-39/back.png	search fields 0 keyboard 0	Check compact title and actions
 6281c43c0c0095b6c183f94d593bee54591108185ea1989cee4cc685f4e966b0	modern-phone-dark-39/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
@@ -34,7 +36,6 @@ d92d60931ce9623b6963baf241ae48755967e324fc0024df67116c70097fd6f6	modern-phone-da
 593bd62c3facf16478bcd4ebec3da6328160a82c478ed87b2a66a00a8b5c9792	modern-phone-dark-41/settings-active.png	search fields 1 keyboard 1	Check position against frames.txt
 1df07268456baa425e25ff2136afc13dc6df4089275877eba806965268054ef9	modern-phone-light-38/empty.png	search fields 1 keyboard 1	Check position against frames.txt
 050fbac9b52a334d619c837a3f003dc15c8211e91cd8c53af9071d59a00a5b6a	modern-phone-light-38/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
-4a0e58cb32bab86554c5490971ffe0c807380f51ee6048b17b1c9903ff12723a	modern-phone-light-38/machines-rest.png	search fields 1 keyboard 0	Check position against frames.txt
 fe5f18ff95e5452cfc9db0e4564c4ed00b8e2a866c02d9996f7b46aee9a68243	modern-phone-light-38/machines-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
 f1ce02132a0ca01e52192180ca487bf82cc4fbb2deb7ee53d3b0d616fcd344e6	modern-phone-light-39/add.png	search fields 0 keyboard 0	Check position against frames.txt
 bf8a6502d89cd19eb807aa84deee9281e6d565c8620e2f2bdff95a61a4d11aa3	modern-phone-light-39/back.png	search fields 0 keyboard 0	Check compact title and actions

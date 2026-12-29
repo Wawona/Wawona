@@ -1,0 +1,8 @@
+    t =      nans Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Fit017 testLibrary]' started.
+    t =     0.26s     Interface orientation changed to Portrait
+    t =     1.09s     Device orientation changed to Portrait
+    t =     7.89s Tap "machine-add" Button
+    t =    25.48s Tap "add-cancel" Button
+Test Case '-[WawonaProductUITests.Fit017 testLibrary]' passed (27.302 seconds).
+** TEST SUCCEEDED **

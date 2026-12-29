@@ -52,3 +52,32 @@ The submitted 2048 by 943 image is a resized reference, with an unknown original
 In the run 41 light capture at 2622 by 1206 pixels, divide by 3 for points. The left safe inset is 62 pt. The usable primary column is 302 pt, ending at x=364. All and Pinned occupy y=78 to 122 and the first 54 pt row starts at y=122. North is marked Selected. The 44 pt filter and the selected row share a right edge at x=348. Pin and Edit have one contextual group. Add and Settings center at (758,46) and (814,46), or (2274,138) and (2442,138) pixels. Only Hide Sidebar remains in the primary bar at (332,46). Focus and Stop have 70 by 44 and 60 by 44 pt accessibility frames. Search moves from y=342 to y=178 on activation, ending 16 pt above the reported keyboard frame. Portrait retains one 83 pt native tab bar.
 
 The stock Files capture in ../astra-012/rotation/stock/browse-wide.png illustrates contextual grouping and an inline title. Files keeps top search and bottom tabs in that state. Wawona's landscape split, bottom search and main-view Add/Settings order are product decisions. Apple's guidance covers [toolbar groups](https://developer.apple.com/design/human-interface-guidelines/toolbars), [button hit regions](https://developer.apple.com/design/human-interface-guidelines/buttons) and [system text styles](https://developer.apple.com/design/human-interface-guidelines/typography). These are separate from the product's specific placements.
+
+## Dynamic Type and control hierarchy
+
+On the same run 41 installation, simctl reported large. Changing to extra-extra-extra-large grew the UILabel from 13 to 19 points. At 330 pt available width, the intrinsic single line would be 419.7 pt. UIKit needed 48 pt and Exact allocated 48 pt. The two lines in modern-fitXL41/fit.png show the full sentence. The simulator setting was restored on exit. This tests XXXL, not the separate accessibility categories.
+
+The probe commands below require an authorized local debugger and the same dedicated simulator, fixture and orientation. Set E to the evidence directory. Use separate new output paths.
+
+```sh
+set -eu
+initial=$(xcrun simctl ui "$UDID" content_size)
+trap 'xcrun simctl ui "$UDID" content_size "$initial"' EXIT
+xcrun simctl ui "$UDID" appearance light
+xcrun simctl ui "$UDID" content_size large
+bash "$E/measure.sh" "$OUT/bounds" "$UDID" bounds
+xcrun simctl ui "$UDID" content_size extra-extra-extra-large
+bash "$E/measure.sh" "$OUT/xxxl" "$UDID" fit
+```
+
+The first debugger probe produced y=0 even for the Focus center at y=112. Its XCUITest completion alone would have been misleading. Discard that hit map. The follow-up uses explicit CGPoint structures and independently walks the window's controls. No event is synthesized by the debugger.
+
+Probe 42 reused build 41 and checked the installed executable, plan, bytecode and Info.plist again. The bounds screenshot and AX data identify the centers on this specific 874 by 402 pt window. bounds.lldb asks UIWindow to hit-test each one-point cell center in a 44 by 44 pt square around each toolbar center. All 1,936 samples per control reached that control or a descendant. This is a point-routing measurement on one simulator, not 5,808 physical taps or an estimate of maximum touch area.
+
+| Control | Center in pt | AX size in pt | Routed samples |
+| --- | --- | --- | --- |
+| Hide Sidebar | 332, 46 | 36 by 36 | 1936 / 1936 |
+| Add Machine | 758, 46 | 36 by 36 | 1936 / 1936 |
+| Settings | 814, 46 | 36 by 36 | 1936 / 1936 |
+
+The accessibility snapshot and UIKit view walk agree on bar button frames. Focus and Stop are Exact SceneButton subclasses of UIButton with configurations. All and Pinned use RadioSegments, a UISegmentedControl subclass. The search point hits the UIKit search text field. The selected catalog row is an Exact SceneControl, so this evidence does not establish UITableViewCell selection behavior. Runtime class names in bounds42.txt are observations only. The debugger uses public UIView and UIControl APIs.
