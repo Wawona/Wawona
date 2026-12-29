@@ -1,4 +1,4 @@
-name: AsteroidOS native Settings measured scroll and About route
+name: AsteroidOS actual native authored-bar Settings route
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: adb8ac1e0bf33f5dd8af517146f1321a31a719a2
+          ref: 5deb01a18273eb6bce9ee33270f5fdbc68bbebde
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
