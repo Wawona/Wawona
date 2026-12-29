@@ -1,4 +1,4 @@
-name: Wear carrier immutable runtime receipt diagnosis
+name: Wear immutable signed product APK badging diagnosis
 on:
   push:
     branches: [ben/wearos-exact3-proof]
@@ -13,54 +13,70 @@ concurrency:
 jobs:
   artifact-only:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           repository: Wawona/Wawona
-          run-id: 52581077194
+          run-id: 52607963194
           github-token: ${{ github.token }}
-          name: wawona-wear-actual-product-carrier
+          name: wawona-wear-actual-stock-native-product
           path: archived
           skip-decompress: true
-      - name: Read exact retained carrier runtime receipt without rebuilding or relaunching
+      - name: Verify exact retained signed APK and official SDK output without any build or signing
         run: |
           set -euo pipefail
           mkdir -p proof
           mapfile -t archives < <(find archived -type f)
           test "${#archives[@]}" = 1
           archive="${archives[0]}"
-          printf '%s  %s\n' 42393aae2967f3a1e5eb1d0392cc580515f79047eeeaa86d673264de0e9ae355 "$archive" | sha256sum -c
-          unzip -Z1 "$archive" | grep -E '(^status.txt$|^runtime/|^package.txt$|^carrier-apk.sha256$)' > proof/receipt-inventory.txt
-          cat proof/receipt-inventory.txt
-          python3 - "$archive" <<'PY' | tee proof/runtime-diagnosis.txt
-          import sys,zipfile,xml.etree.ElementTree as ET
-          z=zipfile.ZipFile(sys.argv[1])
-          names=set(z.namelist())
-          for name in sorted(names):
-              if name in {"status.txt","package.txt","runtime/install.txt","runtime/device-profile.txt","runtime/wm-size.txt","runtime/wm-density.txt"} or name.startswith("runtime/start-") and name.endswith(".txt"):
-                  print("\n==",name,"==")
-                  print(z.read(name).decode("utf8","replace")[:3500])
-              if name in {"runtime/crash.log","runtime/exit-info.txt"}:
-                  print("\n==",name,"==")
-                  print(z.read(name).decode("utf8","replace")[-18000:])
-              if name.startswith("runtime/") and name.endswith(".xml"):
-                  print("\n==",name,"==")
-                  try:
-                      root=ET.fromstring(z.read(name))
-                      for n in root.iter("node"):
-                          print({k:n.get(k,"") for k in ("package","class","resource-id","text","content-desc","clickable","enabled","bounds")})
-                  except ET.ParseError as e: print("AX decode failed:",e)
-              if name.startswith("runtime/") and name.endswith(".activities"):
-                  print("\n==",name,"top activities ==")
-                  for line in z.read(name).decode("utf8","replace").splitlines():
-                      if any(s in line for s in ("topResumedActivity","ResumedActivity","mTopResumedActivity","mResumedActivity")):
-                          print(line[:1000])
+          printf '%s  %s\n' 8f86887c95cafa340d9d5bc41ecf3d1b656e68a62e5d3b0f9eaeaffe0512fa34 "$archive" | sha256sum -c
+          apk="$RUNNER_TEMP/wawona-wear-stock-native.apk"
+          unzip -p "$archive" wawona-wear-stock-native.apk > "$apk"
+          test -s "$apk"
+          sha256sum "$apk" | tee proof/actual-apk.sha256
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          if ! test -x "$bt/aapt2"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'build-tools;37.0.0'
+          fi
+          "$bt/apksigner" verify --verbose --Werr "$apk" | tee proof/actual-signature.txt
+          "$bt/zipalign" -c -P 16 4 "$apk"
+          "$bt/aapt2" dump badging "$apk" > proof/actual-badging.txt
+          "$bt/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > proof/actual-manifest-tree.txt
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > proof/actual-manifest.xml
+          unzip -p "$archive" final-merged-manifest.xml > proof/retained-final-manifest.xml
+          cmp proof/retained-final-manifest.xml proof/actual-manifest.xml
+          python3 - "$apk" <<'PY' | tee proof/diagnosis.txt
+          import pathlib,sys,zipfile,struct,xml.etree.ElementTree as ET
+          lines=pathlib.Path("proof/actual-badging.txt").read_text().splitlines()
+          print("Actual relevant badging lines (repr, no normalization):")
+          for line in lines:
+              if "uses-feature" in line and "watch" in line or "native-code" in line:
+                  print(repr(line))
+          print("Previous exact Watch text predicate:", "uses-feature: name='android.hardware.type.watch'" in lines)
+          print("Previous exact x86_64 text predicate:", "native-code: 'x86_64'" in lines)
+          android="{http://schemas.android.com/apk/res/android}"
+          manifest=ET.parse("proof/actual-manifest.xml").getroot()
+          assert manifest.tag=="manifest"
+          print("Manifest package:",manifest.attrib.get("package"))
+          assert manifest.attrib.get("package")=="com.aspauldingcode.wawona.exact"
+          watch=[f for f in manifest.findall("uses-feature") if f.attrib.get(android+"name")=="android.hardware.type.watch"]
+          assert len(watch)==1 and watch[0].attrib.get(android+"required","true")=="true"
+          print("Actual required Watch feature:",watch[0].attrib)
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              libs=[e for e in z.infolist() if e.filename.startswith("lib/") and not e.is_dir()]
+              assert {e.filename.split("/")[1] for e in libs}=={"x86_64"}
+              assert {e.filename for e in libs}=={"lib/x86_64/libexact_android.so","lib/x86_64/libandroidx.graphics.path.so"}
+              for e in libs:
+                  data=z.read(e)
+                  assert data[:4]==b"\x7fELF" and data[4:6]==b"\x02\x01" and struct.unpack_from("<H",data,18)[0]==62
+                  assert e.compress_type==zipfile.ZIP_STORED
+                  print("Actual native payload:",e.filename,"ELF64 little endian x86_64 machine 62; stored",len(data),"bytes")
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: wear-carrier-receipt-diagnosis
+          name: wear-stock-apk-badging-diagnosis
           path: proof/
           retention-days: 7
           if-no-files-found: warn
