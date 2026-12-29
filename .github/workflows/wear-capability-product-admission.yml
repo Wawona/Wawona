@@ -18,6 +18,9 @@ jobs:
       CARGO_INCREMENTAL: 0
       RUSTUP_TOOLCHAIN: '1.100.1'
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - name: Fetch immutable shared Wawona Contract and actual native Wear host
         run: |
           set -euo pipefail
@@ -94,6 +97,9 @@ jobs:
           set -euo pipefail
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          bash "$GITHUB_WORKSPACE/scripts/provision-exact-ts-tools.sh" "$PWD" "$RUNNER_TEMP/exact-ts-tools" "$GITHUB_WORKSPACE/proof/ts-tools"
+          export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/exact-ts-tools"
+          echo "EXACT_TS_TOOLS_DIR=$EXACT_TS_TOOLS_DIR" >> "$GITHUB_ENV"
           cargo +1.100.1 build --locked --offline --profile host-dev -p contract --bin contract 2>&1 | tee ../proof/compiler-build.log
           compiler=target/host-dev/contract
           sha256sum "$compiler" > ../proof/compiler.sha256
