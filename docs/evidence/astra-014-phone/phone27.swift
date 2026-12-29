@@ -1,0 +1,74 @@
+#if os(iOS)
+  final class Phone014: XCTestCase {
+    @MainActor func testLibrary() throws {
+      continueAfterFailure = false
+      let app = XCUIApplication(bundleIdentifier: "com.aspauldingcode.wawona.exact")
+      let device = XCUIDevice.shared
+      let out = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WWN_RUN_DIR"]!)
+      try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+      func capture(_ name: String) throws {
+        try app.debugDescription.write(
+          to: out.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(
+          to: out.appendingPathComponent(name + ".png"))
+      }
+      func button(_ id: String) -> XCUIElement { app.buttons[id].firstMatch }
+      func rotate(_ wide: Bool) {
+        device.orientation = wide ? .landscapeLeft : .portrait
+        let match = NSPredicate { element, _ in
+          guard let f = (element as? XCUIElement)?.frame else { return false }
+          return !f.isEmpty && (f.width > f.height) == wide
+        }
+        XCTAssertEqual(
+          XCTWaiter.wait(
+            for: [XCTNSPredicateExpectation(predicate: match, object: app.windows.firstMatch)],
+            timeout: 20), .completed)
+      }
+      func tap(_ element: XCUIElement) {
+        XCTAssertTrue(element.wait(for: \.isHittable, toEqual:true, timeout:8))
+        element.tap()
+      }
+      func exercise(_ key:String, _ query:String, _ row:String, _ detail:XCUIElement) throws {
+        let field = app.searchFields[key + "-search"].firstMatch
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual:true, timeout:15))
+        XCTAssertTrue(detail.waitForExistence(timeout:10))
+        try capture(key + "-rest")
+        XCTAssertTrue(button(row).isSelected)
+        tap(field)
+        let keyboard = app.keyboards.firstMatch
+        let presented = keyboard.waitForExistence(timeout:6)
+        try capture(key + "-active")
+        XCTAssertTrue(presented)
+        field.typeText(query)
+        XCTAssertTrue(button(row).waitForExistence(timeout:6))
+        try capture(key + "-typed")
+        XCTAssertTrue(button(row).isSelected)
+        XCTAssertTrue(detail.exists)
+        XCTAssertTrue(field.buttons["Clear text"].firstMatch.isHittable)
+        tap(button("Cancel"))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout:8))
+        XCTAssertTrue(button(row).isSelected)
+        XCTAssertTrue(detail.exists)
+        try capture(key + "-closed")
+      }
+      app.terminate()
+      device.orientation = .landscapeLeft
+      app.launch()
+      let north = "wwn.machines.row.north"
+      XCTAssertTrue(button(north).waitForExistence(timeout:35))
+      if !button(north).isSelected { tap(button(north)) }
+      try exercise("machines","Nor",north,button("inspector-edit"))
+      XCTAssertTrue(button("machine-add").isHittable)
+      tap(button("tab-settings"))
+      tap(button("settings-section-display"))
+      try exercise("settings","Disp","settings-section-display",app.scrollViews["wawona-settings-display"].firstMatch)
+      tap(button("tab-machines"))
+      rotate(false)
+      try capture("portrait")
+      rotate(true)
+      XCTAssertTrue(button(north).waitForExistence(timeout:8))
+      XCTAssertTrue(button(north).isSelected)
+      try capture("rotated")
+    }
+  }
+#endif

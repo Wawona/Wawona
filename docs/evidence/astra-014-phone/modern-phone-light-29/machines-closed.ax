@@ -1,0 +1,22 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 54.0}}, identifier: 'Machines'
+Toolbar, {{0.0, 0.0}, {364.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+Toolbar, {{0.0, 0.0}, {874.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+SearchField, {{38.0, 278.0}, {260.0, 28.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+Button, {{314.0, 274.0}, {36.0, 36.0}}, identifier: 'machine-add', label: 'Add Machine'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'North'
+Button, {{736.7, 28.0}, {39.3, 36.0}}, identifier: 'inspector-pin', label: 'Pin machine'
+Button, {{792.0, 28.0}, {40.0, 36.0}}, identifier: 'inspector-edit', label: 'Edit machine'
+Toolbar, {{0.0, 0.0}, {874.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+ScrollView, {{62.0, 78.0}, {302.0, 246.0}}, identifier: 'wawona-machines'
+ScrollView, {{62.0, 122.0}, {302.0, 159.3}}, identifier: 'wawona-machines-rows', label: 'Machines'
+Button, {{78.0, 156.0}, {270.0, 54.0}}, identifier: 'wwn.machines.row.north', label: 'North, pairing helper · bridge, Tab Open', Selected
+Button, {{78.0, 210.0}, {270.0, 54.0}}, identifier: 'wwn.machines.row.test', label: 'Test, pairing helper · bridge, Tab Open'
+ScrollView, {{364.0, 78.0}, {448.0, 324.0}}
+Button, {{384.0, 90.0}, {70.0, 44.0}}, identifier: 'inspector-start', label: 'Focus'
+Button, {{462.0, 90.0}, {60.0, 44.0}}, identifier: 'inspector-stop', label: 'Stop'
+ScrollView, {{364.0, 146.0}, {448.0, 345.3}}, label: 'Machine information'
+Button, {{380.0, 260.3}, {416.0, 52.0}}, identifier: 'inspector-tags', label: 'Edit machine tags'
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings'

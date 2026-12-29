@@ -1,0 +1,19 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Phone014 testLibrary]' started.
+    t =     0.43s     Device orientation changed to Landscape Left
+    t =     2.01s             Interface orientation changed to Landscape Right
+    t =    17.96s Tap "machines-search" SearchField
+Filtered machines true
+    t =    27.83s Tap "close" Button
+    t =    32.69s Tap "tab-settings" Button
+    t =    36.33s Tap "settings-section-display" Button
+    t =    40.70s Tap "settings-search" SearchField
+Filtered settings true
+    t =    48.33s Tap "close" Button
+    t =    52.88s Tap "tab-machines" Button
+    t =    55.37s     Device orientation changed to Portrait
+    t =    55.59s     Interface orientation changed to Portrait
+    t =    57.68s     Device orientation changed to Landscape Left
+    t =    57.73s     Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Phone014 testLibrary]' passed (60.828 seconds).
+** TEST SUCCEEDED **
