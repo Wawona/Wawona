@@ -4,6 +4,7 @@ import hashlib,re
 root=Path(__file__).resolve().parent
 pins={47:("fa3f78a488ffa316142ea4cd5c1fad19811a7904","c893e7e6407d353d840766b9d8cf8ee64611c1f9")}
 pins[48]=('4e88747479e49ac3cebfbe45653b28320c8d11d1','653d21d6cd4b4fcd4b5feee6bfe781e91205440b')
+pins[49]=('c0287bf8322abdd02891f98add47fbb12c7a7db0','38b9b24622cdede7fa93d34b411943a14d88c1c8')
 def require(ok,case):
     if not ok:raise SystemExit(str(case))
 def hashes(f):
@@ -30,6 +31,18 @@ def tree(state):
 for run in sorted(root.glob('modern-*')):
     status=(run/'exit').read_text().strip()
     print(run.name,'exit',status)
+    if run.name=='modern-phone-light-48':
+        require(status=='65' and 'XCTAssertEqual failed' in (run/'tests.log').read_text(),run)
+        require(frame('empty',"'Machines'")[3]==0 and "'machine-add'" not in tree('empty'),run)
+        continue
+    if run.name=='modern-retry-return-light-48':
+        require(status=='65' and '("2") is not equal to ("1")' in (run/'tests.log').read_text(),run)
+        continue
+    if '-ownership-' in run.name:
+        for state in ['empty','dismissed','machines-rest']:
+            require(tree(state).count("'machine-add'")==1, (run,state))
+            require(frame(state,"'machine-add'")[0]<364, (run,state))
+        require("'add-cancel'" in tree("landscape-add"),run)
     require(status=='0' and 'TEST SUCCEEDED' in (run/'tests.log').read_text(),run)
     if '-clearance-' in run.name or '-native-' in run.name:
         for state in ['full','zero','one','unpinned','two','selected','rotated','restored']:
@@ -55,7 +68,12 @@ for run in sorted(root.glob('modern-*')):
                     x,y,w,h=map(float,re.search(r'\{\{([-.\d]+), ([-.\d]+)\}, \{([.\d]+), ([.\d]+)\}\}',row).groups())
                     require(62<=x and x+w<=62+width and w>=44 and h>=44,(run,state,row))
         require('TabBar,' in tree('portrait') and 'tab-search' in tree('portrait'),run)
-        require(frame('search','SearchField,')[1]+frame('search','SearchField,')[3] < frame('search','Keyboard,')[1],run)
+        x,y,w,h=frame('autofocus','SearchField,')
+        _,top,_,height=frame('autofocus','Keyboard,')
+        require(0 < y+h < top < 402 and height>0 and top+height<=402,run)
+        require("value: North" in tree('search'),run)
+        if '-clearance-' in run.name:
+            require(frame('settings',"'tab-machines'")[2]>44,run)
         require("label: 'Done'" in tree('settings'),run)
         require("TabBar," in tree("back"),run)
         print('Focus x',frame('full','inspector-start')[0],frame('zero','inspector-start')[0])

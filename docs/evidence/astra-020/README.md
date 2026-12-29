@@ -38,3 +38,19 @@ An old plan rejected with kernel schema digest differs, exit 101. Rebuilt the co
 After rotation at 99.72 s, clearance light waited until 159.80 s for an animation notification. rotation-wait.png is a simctl screenshot from this interval. A two-second sample of the verified simulator app PID (10 ms period) found 136/150 main thread samples waiting in mach_msg. For the subsequent Back wait only, attached LLDB to the same app and inspected public CALayer animation keys with animations.lldb, then detached. This can influence the second duration. The layer snapshot contains three match-move and twelve match-property animations with infinite duration, including the UIKit tab bar platter. A snapshot does not establish the cause of XCTest's missed notification. No animation removal or timeout change. The names in animations.txt are diagnostic output, not APIs used in the product.
 
 Clearance020 light exited 0 in 225.320 s including both missed notifications. Treat the stalls as unresolved.
+
+Clearance020 dark exited 0 in 104.841 s. Both themes restored the unpinned fixtures and portrait Back. Appearance returned to light. The empty dark material sample changed from (31,39,43) expanded to (23,23,24) compact. Both autofocus captures place the field at y=178...206 and the keyboard at y=222...399 on a 402 pt screen. The search captures show the filter value after typing, with an offscreen keyboard at y=402. They cannot establish keyboard clearance. verify.py checks autofocus separately and rejects an offscreen keyboard there.
+
+## Extended interaction
+
+Insets019 light (insets.sh) exited 0 in 29.535 s. The last row clears the field by 24.3 pt at rest and 25.7 after dismissal. The filtered active view is not a full-list measure. The observed end position does not rule out bleed during intermediate scrolling.
+
+Phone020 light (phone.sh) exited 65 at 21.394 s. With an empty result and search editing active, the primary Machines navigation bar had height 0 and Add count was 0. This fails the original continuous Add visibility assertion. The separate Return020 probe (return.sh) exercises dismissal and restoration instead. A first local build of that probe failed before launch due to a missing Swift key-path backslash, corrected before the retry. No product changes between probes.
+
+Return020 light exited 65 at 25.112 s. After Cancel the restored Add was hittable, but the matching query returned two elements. The log records the count assertion. This probe stopped before capturing the dismissed state, so the exact frames of the duplicates are unverified.
+
+## Run 49
+
+Build with the matching product and framework pins in build49. Use ownership.sh with separate light and dark output directories. This test keeps the original empty-state count and checks the count again after closing search. Ownership020 light passed in 96.426 s. Exactly one Add was reported at rest, during empty search and after dismissal. The test tapped Add in landscape and cancelled it, exercised pin filtering, Settings search and return, rotation, Back, portrait Add and Edit, and cancelled both sheets. It did not commit profile changes. The empty-state message is partly obscured by expanded search. The 48 rail, keyboard and scroll measurements apply to that build only.
+
+Review the untouched PNGs alongside the filtered accessibility snapshots. These demonstrate the tested fixtures and sizes only. Full native list-cell projection, intermediate scroll-edge overlap, material matching, narrow and accessibility-size coverage, new iPad and Mac comparisons and live client interaction remain open. No minimum or transport changes in these commits.
