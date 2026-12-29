@@ -1,0 +1,367 @@
+{
+  "arch": "x86_64",
+  "cache_boundary": {
+    "classification": "negative-cache-boundary-fixture",
+    "content_keys": [
+      "6cd8d4382683b82ade8ec970bb2a99001540164f9ede95128522025fd10a83a5",
+      "06c6e65b64398e15ab91dcc79bb3b941d0535c3c1e0fa1aff31484e272550e73"
+    ],
+    "guard": "Exact same-source content identity required; compatible-prefix fallback invalidates local workspace artifacts before verified build.",
+    "same_source_mtime_epoch": 1735689600,
+    "stages": [
+      {
+        "actual_stdout": "source-A",
+        "elapsed_ms": 270,
+        "fresh": false,
+        "output_sha256": "f783d8a676eff0c73733a718ed17b7f0ca3f14d33ae8bd7ac16e42a7beba1542",
+        "stage": "source-a"
+      },
+      {
+        "actual_stdout": "source-A",
+        "elapsed_ms": 39,
+        "fresh": true,
+        "output_sha256": "f783d8a676eff0c73733a718ed17b7f0ca3f14d33ae8bd7ac16e42a7beba1542",
+        "stage": "compatible-prefix-reuse-untrusted"
+      },
+      {
+        "actual_stdout": "source-B",
+        "elapsed_ms": 166,
+        "fresh": false,
+        "output_sha256": "aca0648bb422f4392fe090b06d65ad27d168013580b7589ccd89e809b8eef707",
+        "stage": "local-package-clean-rebuild"
+      }
+    ],
+    "untrusted_reuse_stale_output_reproduced": true
+  },
+  "kind": "compile-link-invalidation-fixture",
+  "note": "Cargo JSON compiler-artifact fresh is unit-level reuse, actual executable ran each stage. Timing is whole cargo build wall clock, not isolated compiler/linker duration. No product speedup claim.",
+  "os": "windows",
+  "reproducibility_status": "verified",
+  "reproducible_binary_hash": true,
+  "schema": 1,
+  "scope": "synthetic_build_graph_not_product_benchmark",
+  "stages": [
+    {
+      "actual_stdout": "14",
+      "artifacts": [
+        {
+          "bytes": 3762,
+          "path": "cold.jsonl",
+          "sha256": "3cbe4533df59dd92b76b46b9bfa2d86e0d4e207b8e9d859e653ad90753c64d00"
+        },
+        {
+          "bytes": 313,
+          "path": "cold.log",
+          "sha256": "ad153a65f29b8573acefedf060a9aee1b376192fb6431d4bcc72de5c7ea04b49"
+        }
+      ],
+      "build_script_env_offset": "0",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": false
+      },
+      "elapsed_ms": 568,
+      "exit": 0,
+      "expected_stdout": "14",
+      "linked_executable_sha256": "28ab512eabd461a4c4bd94d8bce7def59901fe0b87006c8e900b6259c8e53adf",
+      "pe_coff_timestamp": 2556895167,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro ",
+      "stage": "cold",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "14",
+      "artifacts": [
+        {
+          "bytes": 3758,
+          "path": "no-op.jsonl",
+          "sha256": "78184fc2c9545a2ffcfc657a482d711f151f18f60b8f8e6fceb7eec52c6046fd"
+        },
+        {
+          "bytes": 62,
+          "path": "no-op.log",
+          "sha256": "6bfa9e18ffdef821c711a542cfebd7db0982665615563e5a191285e489609c6f"
+        }
+      ],
+      "build_script_env_offset": "0",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": true,
+        "lab-leaf": true,
+        "lab-sibling": true
+      },
+      "elapsed_ms": 43,
+      "exit": 0,
+      "expected_stdout": "14",
+      "linked_executable_sha256": "28ab512eabd461a4c4bd94d8bce7def59901fe0b87006c8e900b6259c8e53adf",
+      "pe_coff_timestamp": 2556895167,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro ",
+      "stage": "no-op",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "15",
+      "artifacts": [
+        {
+          "bytes": 3760,
+          "path": "leaf-source.jsonl",
+          "sha256": "d17bf8e8f31275193ccaf4c1f907996948c0e1779e1bb1594cbeeba39a966a0e"
+        },
+        {
+          "bytes": 228,
+          "path": "leaf-source.log",
+          "sha256": "8f563eecd37421d430299295a5dd3a8d47313f362c1c24ddf7e1fd99b6b788de"
+        }
+      ],
+      "build_script_env_offset": "0",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": true
+      },
+      "elapsed_ms": 219,
+      "exit": 0,
+      "expected_stdout": "15",
+      "linked_executable_sha256": "c4fc1f3a2d6c84a11577a24066fcac7cd143c6912fa93b54259d90234acab790",
+      "pe_coff_timestamp": 3656411172,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro ",
+      "stage": "leaf-source",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "16",
+      "artifacts": [
+        {
+          "bytes": 3760,
+          "path": "generated-input.jsonl",
+          "sha256": "470e8a3b9a9d8c15d2c87e24ecc453603da9a193cf79be9877f70cfce62a14aa"
+        },
+        {
+          "bytes": 228,
+          "path": "generated-input.log",
+          "sha256": "8f563eecd37421d430299295a5dd3a8d47313f362c1c24ddf7e1fd99b6b788de"
+        }
+      ],
+      "build_script_env_offset": "0",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": true
+      },
+      "elapsed_ms": 225,
+      "exit": 0,
+      "expected_stdout": "16",
+      "linked_executable_sha256": "66792268942adbd7eea36095c7b3890cfcca0ce8b0437f6e508483f7de3eb645",
+      "pe_coff_timestamp": 2768953845,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro ",
+      "stage": "generated-input",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "17",
+      "artifacts": [
+        {
+          "bytes": 3760,
+          "path": "build-env.jsonl",
+          "sha256": "470e8a3b9a9d8c15d2c87e24ecc453603da9a193cf79be9877f70cfce62a14aa"
+        },
+        {
+          "bytes": 228,
+          "path": "build-env.log",
+          "sha256": "6c0c273fd74aff655820d51749bb04fb8f1dd51a1ab3b1d276f3215d8b46a056"
+        }
+      ],
+      "build_script_env_offset": "1",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": true
+      },
+      "elapsed_ms": 233,
+      "exit": 0,
+      "expected_stdout": "17",
+      "linked_executable_sha256": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+      "pe_coff_timestamp": 3799074527,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro ",
+      "stage": "build-env",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "17",
+      "artifacts": [
+        {
+          "bytes": 3762,
+          "path": "compiler-flag.jsonl",
+          "sha256": "1f47bceb1c4d6e9020d7d2832d85e986a74ac688f74169dd991bae0fad67f5f0"
+        },
+        {
+          "bytes": 313,
+          "path": "compiler-flag.log",
+          "sha256": "5cc92c8dae903b98b38490103eb43d38e7ad922767066b5a10ae4f949f02460e"
+        }
+      ],
+      "build_script_env_offset": "1",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": false
+      },
+      "elapsed_ms": 530,
+      "exit": 0,
+      "expected_stdout": "17",
+      "linked_executable_sha256": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+      "pe_coff_timestamp": 3799074527,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro -C opt-level=1",
+      "stage": "compiler-flag",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "17",
+      "artifacts": [
+        {
+          "bytes": 3758,
+          "path": "flag-no-op.jsonl",
+          "sha256": "c7e56d25a546f35be692298543c5f1a3d1293192105a4047d504606f7d105498"
+        },
+        {
+          "bytes": 62,
+          "path": "flag-no-op.log",
+          "sha256": "6bfa9e18ffdef821c711a542cfebd7db0982665615563e5a191285e489609c6f"
+        }
+      ],
+      "build_script_env_offset": "1",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": true,
+        "lab-leaf": true,
+        "lab-sibling": true
+      },
+      "elapsed_ms": 43,
+      "exit": 0,
+      "expected_stdout": "17",
+      "linked_executable_sha256": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+      "pe_coff_timestamp": 3799074527,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro -C opt-level=1",
+      "stage": "flag-no-op",
+      "target_dir_kind": "isolated_fixture_cache"
+    },
+    {
+      "actual_stdout": "17",
+      "artifacts": [
+        {
+          "bytes": 3822,
+          "path": "clean-repeat.jsonl",
+          "sha256": "8a70f076dee2e62d963e730da323b185a0f63f090a1997b6d85365dc5c608336"
+        },
+        {
+          "bytes": 313,
+          "path": "clean-repeat.log",
+          "sha256": "ad153a65f29b8573acefedf060a9aee1b376192fb6431d4bcc72de5c7ea04b49"
+        }
+      ],
+      "build_script_env_offset": "1",
+      "cargo_args": [
+        "build",
+        "--offline",
+        "--locked",
+        "--release",
+        "--message-format=json",
+        "-p",
+        "lab-consumer",
+        "--target-dir"
+      ],
+      "compiler_artifacts_fresh": {
+        "lab-consumer": false,
+        "lab-leaf": false,
+        "lab-sibling": false
+      },
+      "elapsed_ms": 567,
+      "exit": 0,
+      "expected_stdout": "17",
+      "linked_executable_sha256": "e3431d6f741ccdc8b1f86dd5968bbf9f7210df22b05e819e3f0737c71d9e5101",
+      "pe_coff_timestamp": 3799074527,
+      "runtime_exit": 0,
+      "rustflags": "-C link-arg=/Brepro -C opt-level=1",
+      "stage": "clean-repeat",
+      "target_dir_kind": "isolated_fixture_cache"
+    }
+  ],
+  "status": "verified",
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.100.1\nLLVM version: 23.1.5"
+}

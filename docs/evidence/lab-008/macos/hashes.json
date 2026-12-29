@@ -1,0 +1,20 @@
+{
+  "convergence-plan.json": {
+    "raw_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+    "raw_bytes": 34790,
+    "archive_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+    "archive_bytes": 34790
+  },
+  "policy/receipt.json": {
+    "raw_sha256": "0db6b79dfeb21c4bebab22414f65602b0ab188c2a2ef8b4a3de9f8a1fb240b09",
+    "raw_bytes": 1813,
+    "archive_sha256": "c5bba8379fbd22ebaf633e3e17078227f085e373e920f7960d35176ad84b2b92",
+    "archive_bytes": 1814
+  },
+  "build/build-receipt.json": {
+    "raw_sha256": "344e23caf3754c83ee5c19e7531ed309a06e57c0ed38d22e9ea0d841de61c522",
+    "raw_bytes": 10928,
+    "archive_sha256": "77785b6ac4b999816d8d2657a660213b05194b228804feeb108b679186479d8d",
+    "archive_bytes": 10929
+  }
+}

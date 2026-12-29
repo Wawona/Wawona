@@ -1,0 +1,38 @@
+{
+  "convergence-plan.json": {
+    "raw_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+    "raw_bytes": 34790,
+    "archive_sha256": "93a523f52946ad390405d0f469e5fb5bc5b02e175d89c682ee322bbb6b8c71fa",
+    "archive_bytes": 34790
+  },
+  "policy/receipt.json": {
+    "raw_sha256": "f01ddb82b6d8856a3f31e46edd2a557949f0d280924bc9a5653df6ee1b2ca367",
+    "raw_bytes": 1813,
+    "archive_sha256": "8197faf9572f3c8642169bfa10a8e987317f99c90e7980d8ad32c1235d420940",
+    "archive_bytes": 1814
+  },
+  "policy/policy.log": {
+    "raw_sha256": "36132d832ec793678043058b2e7b005b989c0cc0fda17f9110156b618679cbda",
+    "raw_bytes": 809,
+    "archive_sha256": "36132d832ec793678043058b2e7b005b989c0cc0fda17f9110156b618679cbda",
+    "archive_bytes": 809
+  },
+  "policy/tests.log": {
+    "raw_sha256": "ec9931d6a3cdfd3129ee39013e2fd7fbe11b89ffb3e07096fd43bdd17215e09e",
+    "raw_bytes": 1458,
+    "archive_sha256": "ec9931d6a3cdfd3129ee39013e2fd7fbe11b89ffb3e07096fd43bdd17215e09e",
+    "archive_bytes": 1458
+  },
+  "build/build-receipt.json": {
+    "raw_sha256": "e44116ed18b7bbe7e37ceee7c84473b675186740d73b1bfd465931d1c7bb7286",
+    "raw_bytes": 10928,
+    "archive_sha256": "f298150d0cb8dfee9d3170ab3bbea66f0e57cef2c5a76630c923aff6780d01cc",
+    "archive_bytes": 10929
+  },
+  "native/native-build-receipt.json": {
+    "raw_sha256": "2f8bf50b976a4d9c598594c770dcd0a1b1fdf6aed3aa14116111a27add79633e",
+    "raw_bytes": 17836,
+    "archive_sha256": "e5a61ad8628a35729e99fa37be6d9d7aec1c9310ef1df0af5e69acade14899c4",
+    "archive_bytes": 17837
+  }
+}

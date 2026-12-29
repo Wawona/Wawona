@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "source": "98bcf2e139d410d0bd8fca374e7dacfa57ef2951",
+  "run": 52008498091,
+  "scope": "Native C/C++ synthetic fixture metadata diagnosis; no product claims",
+  "release_claim": false,
+  "physical_device": false,
+  "artifacts": [
+    {
+      "id": 17936151516,
+      "name": "wwn-lab-macos",
+      "sha256": "4b086e16a79737a4457d481c8513fddd40d80b1b5730a95683631d4242d1e535",
+      "bytes": 25842
+    },
+    {
+      "id": 17935845433,
+      "name": "wwn-lab-linux",
+      "sha256": "39464f9c12fe22fb780493e3f2e92a5145469288bb10c250661fd0d15f7b1059",
+      "bytes": 23046
+    },
+    {
+      "id": 17935043573,
+      "name": "wwn-lab-windows",
+      "sha256": "6194461677671cbc8fe84bc86f3c8d5dd741a2858c87dda71efb903e1939657d",
+      "bytes": 26632
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160805074139,
+      "name": "policy-and-build-graph (windows-latest, windows)",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Required native C/C++ reproducibility admission (raw mismatch archived)"
+      ]
+    },
+    {
+      "id": 160805074289,
+      "name": "policy-and-build-graph (ubuntu-24.04, linux)",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160805074587,
+      "name": "policy-and-build-graph (macos-latest, macos)",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Required native C/C++ reproducibility admission (raw mismatch archived)"
+      ]
+    }
+  ],
+  "raw_mismatch_bundle": {
+    "path": "raw-mismatch.zip",
+    "sha256": "0c73028c37159e1ab3852ab2d96c915b4742b2a67bb73685b820ebeb4e51d248",
+    "scope": "six exact raw files, archived without mutation; verify extracted bytes using per-host hashes.json"
+  },
+  "diagnosis": {
+    "macos": {
+      "bytes": 33488,
+      "changed_positions": 47,
+      "uuid_field_offsets": "896-911 (15 changed)",
+      "signature_hash_offsets": "33200-33231 (32 changed)",
+      "all_other_bytes_identical": true
+    },
+    "windows": {
+      "compiler": "clang 20.1.8",
+      "files": [
+        "leaf.o",
+        "main.o"
+      ],
+      "changed_positions_each": 1,
+      "offset": 4,
+      "old_timestamp": 1798319211,
+      "new_timestamp": 1798319212,
+      "all_other_bytes_identical": true
+    },
+    "linux": "actual clean repeat hash verified"
+  },
+  "org_quality": {
+    "run": 52008498157,
+    "changed_file_integrity": "success",
+    "linux_python": "existing baseline failure",
+    "osv_lockfile_inventory": "existing Tests/darwin-assoc/Cargo.lock baseline",
+    "rust_format": "cargo metadata failed missing framebuffer-replace/crates/fb-backend-macos/Cargo.toml before rustfmt"
+  },
+  "north_star": {
+    "run": 52008498093,
+    "status": "success"
+  },
+  "local_candidate": {
+    "tests": "11 passed, 0 failed",
+    "linux_native": "exit0 unnormalized raw hashes verified",
+    "macos_windows": "awaiting actual hosted fixture"
+  },
+  "archive_note": "One identical planner body archived; text receipts receive only terminal LF normalization, raw digests preserved in each hashes.json."
+}

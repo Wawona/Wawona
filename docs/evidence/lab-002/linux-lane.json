@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "lane": "linux-gtk",
+  "classification": "development_evidence",
+  "release_claim": false,
+  "physical_device": false,
+  "source": {
+    "wawona": "18961d24b1dd1f91179797c7f9fdd6d3858602c7",
+    "shared_product": "1d60412135635341837a82720fd02f6baad29656",
+    "exact": "8fe5afddb6dfd8d171fc210c00f75fcaee6f0c53",
+    "workflow": ".github/workflows/exact3-linux-candidate.yml",
+    "workflow_git_blob_sha1": "26135eea13f04d1c919eaa512d938c692f6c188d",
+    "product_pr": 258
+  },
+  "workflow_run": 51843751272,
+  "workflow_job_results": [
+    {
+      "name": "native-accessibility",
+      "job_id": 160280439395,
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17871742777,
+      "sha256": "60ef47f61bd50bd2b020e976ce1ea2b283f99c59c52dd7be205dcc9d58c9cefe",
+      "bytes": 49003,
+      "purpose": "native GTK reference/control evidence"
+    }
+  ],
+  "commands": [
+    "weston --backend=headless-backend.so --use-pixman --shell=kiosk-shell.so --socket=\"$WAYLAND_DISPLAY\" --width=960 --height=640 --idle-time=0 --no-config",
+    "cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_current_description_clears_the_same_native_control -- --ignored --nocapture",
+    "cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_native_button_looks_reset_stock_classes_without_inventing_pressed_state -- --ignored --nocapture",
+    "cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_search_entry_has_native_icons_and_clear_action -- --ignored --nocapture (both themes; original workflow capture env)",
+    "cargo test --locked -p exact-linux --features providers,script,wayland-desktop --lib seeded_button_looks_match_stock_gtk_reference -- --ignored --nocapture (both themes; original workflow capture env)"
+  ],
+  "scope": {
+    "runner": "GitHub-hosted Linux, Weston virtual output, actual GTK 4.14.5/libadwaita1.5",
+    "verified_archive_members": 26,
+    "proof": "native GTK control/accessibility-state/reference diagnostics, not Wawona product runtime",
+    "native_capture": "actual stock GTK and Exact native button captures; native search in both themes",
+    "limitations": [
+      "virtual display, software GSK Cairo, not physical device/GPU proof",
+      "button label sizing mismatch, search fullscreen fixture flawed",
+      "AT-SPI and product launch/frame not run",
+      "original Wawona v54 Contract refused host.linux.store; diagnostic substitutions not product proof",
+      "actual provider package compile E0432 missing WaylandPresent; product package blocked"
+    ]
+  },
+  "gates": {
+    "contract": "blocked product admission",
+    "build": "verified native reference lab",
+    "package": "blocked actual Wawona provider package",
+    "launch": "not-run product",
+    "interaction": "partial native reference controls only",
+    "input": "not-run product",
+    "frame": "not-run product",
+    "accessibility": "partial native control state; AT-SPI not-run",
+    "physical_device": "not-run",
+    "gpu": "not-run"
+  },
+  "immutable_upstream_receipt": "https://github.com/Wawona/exact/blob/74f0e42208dccf600f0c0d2fb20323e6a19d8cf9/host/linux/tests/desktop/evidence/v54-native-gtk/manifest.json",
+  "note": "Do not aggregate native reference success into product support or combine across unrelated source revisions."
+}

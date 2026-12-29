@@ -1,0 +1,15 @@
+   Compiling wawona-lab v0.1.0 (/tmp/lab-convergence-checkout/verification/lab)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.28s
+     Running unittests src/main.rs (verification/lab/target/debug/build/wawona-lab/268b300d43b5dc44/out/wawona_lab-268b300d43b5dc44)
+
+running 8 tests
+test tests::prefixes ... ok
+test tests::source_pins ... ok
+test tests::unsafe_paths ... ok
+test tests::real_manifest_negative_and_plans ... ok
+test convergence::tests::supplied_head_drift ... ok
+test convergence::tests::actual_manifest ... ok
+test convergence::tests::reject_mutants ... ok
+test tests::verified_product_lane_binding ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

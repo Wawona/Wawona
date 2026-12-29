@@ -1,0 +1,128 @@
+{
+  "bindings": {
+    "apps/wawona-exact3/app.contract": {
+      "blob": "56ccdf9f96ca40825e1f0a2a14c31c583a4e1be9",
+      "sha256": "a7d7a9ab38b7a52cd00b5bc2d92a7e04832d3ea13aa5637ff9861e7dc179af37"
+    },
+    "apps/wawona-exact3/app.ts": {
+      "blob": "1e82d584faf43415838b7bc132477f7ebd29d243",
+      "expected_blob": "1e82d584faf43415838b7bc132477f7ebd29d243",
+      "sha256": "3a7c93be1899418a9f4ed6d73e35fc7512176c42e6930995f88f54747b4acaa5"
+    },
+    "apps/wawona-exact3/modules/wawona-present/module.contract": {
+      "blob": "b8a5eb57f882fa8a5b60a7fd82a684c8d799f350",
+      "expected_blob": "b8a5eb57f882fa8a5b60a7fd82a684c8d799f350",
+      "sha256": "0d92627a8cc5b46780ec0bd19548155fb879f171920743bd24a9c133a8a06c4d"
+    },
+    "crates/wawona-bridge/src/bin/wawona-bridge-host.rs": {
+      "blob": "560555915e56c3e0efea2223ebebce6adbab64dc",
+      "expected_blob": "560555915e56c3e0efea2223ebebce6adbab64dc",
+      "sha256": "294e58f9a879b7b98db53f4a092710aeca837c34d041b1d61d167a8bee8436f0"
+    },
+    "crates/wawona-bridge/src/lib.rs": {
+      "blob": "c5c86244bae428a42beeba037d9d7cfc3236efea",
+      "expected_blob": "c5c86244bae428a42beeba037d9d7cfc3236efea",
+      "sha256": "80cca76619cc8a7e01501df53682bebb0bf32749037514648c7c9ae35d97ace1"
+    },
+    "crates/wawona-bridge/src/protocol.rs": {
+      "blob": "ddc227cadc178890311777f4d5272bdd9435273b",
+      "expected_blob": "ddc227cadc178890311777f4d5272bdd9435273b",
+      "sha256": "f77db73a8fbee268b53951ed55199db9fc944daf6d6676bdf5b09ff070f7cbae"
+    },
+    "crates/wawona-bridge/src/seat.rs": {
+      "blob": "9395eda751951e457b70cec3b966012e785a9316",
+      "expected_blob": "9395eda751951e457b70cec3b966012e785a9316",
+      "sha256": "a27db232fe0ede56205cd946fb7237591373e53c89383d2c11736fe7521a8d9f"
+    },
+    "crates/wawona-bridge/src/shm_transport.rs": {
+      "blob": "96419472f2dbac6f6c52488a39cb0f32a5c40fc0",
+      "expected_blob": "96419472f2dbac6f6c52488a39cb0f32a5c40fc0",
+      "sha256": "c47b7e17e985e39455eb4205a108096a49eca13b3b2d8be1fabcacfea002ddef"
+    },
+    "crates/wawona-bridge/src/ws_bridge_impl.rs": {
+      "blob": "f31812677341e87f39c47fc1d3ef2865a2e92a4a",
+      "expected_blob": "f31812677341e87f39c47fc1d3ef2865a2e92a4a",
+      "sha256": "b068dc938a651642a1a3bc83298d9f056737b66dc71d42437b8b4c281225f3bb"
+    },
+    "exact3-integration.toml": {
+      "blob": "c870be7d80e48367be2bbb9ea6ec9c6a68532dbe",
+      "sha256": "40c1faa43da8e0a6b36542f6d1300556a9c1594dbf1e3339547073e9c48683f7"
+    },
+    "src/ffi/bridge_present.rs": {
+      "blob": "891015c4a737b92138cc353e7123734ae49696ee",
+      "expected_blob": "891015c4a737b92138cc353e7123734ae49696ee",
+      "sha256": "9116e58619cebae5f4021627fbd36a8be45a860ed9c4056a4a32badb888c1567"
+    }
+  },
+  "compiler_verified": false,
+  "contract": {
+    "allowed_sites": 2,
+    "binding_definitions": {
+      "machineId": "derivemachineId=top(nav).params.id",
+      "tabClientKey": "fntabClientKey(enc:string)->string=enc.slice(0,64).split(\"|\").slice(0,2).at(1)??\"client\"",
+      "tabMachineId": "fntabMachineId(enc:string)->string=enc.slice(0,64).split(\"|\").slice(0,2).at(0)??\"\""
+    },
+    "imports": 1,
+    "note": "Known two-site shape only; Exact compiler and runtime admission are separate.",
+    "refusals": [],
+    "site_count": 2,
+    "sites": [
+      {
+        "allowed": true,
+        "client_binding": "tabClientKey(enc)",
+        "header": "wayland-presenttestId=\"wwn.compositor.surface\"",
+        "line": 2063,
+        "machine_binding": "tabMachineId(enc)",
+        "shape": "tab"
+      },
+      {
+        "allowed": true,
+        "client_binding": null,
+        "header": "wayland-presenttestId=\"wwn.compositor.surface\"",
+        "line": 2264,
+        "machine_binding": "machineId",
+        "shape": "present_route"
+      }
+    ],
+    "status": "verified"
+  },
+  "declared_exact": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+  "exact": "26bc873f4128e42d4b4ea964e809fdea25fac940",
+  "failures": [
+    {
+      "actual": [
+        {
+          "count": 1,
+          "path": "crates/wawona-bridge/src/duplicate_fixture.rs",
+          "sha256": "5894e1e45fc2b1bb701368ea96a57f581a8ee494e04322a890481af6a1c6d518"
+        },
+        {
+          "count": 1,
+          "path": "crates/wawona-bridge/src/protocol.rs",
+          "sha256": "f77db73a8fbee268b53951ed55199db9fc944daf6d6676bdf5b09ff070f7cbae"
+        }
+      ],
+      "gate": "wire_schema_single_owner"
+    }
+  ],
+  "independent_runtime_verified": false,
+  "kind": "shared_product_structural_admission",
+  "note": "Reviewed exact source bytes and narrow lexical structural gate only; no build, runtime or device proof. Canonical blob drift requires review and new proof.",
+  "physical_device": false,
+  "product": "71a86a00be1b3f6af513abf84de4af8d8be0b9b0",
+  "release_claim": false,
+  "schema": 1,
+  "status": "rejected",
+  "wire_schema_owners": [
+    {
+      "count": 1,
+      "path": "crates/wawona-bridge/src/duplicate_fixture.rs",
+      "sha256": "5894e1e45fc2b1bb701368ea96a57f581a8ee494e04322a890481af6a1c6d518"
+    },
+    {
+      "count": 1,
+      "path": "crates/wawona-bridge/src/protocol.rs",
+      "sha256": "f77db73a8fbee268b53951ed55199db9fc944daf6d6676bdf5b09ff070f7cbae"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "artifacts": [
+    {
+      "bytes": 768,
+      "path": "policy.log",
+      "sha256": "42e85228a11e0956ff515cec965030abbcd96ce3e60b7f92b15155e8895d0603"
+    },
+    {
+      "bytes": 1457,
+      "path": "tests.log",
+      "sha256": "49b9b7235048ad9f2c66cd98c5af3e9420d1cbf57418d9ba9836566ad14d2ce8"
+    }
+  ],
+  "policy_sha256": "aed1aa968e999c0176fc2e0ed76c0cead01b2d9c47b6764febef173f55dae81c",
+  "profile": {
+    "arch": "x86_64",
+    "kernel_identity": "Linux 7.0.0-1020-azure",
+    "kernel_identity_command": [
+      "uname",
+      "-sr"
+    ],
+    "os": "linux",
+    "physical_device": false,
+    "run_attempt": "1",
+    "run_id": "52010820891",
+    "runner_kind": "hosted_or_local_host_not_physical_verified",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "source": "36574f074fdb3656ec6e30674b352096b1d129e2"
+  },
+  "registry_sha256": "0ae2d89fa239eedb4dc315e5003b679de7e4b1ee8a90e7e0ba6782128ced9b00",
+  "release_claim": false,
+  "runs": [
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml",
+        "--",
+        "."
+      ],
+      "duration_ms": 3318,
+      "expected_exit": 0,
+      "log": "policy.log",
+      "observed_exit": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml"
+      ],
+      "duration_ms": 771,
+      "expected_exit": 0,
+      "log": "tests.log",
+      "observed_exit": 0
+    }
+  ],
+  "schema": 1,
+  "scope": "orchestration_policy_only",
+  "status": "verified"
+}

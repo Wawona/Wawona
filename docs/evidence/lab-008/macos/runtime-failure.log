@@ -1,0 +1,14 @@
+2026-12-26T21:19:12.4614690Z   CARGO_INCREMENTAL: 0
+2026-12-26T21:19:12.4614890Z   CARGO_BUILD_JOBS: 2
+2026-12-26T21:19:12.4615070Z   WWN_LAB_EXPECTED_OS: macos
+2026-12-26T21:19:12.4615360Z   CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER: /usr/bin/env
+2026-12-26T21:19:12.4615680Z   CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER: /usr/bin/env
+2026-12-26T21:19:12.4616080Z ##[endgroup]
+2026-12-26T21:19:12.5300480Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+2026-12-26T21:19:12.5304640Z      Running `/usr/bin/env verification/lab/target/debug/wawona-lab bench-native lab-proof/native`
+2026-12-26T21:19:14.2856900Z Error: "cold: stale executable"
+2026-12-26T21:19:14.2886120Z ##[error]Process completed with exit code 1.
+2026-12-26T21:19:14.3234160Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-26T21:19:14.3234590Z with:
+2026-12-26T21:19:14.3234790Z   name: wwn-lab-macos
+2026-12-26T21:19:14.3235480Z   path: lab-proof/convergence-plan.json

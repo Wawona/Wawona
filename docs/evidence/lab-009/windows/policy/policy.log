@@ -1,0 +1,18 @@
+NORTH_STAR: OK (18 targets, 158 interfaces, 0 claims, 0 release profiles; no inferred runtime support)
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling itoa v1.0.19
+   Compiling cpufeatures v0.2.17
+   Compiling memchr v2.8.4
+   Compiling cfg-if v1.0.5
+   Compiling sha2 v0.10.9
+   Compiling wawona-north-star v0.1.0 (D:\a\Wawona\Wawona\verification\north-star)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.34s
+     Running `verification\north-star\target\debug\wawona-north-star.exe .`

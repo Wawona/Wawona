@@ -1,0 +1,66 @@
+{
+  "artifacts": [
+    {
+      "bytes": 759,
+      "path": "policy.log",
+      "sha256": "c65e7df762e067c599893bddb1c581476d0268e6fb6b35172710a59dd61c19a3"
+    },
+    {
+      "bytes": 1452,
+      "path": "tests.log",
+      "sha256": "cda7842c54fc0e2a33943f3d6379a6cd36d996027a911bc336b2709c6ff072f4"
+    }
+  ],
+  "policy_sha256": "aed1aa968e999c0176fc2e0ed76c0cead01b2d9c47b6764febef173f55dae81c",
+  "profile": {
+    "arch": "x86_64",
+    "kernel_identity": "Microsoft Windows [Version 10.0.26100.34034]",
+    "kernel_identity_command": [
+      "cmd",
+      "/C",
+      "ver"
+    ],
+    "os": "windows",
+    "physical_device": false,
+    "run_attempt": "1",
+    "run_id": "52008498091",
+    "runner_kind": "hosted_or_local_host_not_physical_verified",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "source": "98bcf2e139d410d0bd8fca374e7dacfa57ef2951"
+  },
+  "registry_sha256": "0ae2d89fa239eedb4dc315e5003b679de7e4b1ee8a90e7e0ba6782128ced9b00",
+  "release_claim": false,
+  "runs": [
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml",
+        "--",
+        "."
+      ],
+      "duration_ms": 5848,
+      "expected_exit": 0,
+      "log": "policy.log",
+      "observed_exit": 0
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--manifest-path",
+        "verification/north-star/Cargo.toml"
+      ],
+      "duration_ms": 1560,
+      "expected_exit": 0,
+      "log": "tests.log",
+      "observed_exit": 0
+    }
+  ],
+  "schema": 1,
+  "scope": "orchestration_policy_only",
+  "status": "verified"
+}
