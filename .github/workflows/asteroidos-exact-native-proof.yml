@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 97cbe6cb4eab313719213d4c02f5738da546282a
+          ref: 6a3e3d57f4c075a1cce98959bc00ee1917a3e754
           path: exact-sdk
           persist-credentials: false
       - name: Prepare pinned native Qt inputs
@@ -50,6 +50,12 @@ jobs:
           code=0
           cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core --lib native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade 2>&1 | tee "$evidence/native-effective-core-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-effective-core-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive_effective_style_real_solver_geometry_rolls_back_together 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-effective-solver-tests.exit"
       - name: Build actual stock toolkit and native Exact runner
         id: qtbuild
         run: |
@@ -123,9 +129,13 @@ jobs:
                      "toolkit":{**circle["toolkit"],"flat_tire":24}}]
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           unit=evidence/"native-adaptive-metric-tests.exit"
+          core_unit=evidence/"native-effective-core-tests.exit"
+          solver_unit=evidence/"native-effective-solver-tests.exit"
           manifest={"scope":"Independent native adaptive metric ownership fixture in desktop Qt, no Wawona product, native contour motion, title/chrome or wide viewport changes. Text-only fixture; icon-bearing real product remains unqualified. Stock ListItem used for intrinsic measurement, actual stock ListRow presentation.",
-                    "exact_pin":"97cbe6cb4eab313719213d4c02f5738da546282a","contracts":{k:sha(v) for k,v in variants.items()},
-                    "rust_test_exit":int(unit.read_text()) if unit.exists() else -1,"cases":[],"comparisons":[]}
+                    "exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754","contracts":{k:sha(v) for k,v in variants.items()},
+                    "rust_test_exit":int(unit.read_text()) if unit.exists() else -1,
+                    "effective_core_test_exit":int(core_unit.read_text()) if core_unit.exists() else -1,
+                    "effective_solver_test_exit":int(solver_unit.read_text()) if solver_unit.exists() else -1,"cases":[],"comparisons":[]}
           for profile in profiles:
             folder=root/profile["id"];w,h=profile["size"]
             cases=["adaptive","ordinary"]+(["authored"] if profile["id"]=="square-192-tight" else [])
@@ -175,7 +185,7 @@ jobs:
                 check.update({"authored_outer_inset_retained":bool(b and m and b["min_full_row_width"]<=m["min_full_row_width"]<=b["min_full_row_width"]+2),
                               "authored_height_retained":bool(b and m and b["min_full_row_height"]==m["min_full_row_height"] and b["max_full_row_height"]==m["max_full_row_height"])})
               manifest["comparisons"].append({"profile":profile["id"],"kind":kind,"checks":check,"pass":all(check.values())})
-          manifest["pass"]=manifest["rust_test_exit"]==0 and all(r["pass"] for r in manifest["cases"]+manifest["comparisons"])
+          manifest["pass"]=all(manifest[k]==0 for k in ("rust_test_exit","effective_core_test_exit","effective_solver_test_exit")) and all(r["pass"] for r in manifest["cases"]+manifest["comparisons"])
           (root/"metric-receipt.json").write_text(json.dumps(manifest,indent=2)+"\n");print(json.dumps(manifest,indent=2))
           if not manifest["pass"]:raise SystemExit(1)
           PY
