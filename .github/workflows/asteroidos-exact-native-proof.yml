@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 6bc2a3eb2ea67dd59ebaabd3ac1004460177fbb1
+          ref: 43b60daa1fcf50cfd949af311195a8f7c2d89631
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -168,7 +168,7 @@ jobs:
                         image "symbol:checkmark" width=14 height=14
           """)
           selected={"square-240","round-240","flat-tire-30-wide-gesture"}
-          manifest={"scope":"Actual shared product DataSource and native Qt catalog; temporary sole-port diagnostic applied. No final shared route, contour morph, physical-watch or Wayland acceptance.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"6bc2a3eb2ea67dd59ebaabd3ac1004460177fbb1","profiles":[]}
+          manifest={"scope":"Actual shared product DataSource and native Qt catalog; temporary sole-port diagnostic applied. No final shared route, contour morph, physical-watch or Wayland acceptance.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"43b60daa1fcf50cfd949af311195a8f7c2d89631","profiles":[]}
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           for profile in profiles:
            if profile["id"] not in selected:continue
@@ -196,6 +196,8 @@ jobs:
                assert "native stock atomic icon fits" in trace,"stock atomic IconButton proof missing"
                assert "native stock ListRow fits" in trace,"stock ListRow proof missing"
                assert f'verified result "{expected}"' in trace
+               if not name.startswith("primitive-"):
+                assert f'verified fully visible native stock accessible row "{expected}"' in trace,"actual fully visible stock accessible row receipt missing"
                if "scroll:bottom" in actions:assert "actual native scroll drag" in trace and "native scroll reached bottom" in trace
                for action in actions:
                 if action.startswith("touch:"):assert f'native synthetic touch action "{action[6:]}"' in trace
