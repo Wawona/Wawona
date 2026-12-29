@@ -94,6 +94,9 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(green.r == 40 && green.g == 200 && green.b == 90, "Expected GREEN pixels, got \(green)")
         try writeMarker("green_captured")
 
+        // Synchronize the baseline before requesting actual device rotation.
+        try writeMarker("rotate_request")
+        XCTAssertTrue(waitForMarker("rotate_ready"), "client did not acknowledge rotation baseline")
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
         XCUIDevice.shared.orientation = .landscapeLeft
         usleep(600_000)

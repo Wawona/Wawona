@@ -3,12 +3,17 @@ name = "xtask"
 version = "0.0.0"
 edition = "2021"
 publish = false
+default-run = "xtask"
 
 [workspace]
 
 [[bin]]
 name = "xtask"
 path = "src/main.rs"
+
+[[bin]]
+name = "wwn-shm-handshake"
+path = "src/bin/wwn-shm-handshake.rs"
 
 [dependencies]
 wawona-bridge = { path = "../crates/wawona-bridge" }

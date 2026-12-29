@@ -10,10 +10,12 @@ mkdir -p /path/to/proof-output
   /path/to/Wawona.app /path/to/WawonaXCUITest.xcodeproj /path/to/proof-output
 ```
 
-The project and application are explicit inputs; the runner does not build or
+The project and application are explicit inputs; the runner compiles its Rust
+handshake client from the committed xtask lockfile and caches it in the xtask
+target directory (or explicit `CARGO_TARGET_DIR`). It does not build or
 resolve an arbitrary framework revision. Qualify their source pin and artifact
 receipt separately. The script creates a private, unique run directory with
-unfiltered `xcodebuild.log`, `client.log`, screenshot PNGs, two new JSON
+unfiltered `xcodebuild.log`, `client-build.log`, `client.log`, screenshot PNGs, two new JSON
 receipts and `.xcresult`. Preserve those even after a failed run. A pre-existing
 app socket marker fails closed; the runner does not delete or take over an
 existing session. Prepare a clean simulator using normal developer tooling.
@@ -21,7 +23,8 @@ existing session. Prepare a clean simulator using normal developer tooling.
 No stage can advance because of a client timeout or fallback resize. The
 client must observe required registry globals, initial XDG configure,
 matching touch down/motion/up after a red capture acknowledgement, distinct
-nonzero XDG configure following the green stage, and releases of every sent
+nonzero XDG configure acknowledged by the XDG surface after an explicit
+rotation request/baseline handshake, and releases of every sent
 buffer. XCTest must validate exact RGB and explicitly pass. Stop must unlink
 the first socket; restart must create a different live socket. Both subprocesses
 must exit successfully. The historical `docs/evidence/exact3-037` receipts are
@@ -32,15 +35,16 @@ of a replay under it.
 
 ```sh
 ./Tests/ios-xcuitest/test_runner_fail_closed.sh
+# Native wire framing and real SCM_RIGHTS tests (no compositor or simulator):
+cargo test --locked --manifest-path xtask/Cargo.toml --bin wwn-shm-handshake
 ```
 
 This executable fixture compiles a tiny synthetic Rust Unix socket listener
-and substitutes mock Xcode/client executables on its own PATH. It checks stale
-markers, process failures, missing test execution/summary, reused socket and
+and substitutes mock Cargo/Xcode/client executables on its own PATH. It checks stale
+markers, client compilation/process failures, missing test execution/summary, reused socket and
 successful orchestration without running Xcode, touching a simulator, or
 claiming any real product pixels. It is intentionally not a product acceptance
-predicate. The current real protocol client still uses the existing Python
-implementation and remains an honest `no-python` violation until a verified
-Rust replacement passes this protocol and native replay, not just the mocked
-runner tests. Actual Apple replay, project build, and full pinned contract
+predicate. The actual protocol client now runs as the Rust `wwn-shm-handshake`
+xtask binary; historical Python proof evidence stays in Git history.
+Actual Apple replay, project build, and full pinned contract
 verification are still required.

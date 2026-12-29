@@ -14,8 +14,9 @@ APP=$(cd "$3" && pwd -P)
 PROJECT=$(cd "$4" && pwd -P)
 BASE=$(cd "$5" && pwd -P)
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
-CLIENT="$ROOT/Tests/ios-xcuitest/wl_shm_handshake_client.py"
-[ -f "$CLIENT" ] || { echo 'missing repository handshake client' >&2; exit 2; }
+CLIENT_TARGET=${CARGO_TARGET_DIR:-"$ROOT/xtask/target"}
+case "$CLIENT_TARGET" in /*) ;; *) CLIENT_TARGET="$PWD/$CLIENT_TARGET";; esac
+CLIENT="$CLIENT_TARGET/debug/wwn-shm-handshake"
 BUNDLE_ID=com.aspauldingcode.wawona.exact
 umask 077
 OUT_DIR=$(mktemp -d "$BASE/${PREFIX}-proof.XXXXXXXX")
@@ -58,6 +59,14 @@ MARKER="$DATA/tmp/wawona-active-socket.txt"
 # a real environmental failure; choose a clean simulator before rerunning.
 [ ! -e "$MARKER" ] && [ ! -L "$MARKER" ] || fail 'pre-existing socket marker; refusing stale or active session'
 
+# Rebuild the repository-owned test client before running proof. Cargo reuses
+# cached objects and resolves only the committed xtask lockfile.
+if ! cargo build --locked --manifest-path "$ROOT/xtask/Cargo.toml" --bin wwn-shm-handshake --target-dir "$CLIENT_TARGET" > "$OUT_DIR/client-build.log" 2>&1; then
+  cat "$OUT_DIR/client-build.log" >&2
+  fail 'Rust handshake client build failed'
+fi
+[ -x "$CLIENT" ] || fail 'Rust handshake client executable missing'
+
 wait_marker() {
   local path=$1 count=$2
   while [ "$count" -gt 0 ]; do
@@ -85,7 +94,7 @@ watch() {
   read_socket
   sock1=$READ_SOCKET
   echo "[$PREFIX] SOCK1=$sock1"
-  python3 "$CLIENT" --socket "$sock1" --sync-dir "$SYNC_DIR" --mode full --out "$OUT_DIR/${PREFIX}_wl_full.json" &
+  "$CLIENT" --socket "$sock1" --sync-dir "$SYNC_DIR" --mode full --out "$OUT_DIR/${PREFIX}_wl_full.json" &
   child=$!
   wait "$child"
   child=
@@ -101,7 +110,7 @@ watch() {
   sock2=$READ_SOCKET
   [ "$sock1" != "$sock2" ] || fail 'restart reused first session socket'
   echo "[$PREFIX] SOCK2=$sock2 (distinct=YES)"
-  python3 "$CLIENT" --socket "$sock2" --sync-dir "$SYNC_DIR" --mode restart --out "$OUT_DIR/${PREFIX}_wl_restart.json" &
+  "$CLIENT" --socket "$sock2" --sync-dir "$SYNC_DIR" --mode restart --out "$OUT_DIR/${PREFIX}_wl_restart.json" &
   child=$!
   wait "$child"
   child=

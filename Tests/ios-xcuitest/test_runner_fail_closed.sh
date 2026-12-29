@@ -57,7 +57,6 @@ SH
 cat > "$TMP/bin/mock-client" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-shift
 while [ "$#" -gt 0 ]; do
  case "$1" in --mode) mode=$2;; --out) out=$2;; --sync-dir) sync=$2;; --socket) sock=$2;; *) exit 2;; esac
  shift 2
@@ -68,12 +67,20 @@ if [ "$MOCK_MODE" = restart-error ] && [ "$mode" = restart ]; then exit 42; fi
 printf '{"mock":true}\n' > "$out"
 : > "$sync/mock_$mode"
 SH
-ln -s mock-client "$TMP/bin/python3"
+cat > "$TMP/bin/cargo" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$MOCK_MODE" = build-error ]; then exit 1; fi
+[ "$1" = build ] || exit 2
+mkdir -p "$CARGO_TARGET_DIR/debug"
+ln -sf "$MOCK_ROOT/../bin/mock-client" "$CARGO_TARGET_DIR/debug/wwn-shm-handshake"
+SH
+chmod +x "$TMP/bin/cargo"
 chmod +x "$TMP/bin/xcrun" "$TMP/bin/xcodebuild" "$TMP/bin/mock-client"
 export PATH="$TMP/bin:$PATH"
 run_case() {
   local name=$1 want=$2 rc
-  export MOCK_MODE=$name MOCK_ROOT="$TMP/$name" MOCK_DATA="$TMP/$name/data"
+  export MOCK_MODE=$name MOCK_ROOT="$TMP/$name" MOCK_DATA="$TMP/$name/data" CARGO_TARGET_DIR="$TMP/$name/target"
   mkdir -p "$MOCK_DATA/tmp"
   if [ "$name" = stale ]; then : > "$MOCK_DATA/tmp/wawona-active-socket.txt"; fi
   # Reuse test substitutes only for control flow; no simulator commands execute.
@@ -88,6 +95,7 @@ run_case() {
     local reason
     case "$name" in
       stale) reason='pre-existing socket marker';;
+      build-error) reason='Rust handshake client build failed';;
       xcode-error) reason='xcodebuild test failed';;
       no-test|no-summary) reason='required XCTest did not pass';;
       client-error|restart-error) reason='Wayland client/watcher failed';;
@@ -99,6 +107,7 @@ run_case() {
   echo "$name: PASS (rc=$rc)"
 }
 run_case stale failure
+run_case build-error failure
 run_case xcode-error failure
 run_case no-test failure
 run_case client-error failure
