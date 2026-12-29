@@ -16,14 +16,14 @@ jobs:
       CARGO_BUILD_JOBS: '3'
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
-      EXACT_SOURCE: '7694c8d8973a9f6fe525e02283282696edf30a82'
-      EXACT_TREE: 'b2a343677978c5a637a58cb8c224c4b3f63d98f4'
+      EXACT_SOURCE: '145bc614308b52052315123310f08378d07f2267'
+      EXACT_TREE: '5b9e8b89cf70109568d515eeb2ca177987db39e1'
     steps:
       - name: Check out sealed source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: '7694c8d8973a9f6fe525e02283282696edf30a82'
+          ref: '145bc614308b52052315123310f08378d07f2267'
           persist-credentials: false
       - name: Verify source and provision existing free SDK tools
         shell: bash
@@ -73,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: android-search-qualification-r3
+          name: android-search-qualification-r4
           path: ${{ runner.temp }}/search-proof/
           retention-days: 5
       - name: Fail if any actual gate failed
