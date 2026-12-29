@@ -1,0 +1,80 @@
+package exact.android
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.SwitchButton
+import androidx.wear.compose.material3.Text
+
+/**
+ * Paint exactly one already positioned Exact scene row using stock Wear
+ * Material 3. Caller owns all geometry, scroll/rotary and lifecycle.
+ * No lazy list, navigation, local route, chosen-machine state or layout
+ * computation. The caller's dimensions come from the shared Rust scene.
+ *
+ * Symbol paint must be supplied by Exact's admitted native symbol resolver,
+ * including resolved exact-vec tint. Unsupported rows refuse before mounting.
+ */
+@Composable
+fun ExactWearStockControl(
+    row: WearCatalogProjection.Row,
+    modifier: Modifier,
+    transformation: SurfaceTransformation?,
+    canPaintSymbol: (WearCatalogProjection.Symbol) -> Boolean,
+    paintSymbol: @Composable (WearCatalogProjection.Symbol) -> Unit,
+    onPress: (WearCatalogProjection.Target) -> Unit,
+) {
+    require(row.labels.isNotEmpty() &&
+        row.kind != WearCatalogProjection.Kind.Radio &&
+        row.symbols.all(canPaintSymbol)) { "Unadmitted Exact native control semantics" }
+    val control = modifier.semantics {
+        if (row.accessibleLabel != row.labels.joinToString(", ")) {
+            contentDescription = row.accessibleLabel
+        }
+        if (row.selected) selected = true
+    }
+    val icon: (@Composable BoxScope.() -> Unit)? =
+        if (row.symbols.isEmpty()) null else ({ Row { row.symbols.forEach { paintSymbol(it) } } })
+    val secondary: (@Composable RowScope.() -> Unit)? =
+        if (row.labels.size <= 1) null else ({
+            Text(row.labels.drop(1).joinToString("\n"), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        })
+    val label: @Composable RowScope.() -> Unit = {
+        Text(row.labels.first(), maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+    val action = { row.target?.let(onPress); Unit }
+    when (row.kind) {
+        WearCatalogProjection.Kind.Command -> {
+            val colors = if (row.selected) ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) else ButtonDefaults.buttonColors()
+            Button(
+                label = label, secondaryLabel = secondary, icon = icon,
+                onClick = action, enabled = row.enabled, modifier = control,
+                colors = colors, transformation = transformation,
+            )
+        }
+        WearCatalogProjection.Kind.Toggle -> SwitchButton(
+            checked = row.checked, onCheckedChange = { action() }, label = label,
+            secondaryLabel = secondary, icon = icon, enabled = row.enabled,
+            modifier = control, transformation = transformation,
+        )
+        WearCatalogProjection.Kind.Heading -> ListHeader(modifier = control, transformation = transformation) {
+            Text(row.labels.joinToString("\n"))
+        }
+        WearCatalogProjection.Kind.Information -> Text(row.labels.joinToString("\n"), modifier = control)
+        WearCatalogProjection.Kind.Radio -> error("No native radio group admission")
+    }
+}
