@@ -1,0 +1,68 @@
+name: Wear native catalog ownership seam
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-native-catalog-ownership.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wear-native-catalog-ownership
+  cancel-in-progress: false
+jobs:
+  jvm-native-ownership:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch a clean immutable reconciled Exact host and apply scoped seam
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          pin=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-catalog-ownership.py wear-exact
+          git -C wear-exact add android/hybrid
+          git -C wear-exact diff --cached --check
+          git -C wear-exact diff --cached --binary > proof/native-catalog-ownership.patch
+          git -C wear-exact write-tree > proof/candidate-tree.txt
+          printf '%s\n' "$pin" > proof/parent.txt
+          cat proof/candidate-tree.txt
+      - name: Install checksum-verified compiler and Android SDK
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36'
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
+          echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+      - name: Compile actual full and stub hybrid Kotlin host and run existing JVM regression harness
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          # This exact upstream Rust test runner is std-only with the default
+          # open-url cfg absent. Compile it directly rather than rebuilding
+          # the unrelated complete Rust engine, then run its ignored JVM gate.
+          CARGO_MANIFEST_DIR="$PWD/android/hybrid" rustc +1.100.1 --edition 2024 --test android/hybrid/tests/jvm_regressions.rs -o "$RUNNER_TEMP/exact-hybrid-jvm"
+          "$RUNNER_TEMP/exact-hybrid-jvm" --ignored --exact android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions --nocapture 2>&1 | tee ../proof/native-ownership-jvm.log
+          grep -F '1 passed; 0 failed' ../proof/native-ownership-jvm.log
+          echo 'source-and-jvm-seam=verified; sdk-factory=not-linked; product-mount=not-run; emulator=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-native-catalog-ownership-seam
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
