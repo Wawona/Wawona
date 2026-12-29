@@ -4,6 +4,8 @@ import hashlib,re
 root=Path(__file__).resolve().parent
 pins={43:('fcba77cc8ba07dc92fdab6edd0fb4dda2dbf58ce','af3167cc369891262b8c5655d141f5e81b74151e')}
 pins[44]=("13b46fdaf8fc440563bec1a9ae90a8f749f6cb6d","fa3010feda486bf3e12a46c4c40ca2255c9dd5f1")
+pins[45]=("1dc7c88225776ebad79c12b787c82d58282d38ee",pins[44][1])
+pins[46]=("8df14ed736f04ce24aa9ad723bfdc19ce46220d9","766c0c36a2cb98fcbc9060ce751ad53558841ee8")
 def require(ok,case):
     if not ok:raise SystemExit(str(case))
 def hashes(f):
@@ -31,13 +33,13 @@ for run in sorted(root.glob('modern-*')):
     status=(run/'exit').read_text().strip()
     print(run.name,'exit',status)
     expected={'modern-rail-light-43':'XCTAssertLessThan failed',
-              'modern-insets-light-43':'XCTAssertTrue failed'}
+              'modern-insets-light-43':'XCTAssertTrue failed','modern-named-light-45':'XCTAssertTrue failed'}
     if run.name in expected:
         require(status=='65' and expected[run.name] in (run/'tests.log').read_text(),run)
         require('TEST FAILED' in (run/'tests.log').read_text(),run)
         continue
     require(status=='0' and 'TEST SUCCEEDED' in (run/'tests.log').read_text(),run)
-    if '-rail-' in run.name:
+    if '-rail-' in run.name or '-named-' in run.name or '-native-' in run.name:
         for state in ['full','zero','one','unpinned','two','selected','rotated','restored']:
             ax=tree(state)
             require(ax.count("'machine-add'")==1 and ax.count("'tab-settings'")==1,(run,state))
@@ -49,7 +51,16 @@ for run in sorted(root.glob('modern-*')):
                 require("sidebar-collapse" in ax and 'machines-search' in ax,state)
             else:
                 require("sidebar-expand" in ax and 'machines-search' not in ax,state)
+                if run.name=='modern-rail-dark-44' and state=='unpinned':
+                    require(frame(state,'inspector-start')[0]==540 and frame(state,'catalog-rail')[2]==302,state)
+                    print('REJECTED capture: dark 44 unpinned, stale row width')
+                    continue
                 require(frame(state,'inspector-start')[0]+100 < frame('full','inspector-start')[0],state)
+                require(frame(state,'catalog-rail')[2]==94,state)
+                require('Selected' in ax,state)
+                for row in [line for line in ax.splitlines() if 'wwn.machines.row.' in line]:
+                    x,y,w,h=map(float,re.search(r'\{\{([-.\d]+), ([-.\d]+)\}, \{([.\d]+), ([.\d]+)\}\}',row).groups())
+                    require(62<=x and x+w<=156 and w>=44 and h>=44,(run,state,row))
         require('TabBar,' in tree('portrait') and 'tab-search' in tree('portrait'),run)
         require(frame('search','SearchField,')[1]+frame('search','SearchField,')[3] < frame('search','Keyboard,')[1],run)
         print('Focus x',frame('full','inspector-start')[0],frame('zero','inspector-start')[0])

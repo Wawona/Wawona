@@ -1,0 +1,17 @@
+Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+NavigationBar, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'North'
+Button, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Machines'
+Button, {{286.7, 66.0}, {39.3, 36.0}}, identifier: 'inspector-pin', label: 'Unpin machine'
+Button, {{342.0, 66.0}, {40.0, 36.0}}, identifier: 'inspector-edit', label: 'Edit machine'
+Toolbar, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+ScrollView, {{0.0, 168.0}, {402.0, 791.0}}
+Button, {{20.0, 180.0}, {70.0, 44.0}}, identifier: 'inspector-start', label: 'Focus'
+Button, {{98.0, 180.0}, {60.0, 44.0}}, identifier: 'inspector-stop', label: 'Stop'
+ScrollView, {{0.0, 236.0}, {402.0, 345.3}}, label: 'Machine information'
+Button, {{16.0, 350.3}, {370.0, 52.0}}, identifier: 'inspector-tags', label: 'Edit machine tags'
+StaticText, {{36.0, 246.0}, {330.0, 20.3}}, label: 'Connection'
+TabBar, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+Button, {{25.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+Button, {{111.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-settings', label: 'Settings'
+Button, {{319.0, 791.0}, {62.0, 62.0}}, identifier: 'tab-search', label: 'Search'
+Image, {{336.0, 808.7}, {28.0, 26.7}}, identifier: 'magnifyingglass', label: 'Search'

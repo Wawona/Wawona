@@ -39,3 +39,13 @@ The private content in Messages was not opened or copied. The sanitized geometry
 The light rail run exercised zero pins, North alone, selected unpinned Test alongside North, two pins, reselecting North, Settings and return, search and keyboard clearance, portrait tabs, rotation with North selected, unpinning, re-expansion and system Back. It exited 0 in 217.771 s with two 60 s animation notification waits at the final portrait transition and Back. These waits are still a performance investigation. No idle timeout was shortened.
 
 Insets019 light exited 0 in 30.016 s. The visible 52 pt Dependencies row ended 24.3 pt above the resting field and 31.3 pt above it after keyboard dismissal. Tapping it marked Dependencies selected and changed the detail title to Dependencies. The active search capture is a filtered result during keyboard transition, not an unfiltered end-of-scroll measurement. The top scroll edge still needs visual review.
+
+Dark Rail019 executed in 96.030 s and exited 0. The unpinned capture in this run is rejected. The bar had resized while the previous row width was still 302 pt and Focus was momentarily at x=540. The subsequent tests require the row to be selected and inside the primary column with the detail action in its new position before capture.
+
+## Run 45
+
+Named019 exited 65. Single-letter native buttons with captions fit, but a full-height rail under the navigation bar positioned the search action at y=420 on a 402 pt screen. The failure was a hit test, before any keyboard assertion. See returned.ax. Do not use this version for search.
+
+## Run 46
+
+Run native.sh for each appearance with product 8df14ed736f04ce24aa9ad723bfdc19ce46220d9 and Exact 766c0c36a2cb98fcbc9060ce751ad53558841ee8. Native019 exited 0 in light (109.539 s) and dark (106.672 s). One search controller switches placement. The compact Search button is at (60,338), 36 by 36 pt. Both runs restore North selected, both profiles unpinned and portrait Back. Appearance returned to light after the dark run. These captures predate the revised Add placement and inline titles.
