@@ -1,0 +1,106 @@
+name: Wear native catalog projection candidate
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-native-catalog-projection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wear-native-catalog-projection
+  cancel-in-progress: false
+jobs:
+  native-catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-exact-gradle-host-export
+          path: canonical-host
+      - name: Validate actual host class archive and source receipt
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(cat canonical-host/source.txt)" = 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          (cd canonical-host/host && sha256sum -c sha256.txt)
+          printf '%s  %s\n' 756cf92fb874e15feec00993492c7084831b55b163e42c1d37172a1b2128c158 canonical-host/host/app-classes.jar | sha256sum -c
+          git rev-parse HEAD > proof/evidence-commit.txt
+          cp canonical-host/source.txt proof/host-source.txt
+          jar tf canonical-host/host/app-classes.jar > proof/host-classes.txt
+          grep -Fx exact/android/SceneState.class proof/host-classes.txt
+          grep -Fx exact/android/SceneNode.class proof/host-classes.txt
+      - name: Install pinned compiler and native Wear SDK
+        run: |
+          set -euo pipefail
+          pin=1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          git -C wear-exact fetch --depth=1 origin 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          path=android/hybrid/app/src/main/java/exact/android/Scene.kt
+          git -C wear-exact show 789dd9b88d81dc3852387bc7228969dd1d16b70a:"$path" | cmp - "wear-exact/$path"
+          printf '%s\n' "$pin" > proof/sdk-source.txt
+          sha256sum "wear-exact/$path" > proof/scene-source.sha256
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlin/kotlinc" >> "$GITHUB_ENV"
+      - name: Compile and exercise generic projection against genuine shipped Scene classes
+        run: |
+          set -euo pipefail
+          candidate=docs/wearos-exact3/native-product-projection
+          classpath="$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar:$ANDROID_HOME/platforms/android-36/android.jar"
+          sha256sum "$candidate/"*.kt > proof/candidate-source.sha256
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$classpath" "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" -d "$RUNNER_TEMP/projection-tests.jar" 2>&1 | tee proof/projection-compile.log
+          java -cp "$classpath:$RUNNER_TEMP/projection-tests.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.WearCatalogProjectionTest 2>&1 | tee proof/projection-test.log
+          sha256sum "$RUNNER_TEMP/projection-tests.jar" > proof/projection-test.sha256
+      - name: Compile actual Wear Material3 catalog against strict locked SDK
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          dest="$sdk/src/main/java/exact/android"
+          candidate=docs/wearos-exact3/native-product-projection
+          mkdir -p "$dest"
+          cp "$candidate/WearCatalogProjection.kt" "$candidate/NativeWearCatalogContent.kt" "$dest/"
+          # The verified Exact host jar is compile-only. It must never be
+          # carried into the Wear SDK AAR or duplicate runtime host classes.
+          printf '\ndependencies { compileOnly(files("%s")) }\n' "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar" >> "$sdk/build.gradle.kts"
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-build.log
+          cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
+          mapfile -t aars < <(find "$sdk/build/outputs/aar" -name '*-release.aar' -type f)
+          test "${#aars[@]}" -eq 1
+          cp "${aars[0]}" proof/native-wear-catalog-candidate.aar
+          unzip -p proof/native-wear-catalog-candidate.aar classes.jar > "$RUNNER_TEMP/catalog.jar"
+          jar tf "$RUNNER_TEMP/catalog.jar" > proof/catalog-sdk-classes.txt
+          grep -Fx exact/android/WearCatalogProjection.class proof/catalog-sdk-classes.txt
+          grep -Fx exact/android/NativeWearCatalogContentKt.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/SceneState.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/ExactActivity.class proof/catalog-sdk-classes.txt
+          sha256sum proof/native-wear-catalog-candidate.aar > proof/catalog-aar.sha256
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-candidate-compile=verified; product-plan=not-run; native-mount=not-run; emulator=not-run; physical-watch=not-run' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wear-native-catalog-projection-candidate
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
