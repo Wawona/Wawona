@@ -127,7 +127,14 @@ jobs:
           github-token: ${{ github.token }}
           name: wear-reference-raw-sdk-closure
           path: prior-sdk
-      - name: Compose previously verified host source and SDK plus narrowly scoped adapter admission
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 52596142572
+          github-token: ${{ github.token }}
+          name: wear-native-boot-identity-candidate
+          path: checked-typed-boot
+      - name: Compose previously verified typed boot, source selection, SDK and narrowly scoped adapter admission
         run: |
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
@@ -138,8 +145,19 @@ jobs:
           cp checked-mount/unchanged-control.exit checked-mount/native-ownership.exit checked-mount/native-ownership-jvm.log proof/
           grep -F 'stock-factory=compiled' checked-stock-sdk/status.txt
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
-          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checked-identity/host-identity.patch" "$GITHUB_WORKSPACE/checked-mount/native-catalog-ownership.patch"
-          git -C wear-exact apply "$GITHUB_WORKSPACE/checked-identity/host-identity.patch" "$GITHUB_WORKSPACE/checked-mount/native-catalog-ownership.patch"
+          test "$(cat checked-typed-boot/parent.txt)" = "$(cat checked-mount/parent.txt)"
+          grep -F 'production full/stub source selection verified; Rust typed boot first frame' checked-typed-boot/status.txt
+          grep -F 'native_watch_identity_is_fixed_before_initial_route ... ok' checked-typed-boot/initial-boot-rust-test.log
+          grep -F 'native=0 full=0 stub=1 PASS' checked-typed-boot/production-source-selection.log
+          grep -F 'native=1 full=1 stub=0 PASS' checked-typed-boot/production-source-selection.log
+          cp checked-typed-boot/production-source-selection.log checked-typed-boot/initial-boot-rust-test.log checked-typed-boot/jni-boot-check.log proof/
+          # The tested typed patch already includes the original ownership seam.
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checked-typed-boot/typed-boot-and-selection.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checked-typed-boot/typed-boot-and-selection.patch"
+          git -C wear-exact add android
+          test "$(git -C wear-exact write-tree)" = "$(cat checked-typed-boot/candidate-tree.txt)"
+          git -C wear-exact apply --check "$GITHUB_WORKSPACE/checked-identity/host-identity.patch"
+          git -C wear-exact apply "$GITHUB_WORKSPACE/checked-identity/host-identity.patch"
           python3 "$prefix/apply-wear-stock-adapter-admission.py" wear-exact
           git -C wear-exact add android
           git -C wear-exact diff --cached --check
@@ -194,7 +212,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           repository: Wawona/Wawona
-          run-id: 52582547895
+          run-id: 52586795617
           github-token: ${{ github.token }}
           name: wawona-wear-actual-stock-native-product
           path: checked-product-plan
@@ -401,10 +419,27 @@ jobs:
           sha256sum "$apk" > proof/stock-apk.sha256
           unzip -Z1 "$apk" > proof/stock-apk-files.txt
           echo 'actual-Wawona-stock-APK-package=verified; native-mount=not-run; emulator=not-run; Wayland=not-qualified' > proof/status.txt
-      - name: Launch inspect stock native Wawona on one real Wear OS emulator
+      - name: Launch one signed Wawona stock native APK on real round and square Wear device profiles
         run: |
           set -euo pipefail
-          bash scripts/verify-wear-product-carrier.sh proof stock
+          bash -n scripts/verify-wear-product-carrier.sh
+          # One binary; two independently typed device shapes. Stop at the
+          # first genuine runtime failure and keep that profile's evidence.
+          bash scripts/verify-wear-product-carrier.sh proof stock wearos_large_round
+          bash scripts/verify-wear-product-carrier.sh proof stock wearos_square
+          python3 - <<'PY' | tee proof/shape-geometry-comparison.json
+          import pathlib,json
+          root=pathlib.Path("proof")
+          round_=json.loads((root/"runtime-wearos_large_round/geometry.json").read_text())
+          square=json.loads((root/"runtime-wearos_square/geometry.json").read_text())
+          assert round_["profile"]=="wearos_large_round" and square["profile"]=="wearos_square"
+          assert round_["physicalPx"]==[454,454] and square["physicalPx"]==[360,360]
+          assert 0.65 <= round_["rootWidthRatio"] <= 0.8,round_
+          assert square["rootWidthRatio"] >= 0.95,square
+          assert round_["nativeMachineRows"] and square["nativeMachineRows"]
+          print(json.dumps({"round":round_,"square":square,"qualification":"actual native device shape and conservative safe geometry; continuous Rust contour not yet integrated"},indent=2))
+          PY
+          echo 'actual signed Wawona stock native catalog and Settings verified on real round and square Wear emulator profiles; actual native AX and action/navigation; conservative shape-safe viewport qualified, dynamic row contour remains open; Wayland backend not asserted' > proof/status.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
