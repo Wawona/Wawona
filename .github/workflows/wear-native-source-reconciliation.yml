@@ -1,0 +1,156 @@
+name: Wawona Wear source reconciliation
+on:
+  push:
+    branches: [ben/wearos-exact3-proof]
+    paths: ['.github/workflows/wear-native-source-reconciliation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wear-native-source-reconciliation
+  cancel-in-progress: false
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - name: Fetch immutable shared Wawona Contract and actual native Wear host
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          product=4a1836522894c3a298093e9f272d90530ceccec1
+          base=280e3ddaf630dafd9bc61672925cf720cdaa1437
+          framework=545a90a843e24a9936dac07cdd1517d0addc7348
+          wear=1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          ancestor=18f20985fd8dde5e3111e5fe5e55598e6483236e
+          git init product
+          git -C product remote add origin https://github.com/Wawona/Wawona.git
+          git -C product fetch --depth=1 origin "$product"
+          git -C product checkout --detach FETCH_HEAD
+          test "$(git -C product rev-parse HEAD)" = "$product"
+          git -C product fetch --depth=1 origin "$base"
+          test "$(git -C product diff --name-only "$base" "$product")" = apps/wawona-exact3/app.contract
+          git -C product diff "$base" "$product" -- apps/wawona-exact3/app.contract > proof/shared-contract.diff
+          printf '%s\n' "$product" > proof/product.txt
+          git -C product rev-parse HEAD:apps/wawona-exact3/app.contract > proof/product-contract-blob.txt
+          sha256sum product/apps/wawona-exact3/app.contract > proof/product-contract.sha256
+          cp product/exact3-integration.toml proof/product-framework-pin.toml
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$framework"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
+          printf '%s\n' "$framework" > proof/native-host-source.txt
+          git -C wear-exact fetch --depth=1 origin "$wear" "$ancestor"
+          git -C wear-exact diff --name-only "$ancestor" "$wear" | LC_ALL=C sort > proof/wear-changed-files.txt
+          git -C wear-exact diff --name-only "$ancestor" "$framework" | LC_ALL=C sort > proof/shared-changed-files.txt
+          comm -12 proof/wear-changed-files.txt proof/shared-changed-files.txt > proof/overlap.txt
+          test ! -s proof/overlap.txt
+          # Source/test-only selected paths; excluding historical workflow and
+          # evidence. Cargo.lock diff is limited to the existing roxmltree
+          # dependency edge, verified independently before applying.
+          git -C wear-exact diff "$ancestor" "$framework" -- Cargo.lock > proof/shared-lock.diff
+          test ! -s proof/shared-lock.diff
+          git -C wear-exact diff "$ancestor" "$wear" -- Cargo.lock > proof/wear-lock.diff
+          test "$(grep -c '^+ ' proof/wear-lock.diff)" -eq 1
+          grep -Fqx '+ "roxmltree",' proof/wear-lock.diff
+          test "$(grep -c '^- ' proof/wear-lock.diff || true)" -eq 0
+          git -C wear-exact diff --binary "$ancestor" "$wear" -- Cargo.lock android apps/wear-material3-reference toolchain/api/src/android_sdk.rs > proof/selected-wear-source.diff
+          git -C wear-exact apply --check --index "$GITHUB_WORKSPACE/proof/selected-wear-source.diff"
+          git -C wear-exact apply --index "$GITHUB_WORKSPACE/proof/selected-wear-source.diff"
+          git -C wear-exact diff --cached --name-only | LC_ALL=C sort > proof/selected-files.txt
+          test -z "$(git -C wear-exact ls-files --others --exclude-standard)"
+          git -C wear-exact write-tree > proof/reconciled-tree.txt
+          git -C wear-exact diff --cached --check
+          printf 'base=%s\nwear=%s\ncommon=%s\n' "$framework" "$wear" "$ancestor" > proof/reconciliation-inputs.txt
+          cat proof/reconciled-tree.txt
+          cat proof/wear-lock.diff
+          # This is a runner-local reconciliation, NOT a repin of the product's
+          # canonical framework. Keep both provenance facts independently.
+          declared=$(sed -n 's/^pinned_commit = "\([0-9a-f]\{40\}\)"/\1/p' product/exact3-integration.toml)
+          test "${#declared}" -eq 40
+          git init declared-framework
+          git -C declared-framework remote add origin https://github.com/Wawona/exact.git
+          set +e
+          git -C declared-framework fetch --depth=1 origin "$declared" > proof/declared-framework-fetch.log 2>&1
+          fetch_rc=$?
+          set -e
+          printf 'declared=%s\nprobe=%s\nfetch_exit=%s\n' "$declared" "$framework" "$fetch_rc" > proof/framework-pins.txt
+      - name: Compile and test selected Wear source reconciliation
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
+          cargo +1.100.1 test --locked --offline --profile host-dev -p exact-android-tool --lib 2>&1 | tee ../proof/android-tool-tests.log
+          cargo +1.100.1 build --locked --offline --profile host-dev -p contract --bin contract 2>&1 | tee ../proof/compiler-build.log
+          target/host-dev/contract build apps/wear-material3-reference/app.contract --target android -o ../proof/wear-native-reference.plan --json 2>&1 | tee ../proof/reference-compile.json
+          test -s ../proof/wear-native-reference.plan
+          sha256sum target/host-dev/contract ../proof/wear-native-reference.plan > ../proof/reference-digests.txt
+      - name: Stage actual single Product Contract and explicit watch host configuration
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          stage="$GITHUB_WORKSPACE/wear-exact/apps/wawona-wear-product-probe"
+          mkdir -p "$stage"
+          cp -a "$GITHUB_WORKSPACE/product/apps/wawona-exact3/." "$stage/"
+          cmp "$stage/app.contract" "$GITHUB_WORKSPACE/product/apps/wawona-exact3/app.contract"
+          cp "$stage/app.json" ../proof/original-manifest.json
+          jq '.host.android = ((.host.android // {}) + {wear:true,minSdkVersion:29})' "$stage/app.json" > "$stage/manifest.new"
+          mv "$stage/manifest.new" "$stage/app.json"
+          cp "$stage/app.json" ../proof/staged-manifest.json
+          sha256sum "$stage/app.contract" "$stage/app.json" > ../proof/staged-inputs.sha256
+          # Never strip the real native module or substitute a demo provider.
+          test -s "$stage/modules/wawona-present/module.contract"
+          find "$stage/modules/wawona-present" -maxdepth 2 -type f | sort > ../proof/product-presenter-files.txt
+          if test -d "$stage/modules/wawona-present/android"; then
+              echo present > ../proof/android-presenter-directory.txt
+          else
+              echo missing > ../proof/android-presenter-directory.txt
+          fi
+      - name: Compile the real shared Contract through the selected reconciled Wear source host
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          compiler=target/host-dev/contract
+          sha256sum "$compiler" > ../proof/compiler.sha256
+          set +e
+          "$compiler" build apps/wawona-wear-product-probe/app.contract --target android -o ../proof/wawona-wear.plan --json > ../proof/product-build.json 2> ../proof/product-build.stderr
+          plan_status=$?
+          set -e
+          printf '%s\n' "$plan_status" > ../proof/product-build.exit
+          if [ "$plan_status" -ne 0 ] || ! test -s ../proof/wawona-wear.plan; then
+            echo 'product-plan=blocked; native-Wear-compatibility-probe=not-admitted; native-mount=not-run; emulator=not-run' > ../proof/status.txt
+            cat ../proof/product-build.json ../proof/product-build.stderr
+            exit 1
+          fi
+          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
+      - name: Require actual Android presenter staging with the compiled product plan
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 build --locked --offline --profile host-dev -p exact-android-tool --bin exact-android-tool 2>&1 | tee ../proof/tool-build.log
+          set +e
+          target/host-dev/exact-android-tool stage-native-views ../proof/wawona-wear.plan apps/wawona-wear-product-probe "$RUNNER_TEMP/native-stage" > ../proof/native-module-admission.log 2>&1
+          module_status=$?
+          set -e
+          printf '%s\n' "$module_status" > ../proof/native-module-admission.exit
+          if [ "$module_status" -ne 0 ]; then
+            echo 'product-plan=verified; native-module-staging=blocked; native-mount=not-run; emulator=not-run' > ../proof/status.txt
+            cat ../proof/native-module-admission.log
+            exit 1
+          fi
+          test -s "$RUNNER_TEMP/native-stage/ExactModules.json"
+          cp "$RUNNER_TEMP/native-stage/ExactModules.json" ../proof/
+          echo 'product-plan=verified; native-module-staging=verified; package=not-run; native-mount=not-run; emulator=not-run; physical-watch=not-run' > ../proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: wawona-wear-source-reconciliation
+          path: proof/
+          retention-days: 7
+          if-no-files-found: warn
