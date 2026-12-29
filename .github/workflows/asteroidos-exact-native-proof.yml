@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 3572aa541abee74c0997af709833ffeb32bedbb1
+          ref: 0cfc0c6bf61dfa09eed7fe0b0f1eaa4a6871d637
           path: exact-sdk
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -163,7 +163,7 @@ jobs:
                         image "symbol:checkmark" width=14 height=14
           """)
           selected={"square-240","round-240","flat-tire-30-wide-gesture"}
-          manifest={"scope":"Actual shared product DataSource and stock native Qt catalog/detail/options/Settings routes; immutable shared Wawona source unmodified. Settings Select/Toggle sections, contour morph, physical-watch or Wayland not qualified.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"3572aa541abee74c0997af709833ffeb32bedbb1","profiles":[]}
+          manifest={"scope":"Actual shared product DataSource and stock native Qt catalog/detail/options/Settings routes; immutable shared Wawona source unmodified. Settings Select/Toggle sections, contour morph, physical-watch or Wayland not qualified.","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","exact_pin":"0cfc0c6bf61dfa09eed7fe0b0f1eaa4a6871d637","profiles":[]}
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
           for profile in profiles:
            if profile["id"] not in selected:continue
@@ -222,6 +222,123 @@ jobs:
           primitive_pass=sum(c["status"]=="pass" and c["name"].startswith("primitive-") for p in manifest["profiles"] for c in p["cases"])
           print(f"{catalog_pass}/22 actual current product native route/catalog/scroll cases passed; {primitive_pass}/2 native primitive touch regressions passed")
           raise SystemExit(0 if catalog_pass==22 and primitive_pass==2 else 1)
+          PY
+      - name: Opt-in actual native Qt contour motion and reduced contour motion
+        if: ${{ always() && steps.qtbuild.conclusion == 'success' }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/native-frame-evidence/contour-motion"
+          mkdir -p "$evidence"
+          (cd exact-sdk && CARGO_TARGET_DIR="$RUNNER_TEMP/native-product-driver/target" RUSTFLAGS="--cfg exact_native --cfg exact_scene_admission" cargo +1.101.0 test --locked -p exact-asteroid --features native-views --lib actual_adaptive_row_layout -- --nocapture) 2>&1 | tee "$evidence/rust-contour-generation.log"
+          test "$(git -C current-product rev-parse HEAD)" = 4c0c672e8a97a38c6e808922c1898a8725791df4
+          test "$(sha256sum current-product/apps/wawona-exact3/app.contract | cut -d' ' -f1)" = 1d714a0e98e76b3bffe446148f986132b646d195ecb73cf91eaab4e8b41ea2ff
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          export QT_QUICK_BACKEND=software
+          export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
+          python3 - <<'PY'
+          import hashlib,json,math,os,signal,subprocess,sys
+          from pathlib import Path
+          from collections import defaultdict
+          from PIL import Image
+          native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
+          sys.path.insert(0,str(native))
+          from shape_fixture import native_profile,geometry_mask
+          root=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"/"contour-motion"
+          probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
+          driver=Path(os.environ["RUNNER_TEMP"])/"current-product-driver"/"target/debug/wawona-asteroid-product-frame-driver"
+          contract=Path("current-product/apps/wawona-exact3/app.contract").resolve()
+          profiles=json.loads((native/"watch-profiles.json").read_text())["profiles"]
+          selected={"square-240","round-240","flat-tire-30-wide-gesture"}
+          manifest={"scope":"Opt-in actual shared Rust contour row geometry and stock desktop Qt native kinetic motion. Explicit reduced-contour-motion input, not physical OS preference integration. No real-watch or Wayland claim.","exact_pin":"0cfc0c6bf61dfa09eed7fe0b0f1eaa4a6871d637","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","cases":[]}
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          def assess(records,profile,reduced,settings):
+           groups=defaultdict(list)
+           for record in records:groups[(record["port_node"],record["port_generation"])].append(record)
+           active=max(groups.values(),key=lambda group:max(len(r["rows"]) for r in group))
+           assert len(active)>=2,"only one contour frame"
+           offsets={round(r["offset"],2) for r in active}
+           assert len(offsets)>=2,"no changed acknowledged scroll offset"
+           assert len({r["content_height"] for r in active})==1,"vertical extent feedback"
+           metrics=defaultdict(list);mask=geometry_mask(profile["size"],profile["shape"]);visible=0
+           for r in active:
+            x,y,w,h=r["port"]; offset=r["offset"]
+            for row in r["rows"]:
+             rid=(row["node"],row["generation"]);metrics[rid].append(row)
+             assert row["width"]>=40 and row["height"]>=32,"unsafe native hit size"
+             ly=row["y"]-offset
+             if ly>=0 and ly+row["height"]<=h:
+              box=(math.floor(x+row["x"]),math.floor(y+ly),math.ceil(x+row["x"]+row["width"]),math.ceil(y+ly+row["height"]))
+              assert 0<=box[0]<box[2]<=profile["size"][0] and 0<=box[1]<box[3]<=profile["size"][1],"row outside display"
+              assert mask.crop(box).getextrema()==(255,255),"complete native row crossed physical mask"
+              visible+=1
+           assert visible>0,"no fully visible contour rows"
+           widths={str(k):[r["width"] for r in v] for k,v in metrics.items()}
+           for v in metrics.values():
+            assert len({r["height"] for r in v})==1,"actual native row height drift"
+            centers=[r["x"]+r["width"]/2 for r in v]
+            assert max(centers)-min(centers)<=1.5,"native row center drift"
+           changed=any(len(set(v))>1 for v in widths.values())
+           assert changed==(profile["shape"]!="square"),"round/flat morph or square invariance missing"
+           sent=max(r["sent"] for r in active);coalesced=max(r["coalesced"] for r in active)
+           if reduced:assert sent==0,"reduced contour motion sent intermediate samples"
+           else:
+            assert sent>=2,"no actual intermediate motion submissions"
+            assert len({round(r["offset"],2) for r in active if r["native_motion"]})>=2,"no actual moving contour frames"
+           return {"offsets":sorted(offsets),"widths":widths,"visible_safe_rows":visible,"motion_samples":sent,"coalesced_samples":coalesced,"stable_extent":active[0]["content_height"]}
+          for profile in profiles:
+           if profile["id"] not in selected:continue
+           folder=root/profile["id"]
+           cases=[
+             ("settings-down","Dependencies",["touch:Machines menu","touch:Settings","scroll:bottom"],False,True),
+             ("settings-return","Display",["touch:Machines menu","touch:Settings","scroll:bottom","scroll:top"],False,True),
+             ("settings-reduced","Dependencies",["touch:Machines menu","touch:Settings","scroll:bottom"],True,True),
+             ("detail-retire","Apple Container, Apple Container · bridge, Container",["touch:Apple Container, Apple Container · bridge, Container","touch:Back to Machines"],False,False)]
+           if profile["id"]=="round-240":cases.append(("catalog-down","Travel laptop, wawona-bridge · socket, Remote",["scroll:bottom"],False,True))
+           try:
+            with native_profile(profile,folder) as env0:
+             for name,expected,actions,reduced,motion in cases:
+              env={**env0,"EXACT_WATCH_CONTOUR_TRIAL":"1","EXACT_WATCH_REDUCE_MOTION":"1" if reduced else "0","HOME":str(folder/(name+"-home"))}
+              Path(env["HOME"]).mkdir(exist_ok=True); log=folder/(name+".log");png=folder/(name+".png")
+              result={"profile":profile["id"],"case":name,"status":"failed","reduced":reduced,"actions":actions}
+              try:
+               with log.open("wb") as stream:
+                proc=subprocess.Popen([str(probe),"--exact-adaptive",str(driver),str(contract),str(png),expected,*actions],env=env,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
+                try:rc=proc.wait(timeout=120)
+                except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);proc.wait();rc=124
+               result["exit"]=rc;result["log_sha256"]=sha(log)
+               trace=log.read_text()
+               if rc:raise RuntimeError("native Qt refused actual contour trial")
+               assert "actual native Qt text measurement receipt" in trace
+               assert "native stock ListRow fits" in trace
+               assert f'verified fully visible native stock accessible row "{expected}"' in trace
+               for action in actions:
+                if action.startswith("touch:"):assert f'native synthetic touch action "{action[6:]}"' in trace
+               records=[json.loads(line.split("actual shared contour motion receipt ",1)[1]) for line in trace.splitlines() if "actual shared contour motion receipt " in line]
+               if motion:
+                assert "actual native scroll drag" in trace and "native scroll reached bottom" in trace
+                if "scroll:top" in actions:assert "native scroll reached top" in trace
+                if not reduced:assert "actual native kinetic offset" in trace
+                result["motion"]=assess(records,profile,reduced,name.startswith("settings"))
+               else:
+                assert "native contour owner retired" in trace,"actual old adaptive owner not retired"
+                assert len({r["token"] for r in records})>=2,"native return did not present new route scene"
+               raw=Image.open(png).convert("RGBA");assert raw.size==tuple(profile["size"])
+               raw.putalpha(geometry_mask(profile["size"],profile["shape"]));masked=folder/(name+".mask-diagnostic.png");raw.save(masked)
+               result.update(status="pass",raw_sha256=sha(png),mask_sha256=sha(masked))
+              except Exception as exc:result["failure"]=str(exc)
+              manifest["cases"].append(result)
+              (root/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+              print(profile["id"],name,result["status"],result.get("failure",""),flush=True)
+           except Exception as exc:
+            manifest["cases"].append({"profile":profile["id"],"status":"failed","failure":str(exc)})
+          passed=sum(c["status"]=="pass" for c in manifest["cases"])
+          coalesced=sum(c.get("motion",{}).get("coalesced_samples",0) for c in manifest["cases"] if not c.get("reduced"))
+          manifest.update(passed=passed,total=13,actual_coalesced_samples=coalesced)
+          (root/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          print(f"{passed}/13 actual native contour and retirement cases; observed coalesced samples={coalesced}")
+          raise SystemExit(0 if passed==13 and coalesced>0 else 1)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
