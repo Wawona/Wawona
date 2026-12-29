@@ -1,0 +1,15 @@
+Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+NavigationBar, {{0.0, 78.0}, {402.0, 106.0}}, identifier: 'Edit Machine'
+Button, {{20.0, 82.0}, {36.0, 36.0}}, identifier: 'edit-cancel', label: 'Cancel'
+Button, {{346.0, 82.0}, {36.0, 36.0}}, identifier: 'add-save-body', label: 'Save'
+ScrollView, {{0.0, 184.0}, {402.0, 840.0}}
+ScrollView, {{0.0, 184.0}, {402.0, 554.3}}, identifier: 'wawona-connect-form'
+ScrollView, {{0.0, 184.0}, {402.0, 554.3}}
+TextField, {{161.3, 235.3}, {208.7, 22.0}}, identifier: 'input-pair-name', label: 'Machine name', placeholderValue: 'Home Linux', value: North
+TextField, {{157.0, 279.3}, {213.0, 22.0}}, identifier: 'input-pair-tag', label: 'Comma-separated tags', placeholderValue: 'Work, Linux', value: Work
+StaticText, {{32.0, 329.3}, {218.0, 22.0}}, label: 'New Tag Color'
+Button, {{262.0, 322.3}, {108.0, 36.0}}, identifier: 'select-tagColor', label: 'New Tag Color'
+StaticText, {{36.0, 378.3}, {330.0, 20.3}}, label: 'Connection'
+StaticText, {{36.0, 506.7}, {330.0, 18.0}}, label: 'Use the pairing helper on a trusted Linux desktop.'
+TextView, {{32.0, 613.0}, {338.0, 96.0}}, identifier: 'input-pair-summary', label: 'Summary'
+Toolbar, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'Toolbar', label: 'Toolbar'
