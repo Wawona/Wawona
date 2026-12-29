@@ -291,11 +291,26 @@ fn resolve_primary_xkb_database() -> Option<std::path::PathBuf> {
     {
         return Some(bundle);
     }
-    let raw = std::env::var_os("WAWONA_XKB_DATAROOT")?;
-    if raw.is_empty() {
-        return None;
-    }
-    let path = std::path::PathBuf::from(raw);
+    let explicit = std::env::var_os("WAWONA_XKB_DATAROOT");
+    #[cfg(target_os = "linux")]
+    let native = Some(std::path::Path::new("/usr/share/X11/xkb"));
+    #[cfg(not(target_os = "linux"))]
+    let native = None;
+    resolve_non_bundle_xkb_database(explicit.as_deref(), native)
+}
+
+/// On a Linux desktop the distribution owns xkeyboard-config. An explicit
+/// operator-selected database is still authoritative and fails closed when
+/// invalid; never silently replace a broken explicit override.
+fn resolve_non_bundle_xkb_database(
+    explicit: Option<&std::ffi::OsStr>,
+    native: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    let path = match explicit {
+        Some(raw) if raw.is_empty() => return None,
+        Some(raw) => std::path::PathBuf::from(raw),
+        None => native?.to_path_buf(),
+    };
     classify_xkb_database(&path).ok()?;
     Some(path)
 }
@@ -345,6 +360,8 @@ static XKB_ACTIVE_ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::Onc
 /// - **Lab hosts** (compositor-host, probes): set `WAWONA_XKB_DATAROOT` to a
 ///   validated directory when the executable is not inside `.app`. This is not
 ///   store precedence; it is an explicit operator path for native Ports prefixes.
+/// - **Linux desktop**: with no explicit DATAROOT, validate the distribution
+///   database at /usr/share/X11/xkb. Other platforms retain their existing authority.
 /// - **`compile_seat_keymap`** always compiles from [`active_xkb_database`], never
 ///   from process-default libxkbcommon includes.
 ///
@@ -650,6 +667,25 @@ mod xkb_root_tests {
             fs::create_dir_all(dir.join(sub)).unwrap();
         }
         dir
+    }
+
+    #[test]
+    fn native_xkb_discovery_preserves_explicit_refusal() {
+        let native = tempfile::tempdir().unwrap();
+        for sub in ["rules", "symbols", "keycodes", "types"] {
+            fs::create_dir_all(native.path().join(sub)).unwrap();
+        }
+        fs::write(native.path().join("rules/evdev"), "! model = pc105\n").unwrap();
+        let explicit = tempfile::tempdir().unwrap();
+        assert_eq!(super::resolve_non_bundle_xkb_database(None, Some(native.path())),
+                   Some(native.path().to_path_buf()));
+        assert!(super::resolve_non_bundle_xkb_database(
+            Some(explicit.path().as_os_str()), Some(native.path())).is_none());
+        assert!(super::resolve_non_bundle_xkb_database(
+            Some(std::ffi::OsStr::new("")), Some(native.path())).is_none());
+        assert!(super::resolve_non_bundle_xkb_database(None, None).is_none());
+        assert_eq!(super::resolve_non_bundle_xkb_database(
+            Some(native.path().as_os_str()), None), Some(native.path().to_path_buf()));
     }
 
     #[test]

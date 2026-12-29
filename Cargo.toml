@@ -221,6 +221,14 @@ name = "wawona-linux-tray"
 path = "src/bin/wawona-linux-tray.rs"
 required-features = ["linux-ui"]
 
+[[example]]
+name = "web-shm-client"
+path = "apps/wawona-exact3/tests/web-shm-client.rs"
+
+[[bin]]
+name = "wawona-bridge-wayland-guest"
+path = "src/bin/wawona-bridge-wayland-guest.rs"
+
 [[bin]]
 name = "wawona-macos-compositor-host"
 path = "src/bin/wawona-macos-compositor-host.rs"
@@ -244,3 +252,8 @@ opt-level = 2          # optimize deps once; keeps our crate fast to iterate
 # the same Darwin path. Path crate expands those cfgs to target_vendor=apple.
 [patch.crates-io]
 wayland-backend = { path = "third_party/wayland-backend" }
+
+# Native bridge viewer transport is opt-in for other hosts; Linux product
+# uses it without pulling the viewer into Android or Apple builds.
+[target.'cfg(target_os = "linux")'.dependencies]
+wawona-bridge = { path = "crates/wawona-bridge", features = ["read-only-viewer"] }

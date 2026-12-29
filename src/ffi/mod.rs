@@ -15,6 +15,8 @@ pub use callbacks::*;
 #[cfg(target_os = "macos")]
 pub mod bridge_present;
 pub mod c_api;
+#[cfg(target_os = "linux")]
+pub mod bridge_viewer;
 #[cfg(not(target_os = "macos"))]
 pub mod bridge_present {
     pub fn bridge_present_auto_start_from_env() {}

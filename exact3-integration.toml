@@ -3,11 +3,11 @@
 
 [framework]
 repo = "https://github.com/Wawona/exact.git"
-branch = "agy/web-host-visual-001"
+branch = "ben/linux-reconcile-1229"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "a8d484b01665148f5dc82fb3311e2a0a872b0b56"
-pr_number = 9
+pinned_commit = "ed554bc313f115848ba40799c46436bd751b2a71"
+pr_number = 3
 hermes_registry = "js/api/src/hermes.rs"
 
 [product_handoff]

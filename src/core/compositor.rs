@@ -392,11 +392,6 @@ impl Compositor {
         config: CompositorConfig,
         owned_dir: Option<&std::path::Path>,
     ) -> Result<Self> {
-        tracing::info!("Creating compositor with socket: {}", config.socket_name);
-
-        // Create the Wayland display
-        let display = Display::new().context("Failed to create Wayland display")?;
-
         // Ensure runtime directory exists
         let runtime_dir = match owned_dir {
             Some(dir) => {
@@ -411,9 +406,15 @@ impl Compositor {
             }
             None => Self::ensure_runtime_dir()?.into(),
         };
+        Self::new_at(config, &runtime_dir, owned_dir.is_some())
+    }
 
-        // Create socket manager and bind primary socket
-        let mut socket_manager = SocketManager::new(&runtime_dir)?;
+    /// Use an explicitly selected app-private runtime directory without
+    /// changing the process environment or touching an existing host socket.
+    pub(crate) fn new_at(config: CompositorConfig, runtime_dir: &std::path::Path, shm_only: bool) -> Result<Self> {
+        tracing::info!("Creating compositor with socket: {}", config.socket_name);
+        let display = Display::new().context("Failed to create Wayland display")?;
+        let mut socket_manager = SocketManager::new(runtime_dir)?;
         socket_manager.bind_primary(&config.socket_name)?;
 
         tracing::info!(
@@ -424,7 +425,7 @@ impl Compositor {
         Ok(Self {
             display,
             socket_manager,
-            shm_only: owned_dir.is_some(),
+            shm_only,
             config,
             next_client_id: 1,
             clients: HashMap::new(),
@@ -637,6 +638,8 @@ impl Compositor {
                 compositor_state: smithay::wayland::compositor::CompositorClientState::default(),
             };
 
+            // Darwin's IPC tracking is only consumed by the macOS adapter.
+            // On other hosts there is no synthetic peer identity to infer.
             #[cfg(target_os = "macos")]
             let peer = {
                 use std::os::unix::io::AsRawFd;

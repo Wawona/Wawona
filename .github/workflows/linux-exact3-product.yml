@@ -1,0 +1,239 @@
+name: Linux Exact 3 actual product package and native launch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: linux-exact3-product-preview
+  cancel-in-progress: true
+jobs:
+  product:
+    if: github.ref == 'refs/heads/ben/linux-reconcile-1229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: ed554bc313f115848ba40799c46436bd751b2a71
+          path: exact-candidate
+          persist-credentials: false
+      # Materialize only the two immutable legacy ABI files by Git transport.
+      # The canonical backend validates their already-pinned byte hashes again.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/Terminal
+          ref: 607f3f12acdc910726e4d852207d034510207cd7
+          path: .deps/src/terminal
+          sparse-checkout: |
+            src/cell.rs
+            src/ffi_surface.rs
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Provision pinned native SDKs
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libxkbcommon-dev xkb-data libgtk-4-dev gtk-4-examples libadwaita-1-dev weston adwaita-icon-theme librsvg2-common dbus-x11 xvfb xauth imagemagick x11-utils xdotool at-spi2-core python3-pyatspi gsettings-desktop-schemas dconf-service libglib2.0-bin
+          rustup toolchain install nightly-2026-10-23 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
+          # Exact CLI's shared static-web crate builds its real reader WASM.
+          rustup target add --toolchain 1.100.1 wasm32-unknown-unknown
+          git init "$GITHUB_WORKSPACE/../framebuffer-replace"
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
+          mkdir -p evidence
+          test "$(git -C .deps/src/terminal rev-parse HEAD)" = 607f3f12acdc910726e4d852207d034510207cd7
+          git -C .deps/src/terminal rev-parse HEAD | tee evidence/terminal-abi-sha.txt
+          printf '%s  %s\n' \
+            c62b19123d2dd237751a6e486954619557e77ba007a3f35a89be15e0b1fbbb1a .deps/src/terminal/src/cell.rs \
+            81d927ee9bca068ce8cfcc5e7f652bd1670f852d605504820bb8fb567f245267 .deps/src/terminal/src/ffi_surface.rs | sha256sum -c | tee evidence/terminal-abi-check.txt
+          sha256sum .deps/src/terminal/src/cell.rs .deps/src/terminal/src/ffi_surface.rs | tee evidence/terminal-abi-files.txt
+          git rev-parse HEAD > evidence/adapter-core-sha.txt
+          git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
+          git rev-parse HEAD > evidence/contract-sha.txt
+          python3 - <<'PY_PIN'
+          import subprocess,tomllib
+          pin=tomllib.load(open("exact3-integration.toml","rb"))["framework"]["pinned_commit"]
+          assert subprocess.check_output(["git","-C","exact-candidate","rev-parse","HEAD"],text=True).strip() == pin
+          PY_PIN
+          printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract | sha256sum -c
+          pkg-config --modversion gtk4 libadwaita-1 xkbcommon > evidence/toolkit.txt
+          tools="$RUNNER_TEMP/exact-ts-tools"
+          mkdir -p "$tools/bin"
+          npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 typescript@7.0.2
+          ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
+          ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
+          echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+      - name: Rebuild canonical Linux core from current exact source closure
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          cargo xtask backend linux --profile dev 2>&1 | tee evidence/core-build.log
+          cp .build/backend/linux/build-receipt.json evidence/core-build.json
+          cp .build/backend/linux/link-trace.tsv evidence/core-link-trace.tsv
+          so=.build/backend/linux/lib/libwawona.so
+          sha256sum "$so" > evidence/core-sha256.txt
+          readelf -hW "$so" > evidence/core-elf.txt
+          grep -q 'ELF64' evidence/core-elf.txt
+          grep -q 'Advanced Micro Devices X86-64' evidence/core-elf.txt
+          nm -D --defined-only "$so" > evidence/core-symbols.txt
+          for symbol in WWNCoreStartIsolated WWNBridgeViewerStart WWNBridgeViewerStatus WWNBridgeViewerPopFrame WWNBridgeViewerFrameFree WWNBridgeViewerCancel WWNBridgeViewerFree WWNBridgeViewerPointerStatus WWNBridgeViewerPointerClaim WWNBridgeViewerPointerMove WWNBridgeViewerPointerButton WWNBridgeViewerPointerRelease; do
+            grep -E "[[:space:]]$symbol\$" evidence/core-symbols.txt
+          done
+          ldd "$so" | tee evidence/core-ldd.txt
+          ! grep -q 'not found' evidence/core-ldd.txt
+      - name: Build only required actual v2 guest and client executables
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-10-23
+        run: |
+          set -euo pipefail
+          cargo build --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --bin wawona-bridge-host
+          export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$GITHUB_WORKSPACE/xtask/scripts/linux-linker.sh"
+          export WAWONA_LINUX_LINK_TRACE="$GITHUB_WORKSPACE/evidence/pointer-guest-link.tsv"
+          cargo build --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --bin wawona-bridge-wayland-guest --example web-shm-client 2>&1 | tee evidence/pointer-guest-build.txt
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          sha256sum "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" > evidence/bridge-real-binaries.sha256
+      - name: Build actual Exact CLI and materialize immutable provider SDK
+        working-directory: exact-candidate
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
+      - name: Stage actual Wawona Contract and generated Linux module
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/linux-product"
+          cp -a apps/wawona-exact3 "$scratch"
+          mkdir -p "$scratch/native"
+          cp .build/backend/linux/lib/libwawona.so "$scratch/native/"
+          python3 - "$scratch" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); path=p/'app.json'; data=json.loads(path.read_text())
+          assert data['host']['linux']['store'] is False
+          data['host']['linux']['nativeLibraries']=[{'file':'native/libwawona.so','sha256':hashlib.sha256((p/'native/libwawona.so').read_bytes()).hexdigest()}]
+          path.write_text(json.dumps(data,indent=2)+'\n')
+          PY
+          cmp apps/wawona-exact3/app.contract "$scratch/app.contract"
+          sha256sum "$scratch/app.contract" "$scratch/app.json" "$scratch/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
+      - name: Actual product admission and portable package
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          EXACT_LINUX_BUILD_TRACE: '1'
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
+          cd "$RUNNER_TEMP/linux-product"
+          "$exact" check linux app.contract --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-check.json"
+          "$exact" build linux --out "$RUNNER_TEMP/linux-product-out" --json 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-build.json"
+          mapfile -t apps < <(find "$RUNNER_TEMP/linux-product-out" -type f -name app -executable)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$app" --verify 2>&1 | tee "$GITHUB_WORKSPACE/evidence/product-verify.txt"
+          ldd "$app" | tee "$GITHUB_WORKSPACE/evidence/product-ldd.txt"
+          grep -F "$(dirname "$app")/lib/libwawona.so" "$GITHUB_WORKSPACE/evidence/product-ldd.txt"
+          sha256sum "$app" "$(dirname "$app")/lib/libwawona.so" > "$GITHUB_WORKSPACE/evidence/product-bundle-sha256.txt"
+          echo "WAWONA_NATIVE_APP=$app" >> "$GITHUB_ENV"
+      - name: Preserve native app and exact client executables for future observer-only checkpoints
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          mkdir -p pointer-native-reuse/product pointer-native-reuse/guest
+          cp -a "$(dirname "$WAWONA_NATIVE_APP")/." pointer-native-reuse/product/
+          cp "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" pointer-native-reuse/guest/
+          git rev-parse HEAD > pointer-native-reuse/wawona-source-sha.txt
+          git ls-tree --full-tree -r HEAD > pointer-native-reuse/wawona-git-tree.txt
+          cp evidence/staged-inputs.txt evidence/exact-sha.txt evidence/contract-sha.txt evidence/core-build.json pointer-native-reuse/
+          (cd pointer-native-reuse && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../pointer-native-sha256.txt)
+          mv pointer-native-sha256.txt pointer-native-reuse/SHA256SUMS
+          tar -C pointer-native-reuse -cf pointer-native-bundle.tar .
+          sha256sum pointer-native-bundle.tar > evidence/pointer-native-bundle-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-native-pointer-reuse
+          path: pointer-native-bundle.tar
+          retention-days: 7
+          if-no-files-found: error
+      - name: Actual native product Machines and Settings light and dark
+        run: |
+          set -euo pipefail
+          for theme in Adwaita Adwaita:dark; do
+            if test "$theme" = Adwaita; then profile=product-wide-light; display=107; else profile=product-wide-dark; display=108; fi
+            mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland"
+            env XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland"               dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" "$display" 1280 "$theme"
+          done
+      - name: Actual native product authenticated pointer lease with real Wayland client
+        if: always() && env.WAWONA_NATIVE_APP != ''
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          test -x "$base/wawona-bridge-host"
+          test -x "$base/wawona-bridge-wayland-guest"
+          test -x "$base/examples/web-shm-client"
+          source_run="$RUNNER_TEMP/actual-native-pointer-guest"
+          mkdir -m 700 "$source_run" "$source_run/runtime"
+          out="$GITHUB_WORKSPACE/evidence/product-pointer-1280"
+          mkdir -p "$out"
+          view=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          seat=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          printf "::add-mask::%s\n" "$view" "$seat"
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          "$base/wawona-bridge-host" --control "$source_run/control.sock" --pool "$source_run/pool" --ws "127.0.0.1:$port" --ws-session desk --ws-token "$view" --ws-seat-grant "desk=$seat" > "$out/bridge-host.log" 2>&1 &
+          bridge=$!
+          guest=
+          client=
+          cleanup() {
+            for pid in "$client" "$guest" "$bridge"; do
+              if test -n "$pid"; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+            done
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 100); do test -S "$source_run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
+          test -S "$source_run/control.sock"
+          "$base/wawona-bridge-wayland-guest" --control "$source_run/control.sock" --pool "$source_run/pool" --runtime-dir "$source_run/runtime" --pointer-seat > "$out/actual-guest.log" 2>&1 &
+          guest=$!
+          for i in $(seq 1 200); do grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log" && break; kill -0 "$guest"; sleep .1; done
+          grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log"
+          test -S "$source_run/runtime/wawona-web-0"
+          env -u WAYLAND_SOCKET XDG_RUNTIME_DIR="$source_run/runtime" WAYLAND_DISPLAY=wawona-web-0 WWN_WEB_POINTER_TEST=1 "$base/examples/web-shm-client" > "$out/actual-client.log" 2>&1 &
+          client=$!
+          for i in $(seq 1 240); do grep -q 'actual quadrant commit after release' "$out/actual-client.log" && break; kill -0 "$client"; sleep .1; done
+          grep -q 'actual quadrant commit after release' "$out/actual-client.log"
+          mkdir -m 700 "$RUNNER_TEMP/product-pointer-1280-config" "$RUNNER_TEMP/product-pointer-1280-wayland"
+          env XDG_CONFIG_HOME="$RUNNER_TEMP/product-pointer-1280-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/product-pointer-1280-wayland" \
+            WWN_NATIVE_TEST_ENDPOINT="ws://127.0.0.1:$port/ws/desk" WWN_NATIVE_TEST_TOKEN="$view" WWN_NATIVE_TEST_POINTER_TOKEN="$seat" WWN_NATIVE_POINTER_CLIENT_LOG="$out/actual-client.log" \
+            dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh product-pointer-1280 106 1280
+          unset view seat
+          test "$(grep -c 'actual wl_pointer press count=' "$out/actual-client.log")" = 1
+          test "$(grep -c 'actual wl_pointer release count=' "$out/actual-client.log")" = 1
+          grep -q 'actual wl_pointer press/release triggered magenta commit' "$out/actual-client.log"
+          ! ss -Htn state established | grep -F ":$port"
+      - name: Hash actual evidence
+        if: always()
+        run: |
+          if test -d evidence; then find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-exact3-product-native
+          path: evidence/
+          if-no-files-found: warn
