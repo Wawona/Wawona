@@ -2319,7 +2319,7 @@ component Wawona:
                             WatchTitleRow(title="Options", backAction=closeWatchMenu, backId="watch-actions-back", backLabel="Back to Machines")
                           elif isUltraCompact && searchOpen && browsingMachines:
                             row contourChrome="adaptive-search" width="100%" align-items="center" gap=6:
-                              button appearance="none" press=closeSearch testId="watch-search-close" aria-label="Close search" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+                              button id="back" appearance="none" press=closeSearch testId="watch-search-close" aria-label="Close search" width=28 height=28 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
                                 image "symbol:back" width=14 height=14 color="AccentColor"
                               row flex=1 min-width=0 align-items="center" gap=4 padding="0px 8px" border-radius=999 background-color="-exact-fill" box-sizing="border-box":
                                 input type="search"
@@ -2937,7 +2937,7 @@ component WatchTitleRow:
   view:
     column width="100%" box-sizing="border-box" gap=0:
       WatchCatalogBand(gap=0):
-        button appearance="none" press=backAction testId=backId aria-label=backLabel width=34 height=34 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" box-sizing="border-box":
+        button id="back" appearance="none" press=backAction testId=backId aria-label=backLabel width=34 height=34 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" box-sizing="border-box":
           image "symbol:back" width=15 height=15 color="AccentColor"
         if !separateTitle:
           text title font="-exact-subheadline" role="heading" aria-level=1 flex=1 min-width=0 text-align="center" line-clamp=1 color="-exact-label"
@@ -2969,7 +2969,7 @@ component WatchFormHeader:
     canSave: bool
   view:
     header contourChrome="adaptive-bar" display="flex" align-items="center" justify-content="center" gap=4 padding="12px 28px 2px" width="100%" box-sizing="border-box":
-      button appearance="none" press=cancel testId=cancelId aria-label="Cancel" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
+      button id="back" appearance="none" press=cancel testId=cancelId aria-label="Cancel" width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center":
         image "symbol:close" width=15 height=15 color="-exact-label"
       text title font="-exact-subheadline" role="heading" aria-level=1 aria-label=fullTitle min-width=0 line-clamp=1 color="-exact-label"
       button appearance="none" press=save testId=saveId aria-label="Save" disabled=(!canSave) width=32 height=32 border-radius=999 flex-shrink=0 display="flex" align-items="center" justify-content="center" background-color=(canSave ? "AccentColor" : "-exact-fill"):
