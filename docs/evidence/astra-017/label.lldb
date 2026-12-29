@@ -1,0 +1,4 @@
+expr -l objc++ -- @import UIKit
+expr -l objc++ -O -- ({ NSMutableArray *q=[NSMutableArray arrayWithArray:[UIApplication sharedApplication].windows]; NSMutableString *s=[NSMutableString string]; for(NSUInteger i=0;i<q.count;i++){UIView *v=q[i]; [q addObjectsFromArray:v.subviews]; if([v isKindOfClass:[UILabel class]] && [[(UILabel*)v text] hasPrefix:@"Use the pairing helper"]){UILabel *l=(UILabel*)v;[s appendFormat:@"font=%@ lines=%ld actual=%@ fit=%@ intrinsic=%@\n",l.font,(long)l.numberOfLines,NSStringFromCGRect(l.frame),NSStringFromCGSize([l sizeThatFits:CGSizeMake(l.bounds.size.width,1000)]),NSStringFromCGSize(l.intrinsicContentSize)];for(UIView *a=v;a;a=a.superview){[s appendFormat:@"%@ %@\n",NSStringFromClass([a class]),NSStringFromCGRect(a.frame)];}}} s; })
+detach
+quit

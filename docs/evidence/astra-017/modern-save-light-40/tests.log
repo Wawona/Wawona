@@ -1,0 +1,27 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Save017 testPersistence]' started.
+    t =     1.12s     Device orientation changed to Landscape Left
+    t =     1.46s             Interface orientation changed to Landscape Right
+    t =     9.85s Tap "wwn.machines.row.north" Button
+    t =    11.34s Tap "inspector-edit" Button
+    t =    14.54s Tap "input-pair-name" TextField
+    t =    20.33s Tap "edit-cancel" Button
+    t =    22.51s     Interface orientation changed to Portrait
+    t =    23.63s             Interface orientation changed to Landscape Right
+    t =    30.13s Tap "wwn.machines.row.north" Button
+    t =    31.65s Tap "inspector-edit" Button
+    t =    34.79s Tap "input-pair-name" TextField
+    t =    37.54s Tap "add-save-body" Button
+    t =    40.05s     Interface orientation changed to Portrait
+    t =    41.16s             Interface orientation changed to Landscape Right
+    t =    47.48s Tap "wwn.machines.row.north" Button
+    t =    49.00s Tap "inspector-edit" Button
+    t =    52.45s Tap "input-pair-name" TextField
+    t =    55.14s Tap "add-save-body" Button
+    t =    57.26s     Interface orientation changed to Portrait
+    t =    58.39s             Interface orientation changed to Landscape Right
+    t =    64.66s Tap "wwn.machines.row.north" Button
+    t =    66.17s Tap "inspector-edit" Button
+    t =    69.29s Tap "edit-cancel" Button
+Test Case '-[WawonaProductUITests.Save017 testPersistence]' passed (71.928 seconds).
+** TEST SUCCEEDED **

@@ -1,4 +1,6 @@
 sha256	image	observation	next action
+1459425e4d916cee3e39014a4b63ea5319e571e3de35a1f78780f76042a3b822	modern-fit40/fit.png	search fields 0 keyboard 0	Check position against frames.txt
+e6af8b56929a5fa9d6c13853a3a435c35e390f712de355a27bb83e5219164b9b	modern-fit41/fit.png	search fields 0 keyboard 0	Check position against frames.txt
 cb2ec2cd4fb224cc3422564c8e2037c643a546851f7560f1c026dc051f5296e2	modern-phone-dark-39/add.png	search fields 0 keyboard 0	Check position against frames.txt
 1f49b28b9f2150d1f1af2a75889669d60d956a95651e858c0da53cf01c763737	modern-phone-dark-39/back.png	search fields 0 keyboard 0	Check compact title and actions
 6281c43c0c0095b6c183f94d593bee54591108185ea1989cee4cc685f4e966b0	modern-phone-dark-39/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
@@ -15,6 +17,21 @@ ec8395d8043abbe932e4b1049266dc4c608aaae31a24e89011af07675863d06e	modern-phone-da
 3d92e673d4a9e77ee369c7cd83e167ad5fe3b64b6d198f63d8e1977070c14360	modern-phone-dark-39/settings-closed.png	search fields 1 keyboard 0	Check position against frames.txt
 c1d225886b0b6bdea0cf3a01fe39c36e7e36dcbe468e63200f4484da7100e305	modern-phone-dark-39/settings-rest.png	search fields 1 keyboard 0	Check position against frames.txt
 312fb0df56a0ee8bacb54282d8de18cd8895c8875d3b3ddadbafaa1a9bd4a099	modern-phone-dark-39/settings-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+9e43f5b1a469524c434522ad4d6a5c83d8c043afe753deb4aae9fc36d579920b	modern-phone-dark-40/add.png	search fields 0 keyboard 0	Check position against frames.txt
+28558e63fee94adcf98bb6ac23cc748357aa0e4c6e7c1fd3cab81fd5917af577	modern-phone-dark-40/back.png	search fields 0 keyboard 0	Check compact title and actions
+657595de2057c40ae85f299919d869b7bc533aa30f5450368c49a28cfbc19e57	modern-phone-dark-40/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+ac88d7affc3c2ac67543f02d6ba101f2917ad4950d7aa2d3a1a40ce3eeff3f01	modern-phone-dark-40/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+4d68ebde808f3ae6768683989dc49f3d903d18c48abe2ab1eae424d66f8279f9	modern-phone-dark-40/machines-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+647dbb40e03bee9a2c2fbb0e1a69e068734428597d89ad392a9b58a172d4967e	modern-phone-dark-40/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+13861e17a27f143cca91024b6d12b4572d764578ab1d47c6db9b4d19fc983ff1	modern-phone-dark-40/settings-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+7e1b49756909c267b78b8e41d096f975ad25be2521f69addc7cfc3ccfc8ca5ac	modern-phone-dark-41/add.png	search fields 0 keyboard 0	Check position against frames.txt
+cda0e73eb3e61cc2bb384a408908d035a903b42c0affd083e534f8c882b3b379	modern-phone-dark-41/back.png	search fields 0 keyboard 0	Check compact title and actions
+cb1754208f5846c5fc7cdf90e269d2500d2697e3f0f66473fffa2c60aec3d17f	modern-phone-dark-41/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+491389cd4decf45c756ac8923102dde6e82908edac076e6041f6f9b23495bcf7	modern-phone-dark-41/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+6f37ec25a91589f3ed6e2646f250fa0144053fa63a4a7e93688e52e237a9e749	modern-phone-dark-41/landscape-add.png	search fields 0 keyboard 0	Check position against frames.txt
+0dd44dd6dd5e2ef0186112d3e333c130553aa2d9075d55fd42aa6bb98295860b	modern-phone-dark-41/pinned.png	search fields 1 keyboard 0	Check position against frames.txt
+d92d60931ce9623b6963baf241ae48755967e324fc0024df67116c70097fd6f6	modern-phone-dark-41/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+593bd62c3facf16478bcd4ebec3da6328160a82c478ed87b2a66a00a8b5c9792	modern-phone-dark-41/settings-active.png	search fields 1 keyboard 1	Check position against frames.txt
 1df07268456baa425e25ff2136afc13dc6df4089275877eba806965268054ef9	modern-phone-light-38/empty.png	search fields 1 keyboard 1	Check position against frames.txt
 050fbac9b52a334d619c837a3f003dc15c8211e91cd8c53af9071d59a00a5b6a	modern-phone-light-38/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
 4a0e58cb32bab86554c5490971ffe0c807380f51ee6048b17b1c9903ff12723a	modern-phone-light-38/machines-rest.png	search fields 1 keyboard 0	Check position against frames.txt
@@ -33,3 +50,25 @@ d1c33c39fdf235fcb1884405409e62bf7ed2968997d55dfb3feb64d4fd9e3340	modern-phone-li
 71261e3cd4f8e779523edd0fdbd8ede4f86946f17ac3229a405893f44caff0af	modern-phone-light-39/settings-closed.png	search fields 1 keyboard 0	Check position against frames.txt
 81584cdcd999c9948923a7db63f05de1c010c1e398883ce7ca360073f23f5915	modern-phone-light-39/settings-rest.png	search fields 1 keyboard 0	Check position against frames.txt
 c6d273141efa9ba9d1bfea762e4b2de7eff713944d8aecfb96888f7e1b2a62bd	modern-phone-light-39/settings-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+f59c42abfa3ba1405827029346d39b761a9c6fe832ea3585c463703d16a7defa	modern-phone-light-40/add.png	search fields 0 keyboard 0	Check position against frames.txt
+3182123d3eefd3ee43aa4494e924355eadb3262f095d4af1dad8540a21cbb150	modern-phone-light-40/back.png	search fields 0 keyboard 0	Check compact title and actions
+8fe2e937bbff53cc9d2275ff90442b6e3aabc3be065327e012cffaaae93410ac	modern-phone-light-40/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+2ceedf92c853c0f045e03c15d9ce2e4fae14858a43e87dd775482214dc4eecd5	modern-phone-light-40/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+ae72ad30b53ea1378b1646d45786bbd51e239e7a0b2e2624f0bb012fc73b0476	modern-phone-light-40/empty.png	search fields 1 keyboard 1	Check position against frames.txt
+ce5889854ba0ddecf0b4bd3ced3187d6ee55e67ccf9e7a01ec93a0645721a546	modern-phone-light-40/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
+f6c6f04709525b303fc931895c5d5b443f24803701c18661fcf5fc88424612b4	modern-phone-light-40/machines-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+7589043d64e324996caef6cf1b7da8158825a071d4a656bdf54e4daff68665b4	modern-phone-light-40/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+308d06eeb48fdff2927e7b702694df1a699d66c5c0347fe6ec3af95497a0dc94	modern-phone-light-40/settings-rest.png	search fields 1 keyboard 0	Check position against frames.txt
+3ecc5ee29c9c5a030850a832e7368322f6c2fa13eebe5aed8de4c3576fcde486	modern-phone-light-41/add.png	search fields 0 keyboard 0	Check position against frames.txt
+4a65cac56c61f32512de684f0579a02dab0790ca795652a361ced77f16ecb022	modern-phone-light-41/back.png	search fields 0 keyboard 0	Check compact title and actions
+6219d04e0a6e7a3ba2e75f521103d2e0e7ebdd2c01701f50349001d30ae14275	modern-phone-light-41/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+2a0de1da54e482a780d557d8564cac1c42dec3f0cc01c503818c8eea32411fea	modern-phone-light-41/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+b40ad5928d625b54ac0314e49f1cac846c4e8d74d9de7fe1ca4ec303dc91f707	modern-phone-light-41/landscape-add.png	search fields 0 keyboard 0	Check position against frames.txt
+4fd55440b9516614da1d204820fa386fbd755b6821ba8e0dbf0c45d096c99415	modern-phone-light-41/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
+91de0a54e4fe51c8cde1f94b4edcc5814fae6cdf9e93bf29db68694c92143e98	modern-phone-light-41/pinned.png	search fields 1 keyboard 0	Check position against frames.txt
+e4b31f565130d8d6a340f2d7eb179e0f516fe6a72a96dbc388d0e2205d3b7401	modern-phone-light-41/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+35c49ca7368a9c5b2784c68b0d3520c47a871c62302bee0c28f990c29257aa12	modern-phone-light-41/settings-active.png	search fields 1 keyboard 1	Check position against frames.txt
+f3ddf71ae2d75af796e287fa57d061d2ef37db0282ac8ceb01503e7866913df6	modern-save-light-40/invalid.png	search fields 0 keyboard 1	Check position against frames.txt
+6b0ae75c066f90bf711bde82372f6bcf185604d831595ac21fd6654f07bbebbf	modern-save-light-40/reopened.png	search fields 0 keyboard 0	Check position against frames.txt
+0b87bc6af3245479a52ae1a493d60a03ef801df2f2d579a34f1fece6e767a49f	modern-save-light-40/restored.png	search fields 1 keyboard 0	Check position against frames.txt
+80fcbe6d2ef6e8cc28a0db4c700163ed87af94e95f7217be52edab5b3d48e9b2	modern-save-light-40/saved.png	search fields 1 keyboard 0	Check position against frames.txt
