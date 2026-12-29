@@ -87,7 +87,7 @@ object WearCatalogProjection {
                     KIND_TEXT -> if (child.text.isNotBlank()) labels.add(child.text)
                     KIND_IMAGE -> {
                         if (!child.imageUrl.startsWith("symbol:") && !child.imageUrl.startsWith("exact-vec:")) refuse("non-symbol image needs a native mapping")
-                        symbols.add(Symbol(child.imageUrl, if (child.hasTextColor) child.textColor else null, child.shownWidth, child.shownHeight))
+                        symbols.add(Symbol(child.imageUrl, if (child.hasTextColor) child.textColor else null, child.width, child.height))
                     }
                     KIND_BOX -> Unit
                     else -> refuse("unsupported action descendant")
