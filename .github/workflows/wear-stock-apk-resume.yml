@@ -121,6 +121,18 @@ jobs:
           git -C wear-exact diff --binary > proof/verifier-only.patch
           git -C wear-exact add android/tool/src/hybrid_verify.rs
           git -C wear-exact write-tree > proof/verifier-source-tree.txt
+          cmp proof/verifier-only.patch previous-verifier/verifier-only.patch
+          cmp proof/verifier-source-tree.txt previous-verifier/verifier-source-tree.txt
+          cp previous-verifier/verifier-badging-tests.log proof/
+          grep -F 'accepts_official_indented_required_watch_and_exact_abi ... ok' proof/verifier-badging-tests.log
+          grep -F 'rejects_missing_wrong_optional_duplicate_watch_and_wrong_or_mixed_abi ... ok' proof/verifier-badging-tests.log
+          grep -F '2 passed; 0 failed' proof/verifier-badging-tests.log
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-jni-exports-bsd.py wear-exact
+          test "$(git -C wear-exact diff --name-only)" = android/tool/src/hybrid_verify.rs
+          git -C wear-exact diff --check
+          git -C wear-exact diff --binary > proof/verifier-jni-bsd.patch
+          git -C wear-exact add android/tool/src/hybrid_verify.rs
+          git -C wear-exact write-tree > proof/verifier-fully-corrected-source-tree.txt
       - name: Restore official verification tools; reconstruct only prior deterministic resource marker
         run: |
           set -euo pipefail
@@ -181,20 +193,50 @@ jobs:
           # the original complete rebound receipt; no new payload or signing.
           cmp "$new/sha256.txt" retained/rebound-host-sha256.txt
           cp "$new/sha256.txt" proof/replayed-final-host.sha256
-      - name: Restore verified parser receipt and compile only corrected verifier if marker matches
+      - name: Independently prove exact signed native ELF JNI exports with official SDK tools
+        run: |
+          set -euo pipefail
+          apk=proof/wawona-wear-stock-native.apk
+          lib="$RUNNER_TEMP/rebound-host/lib/x86_64/libexact_android.so"
+          llvm="$ANDROID_HOME/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$llvm/llvm-nm"
+          test -x "$llvm/llvm-readelf"
+          printf '%s  %s\n' 57d5bd3e855d0dbb412bbbd4e0cbc0ee6b5140d345541cb7a265eac4c399cc6d "$lib" | sha256sum -c
+          cmp "$lib" <(unzip -p "$apk" lib/x86_64/libexact_android.so)
+          "$llvm/llvm-nm" --dynamic --defined-only "$lib" > proof/actual-llvm-nm-bsd.txt
+          "$llvm/llvm-nm" --format=posix --dynamic --defined-only "$lib" > proof/actual-llvm-nm-posix.txt
+          "$llvm/llvm-readelf" --dyn-syms --wide "$lib" > proof/actual-llvm-readelf-dynsym.txt
+          python3 - <<'PY' | tee proof/actual-jni-export-preflight.txt
+          import pathlib,re
+          bsd=pathlib.Path("proof/actual-llvm-nm-bsd.txt").read_text().splitlines()
+          posix=pathlib.Path("proof/actual-llvm-nm-posix.txt").read_text().splitlines()
+          elf=pathlib.Path("proof/actual-llvm-readelf-dynsym.txt").read_text().splitlines()
+          for name in (
+              "Java_exact_android_ExactNativeViewHost_nativeCapability",
+              "Java_exact_android_Native_createInApp",
+              "Java_exact_android_IbexNative_createWithKeptAndIbc",
+              "Java_exact_android_IbexNative_createInAppWithIbc",
+          ):
+              b=[l for l in bsd if re.fullmatch(r"\s*[0-9a-fA-F]+\s+[TW]\s+"+name+r"\s*",l)]
+              p=[l for l in posix if re.fullmatch(name+r"\s+[TW]\s+[0-9a-fA-F]+\s+[0-9a-fA-F]+\s*",l)]
+              e=[l for l in elf if l.split()[-1:]==[name] and "FUNC" in l.split() and "GLOBAL" in l.split() and "UND" not in l.split()]
+              assert len(b)==len(p)==len(e)==1,(name,b,p,e)
+              print("BSD",b[0]); print("POSIX",p[0]); print("DYN",e[0])
+          PY
+      - name: Test only corrected typed JNI parser, compile and retain reusable verifier executable
         working-directory: wear-exact
         run: |
           set -euo pipefail
-          cmp ../proof/verifier-only.patch ../previous-verifier/verifier-only.patch
-          cmp ../proof/verifier-source-tree.txt ../previous-verifier/verifier-source-tree.txt
-          cp ../previous-verifier/verifier-badging-tests.log ../proof/
-          grep -F 'accepts_official_indented_required_watch_and_exact_abi ... ok' ../proof/verifier-badging-tests.log
-          grep -F 'rejects_missing_wrong_optional_duplicate_watch_and_wrong_or_mixed_abi ... ok' ../proof/verifier-badging-tests.log
-          grep -F '2 passed; 0 failed' ../proof/verifier-badging-tests.log
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu
-          CARGO_PROFILE_DEV_DEBUG=0 cargo +1.100.1 build --locked --offline -p exact-android-tool --bin exact-android-tool
-          sha256sum target/debug/exact-android-tool > ../proof/verifier-binary.sha256
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+          cargo +1.100.1 test --locked --offline -p exact-android-tool --lib wear_product_export_tests -- --nocapture 2>&1 | tee ../proof/verifier-jni-bsd-tests.log
+          grep -F 'actual_signed_product_bsd_jni_exports_are_admitted ... ok' ../proof/verifier-jni-bsd-tests.log
+          grep -F 'malformed_undefined_data_duplicate_prefix_and_posix_jni_exports_are_refused ... ok' ../proof/verifier-jni-bsd-tests.log
+          grep -F '2 passed; 0 failed' ../proof/verifier-jni-bsd-tests.log
+          cargo +1.100.1 build --locked --offline -p exact-android-tool --bin exact-android-tool
+          cp -p target/debug/exact-android-tool ../proof/verified-exact-android-tool
+          (cd ../proof && sha256sum verified-exact-android-tool > verifier-binary.sha256 && sha256sum -c verifier-binary.sha256)
       - name: Verify exact existing signed APK completely with corrected verifier
         run: |
           set -euo pipefail
@@ -205,7 +247,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > proof/final-merged-manifest.xml
           cmp proof/final-merged-manifest.xml retained/final-merged-manifest.xml
           java wear-exact/android/gradle-sdk-packager/tests/VerifyWearFixtureManifest.java proof/final-merged-manifest.xml --exact-product "$(cat proof/package.txt)" | tee proof/final-manifest-verification.txt
-          wear-exact/target/debug/exact-android-tool verify-gradle-product-payload "$apk" "$RUNNER_TEMP/rebound-host" checkpoint/app | tee proof/stock-final-payload.log
+          proof/verified-exact-android-tool verify-gradle-product-payload "$apk" "$RUNNER_TEMP/rebound-host" checkpoint/app 2>&1 | tee proof/stock-final-payload.log
           echo 'exact pre-existing signed APK payload verified; emulator not run; native stock mount not yet qualified' > proof/status.txt
       - name: Launch same immutable signed product on actual round and square Wear device profiles
         run: |
