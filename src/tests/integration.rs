@@ -1487,6 +1487,9 @@ fn offscreen_composes_two_wayland_surfaces() {
         stride: frame.stride,
         format: fb_contract::PixelFormat::Bgra8,
         pixels: frame.pixels.clone(),
+        // CPU-owned pixels have no native pool resource or generation.
+        native_id: 0,
+        native_generation: 0,
     };
     let mut backend = fb_contract::TestOutput::new();
     let rejected = backend.submit_output(&handed);

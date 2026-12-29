@@ -418,69 +418,70 @@ fn filesystem_two_processes_reach_output_contract() {
         sample(&replaced.pixels, replaced.stride, 0, 0),
         [3, 4, 5, 255]
     );
-    let before_gpu = fb_backend_macos::pool_bytes_copied();
-    assert_eq!(fb_backend_macos::pool_configure(4, 4), 0);
-    let mut generation = 0u64;
-    let native_id = fb_backend_macos::pool_acquire(&mut generation);
-    assert_ne!(native_id, 0);
-    assert_ne!(generation, 0);
-    assert_eq!(
-        fb_backend_macos::pool_metal_store(
+    #[cfg(target_os = "macos")]
+    {
+        let pool = fb_backend_macos::PoolSession::new();
+        let before_gpu = pool.bytes_copied();
+        assert_eq!(pool.configure(4, 4), 0);
+        let mut generation = 0u64;
+        let native_id = pool.acquire(&mut generation);
+        assert_ne!(native_id, 0);
+        assert_ne!(generation, 0);
+        assert_eq!(
+            pool.metal_store(
+                native_id,
+                generation,
+                &replaced.pixels,
+                4,
+                4,
+                replaced.stride
+            ),
+            0
+        );
+        let gpu_copied = pool.bytes_copied() - before_gpu;
+        assert_eq!(gpu_copied, replaced.pixels.len() as u64);
+        assert_eq!(
+            pool.pixel(native_id, 0, 0).expect("live native slot pixel"),
+            [3, 4, 5, 255]
+        );
+        assert_eq!(pool.complete(native_id, generation.wrapping_sub(1)), -1);
+        assert_eq!(
+            pool.pixel(native_id, 0, 0).expect("live native slot pixel"),
+            [3, 4, 5, 255]
+        );
+        let native_handed = fb_contract::ComposedOutput {
+            output_id: replaced.output_id,
+            frame_id: replaced.frame_id,
+            width: replaced.width,
+            height: replaced.height,
+            stride: replaced.stride,
+            format: fb_contract::PixelFormat::Bgra8,
+            pixels: replaced.pixels.clone(),
+            native_id: native_id as u64,
+            native_generation: generation,
+        };
+        let rejected_native = backend.submit_output(&native_handed);
+        assert!(matches!(
+            rejected_native,
+            fb_contract::HandoffOutcome::Rejected { frame_id: 25 }
+        ));
+        assert_eq!(native_handed.pixels, replaced.pixels);
+        assert_eq!(
+            pool.pixel(native_id, 0, 0).expect("live native slot pixel"),
+            [3, 4, 5, 255]
+        );
+        assert_eq!(pool.complete(native_id, generation), 0);
+        drop(pool);
+        let shm_import_bytes = 16u64 * 2 * 4;
+        eprintln!(
+            "gpu frame=25 iosurface={} gen={} gpu_copied={} shm_import_estimate={} output_bytes={}",
             native_id,
             generation,
-            &replaced.pixels,
-            4,
-            4,
-            replaced.stride
-        ),
-        0
-    );
-    let gpu_copied = fb_backend_macos::pool_bytes_copied() - before_gpu;
-    assert_eq!(gpu_copied, replaced.pixels.len() as u64);
-    assert_eq!(
-        fb_backend_macos::pool_pixel(native_id, 0, 0),
-        [3, 4, 5, 255]
-    );
-    assert_eq!(
-        fb_backend_macos::pool_complete(native_id, generation.wrapping_sub(1)),
-        -1
-    );
-    assert_eq!(
-        fb_backend_macos::pool_pixel(native_id, 0, 0),
-        [3, 4, 5, 255]
-    );
-    let native_handed = fb_contract::ComposedOutput {
-        output_id: replaced.output_id,
-        frame_id: replaced.frame_id,
-        width: replaced.width,
-        height: replaced.height,
-        stride: replaced.stride,
-        format: fb_contract::PixelFormat::Bgra8,
-        pixels: replaced.pixels.clone(),
-        native_id: native_id as u64,
-        native_generation: generation,
-    };
-    let rejected_native = backend.submit_output(&native_handed);
-    assert!(matches!(
-        rejected_native,
-        fb_contract::HandoffOutcome::Rejected { frame_id: 25 }
-    ));
-    assert_eq!(native_handed.pixels, replaced.pixels);
-    assert_eq!(
-        fb_backend_macos::pool_pixel(native_id, 0, 0),
-        [3, 4, 5, 255]
-    );
-    assert_eq!(fb_backend_macos::pool_complete(native_id, generation), 0);
-    fb_backend_macos::pool_shutdown();
-    let shm_import_bytes = 16u64 * 2 * 4;
-    eprintln!(
-        "gpu frame=25 iosurface={} gen={} gpu_copied={} shm_import_estimate={} output_bytes={}",
-        native_id,
-        generation,
-        gpu_copied,
-        shm_import_bytes,
-        replaced.pixels.len()
-    );
+            gpu_copied,
+            shm_import_bytes,
+            replaced.pixels.len()
+        );
+    }
     let _ = child_b.kill();
     let _ = child_b.wait();
     for _ in 0..40 {

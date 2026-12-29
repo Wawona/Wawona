@@ -35,3 +35,51 @@ No hosted check was dispatched from this unpushed candidate. Product pin/ABI and
 - Pinned Rust `1.101.0-nightly (7189d39d9c)` / rustfmt `1.11.0-nightly`: rustfmt reports the four ignore entries as active in current configuration; owned workspace format and bootstrap script both passed again.
 
 The root Rust XKB product suite was launched against the real source and native slices with two Cargo jobs in this isolated worktree; its result is a separate receipt and remains unclaimed in this commit until compilation/execution completes. Native Linux hosted validation remains outstanding.
+
+## Framebuffer compatibility and native boundary qualification
+
+The first genuine public framebuffer pin `5ae418aafcb011153f3fdefa19e8cc741f1918b7`
+was insufficient: the root Rust product tests failed to compile (22 missing
+API/type errors, including `TestOutput`, `ComposedOutput`, and the pool
+ownership functions). The clean committed local framebuffer head
+`6643b84073c175f4d3688a3616ae4f5fcd4eb480`, 13 commits ahead of that public
+base, contained the real APIs but was itself unpublished. Its full history
+includes unrelated iOS/archival/binary changes and was not pushed or copied.
+
+The dependency source-only candidate starts from the public base and carries
+the seven relevant code files (byte-identical source, explicit provenance) at
+`c5e6b4f4aaecff571dfa4814c83f72b23b367b34`. Default parallel testing exposed
+a singleton pool teardown race; independent review also found unsafe raw
+pointer and unchecked buffer layout/size boundaries. Hardened commits
+`0c6f227c42c9605dd6aece47022225c5150a05a8` and
+`a7efd496141b077f6a53db10dc440581ed83aaed` resolve these with lifetime-scoped
+non-Send/non-Sync owner, generation checks, checked actual IOSurface geometry,
+alignment, pixel coordinates, caller buffer length, and lock handling.
+No archive, binary, unrelated iOS code, or user uncommitted work is included.
+
+This candidate uses the exact hardened source pin. Publication of the
+framebuffer source branch must precede remote consumer CI; a local SHA is not
+a claim of hosted availability. The consumer test adaptation explicitly
+labels CPU-only composed pixels with zero native identifiers and uses the
+new scoped native pool. Only the extra macOS Metal/IOSurface block is host
+gated; the real two-process CPU Wayland test still runs on non-macOS hosts.
+
+Local verification at exact dependency `a7efd496141b077f6a53db10dc440581ed83aaed`:
+
+- Default-parallel native source tests passed three consecutive runs, each
+  11 macOS unit + 11 shared contract tests + 2 compile-fail ownership
+  doctests, zero failures/ignored. Includes concurrent owner refusal,
+  actual valid 2x2 Metal copy, short buffer, overflow/coordinates, and
+  stale-generation negatives. No test-thread restriction.
+- Non-macOS source compile check on installed Android target passed:
+  `cargo check --offline --locked -p fb-contract -p fb-backend-macos --tests --target aarch64-linux-android`.
+  This is compile-only, not actual Linux proof.
+- Actual root Wawona tests, same exact dependency: all nine XKB fixture tests,
+  `tests::integration::offscreen_composes_two_wayland_surfaces` and
+  `tests::fs_compose::filesystem_two_processes_reach_output_contract` passed
+  (11 targeted tests, zero failures/ignored). The latter bound a private
+  actual Wayland socket, attached two child processes, preserved 64 bytes at
+  frame 21, imported an IOSurface with generation 1 and copied 64 real GPU
+  bytes at frame 25. A stale generation was rejected before handoff.
+- Native product release, the entire unrelated root test suite, and hosted
+  Linux/macOS CI are not asserted green.
