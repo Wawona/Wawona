@@ -376,6 +376,11 @@ component Wawona:
   state draftTag = ""
 
   state selectedSidebarId = "" persist
+  // Each window chooses its density. Neither catalog filters nor navigation
+  // history change when the primary column contracts.
+  state railRequested = false
+  action toggleRail:
+    railRequested = !railRequested
   state collapsedPinned = false persist
   state collapsedMachines = false persist
   state collapsedTags = false persist
@@ -494,6 +499,9 @@ component Wawona:
   action nextMachines:
     if pageStart + 32 < orderedMachines.length:
       libraryOffset = pageStart + 32
+  derive railAvailable = appleSidebar && viewport.height < 540 && viewport.width > viewport.height && !viewport.accessibilityTextSize && browsingMachines && queryNorm == ""
+  derive compactRail = railAvailable && railRequested
+  derive railMachines = shownMachines.filter(m => m.pinned || m.id == machineId)
   derive visiblePins = shownMachines.filter(m => m.pinned)
   derive unpinned = shownMachines.filter(m => !m.pinned)
   derive filtering = queryNorm != "" || filterName != "" || libraryScope == "pinned"
@@ -2126,10 +2134,17 @@ component Wawona:
                         input type="search" autofocus=true value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="catalog-search" cancel=dismissCatalogSearch
                     elif usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
-                        h1 "Machines"
+                        h1 (compactRail ? "" : "Machines")
+                        if railAvailable:
+                          if compactRail:
+                            button press=toggleRail aria-expanded=false testId="sidebar-expand" aria-label="Expand sidebar" title="Expand sidebar":
+                              image "symbol:expand-sidebar"
+                          else:
+                            button press=toggleRail aria-expanded=true testId="sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar":
+                              image "symbol:collapse-sidebar"
                         button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
                           image "symbol:add"
-                        if viewport.width >= 600:
+                        if viewport.width >= 600 && !compactRail:
                           input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                       if !usesAppleTabs || !browsingMachines:
@@ -2187,7 +2202,14 @@ component Wawona:
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
-                            if !isWearable:
+                            if compactRail:
+                              column gap=8 align-items="center" padding="4px 0px 16px" width="100%" testId="catalog-rail":
+                                for m in railMachines key=m.id:
+                                  button press=selectMachine(m.id) aria-selected=(machineId == m.id) aria-label=`${m.name}, ${m.pinned ? "Pinned" : "Current machine"}` testId=`wwn.machines.row.${m.id}` buttonStyle=(machineId == m.id ? "bordered-prominent" : "bordered") min-height=48 width=64:
+                                    text m.name.slice(0, 2)
+                                button press=toggleRail aria-label="Show machine search" testId="rail-search" buttonStyle="borderless" min-height=44 width=64:
+                                  image "symbol:search"
+                            elif !isWearable:
                               column padding=(usesAppleTabs ? "0px 16px" : "0px 16px 8px") box-sizing="border-box" width="100%":
                                 CatalogControls(
                                   compact=usesAppleTabs,
@@ -2218,7 +2240,7 @@ component Wawona:
                                   )
                                 if queryNorm != "" && shownMachines.length == 0:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
-                            else:
+                            elif !compactRail:
                               column padding=(usesAppleTabs ? "0px 0px 16px" : "8px 12px 16px") gap=8 testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
