@@ -12,6 +12,7 @@ import json
 import os
 import socket
 import struct
+import stat
 import sys
 import tempfile
 import time
@@ -32,7 +33,9 @@ def send_msg(sock: socket.socket, obj_id: int, opcode: int, payload: bytes = b""
     msg = struct.pack("<IHH", obj_id, opcode, size) + payload
     if fds:
         anc = [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", fds).tobytes())]
-        sock.sendmsg([msg], anc)
+        sent = sock.sendmsg([msg], anc)
+        if sent < len(msg):
+            sock.sendall(msg[sent:])
     else:
         sock.sendall(msg)
 
@@ -49,7 +52,9 @@ def recv_msgs(sock: socket.socket, buf: bytearray, timeout: float = 0.1):
     msgs = []
     while len(buf) >= 8:
         obj_id, opcode, size = struct.unpack_from("<IHH", buf, 0)
-        if size < 8 or len(buf) < size:
+        if size < 8 or size % 4:
+            raise ValueError("invalid Wayland frame length")
+        if len(buf) < size:
             break
         payload = bytes(buf[8:size])
         del buf[:size]
@@ -81,7 +86,17 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    os.makedirs(args.sync_dir, exist_ok=True)
+    if not 1 <= args.width <= 1024 or not 1 <= args.height <= 1024:
+        raise ValueError("invalid initial dimensions")
+    for directory in (args.sync_dir, os.path.dirname(args.socket)):
+        info = os.lstat(directory)
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise ValueError("expected owned private directory: " + directory)
+    info = os.lstat(args.socket)
+    if not stat.S_ISSOCK(info.st_mode) or info.st_uid != os.getuid():
+        raise ValueError("expected owned live socket")
+    if os.path.lexists(args.out):
+        raise ValueError("receipt already exists")
     receipt = {
         "mode": args.mode,
         "socket": args.socket,
@@ -100,7 +115,9 @@ def main():
     }
 
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(5.0)
     sock.connect(args.socket)
+    sock.settimeout(0.1)
     rx = bytearray()
     next_id = 2
     buf_ids = set()
@@ -115,7 +132,7 @@ def main():
         return os.path.join(args.sync_dir, name)
 
     def write_marker(name: str, text: str = "ok"):
-        with open(marker_path(name), "w") as f:
+        with open(marker_path(name), "x") as f:
             f.write(text)
 
     # Registry sync
@@ -125,8 +142,8 @@ def main():
     send_msg(sock, 1, 0, struct.pack("<I", sync_cb))
     globals_map = {}
     sync_done = False
-    deadline = time.time() + 5.0
-    while not sync_done and time.time() < deadline:
+    deadline = time.monotonic() + 5.0
+    while not sync_done and time.monotonic() < deadline:
         msgs = recv_msgs(sock, rx, 0.15)
         if msgs is None:
             receipt["errors"].append("EOF during registry sync")
@@ -144,11 +161,13 @@ def main():
                 receipt["globals"].append({"name": name, "interface": iface, "version": ver})
             elif oid == sync_cb and op == 0:
                 sync_done = True
+    if not sync_done or receipt["errors"]:
+        raise RuntimeError("registry synchronization failed: " + str(receipt["errors"]))
     receipt["globals_count"] = len(receipt["globals"])
 
     def bind(iface: str, max_ver: int):
         if iface not in globals_map:
-            return None
+            raise RuntimeError("missing required Wayland global: " + iface)
         name, ver = globals_map[iface]
         oid = alloc_id()
         send_msg(sock, reg_id, 0, struct.pack("<I", name) + pack_str(iface) + struct.pack("<II", min(ver, max_ver), oid))
@@ -173,9 +192,16 @@ def main():
     send_msg(sock, surf_id, 6)
 
     cur_w, cur_h = args.width, args.height
+    initial_configured = False
+    resize_baseline = None
+    accept_touch = False
+    touch_active = set()
+    touch_moved = set()
+    touch_completed = set()
+    released = set()
 
     def pump_once():
-        nonlocal cur_w, cur_h
+        nonlocal cur_w, cur_h, initial_configured
         msgs = recv_msgs(sock, rx, 0.1)
         if msgs is None:
             return False
@@ -189,38 +215,65 @@ def main():
             elif oid == xdg_surf_id and op == 0:
                 (serial,) = struct.unpack_from("<I", p, 0)
                 send_msg(sock, xdg_surf_id, 4, struct.pack("<I", serial))
+                initial_configured = True
             elif oid == toplevel_id and op == 0:
                 cw, ch = struct.unpack_from("<ii", p, 0)
                 receipt["configures"].append({"w": cw, "h": ch, "ts": time.time()})
                 if cw > 0 and ch > 0:
                     cur_w, cur_h = cw, ch
-                    receipt["saw_host_resize_configure"] = True
-            elif touch_id and oid == touch_id:
+                    if resize_baseline is not None and (cw, ch) != resize_baseline:
+                        receipt["saw_host_resize_configure"] = True
+            elif touch_id and oid == touch_id and accept_touch:
                 if op == 0:
                     serial, ts, _s, tid, fx, fy = struct.unpack_from("<IIIIii", p, 0)
+                    touch_active.add(tid)
                     receipt["saw_touch_down"] = True
                     receipt["touch_events"].append({"type": "down", "ts": ts, "id": tid, "x": fx / 256.0, "y": fy / 256.0})
                 elif op == 1:
                     serial, ts, tid = struct.unpack_from("<III", p, 0)
+                    if tid in touch_active and tid in touch_moved:
+                        touch_completed.add(tid)
+                    touch_active.discard(tid)
+                    touch_moved.discard(tid)
                     receipt["saw_touch_up"] = True
                     receipt["touch_events"].append({"type": "up", "ts": ts, "id": tid})
                 elif op == 2:
                     ts, tid, fx, fy = struct.unpack_from("<IIii", p, 0)
+                    if tid in touch_active:
+                        touch_moved.add(tid)
                     receipt["saw_touch_motion"] = True
                     receipt["touch_events"].append({"type": "motion", "ts": ts, "id": tid, "x": fx / 256.0, "y": fy / 256.0})
             elif oid in buf_ids and op == 0:
+                if oid in released:
+                    raise RuntimeError("duplicate buffer release")
+                released.add(oid)
                 receipt["buffers_released"].append({"buffer_id": oid, "ts": time.time()})
+        if receipt["errors"]:
+            raise RuntimeError(str(receipt["errors"]))
         return True
 
-    def wait_until(cond, timeout: float):
-        end = time.time() + timeout
-        while time.time() < end:
-            if not pump_once():
-                receipt["errors"].append("EOF while waiting")
-                return False
+    def wait_until(cond, timeout: float, stage: str):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
             if cond():
-                return True
-        return cond()
+                return
+            if not pump_once():
+                raise RuntimeError("EOF during " + stage)
+            if cond():
+                return
+        raise RuntimeError("timeout during " + stage)
+
+    def captured(name):
+        path = marker_path(name)
+        if os.path.lexists(path):
+            info = os.lstat(path)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                raise ValueError("invalid handshake marker " + name)
+            with open(path, "r") as f:
+                if f.read(4) != "ok":
+                    raise ValueError("invalid handshake token " + name)
+            return True
+        return False
 
     def submit_frame(label: str, r: int, g: int, b: int, fw: int, fh: int):
         stride = fw * 4
@@ -240,36 +293,37 @@ def main():
         tf.close()
         receipt["frames_sent"].append({"label": label, "buffer_id": buf_id, "w": fw, "h": fh, "rgb": [r, g, b], "ts": time.time()})
 
-    wait_until(lambda: False, 0.3)
+    wait_until(lambda: initial_configured, 5.0, "initial xdg configure")
+
+    def send_and_capture(label, rgb, fw, fh, marker):
+        if os.path.lexists(marker_path(marker + "_captured")):
+            raise RuntimeError("stale capture marker " + marker)
+        submit_frame(label, *rgb, fw, fh)
+        buf_id = receipt["frames_sent"][-1]["buffer_id"]
+        write_marker(marker + "_ready", f"{fw}x{fh}" if marker == "blue" else "ok")
+        wait_until(lambda: captured(marker + "_captured"), 15.0, marker + " capture")
+        return buf_id
 
     if args.mode == "restart":
-        submit_frame("purple_restart", 165, 75, 225, args.width, args.height)
-        write_marker("purple_ready")
-        wait_until(lambda: os.path.exists(marker_path("purple_captured")), 15.0)
+        send_and_capture("purple_restart", (165, 75, 225), args.width, args.height, "purple")
     else:
-        # 1. RED initial frame
-        submit_frame("red_initial", 235, 52, 52, args.width, args.height)
-        write_marker("red_ready")
-        wait_until(lambda: os.path.exists(marker_path("red_captured")), 15.0)
+        # Acknowledge red capture before accepting input: only the subsequent
+        # native drag may unlock the causal green stage.
+        send_and_capture("red_initial", (235, 52, 52), args.width, args.height, "red")
+        accept_touch = True
+        write_marker("touch_ready")
+        wait_until(lambda: bool(touch_completed), 15.0, "causal touch down/motion/up")
+        # Set the configure baseline before GREEN, not at registry startup.
+        resize_baseline = (cur_w, cur_h)
+        send_and_capture("green_after_touch", (40, 200, 90), args.width, args.height, "green")
+        wait_until(lambda: captured("rotated") and receipt["saw_host_resize_configure"], 15.0, "host rotation configure")
+        rw, rh = cur_w, cur_h
+        send_and_capture("blue_after_rotate", (45, 110, 245), min(rw, 1024), min(rh, 1024), "blue")
 
-        # 2. Wait strictly for real native wl_touch before switching to GREEN
-        wait_until(lambda: receipt["saw_touch_down"] and receipt["saw_touch_up"], 15.0)
-        if receipt["saw_touch_down"]:
-            submit_frame("green_after_touch", 40, 200, 90, args.width, args.height)
-            write_marker("green_ready")
-            wait_until(lambda: os.path.exists(marker_path("green_captured")), 15.0)
-
-        # 3. Wait for host rotation/resize nonzero configure (up to 10s)
-        wait_until(lambda: os.path.exists(marker_path("rotated")), 12.0)
-        wait_until(lambda: receipt["saw_host_resize_configure"], 3.0)
-        rw, rh = (cur_w, cur_h) if receipt["saw_host_resize_configure"] else (480, 320)
-        submit_frame("blue_after_rotate", 45, 110, 245, min(rw, 1024), min(rh, 1024))
-        write_marker("blue_ready", f"{rw}x{rh}")
-        wait_until(lambda: os.path.exists(marker_path("blue_captured")), 15.0)
-
+    wait_until(lambda: released == buf_ids, 5.0, "all buffer releases")
     sock.close()
     receipt["finished_at"] = time.time()
-    with open(args.out, "w") as f:
+    with open(args.out, "x") as f:
         json.dump(receipt, f, indent=2)
     print(json.dumps({
         "mode": receipt["mode"],

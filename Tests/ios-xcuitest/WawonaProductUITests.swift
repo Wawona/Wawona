@@ -4,8 +4,8 @@ import XCTest
 
 final class WawonaProductUITests: XCTestCase {
     private let bundleId = "com.aspauldingcode.wawona.exact"
-    private let outDir = "/tmp/wawona-exact3-037"
-    private let syncDir = "/tmp/wawona-exact3-037/sync"
+    private var outDir = ""
+    private var syncDir = ""
 
     private func waitForMarker(_ name: String, timeout: TimeInterval = 15) -> Bool {
         let path = "\(syncDir)/\(name)"
@@ -18,7 +18,6 @@ final class WawonaProductUITests: XCTestCase {
     }
 
     private func writeMarker(_ name: String, text: String = "ok") throws {
-        try FileManager.default.createDirectory(atPath: syncDir, withIntermediateDirectories: true)
         try text.write(toFile: "\(syncDir)/\(name)", atomically: true, encoding: .utf8)
     }
 
@@ -47,10 +46,12 @@ final class WawonaProductUITests: XCTestCase {
     func testHandshakeFullProductLifecycle() throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(atPath: syncDir, withIntermediateDirectories: true)
-
-        let prefix = ProcessInfo.processInfo.environment["WWN_SHOT_PREFIX"] ?? "ipad"
+        let env = ProcessInfo.processInfo.environment
+        outDir = try XCTUnwrap(env["WWN_SHOT_DIR"], "proof runner must supply output directory")
+        syncDir = try XCTUnwrap(env["WWN_SYNC_DIR"], "proof runner must supply sync directory")
+        let prefix = try XCTUnwrap(env["WWN_SHOT_PREFIX"], "proof runner must supply prefix")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: outDir))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: syncDir))
         let app = XCUIApplication(bundleIdentifier: bundleId)
         app.launch()
 
@@ -73,8 +74,10 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(waitForMarker("red_ready", timeout: 15), "Timed out waiting for red_ready")
         usleep(300_000)
         let red = try captureAndSampleCenterRGB("\(prefix)_2_red.png")
-        XCTAssertTrue(red.r > 180 && red.g < 100 && red.b < 100, "Expected RED pixels, got \(red)")
+        XCTAssertTrue(red.r == 235 && red.g == 52 && red.b == 52, "Expected RED pixels, got \(red)")
         try writeMarker("red_captured")
+
+        XCTAssertTrue(waitForMarker("touch_ready"), "client did not acknowledge red capture")
 
         // Real native touch drag (down -> motion -> up) inside active surface
         let p0 = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.45))
@@ -88,7 +91,7 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(waitForMarker("green_ready", timeout: 15), "Timed out waiting for green_ready")
         usleep(300_000)
         let green = try captureAndSampleCenterRGB("\(prefix)_3_green_touch.png")
-        XCTAssertTrue(green.g > 150 && green.r < 100 && green.b < 130, "Expected GREEN pixels, got \(green)")
+        XCTAssertTrue(green.r == 40 && green.g == 200 && green.b == 90, "Expected GREEN pixels, got \(green)")
         try writeMarker("green_captured")
 
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
@@ -98,7 +101,7 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(waitForMarker("blue_ready", timeout: 15), "Timed out waiting for blue_ready")
         usleep(300_000)
         let blue = try captureAndSampleCenterRGB("\(prefix)_4_blue_rotated.png")
-        XCTAssertTrue(blue.b > 180 && blue.r < 100, "Expected BLUE pixels, got \(blue)")
+        XCTAssertTrue(blue.r == 45 && blue.g == 110 && blue.b == 245, "Expected BLUE pixels, got \(blue)")
         try writeMarker("blue_captured")
 
         // Restore portrait & Stop through product UI
@@ -131,7 +134,7 @@ final class WawonaProductUITests: XCTestCase {
         XCTAssertTrue(waitForMarker("purple_ready", timeout: 15), "Timed out waiting for purple_ready on restart")
         usleep(300_000)
         let purple = try captureAndSampleCenterRGB("\(prefix)_6_purple_restart.png")
-        XCTAssertTrue(purple.r > 120 && purple.b > 160 && purple.g < 120, "Expected PURPLE pixels on restart, got \(purple)")
+        XCTAssertTrue(purple.r == 165 && purple.g == 75 && purple.b == 225, "Expected PURPLE pixels on restart, got \(purple)")
         try writeMarker("purple_captured")
     }
 }
