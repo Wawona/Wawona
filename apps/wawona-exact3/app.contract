@@ -93,6 +93,11 @@ type Page = {
   platform: string,
 }
 
+type PresenterCapability = {
+  ready: bool,
+  generation: number,
+}
+
 // Machines catalog row (wawona-data machineProfiles).
 type Machine = {
   id: string,
@@ -189,7 +194,14 @@ fn tabLabel(enc: string) -> string = enc.slice(0, 96).split("|").slice(0, 3).at(
 
 fn machineHasClientTab(mid: string, encs: string[]) -> bool = encs.slice(0, 16).some(t => tabMachineId(t) == mid)
 
+fn wearablePlatform(platform: string) -> bool = platform == "watchos" || platform == "wearos" || platform == "asteroidos"
+
 component Wawona:
+  // Host-owned, read-only capability, not persisted and not inferred from the OS.
+  // Hosts publish true only after their actual native presenter is initialized.
+  // Absence is a zero/false record; revocation removes the record and unmounts.
+  // The positive monotonic generation identifies one initialized provider lifetime.
+  resource nativePresenter = exactSurface("wawona-present-capability") as shape PresenterCapability
   resource viewport = exactViewport() as shape Viewport
   resource page = exactPage() as shape Page
   // Persisted JSON catalog state keeps app.ts pure across web/native hosts.
@@ -403,6 +415,7 @@ component Wawona:
   state clientTabEncs: string[16] = [] persist
   // Restore the session list, but start in the Machines library.
   state activeClientTab = ""
+  state activePresenterGeneration = 0
   state editorId = ""
   state editHydratedFor = ""
   state editHydratedRouteId = 0
@@ -427,12 +440,15 @@ component Wawona:
   derive sectionId = top(nav).name == "section" && top(nav).params.id != "" ? top(nav).params.id : lastSettingsSection
   // Wear identity comes from the host platform, never from window size.
   // A narrow macOS window stays a desktop. A large TV stays a TV.
-  derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive isWearable = wearablePlatform(page.platform)
   // Use one compact catalog contract for native watch hosts and the Web watch preview.
   // Native hosts own physical safe geometry and paint; no browser screen-shape inference.
   derive isUltraCompact = isWearable || (page.platform == "web" && viewport.width <= 280)
-  // Native WatchKit sessions are not a Wayland presenter yet. Fail closed.
-  derive canPresentMachine = page.platform != "watchos"
+  // Existing desktop/mobile/browser session behavior is unchanged. Native watches
+  // admit presentation only through a live provider-owned readiness publication.
+  derive canPresentMachine = !isWearable || (nativePresenter.ready && nativePresenter.generation > 0 && nativePresenter.generation <= 9007199254740991 && floor(nativePresenter.generation) == nativePresenter.generation)
+  // A prior user gesture cannot authorize a new lifetime of the provider.
+  derive activePresenterMatches = !isWearable || (canPresentMachine && activePresenterGeneration == nativePresenter.generation)
   derive usesAppleTabs = page.platform == "ios" || page.platform == "ipados"
   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
   derive isTelevision = page.platform == "tvos"
@@ -447,9 +463,9 @@ component Wawona:
   derive title = machineId == "" ? "Machines" : machineId
   derive sectionTitle = settingsSectionTitle(sectionId)
   derive sectionSymbol = settingsSectionIcon(sectionId)
-  derive browsingMachines = activeClientTab == ""
+  derive browsingMachines = activeClientTab == "" || !activePresenterMatches
   // An open session tab is not a live connection. runningMachine tracks tab open state.
-  derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
+  derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine && activePresenterMatches
   derive aimedName = machineNameOf(machines, aimedMachine)
   derive aimedPinned = machines.some(m => m.id == aimedMachine && m.pinned)
   derive aimedRemote = machines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
@@ -468,6 +484,15 @@ component Wawona:
     after(1, reloadCatalog)
   task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && machines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${machines.length}`:
     after(1, hydrateEditForCurrentRoute)
+  task retireUnavailablePresenter when isWearable && !activePresenterMatches && activeClientTab != "" key=page.platform:
+    after(1, hideUnavailablePresenter)
+  action hideUnavailablePresenter:
+    // A queued wake can outlive a later explicit valid gesture. Recheck.
+    if isWearable && !activePresenterMatches:
+      // Keep shared persisted profile/tab inventory. Only retire transient UI focus.
+      activeClientTab = ""
+      activePresenterGeneration = 0
+      runningMachine = ""
   action reloadCatalog:
     catalogLoaded = true
     refresh catalogRows
@@ -618,47 +643,71 @@ component Wawona:
   action searchSettings(v: string):
     settingsQuery = v
   action openClientTab(machineId: string, clientKey: string, label: string):
-    let safeId = machineId.replaceAll("|", "")
-    let safeKey = clientKey.replaceAll("|", "")
-    let safeLabel = label.replaceAll("|", " ")
-    let tabEnc = `${safeId}|${safeKey}|${safeLabel}`
-    clientTabEncs = (clientTabEncs.includes(tabEnc) ? clientTabEncs : clientTabEncs.concat([tabEnc])).slice(0, 16)
-    activeClientTab = tabEnc
-    runningMachine = safeId
-    aimedMachine = safeId
-    nav = go(select(nav, "machines"), "/")
+    if canPresentMachine:
+      let safeId = machineId.replaceAll("|", "")
+      let safeKey = clientKey.replaceAll("|", "")
+      let safeLabel = label.replaceAll("|", " ")
+      let tabEnc = `${safeId}|${safeKey}|${safeLabel}`
+      clientTabEncs = (clientTabEncs.includes(tabEnc) ? clientTabEncs : clientTabEncs.concat([tabEnc])).slice(0, 16)
+      activeClientTab = tabEnc
+      if isWearable:
+        activePresenterGeneration = nativePresenter.generation
+      runningMachine = safeId
+      aimedMachine = safeId
+      nav = go(select(nav, "machines"), "/")
   action selectClientTab(enc: string):
-    activeClientTab = enc
-    runningMachine = tabMachineId(enc)
-    nav = go(select(nav, "machines"), "/")
+    if canPresentMachine && (!isWearable || clientTabEncs.includes(enc)):
+      activeClientTab = enc
+      if isWearable:
+        activePresenterGeneration = nativePresenter.generation
+      runningMachine = tabMachineId(enc)
+      nav = go(select(nav, "machines"), "/")
   action showMachinesLibrary:
     activeClientTab = ""
+    if isWearable:
+      activePresenterGeneration = 0
+      runningMachine = ""
     nav = go(select(nav, "machines"), "/")
   action closeClientTab(enc: string):
+    let previousRunning = runningMachine
     let next = clientTabEncs.filter(t => t != enc).slice(0, 16)
     clientTabEncs = next
     if activeClientTab == enc:
-      activeClientTab = next.at(next.length - 1) ?? ""
-    if !next.some(t => tabMachineId(t) == tabMachineId(enc)) && runningMachine == tabMachineId(enc):
+      if isWearable:
+        activeClientTab = ""
+        activePresenterGeneration = 0
+        runningMachine = ""
+      else:
+        activeClientTab = next.at(next.length - 1) ?? ""
+    if !next.some(t => tabMachineId(t) == tabMachineId(enc)) && previousRunning == tabMachineId(enc):
       runningMachine = ""
   action startMachine(id: string):
-    if canPresentMachine:
+    if canPresentMachine && (!isWearable || machines.some(m => m.id == id)):
       openClientTab(id, "client", machineNameOf(machines, id))
     else:
       machinesNotice = "Wayland presentation is not available on this watch."
   action focusMachine(id: string):
-    let hits = clientTabEncs.filter(t => tabMachineId(t) == id)
-    if hits.length > 0:
-      selectClientTab(first(hits) ?? "")
+    if canPresentMachine && (!isWearable || machines.some(m => m.id == id)):
+      let hits = clientTabEncs.filter(t => tabMachineId(t) == id)
+      if hits.length > 0:
+        selectClientTab(first(hits) ?? "")
+      else:
+        startMachine(id)
     else:
-      startMachine(id)
+      machinesNotice = "Wayland presentation is not available on this watch."
   action stopMachine(id: string):
+    let previousRunning = runningMachine
     aimedMachine = id
     let next = clientTabEncs.filter(t => tabMachineId(t) != id).slice(0, 16)
     clientTabEncs = next
     if tabMachineId(activeClientTab) == id || activeClientTab == "":
-      activeClientTab = next.at(next.length - 1) ?? ""
-    if runningMachine == id:
+      if isWearable:
+        activeClientTab = ""
+        activePresenterGeneration = 0
+        runningMachine = ""
+      else:
+        activeClientTab = next.at(next.length - 1) ?? ""
+    if previousRunning == id:
       runningMachine = ""
     machinesNotice = `Closed session.`
   action hydrateEditDraft(id: string):
@@ -2025,7 +2074,7 @@ component Wawona:
                           for m in machines key=m.id:
                             if m.id == activeWideMachineId:
                               column padding="24px 28px" gap=16 box-sizing="border-box" width="100%" max-width=(page.platform == "web" ? "720px" : "100%"):
-                                let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                 let effLaunch = overrideValue(launchOverrides, m.id, "inherit")
                                 let effLaunchVal = effLaunch == "inherit" ? startBehavior : effLaunch
                                 let effDec = overrideValue(decorationOverrides, m.id, "inherit")
@@ -2112,7 +2161,7 @@ component Wawona:
                       for m in machines key=m.id:
                         if m.id == e.params.id:
                           if isUltraCompact:
-                            let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                            let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                             column padding="2px 4px 28px" width="100%" box-sizing="border-box":
                               list listStyle="inset-grouped" cardInset=4 width="100%" aria-label="Machine information":
                                 section margin-top=2:
@@ -2167,7 +2216,7 @@ component Wawona:
                                     text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
                                   button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
                                     text "Edit" color="AccentColor"
-                              let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                              let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                               if usesAppleTabs:
                                 row align-items="center" gap=8 flex-wrap="wrap" padding="0px 20px":
                                   button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=44 testId="inspector-start":
@@ -2227,7 +2276,7 @@ component Wawona:
                                     button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
                                       text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` align-items=((usesAppleTabs || page.platform == "web") && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                column navigationKey=`${e.id}` align-items=((usesAppleTabs || page.platform == "web") && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=(e.name == "present" ? "" : `content-${e.id}`) navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
                   if e.name == "machines":
                     if usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
@@ -2303,7 +2352,7 @@ component Wawona:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
-                      for enc in clientTabEncs key=enc:
+                      for enc in clientTabEncs.filter(t => canPresentMachine) key=enc:
                               button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
                                 text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
@@ -2422,7 +2471,7 @@ component Wawona:
                                     list listStyle="adaptive-elliptical" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       section class=CompactCatalogSection:
                                         for m in shownMachines key=m.id:
-                                          let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                          let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
                                           button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=34 padding-block=4 padding-inline=6 box-sizing="border-box":
                                             row align-items="center" gap=5 min-width=0 width="100%":
@@ -2441,7 +2490,7 @@ component Wawona:
                                           header:
                                             text (usesAppleTabs && visiblePins.length == 0 ? "" : group)
                                           for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
-                                            let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                            let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                             let statusText = connectionLabel(hasTab, m.kind, m.scope)
                                             button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 padding-inline=0 box-sizing="border-box":
                                               row align-items="center" gap=8 min-width=0 width="100%":
@@ -2501,12 +2550,12 @@ component Wawona:
                                     text "Settings" font="-exact-subheadline" color="-exact-label"
                             button appearance="none" press=openSearch testId="bottom-search-open" aria-label="Search machines" min-width=44 min-height=44 border-radius=999 flex-shrink=0:
                               image "symbol:search" alt="" width=18 height=18 color="-exact-label"
-                      for enc in clientTabEncs key=enc:
+                      for enc in clientTabEncs.filter(t => canPresentMachine && (!isWearable || (activePresenterMatches && activeClientTab == t))) key=enc:
                         column role="tabpanel" id=`client-panel-${enc}` flex=1 min-height=0 display=(activeClientTab == enc ? "flex" : "none") flex-direction="column" testId=`wawona-client-panel-${tabMachineId(enc)}`:
                           column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
                             wayland-present testId="wwn.compositor.surface"
                               flex=1
-                              min-height=360
+                              min-height=(isWearable ? 0 : 360)
                               width="100%"
                               machineId=tabMachineId(enc)
                               clientKey=tabClientKey(enc)
@@ -2533,13 +2582,14 @@ component Wawona:
                                 text "Delete"
                           else:
                             if aimedRunning:
-                              button press=focusMachine(aimedMachine) testId="menu-focus" commandfor="machine-menu" command="close":
-                                image "symbol:play-fill"
-                                text "Focus"
+                              if canPresentMachine:
+                                button press=focusMachine(aimedMachine) testId="menu-focus" commandfor="machine-menu" command="close":
+                                  image "symbol:play-fill"
+                                  text "Focus"
                               button press=stopMachine(aimedMachine) destructive=true testId="menu-stop" commandfor="machine-menu" command="close":
                                 image "symbol:stop-fill"
                                 text "Stop"
-                            else:
+                            elif canPresentMachine:
                               button press=startMachine(aimedMachine) testId="menu-start" commandfor="machine-menu" command="close":
                                 image "symbol:play-fill"
                                 text "Start"
@@ -2549,10 +2599,11 @@ component Wawona:
                             button press=askDeleteMachine(aimedMachine) destructive=true testId="menu-delete" disabled=aimedRunning commandfor="machine-menu" command="close":
                               image "symbol:delete"
                               text "Delete"
-                            hr
-                            button press=focusMachine(aimedMachine) testId="menu-present" disabled=(aimedMachine == "") commandfor="machine-menu" command="close":
-                              image "symbol:layers"
-                              text "Open Present"
+                            if canPresentMachine:
+                              hr
+                              button press=focusMachine(aimedMachine) testId="menu-present" disabled=(aimedMachine == "") commandfor="machine-menu" command="close":
+                                image "symbol:layers"
+                                text "Open Present"
                           button commandfor="machine-menu" command="close":
                             text "Cancel"
                   elif e.name == "add":
@@ -2752,20 +2803,28 @@ component Wawona:
                           text "Back" color="AccentColor"
                         h1 title flex=1 min-width=0
                     column id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-present":
-                      wayland-present testId="wwn.compositor.surface"
-                        flex=1
-                        min-height=360
-                        width="100%"
-                        machineId=machineId
-                        host=overrideValue(hostOverrides, machineId, "")
-                        user=overrideValue(userOverrides, machineId, "")
-                        port=overrideValue(portOverrides, machineId, "")
-                        infoSocket=overrideValue(socketOverrides, machineId, "")
-                        touch=(overrideValue(profileTouch, machineId, "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, machineId, "inherit"))
-                        emulate=(overrideValue(profileEmulation, machineId, "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, machineId, "inherit"))
-                        graphics=overrideValue(profileGraphics, machineId, "inherit")
-                        scaleMode=overrideValue(profileScale, machineId, "inherit")
-                        aria-label="Compositor surface"
+                      if canPresentMachine && (!isWearable || (activePresenterMatches && activeClientTab != "" && tabMachineId(activeClientTab) == machineId)):
+                        wayland-present testId="wwn.compositor.surface"
+                          flex=1
+                          min-height=(isWearable ? 0 : 360)
+                          width="100%"
+                          machineId=machineId
+                          host=overrideValue(hostOverrides, machineId, "")
+                          user=overrideValue(userOverrides, machineId, "")
+                          port=overrideValue(portOverrides, machineId, "")
+                          infoSocket=overrideValue(socketOverrides, machineId, "")
+                          touch=(overrideValue(profileTouch, machineId, "inherit") == "inherit" ? touchInputType : overrideValue(profileTouch, machineId, "inherit"))
+                          emulate=(overrideValue(profileEmulation, machineId, "inherit") == "inherit" ? (touchPointerEmulation ? "true" : "false") : overrideValue(profileEmulation, machineId, "inherit"))
+                          graphics=overrideValue(profileGraphics, machineId, "inherit")
+                          scaleMode=overrideValue(profileScale, machineId, "inherit")
+                          aria-label="Compositor surface"
+                      elif isWearable && canPresentMachine && machines.some(m => m.id == machineId):
+                        // Ready alone is not a transport start. A direct watch route
+                        // still requires an explicit new Start gesture.
+                        button press=startMachine(machineId) testId="watch-presenter-start" buttonStyle="bordered-prominent":
+                          text "Start"
+                      else:
+                        text "Session presentation unavailable on this watch" role="status" testId="watch-presenter-unavailable"
                   else:
                     text "Unknown route"
       row role="tablist" aria-label="Root" display=(usesAppleTabs ? "flex" : "none") testId="wawona-root-tabs":
@@ -3232,7 +3291,7 @@ component PrefSwitch:
     set: action
   resource prefPage = exactPage() as shape Page
   resource prefViewport = exactViewport() as shape Viewport
-  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
+  derive compact = wearablePlatform(prefPage.platform) || (prefPage.platform == "web" && prefViewport.width <= 280)
   view:
     row box-sizing="border-box" align-items="center" min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
       text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
@@ -3258,7 +3317,7 @@ component PrefField:
     hi: string
   resource prefPage = exactPage() as shape Page
   resource prefViewport = exactViewport() as shape Viewport
-  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
+  derive compact = wearablePlatform(prefPage.platform) || (prefPage.platform == "web" && prefViewport.width <= 280)
   view:
     row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
       text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
@@ -3285,7 +3344,7 @@ component PrefAction:
     press: action
   resource prefPage = exactPage() as shape Page
   resource prefViewport = exactViewport() as shape Viewport
-  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
+  derive compact = wearablePlatform(prefPage.platform) || (prefPage.platform == "web" && prefViewport.width <= 280)
   view:
     row box-sizing="border-box" align-items="center" min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
       button appearance="none" press=press width="100%" aria-label=title testId=`settings-${id}`:
@@ -3301,7 +3360,7 @@ component PrefSelect:
   slot
   resource prefPage = exactPage() as shape Page
   resource prefViewport = exactViewport() as shape Viewport
-  derive compact = prefPage.platform == "web" && prefViewport.width <= 280
+  derive compact = wearablePlatform(prefPage.platform) || (prefPage.platform == "web" && prefViewport.width <= 280)
   view:
     row box-sizing="border-box" align-items=(compact ? "stretch" : "center") flex-direction=(compact ? "column" : "row") min-height=44 padding-top=(compact ? 4 : 10) padding-bottom=10 padding-inline=(compact ? 6 : 16) gap=(compact ? 6 : 12) testId=`pref-${id}`:
       text title flex=1 min-width=0 line-clamp=(compact ? 3 : 1) font=(compact ? "-exact-footnote" : "-exact-body") color="-exact-label"
