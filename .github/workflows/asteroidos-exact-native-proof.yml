@@ -1,4 +1,4 @@
-name: AsteroidOS measured adaptive native list metrics
+name: AsteroidOS native adaptive metrics Rust closure
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,29 +24,38 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 6a3e3d57f4c075a1cce98959bc00ee1917a3e754
+          ref: be120518c2c81eb1e8d251de4dd9121da1512d22
+          fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Prepare pinned native Qt inputs
+      - name: Bind actual prior native A/B proof to test-only descendant
+        run: |
+          set -euxo pipefail
+          evidence="$RUNNER_TEMP/native-frame-evidence"
+          mkdir -p "$evidence"
+          cd exact-sdk
+          test "$(git rev-parse HEAD)" = "be120518c2c81eb1e8d251de4dd9121da1512d22"
+          test "$(git rev-parse HEAD^{tree})" = "aefdb838e6b2198eeacf7f80c06d75c8d8b50359"
+          test "$(git rev-parse HEAD^)" = "6a3e3d57f4c075a1cce98959bc00ee1917a3e754"
+          test "$(git rev-parse HEAD^1^{tree})" = "1b60367e376a392127e25ba82edd69485a6f1a40"
+          git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
+          printf '%s\n' Cargo.lock engine/core-layout/src/convert/tests.rs engine/core/src/layout_seam/tests.rs host/asteroid/Cargo.toml > "$evidence/expected-test-paths.txt"
+          diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
+          git diff --check HEAD^ HEAD
+          git diff HEAD^ HEAD > "$evidence/test-only.patch"
+          cat "$evidence/test-only.patch"
+          git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
+      - name: Prepare pinned Rust toolchain
         run: |
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data libgl1 libegl1 libdrm2 libvulkan1 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 libx11-xcb1 libsm6 libice6
           rustup toolchain install 1.100.1 1.101.0 --profile minimal
-          python3 -m venv "$RUNNER_TEMP/asteroid-venv"
-          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4' 'Pillow==12.0.0'
-          echo "$RUNNER_TEMP/asteroid-venv/bin" >> "$GITHUB_PATH"
-          mkdir -p "$RUNNER_TEMP/native-frame-evidence"
-          {
-            git -C exact-sdk rev-parse HEAD
-          } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
-      - name: Compile the isolated Rust fixture and required semantic geometry gates
+      - name: Execute all required Rust closure gates, retaining each result
         run: |
           set -eo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           cd exact-sdk
-          cargo +1.101.0 build --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$evidence/rust-build.log"
-          sha256sum target/debug/examples/native_pair_driver > "$evidence/native-rust-driver.sha256"
           code=0
           cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
@@ -56,144 +65,49 @@ jobs:
           code=0
           cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive_effective_style_real_solver_geometry_rolls_back_together 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-effective-solver-tests.exit"
-      - name: Build actual stock toolkit and native Exact runner
-        id: qtbuild
+      - name: Require exact test counts and successful assertions
         run: |
           set -euxo pipefail
-          python3 exact-sdk/host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
-          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
-          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
-          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
-          work="$RUNNER_TEMP/asteroid-sdk"
-          dev="$work/debian-dev-prefix"
-          export PATH="$qt/bin:$dev/usr/bin:$PATH"
-          export PKG_CONFIG_PATH="$dev/usr/lib/x86_64-linux-gnu/pkgconfig:$dev/usr/share/pkgconfig"
-          export PKG_CONFIG_SYSROOT_DIR="$dev"
-          fetch() {
-            local repo=$1 sha=$2 dest=$3
-            git init -q "$dest"
-            git -C "$dest" remote add origin "https://github.com/$repo.git"
-            git -C "$dest" fetch --depth 1 origin "$sha"
-            git -C "$dest" checkout --detach FETCH_HEAD
-            test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
-          }
-          fetch KDE/extra-cmake-modules 7dd28cc56c339c3f8fb356f7c53c0e8f61433d81 "$work/ecm"
-          fetch AsteroidOS/qml-asteroid 63bf89d77c8ab05a5296a32885f520256df65614 "$work/qml-asteroid"
-          fetch AsteroidOS/asteroid-icons-ion 7941cd491296b79941cbdad0d4b72bd34810c5dc "$work/native-icons"
-          test ! -e /usr/share/icons/asteroid && test ! -L /usr/share/icons/asteroid
-          sudo install -d /usr/share/icons/asteroid
-          sudo install -m 644 "$work/native-icons/src/"*.svg /usr/share/icons/asteroid/
-          cmake -S "$work/ecm" -B "$work/ecm-build" -DCMAKE_INSTALL_PREFIX="$work/ecm-prefix" -DBUILD_TESTING=OFF -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF
-          cmake --build "$work/ecm-build" --parallel 2
-          cmake --install "$work/ecm-build"
-          flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt;$work/ecm-prefix;$dev/usr" "-DOPENGL_INCLUDE_DIR=$dev/usr/include" -DOPENGL_gl_LIBRARY=/lib/x86_64-linux-gnu/libGL.so.1 -DOpenGL_GL_PREFERENCE=LEGACY)
-          cmake -S "$work/qml-asteroid" -B "$work/toolkit-build" "${flags[@]}" "-DCMAKE_INSTALL_PREFIX=$work/toolkit-prefix" "-DQT_INSTALL_QML=$work/toolkit-prefix/qml" -DWITH_ASTEROIDAPP=OFF -DWITH_CMAKE_MODULES=OFF
-          cmake --build "$work/toolkit-build" --parallel 2
-          cmake --install "$work/toolkit-build"
-          cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
-          cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
-          sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
-      - name: Compare actual native neutral versus measured adaptive metrics
-        if: ${{ always() && steps.qtbuild.conclusion == 'success' }}
-        run: |
-          set -eo pipefail
-          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
-          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
-          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
-          export QT_QUICK_BACKEND=software
-          export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           python3 - <<'PY'
-          import hashlib,json,os,re,subprocess,sys
-          from pathlib import Path
-          from PIL import Image
-          native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
-          sys.path.insert(0,str(native))
-          from shape_fixture import native_profile,geometry_mask
-          evidence=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
-          root=evidence/"adaptive-native-metrics";root.mkdir(exist_ok=True)
-          probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
-          driver=Path("exact-sdk/target/debug/examples/native_pair_driver").resolve()
-          source=native.parent/"contracts"/"native-adaptive-metrics.contract"
-          contract_text=source.read_text()
-          variants={"adaptive":source,"ordinary":root/"ordinary.contract","authored":root/"authored.contract"}
-          variants["ordinary"].write_text(contract_text.replace("adaptive-elliptical","plain"))
-          variants["authored"].write_text(contract_text.replace('listStyle="adaptive-elliptical"','listStyle="adaptive-elliptical" cardInset=16')
-              .replace('width="100%" height=40:','width="100%" height=54 min-height=54 padding-top=8 padding-bottom=8:'))
-          assert variants["ordinary"].read_text()!=contract_text and variants["authored"].read_text()!=contract_text
-          profiles0=json.loads((native/"watch-profiles.json").read_text())["profiles"]
-          circle=next(r for r in profiles0 if r["id"]=="round-240")
-          square=next(r for r in profiles0 if r["id"]=="square-240")
-          profiles=[circle,{**circle,"id":"round-192-tight","size":[192,192]},
-                    {**square,"id":"square-192-tight","size":[192,192]},
-                    {**circle,"id":"flat-tire-240x216-tight","size":[240,216],"shape":"flat-tire:24",
-                     "toolkit":{**circle["toolkit"],"flat_tire":24}}]
-          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          unit=evidence/"native-adaptive-metric-tests.exit"
-          core_unit=evidence/"native-effective-core-tests.exit"
-          solver_unit=evidence/"native-effective-solver-tests.exit"
-          manifest={"scope":"Independent native adaptive metric ownership fixture in desktop Qt, no Wawona product, native contour motion, title/chrome or wide viewport changes. Text-only fixture; icon-bearing real product remains unqualified. Stock ListItem used for intrinsic measurement, actual stock ListRow presentation.",
-                    "exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754","contracts":{k:sha(v) for k,v in variants.items()},
-                    "rust_test_exit":int(unit.read_text()) if unit.exists() else -1,
-                    "effective_core_test_exit":int(core_unit.read_text()) if core_unit.exists() else -1,
-                    "effective_solver_test_exit":int(solver_unit.read_text()) if solver_unit.exists() else -1,"cases":[],"comparisons":[]}
-          for profile in profiles:
-            folder=root/profile["id"];w,h=profile["size"]
-            cases=["adaptive","ordinary"]+(["authored"] if profile["id"]=="square-192-tight" else [])
-            with native_profile(profile,folder) as env0:
-              for kind in cases:
-                for trial in (False,True):
-                  name=kind+("-measured" if trial else "-neutral")
-                  env={**env0,"EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_PROBE":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_TRIAL":"1" if trial else "0","EXACT_WATCH_NATIVE_CHROME_TRIAL":"0","EXACT_WATCH_CONTOUR_TRIAL":"0",
-                       "HOME":str(folder/(name+"-home"))}
-                  Path(env["HOME"]).mkdir(exist_ok=True)
-                  log=folder/(name+".log");png=folder/(name+".png")
-                  with log.open("w") as out:
-                    try:p=subprocess.run([str(probe),"--exact-scroll",str(driver),str(variants[kind]),str(png),"Selected 1","touch:Entry 1"],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=60);code=p.returncode
-                    except subprocess.TimeoutExpired:code=124
-                  txt=log.read_text(errors="replace");body=[];offers=[]
-                  for line in txt.splitlines():
-                    if "native adaptive metrics body receipt " in line:
-                      try:body.append(json.loads(line.split("native adaptive metrics body receipt ",1)[1]))
-                      except json.JSONDecodeError:pass
-                    if "actual stock ListItem native metrics " in line:
-                      try:offers.append(json.loads(line.split("actual stock ListItem native metrics ",1)[1].split(" font ",1)[0]))
-                      except json.JSONDecodeError:pass
-                  initial=body[0] if body else None
-                  checks={"exit":code==0,"actual_native_metric_offer":bool(offers) if trial else not offers,
-                          "native_body":bool(initial and initial["full_rows"]>=1 and initial["min_full_row_height"]>=40 and initial["min_full_row_width"]>=40),
-                          "native_stock_rows":"native stock ListRow fits" in txt,"actual_shared_action":'verified result "Selected 1"' in txt,
-                          "stable_body_rows":bool(initial and all(b==initial for b in body))}
-                  if png.exists():
-                    image=Image.open(png).convert("RGBA");checks["actual_png_size"]=image.size==(w,h)
-                    image.putalpha(geometry_mask((w,h),profile["shape"]))
-                    masked=png.with_suffix(".mask-diagnostic.png");image.save(masked)
-                  else:checks["actual_png_size"]=False
-                  manifest["cases"].append({"profile":profile["id"],"kind":kind,"trial":trial,"body":initial,"offers":offers,"checks":checks,"pass":all(checks.values()),"log_sha256":sha(log),
-                    "native_png_sha256":sha(png) if png.exists() else None,"mask_diagnostic_sha256":sha(masked) if png.exists() else None})
-            for kind in cases:
-              baseline=next(r for r in manifest["cases"] if r["profile"]==profile["id"] and r["kind"]==kind and not r["trial"])
-              measured=next(r for r in manifest["cases"] if r["profile"]==profile["id"] and r["kind"]==kind and r["trial"])
-              b=baseline["body"];m=measured["body"];offer=measured["offers"][0] if measured["offers"] else None
-              check={"both_native_pass":baseline["pass"] and measured["pass"],"unchanged_port":bool(b and m and all(b[k]==m[k] for k in ("x","y","width","height")))}
-              if kind=="adaptive":
-                check.update({"native_row_height":bool(m and offer and abs(m["min_full_row_height"]-max(40,offer["row_height"]))<=1.5 and m["max_full_row_height"]>=40),
-                              "generated_outer_inset_removed":bool(b and m and m["min_full_row_width"]>=b["min_full_row_width"]+32 and abs(m["min_full_row_width"]-m["width"])<=1),
-                              "no_lost_full_rows":bool(b and m and m["full_rows"]>=b["full_rows"] and m["full_rows_area"]>=b["full_rows_area"])})
-              elif kind=="ordinary":
-                check["ordinary_unchanged"]=bool(b and m and b==m)
-              else:
-                check.update({"authored_outer_inset_retained":bool(b and m and b["min_full_row_width"]<=m["min_full_row_width"]<=b["min_full_row_width"]+2),
-                              "authored_height_retained":bool(b and m and b["min_full_row_height"]==m["min_full_row_height"] and b["max_full_row_height"]==m["max_full_row_height"])})
-              manifest["comparisons"].append({"profile":profile["id"],"kind":kind,"checks":check,"pass":all(check.values())})
-          manifest["pass"]=all(manifest[k]==0 for k in ("rust_test_exit","effective_core_test_exit","effective_solver_test_exit")) and all(r["pass"] for r in manifest["cases"]+manifest["comparisons"])
-          (root/"metric-receipt.json").write_text(json.dumps(manifest,indent=2)+"\n");print(json.dumps(manifest,indent=2))
-          if not manifest["pass"]:raise SystemExit(1)
+          import json, os, pathlib, re
+          evidence=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
+          tests=[
+              ("native-adaptive-metric-tests",[
+                  "measured_adaptive_metrics_only_replace_generated_dimensions_and_revoke_by_generation",
+                  "nearest_list_and_retired_measurement_cannot_authorize_new_owner",
+                  "resize_revokes_provider_until_new_actual_viewport_generation",
+                  "invalid_and_stale_native_stock_geometry_never_becomes_offer"]),
+              ("native-effective-core-tests",["native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade"]),
+              ("native-effective-solver-tests",["native_adaptive_effective_style_real_solver_geometry_rolls_back_together"])]
+          results=[]
+          for stem,names in tests:
+              code=int((evidence/(stem+".exit")).read_text())
+              log=(evidence/(stem+".log")).read_text()
+              checks={name:bool(re.search(r"(?m)^test (?:[\w]+::)*"+re.escape(name)+r" \.\.\. ok$",log)) for name in names}
+              count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
+              results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
+          receipt={
+              "scope":"Rust test-only descendant of genuine measured desktop Qt native A/B; no new Qt case or Wawona product run",
+              "exact_pin":"be120518c2c81eb1e8d251de4dd9121da1512d22",
+              "exact_tree":"aefdb838e6b2198eeacf7f80c06d75c8d8b50359",
+              "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
+              "prior_native_run":52612105404,
+              "prior_native_artifact_id":18184355727,
+              "prior_native_artifact_sha256":"78cdd87f8d96916df40e9ec2e423e53660d47a85b849e3d023f099f1f36d041c",
+              "prior_native_cases":[18,18],
+              "prior_native_comparisons":[9,9],
+              "prior_native_formal_verdict":"failure; separate Rust test setup blocked",
+              "source_changes":"only two cfg(test) modules and existing exact-scene dev-only dependency + lock edge; prior native source code and Qt unchanged",
+              "results":results,
+              "pass":all(r["pass"] for r in results)}
+          (evidence/"rust-closure-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n");print(json.dumps(receipt,indent=2))
+          if not receipt["pass"]:raise SystemExit(1)
           PY
-      - name: Preserve actual native metrics proof and raw receipts
+      - name: Preserve Rust closure proof and all raw receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-adaptive-metrics
+          name: asteroid-native-adaptive-metrics-rust-closure
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
