@@ -1360,7 +1360,7 @@ component Wawona:
                         min-width=0
                         line-clamp=1
                     elif usesAppleTabs:
-                      h1 sectionTitle
+                      h2 sectionTitle
                     else:
                       button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
                         if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
@@ -1993,8 +1993,8 @@ component Wawona:
                                 button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
                                   image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
-                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
-                                  image "symbol:pencil" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine profile" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text font="-exact-subheadline" color="-exact-label" "Edit…"
                               row align-items="center" gap=12:
                                 button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
@@ -2046,11 +2046,11 @@ component Wawona:
                     let current = first(libraryRows.filter(m => m.id == e.params.id))
                     let pinned = current?.pinned ?? false
                     header testId="machine-detail-header":
-                      h1 (current?.name ?? "Machine")
+                      h2 (current?.name ?? "Machine")
                       button press=pinMachine(e.params.id, !pinned) testId="inspector-pin" aria-label=(pinned ? "Unpin machine" : "Pin machine") disabled=(!pinned && pinnedMachines.length >= 6):
                         image (pinned ? "symbol:pin-slash" : "symbol:pin")
-                      button press=editMachine(e.params.id) testId="inspector-edit" aria-label="Edit machine":
-                        image "symbol:pencil"
+                      button press=editMachine(e.params.id) testId="inspector-edit" aria-label="Edit machine profile":
+                        image "symbol:adjust"
                   elif page.platform != "macos":
                     header class=HeaderBar:
                       button id="back" class=BackBtn press=back testId="detail-back" aria-label="Back to Machines":
@@ -2066,16 +2066,16 @@ component Wawona:
                                 text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
                                 button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
                                   text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
-                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine profile" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
                                   text "Edit" color="AccentColor"
                             let hasTab = machineHasClientTab(m.id, clientTabEncs)
                             if usesAppleTabs:
                               let stacked = viewport.accessibilityTextSize
                               row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") gap=8 flex-wrap="wrap" padding="0px 20px":
-                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" min-height=(stacked ? 68 : 44) testId="inspector-start":
+                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" -exact-corner-style="capsule" min-height=(stacked ? 68 : 44) testId="inspector-start":
                                   text (hasTab ? "Focus" : "Start")
                                 if hasTab:
-                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true min-height=(stacked ? 68 : 44) testId="inspector-stop":
+                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true -exact-corner-style="capsule" min-height=(stacked ? 68 : 44) testId="inspector-stop":
                                     text "Stop"
                                 text font="-exact-subheadline" color="-exact-secondary-label" connectionLabel(hasTab, m.kind, m.scope)
                               list listStyle="inset-grouped" width="100%" aria-label="Machine information":
@@ -2137,7 +2137,9 @@ component Wawona:
                         input type="search" autofocus=true value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="catalog-search" cancel=dismissCatalogSearch
                     elif usesAppleTabs && browsingMachines:
                       header testId="wawona-machines-header":
-                        h1 (compactRail ? "" : "Machines")
+                        h2 (compactRail ? "" : "Machines")
+                        button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
+                          image "symbol:add"
                         if railAvailable:
                           if compactRail:
                             button press=toggleRail aria-expanded=false testId="sidebar-expand" aria-label="Expand sidebar" title="Expand sidebar":
@@ -2145,8 +2147,6 @@ component Wawona:
                           else:
                             button press=toggleRail aria-expanded=true testId="sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar":
                               image "symbol:collapse-sidebar"
-                        button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
-                          image "symbol:add"
                         if viewport.width >= 600:
                           input type="search" position="sticky" top=0 focus=expandForSearch value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
@@ -2195,7 +2195,7 @@ component Wawona:
                               border-radius=10
                               padding="8px 14px"
                               background-color="-exact-fill"
-                      if !isWearable && !appleSidebar && clientTabEncs.length > 0:
+                      if !isWearable && !appleSidebar && (!usesAppleTabs || !browsingMachines) && clientTabEncs.length > 0:
                           row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
                             button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
                               text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
@@ -2508,7 +2508,10 @@ component Wawona:
                         button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
                           text "Done" color="AccentColor"
                       if !isWearable:
-                        h1 "Settings" flex=1 min-width=0
+                        if usesAppleTabs:
+                          h2 "Settings"
+                        else:
+                          h1 "Settings" flex=1 min-width=0
                       if appleSidebar:
                         input type="search" position="sticky" top=0 value=settingsQuery input=searchSettings placeholder="Search settings" aria-label="Search settings" testId="settings-search"
                     scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
