@@ -135,6 +135,9 @@ jobs:
           lib="$GITHUB_WORKSPACE/.deps/macosx/pkg/xkbcommon/lib"
           echo "PKG_CONFIG_LIBDIR=$lib/pkgconfig" >> "$GITHUB_ENV"
           echo "LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
+      - name: Verify real macOS source slice and generated loader sidecar
+        working-directory: xtask
+        run: cargo test --locked native_link_tests::live_macosx_source_slice_matches_native_link -- --ignored --exact
       - name: Cargo path dependencies
         env:
           GITHUB_TOKEN: ${{ github.token }}
