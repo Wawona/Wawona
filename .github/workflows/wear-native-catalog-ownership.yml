@@ -1,4 +1,4 @@
-name: Wear native catalog ownership seam
+name: Wear native catalog ownership baseline and candidate
 on:
   push:
     branches: [ben/wearos-exact3-proof]
@@ -21,7 +21,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Fetch a clean immutable reconciled Exact host and apply scoped seam
+      - name: Fetch a clean immutable reconciled Exact host
         run: |
           set -euo pipefail
           mkdir -p proof
@@ -31,13 +31,7 @@ jobs:
           git -C wear-exact fetch --depth=1 origin "$pin"
           git -C wear-exact checkout --detach FETCH_HEAD
           test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
-          python3 docs/wearos-exact3/native-product-projection/apply-wear-catalog-ownership.py wear-exact
-          git -C wear-exact add android/hybrid
-          git -C wear-exact diff --cached --check
-          git -C wear-exact diff --cached --binary > proof/native-catalog-ownership.patch
-          git -C wear-exact write-tree > proof/candidate-tree.txt
           printf '%s\n' "$pin" > proof/parent.txt
-          cat proof/candidate-tree.txt
       - name: Install checksum-verified compiler and Android SDK
         run: |
           set -euo pipefail
@@ -48,6 +42,26 @@ jobs:
           unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
           echo "KOTLINC=$RUNNER_TEMP/kotlin/kotlinc/bin/kotlinc" >> "$GITHUB_ENV"
           echo "KOTLIN_STDLIB=$RUNNER_TEMP/kotlin/kotlinc/lib/kotlin-stdlib.jar" >> "$GITHUB_ENV"
+      - name: Reproduce full existing JVM control on unmodified reconciled source
+        working-directory: wear-exact
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          CARGO_MANIFEST_DIR="$PWD/android/hybrid" rustc +1.100.1 --edition 2024 --test android/hybrid/tests/jvm_regressions.rs -o "$RUNNER_TEMP/exact-hybrid-control"
+          set +e
+          "$RUNNER_TEMP/exact-hybrid-control" --ignored --exact android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions --nocapture 2>&1 | tee ../proof/unchanged-control-jvm.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > ../proof/unchanged-control.exit
+      - name: Apply the scoped candidate seam
+        run: |
+          set -euo pipefail
+          python3 docs/wearos-exact3/native-product-projection/apply-wear-catalog-ownership.py wear-exact
+          git -C wear-exact add android/hybrid
+          git -C wear-exact diff --cached --check
+          git -C wear-exact diff --cached --binary > proof/native-catalog-ownership.patch
+          git -C wear-exact write-tree > proof/candidate-tree.txt
+          cat proof/candidate-tree.txt
       - name: Compile actual full and stub hybrid Kotlin host and run existing JVM regression harness
         working-directory: wear-exact
         run: |
@@ -56,9 +70,17 @@ jobs:
           # open-url cfg absent. Compile it directly rather than rebuilding
           # the unrelated complete Rust engine, then run its ignored JVM gate.
           CARGO_MANIFEST_DIR="$PWD/android/hybrid" rustc +1.100.1 --edition 2024 --test android/hybrid/tests/jvm_regressions.rs -o "$RUNNER_TEMP/exact-hybrid-jvm"
+          set +e
           "$RUNNER_TEMP/exact-hybrid-jvm" --ignored --exact android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions --nocapture 2>&1 | tee ../proof/native-ownership-jvm.log
-          grep -F '1 passed; 0 failed' ../proof/native-ownership-jvm.log
-          echo 'source-and-jvm-seam=verified; sdk-factory=not-linked; product-mount=not-run; emulator=not-run' > ../proof/status.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > ../proof/native-ownership.exit
+          if [ "$rc" -eq 0 ] && [ "$(cat ../proof/unchanged-control.exit)" -eq 0 ]; then
+            echo 'source-and-jvm-seam=verified; sdk-factory=not-linked; product-mount=not-run; emulator=not-run' > ../proof/status.txt
+          else
+            echo 'full-jvm-gate=failed; control-and-candidate-receipts-recorded; sdk-factory=not-linked; product-mount=not-run' > ../proof/status.txt
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
