@@ -561,7 +561,7 @@ component Wawona:
     draftSummary = ""
     draftTag = ""
     tagColor = "Blue"
-    nav = open(nav, "/add")
+    nav = usesAppleTabs && top(nav).name == "detail" ? push(nav, "/add") : open(nav, "/add")
   action openMachine(id: string):
     startMachine(id)
   action aimMachine(id: string):
@@ -670,7 +670,8 @@ component Wawona:
     if top(nav).name == "machine" && top(nav).params.id != "":
       hydrateEditDraft(top(nav).params.id)
   action editMachine(id: string):
-    let nextNav = open(nav, path("machine", id))
+    let url = path("machine", id)
+    let nextNav = usesAppleTabs && top(nav).name == "detail" ? push(nav, url) : open(nav, url)
     hydrateEditDraft(id)
     editHydratedRouteId = top(nextNav).id
     nav = nextNav
@@ -2236,8 +2237,8 @@ component Wawona:
                                   list listStyle="inset-grouped" flex=1 min-height=0 background-color=(appleSidebar ? "transparent" : "-exact-grouped-background") testId="wawona-machines-rows" aria-label="Machines":
                                     for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
                                       section:
-                                        header:
-                                          text (usesAppleTabs && visiblePins.length == 0 ? "" : group)
+                                        header display=(usesAppleTabs && visiblePins.length == 0 ? "none" : "flex"):
+                                          text group
                                         for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
                                           let hasTab = machineHasClientTab(m.id, clientTabEncs)
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
