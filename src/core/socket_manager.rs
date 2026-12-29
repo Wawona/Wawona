@@ -63,6 +63,27 @@ impl SocketManager {
         })
     }
 
+    /// Never recreate a disappeared private runtime directory, or chmod and
+    /// claim one belonging to another caller. It must already exist, be
+    /// private, and have no entries before the isolated binder runs.
+    pub(crate) fn new_private(runtime_dir: &Path) -> Result<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let meta = std::fs::symlink_metadata(runtime_dir)?;
+        anyhow::ensure!(
+            runtime_dir.is_absolute() && meta.is_dir()
+                && meta.uid() == unsafe { libc::geteuid() }
+                && meta.mode() & 0o777 == 0o700,
+            "Expected an existing caller-owned private runtime directory"
+        );
+        anyhow::ensure!(std::fs::read_dir(runtime_dir)?.next().is_none(),
+                        "Private runtime directory is not empty");
+        Ok(Self {
+            sockets: Vec::new(),
+            primary_socket: String::new(),
+            runtime_dir: runtime_dir.to_path_buf(),
+        })
+    }
+
     /// Bind the primary Wayland socket using the legacy stale-socket policy.
     pub fn bind_primary(&mut self, socket_name: &str) -> Result<()> {
         self.bind_primary_mode(socket_name, false)
@@ -85,7 +106,6 @@ impl SocketManager {
                 }
             }
         } else {
-
             // #223: the compositor-host LaunchAgent may already own this path.
             // Never unlink a live peer (orphans the host listen fd → ENOENT).
             if crate::domain::quit_policy::wayland_socket_is_live(&socket_path) {
@@ -300,10 +320,18 @@ mod tests {
     fn fresh_primary_never_removes_existing_socket_or_lock_entries() {
         use std::os::unix::{fs::symlink, net::UnixListener};
         let dir = tempfile::tempdir().unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = dir.path().join("wayland-0");
         let lock = dir.path().join("wayland-0.lock");
         let absent = dir.path().join("absent");
-        let mut manager = SocketManager::new(dir.path()).unwrap();
+        let mut manager = SocketManager::new_private(dir.path()).unwrap();
+        let missing_dir = dir.path().join("absent-dir");
+        assert!(SocketManager::new_private(&missing_dir).is_err());
+        assert!(!missing_dir.exists());
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(SocketManager::new_private(dir.path()).is_err());
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 
         symlink(&absent, &path).unwrap();
         assert!(manager.bind_primary_fresh("wayland-0").is_err());

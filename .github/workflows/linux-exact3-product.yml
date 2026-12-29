@@ -1,5 +1,8 @@
 name: Linux Exact 3 actual product package and native launch
 on:
+  push:
+    branches: [ben/linux-reconcile-1229]
+    paths: ['.github/workflows/linux-exact3-product.yml']
   workflow_dispatch:
 permissions:
   contents: read

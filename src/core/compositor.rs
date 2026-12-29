@@ -419,7 +419,11 @@ impl Compositor {
     ) -> Result<Self> {
         tracing::info!("Creating compositor with socket: {}", config.socket_name);
         let display = Display::new().context("Failed to create Wayland display")?;
-        let mut socket_manager = SocketManager::new(runtime_dir)?;
+        let mut socket_manager = if fresh_socket {
+            SocketManager::new_private(runtime_dir)?
+        } else {
+            SocketManager::new(runtime_dir)?
+        };
         if fresh_socket {
             socket_manager.bind_primary_fresh(&config.socket_name)?;
         } else {
