@@ -1,0 +1,65 @@
+{
+  "directive": "EXACT3-INTEGRATION-012",
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "build_command": "exact build macos --unsigned --out /tmp/exact3-wawona-macos-v40 --json",
+  "build_exit_code": 0,
+  "codesign_verify": "exit 0",
+  "contract_checks": {
+    "macos": "verdict=pass errors=0 warnings=5",
+    "web": "verdict=pass errors=0 warnings=5",
+    "android": "verdict=pass errors=0 warnings=5",
+    "ios": "verdict=pass errors=0 warnings=5"
+  },
+  "cold_edit_state_machine": {
+    "task": "hydrateColdEdit",
+    "guard": "top(nav).name == \"machine\" && top(nav).params.id != \"\" && cappedMachines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id)",
+    "shared_action": "hydrateEditDraft(id) used by both editMachine(id) and cold /m/:id",
+    "verified_fields_on_cold_start": [
+      "Name: Apple Container",
+      "Tags: Local",
+      "New Tag Color: Blue",
+      "Open in: Default (Ask)",
+      "Decorations: Default (Server)",
+      "Method: Apple Container",
+      "Socket: /tmp/wawona-bridge.sock",
+      "Summary: Linux Wayland apps in Apple Container. Guest agent publishes the bridge socket; host presents toplevels."
+    ],
+    "invalid_id_verified": "ExactStartURL=/m/does-not-exist renders 'Machine not found.' + 'Back to Machines'"
+  },
+  "wayland_present_migration_progress": {
+    "initial_ui_sites": 10,
+    "after_011_ui_sites": 4,
+    "after_012_ui_sites": 3,
+    "migrated_this_commit": ["draft-tags"],
+    "remaining_ui_sites": [
+      "L1618 organization (Machines sidebar)",
+      "L1793 inspector (wide)",
+      "L1863 inspector (compact)"
+    ],
+    "real_compositor_surfaces": [
+      "L2052 wwn.compositor.surface",
+      "L2253 wwn.compositor.surface"
+    ]
+  },
+  "screenshots": [
+    "v39_machines_dark.png",
+    "v39_machines_light.png",
+    "v39_add_dark.png",
+    "v39_add_light.png",
+    "v40_edit_cold_dark.png",
+    "v40_edit_cold_light.png",
+    "v40_edit_invalid_dark.png"
+  ],
+  "open_gates": [
+    "Interactive pointer divider drag, 8-edge outer-window resize, live keyboard clear/save verification on the built app are BLOCKED by macOS TCC -1719 (osascript System Events is not allowed assistive access).",
+    "Remaining 3 non-compositor wayland-present UI call sites: organization sidebar (L1618) and wide/compact inspector (L1793, L1863) in Organization.swift.",
+    "Narrow-width v40 recapture pending (display currently at 1680x1050 landscape; 600pt portrait evidence is in docs/evidence/exact3-011/)."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

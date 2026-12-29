@@ -195,6 +195,10 @@ jobs:
         uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
         with:
           scan-args: --config osv-scanner.toml --lockfile tools/gallery-sync/Cargo.lock
+      - name: OSV Exact 3 product
+        uses: google/osv-scanner-action/osv-scanner-action@7f58dd6750d78fc29a900ba64b1a0f946f62fba4 # v2.6.0
+        with:
+          scan-args: --config osv-scanner.toml --lockfile apps/wawona-exact3/Cargo.lock
 
   workflow-security:
     name: Workflow security

@@ -1,0 +1,48 @@
+{
+  "directive": "EXACT3-MIGRATION-029",
+  "exact_commit": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "ios_simulator_build": {
+    "command": "cargo run --locked -p exact-apple-tool -- build simulator --app .../apps/wawona/app.contract core",
+    "exit_code": 0,
+    "verdict": "pass",
+    "bundle": "target/skelios/simulator-wawona-core-release/Wawona.app",
+    "bundle_bytes": 17030423,
+    "codesign": "OK (codesign --verify --deep --strict)",
+    "linked_resources": [
+      "app.ibc (Ibex 3 bytecode)",
+      "ExactModules.json (local/wawona-present wayland-present linked)",
+      "Assets.car + AppIcon60x60@2x.png + AppIcon76x76@2x~ipad.png"
+    ]
+  },
+  "libwawona_sim_archive_check": {
+    "path": "/Users/8amps/Wawona/Wawona/.build/backend/iphonesimulator/lib/libwawona.a",
+    "arch": "arm64 (Non-fat)",
+    "platform": "7 (PLATFORM_IOSSIMULATOR)",
+    "minos": "14.0",
+    "symbols": [
+      "_WWNBridgePopPendingBuffer",
+      "_WWNCoreNew",
+      "_WWNCoreStart"
+    ]
+  },
+  "simulators_launched": {
+    "iphone_16_pro": {
+      "udid": "D349760C-F216-4EED-BAA7-29A62CC48777",
+      "pid": 26413,
+      "screenshot": "ios_sim_iphone16pro_launch.png"
+    },
+    "ipad_pro_11_4th_gen": {
+      "udid": "9A27F150-F775-4F0E-8BCF-D7E58F645207",
+      "pid": 26809,
+      "screenshot": "ios_sim_ipadpro_launch.png"
+    }
+  },
+  "honest_issues_caught": [
+    "Top-left blue nav bar label overlaps status bar on both iPhone 16 Pro and iPad Pro 11",
+    "iPhone compact rows display 'Unknown' instead of 'Container'/'Remote' (iPad split sidebar shows 'Container'/'Remote' correctly)",
+    "libwawona.a is verified on disk (arm64, platform 7) but not yet linked into the Exact 3 iOS simulator binary; real CPU wl_shm frames, buffer release, and touch input remain open",
+    "PR #269 remains a separate open branch (432547919bc2ab62e02bde73ec3d68576bece57c) pending isolated integration"
+  ]
+}

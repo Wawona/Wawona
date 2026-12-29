@@ -1,0 +1,10 @@
+# Wawona's Exact 3 app data and logic packages.
+[workspace]
+members = ["data", "logic"]
+resolver = "2"
+exclude = [".exact/checkout"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"

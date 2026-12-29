@@ -1,23 +1,52 @@
 //! Long-running host control endpoint (virland-host shape, SHM phase).
 //!
 //!   wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]
-//!   wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]
+//!                      [--ws ADDR] [--ws-grant SESSION=TOKEN ...]
+//!                      [--ws-session ID --ws-token SECRET]
+//!                      [--ws-allowed-origin ORIGIN]
+//!                      [--ws-format stored|compressed]
+//!   wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]
+//!   wawona-bridge-host --ws-bench
 //!
-//! Default: listen on `--control` (local / Colima shared sock).
-//! `--dial`: connect to guest-published sockets (Apple Container
-//! `--publish-socket`). Repeat `--dial` for several guests.
+//! Security & isolation:
+//! - WebSocket listener is loopback-only plain HTTP (expose remotely only via an
+//!   external authenticated TLS reverse proxy or SSH tunnel to 127.0.0.1).
+//! - Auth is required even on loopback; every session needs a unique scoped token (>= 16 chars).
+//! - Exclusive producer ownership per session: requires Hello before SurfaceCommit,
+//!   rejects duplicate concurrent producers and stale generations.
+//! - Multi-guest `--dial` sockets isolate SHM pools per session (`<pool>.<session>`).
+//! - Preserves Windows conditional compilation from PR #256 so Windows builds
+//!   keep routing users to `wawona-windows-host`.
 
+#[cfg(unix)]
+#[path = "../ws_bridge_impl.rs"]
+mod ws_bridge;
+
+#[cfg(unix)]
+use std::collections::HashSet;
+#[cfg(unix)]
 use std::env;
+#[cfg(unix)]
 use std::io::{BufRead, BufReader};
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
+#[cfg(unix)]
+use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(unix)]
 use std::sync::Arc;
+#[cfg(unix)]
 use std::thread;
+#[cfg(unix)]
 use std::time::Duration;
 
+#[cfg(unix)]
 use wawona_bridge::{BufferKind, ControlMessage, SharedPool, DEFAULT_POOL_BYTES, PROTOCOL_VERSION};
+#[cfg(unix)]
+use ws_bridge::{DeliveryFormat, ProducerGuard, SessionGrant, WsConfig, WsHub};
 
+#[cfg(unix)]
 fn main() {
     if let Err(e) = run() {
         eprintln!("wawona-bridge-host: {e}");
@@ -25,30 +54,121 @@ fn main() {
     }
 }
 
+#[cfg(not(unix))]
+fn main() {
+    eprintln!("wawona-bridge-host listens on a Unix socket. On Windows run wawona-windows-host.");
+    std::process::exit(2);
+}
+
+#[cfg(unix)]
+fn derive_session_id(label: &str, explicit: Option<&str>) -> Result<String, String> {
+    if let Some(id) = explicit {
+        if !ws_bridge::is_valid_session_id(id) {
+            return Err(format!("invalid session ID `{id}`"));
+        }
+        return Ok(id.to_string());
+    }
+    let stem = Path::new(label)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("default");
+    let cleaned: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(64)
+        .collect();
+    if ws_bridge::is_valid_session_id(&cleaned) {
+        Ok(cleaned)
+    } else {
+        Err(format!(
+            "cannot derive valid session ID from `{label}`; pass --ws-session explicitly"
+        ))
+    }
+}
+
+#[cfg(unix)]
+fn session_pool_path(base: &Path, session_id: &str, isolate: bool) -> PathBuf {
+    if !isolate {
+        return base.to_path_buf();
+    }
+    let parent = base.parent().unwrap_or_else(|| Path::new("."));
+    let stem = base
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("wawona-bridge.pool");
+    parent.join(format!("{stem}.{session_id}"))
+}
+
+#[cfg(unix)]
+fn parse_grant(raw: &str) -> Result<SessionGrant, String> {
+    let (session, token) = raw
+        .split_once('=')
+        .ok_or_else(|| format!("invalid --ws-grant `{raw}` (expected SESSION=TOKEN)"))?;
+    if !ws_bridge::is_valid_session_id(session) {
+        return Err(format!("invalid session ID `{session}` in --ws-grant"));
+    }
+    if token.len() < ws_bridge::MIN_TOKEN_LEN {
+        return Err(format!(
+            "token for session `{session}` must be at least {} characters",
+            ws_bridge::MIN_TOKEN_LEN
+        ));
+    }
+    Ok(SessionGrant {
+        session: session.to_string(),
+        token: token.to_string(),
+        expires_at: None,
+    })
+}
+
+#[cfg(unix)]
 fn handle_stream(
     stream: UnixStream,
     pool_path: PathBuf,
     size: u64,
     frames: Arc<AtomicU64>,
+    ws_hub: Option<Arc<WsHub>>,
+    session_id: &str,
     label: &str,
 ) {
+    let producer: Option<ProducerGuard> = if let Some(ref hub) = ws_hub {
+        match hub.claim_producer(session_id) {
+            Ok(g) => Some(g),
+            Err(e) => {
+                eprintln!("[wawona-bridge-host] ({label}) rejected producer: {e}");
+                return;
+            }
+        }
+    } else {
+        None
+    };
+
     let mut pool = match SharedPool::create_or_open(&pool_path, size) {
         Ok(p) => p,
         Err(e) => {
-            eprintln!("pool open ({label}): {e}");
+            eprintln!("[wawona-bridge-host] ({label}) pool: {e}");
             return;
         }
     };
-    let mut reader = BufReader::new(stream);
+    let mut r = BufReader::new(stream);
     let mut line = String::new();
+    let mut hello_ok = false;
     loop {
         line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) => break,
+        match r.read_line(&mut line) {
+            Ok(0) => {
+                eprintln!("[wawona-bridge-host] ({label}) closed");
+                return;
+            }
             Ok(_) => {}
             Err(e) => {
-                eprintln!("read ({label}): {e}");
-                break;
+                eprintln!("[wawona-bridge-host] ({label}) read: {e}");
+                return;
             }
         }
         let trimmed = line.trim();
@@ -61,18 +181,43 @@ fn handle_stream(
                     eprintln!("bad hello {version} ({label})");
                     break;
                 }
-                eprintln!("[host] hello ok ({label})");
+                hello_ok = true;
+                eprintln!(
+                    "[host] hello ok ({label}) session={session_id} gen={}",
+                    producer.as_ref().map_or(0, |p| p.generation)
+                );
             }
             Ok(ControlMessage::SurfaceCommit(c)) => {
+                if !hello_ok {
+                    eprintln!("[host] rejecting commit before Hello ({label})");
+                    break;
+                }
                 let n = frames.fetch_add(1, Ordering::Relaxed) + 1;
                 if matches!(c.kind, BufferKind::ShmArgb8888) {
                     if let Ok(px) = pool.read_argb_pixel(c.pool_offset, c.stride) {
                         let enc = u32::from_le_bytes(px) as u64;
                         if n <= 5 || n % 60 == 0 {
                             eprintln!(
-                                "[host] commit ({label}) surface={} seq={} pixel_seq={} n={n}",
-                                c.surface_id, c.frame_seq, enc
+                                "[host] commit ({label}) session={session_id} surface={} seq={} pixel_seq={enc} n={n}",
+                                c.surface_id, c.frame_seq
                             );
+                        }
+                    }
+                    if let (Some(hub), Some(prod)) = (ws_hub.as_ref(), producer.as_ref()) {
+                        if let Some(byte_len) = (c.stride as u64).checked_mul(c.height as u64) {
+                            if byte_len as usize <= hub.max_frame_bytes() {
+                                if let Ok(buf) = pool.read_shm_region(c.pool_offset, byte_len) {
+                                    let _ = hub.publish_bgra_frame(
+                                        session_id,
+                                        prod.generation,
+                                        c.frame_seq,
+                                        &buf,
+                                        c.width,
+                                        c.height,
+                                        c.stride,
+                                    );
+                                }
+                            }
                         }
                     }
                 }
@@ -87,6 +232,7 @@ fn handle_stream(
     }
 }
 
+#[cfg(unix)]
 fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> {
     let mut last = String::new();
     for i in 0..attempts {
@@ -95,7 +241,7 @@ fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> 
             Err(e) => {
                 last = e.to_string();
                 if i + 1 < attempts {
-                    thread::sleep(Duration::from_millis(200));
+                    thread::sleep(Duration::from_millis(50));
                 }
             }
         }
@@ -103,91 +249,196 @@ fn dial_with_retry(path: &PathBuf, attempts: u32) -> Result<UnixStream, String> 
     Err(format!("dial {}: {last}", path.display()))
 }
 
+#[cfg(unix)]
 fn run() -> Result<(), String> {
     let mut control = PathBuf::from("/tmp/wawona-bridge.sock");
     let mut pool_path = PathBuf::from("/tmp/wawona-bridge.pool");
     let mut shm_mb = DEFAULT_POOL_BYTES / (1024 * 1024);
+    let mut ws_addr: Option<String> = None;
+    let mut ws_session: Option<String> = None;
+    let mut ws_token: Option<String> = env::var("WAWONA_WS_TOKEN").ok().filter(|s| !s.is_empty());
+    let mut ws_grants: Vec<SessionGrant> = Vec::new();
+    let mut ws_allowed_origins: Vec<String> = Vec::new();
+    let mut ws_format = DeliveryFormat::CompressedPng;
     let mut dials: Vec<PathBuf> = Vec::new();
     let mut args = env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
-            "--control" => {
-                control = PathBuf::from(args.next().ok_or("--control needs path")?);
-            }
-            "--pool" => {
-                pool_path = PathBuf::from(args.next().ok_or("--pool needs path")?);
-            }
+            "--control" => control = PathBuf::from(args.next().ok_or("--control needs path")?),
+            "--pool" => pool_path = PathBuf::from(args.next().ok_or("--pool needs path")?),
             "--shm-size-mb" => {
                 shm_mb = args
                     .next()
-                    .ok_or("--shm-size-mb needs number")?
+                    .ok_or("--shm-size-mb needs integer")?
                     .parse()
                     .map_err(|e| format!("shm-size-mb: {e}"))?;
             }
-            "--dial" => {
-                dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?));
+            "--ws" => ws_addr = Some(args.next().ok_or("--ws needs host:port")?),
+            "--ws-grant" => ws_grants.push(parse_grant(
+                &args.next().ok_or("--ws-grant needs SESSION=TOKEN")?,
+            )?),
+            "--ws-session" => {
+                let s = args.next().ok_or("--ws-session needs id")?;
+                if !ws_bridge::is_valid_session_id(&s) {
+                    return Err(format!("invalid --ws-session `{s}`"));
+                }
+                ws_session = Some(s);
             }
+            "--ws-token" => ws_token = Some(args.next().ok_or("--ws-token needs value")?),
+            "--ws-allowed-origin" => {
+                ws_allowed_origins.push(args.next().ok_or("--ws-allowed-origin needs origin")?)
+            }
+            "--ws-format" => {
+                let f = args.next().ok_or("--ws-format needs stored|compressed")?;
+                ws_format = match f.as_str() {
+                    "stored" => DeliveryFormat::StoredPng,
+                    "compressed" => DeliveryFormat::CompressedPng,
+                    _ => return Err(format!("invalid --ws-format `{f}`")),
+                };
+            }
+            "--ws-bench" => {
+                ws_bridge::run_benchmark();
+                return Ok(());
+            }
+            "--dial" => dials.push(PathBuf::from(args.next().ok_or("--dial needs path")?)),
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH]"
+                    "usage: wawona-bridge-host [--control PATH] [--pool PATH] [--shm-size-mb N] [--ws LOOPBACK:PORT] [--ws-grant SESSION=TOKEN ...] [--ws-session ID --ws-token SECRET] [--ws-allowed-origin ORIGIN] [--ws-format stored|compressed]\n       wawona-bridge-host --dial PATH [--dial PATH ...] [--pool PATH] [--ws ADDR ...]\n       wawona-bridge-host --ws-bench"
                 );
                 return Ok(());
             }
-            other => return Err(format!("unknown arg {other}")),
+            other => return Err(format!("unknown arg: {other}")),
         }
     }
 
     let size = shm_mb * 1024 * 1024;
-    let _pool = SharedPool::create_or_open(&pool_path, size).map_err(|e| e.to_string())?;
     let frames = Arc::new(AtomicU64::new(0));
 
+    let mut dial_sessions = Vec::with_capacity(dials.len());
     if !dials.is_empty() {
+        let mut seen = HashSet::new();
+        for dial in &dials {
+            if dials.len() > 1 && ws_session.is_some() {
+                return Err(
+                    "cannot reuse single --ws-session across multiple --dial guests".to_string(),
+                );
+            }
+            let sid = derive_session_id(&dial.display().to_string(), ws_session.as_deref())?;
+            if !seen.insert(sid.clone()) {
+                return Err(format!(
+                    "sanitized session ID collision on `{sid}` across --dial guests"
+                ));
+            }
+            dial_sessions.push((dial.clone(), sid));
+        }
+    }
+
+    let listen_sid = if dials.is_empty() {
+        Some(derive_session_id(
+            &control.display().to_string(),
+            ws_session.as_deref(),
+        )?)
+    } else {
+        None
+    };
+
+    if ws_grants.is_empty() {
+        if let Some(tok) = ws_token.take() {
+            if let Some(sid) = listen_sid.as_deref() {
+                ws_grants.push(SessionGrant {
+                    session: sid.to_string(),
+                    token: tok,
+                    expires_at: None,
+                });
+            } else if dial_sessions.len() == 1 {
+                ws_grants.push(SessionGrant {
+                    session: dial_sessions[0].1.clone(),
+                    token: tok,
+                    expires_at: None,
+                });
+            } else {
+                return Err(
+                    "multiple --dial guests require unique per-session --ws-grant SESSION=TOKEN entries"
+                        .to_string(),
+                );
+            }
+        }
+    }
+
+    let ws_hub = if let Some(addr) = ws_addr {
+        let cfg = WsConfig {
+            bind_addr: addr,
+            grants: ws_grants,
+            allowed_origins: ws_allowed_origins,
+            format: ws_format,
+            handshake_deadline: ws_bridge::DEFAULT_HANDSHAKE_DEADLINE,
+            write_timeout: Duration::from_secs(2),
+            session_ttl: ws_bridge::DEFAULT_SESSION_TTL,
+            max_pending_handshakes: ws_bridge::MAX_PENDING_HANDSHAKES,
+            max_clients_total: ws_bridge::MAX_CLIENTS_TOTAL,
+            max_clients_per_session: ws_bridge::MAX_CLIENTS_PER_SESSION,
+            max_frame_bytes: ws_bridge::MAX_FRAME_BYTES,
+            max_global_encode_bytes: ws_bridge::MAX_GLOBAL_ENCODE_BYTES,
+        };
+        cfg.validate()?;
+        let hub = WsHub::new(cfg.clone());
+        ws_bridge::spawn_listener(cfg, hub.clone())?;
+        Some(hub)
+    } else {
+        None
+    };
+
+    if !dial_sessions.is_empty() {
+        let isolate_pools = dial_sessions.len() > 1;
         eprintln!(
-            "[wawona-bridge-host] dialing {} guest(s) pool {} ({} MiB)",
-            dials.len(),
-            pool_path.display(),
-            shm_mb
+            "[wawona-bridge-host] dialing {} guest(s) base_pool={} isolated_pools={isolate_pools}",
+            dial_sessions.len(),
+            pool_path.display()
         );
         let mut joins = Vec::new();
-        for dial in dials {
+        for (dial, sid) in dial_sessions {
             let frames = frames.clone();
-            let pool_path = pool_path.clone();
+            let guest_pool = session_pool_path(&pool_path, &sid, isolate_pools);
+            let _ = SharedPool::create_or_open(&guest_pool, size).map_err(|e| e.to_string())?;
+            let ws_hub = ws_hub.clone();
             let label = dial.display().to_string();
             joins.push(thread::spawn(move || {
                 let stream = match dial_with_retry(&dial, 100) {
                     Ok(s) => s,
                     Err(e) => {
-                        eprintln!("{e}");
+                        eprintln!("[wawona-bridge-host] {e}");
                         return;
                     }
                 };
-                handle_stream(stream, pool_path, size, frames, &label);
+                handle_stream(stream, guest_pool, size, frames, ws_hub, &sid, &label);
             }));
         }
         for j in joins {
             let _ = j.join();
         }
-        eprintln!(
-            "[wawona-bridge-host] dial session done; frames={}",
-            frames.load(Ordering::Relaxed)
-        );
         return Ok(());
     }
 
-    let _ = std::fs::remove_file(&control);
-    let listener = UnixListener::bind(&control).map_err(|e| e.to_string())?;
+    let _pool = SharedPool::create_or_open(&pool_path, size).map_err(|e| e.to_string())?;
+    if control.exists() {
+        let _ = std::fs::remove_file(&control);
+    }
+    let listener = UnixListener::bind(&control).map_err(|e| format!("bind: {e}"))?;
     eprintln!(
-        "[wawona-bridge-host] listening {} pool {} ({} MiB)",
+        "[wawona-bridge-host] listening control={} pool={} shm_mb={shm_mb}",
         control.display(),
-        pool_path.display(),
-        shm_mb
+        pool_path.display()
     );
-
+    let sid = listen_sid.unwrap_or_else(|| "default".to_string());
     for stream in listener.incoming() {
         let stream = stream.map_err(|e| e.to_string())?;
         let frames = frames.clone();
         let pool_path = pool_path.clone();
-        thread::spawn(move || handle_stream(stream, pool_path, size, frames, "listen"));
+        let ws_hub = ws_hub.clone();
+        let sid = sid.clone();
+        thread::spawn(move || {
+            handle_stream(stream, pool_path, size, frames, ws_hub, &sid, "listen")
+        });
     }
     Ok(())
 }

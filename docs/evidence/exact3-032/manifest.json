@@ -1,0 +1,29 @@
+{
+  "directive": "EXACT3-INTEGRATION-032",
+  "exact_commit": "952aea9adba724bc614a035c22bef4913115f85b",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "changes": [
+    "Exact PR #2 (952aea9adb): apple/swift/ImageView.swift configures disclosure chevrons at 11.0pt .semibold",
+    "Wawona PR #257: widened iPadOS sidebar to 272pt (min-width 240, macOS untouched at 216pt); changed 'Guest must connect to this Mac' to 'this device' on non-Mac targets; tinted iPhone compact Settings/+ buttons AccentColor at 44x44pt"
+  ],
+  "checks": {
+    "macos": "rc=0 errors=0 warnings=0",
+    "web": "rc=0 errors=0 warnings=0",
+    "android": "rc=0 errors=0 warnings=0",
+    "ios": "rc=0 errors=0 warnings=0",
+    "ios_sim_build": "IOS_032_RC=0, verdict=pass, 17.0MB"
+  },
+  "captures": [
+    "ios_032_iphone16pro_light.png",
+    "ios_032_iphone16pro_dark.png",
+    "ios_032_ipadpro_light.png",
+    "ios_032_ipadpro_dark.png"
+  ],
+  "honest_remaining": [
+    "ImageView.updateMode() overrides contentMode after symbol setup, leaving iPad chevrons slightly tall; needs one-line guard in updateMode()",
+    "Search field lacks UISearchTextField magnifying glass icon on iOS/iPadOS",
+    "opacity=0 pointer-events=none on wawona-root-tabs retained until displayNone nested-child transition test is added",
+    "Linking arm64 simulator libwawona.a for real CPU wl_shm frames, release, teardown, and touch input remains open"
+  ]
+}

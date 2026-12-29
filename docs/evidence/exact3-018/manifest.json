@@ -1,0 +1,47 @@
+{
+  "directive": "EXACT3-INTEGRATION-018",
+  "exact_commit": "18f20985fd8dde5e3111e5fe5e55598e6483236e",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "artifact": "/tmp/exact3-wawona-macos-v45/Wawona.app (codesign --verify --deep --strict exit 0)",
+  "in_process_probe_interactive": {
+    "command": "Wawona --exact-background --exact-appearance dark --exact-probe probe_v45_interactive.json --exact-snapshot-png probe_v45_interactive.png --exact-script 'resize:1100:760;press:sidebar-toggle-pinned;...;resize:600:760;resize:1100:760'",
+    "exit_code": 0,
+    "launch_ms": 444.01,
+    "node_count": 213,
+    "view_count": 167,
+    "steps": 17,
+    "missed": [],
+    "median_ms": 3.7,
+    "p95_ms": 118.88,
+    "verified_actions": [
+      "resize 1100x760",
+      "collapse & expand Pinned group",
+      "collapse & expand Machines group",
+      "collapse & expand Tags group",
+      "Unpin & Pin Apple Container",
+      "Edit -> Cancel round-trip",
+      "Add -> Cancel round-trip",
+      "Settings -> Done round-trip",
+      "resize 600x760 -> 1100x760"
+    ]
+  },
+  "in_process_probe_session_state": {
+    "launch_ms": 285.09,
+    "steps_run": "resize:1100:760;press:inspector-stop;press:inspector-start;press:inspector-stop;resize:600:760",
+    "finding": "inspector-stop closed the open tab; inspector-start opened and navigated directly to the live session tab (texts include 'Apple Container', 'Machines'). The second inspector-stop missed as expected because the inspector is no longer on screen once the session tab is active."
+  },
+  "symbol_role_audit": {
+    "roles": ["chevron-down", "pin-slash", "tag"],
+    "single_source_of_truth": "kernel/tables/schema.json",
+    "duplicate_aliases_outside_schema": 0,
+    "exact_schema_unit_tests": "cargo test --locked -p exact-schema -> 19 passed; 0 failed (0.00s), including symbols::tests::an_icon_and_a_roles_apple_name_have_paths"
+  },
+  "open_gates": [
+    "Physical external pointer divider drag and 8-edge outer-window drag remain BLOCKED by macOS TCC -1719 (osascript System Events assistive access denied). In-process Exact action/probe tests are NOT claimed as physical pointer proof.",
+    "Finder-style tag-token creation/removal chips and live failed-save rollback interaction remain follow-up acceptance items."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}
