@@ -128,7 +128,7 @@ jobs:
       - name: Install pinned native Android carrier toolchain
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;29.0.14206865'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' 'ndk;29.0.14206865' 'ndk;27.1.12297006'
           rustup toolchain install 1.100.1 --profile minimal
           rustup target add --toolchain 1.100.1 x86_64-linux-android wasm32-unknown-unknown
           curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
@@ -188,7 +188,10 @@ jobs:
           mkdir -p "$sdk"/{platforms,build-tools,ndk}
           ln -s "$ANDROID_HOME/platforms/android-36" "$sdk/platforms/android-36"
           ln -s "$ANDROID_HOME/build-tools/37.0.0" "$sdk/build-tools/37.0.0"
+          # Canonical hybrid builder selects newest NDK; verifier resolves pinned SDK NDK.
           ln -s "$ANDROID_HOME/ndk/29.0.14206865" "$sdk/ndk/29.0.14206865"
+          ln -s "$ANDROID_HOME/ndk/27.1.12297006" "$sdk/ndk/27.1.12297006"
+          test -x "$sdk/ndk/27.1.12297006/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android31-clang"
           ln -s "$ANDROID_HOME/cmdline-tools" "$sdk/cmdline-tools"
           ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" bash android/hybrid/build.sh "$app" --core --abi x86_64 --profile host-dev --out "$out" 2>&1 | tee ../proof/carrier-build.log
           test -s "$out"
