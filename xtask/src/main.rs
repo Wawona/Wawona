@@ -249,9 +249,22 @@ mod native_link_tests {
         assert!(crate::native_link::reject_unmanaged_prefix("/nix/store/abc/lib").is_err());
     }
 
+    // Git's index preserves exact spelling on both APFS and Linux. Test
+    // fixture lookup against it, rather than relying on case-insensitive stat.
+    #[test]
+    fn native_link_fixture_has_exact_tracked_case() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let files = std::process::Command::new("git")
+            .current_dir(root).args(["ls-files", "-z"]).output().unwrap();
+        assert!(files.status.success());
+        let files = files.stdout.split(|byte| *byte == 0).collect::<Vec<_>>();
+        assert!(files.contains(&b"Tests/fixtures/native-slice-lib-dirs-regression.json".as_slice()));
+        assert!(!files.contains(&b"tests/fixtures/native-slice-lib-dirs-regression.json".as_slice()));
+    }
+
     #[test]
     fn dyld_path_matches_fixture_lib_dirs_order() {
-        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        let raw = include_str!("../../Tests/fixtures/native-slice-lib-dirs-regression.json");
         let dirs = crate::native_link::lib_dirs(raw).unwrap();
         assert_eq!(dirs, ["/tmp/wawona-fixture/pkg/bar/lib", "/tmp/wawona-fixture/pkg/foo/lib"]);
         let dyld = crate::native_link::dyld_library_path(raw).unwrap();
@@ -291,7 +304,7 @@ mod native_link_tests {
         let fixture = TestRoot::new();
         let deps = fixture.0.join(".deps/macosx");
         std::fs::create_dir_all(&deps).unwrap();
-        let raw = include_str!("../../tests/fixtures/native-slice-lib-dirs-regression.json");
+        let raw = include_str!("../../Tests/fixtures/native-slice-lib-dirs-regression.json");
         std::fs::write(deps.join("slice.json"), raw).unwrap();
         let good = crate::native_link::dyld_library_path(raw).unwrap();
         let sidecar = deps.join("dyld_library_path");

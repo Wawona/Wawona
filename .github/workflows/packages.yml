@@ -92,6 +92,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
+      - name: Provision pinned XKB test database
+        run: cargo xtask deps xkb-data
       - name: Rust tests
         run: cargo test --lib --tests --locked
       - name: Protocol status manifest is up to date
@@ -142,6 +144,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask deps get src
+      - name: Provision pinned XKB test database
+        run: cargo xtask deps xkb-data
       - name: Rust tests
         run: cargo test --lib --tests --locked
       - name: Swift tests

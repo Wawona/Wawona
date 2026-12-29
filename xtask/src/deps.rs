@@ -85,6 +85,8 @@ pub enum Cmd {
     SlimIphoneos,
     /// Mach-O inventory for `.deps/macosx` (INFRA-002). Does not mutate the slice.
     InventoryMacosx,
+    /// Stage the immutable, architecture-independent XKB database for tests.
+    XkbData,
     /// Ports libxkbcommon into `.deps/macosx-candidate-xkb` + overlay slice.json.
     CandidateXkb,
 }
@@ -128,6 +130,7 @@ pub fn main(c: Cmd) -> Result<()> {
         }
         Cmd::SlimIphoneos => slim_iphoneos(),
         Cmd::InventoryMacosx => migrate::inventory_macosx(),
+        Cmd::XkbData => { println!("{}", build::stage_test_xkb_data()?.display()); Ok(()) },
         Cmd::CandidateXkb => migrate::candidate_xkb(),
     }
 }

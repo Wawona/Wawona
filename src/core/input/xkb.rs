@@ -693,21 +693,37 @@ mod xkb_root_tests {
     }
 
     fn ports_db() -> PathBuf {
-        let path = PathBuf::from("/tmp/ports-xkb-1.13.2/share/X11/xkb");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(".deps/xkb-data");
+        // The fixture must use the same immutable recipe as the native slice.
+        // Read its pin from the committed recipe rather than duplicating a
+        // second SHA in test source.
+        let (_, section) = include_str!("../../../deps.sources.toml")
+            .split_once("[xkb_data]")
+            .expect("pinned XKB data recipe");
+        let expected_sha = section
+            .lines()
+            .take_while(|line| !line.trim_start().starts_with('['))
+            .find_map(|line| line.trim().strip_prefix("sha256 = "))
+            .expect("XKB data SHA")
+            .trim_matches('"');
+        let actual_sha = fs::read_to_string(path.join(".source-sha256")).unwrap_or_default();
         assert!(
-            path.join("rules/evdev").is_file(),
-            "ports xkb database missing"
+            classify_xkb_database(&path).is_ok() && actual_sha.trim() == expected_sha,
+            "pinned XKB test database missing or invalid at {}; run cargo xtask deps xkb-data",
+            path.display()
         );
         path
     }
 
-    fn copy_db(name: &str) -> PathBuf {
-        let dest = std::env::temp_dir().join(name);
-        let _ = fs::remove_dir_all(&dest);
-        std::process::Command::new("/bin/cp")
-            .args(["-RL", ports_db().to_str().unwrap(), dest.to_str().unwrap()])
+    fn copy_db(name: &str) -> tempfile::TempDir {
+        let dest = tempfile::Builder::new().prefix(name).tempdir().unwrap();
+        let copied = std::process::Command::new("/bin/cp")
+            .arg("-RL")
+            .arg(ports_db().join("."))
+            .arg(dest.path())
             .status()
             .unwrap();
+        assert!(copied.success(), "copy pinned XKB test data");
         dest
     }
 
@@ -746,21 +762,21 @@ mod xkb_root_tests {
             Err(XkbDatabaseFault::Missing)
         );
         let bad = copy_db("wawona-xkb-compile-bad");
-        fs::write(bad.join("rules/evdev"), "not rules\n").unwrap();
+        fs::write(bad.path().join("rules/evdev"), "not rules\n").unwrap();
         assert_eq!(
-            compile_bundled_keymap(&bad, "us", ""),
+            compile_bundled_keymap(bad.path(), "us", ""),
             Err(XkbDatabaseFault::Malformed)
         );
         let nosym = copy_db("wawona-xkb-compile-nosym");
-        fs::remove_file(nosym.join("symbols/us")).unwrap();
-        assert!(compile_bundled_keymap(&nosym, "us", "").is_err());
+        fs::remove_file(nosym.path().join("symbols/us")).unwrap();
+        assert!(compile_bundled_keymap(nosym.path(), "us", "").is_err());
     }
 
     #[test]
     fn mutating_a_symbol_changes_the_compiled_keysym() {
         let db = copy_db("wawona-xkb-compile-mutate");
-        let before = compile_bundled_keymap(&db, "us", "").unwrap();
-        let path = db.join("symbols/us");
+        let before = compile_bundled_keymap(db.path(), "us", "").unwrap();
+        let path = db.path().join("symbols/us");
         let text = fs::read_to_string(&path).unwrap();
         let needle = "key <AD01>\t{[	 q,	 Q		]};";
         assert!(text.contains(needle), "expected basic us AD01 line");
@@ -769,7 +785,7 @@ mod xkb_root_tests {
             text.replacen(needle, "key <AD01>\t{[	 w,	 Q		]};", 1),
         )
         .unwrap();
-        let after = compile_bundled_keymap(&db, "us", "").unwrap();
+        let after = compile_bundled_keymap(db.path(), "us", "").unwrap();
         assert_eq!(keysym_for_keycode(&before, 24).unwrap(), 0x71);
         assert_eq!(keysym_for_keycode(&after, 24).unwrap(), 0x77);
     }

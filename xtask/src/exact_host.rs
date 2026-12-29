@@ -437,12 +437,50 @@ pub fn build_apple_ui_live(t: &ExactTarget, url: &str) -> Result<PathBuf> {
     build_apple_inner(t, ExactLink::UiOnly, Some(url))
 }
 
+/// The admitted Exact 3 path supports only a full immutable native product
+/// build today. Never fall through to Exact 2 or silently turn a quick/live
+/// request into an expensive, non-live full rebuild.
+fn use_exact3_macos(
+    target: &str, handoff: bool, ci: bool, link: &ExactLink, live_url: Option<&str>,
+) -> Result<bool> {
+    if target != "macos" || (!handoff && !ci) {
+        return Ok(false);
+    }
+    if matches!(link, ExactLink::Full) && live_url.is_none() {
+        return Ok(true);
+    }
+    if handoff || !matches!(link, ExactLink::UiOnly) {
+        bail!("Exact 3 macOS quick/UI-only/live builds are not implemented; use the full immutable native build");
+    }
+    // An older checkout without a handoff keeps the legacy UI-only route.
+    Ok(false)
+}
+
+#[cfg(test)]
+mod exact3_mode_tests {
+    use super::{use_exact3_macos, ExactLink};
+
+    #[test]
+    fn exact3_macos_only_admits_the_supported_full_mode() {
+        assert!(use_exact3_macos("macos", true, false, &ExactLink::Full, None).unwrap());
+        assert!(use_exact3_macos("macos", false, true, &ExactLink::Full, None).unwrap());
+        for (mode, url) in [
+            (ExactLink::Quick, None),
+            (ExactLink::UiOnly, None),
+            (ExactLink::UiOnly, Some("http://localhost:3000")),
+        ] {
+            assert!(use_exact3_macos("macos", true, false, &mode, url).is_err());
+            assert!(!use_exact3_macos("macos", false, false, &mode, url).unwrap());
+            assert!(!use_exact3_macos("ios", true, true, &mode, url).unwrap());
+        }
+    }
+}
+
 fn build_apple_inner(t: &ExactTarget, link: ExactLink, live_url: Option<&str>) -> Result<PathBuf> {
+    let exact3 = use_exact3_macos(t.name, crate::exact_source::ExactSource::present(&root()),
+        std::env::var("GITHUB_ACTIONS").ok().as_deref() == Some("true"), &link, live_url)?;
     let exact = exact_root()?;
-    if t.name == "macos" && !matches!(link, ExactLink::UiOnly)
-        && (crate::exact_source::ExactSource::present(&root())
-            || std::env::var("GITHUB_ACTIONS").ok().as_deref() == Some("true"))
-    {
+    if exact3 {
         return build_exact3_macos(&exact);
     }
     let link_args = match link {
@@ -499,15 +537,16 @@ fn build_exact3_macos(exact: &Path) -> Result<PathBuf> {
     let source = ExactSource::load(&root())?;
     source.check_framework(exact)?;
     let _lock = ExactStageLock::acquire()?;
-    // Reject missing XKB data up front, not after expensive Rust/Swift links.
-    crate::backend::macosx_xkb_config_root(&root()).context("macOS XKB runtime data is not provisioned by the source slice; supply the pinned complete database before product qualification")?;
-    let lib = root().join(".build/backend/macosx/lib");
-    // `deps get macosx --build` is the source-based CI prerequisite.
-    // Cargo's incremental artifacts may be reused, but a cached archive
-    // without a fresh successful backend invocation is not product proof.
+    // Reconstruct/validate the source slice on every full build, including
+    // local invocations. A previous laptop slice cannot confer qualification.
+    // Package-level caching verifies both recipe identity and archive digest.
     deps::get(deps::GetArgs {
-        sdks: vec!["src".into()], build: false, out: None,
+        sdks: vec!["src".into(), "macosx".into()], build: true, out: None,
     })?;
+    crate::backend::macosx_xkb_config_root(&root()).context("macOS XKB runtime data is not provisioned by the pinned source slice")?;
+    let lib = root().join(".build/backend/macosx/lib");
+    // Cargo may reuse incremental objects, but the backend invocation must
+    // succeed freshly before linking the native product.
     backend::main(backend::Args { slice: "macosx".into(), profile: None, out: None })?;
     let slice = root().join(".deps/macosx/slice.json");
     let raw = fs::read_to_string(&slice).context("build the macOS source slice first")?;

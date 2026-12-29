@@ -26,7 +26,7 @@ macosx = ["xkbcommon"]
 # data archive contains the generated files. Extract only the data and its
 # license, never install or execute the package. Pin from the official archive
 # https://packages.debian.org/trixie/all/xkb-data/download (SHA-256 verified).
-[macos_xkb_data]
+[xkb_data]
 version = "2.42-1"
 url = "https://deb.debian.org/debian/pool/main/x/xkeyboard-config/xkb-data_2.42-1_all.deb"
 sha256 = "196ff18533382f64e057ea49df2bb486bd4275a4cc0917361edb560b8756dada"

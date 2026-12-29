@@ -31,9 +31,8 @@ jobs=$((cpus / 2))
 export CARGO_BUILD_JOBS="$jobs"
 
 echo "[ci-tip] EXACT_ROOT=$EXACT_ROOT jobs=$jobs"
-# Reconstruct the slice from deps.sources.toml. The lock nar is a laptop
-# proof and is not a GHCR blob.
-cargo xtask deps get macosx --build
+# The full immutable Exact3 tip validates/reconstructs the dependency
+# slice from deps.sources.toml itself, before linking the backend.
 exports="$(cargo xtask tip macos --no-launch --rebuild)"
 # Never evaluate build stdout (the Exact CLI emits JSON diagnostics). Only
 # import the fixed data fields the tip command reports on successful exit.
