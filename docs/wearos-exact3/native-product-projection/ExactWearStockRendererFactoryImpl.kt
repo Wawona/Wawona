@@ -103,17 +103,26 @@ private class StockRenderer(
         override fun onDetachedFromWindow() {
             super.onDetachedFromWindow()
             removeFocusListener()
-            cancelTouch()
+            cancelTouch(true)
             slots.values.forEach { it.view.disposeComposition() }
             recomposer?.cancel()
             recomposer = null
             if (!closed) owner.registry.currentState = Lifecycle.State.CREATED
         }
 
+        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN && slots.values.none { slot ->
+                val b = slot.frame.bounds; val c = slot.frame.clip
+                event.x >= b.left + c.left && event.x < b.left + c.right &&
+                    event.y >= b.top + c.top && event.y < b.top + c.bottom
+            }) return false
+            return super.dispatchTouchEvent(event)
+        }
+
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    cancelTouch()
+                    cancelTouch(true)
                     down = MotionEvent.obtain(event)
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -190,7 +199,12 @@ private class StockRenderer(
         Image(painter, contentDescription = null, modifier = Modifier.size(symbol.widthDp.dp, symbol.heightDp.dp))
     }
 
-    private fun cancelTouch() {
+    private fun cancelTouch(notifyOwner: Boolean = false) {
+        if (notifyOwner && handoff) down?.let { start ->
+            val canceled = MotionEvent.obtain(start)
+            canceled.action = MotionEvent.ACTION_CANCEL
+            try { callbacks.handoffTouch(canceled) } finally { canceled.recycle() }
+        }
         down?.recycle()
         down = null
         handoff = false
@@ -213,7 +227,7 @@ private class StockRenderer(
     override fun close() {
         if (closed) return
         closed = true
-        cancelTouch()
+        cancelTouch(true)
         removeFocusListener()
         slots.values.forEach { it.view.disposeComposition() }
         view.removeAllViews()
