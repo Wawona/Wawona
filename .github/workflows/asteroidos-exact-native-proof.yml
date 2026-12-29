@@ -1,4 +1,4 @@
-name: AsteroidOS measured passive full-shape viewport Rust trial
+name: AsteroidOS passive viewport normal-flow and display epoch recheck
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,26 +24,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: ca5cdb0cb15b5642f765f163150183a0a3f90d94
+          ref: 8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Verify isolated passive-viewport source and frozen inline-span parent
+      - name: Verify isolated causal correction and frozen failed viewport parent
         run: |
           set -euxo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = "ca5cdb0cb15b5642f765f163150183a0a3f90d94"
-          test "$(git rev-parse HEAD^{tree})" = "10f3686ecfc5de5694ea7cdfa8f257029a773336"
-          test "$(git rev-parse HEAD^)" = "9ee34fee12cdff5ba565190348904310bd174233"
-          test "$(git rev-parse HEAD^1^{tree})" = "8c1445744e584d64d64d9cf8f74c498c89353f92"
+          test "$(git rev-parse HEAD)" = "8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8"
+          test "$(git rev-parse HEAD^{tree})" = "748c92c7d3283cc1a56ea407ebcc253453935249"
+          test "$(git rev-parse HEAD^)" = "ca5cdb0cb15b5642f765f163150183a0a3f90d94"
+          test "$(git rev-parse HEAD^1^{tree})" = "10f3686ecfc5de5694ea7cdfa8f257029a773336"
           git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
-          printf '%s\n' engine/core-engine/src/terminal_native_minimum.rs engine/core-layout/src/convert/tests.rs engine/core/src/layout_seam.rs engine/core/src/layout_seam/session.rs host/asteroid/src/adaptive_metrics.rs host/asteroid/src/lib.rs host/asteroid/src/region.rs host/asteroid/src/scroll.rs host/linux/src/host/native_actions.rs host/linux/src/lib.rs > "$evidence/expected-test-paths.txt"
+          printf '%s\n' engine/core-layout/src/convert/tests.rs engine/core/src/layout_seam/session.rs host/asteroid/src/scroll.rs > "$evidence/expected-test-paths.txt"
           diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
           git diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$evidence/native-passive-viewport-source.patch"
-          cat "$evidence/native-passive-viewport-source.patch"
+          git diff HEAD^ HEAD > "$evidence/native-passive-viewport-epoch-correction.patch"
+          cat "$evidence/native-passive-viewport-epoch-correction.patch"
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
       - name: Prepare pinned Rust toolchain
         run: |
@@ -109,9 +109,9 @@ jobs:
               count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
               results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
           receipt={
-              "scope":"Isolated phase2B passive viewport and settled actual full-band shape Rust trial, real shared Contract/solver geometry with explicit synthetic shape/stock provider facts only. No Qt, physical device, continuous native motion, or Wawona product run",
-              "exact_pin":"ca5cdb0cb15b5642f765f163150183a0a3f90d94",
-              "exact_tree":"10f3686ecfc5de5694ea7cdfa8f257029a773336",
+              "scope":"Isolated phase2B causal implied-relative normal-flow and delayed display-hold recheck, real shared Contract/solver geometry with explicit synthetic shape/stock provider facts only. No Qt, physical, motion/performance, or Wawona product proof",
+              "exact_pin":"8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8",
+              "exact_tree":"748c92c7d3283cc1a56ea407ebcc253453935249",
               "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
               "prior_native_run":52612105404,
               "prior_native_artifact_id":18184355727,
@@ -119,7 +119,12 @@ jobs:
               "prior_native_cases":[18,18],
               "prior_native_comparisons":[9,9],
               "prior_native_formal_verdict":"failure; test setup corrected by separate Rust closure 52614374213 on frozen prior source",
-              "source_changes":"ten exact core/engine/native host and test files; no Qt or Wawona Contract changes. Prior native A/B and all earlier Rust proofs apply to frozen sources. This is the actual Rust-only settled passive viewport trial, native motion, physical mask and Wawona product remain unqualified.",
+              "source_changes":"three files; exact causal guard and epoch corrections only, strengthened actual position/action/sample/ack negatives. Original failed phase2B result preserved; prior native A/B and Rust earlier proofs apply to frozen sources.",
+              "failed_prior_viewport_pin":"ca5cdb0cb15b5642f765f163150183a0a3f90d94",
+              "failed_prior_viewport_run":52624785220,
+              "failed_prior_viewport_artifact_id":18189027918,
+              "failed_prior_viewport_artifact_sha256":"569dab0feb407915f5b202c3f3cbf9e0512bdfbf950035a6228e70c79e4c03ad",
+              "failed_prior_viewport_gates":"12/14; standalone solver pass, real contract implied relative and premature display hold refused",
               "prior_inline_span_exact_pin":"9ee34fee12cdff5ba565190348904310bd174233",
               "prior_inline_span_rust_run":52620721248,
               "prior_inline_span_rust_artifact_id":18185968462,
@@ -137,7 +142,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-passive-viewport-rust-trial
+          name: asteroid-native-passive-viewport-epoch-recheck
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
