@@ -69,7 +69,7 @@ jobs:
         working-directory: wear-exact
         run: |
           set -euo pipefail
-          # Initial lease uses actual scene revision 7; refresh moves to 8.
+          # Initial lease uses actual scene revision 7; refresh and reattachment use 8.
           # This exact upstream Rust test runner is std-only with the default
           # open-url cfg absent. Compile it directly rather than rebuilding
           # the unrelated complete Rust engine, then run its ignored JVM gate.
