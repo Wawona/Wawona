@@ -379,8 +379,15 @@ component Wawona:
   // Each window chooses its density. Neither catalog filters nor navigation
   // history change when the primary column contracts.
   state railRequested = false
+  state focusRailSearch = false
   action toggleRail:
+    focusRailSearch = false
     railRequested = !railRequested
+  action searchFromRail:
+    focusRailSearch = true
+    railRequested = false
+  action didFocusRailSearch:
+    focusRailSearch = false
   state collapsedPinned = false persist
   state collapsedMachines = false persist
   state collapsedTags = false persist
@@ -2145,7 +2152,7 @@ component Wawona:
                         button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
                           image "symbol:add"
                         if viewport.width >= 600 && !compactRail:
-                          input type="search" position="sticky" top=0 value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
+                          input type="search" position="sticky" top=0 autofocus=focusRailSearch focus=didFocusRailSearch value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
                     column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                       if !usesAppleTabs || !browsingMachines:
                         header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
@@ -2203,11 +2210,13 @@ component Wawona:
                         if browsingMachines:
                           scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                             if compactRail:
-                              column gap=8 align-items="center" padding="4px 0px 16px" width="100%" testId="catalog-rail":
+                              column gap=12 align-items="center" padding="4px 0px 16px" min-height="100%" box-sizing="border-box" width="100%" testId="catalog-rail":
                                 for m in railMachines key=m.id:
-                                  button press=selectMachine(m.id) aria-selected=(machineId == m.id) aria-label=`${m.name}, ${m.pinned ? "Pinned" : "Current machine"}` testId=`wwn.machines.row.${m.id}` buttonStyle=(machineId == m.id ? "bordered-prominent" : "bordered") min-height=48 width=64:
-                                    text m.name.slice(0, 2)
-                                button press=toggleRail aria-label="Show machine search" testId="rail-search" buttonStyle="borderless" min-height=44 width=64:
+                                  column width="100%" align-items="center" gap=3 flex-shrink=0:
+                                    button press=selectMachine(m.id) aria-selected=(machineId == m.id) aria-label=`${m.name}, ${m.pinned ? "Pinned" : "Current machine"}` testId=`wwn.machines.row.${m.id}` buttonStyle=(machineId == m.id ? "bordered-prominent" : "bordered") min-height=48 width=48:
+                                      text m.name.slice(0, 1)
+                                    text font="-exact-caption1" color=(machineId == m.id ? "-exact-label" : "-exact-secondary-label") aria-hidden=true line-clamp=1 max-width="90%" m.name
+                                button press=searchFromRail aria-label="Search machines" testId="rail-search" buttonStyle="bordered" min-height=44 width=48 margin-top="auto":
                                   image "symbol:search"
                             elif !isWearable:
                               column padding=(usesAppleTabs ? "0px 16px" : "0px 16px 8px") box-sizing="border-box" width="100%":
