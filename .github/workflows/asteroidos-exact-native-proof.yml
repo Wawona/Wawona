@@ -1,4 +1,4 @@
-name: AsteroidOS stock chrome shape-density fixture
+name: AsteroidOS measured adaptive native list metrics
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 0dcacbee759c34c3aa2b3cf7ff5a27baf3163086
+          ref: 97cbe6cb4eab313719213d4c02f5738da546282a
           path: exact-sdk
           persist-credentials: false
       - name: Prepare pinned native Qt inputs
@@ -48,11 +48,8 @@ jobs:
           cargo +1.101.0 build --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$evidence/rust-build.log"
           sha256sum target/debug/examples/native_pair_driver > "$evidence/native-rust-driver.sha256"
           code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib chrome::tests 2>&1 | tee "$evidence/chrome-geometry-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/chrome-geometry-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib native_chrome_resource_is_actual_contract_scene_and_refuses_invalid_geometry 2>&1 | tee "$evidence/chrome-contract-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/chrome-contract-tests.exit"
+          cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
       - name: Build actual stock toolkit and native Exact runner
         id: qtbuild
         run: |
@@ -90,7 +87,7 @@ jobs:
           cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
           cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
           sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
-      - name: Actual native Qt chrome title, touch, scroll, and four-shape density qualification
+      - name: Compare actual native neutral versus measured adaptive metrics
         if: ${{ always() && steps.qtbuild.conclusion == 'success' }}
         run: |
           set -eo pipefail
@@ -100,90 +97,93 @@ jobs:
           export QT_QUICK_BACKEND=software
           export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           python3 - <<'PY'
-          import hashlib,json,math,os,re,subprocess,sys
+          import hashlib,json,os,re,subprocess,sys
           from pathlib import Path
           from PIL import Image
           native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
           sys.path.insert(0,str(native))
           from shape_fixture import native_profile,geometry_mask
           evidence=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
-          root=evidence/"chrome-fixture";root.mkdir(exist_ok=True)
+          root=evidence/"adaptive-native-metrics";root.mkdir(exist_ok=True)
           probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
           driver=Path("exact-sdk/target/debug/examples/native_pair_driver").resolve()
-          contract=native.parent/"contracts"/"native-chrome.contract"
-          source=json.loads((native/"watch-profiles.json").read_text())["profiles"]
-          round240=next(r for r in source if r["id"]=="round-240")
-          square240=next(r for r in source if r["id"]=="square-240")
-          profiles=[round240,{**round240,"id":"round-192-tight","size":[192,192]},
-                    {**square240,"id":"square-192-tight","size":[192,192]},
-                    {**round240,"id":"flat-tire-240x216-tight","size":[240,216],"shape":"flat-tire:24",
-                     "toolkit":{**round240["toolkit"],"flat_tire":24}}]
+          source=native.parent/"contracts"/"native-adaptive-metrics.contract"
+          contract_text=source.read_text()
+          variants={"adaptive":source,"ordinary":root/"ordinary.contract","authored":root/"authored.contract"}
+          variants["ordinary"].write_text(contract_text.replace("adaptive-elliptical","plain"))
+          variants["authored"].write_text(contract_text.replace('listStyle="adaptive-elliptical"','listStyle="adaptive-elliptical" cardInset=16')
+              .replace('width="100%" height=40:','width="100%" height=54 min-height=54 padding-top=8 padding-bottom=8:'))
+          assert variants["ordinary"].read_text()!=contract_text and variants["authored"].read_text()!=contract_text
+          profiles0=json.loads((native/"watch-profiles.json").read_text())["profiles"]
+          circle=next(r for r in profiles0 if r["id"]=="round-240")
+          square=next(r for r in profiles0 if r["id"]=="square-240")
+          profiles=[circle,{**circle,"id":"round-192-tight","size":[192,192]},
+                    {**square,"id":"square-192-tight","size":[192,192]},
+                    {**circle,"id":"flat-tire-240x216-tight","size":[240,216],"shape":"flat-tire:24",
+                     "toolkit":{**circle["toolkit"],"flat_tire":24}}]
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          manifest={"scope":"Independent Exact Contract; actual desktop Qt native PageHeader/ListRow/IconButton, native DeviceSpecs shape profile, real UI input. Physical AsteroidOS and Wawona product not tested. Stock native PageHeader/ListItem density followup; simple stock ListItem admission remains open.","exact_pin":"0dcacbee759c34c3aa2b3cf7ff5a27baf3163086","contract_sha256":sha(contract),"cases":[],"negative":[]}
-          for name in ("chrome-geometry-tests","chrome-contract-tests"):
-            p=evidence/(name+".exit")
-            code=int(p.read_text()) if p.exists() else -1
-            manifest["negative"].append({"gate":name,"exit":code,"pass":code==0})
-          unknown=subprocess.run([str(driver),str(contract),"192x192","unknown","scroll"],capture_output=True,text=True,timeout=30)
-          (root/"unknown-shape.log").write_text(unknown.stdout+unknown.stderr)
-          manifest["negative"].append({"gate":"unknown shape fails closed instead of assuming a circle","exit":unknown.returncode,"pass":unknown.returncode!=0 and "invalid watch shape" in unknown.stderr and "contract compile refused" not in unknown.stderr})
+          unit=evidence/"native-adaptive-metric-tests.exit"
+          manifest={"scope":"Independent native adaptive metric ownership fixture in desktop Qt, no Wawona product, native contour motion, title/chrome or wide viewport changes. Text-only fixture; icon-bearing real product remains unqualified. Stock ListItem used for intrinsic measurement, actual stock ListRow presentation.",
+                    "exact_pin":"97cbe6cb4eab313719213d4c02f5738da546282a","contracts":{k:sha(v) for k,v in variants.items()},
+                    "rust_test_exit":int(unit.read_text()) if unit.exists() else -1,"cases":[],"comparisons":[]}
           for profile in profiles:
-            folder=root/profile["id"]
-            w,h=profile["size"];round_=profile["toolkit"]["round"]
-            corner=math.ceil(w/2*(1-math.sqrt(.5))) if round_ else 0
-            bottom_inset=max(0,corner-profile["toolkit"]["flat_tire"])
-            baseline=max(0,(h-corner-bottom_inset-40)//40)
+            folder=root/profile["id"];w,h=profile["size"]
+            cases=["adaptive","ordinary"]+(["authored"] if profile["id"]=="square-192-tight" else [])
             with native_profile(profile,folder) as env0:
-              for name,expected,actions in (("initial","Devices",[]),
-                    ("interaction","Entry 1 1",["touch:Add entry","touch:Options","touch:Entry 1","scroll:bottom-normal"])):
-                env={**env0,"EXACT_WATCH_NATIVE_CHROME_TRIAL":"1","EXACT_WATCH_CONTOUR_TRIAL":"0",
-                     "EXACT_WATCH_CONTOUR_PROFILE":"1","HOME":str(folder/(name+"-home"))}
-                Path(env["HOME"]).mkdir(exist_ok=True)
-                log=folder/(name+".log");png=folder/(name+".png")
-                with log.open("w") as out:
-                  try:p=subprocess.run([str(probe),"--exact-scroll",str(driver),str(contract),str(png),expected,*actions],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=90);code=p.returncode
-                  except subprocess.TimeoutExpired:code=124
-                txt=log.read_text(errors="replace")
-                bodies=[]
-                for ln in txt.splitlines():
-                  if "native chrome body receipt " in ln:
-                    try:bodies.append(json.loads(ln.split("native chrome body receipt ",1)[1]))
-                    except json.JSONDecodeError:pass
-                body=next((r for r in bodies if abs(r["offset"])<0.1),None)
-                contrast=[]
-                for ln in txt.splitlines():
-                  if "native visible caption contrast " in ln:
-                    try:contrast.append(json.loads(ln.split("native visible caption contrast ",1)[1]))
-                    except json.JSONDecodeError:pass
-                title_contrast=next((r for r in contrast if r.get("text")=="Devices"),None)
-                title_lines=[r for r in txt.splitlines() if "native stock PageHeader fits" in r]
-                density=bool(body and body["full_rows"]>=max(2,baseline) and body["min_full_row_width"]>=40 and body["width"]>=40 and body["height"]>=80)
-                shape_fill=bool(body and (body["width"]==w and body["x"]==0 if not round_ else body["width"]<w and body["x"]>0))
-                checks={"native_exit":code==0,"actual_title":bool(title_lines),
-                        "native_title_contrast":bool(title_contrast and title_contrast["contrast"]>=4.5 and title_contrast["ink_pixels"]>0),
-                        "baseline_full_row_density_retained":density,"shape_fill":shape_fill,
-                        "native_controls":("native stock atomic icon fits" in txt and "native stock ListRow fits" in txt),
-                        "verified_state":("verified result" in txt and (name=="initial" or "native scroll reached bottom" in txt))}
-                receipt={"profile":profile["id"],"shape":profile["shape"],"case":name,"baseline_full_rows":baseline,
-                         "native_initial_body":body,"all_body_receipts":bodies,"native_title":title_lines[-1] if title_lines else None,"title_contrast":title_contrast,"checks":checks,"log_sha256":sha(log)}
-                if png.exists():
-                  image=Image.open(png).convert("RGBA");checks["actual_png_size"]=image.size==(w,h)
-                  image.putalpha(geometry_mask((w,h),profile["shape"]))
-                  masked=png.with_suffix(".mask-diagnostic.png");image.save(masked)
-                  receipt.update({"native_png_sha256":sha(png),"mask_diagnostic_sha256":sha(masked)})
-                else:checks["actual_png_size"]=False
-                receipt["pass"]=all(checks.values());manifest["cases"].append(receipt)
-                print(json.dumps(receipt,ensure_ascii=False))
-          manifest["pass"]=all(r["pass"] for r in manifest["cases"]+manifest["negative"])
-          (root/"chrome-receipt.json").write_text(json.dumps(manifest,indent=2)+"\n")
-          print("native chrome fixture",sum(c["pass"] for c in manifest["cases"]),"/",len(manifest["cases"]),"negatives",sum(c["pass"] for c in manifest["negative"]),"/",len(manifest["negative"]))
+              for kind in cases:
+                for trial in (False,True):
+                  name=kind+("-measured" if trial else "-neutral")
+                  env={**env0,"EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_PROBE":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_TRIAL":"1" if trial else "0","EXACT_WATCH_NATIVE_CHROME_TRIAL":"0","EXACT_WATCH_CONTOUR_TRIAL":"0",
+                       "HOME":str(folder/(name+"-home"))}
+                  Path(env["HOME"]).mkdir(exist_ok=True)
+                  log=folder/(name+".log");png=folder/(name+".png")
+                  with log.open("w") as out:
+                    try:p=subprocess.run([str(probe),"--exact-scroll",str(driver),str(variants[kind]),str(png),"Selected 1","touch:Entry 1"],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=60);code=p.returncode
+                    except subprocess.TimeoutExpired:code=124
+                  txt=log.read_text(errors="replace");body=[];offers=[]
+                  for line in txt.splitlines():
+                    if "native adaptive metrics body receipt " in line:
+                      try:body.append(json.loads(line.split("native adaptive metrics body receipt ",1)[1]))
+                      except json.JSONDecodeError:pass
+                    if "actual stock ListItem native metrics " in line:
+                      try:offers.append(json.loads(line.split("actual stock ListItem native metrics ",1)[1].split(" font ",1)[0]))
+                      except json.JSONDecodeError:pass
+                  initial=body[0] if body else None
+                  checks={"exit":code==0,"actual_native_metric_offer":bool(offers) if trial else not offers,
+                          "native_body":bool(initial and initial["full_rows"]>=1 and initial["min_full_row_height"]>=40 and initial["min_full_row_width"]>=40),
+                          "native_stock_rows":"native stock ListRow fits" in txt,"actual_shared_action":'verified result "Selected 1"' in txt,
+                          "stable_body_rows":bool(initial and all(b==initial for b in body))}
+                  if png.exists():
+                    image=Image.open(png).convert("RGBA");checks["actual_png_size"]=image.size==(w,h)
+                    image.putalpha(geometry_mask((w,h),profile["shape"]))
+                    masked=png.with_suffix(".mask-diagnostic.png");image.save(masked)
+                  else:checks["actual_png_size"]=False
+                  manifest["cases"].append({"profile":profile["id"],"kind":kind,"trial":trial,"body":initial,"offers":offers,"checks":checks,"pass":all(checks.values()),"log_sha256":sha(log),
+                    "native_png_sha256":sha(png) if png.exists() else None,"mask_diagnostic_sha256":sha(masked) if png.exists() else None})
+            for kind in cases:
+              baseline=next(r for r in manifest["cases"] if r["profile"]==profile["id"] and r["kind"]==kind and not r["trial"])
+              measured=next(r for r in manifest["cases"] if r["profile"]==profile["id"] and r["kind"]==kind and r["trial"])
+              b=baseline["body"];m=measured["body"];offer=measured["offers"][0] if measured["offers"] else None
+              check={"both_native_pass":baseline["pass"] and measured["pass"],"unchanged_port":bool(b and m and all(b[k]==m[k] for k in ("x","y","width","height")))}
+              if kind=="adaptive":
+                check.update({"native_row_height":bool(m and offer and abs(m["min_full_row_height"]-max(40,offer["row_height"]))<=1.5 and m["max_full_row_height"]>=40),
+                              "generated_outer_inset_removed":bool(b and m and m["min_full_row_width"]>=b["min_full_row_width"]+32 and abs(m["min_full_row_width"]-m["width"])<=1),
+                              "no_lost_full_rows":bool(b and m and m["full_rows"]>=b["full_rows"] and m["full_rows_area"]>=b["full_rows_area"])})
+              elif kind=="ordinary":
+                check["ordinary_unchanged"]=bool(b and m and b==m)
+              else:
+                check.update({"authored_outer_inset_retained":bool(b and m and b["min_full_row_width"]<=m["min_full_row_width"]<=b["min_full_row_width"]+2),
+                              "authored_height_retained":bool(b and m and b["min_full_row_height"]==m["min_full_row_height"] and b["max_full_row_height"]==m["max_full_row_height"])})
+              manifest["comparisons"].append({"profile":profile["id"],"kind":kind,"checks":check,"pass":all(check.values())})
+          manifest["pass"]=manifest["rust_test_exit"]==0 and all(r["pass"] for r in manifest["cases"]+manifest["comparisons"])
+          (root/"metric-receipt.json").write_text(json.dumps(manifest,indent=2)+"\n");print(json.dumps(manifest,indent=2))
           if not manifest["pass"]:raise SystemExit(1)
           PY
-      - name: Preserve native fixture captures and raw receipt
+      - name: Preserve actual native metrics proof and raw receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-chrome-fixture
+          name: asteroid-native-adaptive-metrics
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
