@@ -11,13 +11,14 @@ package exact.android
  */
 object WearCatalogProjection {
     data class Target(val revision: Long, val id: Int, val generation: Int)
+    data class Symbol(val spec: String, val tint: Int?)
     data class Row(
         val target: Target?,
         val identity: Pair<Int, Int>,
         val kind: Kind,
         val labels: List<String>,
         val accessibleLabel: String,
-        val symbols: List<String>,
+        val symbols: List<Symbol>,
         val enabled: Boolean,
         val selected: Boolean,
         val checked: Boolean,
@@ -74,7 +75,7 @@ object WearCatalogProjection {
             if (!node.isDisabled && !node.isPressable) refuse("action lacks native press")
             if (node.gestureSpec.isNotEmpty()) refuse("gesture-bearing action needs an explicit native mapping")
             val labels = ArrayList<String>()
-            val symbols = ArrayList<String>()
+            val symbols = ArrayList<Symbol>()
             fun collect(child: SceneNode, level: Int) {
                 if (!visible(child)) return
                 enter(child, level)
@@ -85,8 +86,8 @@ object WearCatalogProjection {
                 when (child.kind) {
                     KIND_TEXT -> if (child.text.isNotBlank()) labels.add(child.text)
                     KIND_IMAGE -> {
-                        if (!child.imageUrl.startsWith("symbol:")) refuse("non-symbol image needs a native mapping")
-                        symbols.add(child.imageUrl)
+                        if (!child.imageUrl.startsWith("symbol:") && !child.imageUrl.startsWith("exact-vec:")) refuse("non-symbol image needs a native mapping")
+                        symbols.add(Symbol(child.imageUrl, if (child.hasTextColor) child.textColor else null))
                     }
                     KIND_BOX -> Unit
                     else -> refuse("unsupported action descendant")
