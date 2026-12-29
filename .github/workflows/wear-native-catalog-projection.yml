@@ -1,4 +1,4 @@
-name: Wear stock row paint at Exact geometry
+name: Wear stock row paint at Exact geometry and native view factory
 on:
   push:
     branches: [ben/wearos-exact3-proof]
@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           candidate=docs/wearos-exact3/native-product-projection
           classpath="$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar:$ANDROID_HOME/platforms/android-36/android.jar"
-          sha256sum "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" > proof/candidate-source.sha256
+          sha256sum "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" "$candidate/ExactWearStockRenderer.kt" "$candidate/ExactWearStockRendererFactoryImpl.kt" > proof/candidate-source.sha256
           "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$classpath" "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" -d "$RUNNER_TEMP/projection-tests.jar" 2>&1 | tee proof/projection-compile.log
           java -cp "$classpath:$RUNNER_TEMP/projection-tests.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.WearCatalogProjectionTest 2>&1 | tee proof/projection-test.log
           sha256sum "$RUNNER_TEMP/projection-tests.jar" > proof/projection-test.sha256
@@ -80,13 +80,15 @@ jobs:
           dest="$sdk/src/main/java/exact/android"
           candidate=docs/wearos-exact3/native-product-projection
           mkdir -p "$dest"
-          cp "$candidate/WearCatalogProjection.kt" "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" "$dest/"
+          cp "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" "$dest/"
+          cp "$candidate/ExactWearStockRendererFactoryImpl.kt" "$sdk/src/main/java/exact/wear/material3/"
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar:$ANDROID_HOME/platforms/android-36/android.jar" "$candidate/WearCatalogProjection.kt" "$candidate/ExactWearStockRenderer.kt" -d "$RUNNER_TEMP/host-wear-api.jar"
           # This product-host candidate must not contain the previous fixed
           # reference screen or a second TransformingLazyColumn layout owner.
           rm "$sdk/src/main/java/exact/wear/material3/WearMaterialScreen.kt"
           # The verified Exact host jar is compile-only. It must never be
           # carried into the Wear SDK AAR or duplicate runtime host classes.
-          printf '\ndependencies { compileOnly(files("%s")) }\n' "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar" >> "$sdk/build.gradle.kts"
+          printf '\ndependencies { compileOnly(files("%s", "%s")) }\n' "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar" "$RUNNER_TEMP/host-wear-api.jar" >> "$sdk/build.gradle.kts"
           gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-build.log
           cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
           mapfile -t aars < <(find "$sdk/build/outputs/aar" -name '*-release.aar' -type f)
@@ -94,7 +96,10 @@ jobs:
           cp "${aars[0]}" proof/native-wear-catalog-candidate.aar
           unzip -p proof/native-wear-catalog-candidate.aar classes.jar > "$RUNNER_TEMP/catalog.jar"
           jar tf "$RUNNER_TEMP/catalog.jar" > proof/catalog-sdk-classes.txt
-          grep -Fx exact/android/WearCatalogProjection.class proof/catalog-sdk-classes.txt
+          grep -Fx exact/wear/material3/ExactWearStockRendererFactoryImpl.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/WearCatalogProjection.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/ExactWearStockRenderer.class proof/catalog-sdk-classes.txt
+          cp "$RUNNER_TEMP/host-wear-api.jar" proof/host-wear-api.jar
           grep -Fx exact/android/ExactWearStockControlKt.class proof/catalog-sdk-classes.txt
           grep -Fx exact/android/ExactWearRowTransform.class proof/catalog-sdk-classes.txt
           grep -Fx exact/android/ExactWearRowFrame.class proof/catalog-sdk-classes.txt
@@ -103,7 +108,7 @@ jobs:
           ! grep -Fx exact/android/SceneState.class proof/catalog-sdk-classes.txt
           ! grep -Fx exact/android/ExactActivity.class proof/catalog-sdk-classes.txt
           sha256sum proof/native-wear-catalog-candidate.aar > proof/catalog-aar.sha256
-          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run; physical-watch=not-run' > proof/status.txt
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run; physical-watch=not-run' > proof/status.txt
       - name: Verify scene progress is passed without standalone list ownership
         run: |
           set -euo pipefail
@@ -135,7 +140,7 @@ jobs:
           cp="$RUNNER_TEMP/catalog.jar:$RUNNER_TEMP/wear-foundation.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar"
           "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$cp" "$RUNNER_TEMP/SceneProgressTest.kt" -d "$RUNNER_TEMP/progress.jar"
           java -cp "$cp:$RUNNER_TEMP/progress.jar" exact.android.SceneProgressTestKt | tee proof/scene-progress-test.log
-          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; scene-progress=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run' > proof/status.txt
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; scene-progress=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run' > proof/status.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
