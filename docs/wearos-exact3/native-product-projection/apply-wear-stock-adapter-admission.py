@@ -15,3 +15,10 @@ for row in json.loads("[{\"path\":\"android/hybrid/app/src/main/java/exact/andro
     old=p.read_text()
     assert old.count(row["from"]) == 1, row["path"]
     p.write_text(old.replace(row["from"],row["to"],1))
+
+# Allow only standard optional Window Extensions metadata for typed Wear.
+for row in json.loads("[{\"path\":\"android/tool/src/native_views.rs\",\"from\":\"    let needs_activity = orientation.is_some() || open_url.is_some() || folds;\\n    if gradle_sources_only\\n        && (!has_views\\n            || packages.len() != 1\\n            || !has_local\\n            || has_account\\n            || needs_activity\\n            || !routes.is_empty())\\n    {\\n        bail!(\\\"Gradle provider-source diagnostics require one local view-only module\\\");\\n    }\",\"to\":\"    let needs_activity = orientation.is_some() || open_url.is_some() || folds;\\n    // Shared split-route metadata opts normal Android into optional Window\\n    // Extensions. Wear remains compact/single-screen; the strict AGP\\n    // manifest policy already admits precisely these nonrequired libraries.\\n    // It does NOT admit launch intents, external URL or orientation changes.\\n    let wear = config[\\\"host\\\"][\\\"android\\\"][\\\"wear\\\"].as_bool() == Some(true);\\n    let unadmitted_activity = orientation.is_some() || open_url.is_some() || (folds && !wear);\\n    if gradle_sources_only\\n        && (!has_views\\n            || packages.len() != 1\\n            || !has_local\\n            || has_account\\n            || unadmitted_activity\\n            || !routes.is_empty())\\n    {\\n        bail!(\\n            \\\"Gradle provider-source diagnostics require one local view-only module: views={has_views}, extensions={packages:?}, local={has_local}, account={has_account}, orientation={}, urls={}, split_metadata={folds}, wear={wear}, inbound_routes={}\\\",\\n            orientation.is_some(), open_url.is_some(), routes.len()\\n        );\\n    }\"}]"):
+    p=root / row["path"]
+    old=p.read_text()
+    assert old.count(row["from"]) == 1, row["path"]
+    p.write_text(old.replace(row["from"],row["to"],1))
