@@ -1,4 +1,4 @@
-name: AsteroidOS opt-in native contour profiling
+name: AsteroidOS stock chrome shape-density fixture
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,22 +24,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: f72940f0c20aeaf71345197cd4a4b7497cedfd92
+          ref: c3f8068668e2495d38d85f0fc509ce20736f954e
           path: exact-sdk
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Wawona/Wawona
-          ref: 36f9b797d26b34171fb0b3434b645faac3535459
-          path: provider
-          sparse-checkout: apps/wawona-exact3
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: Wawona/Wawona
-          ref: 4c0c672e8a97a38c6e808922c1898a8725791df4
-          path: current-product
-          sparse-checkout: apps/wawona-exact3
           persist-credentials: false
       - name: Prepare pinned native Qt inputs
         run: |
@@ -53,18 +39,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/native-frame-evidence"
           {
             git -C exact-sdk rev-parse HEAD
-            git -C provider rev-parse HEAD
-            git -C current-product rev-parse HEAD
           } > "$RUNNER_TEMP/native-frame-evidence/pins.txt"
-      - name: Build actual Wawona DataSource and shared native route driver
+      - name: Compile the isolated Rust fixture and required semantic geometry gates
         run: |
           set -eo pipefail
+          evidence="$RUNNER_TEMP/native-frame-evidence"
+          cd exact-sdk
+          cargo +1.101.0 build --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$evidence/rust-build.log"
+          sha256sum target/debug/examples/native_pair_driver > "$evidence/native-rust-driver.sha256"
           code=0
-          bash provider/apps/wawona-exact3/modules/wawona-present/asteroidos/build-native-product-driver.sh exact-sdk current-product/apps/wawona-exact3 "$RUNNER_TEMP/native-product-driver" || code=$?
-          for file in native-scene-tests.log build.log driver-Cargo.lock source-binary.sha256; do
-            if test -f "$RUNNER_TEMP/native-product-driver/$file"; then cp "$RUNNER_TEMP/native-product-driver/$file" "$RUNNER_TEMP/native-frame-evidence/"; fi
-          done
-          exit "$code"
+          cargo +1.101.0 test --locked -p exact-asteroid --lib chrome::tests 2>&1 | tee "$evidence/chrome-geometry-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/chrome-geometry-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib native_chrome_resource_is_actual_contract_scene_and_refuses_invalid_geometry 2>&1 | tee "$evidence/chrome-contract-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/chrome-contract-tests.exit"
       - name: Build actual stock toolkit and native Exact runner
         id: qtbuild
         run: |
@@ -102,68 +90,100 @@ jobs:
           cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
           cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
           sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
-      - name: Exactly three round native contour profiling scenarios with real paced pointer input
+      - name: Actual native Qt chrome title, touch, scroll, and four-shape density qualification
         if: ${{ always() && steps.qtbuild.conclusion == 'success' }}
         run: |
           set -eo pipefail
-          evidence="$RUNNER_TEMP/native-frame-evidence/contour-profile"
-          mkdir -p "$evidence"
-          test "$(git -C current-product rev-parse HEAD)" = 4c0c672e8a97a38c6e808922c1898a8725791df4
-          test "$(sha256sum current-product/apps/wawona-exact3/app.contract | cut -d' ' -f1)" = 1d714a0e98e76b3bffe446148f986132b646d195ecb73cf91eaab4e8b41ea2ff
           qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
           icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
           export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
           export QT_QUICK_BACKEND=software
           export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           python3 - <<'PY'
-          import hashlib,json,os,signal,subprocess,sys,zipfile
+          import hashlib,json,math,os,re,subprocess,sys
           from pathlib import Path
           from PIL import Image
           native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
           sys.path.insert(0,str(native))
           from shape_fixture import native_profile,geometry_mask
-          root=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"/"contour-profile"
+          evidence=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
+          root=evidence/"chrome-fixture";root.mkdir(exist_ok=True)
           probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
-          driver=Path(os.environ["RUNNER_TEMP"])/"native-product-driver"/"target/debug/wawona-asteroid-product-frame-driver"
-          contract=Path("current-product/apps/wawona-exact3/app.contract").resolve()
-          profile=next(r for r in json.loads((native/"watch-profiles.json").read_text())["profiles"] if r["id"]=="round-240")
-          folder=root/profile["id"]
-          manifest={"scope":"Three genuine desktop Qt native pointer gesture profiles: unchanged fast and normal-paced round Machines plus Settings control. Actual native Rust turn/stage/token latency and stock Qt frame acknowledgement. Opt-in, not physical-watch or production release.","exact_pin":"f72940f0c20aeaf71345197cd4a4b7497cedfd92","contract_pin":"4c0c672e8a97a38c6e808922c1898a8725791df4","previous_formal_3_of_13_run":"https://github.com/Wawona/Wawona/actions/runs/52591283130/artifacts/18173749486","previous_original_sha256":"93033a90a2e8cd12a18e58e5cc503fae89b94a996930d3cc8d92e2470ca83566","previous_current_title_22_of_22_run":"https://github.com/Wawona/Wawona/actions/runs/52586005084/artifacts/18173111365","previous_profile_formal_1_of_3_run":"https://github.com/Wawona/Wawona/actions/runs/52595090950/artifacts/18177470430","previous_profile_sha256":"7199bce10dca75f2b22b1b2c9237ffef57a8492a78cc0bf3302e521b366c34cb","previous_profile_pace_invalid":"Qt 6 QWindow QTest mouse delay advances simulated timestamps, not elapsed real time","cases":[]}
-          cases=[("catalog-fast","Travel laptop, wawona-bridge · socket, Remote",["scroll:bottom"],"fast"),
-                 ("catalog-normal","Travel laptop, wawona-bridge · socket, Remote",["scroll:bottom-normal"],"normal"),
-                 ("settings-control","Dependencies",["touch:Machines menu","touch:Settings","scroll:bottom"],"fast")]
+          driver=Path("exact-sdk/target/debug/examples/native_pair_driver").resolve()
+          contract=native.parent/"contracts"/"native-chrome.contract"
+          source=json.loads((native/"watch-profiles.json").read_text())["profiles"]
+          round240=next(r for r in source if r["id"]=="round-240")
+          square240=next(r for r in source if r["id"]=="square-240")
+          profiles=[round240,{**round240,"id":"round-192-tight","size":[192,192]},
+                    {**square240,"id":"square-192-tight","size":[192,192]},
+                    {**round240,"id":"flat-tire-240x216-tight","size":[240,216],"shape":"flat-tire:24",
+                     "toolkit":{**round240["toolkit"],"flat_tire":24}}]
           sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-          with native_profile(profile,folder) as env0:
-           for name,expected,actions,pace in cases:
-            env={**env0,"EXACT_WATCH_CONTOUR_TRIAL":"1","EXACT_WATCH_REDUCE_MOTION":"0","EXACT_WATCH_CONTOUR_PROFILE":"1","HOME":str(folder/(name+"-home"))}
-            Path(env["HOME"]).mkdir(exist_ok=True);log=folder/(name+".log");png=folder/(name+".png")
-            result={"profile":profile["id"],"case":name,"expected":expected,"pace":pace,"actions":actions}
-            with log.open("wb") as stream:
-             proc=subprocess.Popen([str(probe),"--exact-adaptive",str(driver),str(contract),str(png),expected,*actions],env=env,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
-             try:code=proc.wait(timeout=120)
-             except subprocess.TimeoutExpired:os.killpg(proc.pid,signal.SIGKILL);proc.wait();code=124
-            result.update(exit=code,log_sha256=sha(log))
-            if png.exists():
-             result["raw_sha256"]=sha(png)
-             raw=Image.open(png).convert("RGBA")
-             if raw.size==tuple(profile["size"]):
-              raw.putalpha(geometry_mask(profile["size"],profile["shape"]));mask=folder/(name+".mask-diagnostic.png");raw.save(mask);result["mask_sha256"]=sha(mask)
-            manifest["cases"].append(result)
-            (root/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
-            print(name,"actual native process exit",code,flush=True)
-          # Preserve the exact same raw logs/images before invoking any comparator.
-          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"native-profile-input.zip","w",zipfile.ZIP_DEFLATED) as z:
-           for path in root.rglob("*"):
-            if path.is_file() and (path.suffix in (".log",".png") or path.name=="manifest.json"):
-             z.write(path,Path("contour-profile")/path.relative_to(root))
+          manifest={"scope":"Independent Exact Contract; actual desktop Qt native PageHeader/ListRow/IconButton, native DeviceSpecs shape profile, real UI input. Physical AsteroidOS and Wawona product not tested. Stock native PageHeader/ListItem density followup; simple stock ListItem admission remains open.","exact_pin":"c3f8068668e2495d38d85f0fc509ce20736f954e","contract_sha256":sha(contract),"cases":[],"negative":[]}
+          for name in ("chrome-geometry-tests","chrome-contract-tests"):
+            p=evidence/(name+".exit")
+            code=int(p.read_text()) if p.exists() else -1
+            manifest["negative"].append({"gate":name,"exit":code,"pass":code==0})
+          unknown=subprocess.run([str(driver),str(contract),"192x192","unknown","scroll"],capture_output=True,text=True,timeout=30)
+          (root/"unknown-shape.log").write_text(unknown.stdout+unknown.stderr)
+          manifest["negative"].append({"gate":"unknown shape fails closed instead of assuming a circle","exit":unknown.returncode,"pass":unknown.returncode!=0})
+          for profile in profiles:
+            folder=root/profile["id"]
+            w,h=profile["size"];round_=profile["toolkit"]["round"]
+            corner=math.ceil(w/2*(1-math.sqrt(.5))) if round_ else 0
+            bottom_inset=max(0,corner-profile["toolkit"]["flat_tire"])
+            baseline=max(0,(h-corner-bottom_inset-40)//40)
+            with native_profile(profile,folder) as env0:
+              for name,expected,actions in (("initial","Devices",[]),
+                    ("interaction","Entry 1 1",["touch:Add entry","touch:Options","touch:Entry 1","scroll:bottom-normal"])):
+                env={**env0,"EXACT_WATCH_NATIVE_CHROME_TRIAL":"1","EXACT_WATCH_CONTOUR_TRIAL":"0",
+                     "EXACT_WATCH_CONTOUR_PROFILE":"1","HOME":str(folder/(name+"-home"))}
+                Path(env["HOME"]).mkdir(exist_ok=True)
+                log=folder/(name+".log");png=folder/(name+".png")
+                with log.open("w") as out:
+                  try:p=subprocess.run([str(probe),"--exact-scroll",str(driver),str(contract),str(png),expected,*actions],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=90);code=p.returncode
+                  except subprocess.TimeoutExpired:code=124
+                txt=log.read_text(errors="replace")
+                bodies=[]
+                for ln in txt.splitlines():
+                  if "native chrome body receipt " in ln:
+                    try:bodies.append(json.loads(ln.split("native chrome body receipt ",1)[1]))
+                    except json.JSONDecodeError:pass
+                body=next((r for r in bodies if abs(r["offset"])<0.1),None)
+                contrast=[]
+                for ln in txt.splitlines():
+                  if "native visible caption contrast " in ln:
+                    try:contrast.append(json.loads(ln.split("native visible caption contrast ",1)[1]))
+                    except json.JSONDecodeError:pass
+                title_contrast=next((r for r in contrast if r.get("text")=="Devices"),None)
+                title_lines=[r for r in txt.splitlines() if "native stock PageHeader fits" in r]
+                density=bool(body and body["full_rows"]>=max(2,baseline) and body["min_full_row_width"]>=40 and body["width"]>=40 and body["height"]>=80)
+                shape_fill=bool(body and (body["width"]==w and body["x"]==0 if not round_ else body["width"]<w and body["x"]>0))
+                checks={"native_exit":code==0,"actual_title":bool(title_lines),
+                        "native_title_contrast":bool(title_contrast and title_contrast["contrast"]>=4.5 and title_contrast["ink_pixels"]>0),
+                        "baseline_full_row_density_retained":density,"shape_fill":shape_fill,
+                        "native_controls":("native stock atomic icon fits" in txt and "native stock ListRow fits" in txt),
+                        "verified_state":("verified result" in txt and (name=="initial" or "native scroll reached bottom" in txt))}
+                receipt={"profile":profile["id"],"shape":profile["shape"],"case":name,"baseline_full_rows":baseline,
+                         "native_initial_body":body,"all_body_receipts":bodies,"native_title":title_lines[-1] if title_lines else None,"title_contrast":title_contrast,"checks":checks,"log_sha256":sha(log)}
+                if png.exists():
+                  image=Image.open(png).convert("RGBA");checks["actual_png_size"]=image.size==(w,h)
+                  image.putalpha(geometry_mask((w,h),profile["shape"]))
+                  masked=png.with_suffix(".mask-diagnostic.png");image.save(masked)
+                  receipt.update({"native_png_sha256":sha(png),"mask_diagnostic_sha256":sha(masked)})
+                else:checks["actual_png_size"]=False
+                receipt["pass"]=all(checks.values());manifest["cases"].append(receipt)
+                print(json.dumps(receipt,ensure_ascii=False))
+          manifest["pass"]=all(r["pass"] for r in manifest["cases"]+manifest["negative"])
+          (root/"chrome-receipt.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          print("native chrome fixture",sum(c["pass"] for c in manifest["cases"]),"/",len(manifest["cases"]),"negatives",sum(c["pass"] for c in manifest["negative"]),"/",len(manifest["negative"]))
+          if not manifest["pass"]:raise SystemExit(1)
           PY
-          printf '%s' 'IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiJTdHJpY3QgbmF0aXZlIGNvbnRvdXIgcHJvZmlsaW5nIGNvbXBhcmF0b3I7IGNvbnN1bWVzIHJlYWwgaG9zdGVkIFF0IGxvZ3Mgb25seS4KTmV2ZXIgdHJlYXRzIG9sZCBldmlkZW5jZSBhcyB0aW1pbmdzIG9yIGxvd2VycyBtb3ZpbmctZnJhbWUgY3JpdGVyaWEuCiIiIgppbXBvcnQgYXJncGFyc2UsaGFzaGxpYixpbyxqc29uLG1hdGgscmUsc3lzLHppcGZpbGUKZnJvbSBjb2xsZWN0aW9ucyBpbXBvcnQgZGVmYXVsdGRpY3QKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmZyb20gUElMIGltcG9ydCBJbWFnZQoKcGFyc2VyPWFyZ3BhcnNlLkFyZ3VtZW50UGFyc2VyKCkKcGFyc2VyLmFkZF9hcmd1bWVudCgiYXJ0aWZhY3QiLHR5cGU9UGF0aCkKcGFyc2VyLmFkZF9hcmd1bWVudCgiLS1uYXRpdmUtc291cmNlIix0eXBlPVBhdGgscmVxdWlyZWQ9VHJ1ZSkKcGFyc2VyLmFkZF9hcmd1bWVudCgiLS1vdXRwdXQiLHR5cGU9UGF0aCxyZXF1aXJlZD1UcnVlKQphcmdzPXBhcnNlci5wYXJzZV9hcmdzKCkKc3lzLnBhdGguaW5zZXJ0KDAsc3RyKGFyZ3MubmF0aXZlX3NvdXJjZS5yZXNvbHZlKCkpKQpmcm9tIHNoYXBlX2ZpeHR1cmUgaW1wb3J0IGdlb21ldHJ5X21hc2sKcHJvZmlsZXM9e3JbImlkIl06ciBmb3IgciBpbiBqc29uLmxvYWRzKChhcmdzLm5hdGl2ZV9zb3VyY2UvIndhdGNoLXByb2ZpbGVzLmpzb24iKS5yZWFkX3RleHQoKSlbInByb2ZpbGVzIl19CmRlZiBhc3Nlc3MocmVjb3Jkcyxwcm9maWxlLHJlZHVjZWQsc2V0dGluZ3MpOgogZ3JvdXBzPWRlZmF1bHRkaWN0KGxpc3QpCiBmb3IgcmVjb3JkIGluIHJlY29yZHM6Z3JvdXBzWyhyZWNvcmRbInBvcnRfbm9kZSJdLHJlY29yZFsicG9ydF9nZW5lcmF0aW9uIl0pXS5hcHBlbmQocmVjb3JkKQogYWN0aXZlPWdyb3Vwc1socmVjb3Jkc1stMV1bJ3BvcnRfbm9kZSddLHJlY29yZHNbLTFdWydwb3J0X2dlbmVyYXRpb24nXSldCiBhc3NlcnQgbGVuKGFjdGl2ZSk+PTIsIm9ubHkgb25lIGNvbnRvdXIgZnJhbWUiCiBvZmZzZXRzPXtyb3VuZChyWyJvZmZzZXQiXSwyKSBmb3IgciBpbiBhY3RpdmV9CiBhc3NlcnQgbGVuKG9mZnNldHMpPj0yLCJubyBjaGFuZ2VkIGFja25vd2xlZGdlZCBzY3JvbGwgb2Zmc2V0IgogYXNzZXJ0IGxlbih7clsiY29udGVudF9oZWlnaHQiXSBmb3IgciBpbiBhY3RpdmV9KT09MSwidmVydGljYWwgZXh0ZW50IGZlZWRiYWNrIgogbWV0cmljcz1kZWZhdWx0ZGljdChsaXN0KTttYXNrPWdlb21ldHJ5X21hc2socHJvZmlsZVsic2l6ZSJdLHByb2ZpbGVbInNoYXBlIl0pO3Zpc2libGU9MAogZm9yIHIgaW4gYWN0aXZlOgogIHgseSx3LGg9clsicG9ydCJdOyBvZmZzZXQ9clsib2Zmc2V0Il0KICBmb3Igcm93IGluIHJbInJvd3MiXToKICAgcmlkPShyb3dbIm5vZGUiXSxyb3dbImdlbmVyYXRpb24iXSk7bWV0cmljc1tyaWRdLmFwcGVuZChyb3cpCiAgIGFzc2VydCByb3dbIndpZHRoIl0+PTQwIGFuZCByb3dbImhlaWdodCJdPj0zMiwidW5zYWZlIG5hdGl2ZSBoaXQgc2l6ZSIKICAgbHk9cm93WyJ5Il0tb2Zmc2V0CiAgIGlmIGx5Pj0wIGFuZCBseStyb3dbImhlaWdodCJdPD1oOgogICAgYm94PShtYXRoLmZsb29yKHgrcm93WyJ4Il0pLG1hdGguZmxvb3IoeStseSksbWF0aC5jZWlsKHgrcm93WyJ4Il0rcm93WyJ3aWR0aCJdKSxtYXRoLmNlaWwoeStseStyb3dbImhlaWdodCJdKSkKICAgIGFzc2VydCAwPD1ib3hbMF08Ym94WzJdPD1wcm9maWxlWyJzaXplIl1bMF0gYW5kIDA8PWJveFsxXTxib3hbM108PXByb2ZpbGVbInNpemUiXVsxXSwicm93IG91dHNpZGUgZGlzcGxheSIKICAgIGFzc2VydCBtYXNrLmNyb3AoYm94KS5nZXRleHRyZW1hKCk9PSgyNTUsMjU1KSwiY29tcGxldGUgbmF0aXZlIHJvdyBjcm9zc2VkIHBoeXNpY2FsIG1hc2siCiAgICB2aXNpYmxlKz0xCiBhc3NlcnQgdmlzaWJsZT4wLCJubyBmdWxseSB2aXNpYmxlIGNvbnRvdXIgcm93cyIKIHdpZHRocz17c3RyKGspOltyWyJ3aWR0aCJdIGZvciByIGluIHZdIGZvciBrLHYgaW4gbWV0cmljcy5pdGVtcygpfQogZm9yIHYgaW4gbWV0cmljcy52YWx1ZXMoKToKICBhc3NlcnQgbGVuKHtyWyJoZWlnaHQiXSBmb3IgciBpbiB2fSk9PTEsImFjdHVhbCBuYXRpdmUgcm93IGhlaWdodCBkcmlmdCIKICBjZW50ZXJzPVtyWyJ4Il0rclsid2lkdGgiXS8yIGZvciByIGluIHZdCiAgYXNzZXJ0IG1heChjZW50ZXJzKS1taW4oY2VudGVycyk8PTEuNSwibmF0aXZlIHJvdyBjZW50ZXIgZHJpZnQiCiBjaGFuZ2VkPWFueShsZW4oc2V0KHYpKT4xIGZvciB2IGluIHdpZHRocy52YWx1ZXMoKSkKIGFzc2VydCBjaGFuZ2VkPT0ocHJvZmlsZVsic2hhcGUiXSE9InNxdWFyZSIpLCJyb3VuZC9mbGF0IG1vcnBoIG9yIHNxdWFyZSBpbnZhcmlhbmNlIG1pc3NpbmciCiBzZW50PW1heChyWyJzZW50Il0gZm9yIHIgaW4gYWN0aXZlKTtjb2FsZXNjZWQ9bWF4KHJbImNvYWxlc2NlZCJdIGZvciByIGluIGFjdGl2ZSkKIGlmIHJlZHVjZWQ6YXNzZXJ0IHNlbnQ9PTAsInJlZHVjZWQgY29udG91ciBtb3Rpb24gc2VudCBpbnRlcm1lZGlhdGUgc2FtcGxlcyIKIGVsc2U6CiAgYXNzZXJ0IHNlbnQ+PTIsIm5vIGFjdHVhbCBpbnRlcm1lZGlhdGUgbW90aW9uIHN1Ym1pc3Npb25zIgogIGFzc2VydCBsZW4oe3JvdW5kKHJbIm9mZnNldCJdLDIpIGZvciByIGluIGFjdGl2ZSBpZiByWyJuYXRpdmVfbW90aW9uIl19KT49Miwibm8gYWN0dWFsIG1vdmluZyBjb250b3VyIGZyYW1lcyIKIHJldHVybiB7Im9mZnNldHMiOnNvcnRlZChvZmZzZXRzKSwid2lkdGhzIjp3aWR0aHMsInZpc2libGVfc2FmZV9yb3dzIjp2aXNpYmxlLCJtb3Rpb25fc2FtcGxlcyI6c2VudCwiY29hbGVzY2VkX3NhbXBsZXMiOmNvYWxlc2NlZCwic3RhYmxlX2V4dGVudCI6YWN0aXZlWzBdWyJjb250ZW50X2hlaWdodCJdfQoKCmRlZiBxdWFudGlsZXModmFsdWVzKToKIHZhbHVlcz1zb3J0ZWQodmFsdWVzKQogaWYgbm90IHZhbHVlczpyZXR1cm4gTm9uZQogcmV0dXJuIHsiY291bnQiOmxlbih2YWx1ZXMpLCJwNTBfdXMiOnJvdW5kKHZhbHVlc1ttYXgoMCxtYXRoLmNlaWwobGVuKHZhbHVlcykqLjUwKS0xKV0sMiksInA5NV91cyI6cm91bmQodmFsdWVzW21heCgwLG1hdGguY2VpbChsZW4odmFsdWVzKSouOTUpLTEpXSwyKSwibWF4X3VzIjpyb3VuZCh2YWx1ZXNbLTFdLDIpfQoKZGVmIHByb2ZpbGVfdGltaW5ncyh0cmFjZSk6CiBwcm9mPVtqc29uLmxvYWRzKGxpbmUuc3BsaXQoImFjdHVhbCBuYXRpdmUgY29udG91ciBwcm9maWxlICIsMSlbMV0pIGZvciBsaW5lIGluIHRyYWNlLnNwbGl0bGluZXMoKSBpZiAiYWN0dWFsIG5hdGl2ZSBjb250b3VyIHByb2ZpbGUgIiBpbiBsaW5lXQogYXNzZXJ0IHByb2YsIm5vIGFjdHVhbCBuYXRpdmUgZnJhbWUtY29ycmVsYXRlZCBwcm9maWxpbmcgcmVjZWlwdHMiCiBhc3NlcnQgW3JbInByb2ZpbGVfaWQiXSBmb3IgciBpbiBwcm9mXT09bGlzdChyYW5nZSgxLGxlbihwcm9mKSsxKSksIm1pc3NpbmcsIGR1cGxpY2F0ZWQgb3Igb3ZlcmxhcHBpbmcgcHJvZmlsZSByZXF1ZXN0IElEcyIKIGFzc2VydCBsZW4oe3JbInNjZW5lX3NlcmlhbCJdIGZvciByIGluIHByb2Z9KT09bGVuKHByb2YpLCJkdXBsaWNhdGUgbmF0aXZlIGZyYW1lIHNlcmlhbCIKIGZvciByIGluIHByb2Y6CiAgYXNzZXJ0IHJbInNjZW5lX3Rva2VuIl09PXJbImFja25vd2xlZGdlZF90b2tlbiJdIGFuZCByWyJzdGF0dXMiXSBpbiAoIkFwcGxpZWQiLCJOb0NoYW5nZSIpCiAgYXNzZXJ0IHJbInJvdW5kdHJpcF91cyJdPj1yWyJzY2VuZV9yZWNlaXZlX3VzIl0+PTAgYW5kIHJbInR1cm5fdXMiXT49MCBhbmQgclsic3RhZ2VfdXMiXT49MAogIGFzc2VydCByWyJxdF9tZXRyaWNfY291bnQiXT49MCBhbmQgclsicXRfbWV0cmljX3VzIl0+PTAKIGtleXM9KCJ0dXJuX3VzIiwic3RhZ2VfdXMiLCJxdF9tZXRyaWNfdXMiLCJzY2VuZV9yZWNlaXZlX3VzIiwicHJlc2VudGF0aW9uX2FmdGVyX3NjZW5lX3VzIiwicm91bmR0cmlwX3VzIikKIHJlc3VsdD17fQogZm9yIGNhdGVnb3J5LGdyb3VwIGluICgoIm1vdmluZyIsW3AgZm9yIHAgaW4gcHJvZiBpZiBwWyJtb3Rpb24iXV0pLCgic2V0dGxlZCIsW3AgZm9yIHAgaW4gcHJvZiBpZiBub3QgcFsibW90aW9uIl1dKSk6CiAgcmVzdWx0W2NhdGVnb3J5XT17ImNvdW50IjpsZW4oZ3JvdXApLCJtZXRyaWNfcmVxdWVzdHMiOnN1bShyWyJxdF9tZXRyaWNfY291bnQiXSBmb3IgciBpbiBncm91cCl9CiAgZm9yIGsgaW4ga2V5czpyZXN1bHRbY2F0ZWdvcnldW2tdPXF1YW50aWxlcyhbcltrXSBmb3IgciBpbiBncm91cF0pCiByZXR1cm4gcmVzdWx0Cgp6PXppcGZpbGUuWmlwRmlsZShhcmdzLmFydGlmYWN0KQptYW5pZmVzdD1qc29uLmxvYWRzKHoucmVhZCgiY29udG91ci1wcm9maWxlL21hbmlmZXN0Lmpzb24iKSkKcmVzdWx0PXsic2NvcGUiOiJBY3R1YWwgbmF0aXZlIFF0IHN5bnRoZXRpYyBwb2ludGVyIGRyYWdzIGF0IHR3byBleHBsaWNpdGx5IG1lYXN1cmVkIHBhY2VzOyBzYW1lIHN0cmljdCBtb3ZpbmcgZnJhbWUgdGhyZXNob2xkOyBubyBwaHlzaWNhbC13YXRjaCBjbGFpbS4iLCJhcnRpZmFjdF9zaGEyNTYiOmhhc2hsaWIuc2hhMjU2KGFyZ3MuYXJ0aWZhY3QucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSwiY2FzZXMiOltdfQpmb3IgYyBpbiBtYW5pZmVzdFsiY2FzZXMiXToKIHByb2ZpbGU9cHJvZmlsZXNbY1sicHJvZmlsZSJdXTtuYW1lPWNbImNhc2UiXTtwcmVmaXg9ZiJjb250b3VyLXByb2ZpbGUve2NbJ3Byb2ZpbGUnXX0ve25hbWV9IgogbG9nPXoucmVhZChwcmVmaXgrIi5sb2ciKTt0cmFjZT1sb2cuZGVjb2RlKCk7cmVjb3Jkcz1banNvbi5sb2FkcyhsaW5lLnNwbGl0KCJhY3R1YWwgc2hhcmVkIGNvbnRvdXIgbW90aW9uIHJlY2VpcHQgIiwxKVsxXSkgZm9yIGxpbmUgaW4gdHJhY2Uuc3BsaXRsaW5lcygpIGlmICJhY3R1YWwgc2hhcmVkIGNvbnRvdXIgbW90aW9uIHJlY2VpcHQgIiBpbiBsaW5lXQogb3V0PXsicHJvZmlsZSI6Y1sicHJvZmlsZSJdLCJjYXNlIjpuYW1lLCJsb2dfc2hhMjU2IjpoYXNobGliLnNoYTI1Nihsb2cpLmhleGRpZ2VzdCgpLCJuYXRpdmVfcHJvY2Vzc19leGl0IjpjWyJleGl0Il0sInN0YXR1cyI6ImZhaWxlZCJ9CiB0cnk6CiAgYXNzZXJ0IGNbImV4aXQiXT09MAogIGFzc2VydCAiYWN0dWFsIG5hdGl2ZSBRdCB0ZXh0IG1lYXN1cmVtZW50IHJlY2VpcHQiIGluIHRyYWNlIGFuZCAibmF0aXZlIHN0b2NrIExpc3RSb3cgZml0cyIgaW4gdHJhY2UKICBhc3NlcnQgZid2ZXJpZmllZCBmdWxseSB2aXNpYmxlIG5hdGl2ZSBzdG9jayBhY2Nlc3NpYmxlIHJvdyAie2NbImV4cGVjdGVkIl19IicgaW4gdHJhY2UKICBhc3NlcnQgIm5hdGl2ZSBzY3JvbGwgcmVhY2hlZCBib3R0b20iIGluIHRyYWNlCiAgZm9yIGFjdGlvbiBpbiBjWyJhY3Rpb25zIl06CiAgIGlmIGFjdGlvbi5zdGFydHN3aXRoKCJ0b3VjaDoiKTphc3NlcnQgZiduYXRpdmUgc3ludGhldGljIHRvdWNoIGFjdGlvbiAie2FjdGlvbls2Ol19IicgaW4gdHJhY2UKICBwYWNlcz1yZS5maW5kYWxsKHIiYWN0dWFsIG5hdGl2ZSBzY3JvbGwgZHJhZyAuKiBwYWNlIChub3JtYWx8ZmFzdCkgYWN0dWFsX21zIChcZCspIix0cmFjZSkKICBhc3NlcnQgcGFjZXMgYW5kIGFsbChwYWNlPT1jWyJwYWNlIl0gZm9yIHBhY2UsXyBpbiBwYWNlcyksIm5hdGl2ZSBkcmFnIHBhY2UgcmVjZWlwdCBtaXNzaW5nIgogIG91dFsiYWN0dWFsX2RyYWdfbXMiXT1baW50KG1zKSBmb3IgXyxtcyBpbiBwYWNlc10KICBpZiBjWyJwYWNlIl09PSJub3JtYWwiOmFzc2VydCBhbGwoMzYwPD1tczw9NzAwIGZvciBtcyBpbiBvdXRbImFjdHVhbF9kcmFnX21zIl0pLCJub3JtYWwgcmVhbCBtb25vdG9uaWMgcGFjZSBub3Qgb2JzZXJ2ZWQiCiAgZWxzZTphc3NlcnQgYWxsKDcyPD1tczw9MjUwIGZvciBtcyBpbiBvdXRbImFjdHVhbF9kcmFnX21zIl0pLCJmYXN0IHJlYWwgbW9ub3RvbmljIHBhY2Ugbm90IG9ic2VydmVkIgogIGRlbGl2ZXJlZD1yZS5maW5kYWxsKHIiYWN0dWFsIHBhY2VkIG5hdGl2ZSBwb2ludGVyIHNhbXBsZSAoXGQrKSBlbGFwc2VkX21zIChcZCspIGV2ZW50X2RlbHRhX21zIChcZCspIGNvbnRlbnRfeSAoLT9cZCsoPzpcLlxkKyk/KD86W2VFXVsrLV0/XGQrKT8pIix0cmFjZSkKICBzYW1wbGVfY291bnQ9MTggaWYgY1sicGFjZSJdPT0ibm9ybWFsIiBlbHNlIDYKICBhc3NlcnQgbGVuKGRlbGl2ZXJlZCk9PXNhbXBsZV9jb3VudCpsZW4ocGFjZXMpLCJhY3R1YWwgbmF0aXZlIHBvaW50ZXIgc2FtcGxlIHJlY2VpcHRzIG1pc3NpbmciCiAgZm9yIHN0YXJ0IGluIHJhbmdlKDAsbGVuKGRlbGl2ZXJlZCksc2FtcGxlX2NvdW50KToKICAgZ3JvdXA9ZGVsaXZlcmVkW3N0YXJ0OnN0YXJ0K3NhbXBsZV9jb3VudF0KICAgYXNzZXJ0IFtpbnQoeFswXSkgZm9yIHggaW4gZ3JvdXBdPT1saXN0KHJhbmdlKDEsc2FtcGxlX2NvdW50KzEpKQogICBhc3NlcnQgYWxsKGludCh4WzJdKT4wIGZvciB4IGluIGdyb3VwKSBhbmQgYWxsKGludChiWzFdKT5pbnQoYVsxXSkgZm9yIGEsYiBpbiB6aXAoZ3JvdXAsZ3JvdXBbMTpdKSkKICBhc3NlcnQgbGVuKHtyb3VuZChmbG9hdCh4WzNdKSwyKSBmb3IgeCBpbiBkZWxpdmVyZWR9KT49MiwiYWN0dWFsIG5hdGl2ZSBjb250ZW50WSBkaWQgbm90IG1vdmUgYWNyb3NzIHBhY2VkIHBvaW50ZXIgc2FtcGxlcyIKICBvdXRbImFjdHVhbF9wb2ludGVyX3NhbXBsZXMiXT1beyJpbmRleCI6aW50KHhbMF0pLCJlbGFwc2VkX21zIjppbnQoeFsxXSksImV2ZW50X2RlbHRhX21zIjppbnQoeFsyXSksImNvbnRlbnRfeSI6ZmxvYXQoeFszXSl9IGZvciB4IGluIGRlbGl2ZXJlZF0KICBvdXRbInRpbWluZ3MiXT1wcm9maWxlX3RpbWluZ3ModHJhY2UpCiAgb3V0WyJvYnNlcnZlZF9tb3Rpb25fc3VibWlzc2lvbnMiXT1tYXgoKHJbInNlbnQiXSBmb3IgciBpbiByZWNvcmRzKSxkZWZhdWx0PTApCiAgb3V0WyJvYnNlcnZlZF9jb2FsZXNjZWRfc2FtcGxlcyJdPW1heCgoclsiY29hbGVzY2VkIl0gZm9yIHIgaW4gcmVjb3JkcyksZGVmYXVsdD0wKQogIG91dFsib2JzZXJ2ZWRfYWNrbm93bGVkZ2VkX29mZnNldHMiXT1bclsib2Zmc2V0Il0gZm9yIHIgaW4gcmVjb3Jkc10KICAjIE9yaWdpbmFsIG5hdGl2ZSBnZW9tZXRyeSBhbmQgbW92aW5nLWZyYW1lIHRocmVzaG9sZHMgcmVtYWluIGV4YWN0OwogICMgY29sbGVjdCB0aW1pbmcgZXZlbiB3aGVuIGEgZmFzdCBhZHZlcnNhcmlhbCBjYXNlIGZhaWxzLgogIG91dFsibW90aW9uIl09YXNzZXNzKHJlY29yZHMscHJvZmlsZSxGYWxzZSxuYW1lLnN0YXJ0c3dpdGgoInNldHRpbmdzIikpCiAgcmF3PXoucmVhZChwcmVmaXgrIi5wbmciKTtpbT1JbWFnZS5vcGVuKGlvLkJ5dGVzSU8ocmF3KSk7YXNzZXJ0IGltLnNpemU9PXR1cGxlKHByb2ZpbGVbInNpemUiXSkKICBvdXQudXBkYXRlKHN0YXR1cz0icGFzcyIscmF3X3NoYTI1Nj1oYXNobGliLnNoYTI1NihyYXcpLmhleGRpZ2VzdCgpKQogZXhjZXB0IEV4Y2VwdGlvbiBhcyBleGM6b3V0WyJmYWlsdXJlIl09c3RyKGV4YykKIHJlc3VsdFsiY2FzZXMiXS5hcHBlbmQob3V0KQogcHJpbnQobmFtZSxvdXRbInN0YXR1cyJdLG91dC5nZXQoImZhaWx1cmUiLCIiKSwiZHJhZ19tcyIsb3V0LmdldCgiYWN0dWFsX2RyYWdfbXMiKSwibW92aW5nX3RpbWluZyIsb3V0LmdldCgidGltaW5ncyIse30pLmdldCgibW92aW5nIiksZmx1c2g9VHJ1ZSkKYXJncy5vdXRwdXQud3JpdGVfdGV4dChqc29uLmR1bXBzKHJlc3VsdCxpbmRlbnQ9MikrIlxuIikKcmFpc2UgU3lzdGVtRXhpdCgwIGlmIGFsbChjWyJzdGF0dXMiXT09InBhc3MiIGZvciBjIGluIHJlc3VsdFsiY2FzZXMiXSkgZWxzZSAxKQo=' | base64 --decode > "$evidence/profile-assessor.py"
-          test "$(sha256sum "$evidence/profile-assessor.py" | cut -d' ' -f1)" = 4e9bfd3690d5265f195edc2a2171a78236b6188761042e44df1088e816ea20b8
-          python3 "$evidence/profile-assessor.py" "$RUNNER_TEMP/native-profile-input.zip" --native-source exact-sdk/host/asteroid/qt/pairs/native --output "$evidence/profile-receipt.json" | tee "$evidence/profile-summary.log"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Preserve native fixture captures and raw receipt
         if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-contour-paced-profile
+          name: asteroid-native-chrome-fixture
           path: ${{ runner.temp }}/native-frame-evidence/
+          if-no-files-found: error
           retention-days: 7
-          if-no-files-found: warn
