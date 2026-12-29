@@ -37,6 +37,63 @@ jobs:
           WAWONA_CI_FORCE_TIP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: cargo xtask ci tip
 
+  north-star:
+    name: "Check: North Star laws (Bend 2 kernel)"
+    needs: tip
+    if: needs.tip.outputs.is_tip == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xtask
+        with:
+          key: verify-north-star
+      # Cache only release archives, not an executable proof kernel.
+      # Verify hashes even after a cache hit.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/north-star-archives
+          key: north-star-linux-x64-bend-2.0.40-lean-4.34.0-v1
+      - name: Install verified host-only proof tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          archives="$RUNNER_TEMP/north-star-archives"
+          tools="$RUNNER_TEMP/north-star-tools"
+          mkdir -p "$archives" "$tools/lean"
+          bend="$archives/bend.tar.gz"
+          lean="$archives/lean.tar.zst"
+          test -f "$bend" || curl --fail --location --retry 3 -o "$bend" \
+            https://github.com/bendlang/bend/releases/download/v2.0.40/bend-2.0.40-linux-x64.tar.gz
+          test -f "$lean" || curl --fail --location --retry 3 -o "$lean" \
+            https://github.com/leanprover/lean4/releases/download/v4.34.0/lean-4.34.0-linux.tar.zst
+          printf '%s  %s\n' c9ff8d67bd903fb6ad9a26b43d8a62c01021de82a44d55ce4a3dcd4732113d6b "$bend" | sha256sum --check --strict
+          printf '%s  %s\n' caaa98356098c85dc0fcbbd28e1ec66f39eb6551829972b752ff20e1286b646b "$lean" | sha256sum --check --strict
+          tar -xzf "$bend" -C "$tools"
+          tar --zstd -xf "$lean" -C "$tools/lean" --strip-components=1
+          test -x "$tools/bend/bin/bend"
+          test -x "$tools/lean/bin/lean"
+          echo "$tools/lean/bin" >> "$GITHUB_PATH"
+          echo "BEND=$tools/bend/bin/bend" >> "$GITHUB_ENV"
+      - name: Verify retained laws, platform inventory and mathematical proofs
+        env:
+          TRUSTED_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          BEND_NO_TELEMETRY: "1"
+        run: |
+          set -euo pipefail
+          [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$TRUSTED_BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$TRUSTED_BASE"
+          cargo xtask prove bend --trusted-base "$TRUSTED_BASE" --out verification-out/bend.ndjson
+          cargo test --locked --manifest-path xtask/Cargo.toml --test north_star
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ndjson-north-star
+          path: verification-out/bend.ndjson
+
   formal:
     name: "Check: Rust proofs (Kani / Verus / Miri)"
     needs: tip
@@ -239,7 +296,7 @@ jobs:
     # A cancelled dependency is a non-success, not a reason to suppress the
     # required reporter. Workflow cancellation may still cancel this job.
     if: always()
-    needs: [tip, formal, heavy, c-owned, swift, kotlin, product-nixfree]
+    needs: [tip, north-star, formal, heavy, c-owned, swift, kotlin, product-nixfree]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -253,6 +310,7 @@ jobs:
           TIP_RESULT: ${{ needs.tip.result }}
           TIP_IS_TIP: ${{ needs.tip.outputs.is_tip }}
           TIP_REASON: ${{ needs.tip.outputs.reason }}
+          NORTH_STAR: ${{ needs.north-star.result }}
           FORMAL: ${{ needs.formal.result }}
           HEAVY: ${{ needs.heavy.result }}
           C: ${{ needs.c-owned.result }}

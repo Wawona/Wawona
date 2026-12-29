@@ -80,7 +80,7 @@ cargo xtask secrets ruleset Wawona/Wawona
 - Second sanitize/clamp/keycode implementation
 - Bend-2-generated C product logic
 - A second Bend navigation stack beside Exact `back` / `open` / `select`
-- Dropping, renaming, or rewriting a `LAWS.bend` law without updating `verification/bend/laws.lock` in the same edit
+- Dropping or rewriting an accepted law or platform obligation in an ordinary PR; the trusted-base comparison in `cargo xtask prove bend` rejects this even if the candidate updates its lock.
 - Dafny, F*, KeY, JML, Lean, CompCert, seL4 rewrite as product code
 - ACSL that certifies a stub as the compositor
 - Calling research-prover warnings a completed proof

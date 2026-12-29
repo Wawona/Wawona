@@ -9,6 +9,7 @@ case "$mode" in
     heading="Verification"
     description="Safety checks on shared helpers. Not the full app installers."
     rows=(
+      "North Star laws:${NORTH_STAR-}"
       "Rust proofs:${FORMAL-}"
       "Rust fuzz:${HEAVY-}"
       "C helpers:${C-}"

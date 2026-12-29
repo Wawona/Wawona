@@ -5,6 +5,7 @@
 //! (docs/verification-matrix.md).
 
 mod native;
+mod north_star;
 
 use crate::util::*;
 use crate::verify::report;
@@ -50,7 +51,7 @@ enum LaneName {
     /// Android unit tests, detekt, lint, JBMC and Java PathFinder.
     Kotlin(Out),
     /// Bend 2 laws for the `wawona-laws` helpers. Specification only. No product C.
-    Bend(Out),
+    Bend(BendOut),
     /// Install a Kani release tarball and its toolchain (Linux CI).
     InstallKani {
         #[arg(default_value = KANI)]
@@ -67,10 +68,20 @@ struct Out {
     out: Option<PathBuf>,
 }
 
+#[derive(clap::Args)]
+struct BendOut {
+    #[command(flatten)]
+    output: Out,
+    /// Immutable trusted base commit (required in PR CI). Existing laws and
+    /// platform obligations must be preserved relative to this commit.
+    #[arg(long)]
+    trusted_base: Option<String>,
+}
+
 /// Checker plus kernel verdict for `verification/bend`. No product output.
 pub fn bend_gate() -> Result<()> {
     std::env::set_current_dir(root())?;
-    bend(Lane::new("bend", root().join("verification-out/bend.ndjson"))?)
+    bend(Lane::new("bend", root().join("verification-out/bend.ndjson"))?, None)
 }
 
 pub fn main(a: Args) -> Result<()> {
@@ -84,7 +95,7 @@ pub fn main(a: Args) -> Result<()> {
         LaneName::C(o) => native::c(Lane::new("c", out("c", o))?),
         LaneName::Swift(o) => native::swift(Lane::new("swift", out("swift", o))?),
         LaneName::Kotlin(o) => native::kotlin(Lane::new("kotlin", out("kotlin", o))?),
-        LaneName::Bend(o) => bend(Lane::new("bend", out("bend", o))?),
+        LaneName::Bend(o) => bend(Lane::new("bend", out("bend", o.output))?, o.trusted_base.as_deref()),
         LaneName::InstallKani { version, target } => install_kani(&version, &target),
     }
 }
@@ -472,9 +483,23 @@ fn install_kani(version: &str, target: &str) -> Result<()> {
 }
 
 /// Bend 2 checker and `--verdict` on `verification/bend`. Generated C stays out.
-fn bend(lane: Lane) -> Result<()> {
+fn bend(lane: Lane, trusted_base: Option<&str>) -> Result<()> {
     let dir = root().join(BEND_DIR);
+    let mut invalid = false;
+    if let Some(base) = trusted_base {
+        if let Err(error) = north_star_baseline(base, &dir) {
+            invalid = true;
+            lane.error(
+                "bend",
+                "platforms.json / verification/bend/laws.lock",
+                "north-star-retention",
+                &error,
+                "preserve accepted laws and every platform obligation; new obligations may be added",
+            );
+        }
+    }
     if let Err(drift) = bend_law_lock(&dir) {
+        invalid = true;
         lane.error(
             "bend",
             "verification/bend/laws.lock",
@@ -487,6 +512,7 @@ fn bend(lane: Lane) -> Result<()> {
         let path = entry?.path();
         let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
         if matches!(ext, "c" | "h" | "o" | "js") {
+            invalid = true;
             let rel = path.strip_prefix(root()).unwrap_or(&path).display().to_string();
             lane.error(
                 "bend",
@@ -505,15 +531,13 @@ fn bend(lane: Lane) -> Result<()> {
             "bend is not installed",
             "curl -fsSL https://bend-lang.com/install.sh -o install-bend.sh && sh install-bend.sh",
         );
-        return lane.finish();
+        lane.finish()?;
+        bail!("Bend executable missing");
     };
     let version = bend_cmd(&bin).arg("version").output()?;
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&version.stdout),
-        String::from_utf8_lossy(&version.stderr)
-    );
-    if !text.contains(BEND) {
+    let text = format!("{}{}", String::from_utf8_lossy(&version.stdout), String::from_utf8_lossy(&version.stderr));
+    if !version.status.success() || !text.lines().any(|line| line.trim() == format!("bend {BEND}")) {
+        invalid = true;
         lane.error(
             "bend",
             BEND_DIR,
@@ -523,17 +547,14 @@ fn bend(lane: Lane) -> Result<()> {
         );
     }
     for args in [vec!["PROOF.bend"], vec!["PROOF.bend", "--verdict"]] {
-        let out = bend_cmd(&bin)
-            .args(&args)
-            .current_dir(&dir)
-            .output()
-            .with_context(|| format!("run {}", args.join(" ")))?;
-        if !out.status.success() {
-            let combined = format!(
-                "{}{}",
-                String::from_utf8_lossy(&out.stdout),
-                String::from_utf8_lossy(&out.stderr)
-            );
+        let out =
+            bend_cmd(&bin).args(&args).current_dir(&dir).output().with_context(|| format!("run {}", args.join(" ")))?;
+        let combined = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        if !out.status.success()
+            || !combined.lines().any(|line| line.trim() == "ALL PROOFS CHECK")
+            || combined.contains("SOME PROOFS FAIL")
+        {
+            invalid = true;
             lane.error(
                 "bend",
                 "verification/bend/PROOF.bend",
@@ -543,7 +564,37 @@ fn bend(lane: Lane) -> Result<()> {
             );
         }
     }
-    lane.finish()
+    lane.finish()?;
+    if invalid {
+        bail!("North Star / Bend gate failed");
+    }
+    Ok(())
+}
+
+/// A PR's own edits to a lock cannot authorize dropping existing laws.
+/// The CI caller supplies the immutable base commit from its trusted event.
+fn north_star_baseline(base: &str, dir: &Path) -> Result<(), String> {
+    if base.len() != 40 || !base.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("trusted base must be a full Git commit SHA".into());
+    }
+    let read_base = |path: &str| -> Result<String, String> {
+        let out = Command::new("git")
+            .current_dir(root())
+            .args(["show", &format!("{base}:{path}")])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(format!("trusted base lacks {path}: {}", String::from_utf8_lossy(&out.stderr)));
+        }
+        String::from_utf8(out.stdout).map_err(|e| e.to_string())
+    };
+    let old_laws = north_star::parse_lock(&read_base("verification/bend/laws.lock")?)?;
+    let new_laws = north_star::parse_lock(&std::fs::read_to_string(dir.join("laws.lock")).map_err(|e| e.to_string())?)?;
+    north_star::retained(&old_laws, &new_laws)?;
+    let old_targets = north_star::platforms(&read_base("platforms.json")?)?;
+    let new_targets =
+        north_star::platforms(&std::fs::read_to_string(root().join("platforms.json")).map_err(|e| e.to_string())?)?;
+    north_star::retained(&old_targets, &new_targets)
 }
 
 /// `laws.lock` is the approval record for `LAWS.bend`. A dropped, renamed, or
@@ -575,6 +626,7 @@ fn bend_law_lock(dir: &Path) -> Result<(), String> {
     }
     flush(&mut name, &mut body, &mut found);
     let lock = std::fs::read_to_string(dir.join("laws.lock")).map_err(|e| e.to_string())?;
+    north_star::parse_lock(&lock)?;
     let mut locked: Vec<(String, String)> = Vec::new();
     for line in lock.lines() {
         if line.is_empty() || line.starts_with('#') {
@@ -615,6 +667,7 @@ fn hex_sha256(text: &str) -> String {
 fn bend_cmd(bin: &Path) -> Command {
     let mut cmd = Command::new(bin);
     cmd.env("BEND_NO_TELEMETRY", "1");
+    cmd.env_remove("BENDTT");
     if let Some(home) = std::env::var_os("HOME") {
         let home = PathBuf::from(home);
         let mut path = OsString::from(home.join(".elan/bin"));

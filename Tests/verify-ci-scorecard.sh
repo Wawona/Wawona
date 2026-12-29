@@ -9,7 +9,7 @@ export GITHUB_SHA=1234567890123456789012345678901234567890
 
 reset_case() {
   export TIP_RESULT=success TIP_IS_TIP=true TIP_REASON=pull_request
-  export FORMAL=success HEAVY=success C=success SWIFT=success KOTLIN=success NIXFREE=success
+  export NORTH_STAR=success FORMAL=success HEAVY=success C=success SWIFT=success KOTLIN=success NIXFREE=success
   export PRODUCTS=success E2E_IOS=success E2E_ANDROID=success E2E_MACOS=success E2E_LINUX=success
 }
 assert_case() {
@@ -46,7 +46,7 @@ count=0
 statuses=(failure cancelled canceled abandoned skipped unknown '' neutral timed_out action_required stale)
 for mode in verification products; do
   if [[ "$mode" == verification ]]; then
-    lanes=(FORMAL HEAVY C SWIFT KOTLIN NIXFREE)
+    lanes=(NORTH_STAR FORMAL HEAVY C SWIFT KOTLIN NIXFREE)
   else
     lanes=(PRODUCTS E2E_IOS E2E_ANDROID E2E_MACOS E2E_LINUX)
   fi
