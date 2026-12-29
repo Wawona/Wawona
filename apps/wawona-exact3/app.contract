@@ -470,7 +470,9 @@ component Wawona:
   // Opening an inspector must never run a client. Fall back within the visible
   // page without overwriting the explicit selection when a filter hides it.
   derive splitLibrary = appleSidebar && nav.tab == "machines" && browsingMachines && (top(nav).name == "machines" || top(nav).name == "detail")
-  derive splitTarget = top(nav).name == "detail" && shownMachines.some(m => m.id == machineId) && (selectedSidebarId == "" || !shownMachines.some(m => m.id == selectedSidebarId)) ? machineId : activeWideMachineId
+  // A filter can empty the sidebar without deleting the inspected profile.
+  derive keepFilteredDetail = splitLibrary && filtering && shownMachines.length == 0 && top(nav).name == "detail" && libraryRows.some(m => m.id == machineId)
+  derive splitTarget = keepFilteredDetail || top(nav).name == "detail" && shownMachines.some(m => m.id == machineId) && (selectedSidebarId == "" || !shownMachines.some(m => m.id == selectedSidebarId)) ? machineId : activeWideMachineId
   task restoreInspector when splitLibrary && catalogReady && !pending(catalogHits) && splitTarget != machineId key=splitTarget:
     after(1, reconcileInspector)
   action reconcileInspector:
@@ -2030,7 +2032,7 @@ component Wawona:
               elif e.name == "detail":
                 column navigationKey=`${e.id}` navigationScroll="machine-info" position="absolute" inset=0 display="flex" flex-direction="column" min-height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
                   if usesAppleTabs:
-                    let current = first(machines.filter(m => m.id == e.params.id))
+                    let current = first(libraryRows.filter(m => m.id == e.params.id))
                     let pinned = current?.pinned ?? false
                     header testId="machine-detail-header":
                       h1 (current?.name ?? "Machine")
@@ -2045,7 +2047,7 @@ component Wawona:
                         text "Machines" color="AccentColor"
                   scroll id="machine-info" flex=1 min-height=0 background-color="-exact-grouped-background":
                     column width="100%" align-items="center" background-color="-exact-grouped-background":
-                      for m in machines key=m.id:
+                      for m in (usesAppleTabs ? libraryRows.filter(profile => profile.id == e.params.id) : machines) key=m.id:
                         if m.id == e.params.id:
                           column padding=(usesAppleTabs ? "12px 0" : "20px") gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
                             if !usesAppleTabs:
@@ -2785,7 +2787,7 @@ component MachineConnectForm:
               option "Yellow" value="Yellow"
               option "Purple" value="Purple"
               option "Gray" value="Gray"
-          footer:
+          footer display=(hint == "" ? "none" : "flex"):
             text hint padding-bottom=8 color="-exact-secondary-label"
         if isMac:
           section:
@@ -2820,7 +2822,7 @@ component MachineConnectForm:
                 option value="bridge" "Bridge socket"
                 option value="ssh" "SSH (advanced)"
             footer:
-              text padding-bottom=6 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
+              text white-space="normal" flex-shrink=0 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
           if connect == "bridge" || connect == "container":
             section:
               header:
