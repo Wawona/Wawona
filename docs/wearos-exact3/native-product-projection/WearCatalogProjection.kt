@@ -11,7 +11,7 @@ package exact.android
  */
 object WearCatalogProjection {
     data class Target(val revision: Long, val id: Int, val generation: Int)
-    data class Symbol(val spec: String, val tint: Int?)
+    data class Symbol(val spec: String, val tint: Int?, val widthDp: Float = 0f, val heightDp: Float = 0f)
     data class Row(
         val target: Target?,
         val identity: Pair<Int, Int>,
@@ -87,7 +87,7 @@ object WearCatalogProjection {
                     KIND_TEXT -> if (child.text.isNotBlank()) labels.add(child.text)
                     KIND_IMAGE -> {
                         if (!child.imageUrl.startsWith("symbol:") && !child.imageUrl.startsWith("exact-vec:")) refuse("non-symbol image needs a native mapping")
-                        symbols.add(Symbol(child.imageUrl, if (child.hasTextColor) child.textColor else null))
+                        symbols.add(Symbol(child.imageUrl, if (child.hasTextColor) child.textColor else null, child.shownWidth, child.shownHeight))
                     }
                     KIND_BOX -> Unit
                     else -> refuse("unsupported action descendant")
