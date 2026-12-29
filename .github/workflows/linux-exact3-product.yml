@@ -55,9 +55,11 @@ jobs:
           rustup target add --toolchain 1.100.1 wasm32-unknown-unknown
           git init "$GITHUB_WORKSPACE/../framebuffer-replace"
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" remote add origin https://github.com/Wawona/framebuffer-replace.git
-          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin 5ae418aafcb011153f3fdefa19e8cc741f1918b7
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" fetch --depth=1 origin a7efd496141b077f6a53db10dc440581ed83aaed
           git -C "$GITHUB_WORKSPACE/../framebuffer-replace" checkout --detach FETCH_HEAD
+          test "$(git -C "$GITHUB_WORKSPACE/../framebuffer-replace" rev-parse HEAD)" = a7efd496141b077f6a53db10dc440581ed83aaed
           mkdir -p evidence
+          git -C "$GITHUB_WORKSPACE/../framebuffer-replace" rev-parse HEAD > evidence/framebuffer-sha.txt
           test "$(git -C .deps/src/terminal rev-parse HEAD)" = 607f3f12acdc910726e4d852207d034510207cd7
           git -C .deps/src/terminal rev-parse HEAD | tee evidence/terminal-abi-sha.txt
           printf '%s  %s\n' \
@@ -112,6 +114,12 @@ jobs:
           cargo test --locked --target x86_64-unknown-linux-gnu -p wawona-bridge --features read-only-viewer --lib --bins --tests 2>&1 | tee evidence/bridge-tests.txt
           cargo test --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --lib fresh_primary_never_removes_existing_socket_or_lock_entries 2>&1 | tee evidence/private-socket-test.txt
           grep -q '1 passed; 0 failed' evidence/private-socket-test.txt
+          # Reuse the same compiled root test binary for both portable
+          # CPU composition fixtures from the reviewed framebuffer closure.
+          cargo test --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --lib tests::integration::offscreen_composes_two_wayland_surfaces -- --exact --nocapture 2>&1 | tee evidence/offscreen-compose-test.txt
+          grep -q '1 passed; 0 failed' evidence/offscreen-compose-test.txt
+          cargo test --locked --target x86_64-unknown-linux-gnu --no-default-features --features "smithay-protocols desktop-protocols" --lib tests::fs_compose::filesystem_two_processes_reach_output_contract -- --exact --nocapture 2>&1 | tee evidence/filesystem-compose-test.txt
+          grep -q '1 passed; 0 failed' evidence/filesystem-compose-test.txt
       - name: Build only required actual v2 guest and client executables
         env:
           RUSTUP_TOOLCHAIN: nightly-2026-10-23
