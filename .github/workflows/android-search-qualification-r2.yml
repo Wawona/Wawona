@@ -1,0 +1,84 @@
+name: Android search source qualification
+on:
+  push:
+    branches: [ben/android-search-qualification-r2]
+    paths: ['.github/workflows/android-search-qualification-r2.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-search-qualification-r2
+  cancel-in-progress: false
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: '3'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      EXACT_SOURCE: 'a25cf301ac448f70490322a3aa1c25d0c679d0b3'
+      EXACT_TREE: '52883060e46bf37ac02b53827a4d52e239e69540'
+    steps:
+      - name: Check out sealed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Wawona/exact
+          ref: 'a25cf301ac448f70490322a3aa1c25d0c679d0b3'
+          persist-credentials: false
+      - name: Verify source and provision existing free SDK tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/search-proof"
+          {
+            test "$(git rev-parse HEAD)" = "$EXACT_SOURCE"
+            test "$(git rev-parse HEAD^{tree})" = "$EXACT_TREE"
+            git status --porcelain
+            git rev-parse HEAD HEAD^{tree}
+            rustup toolchain install 1.100.1 --profile minimal
+            rustc +1.100.1 -Vv
+            java -version
+            javac -version
+            kotlinc -version
+            sdk="${ANDROID_HOME:?ANDROID_HOME missing}"
+            if test ! -s "$sdk/platforms/android-36/android.jar"; then
+              sdkmanager "platforms;android-36"
+            fi
+            test -s "$sdk/platforms/android-36/android.jar"
+            sha256sum "$sdk/platforms/android-36/android.jar" Cargo.lock android/hybrid/tests/android-search-field.contract
+          } 2>&1 | tee "$RUNNER_TEMP/search-proof/environment.log"
+      - name: Compile Rust traits and actual Contract fixture admission
+        id: rust
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 test --locked -p exact-android --lib field_unit_tests -- --nocapture 2>&1 | tee "$RUNNER_TEMP/search-proof/rust-contract.log"
+      - name: Compile full and stub Kotlin hosts and execute JVM regressions
+        id: jvm
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.100.1 test --locked -p exact-android --test jvm_regressions android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions -- --ignored --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/search-proof/jvm.log"
+      - name: Archive exact gate outcomes
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/search-proof"
+          printf 'source=%s\ntree=%s\nrust-contract=%s\njvm=%s\nnative-device=not-run\n' "$EXACT_SOURCE" "$EXACT_TREE" '${{ steps.rust.outcome }}' '${{ steps.jvm.outcome }}' > "$RUNNER_TEMP/search-proof/results.txt"
+          cd "$RUNNER_TEMP/search-proof"
+          sha256sum ./*.log results.txt > SHA256SUMS
+      - name: Preserve proof logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-search-qualification-r2
+          path: ${{ runner.temp }}/search-proof/
+          retention-days: 5
+      - name: Fail if any actual gate failed
+        if: always()
+        shell: bash
+        run: |
+          test '${{ steps.rust.outcome }}' = success
+          test '${{ steps.jvm.outcome }}' = success
