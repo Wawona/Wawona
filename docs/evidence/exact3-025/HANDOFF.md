@@ -15,7 +15,7 @@ Wawona PR #257 (`Wawona/Wawona`, `feat/exact3-bridge-matrix-guide`): pinned to `
   - `exact3-023`: `15/15` content-level assertions passed (including `session_start_library_stop`).
   - `exact3-024`: `11/11` strengthened assertions passed (neutral `Gray` tag create/relaunch/delete, unique Settings content, 2x repeated `Start -> Library -> Stop`, `add_save_disposable` + relaunch).
   - `exact3-025`: `7/7` closeout assertions passed (`connection_classification`, `failed_save_pipe_error`, `failed_save_cancel_rollback`, `assign_neutral_tag_to_machine`, `assigned_neutral_persisted`, `clear_optional_tag_save`, `cleared_tag_persisted_relaunch`).
-  - AppKit reference lab (`exact3-021/lab_receipt.json`): `LAB_RC=0`, `failures=[]`, 7 divider positions (`180-320pt`), 4 resize sweep sizes.
+  - AppKit reference lab (`exact3-021/lab_receipt.json`, extracted from the original `exact3-021/lab_receipt.raw.log`; see `exact3-021/lab_receipt.provenance.json`): `LAB_RC=0`, `failures=[]`, 7 divider positions (`180-320pt`), 4 resize sweep sizes.
 
 ## Screenshots
 - [v54_closeout_dark.png](v54_closeout_dark.png) (`1102x814`)

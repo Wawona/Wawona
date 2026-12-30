@@ -16,11 +16,12 @@ BASE=$(cd "$5" && pwd -P)
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 CLIENT_TARGET=${CARGO_TARGET_DIR:-"$ROOT/xtask/target"}
 case "$CLIENT_TARGET" in /*) ;; *) CLIENT_TARGET="$PWD/$CLIENT_TARGET";; esac
-CLIENT="$CLIENT_TARGET/debug/wwn-shm-handshake"
+BUILT_CLIENT="$CLIENT_TARGET/debug/wwn-shm-handshake"
 BUNDLE_ID=com.aspauldingcode.wawona.exact
 umask 077
 OUT_DIR=$(mktemp -d "$BASE/${PREFIX}-proof.XXXXXXXX")
 SYNC_DIR="$OUT_DIR/sync"
+CLIENT="$OUT_DIR/wwn-shm-handshake"
 mkdir "$SYNC_DIR"
 echo "[$PREFIX] OUTPUT=$OUT_DIR"
 
@@ -61,11 +62,25 @@ MARKER="$DATA/tmp/wawona-active-socket.txt"
 
 # Rebuild the repository-owned test client before running proof. Cargo reuses
 # cached objects and resolves only the committed xtask lockfile.
-if ! cargo build --locked --manifest-path "$ROOT/xtask/Cargo.toml" --bin wwn-shm-handshake --target-dir "$CLIENT_TARGET" > "$OUT_DIR/client-build.log" 2>&1; then
+client_build=(cargo build --locked --manifest-path "$ROOT/xtask/Cargo.toml" --bin wwn-shm-handshake --target-dir "$CLIENT_TARGET")
+printf 'EXECUTION_PRODUCT_CHECKOUT=%q\nCLIENT_BUILD_CWD=%q\nOWNED_PROOF_DIR=%q\n' "$ROOT" "$ROOT" "$OUT_DIR"
+printf 'CLIENT_SOURCE=%q\nCLIENT_MANIFEST=%q\nCLIENT_LOCK=%q\n' "$ROOT/xtask/src/bin/wwn-shm-handshake.rs" "$ROOT/xtask/Cargo.toml" "$ROOT/xtask/Cargo.lock"
+printf 'CLIENT_BUILD_ARGV'; printf ' %q' "${client_build[@]}"; printf '\n'
+if ! (cd "$ROOT" && "${client_build[@]}") > "$OUT_DIR/client-build.log" 2>&1; then
   cat "$OUT_DIR/client-build.log" >&2
   fail 'Rust handshake client build failed'
 fi
-[ -x "$CLIENT" ] || fail 'Rust handshake client executable missing'
+[ -x "$BUILT_CLIENT" ] || fail 'Rust handshake client executable missing'
+# Capture once into the owned proof directory; execute only this immutable copy.
+cp "$BUILT_CLIENT" "$CLIENT"
+[ -x "$CLIENT" ] || fail 'captured Rust client not executable'
+CLIENT_SHA256=$(shasum -a 256 "$CLIENT" | awk '{print $1}')
+printf '%s  %s\n' "$CLIENT_SHA256" "wwn-shm-handshake" > "$OUT_DIR/client-executable.sha256"
+printf 'CLIENT_BUILD_EXIT=0 CLIENT_SHA256=%s\n' "$CLIENT_SHA256"
+shasum -a 256 "$OUT_DIR/client-build.log"
+verify_client() {
+  [ "$(shasum -a 256 "$CLIENT" | awk '{print $1}')" = "$CLIENT_SHA256" ] || fail 'captured Rust client changed'
+}
 
 wait_marker() {
   local path=$1 count=$2
@@ -94,10 +109,16 @@ watch() {
   read_socket
   sock1=$READ_SOCKET
   echo "[$PREFIX] SOCK1=$sock1"
-  "$CLIENT" --socket "$sock1" --sync-dir "$SYNC_DIR" --mode full --out "$OUT_DIR/${PREFIX}_wl_full.json" &
+  verify_client
+  local args_full=("$CLIENT" --socket "$sock1" --sync-dir "$SYNC_DIR" --mode full --out "$OUT_DIR/${PREFIX}_wl_full.json")
+  printf 'CLIENT_FULL_ARGV'; printf ' %q' "${args_full[@]}"; printf '\n'
+  "${args_full[@]}" &
   child=$!
   wait "$child"
   child=
+  verify_client
+  printf 'CLIENT_FULL_EXIT=0 CLIENT_SHA256=%s\n' "$CLIENT_SHA256"
+  shasum -a 256 "$OUT_DIR/${PREFIX}_wl_full.json"
   wait_marker "$SYNC_DIR/stopped_1" 120
   n=120
   while [ -e "$sock1" ] || [ -L "$sock1" ]; do
@@ -110,10 +131,16 @@ watch() {
   sock2=$READ_SOCKET
   [ "$sock1" != "$sock2" ] || fail 'restart reused first session socket'
   echo "[$PREFIX] SOCK2=$sock2 (distinct=YES)"
-  "$CLIENT" --socket "$sock2" --sync-dir "$SYNC_DIR" --mode restart --out "$OUT_DIR/${PREFIX}_wl_restart.json" &
+  verify_client
+  local args_restart=("$CLIENT" --socket "$sock2" --sync-dir "$SYNC_DIR" --mode restart --out "$OUT_DIR/${PREFIX}_wl_restart.json")
+  printf 'CLIENT_RESTART_ARGV'; printf ' %q' "${args_restart[@]}"; printf '\n'
+  "${args_restart[@]}" &
   child=$!
   wait "$child"
   child=
+  verify_client
+  printf 'CLIENT_RESTART_EXIT=0 CLIENT_SHA256=%s\n' "$CLIENT_SHA256"
+  shasum -a 256 "$OUT_DIR/${PREFIX}_wl_restart.json"
 }
 watch > "$OUT_DIR/client.log" 2>&1 &
 WATCH_PID=$!

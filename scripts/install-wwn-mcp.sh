@@ -1,23 +1,17 @@
 #!/bin/sh
-# Reproducible native wwn-mcp install (no Nix). Idempotent.
+# Verify an externally installed wwn-mcp venv without running pip from Wawona
+# (keeps `cargo xtask verify no-python` green). External setup docs:
+# https://wawona.io/docs/contributor/wwn-mcp/
 set -eu
 VENV="${WWN_MCP_VENV:-$HOME/.local/venvs/wwn-mcp}"
-ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-SRC="${WWN_MCP_SRC:-$ROOT/../wwn-mcp}"
-PYTHON="${WWN_MCP_PYTHON:-/usr/bin/python3}"
+BIN="$VENV/bin/wwn-mcp"
 
-if [ ! -f "$SRC/pyproject.toml" ]; then
-  echo "missing wwn-mcp checkout at $SRC (set WWN_MCP_SRC)" >&2
-  exit 1
+if [ -x "$BIN" ]; then
+  "$BIN" search --help >/dev/null
+  echo "ok wwn-mcp=$BIN"
+  exit 0
 fi
 
-if [ ! -x "$VENV/bin/python3" ]; then
-  "$PYTHON" -m venv "$VENV"
-  "$VENV/bin/pip" install -U pip wheel setuptools
-fi
-
-"$VENV/bin/pip" install -e "$SRC[all]"
-ln -sf "$ROOT/scripts/wwn-mcp" "$HOME/.local/bin/wwn-mcp" 2>/dev/null || true
-echo "ok venv=$VENV"
-"$ROOT/scripts/wwn-mcp" search --help >/dev/null
-echo "ok launcher scripts/wwn-mcp"
+echo "wwn-mcp not found at $BIN." >&2
+echo "Install externally per https://wawona.io/docs/contributor/wwn-mcp/ and re-run this check." >&2
+exit 1

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   preflight:
-    name: Verify immutable foundation and validation-only delta
+    name: Verify immutable foundation and reviewed repair delta
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -28,7 +28,7 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Confirm exact candidate, retained anchor and untouched product
+      - name: Confirm exact repair, retained anchor and untouched product
         env:
           EVENT_BEFORE: ${{ github.event.before }}
         run: |
@@ -37,14 +37,39 @@ jobs:
           exec > >(tee -a "$evidence/preflight.txt") 2>&1
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$GITHUB_REF" = 'refs/heads/ben/integration-laws-scorecard-1229'
-          test "$EVENT_BEFORE" = 'bf8831123a4a1918afdd8f1b2a1918852b2a0487'
+          test "$EVENT_BEFORE" = 'c22a9541812d09cd0c0191051fc75f9fe821f28c'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = 'bf8831123a4a1918afdd8f1b2a1918852b2a0487'
+          test "$(git rev-parse HEAD^)" = 'c22a9541812d09cd0c0191051fc75f9fe821f28c'
           test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 2
-          printf '%s\n' '.github/workflows/integration-candidate-proof.yml' '.github/workflows/north-star.yml' '.github/workflows/org-quality.yml' '.github/workflows/verify-all.yml' '.github/workflows/wawona-lab.yml' 'AGENTS.md' | LC_ALL=C sort > "$evidence/expected-paths.txt"
+          printf '%s\n' '.github/workflows/integration-candidate-proof.yml' '.github/workflows/org-quality.yml' 'docs/evidence/exact3-021/lab_receipt.json' 'docs/evidence/exact3-021/lab_receipt.provenance.json' 'docs/evidence/exact3-021/lab_receipt.raw.log' 'docs/evidence/exact3-025/HANDOFF.md' 'scripts/install-wwn-mcp.sh' 'scripts/run_ios_xcuitest.sh' 'scripts/wwn-mcp' 'verification/lab/apple-receipt.md' 'verification/lab/src/apple_receipt.rs' | LC_ALL=C sort > "$evidence/expected-paths.txt"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/actual-paths.txt"
           diff -u "$evidence/expected-paths.txt" "$evidence/actual-paths.txt"
           git diff --check HEAD^ HEAD
+          test "$(git rev-parse HEAD^^)" = 'bf8831123a4a1918afdd8f1b2a1918852b2a0487'
+          test "$(git hash-object '.github/workflows/org-quality.yml')" = '3805b17f06b28ff7c6c5c165b28b825a26fb5972'
+          test "$(git ls-tree HEAD -- '.github/workflows/org-quality.yml' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'docs/evidence/exact3-021/lab_receipt.json')" = 'aab606a28d3bc4dbe3e8a6440ebbd0f2a0be2a53'
+          test "$(git ls-tree HEAD -- 'docs/evidence/exact3-021/lab_receipt.json' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'docs/evidence/exact3-021/lab_receipt.provenance.json')" = 'c11abcd2cafce059d4f691be24fbd3c36b3e4dcd'
+          test "$(git ls-tree HEAD -- 'docs/evidence/exact3-021/lab_receipt.provenance.json' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'docs/evidence/exact3-021/lab_receipt.raw.log')" = 'bdd2273eef4e639922c537334e75399228c3249c'
+          test "$(git ls-tree HEAD -- 'docs/evidence/exact3-021/lab_receipt.raw.log' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'docs/evidence/exact3-025/HANDOFF.md')" = '156f3acdca664426a5c68d95749840ace7c3247e'
+          test "$(git ls-tree HEAD -- 'docs/evidence/exact3-025/HANDOFF.md' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'scripts/install-wwn-mcp.sh')" = '023fb4c9140b483e20f6ab85b95eef695df66c08'
+          test "$(git ls-tree HEAD -- 'scripts/install-wwn-mcp.sh' | cut -d' ' -f1)" = '100755'
+          test "$(git hash-object 'scripts/run_ios_xcuitest.sh')" = '9517a905d210fb7dcf0ddcdd2b8e7148976efdd8'
+          test "$(git ls-tree HEAD -- 'scripts/run_ios_xcuitest.sh' | cut -d' ' -f1)" = '100755'
+          test "$(git hash-object 'scripts/wwn-mcp')" = 'b9cc49fd80c296dd5cf9b8da1d25ccf7a3d22987'
+          test "$(git ls-tree HEAD -- 'scripts/wwn-mcp' | cut -d' ' -f1)" = '100755'
+          test "$(git hash-object 'verification/lab/apple-receipt.md')" = 'c4fc13a6c6799fc1d1ad3d6a7cd31f5851b49599'
+          test "$(git ls-tree HEAD -- 'verification/lab/apple-receipt.md' | cut -d' ' -f1)" = '100644'
+          test "$(git hash-object 'verification/lab/src/apple_receipt.rs')" = '6acc2becb1138ebddf721d472f392cd264c33512'
+          test "$(git ls-tree HEAD -- 'verification/lab/src/apple_receipt.rs' | cut -d' ' -f1)" = '100644'
+          test "$(git rev-parse HEAD^:docs/evidence/exact3-021/lab_receipt.json)" = "$(git hash-object docs/evidence/exact3-021/lab_receipt.raw.log)"
+          test "$(sha256sum docs/evidence/exact3-021/lab_receipt.raw.log | cut -d' ' -f1)" = 'fe82c8aa1ae77c6856bcbc9a4220116ac7d68bbd63b9150e7f4af8adbc1c2621'
+          tail -n +2 docs/evidence/exact3-021/lab_receipt.raw.log | cmp - docs/evidence/exact3-021/lab_receipt.json
+          jq -e . docs/evidence/exact3-021/lab_receipt.json >/dev/null
           for pin in 'a2d91220f7957419573f000c64d855016971e449' '557976c140e038c2cc1dcfc83e5ce50121384cc2'; do
             git cat-file -e "$pin^{commit}"
             git merge-base --is-ancestor "$pin" HEAD^
@@ -56,7 +81,7 @@ jobs:
           grep -Fx 'pinned_commit = "26bc873f4128e42d4b4ea964e809fdea25fac940"' exact3-integration.toml
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
           printf 'trusted_law_anchor=%s\nquality_diff_base=%s\n' 'a2d91220f7957419573f000c64d855016971e449' '557976c140e038c2cc1dcfc83e5ce50121384cc2' >> "$evidence/pins.txt"
-          git diff --binary HEAD^ HEAD > "$evidence/validation-only.patch"
+          git diff --binary HEAD^ HEAD > "$evidence/reviewed-repair.patch"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

@@ -52,7 +52,10 @@ jobs:
           while IFS= read -r -d '' path; do
             [[ -f "$path" ]] || continue
             case "$path" in
-              *.json) jq empty "$path" ;;
+              *.json)
+                if jq empty "$path"; then :; else
+                  rc=$?; printf 'invalid JSON in %s\n' "$path" >&2; exit "$rc"
+                fi ;;
               *.sh)
                 if head -n 1 "$path" | grep -q 'bash'; then
                   bash -n "$path"

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "classification": "historical_artifact_format_repair_not_new_runtime_evidence",
+  "original_source_commit": "323e19d1ba4ff41b5faf3241a78ca85f199f0e7d",
+  "original_path": "docs/evidence/exact3-021/lab_receipt.json",
+  "raw_path": "docs/evidence/exact3-021/lab_receipt.raw.log",
+  "raw_bytes": 2109,
+  "raw_sha256": "fe82c8aa1ae77c6856bcbc9a4220116ac7d68bbd63b9150e7f4af8adbc1c2621",
+  "raw_git_blob": "bdd2273eef4e639922c537334e75399228c3249c",
+  "normalized_path": "docs/evidence/exact3-021/lab_receipt.json",
+  "normalized_bytes": 2026,
+  "normalized_sha256": "19f47a2d47e27c9adebb944656adf32490862625a650f0ac96751bd4666d6e45",
+  "normalization": "Remove the single leading ApplePersistence diagnostic line; preserve the exact JSON suffix. Raw original retained byte-for-byte."
+}
