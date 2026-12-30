@@ -2,12 +2,13 @@
 //!
 //! The wawona-windows-host binary is a thin entry point over these modules,
 //! and [embed] lets another application present a Wawona session inside its
-//! own window. The portable parts ([embed::model], [frame], [runtime]) build
-//! and are tested on every host; everything that touches Win32 is
-//! Windows only.
+//! own window. The portable parts ([embed::model], [frame], [input],
+//! [runtime]) build and are tested on every host; everything that touches
+//! Win32 is Windows only.
 
 pub mod embed;
 pub mod frame;
+pub mod input;
 pub mod runtime;
 
 #[cfg(windows)]
@@ -27,7 +28,7 @@ pub mod gpu_capability;
 #[cfg(windows)]
 pub mod ime;
 #[cfg(windows)]
-pub mod input;
+pub mod inject;
 #[cfg(windows)]
 pub mod ipc;
 #[cfg(windows)]
