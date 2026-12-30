@@ -23,6 +23,10 @@ void wwn_tip_set_output_size(WwnTipHandle *handle, uint32_t w, uint32_t h);
 int wwn_tip_copy_frame(WwnTipHandle *handle, WwnTipFrame *out);
 void wwn_tip_destroy(WwnTipHandle *handle);
 int wwn_tip_inject_test_pattern(WwnTipHandle *handle, uint32_t width, uint32_t height);
+/** Spawn in-process magenta-X wl_shm demo client (real client pixels). */
+int wwn_tip_start_demo_client(WwnTipHandle *handle);
+char *wwn_tip_socket_path(WwnTipHandle *handle);
+void wwn_tip_string_free(char *s);
 
 #ifdef __cplusplus
 }

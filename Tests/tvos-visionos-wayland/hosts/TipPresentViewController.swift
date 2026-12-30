@@ -15,6 +15,8 @@ func wwn_tip_copy_frame(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutable
 func wwn_tip_destroy(_ handle: UnsafeMutableRawPointer?)
 @_silgen_name("wwn_tip_inject_test_pattern")
 func wwn_tip_inject_test_pattern(_ handle: UnsafeMutableRawPointer?, _ w: UInt32, _ h: UInt32) -> Int32
+@_silgen_name("wwn_tip_start_demo_client")
+func wwn_tip_start_demo_client(_ handle: UnsafeMutableRawPointer?) -> Int32
 
 struct WwnTipFrameC {
     var width: UInt32 = 0
@@ -73,8 +75,14 @@ final class TipPresentViewController: UIViewController {
             status.text = "tip compositor failed to start"
             return
         }
-        _ = wwn_tip_inject_test_pattern(tip, 320, 240)
-        status.text = "tip compositor up. pattern injected. waiting for SHM client."
+        // Prefer real client pixels (magenta-X SHM). Fall back to host checker
+        // only if the listening socket is missing.
+        if wwn_tip_start_demo_client(tip) != 0 {
+            status.text = "tip compositor up. demo SHM client starting (magenta-X)."
+        } else {
+            _ = wwn_tip_inject_test_pattern(tip, 320, 240)
+            status.text = "tip socket client unavailable; host checker fallback."
+        }
         status.accessibilityIdentifier = "wwn.tip.status"
 
         #if os(tvOS)

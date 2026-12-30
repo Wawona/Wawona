@@ -4,11 +4,15 @@
 //! Apple TV / visionOS). Speaks enough wire protocol for a tiny SHM client
 //! and exposes a C ABI for Metal present. Not product `WWNCore*`.
 
+mod ancillary;
+mod demo_client;
+
 use std::collections::HashMap;
-use std::io::{Read, Write};
-use std::os::fd::{FromRawFd, IntoRawFd, OwnedFd, RawFd};
+use std::io::Write;
+use std::os::fd::RawFd;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::Mutex;
+use std::thread;
 
 const WL_DISPLAY_ID: u32 = 1;
 
@@ -25,8 +29,12 @@ struct ClientState {
     stream: UnixStream,
     next_id: u32,
     objects: HashMap<u32, Obj>,
-    // Pending SHM for CreateBuffer before map copy.
+    /// Pool id -> (fd, size). fd is -1 until SCM_RIGHTS arrives.
     pools: HashMap<u32, (RawFd, i32)>,
+    /// FDs received via recvmsg, consumed by create_pool in order.
+    pending_fds: Vec<RawFd>,
+    /// Leftover bytes from partial Wayland messages.
+    rx: Vec<u8>,
     surfaces: HashMap<u32, SurfaceBuf>,
 }
 
@@ -132,6 +140,17 @@ impl TipServer {
             match g.listener.accept() {
                 Ok((stream, _)) => {
                     let _ = stream.set_nonblocking(true);
+                    // Darwin: avoid SIGPIPE on early client disconnect.
+                    unsafe {
+                        let on: libc::c_int = 1;
+                        let _ = libc::setsockopt(
+                            std::os::unix::io::AsRawFd::as_raw_fd(&stream),
+                            libc::SOL_SOCKET,
+                            libc::SO_NOSIGPIPE,
+                            &on as *const _ as *const libc::c_void,
+                            std::mem::size_of_val(&on) as libc::socklen_t,
+                        );
+                    }
                     let mut objects = HashMap::new();
                     objects.insert(WL_DISPLAY_ID, Obj::Display);
                     g.clients.push(ClientState {
@@ -139,6 +158,8 @@ impl TipServer {
                         next_id: 2,
                         objects,
                         pools: HashMap::new(),
+                        pending_fds: Vec::new(),
+                        rx: Vec::new(),
                         surfaces: HashMap::new(),
                     });
                     // Advertise globals after accept.
@@ -189,6 +210,32 @@ impl TipServer {
         if let Ok(mut g) = self.inner.lock() {
             g.frame = make_test_pattern(width, height, g.frame.generation.wrapping_add(1));
         }
+    }
+
+    pub fn socket_path(&self) -> String {
+        self.inner
+            .lock()
+            .map(|g| g.socket_path.clone())
+            .unwrap_or_default()
+    }
+
+    /// Spawn the in-process magenta-X SHM demo client on a background thread.
+    pub fn start_demo_client(&self) -> Result<(), String> {
+        let path = self.socket_path();
+        if path.is_empty() {
+            return Err("no listening socket for demo client".into());
+        }
+        thread::Builder::new()
+            .name("wwn-tip-demo-client".into())
+            .spawn(move || {
+                // Let the host display-link accept/dispatch once before connect.
+                thread::sleep(std::time::Duration::from_millis(250));
+                if let Err(e) = demo_client::run_demo_client(&path) {
+                    eprintln!("wwn_tip demo_client failed: {e}");
+                }
+            })
+            .map_err(|e| format!("spawn demo client: {e}"))?;
+        Ok(())
     }
 }
 
@@ -298,27 +345,87 @@ fn process_client(
     output_w: u32,
     output_h: u32,
 ) -> Result<bool, String> {
-    let mut buf = [0u8; 4096];
-    let n = match client.stream.read(&mut buf) {
-        Ok(0) => return Ok(false),
-        Ok(n) => n,
-        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(true),
+    let mut buf = [0u8; 8192];
+    let mut closed = false;
+    match ancillary::recv_with_fds(&client.stream, &mut buf) {
+        Ok((0, fds)) => {
+            client.pending_fds.extend(fds);
+            closed = true;
+        }
+        Ok((n, fds)) => {
+            client.pending_fds.extend(fds);
+            client.rx.extend_from_slice(&buf[..n]);
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
         Err(_) => return Ok(false),
-    };
-    let mut off = 0;
-    while off + 8 <= n {
-        let id = u32::from_ne_bytes(buf[off..off + 4].try_into().unwrap());
-        let word1 = u32::from_ne_bytes(buf[off + 4..off + 8].try_into().unwrap());
-        let size = (word1 >> 16) as usize;
-        let opcode = (word1 & 0xffff) as u16;
-        if size < 8 || off + size > n {
+    }
+    loop {
+        if client.rx.len() < 8 {
             break;
         }
-        let body = &buf[off + 8..off + size];
-        handle_request(client, frame_update, output_w, output_h, id, opcode, body)?;
-        off += size;
+        let id = u32::from_ne_bytes(client.rx[0..4].try_into().unwrap());
+        let word1 = u32::from_ne_bytes(client.rx[4..8].try_into().unwrap());
+        let size = (word1 >> 16) as usize;
+        let opcode = (word1 & 0xffff) as u16;
+        if size < 8 || client.rx.len() < size {
+            break;
+        }
+        let body = client.rx[8..size].to_vec();
+        client.rx.drain(..size);
+        handle_request(client, frame_update, output_w, output_h, id, opcode, &body)?;
+    }
+    if closed && client.rx.is_empty() {
+        return Ok(false);
     }
     Ok(true)
+}
+
+fn map_pool_pixels(
+    client: &ClientState,
+    pool_id: u32,
+    offset: i32,
+    nbytes: usize,
+    width: i32,
+    height: i32,
+) -> Vec<u8> {
+    let Some(&(fd, pool_size)) = client.pools.get(&pool_id) else {
+        eprintln!("wwn_tip: create_buffer missing pool {pool_id}; checker fallback");
+        return make_test_pattern(width.max(1) as u32, height.max(1) as u32, 0).pixels;
+    };
+    if fd < 0 || nbytes == 0 {
+        eprintln!("wwn_tip: create_buffer pool fd={fd}; checker fallback");
+        return make_test_pattern(width.max(1) as u32, height.max(1) as u32, 0).pixels;
+    }
+    let map_len = pool_size.max(0) as usize;
+    if map_len == 0 || offset < 0 || (offset as usize) + nbytes > map_len {
+        eprintln!("wwn_tip: create_buffer bounds fail; checker fallback");
+        return make_test_pattern(width.max(1) as u32, height.max(1) as u32, 0).pixels;
+    }
+    let ptr = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            map_len,
+            libc::PROT_READ,
+            libc::MAP_SHARED,
+            fd,
+            0,
+        )
+    };
+    if ptr == libc::MAP_FAILED {
+        eprintln!(
+            "wwn_tip: mmap pool failed ({}); checker fallback",
+            std::io::Error::last_os_error()
+        );
+        return make_test_pattern(width.max(1) as u32, height.max(1) as u32, 0).pixels;
+    }
+    let mut pixels = vec![0u8; nbytes];
+    unsafe {
+        let src = std::slice::from_raw_parts((ptr as *const u8).add(offset as usize), nbytes);
+        pixels.copy_from_slice(src);
+        libc::munmap(ptr, map_len);
+    }
+    eprintln!("wwn_tip: mapped real SHM buffer {width}x{height} ({nbytes} bytes)");
+    pixels
 }
 
 fn read_u32(body: &[u8], at: usize) -> Option<u32> {
@@ -414,32 +521,29 @@ fn handle_request(
         },
         Obj::Shm => {
             if opcode == 0 {
-                // create_pool(id, fd, size) — fd via SCM_RIGHTS is not parsed from
-                // this byte buffer. Tip clients that need real SHM should use
-                // wwn_tip_inject_test_pattern or the product WWNCore path.
+                // create_pool(id, fd, size) — fd arrives via SCM_RIGHTS on this msg.
                 let pid = read_u32(body, 0).unwrap_or(0);
                 let size = read_u32(body, 4).unwrap_or(0) as i32;
+                let fd = if client.pending_fds.is_empty() {
+                    -1
+                } else {
+                    client.pending_fds.remove(0)
+                };
                 client.objects.insert(pid, Obj::ShmPool);
-                client.pools.insert(pid, (-1, size));
+                client.pools.insert(pid, (fd, size));
+                eprintln!("wwn_tip: create_pool id={pid} fd={fd} size={size}");
             }
         }
         Obj::ShmPool => {
             if opcode == 0 {
                 // create_buffer(id, offset, width, height, stride, format)
                 let bid = read_u32(body, 0).unwrap_or(0);
-                let _offset = read_u32(body, 4).unwrap_or(0) as i32;
+                let offset = read_u32(body, 4).unwrap_or(0) as i32;
                 let width = read_u32(body, 8).unwrap_or(0) as i32;
                 let height = read_u32(body, 12).unwrap_or(0) as i32;
                 let stride = read_u32(body, 16).unwrap_or(0) as i32;
                 let nbytes = stride.saturating_mul(height).max(0) as usize;
-                // Without the pool fd we synthesize the tip checker so present
-                // still lights up when a client completes the handshake.
-                let pattern = make_test_pattern(width.max(1) as u32, height.max(1) as u32, 0);
-                let mut pixels = pattern.pixels;
-                pixels.truncate(nbytes.max(pixels.len()));
-                if pixels.len() < nbytes {
-                    pixels.resize(nbytes, 0);
-                }
+                let pixels = map_pool_pixels(client, id, offset, nbytes, width, height);
                 client.objects.insert(
                     bid,
                     Obj::Buffer {
@@ -563,17 +667,6 @@ fn parse_string(body: &[u8], at: usize) -> Option<(&str, usize)> {
     Some((s, end))
 }
 
-// Silence unused OwnedFd helpers kept for a follow-up SCM_RIGHTS path.
-#[allow(dead_code)]
-fn take_fd(fd: RawFd) -> OwnedFd {
-    unsafe { OwnedFd::from_raw_fd(fd) }
-}
-
-#[allow(dead_code)]
-fn leak_fd(fd: OwnedFd) -> RawFd {
-    fd.into_raw_fd()
-}
-
 // --- C ABI -------------------------------------------------------------------
 
 #[repr(C)]
@@ -670,6 +763,21 @@ pub unsafe extern "C" fn wwn_tip_inject_test_pattern(
     1
 }
 
+/// Start the in-process magenta-X SHM demo client (real client pixels).
+#[no_mangle]
+pub unsafe extern "C" fn wwn_tip_start_demo_client(handle: *mut CHandle) -> i32 {
+    if handle.is_null() {
+        return 0;
+    }
+    match (*handle).server.start_demo_client() {
+        Ok(()) => 1,
+        Err(e) => {
+            eprintln!("wwn_tip_start_demo_client: {e}");
+            0
+        }
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn wwn_tip_socket_path(handle: *mut CHandle) -> *mut libc::c_char {
     if handle.is_null() {
@@ -689,5 +797,51 @@ pub unsafe extern "C" fn wwn_tip_socket_path(handle: *mut CHandle) -> *mut libc:
 pub unsafe extern "C" fn wwn_tip_string_free(s: *mut libc::c_char) {
     if !s.is_null() {
         drop(std::ffi::CString::from_raw(s));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn demo_client_presents_magenta_not_checker() {
+        let server = TipServer::create("wayland-test", 1280, 720).expect("create");
+        let path = server.socket_path();
+        assert!(!path.is_empty(), "socket bound");
+        server.start_demo_client().expect("start client");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        let mut frame = TipFrame::default();
+        while std::time::Instant::now() < deadline {
+            let _ = server.dispatch();
+            frame = server.take_frame();
+            if frame.generation > 0 && !frame.pixels.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(frame.generation > 0, "no frame from demo client");
+        assert_eq!(frame.width, 320);
+        assert_eq!(frame.height, 240);
+        // Magenta base pixel away from the white X (center of a non-diagonal cell).
+        let x = 80usize;
+        let y = 40usize;
+        let i = y * frame.stride as usize + x * 4;
+        let (b, g, r, a) = (
+            frame.pixels[i],
+            frame.pixels[i + 1],
+            frame.pixels[i + 2],
+            frame.pixels[i + 3],
+        );
+        assert_eq!(a, 0xFF);
+        assert!(
+            r > 200 && b > 100 && g < 40,
+            "expected magenta client pixel, got BGRA {b:02x}{g:02x}{r:02x}{a:02x}"
+        );
+        // Checker fallback uses teal/brown, not magenta.
+        assert!(
+            !(r < 80 && g > 140),
+            "looks like checker teal fallback, not client pixels"
+        );
     }
 }
