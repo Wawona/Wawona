@@ -663,7 +663,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 15
+          fetch-depth: 16
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -690,19 +690,23 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          compile_parent=$(git rev-parse HEAD~1)
+          extractor_parent=$(git rev-parse HEAD~1)
+          test "$extractor_parent" = d1aef84c9a667ecf684c8cfdce2083266706ca81
+          test "$(git rev-parse "$extractor_parent^{tree}")" = 91b56391d838d6ff5e99da4dc6b47b7fba48f0ad
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$extractor_parent" HEAD)
+          compile_parent=$(git rev-parse HEAD~2)
           test "$compile_parent" = 286faea4235ebf6b9161c957c114aa5babe3dc1b
           test "$(git rev-parse "$compile_parent^{tree}")" = 384255a6eb72a5274b54de7c7e4e8528dd8031db
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$compile_parent" HEAD | LC_ALL=C sort)
-          retry_parent=$(git rev-parse HEAD~2)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$compile_parent" "$extractor_parent" | LC_ALL=C sort)
+          retry_parent=$(git rev-parse HEAD~3)
           test "$retry_parent" = 78ab4793b4522bc9e6a775a8ba0d848384782c30
           test "$(git rev-parse "$retry_parent^{tree}")" = 952abba776aa0126c31e1f2c207e27d81b86e214
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$retry_parent" "$compile_parent")
-          correction_parent=$(git rev-parse HEAD~3)
+          correction_parent=$(git rev-parse HEAD~4)
           test "$correction_parent" = a080b42e568638f6f11b41ba07c45f74a5d3f65c
           test "$(git rev-parse "$correction_parent^{tree}")" = e1d5d8a412a88c79e136be6dea0a764211b56b42
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$correction_parent" "$retry_parent" | LC_ALL=C sort)
-          legacy=$(git rev-parse HEAD~4)
+          legacy=$(git rev-parse HEAD~5)
           test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
           test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$legacy" "$correction_parent" | LC_ALL=C sort)
@@ -766,7 +770,7 @@ jobs:
           assert scalar["exactCommit"]==actual_ref("HEAD~1") and scalar["exactTree"]==actual_ref("HEAD~1^{tree}")
           assert scalar["exactParent"]==actual_ref("HEAD~2") and scalar["exactParentTree"]==actual_ref("HEAD~2^{tree}")
           wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
-          assert scalar["wawonaParent"]==wref("HEAD~4") and scalar["wawonaParentTree"]==wref("HEAD~4^{tree}")
+          assert scalar["wawonaParent"]==wref("HEAD~5") and scalar["wawonaParentTree"]==wref("HEAD~5^{tree}")
           at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit+':'+path])).hexdigest()
           for path,m in scalar["frameworkFiles"].items():
               assert at('exact-candidate','HEAD~2',path)==m['before'] and at('exact-candidate','HEAD~1',path)==m['after'],path
@@ -775,16 +779,16 @@ jobs:
           assert fix["path"]=="host/linux/src/desktop.rs"
           assert fix["exactParent"]==actual_ref("HEAD~1") and fix["exactParentTree"]==actual_ref("HEAD~1^{tree}")
           assert fix["exactCommit"]==actual_ref("HEAD") and fix["exactTree"]==actual_ref("HEAD^{tree}")
-          assert fix["wawonaParent"]==wref("HEAD~1") and fix["wawonaParentTree"]==wref("HEAD~1^{tree}")
+          assert fix["wawonaParent"]==wref("HEAD~2") and fix["wawonaParentTree"]==wref("HEAD~2^{tree}")
           assert fix["beforeSHA256"]==at('exact-candidate','HEAD~1',fix["path"]) and fix["afterSHA256"]==digest("exact-candidate/"+fix["path"])
           assert fix["failedRun"]==52751317732 and fix["failedRawArtifact"]==18241113435 and fix["nativeAcceptance"] is False
           correction=scalar['observerCorrection']
-          assert correction['wawonaParent']==wref("HEAD~3") and correction['wawonaParentTree']==wref("HEAD~3^{tree}")
+          assert correction['wawonaParent']==wref("HEAD~4") and correction['wawonaParentTree']==wref("HEAD~4^{tree}")
           for path,m in scalar["observerFiles"].items():
-              assert at('.','HEAD~4',path)==m['beforeSHA256'] and at('.','HEAD~3',path)==m['afterSHA256'],path
+              assert at('.','HEAD~5',path)==m['beforeSHA256'] and at('.','HEAD~4',path)==m['afterSHA256'],path
               if path!=correction['path']:assert digest(path)==m['afterSHA256'],path
           assert correction['path']=='verification/linux-exact3/native-layout-observer.py'
-          assert correction['beforeSHA256']==at('.','HEAD~3',correction['path']) and correction['afterSHA256']==digest(correction['path'])
+          assert correction['beforeSHA256']==at('.','HEAD~4',correction['path']) and correction['afterSHA256']==digest(correction['path'])
           assert correction['failedRun']==52748549286 and correction['failedRawArtifact']==18238928989
           local=correction['localPreflight']
           assert local['pass']==20 and local['fail']==0 and local['historicalNegativeReplay']['negative']==5 and local['historicalNegativeReplay']['nativeAcceptance'] is False
@@ -876,18 +880,44 @@ jobs:
           # invoke precise names, including ignored actual GTK display tests.
           cargo test --locked --offline -p exact-linux --features desktop --lib --no-run --message-format=json-render-diagnostics 2>&1 | tee "$evidence/scalar-lib-build.jsonl"
           binary=$(python3 - "$evidence/scalar-lib-build.jsonl" <<'PY_BIN'
-          import json,sys
+          import json,os,re,stat,sys
           from pathlib import Path
-          candidates=set()
+          # Cargo's test executable may be in deps or in its configured build-dir/out.
+          # Accept only the selected package, exact test target and two observed layouts.
+          root=Path.cwd()
+          assert root==root.resolve(strict=True)
+          candidates=[]
+          finished=[]
           for line in Path(sys.argv[1]).read_text().splitlines():
               try:r=json.loads(line)
               except ValueError:continue
+              if r.get('reason')=='build-finished':finished.append(r.get('success'))
               t=r.get('target',{})
               if r.get('reason')=='compiler-artifact' and t.get('name')=='exact_linux' and 'lib' in t.get('kind',[]) and r.get('profile',{}).get('test') and r.get('executable'):
-                  candidates.add(r['executable'])
-          assert len(candidates)==1,candidates
-          p=Path(candidates.pop());assert p.is_file() and not p.is_symlink() and p.is_absolute()
-          assert p.parent==Path.cwd()/'target/debug/deps'
+                  candidates.append(r)
+          assert len(finished)==1 and finished[0] is True,finished
+          assert len(candidates)==1,len(candidates)
+          r=candidates[0]
+          t=r['target']
+          assert r['package_id']=='path+'+root.as_uri()+'/host/linux#exact-linux@0.1.0'
+          assert r['manifest_path']==str(root/'host/linux/Cargo.toml')
+          assert t['src_path']==str(root/'host/linux/src/lib.rs')
+          assert t['kind']==['lib'] and t['crate_types']==['lib'] and t['test'] is True
+          assert r['profile']['test'] is True and r['fresh'] is False
+          assert sorted(r['features'])==['desktop','gtk4','root-settings']
+          raw=r['executable']
+          p=Path(raw)
+          assert raw==str(p) and p.is_absolute() and isinstance(r['filenames'],list) and r['filenames'].count(raw)==1
+          parts=p.relative_to(root/'target/debug').parts
+          match=re.fullmatch(r'exact_linux-([0-9a-f]{16})',p.name)
+          assert match is not None
+          artifact_hash=match.group(1)
+          assert parts==('deps',p.name) or parts==('build','exact-linux',artifact_hash,'out',p.name),parts
+          # Resolve every component, not just the filename, and require a real executable.
+          assert p.resolve(strict=True)==p and not p.is_symlink()
+          assert stat.S_ISREG(p.stat().st_mode) and p.stat().st_size>0 and os.access(p,os.X_OK)
+          with p.open('rb') as f:header=f.read(20)
+          assert len(header)==20 and header[:6]==b'\x7fELF\x02\x01' and int.from_bytes(header[16:18],'little') in (2,3) and int.from_bytes(header[18:20],'little')==62
           print(p)
           PY_BIN
           )
