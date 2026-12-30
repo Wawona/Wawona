@@ -2476,31 +2476,51 @@ component Wawona:
                                     list listStyle="adaptive-elliptical" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       section class=CompactCatalogSection:
                                         if wearStock:
-                                          text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
-                                          // Stock ButtonGroup: icon-only Search, Settings and More share one row under the title.
-                                          row gap=4 width="100%" testId="wear-machines-actions":
-                                            button press=openSearch testId="watch-search-open" aria-label="Search machines" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
-                                              image "symbol:search" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
-                                            button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
-                                              image "symbol:settings" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
-                                            button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
-                                              image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
-                                        for m in shownMachines key=m.id:
-                                          let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
-                                          let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                          button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(wearStock ? 52 : 34) padding-block=4 padding-inline=6 box-sizing="border-box":
-                                            row align-items="center" gap=5 min-width=0 width="100%":
-                                              MachineIcon(icon=m.icon, size=(wearStock ? 24 : 14), color=tagColorFor(m.tag, tags))
-                                              column flex=1 min-width=0 gap=0 align-items="flex-start":
-                                                MatchName(
-                                                  name=m.name,
-                                                  query=queryNorm,
-                                                  parts=highlightPartsOf(m.id, nameHighlights),
-                                                  wrap=!wearStock
-                                                )
-                                                // Stock two-line Button: name, then the subtitle as its secondary label.
-                                                if wearStock:
-                                                  text m.subtitle font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0
+                                          // Stock Wear lists leave 4 dp between rows. A grouped section's own layout
+                                          // is the platform's, so on Wear OS the rows sit in a column of their own.
+                                          column gap=4 width="100%":
+                                            text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
+                                            // Stock ButtonGroup: icon-only Search, Settings and More share one row under the title.
+                                            row gap=4 width="100%" testId="wear-machines-actions":
+                                              button press=openSearch testId="watch-search-open" aria-label="Search machines" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                                image "symbol:search" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                              button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                                image "symbol:settings" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                              button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                                image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                            for m in shownMachines key=m.id:
+                                              let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
+                                              let statusText = connectionLabel(hasTab, m.kind, m.scope)
+                                              button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(wearStock ? 52 : 34) padding-block=4 padding-inline=6 box-sizing="border-box":
+                                                row align-items="center" gap=5 min-width=0 width="100%":
+                                                  MachineIcon(icon=m.icon, size=(wearStock ? 24 : 14), color=tagColorFor(m.tag, tags))
+                                                  column flex=1 min-width=0 gap=0 align-items="flex-start":
+                                                    MatchName(
+                                                      name=m.name,
+                                                      query=queryNorm,
+                                                      parts=highlightPartsOf(m.id, nameHighlights),
+                                                      wrap=!wearStock
+                                                    )
+                                                    // Stock two-line Button: name, then the subtitle as its secondary label.
+                                                    if wearStock:
+                                                      text m.subtitle font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0
+                                        else:
+                                          for m in shownMachines key=m.id:
+                                            let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
+                                            let statusText = connectionLabel(hasTab, m.kind, m.scope)
+                                            button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(wearStock ? 52 : 34) padding-block=4 padding-inline=6 box-sizing="border-box":
+                                              row align-items="center" gap=5 min-width=0 width="100%":
+                                                MachineIcon(icon=m.icon, size=(wearStock ? 24 : 14), color=tagColorFor(m.tag, tags))
+                                                column flex=1 min-width=0 gap=0 align-items="flex-start":
+                                                  MatchName(
+                                                    name=m.name,
+                                                    query=queryNorm,
+                                                    parts=highlightPartsOf(m.id, nameHighlights),
+                                                    wrap=!wearStock
+                                                  )
+                                                  // Stock two-line Button: name, then the subtitle as its secondary label.
+                                                  if wearStock:
+                                                    text m.subtitle font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0
                                   else:
                                     list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
@@ -3043,6 +3063,7 @@ component SettingsCatalogList:
     cloudSync: bool
     desktop: bool
     query: string
+  resource listPage = exactPage() as shape Page
   view:
     if native:
       // Compact AppKit/Web source-list rows with per-section accent selection.
@@ -3061,7 +3082,12 @@ component SettingsCatalogList:
     elif compact:
       list listStyle="adaptive-elliptical" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section class=CompactCatalogSection:
-          SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
+          if listPage.platform == "wearos":
+            // Stock Wear lists leave 4 dp between rows (in a column of their own, as above).
+            column gap=4 width="100%":
+              SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
+          else:
+            SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
     else:
       list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
         section:
