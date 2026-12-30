@@ -7,6 +7,10 @@ alwaysApply: true
 
 Canonical: `Wawona/docs/agent-rules/wawona-host-wayland.md`.
 
+Apple OS longevity: read `Wawona/docs/agent-rules/wawona-apple-os-longevity.md`.
+Mode B targets iOS/iPadOS 13.0 through latest; Mode A retains an evolving
+verified compliant range. Both meet version-native Exact UI quality gates.
+
 **One job:** Wayland on a foreign host. ExactUI = machine profile GUI.
 No Terminal / shell CLIs / fastfetch keep-set. Wawona CLI = machine control
 only. No Relay VM, no wasm Runtime, no waypipe-rs product, no Nix Mac tip.

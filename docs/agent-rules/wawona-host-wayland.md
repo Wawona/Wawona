@@ -3,6 +3,14 @@
 **One job:** Wayland compositing on a foreign host. Launch individual Wayland
 apps as native host surfaces. ExactUI is the universal launcher chrome only.
 
+## Apple OS longevity (North Star)
+
+[Apple OS longevity and native UI fidelity](wawona-apple-os-longevity.md)
+is binding across both modes. Preserve the Mode B iOS/iPadOS 13.0-to-latest
+target independently of the evolving Mode A store floor. Every supported
+OS must receive its own stock-native, density and functional verification;
+retired simulators are explicit evidence blockers, never a silent drop.
+
 ## Product
 
 | In scope | Out of scope |

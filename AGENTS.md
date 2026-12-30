@@ -10,9 +10,15 @@ not waypipe-rs. No Relay/wasm product. Mac tip is nix-less. Forced Vulkan ICD
 `cargo xtask gate bridge|macos|ios|…`. Ship matrix:
 `cargo xtask ship matrix` / `downloads-manifest` → `wawona.io/download/`
 (+ `/downloads/` alias), ASC/Play via Ship: beta, jailbreak tipa/deb on
-`repo.wawona.io` for iOS 13-27. Canonical:
+`repo.wawona.io` for the iOS/iPadOS 13-to-latest Mode B target. Canonical:
 `docs/agent-rules/wawona-host-wayland.md`,
 `docs/agent-rules/wawona-ship-channels.md`.
+
+**Apple OS longevity (North Star):** Mode B targets iOS/iPadOS 13.0 through
+the latest indefinitely; Mode A retains the verified compliant store range.
+Both use version-native Exact UI and identical quality gates. Read
+`docs/agent-rules/wawona-apple-os-longevity.md`. Missing simulators are an
+explicit proof blocker, not permission to raise the Mode B floor.
 
 **No em dashes** (U+2014) or word-joining en dashes in docs, UI, comments, or rules. Use a period, comma, colon, or parentheses. See `docs/agent-rules/wawona-no-em-dash.md` and `.cursor/rules/wawona-no-em-dash.mdc`.
 
