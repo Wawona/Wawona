@@ -1,8 +1,8 @@
 name: Wawona Wear product APK with committed identity fix (eifel)
 # Rebuilds the stock-native Wear product APK from Exact eifel/wear-identity-fix
 # (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738) and the
-# unchanged product 4c0c672e, then runs that APK on round and square Wear
-# emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
+# product a06283f5 (4c0c672e plus the stock Wear OS list structure; its Plan is
+# built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
 on:
   push:
     branches: [eifel/wear-product-apk]
@@ -244,14 +244,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p proof
-          product=4c0c672e8a97a38c6e808922c1898a8725791df4
+          # Stock Wear OS list structure (eifel/wear-stock-contract) on the approved
+          # back-selector product 4c0c672e; only app.contract changes.
+          product=a06283f54fb60b469371f1aa6e787600d6a52081
+          parent=4c0c672e8a97a38c6e808922c1898a8725791df4
           base=280e3ddaf630dafd9bc61672925cf720cdaa1437
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           git init product
           git -C product remote add origin https://github.com/Wawona/Wawona.git
-          git -C product fetch --depth=1 origin "$product" "$base"
+          git -C product fetch --depth=2 origin "$product"
+          git -C product fetch --depth=1 origin "$base"
           git -C product checkout --detach "$product"
           test "$(git -C product rev-parse HEAD)" = "$product"
+          test "$(git -C product rev-parse HEAD^)" = "$parent"
+          test "$(git -C product diff --name-only "$parent" "$product")" = apps/wawona-exact3/app.contract
+          git -C product diff "$parent" "$product" -- apps/wawona-exact3/app.contract > proof/stock-wear-contract.diff
+          git -C product rev-parse "$parent:apps/wawona-exact3/app.contract" > proof/parent-contract-blob.txt
           test "$(git -C product diff --name-only "$base" "$product")" = apps/wawona-exact3/app.contract
           git -C product diff "$base" "$product" -- apps/wawona-exact3/app.contract > proof/shared-contract.diff
           # Product source is the approved successor with three native Back
@@ -413,30 +421,44 @@ jobs:
           github-token: ${{ github.token }}
           name: wawona-wear-actual-stock-native-product
           path: checked-product-plan
-      - name: Reuse exact immutable product Plan receipt and prepare canonical source tools
+      - name: Build the product Plan from the stock Wear Contract and prepare canonical source tools
         working-directory: wear-exact
         run: |
           set -euo pipefail
-          # The corrected admission changes only Android staging; the exact
-          # compiler/product source is identical. Reuse the actual previous
-          # Plan, then canonical export still recompiles and byte-compares it.
+          # The product Contract changed (stock Wear OS list structure), so the
+          # Plan is compiled here from it, as wear-actual-stock-product.yml did.
+          # The earlier receipt stays as provenance for everything that did not
+          # change: host source, staged manifest and the existing provider.
           old="$GITHUB_WORKSPACE/checked-product-plan"
           test "$(cat "$old/product-build.exit")" = 0
-          cmp "$old/product.txt" ../proof/product.txt
-          cmp "$old/product-contract-blob.txt" ../proof/product-contract-blob.txt
+          test "$(cat "$old/product.txt")" = 4c0c672e8a97a38c6e808922c1898a8725791df4
+          cmp "$old/product-contract-blob.txt" ../proof/parent-contract-blob.txt
           cmp "$old/native-host-source.txt" ../proof/native-host-source.txt
           cmp "$old/staged-manifest.json" ../proof/staged-manifest.json
           cmp "$old/existing-android-provider.kt" ../proof/existing-android-provider.kt
           test -z "$(git diff --cached --name-only | grep -v '^android/' || true)"
-          digest=$(awk '{print $1}' "$old/product-plan.sha256")
-          printf '%s  %s\n' "$digest" "$old/wawona-wear.plan" | sha256sum -c
-          cp "$old/wawona-wear.plan" "$old/product-build.exit" "$old/product-build.json" "$old/product-build.stderr" ../proof/
-          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
+          sha256sum "$old/wawona-wear.plan" > ../proof/parent-product-plan.sha256
           rustup toolchain install 1.100.1 --profile minimal
           cargo +1.100.1 fetch --locked --target x86_64-unknown-linux-gnu --target x86_64-linux-android --target wasm32-unknown-unknown
           bash "$GITHUB_WORKSPACE/scripts/provision-exact-ts-tools.sh" "$PWD" "$RUNNER_TEMP/exact-ts-tools" "$GITHUB_WORKSPACE/proof/ts-tools"
           export EXACT_TS_TOOLS_DIR="$RUNNER_TEMP/exact-ts-tools"
           echo "EXACT_TS_TOOLS_DIR=$EXACT_TS_TOOLS_DIR" >> "$GITHUB_ENV"
+          cargo +1.100.1 build --locked --offline --profile host-dev -p contract --bin contract 2>&1 | tee ../proof/compiler-build.log
+          compiler="$PWD/target/host-dev/contract"
+          set +e
+          "$compiler" build apps/wawona-wear-product-probe/app.contract --target android -o ../proof/wawona-wear.plan --json > ../proof/product-build.json 2> ../proof/product-build.stderr
+          plan_status=$?
+          set -e
+          printf '%s\n' "$plan_status" > ../proof/product-build.exit
+          if [ "$plan_status" -ne 0 ] || ! test -s ../proof/wawona-wear.plan; then
+            jq -r '.[] | select(.severity=="error") | "\(.file):\(.line): \(.id): \(.message)"' ../proof/product-build.json || true
+            cat ../proof/product-build.stderr
+            exit 1
+          fi
+          sha256sum ../proof/wawona-wear.plan > ../proof/product-plan.sha256
+          if cmp -s ../proof/wawona-wear.plan "$old/wawona-wear.plan"; then
+            echo 'Plan did not change with the Contract' >&2; exit 1
+          fi
       - name: Require genuine host adapter source admission and reject non-Wear or altered package
         working-directory: wear-exact
         run: |

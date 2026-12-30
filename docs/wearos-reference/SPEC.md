@@ -32,7 +32,7 @@ where `spec = rememberTransformationSpec()`.
 | Button | height 52 dp; content padding 14 dp horizontal and 6 dp vertical; icon 26 dp; CornerLarge shape; fills the list width | FilledButtonTokens, ButtonDefaults |
 | EdgeButton | ExtraSmall 46, Small 56, Medium 70, Large 96 dp tall; icons 24–36 dp; hugs the bottom curve | EdgeButtonDefaults |
 | EdgeButton ↔ list | the list's bottom padding becomes the edge button height plus 16 dp spacing (min spacing = EdgeButtonVerticalPadding) | ScreenScaffold.kt |
-| EdgeButton visibility | "takes the available space below a scrolling list": with an overflowing list it sits below the last item and rises from the bottom edge as the list reaches its end. Measured below: absent at launch, at the bottom edge at the end of the list | ScreenScaffold.kt, reference run |
+| EdgeButton visibility | "takes the available space below a scrolling list": with an overflowing list it is below the last item and rises from the bottom edge as the list reaches its end. Measured below: absent initially, at the bottom edge at the end of the list | ScreenScaffold.kt, reference run |
 
 ## Edge scaling curve
 
@@ -82,11 +82,11 @@ Measured from that run's dumps and screenshots with this commit's `wear_referenc
 | 2 | Edge scale and alpha by position | Renderer applies the TransformationSpec from Exact-owned row frames, on round only | **Done** in the stock renderer (Wawona). Alpha comes from the spec, as in stock |
 | 2b | Layout uses the transformed height | Rust layout has to consume `ceil(s·h)` per row (host → Rust measured height) | **Not done.** Shrunk rows leave gaps |
 | 2c | Reduce motion → no scaling | Renderer must use the no-op spec when reduce motion is on | Inherited only if `rememberExactWearRowTransform` honours it. Unverified |
-| 3 | 5.2 % / 10 % list padding, plus 23 % first/last minimum | Contract compact-watch list padding (today `2px 4px 36px`) should come from the host (env/safe-area values) instead of fixed px | **Not done.** Contract change and Plan rebuild |
-| 4 | ListHeader title as the first list item, centred, scrolling with the list | Contract puts a heading "Machines" as the first child of `scroll testId="wawona-machines"`; the host projects headings to ListHeader | **Not done.** Product Contract change and a `compiler build … --target android` Plan step in the workflow |
-| 5 | Search/settings as a ButtonGroup under the title, *inside* the list | Contract replaces the WatchCatalogBand row with an icon-button group item | **Not done.** Stock keeps these in the scroll, so "menu out of scroll" applies only to add (choice below) |
-| 6 | Add as an EdgeButton outside the list, bottom-anchored; list bottom padding = edge button height + 16 dp | A new host projection kind (bottom-anchored edge action, owned outside the list), Contract marking, and Rust reserving the bottom padding | **Not done.** Framework work |
+| 3 | 5.2 % / 10 % list padding, plus 23 % first/last minimum | Wear OS Machines and Settings lists use `padding="10% 5.2%"` (16px above the add button) | **Contract** a06283f5. Percentages resolve against width, equal to height on these screens; the 23 % first/last minimum is not modelled |
+| 4 | ListHeader title as the first list item, centred, scrolling with the list | `text "Machines" role="heading"` is the first child of the Machines list section; the host projects headings to ListHeader | **Contract** a06283f5, Plan built in the workflow |
+| 5 | Search/settings under the title, inside the list | Search, Settings and Machines menu are list rows under the heading (Alex 9:05 PM: follow stock) | **Contract** a06283f5. Stock uses a two-icon ButtonGroup; Exact projects each as a full-width row because the projection has no group kind yet |
+| 6 | Add as an EdgeButton outside the list, below its last item | Contract puts Add Machine in a `footer` after the list inside the scroll, so it arrives at the end like stock | **Contract** a06283f5, Canvas-painted. The native EdgeButton (curved shape, a host element owned outside the list, list padding = its height + 16 dp) is not done |
 | 7 | TimeText along the top curve | Host or system time overlay; the list's top padding has to leave room for it | Not done |
 | 8 | Rotary scrolls the list | `rotaryWearOffset` | Exists |
-| 9 | Non-list screens (detail, display, settings header) are inset by stock ScreenScaffold padding | Per-screen safe padding or centred headers, now that the root is full-bleed | **Open.** Corners can clip on round |
+| 9 | Non-list screens (detail, display, settings header) are inset by stock ScreenScaffold padding | Per-element safe insets (Alex 9:05 PM). The watch title band (Settings, menu and detail headers with their back arrows) uses `10% 20% 0px` on Wear OS: 10 % down a circle the chord leaves 20 % clear each side | **Contract** a06283f5. A host-reported round region (`-exact-safe-area-corners-inset-*`) would be exact per element and also right on square; Android doesn't report regions yet |
 | 10 | Machine detail thumbnail | Needs a real frame source (a session snapshot from the bridge); stock has no equivalent | Not done. Must not be faked |

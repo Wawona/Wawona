@@ -126,6 +126,31 @@ for n in tree.iter("node"):
 sys.exit(1)
 PY
 }
+# Role/label selector: the node a person or screen reader finds by its
+# accessible name, whether Canvas (aria-label) or a stock Compose row.
+labeled() {
+  python3 - "$1" "$2" "$pkg" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+path, label, pkg=sys.argv[1:]
+tree=ET.parse(path)
+parents={child:parent for parent in tree.iter() for child in parent}
+for n in tree.iter("node"):
+    if n.get("package")!=pkg or (n.get("content-desc","") or n.get("text",""))!=label:
+        continue
+    owner=n
+    while owner is not None and (owner.get("clickable")!="true" or owner.get("enabled")!="true"):
+        owner=parents.get(owner)
+    if owner is None or owner.get("package")!=pkg:
+        continue
+    nums=re.findall(r"-?\d+",owner.get("bounds",""))
+    if len(nums)!=4: continue
+    l,t,r,b=map(int,nums)
+    if r<=l or b<=t: continue
+    print((l+r)//2,(t+b)//2)
+    sys.exit(0)
+sys.exit(1)
+PY
+}
 machine_target() {
   if [ "$mode" = carrier ]; then target "$1" 'wwn.machines.row.'; return; fi
   # Compose stock Material button accessibility, not a Canvas virtual row.
@@ -188,8 +213,9 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
   if grep -F 'Stock catalog refused' "$runtime/initial-stock-mount.txt"; then
     echo 'WEAR_IDENTITY_FAILURE native catalog refused at launch' >&2; exit 1
   fi
-  # Wear-only overflow menu must be present (phone UI has no watch-actions-open).
-  target "$runtime/machines.xml" watch-actions-open > "$runtime/watch-menu-target.txt"
+  # Wear-only overflow menu must be present (phone UI has none). On Wear OS it is
+  # a stock list row under the title, found by its accessible name.
+  labeled "$runtime/machines.xml" "Machines menu" > "$runtime/watch-menu-target.txt"
   adb exec-out screencap -p > "$runtime/scroll-before-$suffix.png"
   read -r sw sh < <(sed -n 's/.*\(Override\|Physical\) size: *\([0-9]*\)x\([0-9]*\).*/\2 \3/p' "$runtime/wm-size.txt" | tail -1)
   test -n "$sw" && test -n "$sh"
@@ -205,6 +231,48 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
     "$runtime/machines.xml" "$runtime/scrolled.xml" \
     "$runtime/scroll-before-$suffix.png" "$runtime/scroll-after-$suffix.png" "$runtime/row-transform.txt" > "$runtime/list-measure.json"
   cat "$runtime/list-measure.json"
+  # Stock Wear OS structure (docs/wearos-reference/SPEC.md): the "Machines"
+  # heading leads the list, Search / Settings / menu are rows under it, and
+  # Add Machine sits outside the list below its last row.
+  python3 - "$runtime/machines.xml" "$runtime/scrolled.xml" "$pkg" <<'PY' | tee "$runtime/stock-structure.json"
+import json, re, sys, xml.etree.ElementTree as ET
+first, second, pkg = sys.argv[1:]
+def nodes(path):
+    out = []
+    for n in ET.parse(path).iter("node"):
+        if n.get("package") != pkg: continue
+        b = list(map(int, re.findall(r"-?\d+", n.get("bounds", ""))))
+        if len(b) != 4 or b[2] <= b[0] or b[3] <= b[1]: continue
+        out.append({"label": n.get("content-desc", "") or n.get("text", ""), "text": n.get("text", ""), "class": n.get("class", ""),
+                    "clickable": n.get("clickable") == "true", "rid": n.get("resource-id", ""), "bounds": b})
+    return out
+def find(ns, label, button=None):
+    for n in ns:
+        if n["label"] == label and (button is None or (n["class"] == "android.widget.Button") == button):
+            return n
+    return None
+a, b = nodes(first), nodes(second)
+rows = [n for n in a if n["class"] == "android.widget.Button" and "," in n["label"]]
+# The heading's own text, not the list container whose accessible name is also "Machines".
+title = next((n for n in a if n["text"] == "Machines" and not n["clickable"] and "wawona-machines" not in n["rid"]), None)
+actions = {l: find(a, l, button=True) for l in ("Search machines", "Settings", "Machines menu")}
+add = [find(ns, "Add Machine") for ns in (a, b)]
+report = {"title": title and title["bounds"], "actions": {k: v and v["bounds"] for k, v in actions.items()},
+          "firstMachineTop": min(r["bounds"][1] for r in rows) if rows else None,
+          "addMachine": {"initial": add[0] and add[0]["bounds"], "scrolled": add[1] and add[1]["bounds"]},
+          "addIsNativeListRow": any(x and x["class"] == "android.widget.Button" and x["rid"] == "" for x in add)}
+print(json.dumps(report, indent=2))
+problems = []
+if not title: problems.append("no Machines heading")
+missing = [k for k, v in actions.items() if not v]
+if missing: problems.append("missing stock action rows: " + ", ".join(missing))
+if title and rows and title["bounds"][1] >= report["firstMachineTop"]: problems.append("heading is not above the machine rows")
+for k, v in actions.items():
+    if v and rows and v["bounds"][1] >= report["firstMachineTop"]: problems.append(f"{k} is not above the machine rows")
+if report["addIsNativeListRow"]: problems.append("Add Machine was projected into the native list")
+if problems:
+    print("WEAR_STOCK_STRUCTURE_FAILURE " + "; ".join(problems), file=sys.stderr); sys.exit(1)
+PY
   adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
   sleep 2
   observe "$runtime/machines.xml"
@@ -233,7 +301,7 @@ for n in $(seq 1 8); do
 done
 test "$ready" -eq 1
 adb exec-out screencap -p > "$runtime/return-$suffix.png"
-target "$runtime/return.xml" watch-actions-open > "$runtime/options-tap.txt"
+labeled "$runtime/return.xml" "Machines menu" > "$runtime/options-tap.txt"
 read -r x y < "$runtime/options-tap.txt"
 adb shell input tap "$x" "$y"
 ready=0
