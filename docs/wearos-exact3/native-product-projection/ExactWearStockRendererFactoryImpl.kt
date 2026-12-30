@@ -40,9 +40,11 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.dynamicColorScheme
 import exact.android.ExactWearStockCallbacks
 import exact.android.ExactWearStockControl
+import exact.android.isEdgeButton
 import exact.android.isIconButton
 import exact.android.ExactWearStockRenderer
 import exact.android.ExactWearStockRendererFactory
@@ -103,7 +105,8 @@ private class StockRenderer(
                     // at the bottom edge against 320 px mid-screen, run 52683956162).
                     // Exact's layout is not changed by it.
                     val b = placed.bounds
-                    val transformation = if (viewport > 0) {
+                    val edge = current.isEdgeButton(b.width(), b.height(), viewportWidthPx, activity.resources.displayMetrics.density)
+                    val transformation = if (viewport > 0 && !edge) {
                         val transform = rememberExactWearRowTransform(
                             ExactWearRowFrame(b.top.toFloat(), b.bottom.toFloat(), 0f, viewport.toFloat()),
                         )
@@ -116,10 +119,22 @@ private class StockRenderer(
                         canPaintSymbol = callbacks::canPaintSymbol,
                         paintSymbol = { symbol -> SymbolPaint(symbol) },
                         onPress = callbacks::press,
-                        iconButton = current.isIconButton(b.width(), viewportWidthPx),
+                        iconButton = !edge && current.isIconButton(b.width(), viewportWidthPx),
+                        edgeButton = edge,
                     )
                 }
             }
+        }
+    }
+
+    // Stock AppScaffold's TimeText along the top edge (curved on round, straight on
+    // square), over the rows as stock draws it; it takes no touches.
+    private val timeText = ComposeView(activity).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+        translationZ = 1f
+        setContent {
+            val scheme = dynamicColorScheme(LocalContext.current) ?: MaterialTheme.colorScheme
+            MaterialTheme(colorScheme = scheme) { TimeText() }
         }
     }
 
@@ -136,6 +151,7 @@ private class StockRenderer(
             val parent = createLifecycleAwareWindowRecomposer(lifecycle = owner.lifecycle)
             recomposer = parent
             slots.values.forEach { it.view.setParentCompositionContext(parent) }
+            timeText.setParentCompositionContext(parent)
             observer = viewTreeObserver.also { it.addOnWindowFocusChangeListener(focusChanged) }
             syncLifecycle()
         }
@@ -145,6 +161,7 @@ private class StockRenderer(
             removeFocusListener()
             cancelTouch(true)
             slots.values.forEach { it.view.disposeComposition() }
+            timeText.disposeComposition()
             recomposer?.cancel()
             recomposer = null
             if (!closed) owner.registry.currentState = Lifecycle.State.CREATED
@@ -197,6 +214,7 @@ private class StockRenderer(
         view.setViewTreeViewModelStoreOwner(owner)
         view.clipChildren = false
         view.clipToPadding = false
+        view.addView(timeText, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
     }
 
     override fun update(frames: List<WearStockFrame>): Boolean {
@@ -270,6 +288,7 @@ private class StockRenderer(
         cancelTouch(true)
         removeFocusListener()
         slots.values.forEach { it.view.disposeComposition() }
+        timeText.disposeComposition()
         view.removeAllViews()
         slots.clear()
         recomposer?.cancel()

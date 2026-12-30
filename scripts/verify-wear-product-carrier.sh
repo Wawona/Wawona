@@ -218,6 +218,8 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
   labeled "$runtime/machines.xml" "Search machines" > "$runtime/watch-search-target.txt"
   labeled "$runtime/machines.xml" "Settings" > "$runtime/watch-settings-target.txt"
   adb exec-out screencap -p > "$runtime/scroll-before-$suffix.png"
+  # Stock TimeText along the top edge of the list screen (wear_chrome_check.py).
+  python3 "$(dirname "$0")/wear_chrome_check.py" timetext "$runtime/machines.xml" "$runtime/scroll-before-$suffix.png" "$pkg" | tee "$runtime/timetext.json"
   read -r sw sh < <(sed -n 's/.*\(Override\|Physical\) size: *\([0-9]*\)x\([0-9]*\).*/\2 \3/p' "$runtime/wm-size.txt" | tail -1)
   test -n "$sw" && test -n "$sh"
   adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700
@@ -234,8 +236,8 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
   cat "$runtime/list-measure.json"
   # Stock Wear OS structure (docs/wearos-reference/SPEC.md): the "Machines"
   # heading leads the list, Search / Settings are a group under it, the
-  # machines menu is not in that group (stock has two buttons), and
-  # Add Machine sits outside the list below its last row.
+  # machines menu is not in that group (stock has two buttons). Add Machine
+  # is the list's closing native EdgeButton, checked at the list's end below.
   python3 - "$runtime/machines.xml" "$runtime/scrolled.xml" "$pkg" <<'PY' | tee "$runtime/stock-structure.json"
 import json, re, sys, xml.etree.ElementTree as ET
 first, second, pkg = sys.argv[1:]
@@ -272,7 +274,6 @@ if missing: problems.append("missing stock action rows: " + ", ".join(missing))
 if title and rows and title["bounds"][1] >= report["firstMachineTop"]: problems.append("heading is not above the machine rows")
 for k, v in actions.items():
     if v and rows and v["bounds"][1] >= report["firstMachineTop"]: problems.append(f"{k} is not above the machine rows")
-if report["addIsNativeListRow"]: problems.append("Add Machine was projected into the native list")
 if menu and rows and menu["bounds"][1] < report["firstMachineTop"]: problems.append("machines menu is in the header group; stock has two buttons")
 # Stock reference positions (run 52708555395): title top 78/454 round, 69/360
 # square; first machine row top 257 / 252. Reported, not asserted here.
@@ -291,8 +292,23 @@ if title and title["bounds"][1] > 0.35 * screen_h: problems.append(f"heading sta
 if problems:
     print("WEAR_STOCK_STRUCTURE_FAILURE " + "; ".join(problems), file=sys.stderr); sys.exit(1)
 PY
-  adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
-  sleep 2
+  # List end: scroll as a person would until stock's EdgeButton has risen to
+  # the bottom edge, capture it, and require it native, wide, tall and painted.
+  ended=0
+  for n in $(seq 1 8); do
+    adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700
+    sleep 2
+    observe "$runtime/end.xml" || continue
+    adb exec-out screencap -p > "$runtime/end-$suffix.png"
+    if python3 "$(dirname "$0")/wear_chrome_check.py" edge "$runtime/end.xml" "$runtime/end-$suffix.png" "$pkg" "$(sed -n 's/.*density: *\([0-9]*\).*/\1/p' "$runtime/wm-density.txt" | tail -1 | awk '{print $1/160}')" > "$runtime/edge-button.json" 2> "$runtime/edge-button.err"; then ended=1; break; fi
+  done
+  cat "$runtime/edge-button.json" "$runtime/edge-button.err" || true
+  test "$ended" -eq 1
+  for n in $(seq 1 8); do
+    adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
+    sleep 1
+  done
+  sleep 1
   observe "$runtime/machines.xml"
   machine_target "$runtime/machines.xml" > "$runtime/row-tap.txt"
 fi
@@ -349,6 +365,7 @@ done
 test "$ready" -eq 1
 adb exec-out screencap -p > "$runtime/settings-$suffix.png"
 if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
+  python3 "$(dirname "$0")/wear_chrome_check.py" timetext "$runtime/settings.xml" "$runtime/settings-$suffix.png" "$pkg" | tee "$runtime/settings-timetext.json"
   # Same measurement on the native Settings list, which is long enough to scroll.
   cp "$runtime/settings-$suffix.png" "$runtime/settings-scroll-before-$suffix.png"
   adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700

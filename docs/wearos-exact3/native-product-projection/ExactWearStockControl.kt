@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ fun ExactWearStockControl(
     paintSymbol: @Composable (WearCatalogProjection.Symbol) -> Unit,
     onPress: (WearCatalogProjection.Target) -> Unit,
     iconButton: Boolean = false,
+    edgeButton: Boolean = false,
 ) {
     require(row.labels.isNotEmpty() &&
         row.kind != WearCatalogProjection.Kind.Radio &&
@@ -64,7 +67,14 @@ fun ExactWearStockControl(
     when (row.kind) {
         // A stock button group member: icon only, filled tonal, as in the stock list's
         // ButtonGroup. Stock applies no surface transformation to its icon buttons.
-        WearCatalogProjection.Kind.Command -> if (iconButton) {
+        // The screen's primary trailing action: stock's EdgeButton at the list's end. Its
+        // shape follows the bottom edge; stock applies no surface transformation to it.
+        WearCatalogProjection.Kind.Command -> if (edgeButton) {
+            EdgeButton(
+                onClick = action, enabled = row.enabled, buttonSize = EdgeButtonSize.Medium,
+                modifier = modifier.exactWearCommandSemantics(row, action),
+            ) { Row { row.symbols.forEach { paintSymbol(it) } } }
+        } else if (iconButton) {
             FilledTonalIconButton(
                 onClick = action, enabled = row.enabled,
                 modifier = modifier.exactWearCommandSemantics(row, action),
@@ -104,6 +114,17 @@ fun WearCatalogProjection.Row.isIconButton(widthPx: Int, viewportWidthPx: Int): 
     kind == WearCatalogProjection.Kind.Command && symbols.isNotEmpty() &&
         labels == listOf(accessibleLabel) && viewportWidthPx > 0 && widthPx > 0 &&
         widthPx * 10 < viewportWidthPx * 6
+
+/**
+ * Whether a Command is the screen's EdgeButton: the Contract wrote symbols and
+ * no visible text, and Exact placed it across at least 80% of the list's width
+ * and at least 60 dp high, as a list's closing primary action is (Add Machine).
+ * An icon-only row that narrow is a button-group member instead.
+ */
+fun WearCatalogProjection.Row.isEdgeButton(widthPx: Int, heightPx: Int, viewportWidthPx: Int, density: Float): Boolean =
+    kind == WearCatalogProjection.Kind.Command && symbols.isNotEmpty() &&
+        labels == listOf(accessibleLabel) && viewportWidthPx > 0 && widthPx > 0 &&
+        widthPx * 10 >= viewportWidthPx * 8 && heightPx >= 60f * density
 
 /**
  * Expose a Command row as one clickable Button node named by the Contract's

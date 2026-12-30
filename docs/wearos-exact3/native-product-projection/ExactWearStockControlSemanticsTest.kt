@@ -84,6 +84,16 @@ object ExactWearStockControlSemanticsTest {
         check(!cmd(listOf("Search machines"), "Search machines", 1, WearCatalogProjection.Kind.Toggle).isIconButton(130, 406))
         check(!cmd(listOf("Search machines"), "Search machines", 1).isIconButton(130, 0))
         check(!cmd(listOf("Search machines"), "Search machines", 1).isIconButton(244, 406)) { "60% or wider stays a Button" }
+        // EdgeButton: icon only, at least 80% of the list's width and 60 dp high (density 2).
+        val add = cmd(listOf("Add Machine"), "Add Machine", 1)
+        check(add.isEdgeButton(406, 140, 454, 2f)) { "full-width icon-only closing action is the EdgeButton" }
+        check(add.isEdgeButton(322, 140, 360, 2f))
+        check(!add.isEdgeButton(406, 104, 454, 2f)) { "a 52 dp row is not an EdgeButton" }
+        check(!add.isEdgeButton(199, 140, 454, 2f)) { "a group member is not an EdgeButton" }
+        check(!cmd(listOf("Add"), "Add Machine", 1).isEdgeButton(406, 140, 454, 2f)) { "visible text stays a Button" }
+        check(!cmd(listOf("Add Machine"), "Add Machine", 0).isEdgeButton(406, 140, 454, 2f)) { "no symbol, no EdgeButton" }
+        check(!cmd(listOf("Add Machine"), "Add Machine", 1, WearCatalogProjection.Kind.Toggle).isEdgeButton(406, 140, 454, 2f))
+        check(!add.isIconButton(406, 454)) { "the EdgeButton is not also a group member" }
         val label = "Apple Container, Apple Container · bridge, Container"
         var clicks = 0
         val fixed = fold(Modifier.exactWearCommandSemantics(row(label)) { clicks++ }.then(stockButtonClick))
@@ -108,6 +118,6 @@ object ExactWearStockControlSemanticsTest {
         check(previous.dumped(hasSemanticChildren = true) == Triple("android.view.View", null, true)) {
             "previous: ${previous.dumped(true)}"
         }
-        println("Wear Command row semantics: one clickable android.widget.Button named by aria-label; enabled, disabled, selected, a11y click, previous-split control, icon-button group members all PASS")
+        println("Wear Command row semantics: one clickable android.widget.Button named by aria-label; enabled, disabled, selected, a11y click, previous-split control, icon-button group members, EdgeButton admission all PASS")
     }
 }
