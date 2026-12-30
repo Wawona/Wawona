@@ -1,0 +1,218 @@
+name: AsteroidOS R5.1 native physical contact and bounded recovery round diagnostic
+on:
+  push:
+    branches: [ben/asteroidos-native-reference-proof]
+    paths:
+      - '.github/workflows/asteroidos-exact-native-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: asteroid-native-reference-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-settings-navigation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Wawona/exact
+          ref: 9aa173c382ff5042e6e481ba6f650b4e6e72c566
+          fetch-depth: 2
+          path: exact-sdk
+          persist-credentials: false
+      - name: Verify sealed three-file R5.1 native input delta and frozen R4 base
+        run: |
+          set -euxo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          evidence="$RUNNER_TEMP/native-frame-evidence"
+          mkdir -p "$evidence"
+          cd exact-sdk
+          test "$(git rev-parse HEAD)" = 9aa173c382ff5042e6e481ba6f650b4e6e72c566
+          test "$(git rev-parse HEAD^{tree})" = c59356820a361a8eb1fcd8daef90d50e8a32e425
+          test "$(git rev-parse HEAD^)" = 802c74daaba1f60d1265858ef0c98665d894371c
+          test "$(git rev-parse HEAD^1^{tree})" = 7567c888e2ea467ba9427e33d864869b3b6b88a9
+          cat > "$evidence/expected-blobs.txt" <<'EOF'
+          169b3e1afe6c4bb86fb53292d7c18b574ba7b401  host/asteroid/qt/pairs/native/ExactNativePair.qml
+          16bda5a87af86ad9b0cfa7257f8f9d910106c770  host/asteroid/qt/pairs/native/ExactReferenceGrid.qml
+          cb2619707b9bbef04f201d65b071b92eb1ff7ed9  host/asteroid/qt/pairs/native/main.cpp
+          EOF
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/main.cpp)" = 556662aa5f3c9b766d6ba43ca54520deabe7ed2d
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/ExactNativePair.qml)" = 5904a4e7e0214cf0dc28e43c7a97b533ce5b2515
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/ExactReferenceGrid.qml)" = e06e49a510fd19dec6258ea83add078a005a7006
+          test "$(git hash-object host/asteroid/examples/native_pair_driver.rs)" = 8db8a9830fe1a2b181f4bb57bec35691257cfe7e
+          test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch-mixed.contract)" = 918826ce6af156e6664d6b75be3252d4f70c9c3a
+          test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch-route.contract)" = 5e82906e3263f0b7929b707dac70f934f9295536
+          test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch.contract)" = 5be0895ad42c07f37f2ad18e52706927c9fd09df
+          git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort | while IFS= read -r p; do printf '%s  %s\n' "$(git hash-object "$p")" "$p"; done > "$evidence/actual-blobs.txt"
+          diff -u "$evidence/expected-blobs.txt" "$evidence/actual-blobs.txt"
+          git diff --check HEAD^ HEAD
+          git diff --binary HEAD^ HEAD > "$evidence/native-scroll-epoch-r51.patch"
+          test "$(git hash-object host/asteroid/qt/pairs/native/sdk-lock.json)" = 6d7f252aeb9d0411775c0f803373a0148bf6f053
+          test "$(git hash-object host/asteroid/qt/pairs/native/download-verified.py)" = b0f6aa7ed7defb3dda95b4d2075c39572558ca93
+          test "$(git hash-object host/asteroid/qt/pairs/native/shape_fixture.py)" = 153ade71fe21cacbffd0f5c4b374e017baaabd68
+          test "$(git hash-object host/asteroid/qt/pairs/native/watch-profiles.json)" = bbda16c32b1e2681c3fdfd867f4b07bd459a2cde
+          git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
+      - name: Prepare unchanged pinned native Qt inputs
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data libgl1 libegl1 libdrm2 libvulkan1 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 libx11-xcb1 libsm6 libice6
+          rustup toolchain install 1.100.1 1.101.0 --profile minimal
+          python3 -m venv "$RUNNER_TEMP/asteroid-venv"
+          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4' 'Pillow==12.0.0'
+          echo "$RUNNER_TEMP/asteroid-venv/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/native-frame-evidence"
+      - name: Compile one Rust native wire driver only
+        run: |
+          set -eo pipefail
+          evidence="$RUNNER_TEMP/native-frame-evidence"
+          cd exact-sdk
+          cargo +1.101.0 build --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$evidence/rust-build.log"
+          sha256sum target/debug/examples/native_pair_driver > "$evidence/native-rust-driver.sha256"
+      - name: Build unchanged pinned actual stock toolkit and native Qt fixture runner
+        run: |
+          set -euxo pipefail
+          python3 exact-sdk/host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          work="$RUNNER_TEMP/asteroid-sdk"
+          dev="$work/debian-dev-prefix"
+          export PATH="$qt/bin:$dev/usr/bin:$PATH"
+          export PKG_CONFIG_PATH="$dev/usr/lib/x86_64-linux-gnu/pkgconfig:$dev/usr/share/pkgconfig"
+          export PKG_CONFIG_SYSROOT_DIR="$dev"
+          fetch() {
+            local repo=$1 sha=$2 dest=$3
+            git init -q "$dest"
+            git -C "$dest" remote add origin "https://github.com/$repo.git"
+            git -C "$dest" fetch --depth 1 origin "$sha"
+            git -C "$dest" checkout --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
+          }
+          fetch KDE/extra-cmake-modules 7dd28cc56c339c3f8fb356f7c53c0e8f61433d81 "$work/ecm"
+          fetch AsteroidOS/qml-asteroid 63bf89d77c8ab05a5296a32885f520256df65614 "$work/qml-asteroid"
+          fetch AsteroidOS/asteroid-icons-ion 7941cd491296b79941cbdad0d4b72bd34810c5dc "$work/native-icons"
+          test ! -e /usr/share/icons/asteroid && test ! -L /usr/share/icons/asteroid
+          sudo install -d /usr/share/icons/asteroid
+          sudo install -m 644 "$work/native-icons/src/"*.svg /usr/share/icons/asteroid/
+          cmake -S "$work/ecm" -B "$work/ecm-build" -DCMAKE_INSTALL_PREFIX="$work/ecm-prefix" -DBUILD_TESTING=OFF -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF
+          cmake --build "$work/ecm-build" --parallel 2
+          cmake --install "$work/ecm-build"
+          flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt;$work/ecm-prefix;$dev/usr" "-DOPENGL_INCLUDE_DIR=$dev/usr/include" -DOPENGL_gl_LIBRARY=/lib/x86_64-linux-gnu/libGL.so.1 -DOpenGL_GL_PREFERENCE=LEGACY)
+          cmake -S "$work/qml-asteroid" -B "$work/toolkit-build" "${flags[@]}" "-DCMAKE_INSTALL_PREFIX=$work/toolkit-prefix" "-DQT_INSTALL_QML=$work/toolkit-prefix/qml" -DWITH_ASTEROIDAPP=OFF -DWITH_CMAKE_MODULES=OFF
+          cmake --build "$work/toolkit-build" --parallel 2
+          cmake --install "$work/toolkit-build"
+          cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
+          cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
+          sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
+      - name: Execute one actual native round 240 desktop fixture diagnostic
+        run: |
+          set -eo pipefail
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          export QT_QUICK_BACKEND=software
+          export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
+          python3 - <<'PY'
+          import hashlib,json,os,re,subprocess,sys,math
+          from pathlib import Path
+          from PIL import Image
+          native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
+          sys.path.insert(0,str(native))
+          from shape_fixture import native_profile,geometry_mask
+          root=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"/"round240"
+          root.mkdir(exist_ok=False)
+          probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
+          driver=Path("exact-sdk/target/debug/examples/native_pair_driver").resolve()
+          source=native.parent/"contracts"/"native-scroll-epoch.contract"
+          profile=next(p for p in json.loads((native/"watch-profiles.json").read_text())["profiles"] if p["id"]=="round-240")
+          assert profile["size"]==[240,240] and profile["shape"]=="round"
+          log=root/"native.log";png=root/"native.png"
+          actions=["epoch:remember:Entry 1","epoch:held-hide:Entry 1","epoch:multi-touch-no-origin","epoch:multi-mouse-no-transfer","scroll:once-touch-normal","scroll:bottom-normal","epoch:replay","touch:Entry 12"]
+          with native_profile(profile,root) as env0:
+              env={**env0,"EXACT_WATCH_SCROLL_EPOCH_TRIAL":"1","EXACT_WATCH_SCROLL_EPOCH_LAB":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_TRIAL":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_PROBE":"1","EXACT_WATCH_CONTOUR_TRIAL":"0","EXACT_WATCH_NATIVE_CHROME_TRIAL":"0","EXACT_WATCH_REDUCE_MOTION":"0","HOME":str(root/"home")}
+              Path(env["HOME"]).mkdir()
+              with log.open("w") as out:
+                  try:
+                      code=subprocess.run([str(probe),"--exact-scroll",str(driver),str(source),str(png),"Selected 12",*actions],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=120).returncode
+                  except subprocess.TimeoutExpired: code=124
+          txt=log.read_text(errors="replace")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          contours=[]
+          for line in txt.splitlines():
+              if "actual shared contour motion receipt " in line:
+                  contours.append(json.loads(line.split("actual shared contour motion receipt ",1)[1]))
+          moving=[r for r in contours if r["native_motion"]]
+          # A moving Rust receipt alone is not actual native presentation. Require
+          # distinct actual native ACK offsets plus width morph at constant row height.
+          acks=re.findall(r"actual native kinetic offset ([0-9.]+) acknowledged shared sample ([0-9.]+)",txt)
+          widths={}
+          for r in moving:
+              for row in r["rows"]:
+                  widths.setdefault((row["node"],row["generation"]),[]).append((row["width"],row["height"]))
+          morph=any(max(w for w,h in samples)-min(w for w,h in samples)>0.1 and max(h for w,h in samples)-min(h for w,h in samples)<=0.1 for samples in widths.values())
+          # These are real detached stock Icon callbacks, not rendered
+          # product views. Require both negative controls to report actual
+          # empty cached paint and the positive stock icon to be nonempty.
+          stock_good='actual stock Icon readiness independent control "ios-pin" "white" ready true' in txt
+          stock_missing='actual stock Icon readiness independent control "ios-exact-missing-stock-glyph-probe" "white" ready false "stock Icon actual cached paint empty: ios-exact-missing-stock-glyph-probe"' in txt
+          stock_empty='actual stock Icon readiness independent control "ios-pin" "transparent" ready false "stock Icon actual cached paint empty: ios-pin"' in txt
+          # Independently inspect the ORIGINAL native framebuffer PNG using
+          # actual native glyph bounds from the last acknowledged scene,
+          # before adding any diagnostic display-shape mask.
+          pixels=[]
+          if png.exists() and Image.open(png).size==(240,240):
+              rgb=Image.open(png).convert("RGB")
+              last=txt.rsplit("strict actual rendered epoch",1)[-1].split("native shared capture rows",1)[0]
+              rects=re.findall(r'native icon fits "ios-pin" QRectF\(([-+0-9.eE]+),\s*([-+0-9.eE]+)\s+([-+0-9.eE]+)x([-+0-9.eE]+)\)',last)
+              for rect in rects:
+                  x,y,w,h=map(float,rect)
+                  if not (w>=8 and h>=8 and x>=0 and y>=60 and x+w<=240 and y+h<=204): continue
+                  if any((a-120)**2+(b-120)**2>120**2 for a in (x,x+w) for b in (y,y+h)): continue
+                  crop=(math.ceil(x),math.ceil(y),math.floor(x+w),math.floor(y+h))
+                  if crop[2]<=crop[0] or crop[3]<=crop[1]:continue
+                  values=[(54*r+183*g+19*b)//256 for r,g,b in rgb.crop(crop).getdata()]
+                  lo=min(values);hi=max(values)
+                  bright=sum(v>=max(120,lo+40) for v in values)
+                  background=sum(v<=lo+10 for v in values)
+                  pixels.append({"asset":"ios-pin","actual_rect":[x,y,w,h],"raw_crop":crop,"min_luma":lo,"max_luma":hi,"bright_pixels":bright,"background_pixels":background,"pass":bright>=4 and background>=4 and hi-lo>=40})
+          # Mandatory real native adapter negative receipts: exact
+          # requested action, zero Begin, observed input denial, same rows
+          # and offset, zero or one recovery, matching actual ACK identity.
+          physical=[]
+          for line in txt.splitlines():
+              if "actual ambiguous physical input receipt " in line:
+                  physical.append(json.loads(line.split("actual ambiguous physical input receipt ",1)[1]))
+          def negative_pass(action):
+              matches=[r for r in physical if r.get("action")==action]
+              if len(matches)!=1:return False
+              r=matches[0]
+              return (r["denials_delta"]>=1 and r["begin_delta"]==0 and r["same_state"] is True and r["physical_down"] is False and
+                      abs(r["offset_before"]-r["offset_after"])<=0.1 and
+                      ((r["recoveries"]==0 and r["same_presentation"] is True and r["fresh_ack"] is False) or
+                       (r["recoveries"]==1 and r["same_presentation"] is False and r["fresh_ack"] is True)))
+          checks={"exit":code==0,"actual_multi_touch_denied_no_mutation":negative_pass("epoch:multi-touch-no-origin"),"synthetic_two_mouse_all_terminals_denied_no_mutation":negative_pass("epoch:multi-mouse-no-transfer") and "actual two-device synthetic mouse terminal retained first held lifetime" in txt,"native_original_press_verified":"pre-dispatch physical contact verified" in txt,"stock_positive_control":stock_good,"stock_missing_empty_control":stock_missing,"stock_transparent_empty_control":stock_empty,"actual_visible_stock_glyph_pixels":bool(pixels) and all(p["pass"] for p in pixels),"stock_metric_offer":"actual stock ListItem native metrics" in txt,"stock_row":"native stock ListRow fits" in txt,"present_ack":"strict actual rendered epoch" in txt,"fresh_context":"actual native lifecycle fresh acknowledged context" in txt,"held_release_unchanged":"actual held press release after fresh context did not mutate state" in txt,"native_touch_drag":bool(re.search(r'actual native scroll drag "?touchscreen"?',txt)),"actual_scroll_settled":"actual native single gesture settled" in txt,"native_2_intermediates":len({a[1] for a in acks})>=2,"morph_stable_height":morph,"old_epoch_rejected_unchanged":"actual strict negative wire receipt" in txt and "scene and rows unchanged after event drainage" in txt,"selected_12":'verified result "Selected 12"' in txt,"raw_png":png.exists() and Image.open(png).size==(240,240)}
+          if png.exists():
+              image=Image.open(png).convert("RGBA")
+              image.putalpha(geometry_mask((240,240),"round"))
+              image.save(root/"native.mask-diagnostic.png")
+          receipt={"scope":"One real stock QML/desktop Qt native fixture on round240 diagnostic; not product, hardware, all shapes or release qualification","exact_pin":"9aa173c382ff5042e6e481ba6f650b4e6e72c566","exact_tree":"c59356820a361a8eb1fcd8daef90d50e8a32e425","base":"802c74daaba1f60d1265858ef0c98665d894371c","r4_failed_run":52702230985,"r4_failed_artifact_sha256":"eb5373290636dc71d5fe9025aaca2bce7093ff07eaf9fab63a3dad73f743b39c","r4_failed_native_log_sha256":"6a5d52c230f140d58394c6e814fe17206a0674d6659584ab86c0d863e0dc46b4","r3_failed_run":52698011603,"r3_failed_artifact_sha256":"34cdd71d8f5d7b916f335a7ee16b18a4b64f7960f0e6e1f085683ffd6dfe5fd0","r3_failed_native_log_sha256":"80a2ba12a578cbcb62a5ac1edd0e9a7597753f19c5b054fb81b16a97032874d6","frozen_rust_23_run":52688407447,"frozen_rust_artifact_sha256":"30a4d2c2ffde6c261eadf7045838d5d7f7a676298355e74a8babe296bd394019","profile":profile,"actions":actions,"exit":code,"native_log_sha256":sha(log),"native_raw_png_sha256":sha(png) if png.exists() else None,"actual_native_acks":acks,"actual_raw_visible_stock_glyph_pixels":pixels,"actual_ambiguous_physical_receipts":physical,"checks":checks,"pass":all(checks.values())}
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          if not receipt["pass"]:raise SystemExit(1)
+          PY
+      - name: Preserve all native diagnostics, including failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: asteroid-native-scroll-epoch-r51-round-diagnostic
+          path: ${{ runner.temp }}/native-frame-evidence/
+          if-no-files-found: error
+          retention-days: 7
