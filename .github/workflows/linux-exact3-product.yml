@@ -662,7 +662,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 7
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -689,16 +689,18 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
-          test "$(git rev-parse HEAD^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
-          test "$(git rev-parse HEAD^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse HEAD^)" = df31eb7e511c34fb99933a92b069101833ab74fc
+          test "$(git rev-parse HEAD^^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
+          test "$(git rev-parse HEAD^^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
+          test "$(git rev-parse HEAD^^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
-          test "$(git rev-parse 'HEAD^1^{tree}')" = a01c0b311392a67add98017081455fedcbce413c
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 93ccf47e93c3a95a8b4f60be8bf00ed72b0d47b0
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
           git merge-base --is-ancestor "$base" HEAD
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^ HEAD)
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^ HEAD^)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^ HEAD^^ | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^ HEAD^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^^ HEAD^^^ | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
           printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/backend.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/scroll.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/flex-scroll-geometry.contract | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           test "$(git -C exact-candidate rev-parse HEAD)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
@@ -770,6 +772,7 @@ jobs:
           PY_SDK
       - name: Preserve bounded compiled diagnostic tools before admission
         id: freeze_compiler
+        continue-on-error: true
         if: steps.compile_geometry.outcome == 'success'
         run: |
           set -euo pipefail
@@ -784,10 +787,7 @@ jobs:
           done
           (cd "$root"; sha256sum -c "$GITHUB_WORKSPACE/evidence/exact-host-sha256.txt")
           size=$(stat -c %s "$source/exact" "$source/exact-linux-desktop" "$source/linux-sdk-receipt.json" "$source/linux-sdk/script-Provider.lock" | awk '{n+=$1} END{printf "%.0f",n}')
-          if test "$size" -gt 160000000; then
-            printf 'retained=false\nreason=binary closure exceeds size limit\nbytes=%s\n' "$size" > evidence/compiler-retention.txt
-            exit 0
-          fi
+          printf 'retained=false\nreason=archive attempt incomplete\nraw_input_bytes=%s\n' "$size" > evidence/compiler-retention.txt
           mkdir -p "$dest/target/debug/linux-sdk"
           cp -p "$source/"{exact,exact-linux-desktop,linux-sdk-receipt.json} "$dest/target/debug/"
           cp -p "$source/linux-sdk/script-Provider.lock" "$dest/target/debug/linux-sdk/"
@@ -797,21 +797,38 @@ jobs:
           (cd "$dest"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../linux-geometry-compiler-SHA256SUMS)
           mv "$RUNNER_TEMP/linux-geometry-compiler-SHA256SUMS" "$dest/SHA256SUMS"
           (cd "$dest"; sha256sum -c SHA256SUMS)
-          archive="$RUNNER_TEMP/linux-geometry-compiler-receipt.tar"
-          tar -C "$dest" -cf "$archive" .
-          actual=$(stat -c %s "$archive")
-          if test "$actual" -gt 167772160; then
-            printf 'retained=false\nreason=tar closure exceeds size limit\nbytes=%s\n' "$actual" > evidence/compiler-retention.txt
+          raw="$RUNNER_TEMP/linux-geometry-compiler-receipt.tar"
+          tar -C "$dest" -cf "$raw" .
+          # Compare the archive against the verified source tree before compressing.
+          tar -C "$dest" --compare --file "$raw"
+          raw_size=$(stat -c %s "$raw")
+          raw_hash=$(sha256sum "$raw" | cut -d' ' -f1)
+          printf 'raw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" >> evidence/compiler-retention.txt
+          if ! command -v gzip >/dev/null 2>&1; then
+            printf 'retained=false\nreason=gzip unavailable\nraw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" > evidence/compiler-retention.txt
             exit 0
           fi
-          sha256sum "$archive" > evidence/compiler-archive-sha256.txt
-          printf 'retained=true\nbytes=%s\n' "$actual" > evidence/compiler-retention.txt
+          packed="$raw.gz"
+          timeout --kill-after=5s 120s gzip -n -1 -c "$raw" > "$packed"
+          gzip -t "$packed"
+          decoded=$(gzip -dc "$packed" | sha256sum | cut -d' ' -f1)
+          test "$decoded" = "$raw_hash"
+          compressed_size=$(stat -c %s "$packed")
+          compressed_hash=$(sha256sum "$packed" | cut -d' ' -f1)
+          printf 'raw=%s\ncompressed=%s\n' "$raw_hash" "$compressed_hash" > evidence/compiler-archive-sha256.txt
+          if test "$compressed_size" -gt 167772160; then
+            printf 'retained=false\nreason=lossless compressed archive exceeds size limit\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/compiler-retention.txt
+            exit 0
+          fi
+          printf 'retained=true\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/compiler-retention.txt
           echo "retained=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && steps.freeze_compiler.outputs.retained == 'true'
+        id: upload_compiler
+        continue-on-error: true
+        if: always() && steps.freeze_compiler.outcome == 'success' && steps.freeze_compiler.outputs.retained == 'true'
         with:
           name: linux-geometry-compiler-receipt
-          path: ${{ runner.temp }}/linux-geometry-compiler-receipt.tar
+          path: ${{ runner.temp }}/linux-geometry-compiler-receipt.tar.gz
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
@@ -874,16 +891,52 @@ jobs:
           (cd geometry-bundles; find . -type f -print0 | sort -z | xargs -0 sha256sum > ../geometry-bundle-SHA256SUMS)
           mv geometry-bundle-SHA256SUMS geometry-bundles/SHA256SUMS
           (cd geometry-bundles; sha256sum -c SHA256SUMS)
-          tar -C geometry-bundles -cf geometry-bundles.tar .
-          test "$(stat -c %s geometry-bundles.tar)" -le 167772160
-          sha256sum geometry-bundles.tar > evidence/geometry-bundles-sha256.txt
+          sha256sum geometry-bundles/SHA256SUMS > evidence/geometry-bundle-manifest-sha256.txt
+          cp geometry-bundles/SHA256SUMS evidence/geometry-bundle-SHA256SUMS.txt
           echo "GEOMETRY_FIXTURE_APP=$fixture_app" >> "$GITHUB_ENV"
           echo "GEOMETRY_PRODUCT_APP=$product_app" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Preserve bounded native package closure independently of runtime trace
+        id: freeze_packages
+        continue-on-error: true
         if: steps.package_geometry.outcome == 'success'
+        run: |
+          set -euo pipefail
+          dest="$GITHUB_WORKSPACE/geometry-bundles"
+          raw="$RUNNER_TEMP/linux-geometry-native-packages.tar"
+          printf 'retained=false\nreason=archive attempt incomplete\n' > evidence/packages-retention.txt
+          sha256sum -c evidence/geometry-bundle-manifest-sha256.txt
+          (cd "$dest"; sha256sum -c SHA256SUMS)
+          tar -C "$dest" -cf "$raw" .
+          # Compare the archive against the verified source tree before compressing.
+          tar -C "$dest" --compare --file "$raw"
+          raw_size=$(stat -c %s "$raw")
+          raw_hash=$(sha256sum "$raw" | cut -d' ' -f1)
+          printf 'raw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" >> evidence/packages-retention.txt
+          if ! command -v gzip >/dev/null 2>&1; then
+            printf 'retained=false\nreason=gzip unavailable\nraw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" > evidence/packages-retention.txt
+            exit 0
+          fi
+          packed="$raw.gz"
+          timeout --kill-after=5s 120s gzip -n -1 -c "$raw" > "$packed"
+          gzip -t "$packed"
+          decoded=$(gzip -dc "$packed" | sha256sum | cut -d' ' -f1)
+          test "$decoded" = "$raw_hash"
+          compressed_size=$(stat -c %s "$packed")
+          compressed_hash=$(sha256sum "$packed" | cut -d' ' -f1)
+          printf 'raw=%s\ncompressed=%s\n' "$raw_hash" "$compressed_hash" > evidence/packages-archive-sha256.txt
+          if test "$compressed_size" -gt 167772160; then
+            printf 'retained=false\nreason=lossless compressed archive exceeds size limit\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/packages-retention.txt
+            exit 0
+          fi
+          printf 'retained=true\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/packages-retention.txt
+          echo "retained=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: upload_packages
+        continue-on-error: true
+        if: always() && steps.freeze_packages.outcome == 'success' && steps.freeze_packages.outputs.retained == 'true'
         with:
           name: linux-geometry-native-packages
-          path: geometry-bundles.tar
+          path: ${{ runner.temp }}/linux-geometry-native-packages.tar.gz
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
@@ -936,6 +989,10 @@ jobs:
         env:
           INPUTS: ${{ steps.verify_inputs.outcome }}
           PACKAGE: ${{ steps.package_geometry.outcome }}
+          COMPILER_RETENTION: ${{ steps.freeze_compiler.outcome }}
+          COMPILER_UPLOAD: ${{ steps.upload_compiler.outcome }}
+          PACKAGE_RETENTION: ${{ steps.freeze_packages.outcome }}
+          PACKAGE_UPLOAD: ${{ steps.upload_packages.outcome }}
           FIXTURE: ${{ steps.trace_fixture.outcome }}
           PRODUCT: ${{ steps.trace_product.outcome }}
           REFERENCE: ${{ steps.reference_geometry.outcome }}
@@ -944,7 +1001,7 @@ jobs:
         run: |
           mkdir -p evidence
           if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
-          printf 'inputs=%s\npackage=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PACKAGE" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          printf 'inputs=%s\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
           find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
