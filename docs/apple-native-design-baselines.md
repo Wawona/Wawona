@@ -64,3 +64,39 @@ Use the original dated Apple material, not a current HIG page presented as an ar
 ## Required evidence record
 
 Record platform, OS major/minor/build, release year, device/GPU/architecture, SDK/link target, installation channel/mode, actual native framework/control class, design guideline URL/date/version or archived-source gap, screenshot hash, matching stock reference hash, light/dark/rotation/adaptation and dynamic type/accessibility assertions, input and scroll reach/keyboard/focus, feature capability probe and graphics receipt. Grade independently by period-specific native craftsmanship, density, functional completeness, and accessibility, including Machines, Settings, Edit/Add, search, selection and session chrome. Use the existing North Star gates; visual grade at least 90/100 plus all mandatory tests and no critical/high defects. A newer SDK producing an older deployment binary, a simulator screenshot, an older screenshot or a GPU API name is not proof of supported hardware, runtime, secure transport or release readiness.
+
+## Linux cross-toolchain and legacy runtime lab (research, 2026-12-30)
+
+Linux is not intrinsically unable to produce Darwin objects or run historical Apple device emulation. Keep the host compiler/linker, proprietary SDK licensing, guest runtime, signing and physical release validation separate. The following are source-verified candidates, not yet Wawona runtime proof.
+
+| Tool or lane | What it enables | Important limitation |
+| --- | --- | --- |
+| [Theos Linux guide](https://theos.dev/docs/installation-linux), [32-bit notes](https://theos.dev/docs/32-bit-deployment) | Established iOS cross-build workflow on Linux, legacy ARM architectures and package staging | Not an SDK license; iOS 5/6 need verified classic Mach-O lazy binding and a suitable linker; new Xcode 27 linker output may fail even if it links. Preserve Cargo/xtask as Wawona's build entry point, use Theos only as a toolchain/reference, not a second product build system. |
+| [cctools-port](https://github.com/tpoechtrager/cctools-port/tree/0c93f85c942c8fa8ca52c41fbdd96a04634036af) | Darwin ld64, architecture-aware tooling for Linux with armv7, armv7s, arm64 targets | Pin compatible release and verify older dyld relocations and classic binding; upstream support list is not legacy iOS proof. Test minimal object/link negative cases before any app. |
+| [Rust Linux iOS toolchain work](https://github.com/rust-lang/rust/pull/88072), [Rust minimum version change](https://blog.rust-lang.org/2023/09/25/Increasing-Apple-Version-Requirements.html) | Rust cross compiler precedent, inspect custom target and core/alloc path | Rust 1.74 raised iOS minimum to 10 (previously 7), not proof of iOS 6 or current dependency support; ARM32 targets may require maintained source-level compiler/runtime work. |
+| [Apple official older Xcode downloads](https://developer.apple.com/xcode/resources/), [Xcode 4 archive](https://developer.apple.com/library/archive/documentation/Xcode/Conceptual/WhatsNewXcode-Archive/Articles/xcode_4_0.html) | Historical SDK and API reference: Xcode 4.5 includes iOS 6 SDK; 4.6-era releases are candidates for 6.1 | Historical Xcode is a Mac app; do not try to install it on Linux. Obtain SDK only through authorized means, assess its applicable license/host restrictions before use and never redistribute SDK/firmware or place it into public cloud artifacts. [Apple license agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) limits use of program-provided Apple software, including installation on eligible Apple-branded products; distinguish open-source toolchain components. |
+| [Chestnut 0.0.16 compatibility](https://github.com/blake-lucas/Chestnut/blob/e9b8d8e2e00014c8911d6c64c9c5c1d081d5a1f0/docs/COMPATIBILITY.md), [headless Linux desktop](https://github.com/blake-lucas/Chestnut/blob/e9b8d8e2e00014c8911d6c64c9c5c1d081d5a1f0/docs/DESKTOP.md), [qemu-ios](https://github.com/samhenrigold/qemu-ios) | Upstream reports actual Linux clean boot of iPhone 4 iOS 6.1.3 (n90ap-10B329) and iPod touch 4G iOS 6.1.6 (n81ap-10B500), guest controls, headless run/screenshot and app install interface. QEMU TCG CPU emulation rather than depending on KVM. | First-generation iPad upstream tested at 5.1.1 only; iPad 2 iOS 6 remains separate proof. Upstream compatibility script is stale relative to Rust frontend; current developer workflow supports prepare/run/shot/install, but must verify actual behavior and lawful guest images. Emulator uses guest tools and changes to prepared environment; such captures are labeled emulated, not exact hardware or clean stock device acceptance. Keep emulator/guest tools separate from Wawona, no GPL integration into product; no Legacy Store, credentials or network needed to collect UI references. Restrict network, audit supplied firmware/boot files provenance and license; never lower Wawona's security because an emulator uses an old transport. |
+| [touchHLE](https://github.com/touchHLE/touchHLE) | Open-source early iOS framework emulation, potentially useful for studying compatibility behavior | Reimplements system frameworks; iOS 6 is roadmap, not a proven stock UIKit runtime. Cannot grade iOS 6 against it as Apple's native UI. |
+
+### Exact UI integration sequence
+
+Mermaid documents the architecture, not an added shipping dependency. Linux is a development/test host only; the Wawona native legacy app remains iOS/UIKit. Start with a probe without Apple SDK dependencies, then true Apple SDK/link and native stock reference proof on authorized tooling. Only once proven add a generic legacy UIKit carrier behind the same Contract and capability projection. Do not replace it with an emulated GUI or a hand-authored alternate Wawona app.
+
+```mermaid
+flowchart TD
+  A["Wawona shared app.contract + Rust domain logic"] --> B["Exact UI 3 compiler and Rust scene/painter"]
+  B --> C["Availability and ABI-specific native carrier"]
+  C --> D["UIKit ObjC bridge: iOS 6 native controls"]
+  C --> E["Existing UIKit carrier: iOS 13+ unchanged"]
+  D --> F["CoreGraphics / CoreAnimation CPU baseline"]
+  D --> G["GLES2 EAGL/GLKit, GLES3 or Metal by capability"]
+  H["Linux host: Rust/Clang + suitable ld64"] --> I["Audit SDK entitlement, target ABI, dyld, link"]
+  I --> J["Native app/IPA: only qualified install channel"]
+  D -.-> J
+  J --> K["Authorized historical emulator/device"]
+  K --> L["Stock UIKit lab vs actual ExactUI screenshots"]
+  L --> M["Independent per-version grade and gates"]
+  M --> N["Physical device and release qualification"]
+```
+
+First experiment: Legatron's included Linux runner has Clang 18 and rustc 1.83 per its receipt but no Apple SDK, Xcode, Mach-O linker or installed iOS target. Ben independently checked a separate cloud Linux environment: `clang --target=armv7-apple-ios6.0 -ffreestanding -fno-builtin -c abi.c` (also armv7s and arm64 iOS7) returned exit 127 because Clang was absent. No binary produced. No Apple SDK, firmware, emulator binary or proprietary runtime was downloaded. Do not call this an architecture failure. Next on a runner with installed Clang: compile a trivial freestanding C ABI object for armv7 and armv7s, inspect Mach-O header and minimum OS, then investigate Rust core/alloc with explicit target and matching pointer ABI. Verify linking with legitimately usable legacy inputs and classic linker semantics separately. Test stock native UIKit and one generated app on an authorized real iOS 6 runtime with actual screenshots, gestures, AX/control reach and clean teardown. Prove iPad separately. Do not claim guest GPU import, store eligibility, full Rust Smithay build or acceptance by any one of those stages.
