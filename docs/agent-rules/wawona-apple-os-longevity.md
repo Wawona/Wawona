@@ -6,6 +6,13 @@ deployable, verified store-compliant OS range. An SDK or simulator retirement is
 not permission to silently abandon an older OS, raise Mode B's target floor,
 or substitute a modern-looking UI for its stock native design.
 
+The [Apple OS history, native design and graphics map](../apple-native-design-baselines.md)
+records the dated UI/graphics/API baselines from iOS 6 through the latest
+release, including iPads before iPadOS, and the separate future Mode B legacy
+milestone. Qualify iOS/iPadOS 13 through latest first. Only then pursue iOS 6
+through 12 on compatible devices using separately verified sideload/jailbreak
+channels. This is a research goal, not a lowered production deployment floor.
+
 ## Distribution and qualification
 
 - Mode A uses supported public APIs, store-compliant signing, entitlements and
@@ -45,8 +52,10 @@ Consult the contemporaneous Apple design and UIKit references:
 [16 iPad](https://developer.apple.com/videos/play/wwdc2022/10009/),
 [18 tab/sidebar](https://developer.apple.com/videos/play/wwdc2024/10147/),
 [26 UIKit](https://developer.apple.com/videos/play/wwdc2025/284/).
-Use current official documentation and version-specific API availability for
-each intervening and future release.
+Use the version-year map, authentic dated and archived Apple guidance, and
+stock UI on the same OS/SDK/device rather than grading an old OS against today's
+HIG. Verify actual graphics feature availability and CPU or GPU paths separately.
+Update the map for new releases; never replace old generation references.
 
 ## Release evidence
 
