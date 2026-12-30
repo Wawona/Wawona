@@ -68,6 +68,22 @@ object ExactWearStockControlSemanticsTest {
     }
 
     @JvmStatic fun main(args: Array<String>) {
+        // Button-group members: icon only when there is no visible text and the slot is narrow.
+        val search = "symbol:search"
+        fun cmd(labels: List<String>, accessible: String, symbols: Int, kind: WearCatalogProjection.Kind = WearCatalogProjection.Kind.Command) =
+            WearCatalogProjection.Row(
+                target = WearCatalogProjection.Target(8, 4, 4), identity = 4 to 4, kind = kind,
+                labels = labels, accessibleLabel = accessible,
+                symbols = List(symbols) { WearCatalogProjection.Symbol(search, null) },
+                enabled = true, selected = false, checked = false,
+            )
+        check(cmd(listOf("Search machines"), "Search machines", 1).isIconButton(130, 406))
+        check(!cmd(listOf("Search machines"), "Search machines", 1).isIconButton(406, 406)) { "full-width row stays a Button" }
+        check(!cmd(listOf("Search"), "Search machines", 1).isIconButton(130, 406)) { "visible text stays a Button" }
+        check(!cmd(listOf("Search machines"), "Search machines", 0).isIconButton(130, 406)) { "no symbol, no icon button" }
+        check(!cmd(listOf("Search machines"), "Search machines", 1, WearCatalogProjection.Kind.Toggle).isIconButton(130, 406))
+        check(!cmd(listOf("Search machines"), "Search machines", 1).isIconButton(130, 0))
+        check(!cmd(listOf("Search machines"), "Search machines", 1).isIconButton(244, 406)) { "60% or wider stays a Button" }
         val label = "Apple Container, Apple Container · bridge, Container"
         var clicks = 0
         val fixed = fold(Modifier.exactWearCommandSemantics(row(label)) { clicks++ }.then(stockButtonClick))
@@ -92,6 +108,6 @@ object ExactWearStockControlSemanticsTest {
         check(previous.dumped(hasSemanticChildren = true) == Triple("android.view.View", null, true)) {
             "previous: ${previous.dumped(true)}"
         }
-        println("Wear Command row semantics: one clickable android.widget.Button named by aria-label; enabled, disabled, selected, a11y click, previous-split control all PASS")
+        println("Wear Command row semantics: one clickable android.widget.Button named by aria-label; enabled, disabled, selected, a11y click, previous-split control, icon-button group members all PASS")
     }
 }

@@ -43,6 +43,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.dynamicColorScheme
 import exact.android.ExactWearStockCallbacks
 import exact.android.ExactWearStockControl
+import exact.android.isIconButton
 import exact.android.ExactWearStockRenderer
 import exact.android.ExactWearStockRendererFactory
 import exact.android.ExactWearRowFrame
@@ -73,6 +74,7 @@ private class StockRenderer(
     private var handoff = false
     // Height of the Exact viewport the rows are positioned in (the renderer fills the root).
     private var viewportHeightPx by mutableIntStateOf(0)
+    private var viewportWidthPx by mutableIntStateOf(0)
 
     private inner class Slot(initial: WearStockFrame) {
         var frame by mutableStateOf(initial)
@@ -114,6 +116,7 @@ private class StockRenderer(
                         canPaintSymbol = callbacks::canPaintSymbol,
                         paintSymbol = { symbol -> SymbolPaint(symbol) },
                         onPress = callbacks::press,
+                        iconButton = current.isIconButton(b.width(), viewportWidthPx),
                     )
                 }
             }
@@ -124,6 +127,7 @@ private class StockRenderer(
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             viewportHeightPx = h
+            viewportWidthPx = w
         }
 
         override fun onAttachedToWindow() {

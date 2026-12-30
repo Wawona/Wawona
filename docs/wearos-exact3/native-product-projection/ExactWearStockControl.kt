@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -39,6 +40,7 @@ fun ExactWearStockControl(
     canPaintSymbol: (WearCatalogProjection.Symbol) -> Boolean,
     paintSymbol: @Composable (WearCatalogProjection.Symbol) -> Unit,
     onPress: (WearCatalogProjection.Target) -> Unit,
+    iconButton: Boolean = false,
 ) {
     require(row.labels.isNotEmpty() &&
         row.kind != WearCatalogProjection.Kind.Radio &&
@@ -60,7 +62,14 @@ fun ExactWearStockControl(
     }
     val action = { row.target?.let(onPress); Unit }
     when (row.kind) {
-        WearCatalogProjection.Kind.Command -> {
+        // A stock button group member: icon only, filled tonal, as in the stock list's
+        // ButtonGroup. Stock applies no surface transformation to its icon buttons.
+        WearCatalogProjection.Kind.Command -> if (iconButton) {
+            FilledTonalIconButton(
+                onClick = action, enabled = row.enabled,
+                modifier = modifier.exactWearCommandSemantics(row, action),
+            ) { Row { row.symbols.forEach { paintSymbol(it) } } }
+        } else {
             val colors = if (row.selected) ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -84,6 +93,17 @@ fun ExactWearStockControl(
         WearCatalogProjection.Kind.Radio -> error("No native radio group admission")
     }
 }
+
+/**
+ * Whether a Command is a stock icon button in a button group: the Contract
+ * wrote symbols and no visible text (its only label is the accessible-name
+ * fallback), and Exact placed it narrower than 60% of the list's width, as
+ * buttons sharing one row are. Anything else paints as a full stock Button.
+ */
+fun WearCatalogProjection.Row.isIconButton(widthPx: Int, viewportWidthPx: Int): Boolean =
+    kind == WearCatalogProjection.Kind.Command && symbols.isNotEmpty() &&
+        labels == listOf(accessibleLabel) && viewportWidthPx > 0 && widthPx > 0 &&
+        widthPx * 10 < viewportWidthPx * 6
 
 /**
  * Expose a Command row as one clickable Button node named by the Contract's
