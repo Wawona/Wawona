@@ -1,0 +1,16 @@
+{
+  "scope": "ephemeral UI-only inspector reflow; exact framework unchanged",
+  "exactCommit": "05853d1328104ead4fbfe43a0316e78f201ee859",
+  "exactTree": "0c015a60a236861db92cc9e11b02d1926bf882a7",
+  "canonicalContractSha256": "9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010",
+  "diagnosticContractSha256": "f5325fe3fc2ff5ad49b09132cacee281f3587cac15d48494b54e9982c7cd2127",
+  "patchSha256": "e3947cbbe3ce8196ff1c3fc5ccc0b7853efafd38ff9e6215f8b73be464fa8f55",
+  "fixtureSha256": "52eb783df94fa7bf4cb428f30036474dd07dbb0513fadc0b7d9d1ddf44eda5ac",
+  "previousRun": 52731966541,
+  "compilerArtifact": 18232279414,
+  "genericEvidenceArtifact": 18234137919,
+  "reusedCoreSha256": "fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be",
+  "transport": false,
+  "frameworkRebuilt": false,
+  "visualAcceptance": false
+}

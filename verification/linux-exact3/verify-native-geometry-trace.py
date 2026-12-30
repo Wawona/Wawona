@@ -42,13 +42,13 @@ def fixture_geometry(st,width):
                            "beforeArrange":phases[0],"afterArrange":phases[1],"nativeAllocation":native[0]})
     return {"qualified":len(candidates)==1,"matchingDetailChains":candidates}
 
-def proof(profile,routes):
+def proof(profile,routes,event="stable native layout"):
     log=profile/"launch.log"
     ledger=profile/"layout-ledger.json"
     if not log.is_file() or not ledger.is_file():return {"complete":False,"reason":"missing raw trace or observer ledger"}
     if log.stat().st_size>64*1024*1024:return {"complete":False,"reason":"trace exceeds bounded reader"}
     data=log.read_bytes()
-    observations=[r for r in json.loads(ledger.read_text()) if r.get("event")=="stable native layout"]
+    observations=[r for r in json.loads(ledger.read_text()) if r.get("event")==event]
     expected=[(route,w) for route in routes for w in WIDTHS]
     if [(r["route"],r["width"]) for r in observations]!=expected:return {"complete":False,"reason":"missing expected actual native captures"}
     if b"exact-gtk-geometry truncated" in data:return {"complete":False,"reason":"trace line cap reached"}
@@ -94,13 +94,21 @@ def proof(profile,routes):
         rows.append({"route":obs["route"],"width":width,"complete":True,"receipt":receipt,"range":[a,b],"captureSha256":obs["captureSha256"],
           "renderedNodeAllocations":len(allocated),"rawSceneNodes":len(st["scene-node"]),"sizeEdges":{k:v[-1] for k,v in size_edges.items()},
           "phases":{stage:st[stage][0] for stage in STAGES},
-          **({"fixtureSplitGeometry":fixture_geometry(st,width)} if obs["route"]=="fixture" else {}),
+          **({"fixtureSplitGeometry":fixture_geometry(st,width)} if obs["route"] in ("fixture","fixture-reflow") else {}),
           "note":"Receipt matched within actual resize/capture interval; not pixel causality or UI acceptance."})
     return {"complete":len(rows)==len(expected) and all(r["complete"] for r in rows),"observations":rows}
 
 if __name__=="__main__":
     evidence=Path("evidence")
     results={"fixture":proof(evidence/"fixture-layout-ui-observer",("fixture",)),"product":proof(evidence/"product-layout-ui-observer",("machines","settings")),"visualAcceptance":False,"noTransport":True}
+    import os
+    reflow=os.environ.get("WWN_NATIVE_REFLOW_DIAGNOSTIC")=="1"
+    if reflow:
+        results["longFixture"]=proof(evidence/"fixture-layout-ui-observer",("fixture-reflow",),"stable native reflow layout")
+        results["secondaryMachine"]=proof(evidence/"product-layout-ui-observer",("machines-secondary",),"stable native reflow layout")
     (evidence/"native-geometry-trace-coverage.json").write_text(json.dumps(results,indent=2)+"\n")
     assert results["fixture"]["complete"] and results["product"]["complete"],"incomplete actual native geometry trace; raw evidence retained"
     assert all(row.get("fixtureSplitGeometry",{}).get("qualified",False) for row in results["fixture"]["observations"]),"generic split scene/worker/native width chain not qualified"
+    if reflow:
+        assert results["longFixture"]["complete"] and results["secondaryMachine"]["complete"],"supplemental native trace incomplete"
+        assert all(row.get("fixtureSplitGeometry",{}).get("qualified",False) for row in results["longFixture"]["observations"]),"long fixture pane geometry failed"

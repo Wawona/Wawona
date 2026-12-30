@@ -1,0 +1,75 @@
+--- app.contract
++++ app.contract
+@@ -956,7 +956,7 @@
+               // navigationSplit must be a literal (lower-tab-split). Wide Settings
+               // sourceList uses navigationScroll on the catalog; split restore = later.
+               if (e.name == "settings" || e.name == "section") && isWide:
+-                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
++                column navigationKey=`${e.id}` navigationPresentation="" navigationSplit="none" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                   head title="Settings"
+                   if page.platform != "web":
+                     header id="wawona-settings-toolbar" aria-label="Settings" testId="wawona-settings-toolbar" display="flex" align-items="center" gap=8 padding="12px 16px" box-sizing="border-box":
+@@ -1816,7 +1816,7 @@
+                           row padding=16:
+                             text "Unknown section"
+               elif (e.name == "machines" && isWide && browsingMachines) || (page.platform == "macos" && isWide && (e.name == "add" || e.name == "machine")):
+-                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
++                column navigationKey=`${e.id}` navigationPresentation="" navigationSplit="none" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                   head title="Wawona"
+                   if page.platform != "web":
+                     header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
+@@ -2079,32 +2079,34 @@
+                                 let effLaunchVal = effLaunch == "inherit" ? startBehavior : effLaunch
+                                 let effDec = overrideValue(decorationOverrides, m.id, "inherit")
+                                 let effSsd = effDec == "inherit" ? forceSsd : (effDec == "server")
+-                                row align-items="center" gap=14 width="100%":
+-                                  if m.scope == "CONTAINER":
+-                                    image "symbol:package" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+-                                  elif m.scope == "SSH":
+-                                    image "symbol:link" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+-                                  else:
+-                                    image "symbol:layers" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
+-                                  column flex=1 min-width=0 gap=2:
+-                                    text role="heading" aria-level=2 font="-exact-title2" m.name
+-                                    text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
+-                                  button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+-                                    image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+-                                    text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
+-                                  button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+-                                    image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+-                                    text font="-exact-subheadline" color="-exact-label" "Edit…"
+-                                row align-items="center" gap=12:
+-                                  button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
++                                row align-items="center" gap=14 width="100%" flex-wrap="wrap":
++                                  row align-items="center" gap=14 width="fit-content" max-width="100%" flex-grow=1 flex-basis="auto" min-width=0:
++                                    if m.scope == "CONTAINER":
++                                      image "symbol:package" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
++                                    elif m.scope == "SSH":
++                                      image "symbol:link" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
++                                    else:
++                                      image "symbol:layers" alt="" width=40 height=40 color="AccentColor" flex-shrink=0
++                                    column flex=1 min-width=0 gap=2:
++                                      text role="heading" aria-level=2 font="-exact-title2" m.name
++                                      text font="-exact-subheadline" color="-exact-secondary-label" (m.scope == "CONTAINER" ? "Local container" : m.subtitle)
++                                  row align-items="center" gap=14 width="fit-content" max-width="100%" flex-shrink=0 flex-wrap="wrap" justify-content="flex-end":
++                                    button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" max-width="100%" box-sizing="border-box" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
++                                      image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
++                                      text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
++                                    button appearance="none" press=editMachine(m.id) testId="inspector-edit" max-width="100%" box-sizing="border-box" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
++                                      image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
++                                      text font="-exact-subheadline" color="-exact-label" "Edit…"
++                                row align-items="center" gap=12 width="100%" flex-wrap="wrap":
++                                  button appearance="none" press=focusMachine(m.id) testId="inspector-start" flex-shrink=0 max-width="100%" box-sizing="border-box" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
+                                     image "symbol:play-fill" alt="" width=11 height=11 color="AccentColorText" flex-shrink=0
+                                     text color="AccentColorText" font="-exact-subheadline" (hasTab ? "Focus" : "Start Bridge")
+                                   if hasTab:
+-                                    button appearance="none" press=stopMachine(m.id) testId="inspector-stop" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
++                                    button appearance="none" press=stopMachine(m.id) testId="inspector-stop" flex-shrink=0 max-width="100%" box-sizing="border-box" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                       image "symbol:stop-fill" alt="" width=10 height=10 color="-exact-label" flex-shrink=0
+                                       text font="-exact-subheadline" color="-exact-label" "Stop"
+                                   else:
+-                                    text font="-exact-subheadline" color="-exact-secondary-label" (page.platform == "macos" ? "Guest must connect to this Mac" : "Guest must connect to this device")
++                                    text font="-exact-subheadline" color="-exact-secondary-label" width="fit-content" max-width="100%" (page.platform == "macos" ? "Guest must connect to this Mac" : "Guest must connect to this device")
+                                 row align-items="center" gap=8 width="100%":
+                                   if m.tag != "":
+                                     row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":

@@ -106,6 +106,73 @@ class DetailGeometry(unittest.TestCase):
         result=witness(nodes,"settings",self.selected)
         self.assertFalse(result["geometryQualified"]);self.assertFalse(result["settingQualified"])
 
+class StrictNativeHeader(unittest.TestCase):
+    def setUp(self):
+        self.helpers=runpy.run_path(str(Path(__file__).with_name("native-layout-observer.py")))
+        self.profile=self.helpers["PROFILES"]["Desktop Linux"]
+        self.frame=node([0],"Wawona","frame",[0,0,540,900])
+        self.sidebar=node([0,0],"","scroll pane",[0,47,272,853])
+        self.selected=node([0,0,0],self.profile["row"],"push button",[8,70,255,44])
+        self.pane=node([0,1],"","scroll pane",[272,47,268,853])
+        self.title=node([0,1,0],self.profile["title"],"heading",[300,70,210,32])
+        self.sub=node([0,1,1],self.profile["subtitle"],"label",[300,104,210,21])
+        self.nodes=[self.frame,self.sidebar,self.selected,self.pane,self.title,self.sub]
+        self.buttons=[]
+        for i,(name,caption) in enumerate(self.profile["buttons"]):
+            action=node([0,1,i+2],name,"push button",[300,140+i*44,180,40])
+            text=node(action["path"]+[0],caption,"label",[310,150+i*44,160,20])
+            self.nodes.extend([action,text]);self.buttons.append((action,text))
+        self.help=node([0,1,6],self.profile["help"],"label",[300,320,210,40])
+        self.endpoint=node([0,1,7],self.profile["subtitle"],"label",[300,370,210,21])
+        self.bottom=node([0,1,8],self.profile["bottom"],"label",[300,960,210,40])
+        self.nodes.extend([self.help,self.endpoint,self.bottom])
+    def check(self):return self.helpers["strict_header_witness"](self.nodes,self.selected,self.pane,self.profile)
+    def test_unique_heading_and_header_associated_subtitle(self):
+        self.assertTrue(self.check()["qualified"])
+        self.nodes.remove(self.sub)
+        self.assertFalse(self.check()["qualified"])
+        self.nodes.append(self.sub)
+        self.title["role"]="label"
+        self.assertFalse(self.check()["qualified"])
+    def test_missing_duplicate_or_wrong_selection(self):
+        self.selected["name"]="Lab box, Remote"
+        self.assertFalse(self.check()["qualified"])
+        self.selected["name"]=self.profile["row"]
+        self.nodes.append(node([0,1,9],self.profile["title"],"heading",[300,70,200,30]))
+        self.assertFalse(self.check()["qualified"])
+    def test_caption_must_fit_own_button_not_merely_detail(self):
+        _,text=self.buttons[1]
+        text["window"]=[490,194,30,20]
+        self.assertFalse(self.check()["qualified"])
+        text["window"]=[310,194,160,20]
+        self.assertTrue(self.check()["qualified"])
+        text["name"]="Edit"
+        self.assertFalse(self.check()["qualified"])
+    def test_duplicate_action_hidden_ancestor_and_zero_heading(self):
+        action,text=self.buttons[0]
+        self.nodes.append(node([0,1,9],action["name"],"push button",action["window"]))
+        self.assertFalse(self.check()["qualified"])
+        self.nodes.pop()
+        self.pane["showing"]=False
+        self.assertFalse(self.check()["qualified"])
+        self.pane["showing"]=True
+        self.title["window"][2]=0
+        self.assertFalse(self.check()["qualified"])
+    def test_native_scroll_positive_and_fail_closed(self):
+        get=self.helpers["native_scroll_state"];verify=self.helpers["scroll_transition"]
+        kwargs=(self.nodes,self.pane,self.selected,self.profile["bottom"])
+        top=get(*kwargs)
+        self.bottom["window"]=[300,800,210,40]
+        bottom=get(*kwargs)
+        self.bottom["window"]=[300,960,210,40]
+        back=get(*kwargs)
+        self.assertTrue(verify(top,bottom,back,True))
+        self.assertFalse(verify(top,top,back,True))
+        bad=dict(bottom);bad["sidebarRows"]=[]
+        self.assertFalse(verify(top,bad,back,True))
+        self.nodes.remove(self.bottom)
+        with self.assertRaises(RuntimeError):get(*kwargs)
+
 class TraceReceipt(unittest.TestCase):
     def test_fixture_detail_geometry_requires_same_node_at_all_boundaries(self):
         geometry=runpy.run_path(str(Path(__file__).with_name("verify-native-geometry-trace.py")))["fixture_geometry"]

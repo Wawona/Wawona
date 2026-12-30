@@ -59,7 +59,7 @@ def fully_contained(nodes,node,frame_name="Wawona"):
         if ancestor["role"] in ("frame","scroll pane") and not contains(ancestor["window"],node["window"]):return False
     return True
 
-def detail_witness(nodes,route,selected,search=None):
+def detail_witness(nodes,route,selected,search=None,profile=None):
     # Do not accept a sidebar label with the same text as a detail heading.
     # AT-SPI showing alone is not proof of clipping containment.
     visible=[r for r in nodes if r["visible"] and r["showing"]]
@@ -71,7 +71,7 @@ def detail_witness(nodes,route,selected,search=None):
         edit=unique("Edit machine","push button")
         start=unique("Start Bridge","push button") or unique("Focus","push button")
         pane=common_scroll(nodes,[edit,start],(selected,search)) if edit and start else None
-        headings=[r for r in visible if r["name"]=="Desktop Linux" and r["role"]=="heading" and pane and descendant(r,pane) and (not selected or not descendant(r,selected))]
+        headings=[r for r in visible if r["name"]==(profile["title"] if profile else "Desktop Linux") and r["role"]=="heading" and pane and descendant(r,pane) and (not selected or not descendant(r,selected))]
         title=headings[0] if len(headings)==1 else None
         if not edit or not start:issues.append("missing unique detail actions")
         if not fully_contained(nodes,edit) or not fully_contained(nodes,start):issues.append("detail actions outside native visible scroll extent")
@@ -92,15 +92,97 @@ def detail_witness(nodes,route,selected,search=None):
     if pane and not fully_contained(nodes,pane):issues.append("detail native viewport outside frame/ancestor")
     title_ok=bool(pane and title and fully_contained(nodes,title) and title["window"][0]>=pane["window"][0] and title["window"][0]+title["window"][2]<=pane["window"][0]+pane["window"][2])
     if not title_ok:issues.append("missing or clipped explicit detail heading")
-    return {"pane":pane,"title":title,"titleQualified":title_ok,"setting":setting,
+    strict=None
+    if route=="machines" and profile:
+        strict=strict_header_witness(nodes,selected,pane,profile)
+        issues.extend(strict["issues"])
+    return {"pane":pane,"title":title,"titleQualified":title_ok,"setting":setting,"headerWitness":strict,
             "settingQualified":route=="settings" and fully_contained(nodes,setting),
             "geometryIssues":issues,"geometryQualified":not issues}
+
+PROFILES = {
+    "Desktop Linux": {"row":"Desktop Linux, Remote","title":"Desktop Linux","subtitle":"pairing helper · bridge",
+        "buttons":(("Unpin","Unpin"),("Edit machine","Edit…"),("Start Bridge","Start Bridge"),("Edit tags","Tags…")),
+        "bottom":"Trusted Linux desktop runs the pairing helper. Wayland guests stream over Wawona bridge.",
+        "help":"Guest must connect to this device"},
+    "Lab box": {"row":"Lab box, Remote","title":"Lab box","subtitle":"ssh · bridge advanced",
+        "buttons":(("Pin","Pin"),("Edit machine","Edit…"),("Start Bridge","Start Bridge"),("Edit tags","Tags…")),
+        "bottom":"Advanced: SSH reachability then bridge tunnel. Power users only.",
+        "help":"Guest must connect to this device"},
+}
+STRESS = {"row":"Sehr lange Maschine für grafische Anwendungen","title":"Sehr lange Maschine für grafische Anwendungen","subtitle":"Ausführliche sichere Verbindung über die Brücke",
+    "buttons":(("Anheften entfernen","Anheften entfernen"),("Maschine bearbeiten","Maschine bearbeiten"),
+               ("Sichere Verbindung öffnen","Sichere Verbindung öffnen"),("Schlagwörter bearbeiten","Schlagwörter bearbeiten")),
+    "bottom":"Below the fold","help":"Eine ausführliche Beschreibung der Verbindung bleibt vollständig lesbar."}
+
+def strict_header_witness(nodes, selected, pane, profile, frame_name="Wawona"):
+    """Actual mounted caption and header-associated identity bounds; not glyph raster proof."""
+    issues=[]
+    def visible(n): return n.get("visible") and n.get("showing")
+    def unique(pred):
+        matches=[n for n in nodes if visible(n) and pred(n)]
+        return matches[0] if len(matches)==1 else None
+    def admitted(n):
+        return bool(pane and n and descendant(n,pane) and fully_contained(nodes,n,frame_name)
+                    and contains(pane["window"],n["window"]))
+    row_ok=bool(selected and selected["name"]==profile["row"] and fully_contained(nodes,selected,frame_name)
+                and pane and not descendant(selected,pane))
+    if not row_ok:issues.append("selected identity or sidebar owner missing")
+    if not pane or not fully_contained(nodes,pane,frame_name):issues.append("missing contained detail pane")
+    title=unique(lambda n:n["name"]==profile["title"] and n["role"]=="heading" and pane and descendant(n,pane))
+    if not admitted(title):issues.append("missing, duplicate, or clipped explicit identity heading")
+    commands={}
+    for name,caption in profile["buttons"]:
+        action=unique(lambda n:n["name"]==name and n["role"]=="push button" and pane and descendant(n,pane))
+        child=unique(lambda n:n["name"]==caption and n["role"]=="label" and action and descendant(n,action))
+        ok=bool(admitted(action) and admitted(child) and contains(action["window"],child["window"]))
+        commands[name]={"action":action,"caption":child,"qualified":ok}
+        if not ok:issues.append("missing, duplicate, clipped action or complete caption: "+name)
+    # The same subtitle can occur in Connection; only actual header order,
+    # alignment and immediate adjacency qualify, not a later endpoint.
+    action_paths=[v["action"]["path"] for v in commands.values() if v["action"]]
+    first=min(action_paths) if action_paths else None
+    subtitle=unique(lambda n:n["name"]==profile["subtitle"] and n["role"]=="label" and pane and descendant(n,pane)
+                     and title and first and title["path"]<n["path"]<first
+                     and valid_rect(title["window"]) and valid_rect(n["window"])
+                     and n["window"][0]==title["window"][0]
+                     and 0<=n["window"][1]-(title["window"][1]+title["window"][3])<=12)
+    if not admitted(subtitle):issues.append("missing, duplicate, or clipped header-associated subtitle")
+    help_label=unique(lambda n:n["name"]==profile["help"] and n["role"]=="label" and pane and descendant(n,pane))
+    if not admitted(help_label):issues.append("missing or clipped connection help label")
+    return {"qualified":not issues,"issues":issues,"title":title,"subtitle":subtitle,
+            "commands":commands,"help":help_label,"selected":selected,"glyphRasterAcceptance":False}
+
+def native_scroll_state(nodes,pane,selected,sentinel,frame_name="Wawona"):
+    if not pane or not fully_contained(nodes,pane,frame_name) or not selected or not fully_contained(nodes,selected,frame_name):
+        raise RuntimeError("scroll owner or selected row not fully contained")
+    sidebar=common_scroll(nodes,[selected],(pane,))
+    if not sidebar or not fully_contained(nodes,sidebar,frame_name):
+        raise RuntimeError("missing exclusive sidebar scroll owner")
+    rows=[n for n in nodes if n["role"]=="push button" and descendant(n,sidebar)]
+    if not rows:raise RuntimeError("no sidebar row offset witnesses")
+    matches=[n for n in nodes if n["name"]==sentinel and n["role"]=="label" and descendant(n,pane)]
+    if len(matches)!=1 or not valid_rect(matches[0]["window"]):raise RuntimeError("missing, duplicate, or zero-size bottom sentinel")
+    bottom=matches[0]
+    if not contains([pane["window"][0],bottom["window"][1],pane["window"][2],bottom["window"][3]],bottom["window"]):
+        raise RuntimeError("bottom sentinel clipped horizontally")
+    return {"pane":pane["window"],"selected":selected["window"],"sidebar":sidebar["window"],
+            "sidebarRows":[(n["name"],n["window"],n["visible"],n["showing"]) for n in rows],
+            "bottom":bottom["window"],"bottomContained":fully_contained(nodes,bottom,frame_name)}
+
+def scroll_transition(top,bottom,back,requires_motion):
+    stable=lambda a,b:all(a[k]==b[k] for k in ("pane","selected","sidebar","sidebarRows"))
+    return bool(stable(top,bottom) and stable(top,back) and bottom["bottomContained"]
+                and back["bottom"]==top["bottom"]
+                and ((bottom["bottom"][1]<top["bottom"][1]) if requires_motion else bottom["bottom"]==top["bottom"]))
 
 def observe(api):
     out=api["OUT"]
     reference=api["MODE"]=="gtk-layout-reference"
     fixture=api["MODE"]=="fixture-layout-ui-observer"
     ui_only=api["MODE"]=="product-layout-ui-observer" or fixture
+    strict_reflow=ui_only and api["os"].environ.get("WWN_NATIVE_REFLOW_DIAGNOSTIC")=="1"
+    scroll_ledger=[]
     window_name="GTK stock reference" if reference else "Flex Scroll Geometry" if fixture else "Wawona"
     receipt=api["RECEIPT"]
     resize=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))
@@ -188,6 +270,15 @@ def observe(api):
             if not needed.issubset(measured["widgets"]) or any(min(measured["widgets"][k][2:])<=0 for k in needed):
                 raise RuntimeError("incomplete mounted reference geometry")
             return {"presentation":"stock-gtk-reference","measured":measured}
+        if fixture and route=="fixture-reflow":
+            chosen=one(named_button(STRESS["row"]),"long fixture selected native row")
+            actions=rows(named_button(STRESS["buttons"][0][0]))
+            pane=common_scroll(nodes,actions,(chosen,)) if len(actions)==1 else None
+            witness=strict_header_witness(nodes,chosen,pane,STRESS,window_name)
+            width_ok=bool(pane and valid_rect(pane["window"]) and pane["window"][0]==272 and pane["window"][2]==target-272)
+            return {"presentation":"generic-long-native-flex-scroll","selectedFixtureRow":chosen,"detailPane":pane,
+                    "detail":witness["title"],"detailWitness":{"geometryQualified":witness["qualified"] and width_ok,
+                    "titleQualified":bool(witness["title"]),"headerWitness":witness,"detailWidthQualified":width_ok}}
         if fixture:
             chosen=one(named_button("Beta"),"fixture Beta sidebar row")
             actions=rows(named_button("Inspect"));action=actions[0] if len(actions)==1 else None
@@ -204,12 +295,13 @@ def observe(api):
         # The frozen Contract actually declares Linux isDesktop and isWide;
         # nevertheless observe a possible narrow native compact projection as
         # a distinct diagnostic outcome, never demand both route presentations.
-        if route=="machines":
-            selected=lambda r:r["role"]=="push button" and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"]
+        if route in ("machines","machines-secondary"):
+            profile=PROFILES["Lab box" if route=="machines-secondary" else "Desktop Linux"] if strict_reflow else None
+            selected=lambda r:r["role"]=="push button" and (r["name"]==profile["row"] if profile else r["name"].startswith("Desktop Linux,")) and "Current item" in r["description"]
             search=lambda r:r["name"]=="Search machines" and r["role"] in ("entry","text")
             if rows(selected) or rows(search):
-                current=one(selected,"selected Desktop Linux row");entry=one(search,"Machines search")
-                witness=detail_witness(nodes,route,current,entry)
+                current=one(selected,"selected exact machine row");entry=one(search,"Machines search")
+                witness=detail_witness(nodes,"machines",current,entry,profile)
                 return {"presentation":"wide-split","desktopWideContractMatchesObserved":True,
                         "currentMachine":current,"search":entry,"detail":witness["title"],
                         "detailPane":witness["pane"],"detailWitness":witness}
@@ -287,7 +379,7 @@ def observe(api):
             raise RuntimeError("unstable or invalid Wawona route during "+label+": "+last_error)
         actual=geometry(p,target)
         (out/(label+"-atspi.json")).write_text(json.dumps(b,indent=2)+"\n")
-        record={"event":"stable native layout","route":route,"width":target,"frame":actual,
+        record={"event":"stable native reflow layout" if route in ("fixture-reflow","machines-secondary") else "stable native layout","route":route,"width":target,"frame":actual,
           "captureSha256":hashlib.sha256(p.read_bytes()).hexdigest(),"stableAttempts":attempt+1,
           "observedAppPid":expected_pid,"rootFrame":b[0],"verifiedRouteState":after_route,
           "traceLogByteRange":[ledger[-1]["waylandLogByteRange"][0],(out/"launch.log").stat().st_size],
@@ -324,6 +416,63 @@ def observe(api):
             checkpoint["status"]="passed" if record["clientCheckpointPassed"] else "failed"
         ledger.append(record)
         (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
+    def verify_reflow_scroll(route,index,target,profile):
+        """Actual bounded native scrolling of the detail, not the outer shell."""
+        label=f"{route}-{index}-{target}-detail-scroll"
+        def snapshot(phase=None):
+            p=out/f"{label}-{phase}.png" if phase else None
+            for _ in range(5):
+                a=tree()
+                if p:shot(p)
+                b=tree()
+                if stable_signature(a)==stable_signature(b):break
+                time.sleep(.2)
+            else:raise RuntimeError("scroll AX snapshot did not stabilize")
+            selected_matches=[n for n in b if n["name"]==profile["row"] and n["role"]=="push button"]
+            if len(selected_matches)!=1:raise RuntimeError("actual selected machine row missing or duplicate")
+            selected=selected_matches[0]
+            if not fixture and "Current item" not in selected["description"]:raise RuntimeError("actual selected machine identity lost during scroll")
+            sent=[n for n in b if n["name"]==profile["bottom"] and n["role"]=="label"]
+            if len(sent)!=1:raise RuntimeError("bottom sentinel missing or ambiguous")
+            pane=common_scroll(b,[sent[0]],(selected,))
+            st=native_scroll_state(b,pane,selected,profile["bottom"],window_name)
+            if p:
+                (out/f"{label}-{phase}-atspi.json").write_text(json.dumps(b,indent=2)+"\n")
+                st.update(captureSha256=hashlib.sha256(p.read_bytes()).hexdigest(),capture=p.name)
+            return st
+        top=snapshot("top")
+        must_move=not top["bottomContained"]
+        px,py,w,h=top["pane"]
+        x=int(bounds["left"]+px+w/2);y=int(bounds["frameTop"]+py+h/2)
+        mouse("mousemove",x,y)
+        bottom=None;back=None;errors=[];steps=[]
+        try:
+            for i in range(16):
+                mouse("click","--repeat",4,5);time.sleep(.22)
+                now=snapshot();steps.append({"direction":"down","index":i,"sentinel":now["bottom"],"sidebarUnchanged":now["sidebarRows"]==top["sidebarRows"]})
+                if now["bottomContained"]:
+                    mouse("click","--repeat",2,5);time.sleep(.25);final=snapshot("bottom")
+                    if now["bottom"]==final["bottom"]:
+                        bottom=final;break
+            if not bottom:raise RuntimeError("actual bottom sentinel not reached/stable")
+        except (RuntimeError,api["GLibError"]) as exc:
+            errors.append(str(exc))
+        finally:
+            for i in range(16):
+                mouse("click","--repeat",4,4);time.sleep(.22)
+                now=snapshot();steps.append({"direction":"up","index":i,"sentinel":now["bottom"],"sidebarUnchanged":now["sidebarRows"]==top["sidebarRows"]})
+                if now["bottom"]==top["bottom"]:
+                    back=snapshot("back");break
+            if not back:errors.append("scroll did not restore initial detail offset")
+        qualified=bool(not errors and top and bottom and back and scroll_transition(top,bottom,back,must_move))
+        header=route_state(tree(),route,target) if back else {}
+        qualified=qualified and header.get("detailWitness",{}).get("geometryQualified",False) and all(x["sidebarUnchanged"] for x in steps)
+        record={"route":route,"index":index,"width":target,"selectedIdentity":profile["row"],"requiresMotion":must_move,
+                "top":top,"bottom":bottom,"back":back,"restoredHeader":header,"steps":steps,"errors":errors,"qualified":qualified}
+        scroll_ledger.append(record)
+        (out/"reflow-scroll-ledger.json").write_text(json.dumps(scroll_ledger,indent=2)+"\n")
+        if not back:raise RuntimeError("could not restore prior native scroll state; remaining captures unsafe")
+
     # Select once on an actual wide route, then observe both directions without
     # reselecting. Transition between route families at 900 only, so legacy
     # compact detail navigation cannot conflict with the existing connector.
@@ -335,6 +484,15 @@ def observe(api):
         rows=[r for r in ledger if r.get("route")=="fixture"]
         receipt["fixtureGeometryQualified"]=len(rows)==len(WIDTHS) and all(r["verifiedRouteState"]["detailWitness"]["geometryQualified"] for r in rows)
         if not receipt["fixtureGeometryQualified"]:raise RuntimeError("generic native fixture detail geometry failed; raw observations retained")
+        if strict_reflow:
+            resize_to(900,"fixture-prepare-long-labels")
+            click(button(name("Long labels")),"fixture-select-long-labels")
+            for i,w in enumerate(WIDTHS):
+                sample("fixture-reflow",i,w)
+                verify_reflow_scroll("fixture-reflow",i,w,STRESS)
+            extra=[r for r in ledger if r.get("event")=="stable native reflow layout"]
+            receipt["longFixtureQualified"]=len(extra)==len(WIDTHS) and all(r["verifiedRouteState"]["detailWitness"]["geometryQualified"] for r in extra) and len(scroll_ledger)==len(WIDTHS) and all(r["qualified"] and r["requiresMotion"] for r in scroll_ledger)
+            if not receipt["longFixtureQualified"]:raise RuntimeError("long native fixture geometry or actual motion failed")
         return
     resize_to(900,"setup-machines-wide")
     wait(button(name("Settings")),"observer-settings")
@@ -342,9 +500,20 @@ def observe(api):
         wait(name("Search machines"),"observer-machines")
         click(button(lambda r:r["name"].startswith("Desktop Linux,")),"observer-machine")
         wait(lambda r:r["name"].startswith("Desktop Linux,") and "Current item" in r["description"],"observer-machine-selected")
-    for i,w in enumerate(WIDTHS):sample("machines",i,w)
+    for i,w in enumerate(WIDTHS):
+        sample("machines",i,w)
+        if strict_reflow:verify_reflow_scroll("machines",i,w,PROFILES["Desktop Linux"])
     resize_to(900,"restore-machines-wide-before-settings")
     receipt["machinesSelectionRestoredBeforeSettings"]=route_state(tree(),"machines",900)
+    if strict_reflow:
+        click(button(lambda r:r["name"]==PROFILES["Lab box"]["row"]),"observer-second-machine")
+        wait(lambda r:r["name"]==PROFILES["Lab box"]["row"] and "Current item" in r["description"],"observer-second-selected")
+        for i,w in enumerate(WIDTHS):
+            sample("machines-secondary",i,w)
+            verify_reflow_scroll("machines-secondary",i,w,PROFILES["Lab box"])
+        resize_to(900,"restore-secondary-before-settings")
+        click(button(lambda r:r["name"]==PROFILES["Desktop Linux"]["row"]),"observer-reselect-original")
+        wait(lambda r:r["name"]==PROFILES["Desktop Linux"]["row"] and "Current item" in r["description"],"observer-original-restored")
     click(button(name("Settings")),"observer-settings-open")
     if not reference:
         click(button(name("Display")),"observer-display")
@@ -363,8 +532,15 @@ def observe(api):
         receipt["machinesSelectionRestoredAfterSettings"]=route_state(tree(),"machines",900)
         receipt["nativeLayoutEvidenceComplete"]=True
         receipt["desktopWideContractMatchesObserved"]=all(r["verifiedRouteState"].get("desktopWideContractMatchesObserved",True) for r in ledger if r.get("route") in ("machines","settings"))
-        ui_rows=[r for r in ledger if r.get("route") in ("machines","settings")]
+        ui_rows=[r for r in ledger if r.get("event")=="stable native layout" and r.get("route") in ("machines","settings")]
         receipt["allDetailGeometryQualified"]=len(ui_rows)==2*len(WIDTHS) and all(r["verifiedRouteState"].get("detailWitness",{}).get("geometryQualified",False) for r in ui_rows)
+        if strict_reflow:
+            extra=[r for r in ledger if r.get("event")=="stable native reflow layout"]
+            receipt["secondaryGeometryQualified"]=len(extra)==len(WIDTHS) and all(r["verifiedRouteState"]["detailWitness"]["geometryQualified"] for r in extra)
+            receipt["allNativeScrollQualified"]=len(scroll_ledger)==2*len(WIDTHS) and all(r["qualified"] for r in scroll_ledger)
+            receipt["selectionRestoredAfterSettingsQualified"]=receipt["machinesSelectionRestoredAfterSettings"]["detailWitness"]["geometryQualified"]
+            if not all(receipt[k] for k in ("secondaryGeometryQualified","allNativeScrollQualified","selectionRestoredAfterSettingsQualified")):
+                raise RuntimeError("secondary native geometry, scrolling or selection restoration failed")
         if not receipt["desktopWideContractMatchesObserved"] or not receipt["allDetailGeometryQualified"]:
             raise RuntimeError("desktop presentation or detail title/action containment failed; all raw captures retained")
         return
