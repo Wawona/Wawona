@@ -1,0 +1,5 @@
+build/
+*.xcodeproj/
+tip-compositor/target/
+tip-compositor/Cargo.lock
+**/.DS_Store
