@@ -1,4 +1,4 @@
-name: AsteroidOS passive viewport full settled closure
+name: AsteroidOS strict native scroll epoch Rust closure
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -24,26 +24,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 931f1ac791b7065124171af9d8bf2f98ab05764b
+          ref: fa35386a4b1f10a3852cc0a18c3da80a7f548984
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Verify isolated test-only oracle correction and frozen production source
+      - name: Verify exact reviewed phase2C and frozen phase2B parent
         run: |
           set -euxo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = "931f1ac791b7065124171af9d8bf2f98ab05764b"
-          test "$(git rev-parse HEAD^{tree})" = "c136d51d07a0c0b5fb209dff0f1c520b1a8be344"
-          test "$(git rev-parse HEAD^)" = "8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8"
-          test "$(git rev-parse HEAD^1^{tree})" = "748c92c7d3283cc1a56ea407ebcc253453935249"
+          test "$(git rev-parse HEAD)" = "fa35386a4b1f10a3852cc0a18c3da80a7f548984"
+          test "$(git rev-parse HEAD^{tree})" = "1ee632440a78306703d2c0a9d6278b057e5bfc2b"
+          test "$(git rev-parse HEAD^)" = "931f1ac791b7065124171af9d8bf2f98ab05764b"
+          test "$(git rev-parse HEAD^1^{tree})" = "c136d51d07a0c0b5fb209dff0f1c520b1a8be344"
           git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
-          printf '%s\n' host/asteroid/src/scroll.rs > "$evidence/expected-test-paths.txt"
+          printf '%s\n' host/asteroid/src/adaptive_metrics.rs host/asteroid/src/lib.rs host/asteroid/src/native_scroll_epoch.rs host/asteroid/src/scroll.rs host/asteroid/src/swipe.rs host/linux/src/host/native_actions.rs host/linux/src/host/stage.rs > "$evidence/expected-test-paths.txt"
           diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
           git diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$evidence/native-passive-viewport-test-only-oracle.patch"
-          cat "$evidence/native-passive-viewport-test-only-oracle.patch"
+          git diff HEAD^ HEAD > "$evidence/native-scroll-epoch-phase2c.patch"
+          cat "$evidence/native-scroll-epoch-phase2c.patch"
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
       - name: Prepare pinned Rust toolchain
         run: |
@@ -80,6 +80,9 @@ jobs:
           code=0
           cargo +1.101.0 test --locked -p exact-asteroid --lib ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry -- --show-output 2>&1 | tee "$evidence/native-passive-negative-tests.log" || code=$?
           printf '%s\n' "$code" > "$evidence/native-passive-negative-tests.exit"
+          code=0
+          cargo +1.101.0 test --locked -p exact-asteroid --lib native_scroll_epoch::tests -- --show-output 2>&1 | tee "$evidence/native-scroll-epoch-tests.log" || code=$?
+          printf '%s\n' "$code" > "$evidence/native-scroll-epoch-tests.exit"
       - name: Require exact test counts and successful assertions
         run: |
           set -euxo pipefail
@@ -100,7 +103,8 @@ jobs:
               ("native-inline-span-solver-tests",["measured_native_inline_span_resolves_authored_percent_and_fixed_boxes_in_real_solver"]),
               ("native-passive-viewport-solver-tests",["measured_passive_viewport_shell_expands_actual_scroll_without_changing_safe_header"]),
               ("native-passive-shape-settled-tests",["passive_shape_shell_uses_full_display_width_and_real_full_band_rows_without_header_drift"]),
-              ("native-passive-negative-tests",["ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry"])]
+              ("native-passive-negative-tests",["ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry"]),
+              ("native-scroll-epoch-tests",["same_core_scene_after_scroll_cannot_replay_captured_native_epoch","native_motion_coalesces_to_actual_frames_and_final_ack_restores_actions","reduce_motion_rebind_resize_and_pending_retirement_refuse_old_motion","actual_disabled_hidden_inert_and_partial_rows_never_gain_epoch_authority","checked_epoch_and_motion_exhaustion_fail_closed_without_reuse","route_reentry_and_legacy_ordinary_scroll_keep_distinct_authorities","captured_motion_cancel_retires_queued_and_in_flight_without_retargeting","actual_host_discard_disagreement_permanently_fails_closed","exhausted_epoch_refuses_before_passive_shape_or_legacy_contour_mutation"])]
           results=[]
           for stem,names in tests:
               code=int((evidence/(stem+".exit")).read_text())
@@ -109,9 +113,9 @@ jobs:
               count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
               results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
           receipt={
-              "scope":"Isolated phase2B test-only settled geometry closure, real shared Contract/solver geometry with explicitly synthetic shape/stock provider facts only. No Qt, physical, motion/performance, or Wawona product proof. Same-revision older-event admission remains phase2C.",
-              "exact_pin":"931f1ac791b7065124171af9d8bf2f98ab05764b",
-              "exact_tree":"c136d51d07a0c0b5fb209dff0f1c520b1a8be344",
+              "scope":"Isolated opt-in Rust-only phase2C motion and independent native frame ACK closure. No Qt, physical, product, or native performance acceptance.",
+              "exact_pin":"fa35386a4b1f10a3852cc0a18c3da80a7f548984",
+              "exact_tree":"1ee632440a78306703d2c0a9d6278b057e5bfc2b",
               "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
               "prior_native_run":52612105404,
               "prior_native_artifact_id":18184355727,
@@ -119,7 +123,12 @@ jobs:
               "prior_native_cases":[18,18],
               "prior_native_comparisons":[9,9],
               "prior_native_formal_verdict":"failure; test setup corrected by separate Rust closure 52614374213 on frozen prior source",
-              "source_changes":"one file, +48/-2 test-only oracle correction; no production change; actual raw and painted control, full clip and safe guard, original 0.3125px false-negative, genuine partly clipped negative and actual post-ACK activation/state",
+              "source_changes":"Reviewed 7-file opt-in epoch phase2C patch; no Qt or product changes",
+              "phase2c_patch_sha256":"cbdf62f0c690e3a373a605235d040fe7ddb7a2f23ecfb26430f51b17979e6258",
+              "frozen_phase2b_run":52629786188,
+              "frozen_phase2b_artifact_id":18190688726,
+              "frozen_phase2b_sha256":"79d9a05031d6047b00a1f8c93b245ddfd49e78d67e3a29667493485b4a2741ab",
+              "frozen_phase2b_pin":"931f1ac791b7065124171af9d8bf2f98ab05764b",
               "frozen_production_pin":"8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8",
               "frozen_production_tree":"748c92c7d3283cc1a56ea407ebcc253453935249",
               "test_only_patch_sha256":"52d8aa4ecaac2492bb71fb1e416d6e5cd9f8c9b03d368343797432295fc6cbfb",
@@ -131,7 +140,7 @@ jobs:
               "mixed_diagnostic_artifact_id":18188704117,
               "mixed_diagnostic_sha256":"25c1fb71fc8d6baae39bb267b0d1735ecef3a21cf370c2db1bcc041c41e606fa",
               "mixed_diagnostic":"unchanged test failed; actual full row admitted, old oracle combined rounded y with raw fractional offset by 0.3125px",
-              "unresolved":"native independent presentation and motion epochs for stale post-scroll events; same core scene revision may remain after pure scroll",
+              "unresolved":"native Qt capture and real movement proof, native provider/grid capabilities, physical device and actual product",
               "failed_prior_viewport_pin":"ca5cdb0cb15b5642f765f163150183a0a3f90d94",
               "failed_prior_viewport_run":52624785220,
               "failed_prior_viewport_artifact_id":18189027918,
@@ -154,7 +163,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-passive-viewport-settled-closure
+          name: asteroid-native-scroll-epoch-rust-closure
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
