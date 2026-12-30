@@ -213,9 +213,10 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
   if grep -F 'Stock catalog refused' "$runtime/initial-stock-mount.txt"; then
     echo 'WEAR_IDENTITY_FAILURE native catalog refused at launch' >&2; exit 1
   fi
-  # Wear-only overflow menu must be present (phone UI has none). On Wear OS it is
-  # a stock list row under the title, found by its accessible name.
-  labeled "$runtime/machines.xml" "Machines menu" > "$runtime/watch-menu-target.txt"
+  # Stock two-button group under the title, found by accessible name. The
+  # Wear-only machines menu closes the list and is reached by scrolling below.
+  labeled "$runtime/machines.xml" "Search machines" > "$runtime/watch-search-target.txt"
+  labeled "$runtime/machines.xml" "Settings" > "$runtime/watch-settings-target.txt"
   adb exec-out screencap -p > "$runtime/scroll-before-$suffix.png"
   read -r sw sh < <(sed -n 's/.*\(Override\|Physical\) size: *\([0-9]*\)x\([0-9]*\).*/\2 \3/p' "$runtime/wm-size.txt" | tail -1)
   test -n "$sw" && test -n "$sh"
@@ -232,7 +233,8 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
     "$runtime/scroll-before-$suffix.png" "$runtime/scroll-after-$suffix.png" "$runtime/row-transform.txt" > "$runtime/list-measure.json"
   cat "$runtime/list-measure.json"
   # Stock Wear OS structure (docs/wearos-reference/SPEC.md): the "Machines"
-  # heading leads the list, Search / Settings / menu are rows under it, and
+  # heading leads the list, Search / Settings are a group under it, the
+  # machines menu is not in that group (stock has two buttons), and
   # Add Machine sits outside the list below its last row.
   python3 - "$runtime/machines.xml" "$runtime/scrolled.xml" "$pkg" <<'PY' | tee "$runtime/stock-structure.json"
 import json, re, sys, xml.etree.ElementTree as ET
@@ -255,7 +257,8 @@ a, b = nodes(first), nodes(second)
 rows = [n for n in a if n["class"] == "android.widget.Button" and "," in n["label"]]
 # The heading's own text, not the list container whose accessible name is also "Machines".
 title = next((n for n in a if n["text"] == "Machines" and not n["clickable"] and "wawona-machines" not in n["rid"]), None)
-actions = {l: find(a, l, button=True) for l in ("Search machines", "Settings", "Machines menu")}
+actions = {l: find(a, l, button=True) for l in ("Search machines", "Settings")}
+menu = find(a, "Machines menu", button=True)
 add = [find(ns, "Add Machine") for ns in (a, b)]
 report = {"title": title and title["bounds"], "actions": {k: v and v["bounds"] for k, v in actions.items()},
           "firstMachineTop": min(r["bounds"][1] for r in rows) if rows else None,
@@ -270,6 +273,14 @@ if title and rows and title["bounds"][1] >= report["firstMachineTop"]: problems.
 for k, v in actions.items():
     if v and rows and v["bounds"][1] >= report["firstMachineTop"]: problems.append(f"{k} is not above the machine rows")
 if report["addIsNativeListRow"]: problems.append("Add Machine was projected into the native list")
+if menu and rows and menu["bounds"][1] < report["firstMachineTop"]: problems.append("machines menu is in the header group; stock has two buttons")
+# Stock reference positions (run 52708555395): title top 78/454 round, 69/360
+# square; first machine row top 257 / 252. Reported, not asserted here.
+h = max(n["bounds"][3] for n in a)
+stock_title, stock_first = {454: (78, 257), 360: (69, 252)}.get(h, (None, None))
+report["stockDelta"] = {"titleTop": title and stock_title is not None and title["bounds"][1] - stock_title,
+                        "firstMachineTop": report["firstMachineTop"] and stock_first is not None and report["firstMachineTop"] - stock_first}
+print(json.dumps({"stockDelta": report["stockDelta"]}))
 # Stock has no filter bar above the list (run 52692017715 showed scope/tag/sort
 # controls pushing the rows off screen), and its title sits near the top:
 # 17.2 % down on round, 19.2 % on square in the reference.
@@ -308,7 +319,17 @@ for n in $(seq 1 8); do
 done
 test "$ready" -eq 1
 adb exec-out screencap -p > "$runtime/return-$suffix.png"
-labeled "$runtime/return.xml" "Machines menu" > "$runtime/options-tap.txt"
+# The machines menu closes the list (stock keeps two header buttons), so scroll
+# down to it as a person would; it must appear within six swipes.
+found=0
+for n in $(seq 0 6); do
+  if labeled "$runtime/return.xml" "Machines menu" > "$runtime/options-tap.txt"; then found=1; break; fi
+  read -r sw sh < <(sed -n 's/.*\(Override\|Physical\) size: *\([0-9]*\)x\([0-9]*\).*/\2 \3/p' "$runtime/wm-size.txt" | tail -1)
+  adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700
+  sleep 2
+  observe "$runtime/return.xml" || true
+done
+test "$found" -eq 1
 read -r x y < "$runtime/options-tap.txt"
 adb shell input tap "$x" "$y"
 ready=0
