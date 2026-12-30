@@ -156,5 +156,48 @@
     "wawonaParent": "286faea4235ebf6b9161c957c114aa5babe3dc1b",
     "wawonaParentTree": "384255a6eb72a5274b54de7c7e4e8528dd8031db",
     "nativeAcceptance": false
+  },
+  "measurementCorrection": {
+    "exactParent": "8c04088bcbfe3d1eddfab1624c198c3d536fdb7c",
+    "exactParentTree": "7018bbb2a82a0b098c5c00cc1f03b79bb22f1916",
+    "failedRun": 52761843197,
+    "failedArtifact": 18247110348,
+    "failedArtifactSHA256": "f6ac4dfa3e876359f12c972f7885adbe7521a400d314f1e24407199c110623da",
+    "patchSHA256": "61d9652c978500242cbe4b7416c10fca607a38da4b850e8a42997dfda2199d7d",
+    "pangoProbeSHA256": "a36eccc5b7a1e68bb1b85a5b3b0c52f6c021fb69f4612d5bbdc394bf733a12aa",
+    "pangoProbeSourceSHA256": "3fecf6b1e8b4afda8e196f89c282a1a9c6474ca0b6bfeff28721131f65198251",
+    "pangoVersion": "1.56.3 installed local ctypes",
+    "localNativeGTKAvailable": false,
+    "nativeAcceptance": false,
+    "painterAndContainmentUnchanged": true,
+    "noProductContractChanges": true,
+    "paths": {
+      "host/linux/src/desktop.rs": {
+        "beforeSHA256": "6f0468b690918d619870beecda4f33fede1422e36389d5dc78f29cbfe109c2d0",
+        "afterSHA256": "b3e67097760793f7afb4ffcb1f364cf28074d2fa4500f70426583ffd9cc65a2b"
+      },
+      "host/linux/src/desktop/text.rs": {
+        "beforeSHA256": "9f0d4fede139c9c1029f5b16eb7f771751158c4222e3336663eadf70fa24b1e5",
+        "afterSHA256": "ef248b6d3e336aa8b9a58bd64abcd1c5941d0f3496fc545224ec97144dd7bb05"
+      },
+      "host/linux/tests/desktop/projection.rs": {
+        "beforeSHA256": "6b4a8e63c4e9faf1df61ef2bbcdacc1a97a11b51843a24ffffa3bcc01c73c849",
+        "afterSHA256": "2f91dff3a915f2d0b3d04a2996dde240faa4ad218bc70e4857bf77a01537b146"
+      }
+    },
+    "exactCommit": "fc061cb006a7f265888eae00fe7a36080fd9098d",
+    "exactTree": "300c764989e4f71993a344391c071f706436ff1b",
+    "wawonaParent": "0c51b9c5b7f1a310c383783f06c8423a40ce000c",
+    "wawonaParentTree": "8d3c258e1d4f43188925a97442dff8970a5b8feb",
+    "actualOldHostlessPass": 9,
+    "actualOldGTKPass": 0,
+    "actualOldGTKFailed": 1,
+    "bitmapMixedMeasurementNegative": true,
+    "measuredPositiveWidths": [
+      212,
+      320,
+      480,
+      212
+    ]
   }
 }

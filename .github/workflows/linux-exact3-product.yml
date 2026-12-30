@@ -663,14 +663,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 16
+          fetch-depth: 17
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 8c04088bcbfe3d1eddfab1624c198c3d536fdb7c
+          ref: fc061cb006a7f265888eae00fe7a36080fd9098d
           path: exact-candidate
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -690,23 +690,27 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          extractor_parent=$(git rev-parse HEAD~1)
+          measurement_parent=$(git rev-parse HEAD~1)
+          test "$measurement_parent" = 0c51b9c5b7f1a310c383783f06c8423a40ce000c
+          test "$(git rev-parse "$measurement_parent^{tree}")" = 8d3c258e1d4f43188925a97442dff8970a5b8feb
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$measurement_parent" HEAD | LC_ALL=C sort)
+          extractor_parent=$(git rev-parse HEAD~2)
           test "$extractor_parent" = d1aef84c9a667ecf684c8cfdce2083266706ca81
           test "$(git rev-parse "$extractor_parent^{tree}")" = 91b56391d838d6ff5e99da4dc6b47b7fba48f0ad
-          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$extractor_parent" HEAD)
-          compile_parent=$(git rev-parse HEAD~2)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$extractor_parent" "$measurement_parent")
+          compile_parent=$(git rev-parse HEAD~3)
           test "$compile_parent" = 286faea4235ebf6b9161c957c114aa5babe3dc1b
           test "$(git rev-parse "$compile_parent^{tree}")" = 384255a6eb72a5274b54de7c7e4e8528dd8031db
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$compile_parent" "$extractor_parent" | LC_ALL=C sort)
-          retry_parent=$(git rev-parse HEAD~3)
+          retry_parent=$(git rev-parse HEAD~4)
           test "$retry_parent" = 78ab4793b4522bc9e6a775a8ba0d848384782c30
           test "$(git rev-parse "$retry_parent^{tree}")" = 952abba776aa0126c31e1f2c207e27d81b86e214
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$retry_parent" "$compile_parent")
-          correction_parent=$(git rev-parse HEAD~4)
+          correction_parent=$(git rev-parse HEAD~5)
           test "$correction_parent" = a080b42e568638f6f11b41ba07c45f74a5d3f65c
           test "$(git rev-parse "$correction_parent^{tree}")" = e1d5d8a412a88c79e136be6dea0a764211b56b42
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$correction_parent" "$retry_parent" | LC_ALL=C sort)
-          legacy=$(git rev-parse HEAD~5)
+          legacy=$(git rev-parse HEAD~6)
           test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
           test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$legacy" "$correction_parent" | LC_ALL=C sort)
@@ -731,27 +735,30 @@ jobs:
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only $legacy^^^^^^ $legacy^^^^^)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only $legacy^^^^^^^ $legacy^^^^^^ | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" $legacy | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD)" = 8c04088bcbfe3d1eddfab1624c198c3d536fdb7c
-          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 7018bbb2a82a0b098c5c00cc1f03b79bb22f1916
-          test "$(git -C exact-candidate rev-parse HEAD~1)" = c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
-          test "$(git -C exact-candidate rev-parse HEAD~1^{tree})" = 55c3257e09532af9be3653ebdf465386733635fb
-          printf '%s\n' host/linux/src/desktop.rs | diff - <(git -C exact-candidate diff --name-only HEAD~1 HEAD)
-          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~2 HEAD~1 | LC_ALL=C sort)
-          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD~3 HEAD~2)
-          test "$(git -C exact-candidate rev-parse HEAD~2)" = 05853d1328104ead4fbfe43a0316e78f201ee859
-          test "$(git -C exact-candidate rev-parse HEAD~2^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
-          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~4 HEAD~3 | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD~3)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
-          test "$(git -C exact-candidate rev-parse HEAD~4)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
-          test "$(git -C exact-candidate rev-parse 'HEAD~3^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
-          test "$(git -C exact-candidate rev-parse 'HEAD~4^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          test "$(git -C exact-candidate rev-parse HEAD)" = fc061cb006a7f265888eae00fe7a36080fd9098d
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 300c764989e4f71993a344391c071f706436ff1b
+          test "$(git -C exact-candidate rev-parse HEAD~1)" = 8c04088bcbfe3d1eddfab1624c198c3d536fdb7c
+          test "$(git -C exact-candidate rev-parse HEAD~1^{tree})" = 7018bbb2a82a0b098c5c00cc1f03b79bb22f1916
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/text.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~1 HEAD | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD~2)" = c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
+          test "$(git -C exact-candidate rev-parse HEAD~2^{tree})" = 55c3257e09532af9be3653ebdf465386733635fb
+          printf '%s\n' host/linux/src/desktop.rs | diff - <(git -C exact-candidate diff --name-only HEAD~2 HEAD~1)
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~3 HEAD~2 | LC_ALL=C sort)
+          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD~4 HEAD~3)
+          test "$(git -C exact-candidate rev-parse HEAD~3)" = 05853d1328104ead4fbfe43a0316e78f201ee859
+          test "$(git -C exact-candidate rev-parse HEAD~3^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
+          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~5 HEAD~4 | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD~4)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
+          test "$(git -C exact-candidate rev-parse HEAD~5)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          test "$(git -C exact-candidate rev-parse 'HEAD~4^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
+          test "$(git -C exact-candidate rev-parse 'HEAD~5^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
           python3 - <<'PY_PIN'
           import hashlib,json,subprocess,tomllib
           from pathlib import Path
           manifest=json.load(open("verification/linux-exact3/route-split-ownership-diagnostic.json"))
           digest=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
           actual_ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
-          exact_legacy=actual_ref("HEAD~2")
+          exact_legacy=actual_ref("HEAD~3")
           ref=lambda word:actual_ref(word.replace('HEAD',exact_legacy,1))
           assert manifest["exactCommit"]==ref("HEAD") and manifest["exactTree"]==ref("HEAD^{tree}") and manifest["exactParent"]==ref("HEAD^")
           assert manifest["exactBaseline"]==ref("HEAD^^")==tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']
@@ -767,28 +774,39 @@ jobs:
           assert new["previousRun"]==52731966541 and new["compilerArtifact"]==18232279414 and new["genericEvidenceArtifact"]==18234137919
           assert new["transport"] is False and new["frameworkRebuilt"] is False and new["visualAcceptance"] is False
           scalar=json.load(open("verification/linux-exact3/scalar-diagnostic.json"))
-          assert scalar["exactCommit"]==actual_ref("HEAD~1") and scalar["exactTree"]==actual_ref("HEAD~1^{tree}")
-          assert scalar["exactParent"]==actual_ref("HEAD~2") and scalar["exactParentTree"]==actual_ref("HEAD~2^{tree}")
+          assert scalar["exactCommit"]==actual_ref("HEAD~2") and scalar["exactTree"]==actual_ref("HEAD~2^{tree}")
+          assert scalar["exactParent"]==actual_ref("HEAD~3") and scalar["exactParentTree"]==actual_ref("HEAD~3^{tree}")
           wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
-          assert scalar["wawonaParent"]==wref("HEAD~5") and scalar["wawonaParentTree"]==wref("HEAD~5^{tree}")
+          assert scalar["wawonaParent"]==wref("HEAD~6") and scalar["wawonaParentTree"]==wref("HEAD~6^{tree}")
           at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit+':'+path])).hexdigest()
           for path,m in scalar["frameworkFiles"].items():
-              assert at('exact-candidate','HEAD~2',path)==m['before'] and at('exact-candidate','HEAD~1',path)==m['after'],path
-              if path!=scalar["compilerCorrection"]["path"]:assert digest('exact-candidate/'+path)==m['after'],path
+              assert at('exact-candidate','HEAD~3',path)==m['before'] and at('exact-candidate','HEAD~2',path)==m['after'],path
+              if path!=scalar["compilerCorrection"]["path"]:assert at('exact-candidate','HEAD~1',path)==m['after'],path
+              if path not in scalar["measurementCorrection"]["paths"]:assert digest('exact-candidate/'+path)==m['after'],path
           fix=scalar["compilerCorrection"]
           assert fix["path"]=="host/linux/src/desktop.rs"
-          assert fix["exactParent"]==actual_ref("HEAD~1") and fix["exactParentTree"]==actual_ref("HEAD~1^{tree}")
-          assert fix["exactCommit"]==actual_ref("HEAD") and fix["exactTree"]==actual_ref("HEAD^{tree}")
-          assert fix["wawonaParent"]==wref("HEAD~2") and fix["wawonaParentTree"]==wref("HEAD~2^{tree}")
-          assert fix["beforeSHA256"]==at('exact-candidate','HEAD~1',fix["path"]) and fix["afterSHA256"]==digest("exact-candidate/"+fix["path"])
+          assert fix["exactParent"]==actual_ref("HEAD~2") and fix["exactParentTree"]==actual_ref("HEAD~2^{tree}")
+          assert fix["exactCommit"]==actual_ref("HEAD~1") and fix["exactTree"]==actual_ref("HEAD~1^{tree}")
+          assert fix["wawonaParent"]==wref("HEAD~3") and fix["wawonaParentTree"]==wref("HEAD~3^{tree}")
+          assert fix["beforeSHA256"]==at('exact-candidate','HEAD~2',fix["path"]) and fix["afterSHA256"]==at('exact-candidate','HEAD~1',fix["path"])
           assert fix["failedRun"]==52751317732 and fix["failedRawArtifact"]==18241113435 and fix["nativeAcceptance"] is False
+          measured=scalar["measurementCorrection"]
+          assert measured["exactParent"]==actual_ref("HEAD~1") and measured["exactParentTree"]==actual_ref("HEAD~1^{tree}")
+          assert measured["exactCommit"]==actual_ref("HEAD") and measured["exactTree"]==actual_ref("HEAD^{tree}")
+          assert measured["wawonaParent"]==wref("HEAD~1") and measured["wawonaParentTree"]==wref("HEAD~1^{tree}")
+          assert set(measured["paths"])=={"host/linux/src/desktop.rs","host/linux/src/desktop/text.rs","host/linux/tests/desktop/projection.rs"}
+          for path,m in measured["paths"].items():
+              assert at('exact-candidate','HEAD~1',path)==m['beforeSHA256'] and digest('exact-candidate/'+path)==m['afterSHA256'],path
+          assert measured["failedRun"]==52761843197 and measured["failedArtifact"]==18247110348
+          assert measured["actualOldHostlessPass"]==9 and measured["actualOldGTKPass"]==0 and measured["actualOldGTKFailed"]==1
+          assert measured["bitmapMixedMeasurementNegative"] is True and measured["measuredPositiveWidths"]==[212,320,480,212] and measured["nativeAcceptance"] is False
           correction=scalar['observerCorrection']
-          assert correction['wawonaParent']==wref("HEAD~4") and correction['wawonaParentTree']==wref("HEAD~4^{tree}")
+          assert correction['wawonaParent']==wref("HEAD~5") and correction['wawonaParentTree']==wref("HEAD~5^{tree}")
           for path,m in scalar["observerFiles"].items():
-              assert at('.','HEAD~5',path)==m['beforeSHA256'] and at('.','HEAD~4',path)==m['afterSHA256'],path
+              assert at('.','HEAD~6',path)==m['beforeSHA256'] and at('.','HEAD~5',path)==m['afterSHA256'],path
               if path!=correction['path']:assert digest(path)==m['afterSHA256'],path
           assert correction['path']=='verification/linux-exact3/native-layout-observer.py'
-          assert correction['beforeSHA256']==at('.','HEAD~4',correction['path']) and correction['afterSHA256']==digest(correction['path'])
+          assert correction['beforeSHA256']==at('.','HEAD~5',correction['path']) and correction['afterSHA256']==digest(correction['path'])
           assert correction['failedRun']==52748549286 and correction['failedRawArtifact']==18238928989
           local=correction['localPreflight']
           assert local['pass']==20 and local['fail']==0 and local['historicalNegativeReplay']['negative']==5 and local['historicalNegativeReplay']['nativeAcceptance'] is False
