@@ -48,15 +48,29 @@ health, not as a tip compile gap.
 
 ## Parallel work: files others also touch
 
-### Intentionally not edited (team locks)
+### Intentionally not edited (team locks, freeze override)
 
-- `modules/schema/src/local*`
-- `modules/schema/src/codegen/windows.rs`
+Branches: `eifel/*`, `gerard/*`, `astra/*`, `agy/*`, `ben/watchkit-*`,
+`ben/wear-*`, `ben/watch-shared-capability-1229`, `ben/asteroid-*`,
+`ben/wearos-exact3-proof`.
+
+Exact (do not touch):
+- `host/trials/watchos/**`
+- `apple/src/watch_projection.rs`
+- `android/hybrid/**`, `android/tool/src/hybrid_verify.rs`
+- `docs/wearos-exact3`, `docs/wearos-reference`
+- `host/windows/**`
+- `modules/schema/src/local*`, `modules/schema/src/codegen/windows.rs`
 - `contract/cli/tests/preflight/local.rs`
-- Exact: `host/trials/watchos/**`, `apple/src/watch_projection.rs`,
-  `android/hybrid/**`, `docs/wearos-*`, watch-row Contract parts
-- `crates/wawona-windows-host/**`, `.github/workflows/wear-*.yml`
-- Branches: eifel/*, gerard/*, astra/*, agy/*, ben/watch*, ben/wear*, ben/asteroid*
+- watch-row parts of `apps/wawona-exact3/app.contract`
+
+Wawona (do not touch):
+- `crates/wawona-windows-host/**`
+- `.github/workflows/wear-*.yml`
+
+Shared Contract / shared `apple/src` avoided. Prefer new tvOS/visionOS-only
+files. Any future shared edit must be minimal, additive, own commit, and
+listed here for coordination first.
 
 ### New files only (this branch)
 
@@ -67,9 +81,26 @@ health, not as a tip compile gap.
 
 ### Shared-file edits
 
-None in product present/compositor shared paths. Tip hosts and input bridges
-are additive platform-specific files. Wire them into xcodegen product targets
-in a follow-up when coordinating with Astra/Ben Apple work.
+None. Tip hosts and input bridges are additive platform-specific files. Wire
+them into xcodegen product targets in a follow-up when coordinating with
+Astra/Ben Apple work.
+
+### CI note (not caused by this tip)
+
+`Wawona org quality` failures on this PR (`Rust formatting` on
+`src/core/state/input.rs` + cosmic protocol files; `OSV dependency scan` on
+root `Cargo.lock` chrono/libz-sys/rustix/serde_json) are pre-existing product
+tree issues, not tip code. Tip keeps its own workspace and does not edit those
+shared files (parallel-team freeze). Tip `lib.rs` rustfmt applied locally.
+
+## Policy anchors for follow-up product work
+
+- Exact UI: native idioms per platform, Rust as painter (no SwiftUI where
+  UIKit works). Density vs stock platform UI is P0.
+- Mode A App Store compliant on Apple mobile; Mode B need not be.
+- No duplicated work across locked branches.
+- Canonical Contract unresolved (Ben `4c0c672e` vs Astra `astra/apple-010`
+  `773345af`, Exact PR #290). Tip stays rebase-friendly on default branch.
 
 ## Gerard / Eifel (context)
 

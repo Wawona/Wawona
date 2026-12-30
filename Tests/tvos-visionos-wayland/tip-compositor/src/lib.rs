@@ -41,8 +41,15 @@ enum Obj {
     XdgWmBase,
     Surface,
     ShmPool,
-    Buffer { pixels: Vec<u8>, width: i32, height: i32, stride: i32 },
-    XdgSurface { surface: u32 },
+    Buffer {
+        pixels: Vec<u8>,
+        width: i32,
+        height: i32,
+        stride: i32,
+    },
+    XdgSurface {
+        surface: u32,
+    },
     XdgToplevel,
     Callback,
     Region,
@@ -225,7 +232,12 @@ fn advertise_globals(client: &mut ClientState) -> Result<(), String> {
     Ok(())
 }
 
-fn send_event(stream: &mut UnixStream, object: u32, opcode: u16, body: &[u32]) -> Result<(), String> {
+fn send_event(
+    stream: &mut UnixStream,
+    object: u32,
+    opcode: u16,
+    body: &[u32],
+) -> Result<(), String> {
     let size = ((2 + body.len()) * 4) as u32;
     let header = [object, (size << 16) | opcode as u32];
     stream
@@ -253,25 +265,31 @@ fn send_event_str(
     let padded = (len + 3) & !3;
     let size = ((2 + prefix.len() + 1 + padded / 4 + suffix.len()) * 4) as u32;
     let header = [object, (size << 16) | opcode as u32];
-    stream.write_all(bytemuck_u32(&header)).map_err(|e| e.to_string())?;
+    stream
+        .write_all(bytemuck_u32(&header))
+        .map_err(|e| e.to_string())?;
     if !prefix.is_empty() {
-        stream.write_all(bytemuck_u32(prefix)).map_err(|e| e.to_string())?;
+        stream
+            .write_all(bytemuck_u32(prefix))
+            .map_err(|e| e.to_string())?;
     }
     let len_word = [len as u32];
-    stream.write_all(bytemuck_u32(&len_word)).map_err(|e| e.to_string())?;
+    stream
+        .write_all(bytemuck_u32(&len_word))
+        .map_err(|e| e.to_string())?;
     let mut buf = vec![0u8; padded];
     buf[..bytes.len()].copy_from_slice(bytes);
     stream.write_all(&buf).map_err(|e| e.to_string())?;
     if !suffix.is_empty() {
-        stream.write_all(bytemuck_u32(suffix)).map_err(|e| e.to_string())?;
+        stream
+            .write_all(bytemuck_u32(suffix))
+            .map_err(|e| e.to_string())?;
     }
     Ok(())
 }
 
 fn bytemuck_u32(words: &[u32]) -> &[u8] {
-    unsafe {
-        std::slice::from_raw_parts(words.as_ptr() as *const u8, words.len() * 4)
-    }
+    unsafe { std::slice::from_raw_parts(words.as_ptr() as *const u8, words.len() * 4) }
 }
 
 fn process_client(

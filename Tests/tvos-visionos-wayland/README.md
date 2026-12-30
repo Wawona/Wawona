@@ -51,11 +51,15 @@ export DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer
 
 ## Schema admission (not changed here)
 
-`modules/schema/src/local.rs` still refuses `Target::Tvos`. Exact change needed
-when coordinating with other branches is documented in
-`docs/evidence/carol-tvos-visionos-wayland/SCHEMA-CHANGE.md`.
+Exact `modules/schema/src/local.rs` still has
+`Target::Windows | Target::Tvos => false` in provider pick. Tip Wayland
+present does not need that admission. Exact change needed (when schema owners
+greenlight) is documented in
+`docs/evidence/carol-tvos-visionos-wayland/SCHEMA-CHANGE.md`. Do not edit
+schema / Contract / watch-wear / Windows host paths from this tip.
 
 ## Parallel work: do not touch
 
-See the PR body. This tip lives under `Tests/tvos-visionos-wayland/` and new
-files under `Sources/WawonaApple/{Present,Input}/{TvOS,VisionOS}/`.
+See evidence README + PR body. This tip lives under
+`Tests/tvos-visionos-wayland/` and new platform-only files under
+`Sources/WawonaApple/Input/{TvOS,VisionOS}/`.
