@@ -1,0 +1,10 @@
+    t =      nans Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Return020 testLibrary]' started.
+    t =     0.07s     Interface orientation changed to Portrait
+    t =     1.20s             Interface orientation changed to Landscape Right
+    t =    11.12s Tap "machines-search" SearchField
+Filtered machines true
+    t =    21.86s Tap "close" Button
+412: error: -[WawonaProductUITests.Return020 testLibrary] : XCTAssertEqual failed: ("2") is not equal to ("1")
+Test Case '-[WawonaProductUITests.Return020 testLibrary]' failed (25.112 seconds).
+** TEST FAILED **

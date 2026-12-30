@@ -1,0 +1,8 @@
+Test Case '-[WawonaProductUITests.Search9 testSearch]' started.
+    t =    12.00s Tap "tab-search" Button
+    t =    19.46s Tap Button (First Match)
+    t =    23.36s     Device orientation changed to Landscape Left
+    t =    27.06s Tap "wwn.machines.row.test" Button
+    t =    29.01s     Device orientation changed to Portrait
+    t =    31.00s Tap Button (First Match)
+Test Case '-[WawonaProductUITests.Search9 testSearch]' passed (32.169 seconds).

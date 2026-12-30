@@ -98,11 +98,11 @@ impl DataSource for Wawona {
             "checkProfile" => profiles::validate(args),
             "machineProfiles" => with_profiles(self, false, |p| Ok(profiles::list_value(&p.rows))),
             "machineSearchHits" => {
-                let query = args.first().and_then(Value::as_str).unwrap_or("");
+                let query = args.last().and_then(Value::as_str).unwrap_or("");
                 with_profiles(self, false, |p| Ok(fuzzy::search_hits(&p.rows, query)))
             }
             "matchNameHighlights" => {
-                let query = args.first().and_then(Value::as_str).unwrap_or("");
+                let query = args.last().and_then(Value::as_str).unwrap_or("");
                 with_profiles(self, false, |p| Ok(fuzzy::name_highlights(&p.rows, query)))
             }
             "sidebarSnapshot" => with_profiles(self, false, |p| p.sidebar(args)),

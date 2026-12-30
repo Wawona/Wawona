@@ -1,0 +1,25 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 54.0}}, identifier: 'Settings'
+Toolbar, {{0.0, 0.0}, {364.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+Toolbar, {{0.0, 0.0}, {874.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+SearchField, {{38.0, 278.0}, {316.0, 28.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Display'
+Toolbar, {{0.0, 0.0}, {874.0, 338.0}}, identifier: 'Toolbar', label: 'Toolbar'
+ScrollView, {{62.0, 78.0}, {302.0, 246.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, 78.0}, {302.0, 589.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, 78.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+Button, {{78.0, 130.0}, {270.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{78.0, 182.0}, {270.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{78.0, 234.0}, {270.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{78.0, 286.0}, {270.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{78.0, 338.0}, {270.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{78.0, 390.0}, {270.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{78.0, 442.0}, {270.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+Button, {{78.0, 494.0}, {270.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{78.0, 546.0}, {270.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{78.0, 598.0}, {270.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{364.0, 78.0}, {448.0, 324.0}}, identifier: 'wawona-settings-display'
+ScrollView, {{364.0, 78.0}, {448.0, 368.0}}
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected

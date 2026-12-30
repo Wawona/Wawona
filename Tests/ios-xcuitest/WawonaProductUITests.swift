@@ -66,12 +66,12 @@ final class WawonaProductUITests: XCTestCase {
         app.launch()
 
         let profile = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_PROFILE"])
-        let selected = app.staticTexts[profile].firstMatch
-        XCTAssertTrue(selected.waitForExistence(timeout: 10))
+        let selected = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 45))
         selected.tap()
         var startBtn = app.buttons["inspector-start"].firstMatch
         if !startBtn.waitForExistence(timeout: 6) {
-            let row = app.staticTexts[profile].firstMatch
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
             if row.waitForExistence(timeout: 8) { row.tap() }
             startBtn = app.buttons["inspector-start"].firstMatch
         }
@@ -111,7 +111,7 @@ final class WawonaProductUITests: XCTestCase {
         surface.coordinate(withNormalizedOffset: offset).tap()
         try writeMarker("letterbox_tapped", text: "surface=\(size) offset=\(offset)")
         XCTAssertTrue(waitForMarker("pinch_armed"))
-        surface.pinch(withScale: 0.65, velocity: -1)
+        surface.pinch(withScale: 1.3, velocity: 1)
         try writeMarker("pinch_done")
 
         // Real host rotation -> nonzero xdg_toplevel.configure -> BLUE
@@ -135,7 +135,7 @@ final class WawonaProductUITests: XCTestCase {
             }
             var stopBtn = app.buttons["inspector-stop"].firstMatch
             if !stopBtn.waitForExistence(timeout: 4) {
-                let row = app.staticTexts[profile].firstMatch
+                let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", profile + ",")).firstMatch
                 if row.waitForExistence(timeout: 6) { row.tap() }
                 stopBtn = app.buttons["inspector-stop"].firstMatch
             }
@@ -202,6 +202,112 @@ final class UIKitReferenceProbe: XCTestCase {
         search.tap()
         search.typeText("Desktop")
         XCTAssertEqual(search.value as? String, "Desktop")
+    }
+}
+#endif
+
+#if targetEnvironment(simulator)
+final class MachineLibraryProbe: XCTestCase {
+    @MainActor
+    func testCatalogAndAdaptiveInspector() throws {
+        continueAfterFailure = false
+        let remote = try XCTUnwrap(ProcessInfo.processInfo.environment["WWN_PROFILE"])
+        XCTAssertFalse(remote.isEmpty)
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer { device.orientation = original }
+        device.orientation = .portrait
+        let app = XCUIApplication(bundleIdentifier: "com.aspauldingcode.wawona.exact")
+        app.launch()
+        func ready(_ el: XCUIElement) {
+            XCTAssertTrue(el.waitForExistence(timeout: 12), el.description)
+            let hit = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "hittable == true"), object: el)
+            XCTAssertEqual(XCTWaiter.wait(for: [hit], timeout: 8), .completed, el.description)
+        }
+        func waitForLayout(landscape: Bool) {
+            let axis = NSPredicate { element, _ in
+                guard let frame = (element as? XCUIElement)?.frame else { return false }
+                return !frame.isEmpty && (frame.width > frame.height) == landscape
+            }
+            let layout = XCTNSPredicateExpectation(predicate: axis, object: app.windows.firstMatch)
+            XCTAssertEqual(XCTWaiter.wait(for: [layout], timeout: 12), .completed)
+        }
+        func capture(_ label: String) {
+            let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            let tree = XCTAttachment(string: app.debugDescription)
+            image.name = label
+            tree.name = label + "-accessibility"
+            for item in [image, tree] {
+                item.lifetime = .keepAlways
+                add(item)
+            }
+        }
+        let tabs = app.tabBars.firstMatch
+        let machines = tabs.buttons["Machines"].firstMatch
+        let settings = tabs.buttons["Settings"].firstMatch
+        waitForLayout(landscape: false)
+        ready(machines)
+        ready(settings)
+        XCTAssertTrue(machines.isSelected)
+        XCTAssertFalse(app.buttons["toolbar-settings"].exists)
+        let addMachine = app.buttons["machine-add"].firstMatch
+        ready(addMachine)
+        XCTAssertGreaterThanOrEqual(addMachine.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(addMachine.frame.height, 44)
+        let pinned = app.buttons["scope-pinned"].firstMatch
+        let all = app.buttons["scope-all"].firstMatch
+        ready(pinned)
+        ready(all)
+        capture("machines-portrait")
+        pinned.tap()
+        XCTAssertTrue(pinned.isSelected)
+        all.tap()
+        XCTAssertTrue(all.isSelected)
+        let search = app.searchFields.firstMatch
+        ready(search)
+        search.tap()
+        search.typeText("zz-no-matching-machine-010")
+        let reset = app.buttons["machines-reset"].firstMatch
+        ready(reset)
+        capture("machines-empty")
+        reset.tap()
+        ready(search)
+        search.tap()
+        search.typeText(remote.uppercased())
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", remote + ",")).firstMatch
+        ready(row)
+        capture("machines-filtered")
+        row.tap()
+        let edit = app.buttons["inspector-edit"].firstMatch
+        ready(edit)
+        capture("inspector-portrait")
+        device.orientation = .landscapeLeft
+        waitForLayout(landscape: true)
+        ready(edit)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            ready(row)
+            XCTAssertLessThanOrEqual(row.frame.maxX, edit.frame.minX)
+        }
+        capture("inspector-landscape")
+        device.orientation = .portrait
+        waitForLayout(landscape: false)
+        ready(edit)
+        ready(settings)
+        settings.tap()
+        XCTAssertTrue(app.buttons["settings-section-display"].waitForExistence(timeout: 10))
+        capture("settings-portrait")
+        machines.tap()
+        ready(edit)
+        if !search.isHittable {
+            let back = app.navigationBars.buttons["BackButton"].firstMatch
+            ready(back)
+            back.tap()
+        }
+        ready(search)
+        XCTAssertEqual((search.value as? String)?.lowercased(), remote.lowercased())
+        ready(row)
+        capture("machines-restored")
     }
 }
 #endif

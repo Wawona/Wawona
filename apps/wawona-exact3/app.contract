@@ -1,9 +1,9 @@
-// Wawona Exact chrome: Machines paired remotes + Global Settings (gear cover).
+// Wawona Exact chrome: Machines paired remotes + Global Settings.
 // LAW: header-only Add (testId=machine-add). No machine-add-card or machine-add-row.
 //
 // Client sessions: header `role="tablist"` (text-only `role="tab"`, testId
 // wwn.client.tabs). macOS → NSToolbarItemGroup segments (HeaderMac); target Safari
-// primary tabs (UnifiedTabBar / NSTabBar overtake). Settings = gear cover only.
+// primary tabs (UnifiedTabBar / NSTabBar overtake). Apple mobile uses the root tab bar.
 // Booleans → PrefSwitch (`input switch` → NSSwitch).
 
 use wayland-present from "local/wawona-present"
@@ -70,15 +70,17 @@ style SecondaryPill:
   background-color="-exact-secondary-grouped-background"
 
 routes nav:
-  tab machines "/":
+  tab machines "/" split width=312 minWidth=600:
     present "/machine/:id"
     detail "/remote/:id"
-    add "/add"
-    machine "/m/:id"
-  tab settings "/settings":
+    add "/add" modal-on-compact
+    machine "/m/:id" modal-on-compact
+  tab settings "/settings" split width=312 minWidth=600:
     section "/settings/:id"
+  tab search "/search"
 
 type Viewport = {
+  accessibilityTextSize: bool,
   width: number,
   height: number,
   pointer: string,
@@ -108,6 +110,7 @@ type SearchHit = {
   id: string,
   score: number,
   context: string,
+  profile: Machine,
 }
 
 // MatchName highlighter: one display character + whether it matched the query.
@@ -137,18 +140,17 @@ type MachineTag = {
 }
 
 fn tagInk(color: string) -> string = color == "Red" ? "-exact-system-red" : color == "Green" ? "-exact-system-green" : color == "Orange" ? "-exact-system-orange" : color == "Yellow" ? "-exact-system-yellow" : color == "Purple" ? "-exact-system-purple" : color == "Gray" ? "-exact-secondary-label" : "-exact-system-blue"
-fn hasTag(names: string, name: string) -> bool = names.slice(0, 128).split(",").slice(0, 8).some(v => v.trim() == name)
-fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 64).find(t => hasTag(names, t.name))?.color ?? "Gray")
+// Both catalog stores project validated tag names with comma separators.
+fn hasTag(names: string, name: string) -> bool = ("," + names + ",").includes("," + name + ",") || ("," + names + ",").includes(", " + name + ",")
+fn tagColorFor(names: string, tags: MachineTag[]) -> string = tagInk(tags.slice(0, 128).find(t => hasTag(names, t.name))?.color ?? "Gray")
 
-fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 64).find(h => h.id == id)?.context ?? ""
+fn matchContext(id: string, hits: SearchHit[]) -> string = hits.slice(0, 2048).find(h => h.id == id)?.context ?? ""
 
-fn fuzzyScoreOf(id: string, hits: SearchHit[]) -> number = hits.slice(0, 64).find(h => h.id == id)?.score ?? -1
+fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 2048).find(h => h.id == id)?.parts ?? []
 
-fn highlightPartsOf(id: string, batch: NameHighlight[]) -> MatchPart[] = batch.slice(0, 64).find(h => h.id == id)?.parts ?? []
+fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 2048).find(m => m.id == id)?.name ?? id
 
-fn machineNameOf(machines: Machine[], id: string) -> string = machines.slice(0, 64).find(m => m.id == id)?.name ?? id
-
-fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 64).find(m => m.id == id) {
+fn profileField(rows: Machine[], id: string, field: string) -> string = match rows.slice(0, 2048).find(m => m.id == id) {
   case some(m) => field == "name" ? m.name : field == "subtitle" ? m.subtitle : field == "summary" ? m.summary : field == "scope" ? m.scope : field == "tag" ? m.tag : field == "kind" ? m.kind : field == "icon" ? m.icon : field == "thumbnail" ? m.thumbnail : "",
   case none => ""
 }
@@ -159,6 +161,7 @@ fn profileSubtitleForConnect(method: string) -> string = method == "helper" ? "p
 
 // runningMachine and clientTabEncs track local UI session tabs, not live transport state.
 // Until authoritative bridge telemetry is exposed, idle status stays Unknown.
+fn catalogKey(m: Machine, field: string, opened: bool) -> string = field == "kind" ? m.kind : field == "status" ? connectionLabel(opened, m.kind, m.scope) : m.name.toLowerCase()
 fn connectionLabel(hasTab: bool, kind: string, scope: string) -> string = hasTab ? "Tab Open" : scope == "CONTAINER" ? "Container" : kind == "PORT" ? "Local" : "Remote"
 fn connectionColor(hasTab: bool) -> string = hasTab ? "-exact-system-green" : "-exact-secondary-label"
 
@@ -169,6 +172,8 @@ fn slugFromName(name: string) -> string = name.trim().toLowerCase().replaceAll("
 fn tabMachineId(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(0) ?? ""
 fn overrideValue(items: string[], id: string, fallback: string) -> string = match items.slice(0, 32).find(v => tabMachineId(v) == id) { case some(v) => tabClientKey(v), case none => fallback }
 fn tabClientKey(enc: string) -> string = enc.slice(0, 64).split("|").slice(0, 2).at(1) ?? "client"
+fn resolvedLaunch(overrides: string[32], id: string, fallback: string) -> string = overrideValue(overrides, id, "inherit") == "inherit" ? fallback : overrideValue(overrides, id, "inherit")
+
 fn tabLabel(enc: string) -> string = enc.slice(0, 96).split("|").slice(0, 3).at(2) ?? "Client"
 
 fn machineHasClientTab(mid: string, encs: string[]) -> bool = encs.slice(0, 16).some(t => tabMachineId(t) == mid)
@@ -178,13 +183,18 @@ component Wawona:
   resource page = exactPage() as shape Page
   // Persisted JSON catalog state keeps app.ts pure across web/native hosts.
   state catalogState = "" persist
+  // Start unpaired on Apple mobile. Existing saved profiles always take precedence.
+  derive catalogInput = usesAppleTabs && catalogState == "" ? "{\"profiles\":[],\"tags\":[],\"links\":[],\"nextTag\":0}" : catalogState
   // Machines store: pure app.ts over catalogState (web-safe) or wawona-data store.rs on macOS.
-  resource machines = machineProfiles(catalogState) as shape Machine[] else empty()
-  mutation profileSaved as shape ProfileAck refreshes sidebar, machines, tags, searchHits, nameHighlights then afterProfileSaved
-  resource tags = machineTags(catalogState) as shape MachineTag[] else empty()
-  mutation tagChanged as shape ProfileAck refreshes sidebar, machines, tags, searchHits then afterTagChanged
-  derive cappedMachines = machines.slice(0, 64)
-  derive cappedTags = tags.slice(0, 64)
+  resource catalogRows = machineProfiles(catalogInput) as shape Machine[] else empty()
+  // Bound list work separately from the displayed page. Both stores search
+  // the whole catalog before this bound. CatalogPager discloses overflow.
+  derive libraryRows = catalogRows.slice(0, 2048)
+  derive machines = queryNorm == "" ? libraryRows : searchHits.map(h => h.profile)
+  mutation profileSaved as shape ProfileAck refreshes sidebar, catalogRows, catalogTags, catalogHits, catalogHighlights then afterProfileSaved
+  resource catalogTags = machineTags(catalogInput) as shape MachineTag[] else empty()
+  derive tags = catalogTags.slice(0, 128)
+  mutation tagChanged as shape ProfileAck refreshes sidebar, catalogRows, catalogTags, catalogHits then afterTagChanged
   state tagFilter = ""
   state tagsExpanded = true persist
   state hoveringTags = false
@@ -193,8 +203,8 @@ component Wawona:
   state tagHue = "Blue"
   state decorationOverrides: string[32] = [] persist
   state draftDecoration = "inherit"
-  derive filterName = cappedTags.find(t => t.id == tagFilter)?.name ?? ""
-  derive invalidTag = tagName.trim() == "" || tagName.slice(0, 64).split(",").slice(0, 2).length > 1 || cappedTags.some(t => t.id != editingTag && t.name.toLowerCase() == tagName.trim().toLowerCase())
+  derive filterName = tags.slice(0, 128).find(t => t.id == tagFilter)?.name ?? ""
+  derive invalidTag = tagName.trim() == "" || tagName.slice(0, 64).split(",").slice(0, 2).length > 1 || tags.some(t => t.id != editingTag && t.name.toLowerCase() == tagName.trim().toLowerCase())
   action setDecoration(v: string):
     draftDecoration = v
   action toggleTags:
@@ -203,12 +213,14 @@ component Wawona:
     hoveringTags = v
   action chooseTag(id: string):
     let filter = tagFilter == id ? "" : id
+    libraryOffset = 0
     tagFilter = filter
   action changeTag(op: string, id: string):
     if !pending(tagChanged):
-      send tagChanged = tagChange(catalogState, op, id, aimedMachine, "")
+      send tagChanged = tagChange(catalogInput, op, id, aimedMachine, "")
       if op == "delete":
         if id == tagFilter:
+          libraryOffset = 0
           tagFilter = ""
         editTag("", "", "Blue")
   action afterTagChanged:
@@ -243,7 +255,7 @@ component Wawona:
     tagHue = v
   action saveTag:
     if !invalidTag:
-      send tagChanged = tagChange(catalogState, "save", editingTag, tagName.trim(), tagHue)
+      send tagChanged = tagChange(catalogInput, "save", editingTag, tagName.trim(), tagHue)
       editTag("", "", "Blue")
   // Display
   state colorOperations = true persist
@@ -285,9 +297,36 @@ component Wawona:
   // Notice banner for validation, mutation failures, and planned-feature feedback.
   state machinesNotice = ""
   state machineQuery = ""
+  state previousQuery = ""
+  state previousClient = ""
+  state searchReturn = "machines"
+  state libraryScope = "all"
+  state orderField = "name" persist
+  state orderDirection = "asc" persist
+  action scopeMachines(value: string):
+    libraryOffset = 0
+    libraryScope = value
+  action filterMachines(value: string):
+    libraryOffset = 0
+    tagFilter = value
+  action orderMachines(value: string):
+    libraryOffset = 0
+    sortTags = false
+    orderField = value
+  action directMachines(value: string):
+    libraryOffset = 0
+    orderDirection = value
+  action resetMachineFilters:
+    libraryOffset = 0
+    machineQuery = ""
+    tagFilter = ""
+    libraryScope = "all"
   state pinnedExpanded = true persist
   state hoveringPinned = false
-  state startBehavior = "window" persist
+  // PortControls currently accepts only the bundled AppKit GTK host. Remote
+  // sessions and the single-scene mobile presenter cannot choose a window.
+  derive windowPresenter = page.platform == "macos" && libraryRows.some(m => m.kind == "PORT" && m.id == "ports-gtk") ? "ports-gtk" : ""
+  state startBehavior = "auto" persist
   state sortTags = false persist
   state portCommand = ""
   state launchOverrides: string[32] = [] persist
@@ -316,7 +355,7 @@ component Wawona:
     draftScale = value
   state draftLaunch = "inherit"
   state tagColor = "Blue"
-  mutation pinChanged as shape ProfileAck refreshes sidebar, machines then afterPinChanged
+  mutation pinChanged as shape ProfileAck refreshes sidebar, catalogRows, catalogHits then afterPinChanged
   // Context action aim and local UI session tabs. runningMachine tracks tab open state.
   state aimedMachine = ""
   state pendingDeleteId = ""
@@ -337,23 +376,33 @@ component Wawona:
   state draftTag = ""
 
   state selectedSidebarId = "" persist
+  // Each window chooses its density. Neither catalog filters nor navigation
+  // history change when the primary column contracts.
+  state railRequested = false
+  action toggleRail:
+    railRequested = !railRequested
+  action expandForSearch:
+    if railRequested:
+      railRequested = false
   state collapsedPinned = false persist
   state collapsedMachines = false persist
   state collapsedTags = false persist
   state settingsQuery = ""
   state lastSettingsSection = "display" persist
   derive machineId = top(nav).params.id
-  derive activeWideMachineId = selectedSidebarId != "" ? selectedSidebarId : firstMachine
+  derive activeWideMachineId = shownMachines.some(m => m.id == selectedSidebarId) ? selectedSidebarId : firstMachine
   derive editorRouteId = stack(nav).slice(0, 16).filter(e => e.name == "machine").at(-1)?.params?.id ?? ""
   derive sectionId = top(nav).name == "section" && top(nav).params.id != "" ? top(nav).params.id : lastSettingsSection
   // Wear identity comes from the host platform, never from window size.
   // A narrow macOS window stays a desktop. A large TV stays a TV.
   derive isWearable = page.platform == "watchos" || page.platform == "wearos" || page.platform == "asteroidos" || (page.platform == "android" && viewport.width <= 500 && viewport.height <= 500)
+  derive usesAppleTabs = page.platform == "ios" || page.platform == "ipados"
   derive isDesktop = page.platform == "macos" || page.platform == "windows" || page.platform == "linux"
   derive isTelevision = page.platform == "tvos"
   // tvOS: pointer is none. Keep a focus stack, not a desktop split.
+  // UIKit owns column collapse and restoration on the same navigation stack.
   // isWide is only an Exact width band for tablet/phone. Desktop does not use it as identity.
-  derive isWide = isDesktop || (viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
+  derive isWide = isDesktop || (!usesAppleTabs && viewport.width >= 700 && viewport.pointer != "none" && !isWearable && !isTelevision)
   // cloudkit_sync: Apple only. Desktop / LockScreen: macOS and Android only.
   derive showCloudSync = page.platform == "ios" || page.platform == "macos" || page.platform == "tvos" || page.platform == "watchos"
   derive showDesktop = page.platform == "macos"
@@ -362,34 +411,35 @@ component Wawona:
   derive sectionTitle = sectionId == "tags" ? "Tags" : sectionId == "display" ? "Display" : sectionId == "input" ? "Input" : sectionId == "graphics" ? "Graphics" : sectionId == "environment" ? "Env Vars" : sectionId == "icloudSync" ? "iCloud Sync" : sectionId == "desktop" ? "Desktop" : sectionId == "permissions" ? "Permissions" : sectionId == "bridge" ? "Bridge" : sectionId == "ssh" ? "SSH" : sectionId == "about" ? "About" : sectionId == "dependencies" ? "Dependencies" : "Settings"
   // Portable symbols aligned across SettingsCatalogList (no duplicate padlock/layers).
   derive sectionSymbol = sectionId == "display" ? "symbol:layers" : sectionId == "input" ? "symbol:adjust" : sectionId == "graphics" ? "symbol:activity" : sectionId == "environment" ? "symbol:list" : sectionId == "tags" ? "symbol:hashtag" : sectionId == "icloudSync" ? "symbol:download" : sectionId == "desktop" ? "symbol:open-app" : sectionId == "permissions" ? "symbol:person" : sectionId == "bridge" ? "symbol:link" : sectionId == "ssh" ? "symbol:lock" : sectionId == "about" ? "symbol:info" : sectionId == "dependencies" ? "symbol:package" : "symbol:settings"
+  derive appleSidebar = usesAppleTabs && viewport.width >= 600
   derive browsingMachines = activeClientTab == ""
   // An open session tab is not a live connection. runningMachine tracks tab open state.
   derive aimedRunning = aimedMachine != "" && runningMachine == aimedMachine
-  derive aimedName = machineNameOf(cappedMachines, aimedMachine)
-  derive aimedPinned = pinnedMachines.some(m => m.id == aimedMachine)
-  derive aimedRemote = cappedMachines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
-  derive pendingDeleteName = machineNameOf(cappedMachines, pendingDeleteId)
-  derive editorIsPort = editorId != "" && profileField(cappedMachines, editorId, "kind") == "PORT"
-  derive duplicateProfile = editorId == "" && cappedMachines.some(m => m.id == slugFromName(draftName))
+  derive aimedName = machineNameOf(machines, aimedMachine)
+  derive aimedPinned = machines.some(m => m.id == aimedMachine && m.pinned)
+  derive aimedRemote = machines.some(m => m.id == aimedMachine && m.kind == "REMOTE")
+  derive pendingDeleteName = machineNameOf(machines, pendingDeleteId)
+  derive editorIsPort = editorId != "" && profileField(machines, editorId, "kind") == "PORT"
+  derive duplicateProfile = editorId == "" && (libraryRows.some(m => m.id == slugFromName(draftName)) || machines.some(m => m.id == slugFromName(draftName)))
   resource profileValidation = checkProfile(draftConnect, draftHost, draftUser, draftPort, draftBridgeSock, draftTag) as shape ProfileAck else empty()
   derive saveHint = draftName.slice(0, 128).split("|").slice(0, 2).length > 1 ? "Remove vertical bars from the machine name." : profileValidation.name != "" ? profileValidation.name : duplicateProfile ? "Choose a different machine name." : pending(profileSaved) ? "Saving…" : draftName.trim() == "" ? "Enter a machine name." : ""
   derive canSaveProfile = draftName.slice(0, 128).split("|").slice(0, 2).length == 1 && profileValidation.name == "" && !duplicateProfile && draftName.trim() != "" && !pending(profileSaved)
   derive queryNorm = machineQuery.trim().toLowerCase()
-  resource sidebar = sidebarSnapshot(catalogState, queryNorm, tagFilter, sortTags ? "yes" : "no") as shape SidebarData else empty()
+  resource sidebar = sidebarSnapshot(catalogInput, queryNorm, tagFilter, sortTags ? "yes" : "no") as shape SidebarData else empty()
   // Baked resources contain only the seed. Read the private catalog once on launch.
   state catalogLoaded = false
-  derive catalogReady = catalogLoaded && !pending(machines)
+  derive catalogReady = catalogLoaded && !pending(catalogRows)
   task loadCatalog when !catalogLoaded key=page.platform:
     after(1, reloadCatalog)
-  task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && cappedMachines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${cappedMachines.length}`:
+  task hydrateColdEdit when top(nav).name == "machine" && catalogReady && top(nav).params.id != "" && machines.some(m => m.id == top(nav).params.id) && (editHydratedFor != top(nav).params.id || editHydratedRouteId != top(nav).id) key=`${top(nav).id}:${top(nav).params.id}:${machines.length}`:
     after(1, hydrateEditForCurrentRoute)
   action reloadCatalog:
     catalogLoaded = true
-    refresh machines
-    refresh tags
+    refresh catalogRows
+    refresh catalogTags
     refresh sidebar
-    refresh searchHits
-    refresh nameHighlights
+    refresh catalogHits
+    refresh catalogHighlights
   action sidebarAction(value: string):
     let op = tabMachineId(value)
     let target = tabClientKey(value)
@@ -408,19 +458,62 @@ component Wawona:
       portCommand = op
     else:
       if op == "delete" && tagFilter == target:
+        libraryOffset = 0
         tagFilter = ""
-      send tagChanged = organize(catalogState, value)
-  resource searchHits = machineSearchHits(catalogState, queryNorm) as shape SearchHit[] else empty()
-  resource nameHighlights = matchNameHighlights(catalogState, queryNorm) as shape NameHighlight[] else empty()
-  derive cappedHits = searchHits.slice(0, 64)
-  derive cappedHighlights = nameHighlights.slice(0, 64)
-  derive matchedMachines = cappedMachines.filter(m => (filterName == "" || hasTag(m.tag, filterName)) && (queryNorm == "" || fuzzyScoreOf(m.id, cappedHits) >= 0))
-  derive shownMachines = queryNorm == "" ? (sortTags ? sortBy(matchedMachines, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : matchedMachines) : sortBy(matchedMachines, m => fuzzyScoreOf(m.id, cappedHits), "desc")
+      send tagChanged = organize(catalogInput, value)
+  resource catalogHits = machineSearchHits(catalogInput, queryNorm) as shape SearchHit[] else empty()
+  derive searchHits = catalogHits.slice(0, 2048)
+  resource catalogHighlights = matchNameHighlights(catalogInput, queryNorm) as shape NameHighlight[] else empty()
+  derive nameHighlights = catalogHighlights.slice(0, 2048)
+  derive matchedMachines = machines.filter(m => (libraryScope == "all" || m.pinned) && (filterName == "" || hasTag(m.tag, filterName)))
+  // Secondary ordering is independent of the selected direction.
+  derive openMachineIds = clientTabEncs.map(t => tabMachineId(t))
+  derive byIdentity = sortBy(matchedMachines, m => m.id, "asc")
+  derive byName = sortBy(byIdentity, m => m.name.toLowerCase(), "asc")
+  derive orderedMachines = sortTags ? sortBy(byName, m => m.tag == "" ? "~" : m.tag.toLowerCase(), "asc") : orderDirection == "desc" ? sortBy(byName, m => catalogKey(m, orderField, openMachineIds.includes(m.id)), "desc") : sortBy(byName, m => catalogKey(m, orderField, openMachineIds.includes(m.id)), "asc")
+  state libraryOffset = 0
+  derive pageStart = libraryOffset < orderedMachines.length ? libraryOffset : 0
+  derive shownMachines = orderedMachines.slice(pageStart, pageStart + 32).slice(0, 32)
+  derive catalogOverflow = queryNorm == "" ? catalogRows.length > libraryRows.length : catalogHits.length > searchHits.length
+  // Opening an inspector must never run a client. Fall back within the visible
+  // page without overwriting the explicit selection when a filter hides it.
+  derive splitLibrary = appleSidebar && nav.tab == "machines" && browsingMachines && (top(nav).name == "machines" || top(nav).name == "detail")
+  // A filter can empty the sidebar without deleting the inspected profile.
+  derive keepFilteredDetail = splitLibrary && filtering && shownMachines.length == 0 && top(nav).name == "detail" && libraryRows.some(m => m.id == machineId)
+  derive splitTarget = keepFilteredDetail || top(nav).name == "detail" && shownMachines.some(m => m.id == machineId) && (selectedSidebarId == "" || !shownMachines.some(m => m.id == selectedSidebarId)) ? machineId : activeWideMachineId
+  task restoreInspector when splitLibrary && catalogReady && !pending(catalogHits) && splitTarget != machineId key=splitTarget:
+    after(1, reconcileInspector)
+  action reconcileInspector:
+    if splitLibrary && catalogReady && !pending(catalogHits) && splitTarget != machineId:
+      if splitTarget == "":
+        nav = back(nav)
+      elif top(nav).name == "detail":
+        nav = replace(nav, path("detail", splitTarget))
+      else:
+        nav = push(nav, path("detail", splitTarget))
+  task restoreSection when appleSidebar && nav.tab == "settings" && top(nav).name == "settings" key=lastSettingsSection:
+    after(1, reconcileSection)
+  action reconcileSection:
+    if appleSidebar && nav.tab == "settings" && top(nav).name == "settings":
+      let valid = lastSettingsSection == "input" || lastSettingsSection == "graphics" || lastSettingsSection == "environment" || lastSettingsSection == "tags" || (lastSettingsSection == "icloudSync" && showCloudSync) || lastSettingsSection == "permissions" || lastSettingsSection == "bridge" || lastSettingsSection == "ssh" || lastSettingsSection == "about" || lastSettingsSection == "dependencies"
+      nav = open(nav, path("section", valid ? lastSettingsSection : "display"))
+  action previousMachines:
+    libraryOffset = max(0, pageStart - 32)
+  action nextMachines:
+    if pageStart + 32 < orderedMachines.length:
+      libraryOffset = pageStart + 32
+  derive railAvailable = appleSidebar && viewport.height < 540 && viewport.width > viewport.height && !viewport.accessibilityTextSize && browsingMachines && queryNorm == ""
+  derive compactRail = railAvailable && railRequested
+  derive railMachines = shownMachines.filter(m => m.pinned || m.id == machineId)
+  derive visiblePins = shownMachines.filter(m => m.pinned)
+  derive unpinned = shownMachines.filter(m => !m.pinned)
+  derive filtering = queryNorm != "" || filterName != "" || libraryScope == "pinned"
   derive firstMachine = first(shownMachines)?.id ?? ""
 
 
-  derive pinnedMachines = cappedMachines.filter(m => m.pinned)
+  derive pinnedMachines = libraryRows.filter(m => m.pinned)
   action toggleTagSort:
+    libraryOffset = 0
     sortTags = !sortTags
   action setLaunchOverride(v: string):
     draftLaunch = v
@@ -441,10 +534,13 @@ component Wawona:
     tagColor = v
   action pinMachine(id: string, on: bool):
     if !on || pinnedMachines.length < 6:
-      send pinChanged = machineProfilePatch(catalogState, id, "pinned", on ? "true" : "false")
+      send pinChanged = machineProfilePatch(catalogInput, id, "pinned", on ? "true" : "false")
     else:
       machinesNotice = "Unpin a machine first. You can pin up to six."
   action pickTab(name: string):
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
     nav = select(nav, name)
   action follow(url: string):
     nav = go(nav, url)
@@ -478,7 +574,7 @@ component Wawona:
     draftSummary = ""
     draftTag = ""
     tagColor = "Blue"
-    nav = open(nav, "/add")
+    nav = usesAppleTabs && top(nav).name == "detail" ? push(nav, "/add") : open(nav, "/add")
   action openMachine(id: string):
     startMachine(id)
   action aimMachine(id: string):
@@ -501,11 +597,14 @@ component Wawona:
   action selectMachine(id: string):
     selectedSidebarId = id
     if !isWide:
+      if nav.tab == "search":
+        machineQuery = previousQuery
+      let stack = nav.tab == "search" ? select(nav, "machines") : nav
       let url = path("detail", id)
-      if top(nav).name == "detail":
-        nav = replace(nav, url)
+      if top(stack).name == "detail":
+        nav = replace(stack, url)
       else:
-        nav = push(nav, url)
+        nav = push(stack, url)
   action togglePinnedGroup:
     collapsedPinned = !collapsedPinned
   action toggleMachinesGroup:
@@ -539,7 +638,7 @@ component Wawona:
     if !next.some(t => tabMachineId(t) == tabMachineId(enc)) && runningMachine == tabMachineId(enc):
       runningMachine = ""
   action startMachine(id: string):
-    openClientTab(id, "client", machineNameOf(cappedMachines, id))
+    openClientTab(id, "client", machineNameOf(machines, id))
   action focusMachine(id: string):
     let hits = clientTabEncs.filter(t => tabMachineId(t) == id)
     if hits.length > 0:
@@ -554,12 +653,12 @@ component Wawona:
       activeClientTab = next.at(next.length - 1) ?? ""
     if runningMachine == id:
       runningMachine = ""
-    machinesNotice = `Closed session.`
+    machinesNotice = usesAppleTabs ? "" : `Closed session.`
   action hydrateEditDraft(id: string):
     aimedMachine = id
     editHydratedFor = id
     editHydratedRouteId = top(nav).id
-    if !cappedMachines.some(m => m.id == id):
+    if !machines.some(m => m.id == id):
       editorId = ""
     else:
       editorId = id
@@ -574,17 +673,18 @@ component Wawona:
       draftGraphics = overrideValue(profileGraphics, id, "inherit")
       draftScale = overrideValue(profileScale, id, "inherit")
       draftLaunch = overrideValue(launchOverrides, id, "inherit")
-      draftName = profileField(cappedMachines, id, "name")
-      draftSummary = profileField(cappedMachines, id, "summary")
-      draftTag = profileField(cappedMachines, id, "tag")
+      draftName = profileField(machines, id, "name")
+      draftSummary = profileField(machines, id, "summary")
+      draftTag = profileField(machines, id, "tag")
       tagColor = "Blue"
-      let scope = profileField(cappedMachines, id, "scope")
+      let scope = profileField(machines, id, "scope")
       draftConnect = scope == "HELPER" ? "helper" : scope == "BRIDGE" ? "bridge" : scope == "CONTAINER" ? "container" : scope == "SSH" ? "ssh" : "helper"
   action hydrateEditForCurrentRoute:
     if top(nav).name == "machine" && top(nav).params.id != "":
       hydrateEditDraft(top(nav).params.id)
   action editMachine(id: string):
-    let nextNav = open(nav, path("machine", id))
+    let url = path("machine", id)
+    let nextNav = usesAppleTabs && top(nav).name == "detail" ? push(nav, url) : open(nav, url)
     hydrateEditDraft(id)
     editHydratedRouteId = top(nextNav).id
     nav = nextNav
@@ -605,8 +705,8 @@ component Wawona:
     profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id)
     profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id)
     profileScale = profileScale.filter(v => tabMachineId(v) != id)
-    send profileSaved = machineProfileDelete(catalogState, id)
-    machinesNotice = `Removed ${id}.`
+    send profileSaved = machineProfileDelete(catalogInput, id)
+    machinesNotice = usesAppleTabs ? "" : `Removed ${id}.`
     if (top(nav).name == "machine" && editorRouteId == id) || (top(nav).name == "detail" && top(nav).params.id == id):
       nav = go(select(nav, "machines"), "/")
   action setDraftName(v: string):
@@ -635,14 +735,14 @@ component Wawona:
       let sub = profileSubtitleForConnect(draftConnect)
       let scope = profileScopeForConnect(draftConnect)
       let summary = draftSummary.trim()
-      let existingKind = editorId != "" ? profileField(cappedMachines, editorId, "kind") : "REMOTE"
+      let existingKind = editorId != "" ? profileField(machines, editorId, "kind") : "REMOTE"
       let saveKind = existingKind == "PORT" ? "PORT" : "REMOTE"
-      let existingIcon = editorId != "" ? profileField(cappedMachines, editorId, "icon") : "symbol:link"
+      let existingIcon = editorId != "" ? profileField(machines, editorId, "icon") : "symbol:link"
       let saveIcon = existingIcon != "" ? existingIcon : "symbol:link"
-      let existingThumb = editorId != "" ? profileField(cappedMachines, editorId, "thumbnail") : ""
-      let existingSub = editorId != "" ? profileField(cappedMachines, editorId, "subtitle") : sub
+      let existingThumb = editorId != "" ? profileField(machines, editorId, "thumbnail") : ""
+      let existingSub = editorId != "" ? profileField(machines, editorId, "subtitle") : sub
       let saveSub = saveKind == "PORT" ? existingSub : sub
-      let existingScope = editorId != "" ? profileField(cappedMachines, editorId, "scope") : scope
+      let existingScope = editorId != "" ? profileField(machines, editorId, "scope") : scope
       let saveScope = saveKind == "PORT" ? existingScope : scope
       let existingRunning = editorId != "" && runningMachine == id
       let safeSock = draftBridgeSock.replaceAll("|", "")
@@ -657,10 +757,11 @@ component Wawona:
       profileEmulation = profileEmulation.filter(v => tabMachineId(v) != id).concat([`${id}|${draftEmulation}`]).slice(0, 32)
       profileGraphics = profileGraphics.filter(v => tabMachineId(v) != id).concat([`${id}|${draftGraphics}`]).slice(0, 32)
       profileScale = profileScale.filter(v => tabMachineId(v) != id).concat([`${id}|${draftScale}`]).slice(0, 32)
-      launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
+      if windowPresenter != "" && id == windowPresenter:
+        launchOverrides = launchOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftLaunch}`]).slice(0, 32)
       decorationOverrides = decorationOverrides.filter(v => tabMachineId(v) != id).concat([`${id}|${draftDecoration}`]).slice(0, 32)
-      send profileSaved = machineProfilePut(catalogState, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, pinnedMachines.some(m => m.id == id), draftTag.trim(), tagColor)
-      machinesNotice = editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
+      send profileSaved = machineProfilePut(catalogInput, id, draftName.trim(), saveSub, saveKind, saveScope, summary, saveIcon, existingThumb, existingRunning, machines.some(m => m.id == id && m.pinned), draftTag.trim(), tagColor)
+      machinesNotice = usesAppleTabs ? "" : editorId == "" ? `Added ${draftName.trim()}.` : `Saved ${draftName.trim()}.`
   action afterProfileSaved:
     match failure(profileSaved):
       case some(f):
@@ -680,8 +781,10 @@ component Wawona:
   action clearMachinesNotice:
     machinesNotice = ""
   action searchMachines(v: string):
+    libraryOffset = 0
     machineQuery = v
   action clearMachineQuery:
+    libraryOffset = 0
     machineQuery = ""
   action openSection(id: string):
     lastSettingsSection = id
@@ -702,7 +805,22 @@ component Wawona:
   action closeSettings:
     nav = select(nav, "machines")
 
+  action openCatalogSearch:
+    if nav.tab != "search":
+      previousQuery = machineQuery
+      previousClient = activeClientTab
+      searchReturn = nav.tab
+      activeClientTab = ""
+      nav = select(nav, "search")
+  action dismissCatalogSearch:
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
+      nav = select(nav, searchReturn)
   action selectRootTab(name: string):
+    if nav.tab == "search":
+      machineQuery = previousQuery
+      activeClientTab = previousClient
     nav = select(nav, name)
 
   action setColorOperations(on: bool):
@@ -826,6 +944,8 @@ component Wawona:
                         open=openSection,
                         wear=false,
                         native=(page.platform == "macos"),
+                        sidebar=false,
+                        query="",
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
@@ -845,13 +965,14 @@ component Wawona:
                                 on=colorOperations,
                                 set=setColorOperations
                               )
-                              if page.platform == "macos":
+                              if windowPresenter != "":
                                 PrefSelect(
                                   id="startBehavior",
                                   title="Default Start Behavior",
                                   value=startBehavior,
                                   set=setStartBehavior
                                 ):
+                                  option "Auto" value="auto"
                                   option "New Window" value="window"
                                   option "New Tab" value="tab"
                                   option "Ask" value="ask"
@@ -958,7 +1079,7 @@ component Wawona:
                             section accent-color="-exact-system-orange":
                               header:
                                 text "Tags"
-                              for tagItem in cappedTags key=tagItem.id:
+                              for tagItem in tags key=tagItem.id:
                                 row align-items="center" gap=10 min-height=44 padding="4px 16px":
                                   row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
                                     if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
@@ -969,9 +1090,9 @@ component Wawona:
                                     row align-items="center" width="100%":
                                       text tagItem.name flex=1 text-align="left" color="-exact-label"
                                   button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
-                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                                    text "Up" color="AccentColor"
                                   button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
-                                    image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                                    text "Down" color="AccentColor"
                             section:
                               header:
                                 text (editingTag == "" ? "New Tag" : "Edit Tag")
@@ -1130,6 +1251,7 @@ component Wawona:
                                 option "SSH socket" value="ssh-socket"
                                 option "Remote" value="remote"
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="bridgeControlSock",
                                 title="Control Socket",
                                 value=bridgeControlSock,
@@ -1151,6 +1273,7 @@ component Wawona:
                                 text "SSH"
                               PrefSwitch(id="sshEnabled", title="SSH", on=sshEnabled, set=setSshEnabled)
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshHost",
                                 title="SSH Host",
                                 value=sshHost,
@@ -1161,6 +1284,7 @@ component Wawona:
                                 hi=""
                               )
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshUser",
                                 title="SSH User",
                                 value=sshUser,
@@ -1171,6 +1295,7 @@ component Wawona:
                                 hi=""
                               )
                               PrefField(
+                                trailing=usesAppleTabs,
                                 id="sshPort",
                                 title="SSH Port",
                                 value=sshPort,
@@ -1222,7 +1347,7 @@ component Wawona:
                                 text sectionTitle
                               text "Unknown section"
               elif e.name == "section":
-                column navigationKey=`${e.id}` navigationSplit="none" navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
+                column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color="-exact-grouped-background":
                   header testId="wawona-settings-section-header" class=HeaderBar:
                     if isWearable:
                       button appearance="none" press=closeSettings testId="settings-section-close" aria-label="Close Settings" padding="4px 8px":
@@ -1234,6 +1359,8 @@ component Wawona:
                         flex=1
                         min-width=0
                         line-clamp=1
+                    elif usesAppleTabs:
+                      h2 sectionTitle
                     else:
                       button id="back" class=BackBtn press=back testId="settings-section-back" aria-label="Back to Settings":
                         if page.platform != "ios" && page.platform != "ipados" && page.platform != "macos":
@@ -1243,9 +1370,9 @@ component Wawona:
                   scroll id=`content-${e.id}` flex=1 min-height=0 min-width=0 testId=`wawona-settings-${sectionId}` background-color="-exact-grouped-background":
                     list listStyle="inset-grouped" background-color="-exact-grouped-background":
                       if sectionId == "display":
-                        section:
+                        section accent-color="-exact-system-blue":
                           header:
-                            text "Display"
+                            text (usesAppleTabs ? "" : "Display")
                           PrefSwitch(
                             id="colorOperations",
                             title="Color Operations / HDR",
@@ -1351,7 +1478,7 @@ component Wawona:
                         section accent-color="-exact-system-orange":
                           header:
                             text "Tags"
-                          for tagItem in cappedTags key=tagItem.id:
+                          for tagItem in tags key=tagItem.id:
                             row align-items="center" gap=10 min-height=44 padding="4px 16px":
                               row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
                                 if tagItem.color == "" || tagItem.color == "Gray" || tagItem.color == "None":
@@ -1362,9 +1489,9 @@ component Wawona:
                                 row align-items="center" width="100%":
                                   text tagItem.name flex=1 text-align="left" color="-exact-label"
                               button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("up", tagItem.id) aria-label=`Move ${tagItem.name} up`:
-                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="-90deg"
+                                text "Up" color="AccentColor"
                               button appearance="none" min-width=48 min-height=48 border-radius=12 press=changeTag("down", tagItem.id) aria-label=`Move ${tagItem.name} down`:
-                                image "symbol:forward-chevron" width=14 height=14 color="-exact-secondary-label" rotate="90deg"
+                                text "Down" color="AccentColor"
                         section:
                           header:
                             text (editingTag == "" ? "New Tag" : "Edit Tag")
@@ -1516,9 +1643,6 @@ component Wawona:
                             text "Check Now"
                       elif sectionId == "bridge":
                         section accent-color="-exact-system-orange":
-                          header:
-                            text "Bridge"
-                          text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                           PrefSelect(
                             id="guestRuntime",
                             title="Guest Runtime",
@@ -1532,6 +1656,7 @@ component Wawona:
                             option "SSH socket" value="ssh-socket"
                             option "Remote" value="remote"
                           PrefField(
+                            trailing=usesAppleTabs,
                             id="bridgeControlSock",
                             title="Control Socket",
                             value=bridgeControlSock,
@@ -1547,6 +1672,8 @@ component Wawona:
                             on=rootlessWindows,
                             set=setRootlessWindows
                           )
+                          footer:
+                            text color="-exact-secondary-label" "Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host."
                       elif sectionId == "ssh":
                         section accent-color="-exact-system-blue":
                           header:
@@ -1621,12 +1748,12 @@ component Wawona:
                           row padding=16:
                             text "Unknown section"
               elif (e.name == "machines" && isWide && browsingMachines) || (page.platform == "macos" && isWide && (e.name == "add" || e.name == "machine")):
-                column navigationKey=`${e.id}` navigationPresentation="" position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
+                column navigationKey=`${e.id}` navigationPresentation=(e.name == "add" || e.name == "machine" ? "push" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" height="100%" min-height="100%" background-color="-exact-grouped-background":
                   head title="Wawona"
                   header id="wawona-machines-toolbar" aria-label="Window" testId="wawona-machines-header" display="flex" align-items="center" gap=4 padding="12px 12px 8px 16px" box-sizing="border-box":
                     text "Wawona" role="heading" aria-level=1 flex=1 min-width=0
-                    button id="toolbar-add" appearance="none" press=openAdd testId="machine-add" aria-label="Add Machine" title="Add Machine" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                      image "symbol:add" width=20 height=20 color="-exact-label"
+                    button id="toolbar-add" press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
+                      image "symbol:add" font-size="-exact-title3"
                     button id="toolbar-settings" appearance="none" press=openSettings aria-keyshortcuts="Meta+, Control+," aria-label="Settings" title="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
                       image "symbol:settings" width=20 height=20 color="-exact-label"
                   row flex=1 min-height=0 width="100%" display="flex" flex-direction="row" background-color="-exact-grouped-background":
@@ -1647,24 +1774,40 @@ component Wawona:
                           padding="5px 12px"
                           box-sizing="border-box"
                           background-color="-exact-fill"
+                        CatalogControls(
+                          compact=usesAppleTabs,
+                          scope=libraryScope,
+                          chooseScope=scopeMachines,
+                          tags=tags,
+                          filter=tagFilter,
+                          chooseTag=filterMachines,
+                          field=orderField,
+                          chooseField=orderMachines,
+                          direction=orderDirection,
+                          chooseDirection=directMachines
+                        )
                       column width="100%" flex=1 min-height=0 background-color=(page.platform == "macos" ? "transparent" : "-exact-secondary-grouped-background"):
                         if machinesNotice != "":
                           button press=clearMachinesNotice testId="machines-notice" aria-label="Dismiss notice" padding="6px 12px":
                             text machinesNotice font="-exact-footnote" color="-exact-secondary-label"
+                        CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                         scroll id="wawona-machines-catalog" flex=1 min-height=0 min-width=0 width="100%" padding="2px 8px 12px" box-sizing="border-box" testId="wawona-machines-list" aria-label="Machines":
                           column width="100%" gap=2:
-                            if (queryNorm != "" && shownMachines.length == 0) || (shownMachines.length == 0 && queryNorm == ""):
-                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (queryNorm != "" ? "No matching machines" : "Add a machine to get started.")
-                            if pinnedMachines.length > 0 && queryNorm == "" && filterName == "":
+                            if shownMachines.length == 0:
+                              text testId="machines-empty" font="-exact-subheadline" color="-exact-secondary-label" padding="10px 8px" (filtering ? "No matching machines" : "Add a machine to get started.")
+                              if filtering:
+                                button press=resetMachineFilters testId="machines-reset" min-height=44:
+                                  text "Clear filters"
+                            if visiblePins.length > 0:
                               button appearance="none" width="100%" press=togglePinnedGroup testId="sidebar-toggle-pinned" aria-expanded=(!collapsedPinned) padding="8px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Pinned" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
                                   image (collapsedPinned ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedPinned:
-                                for m in pinnedMachines key=m.id:
+                                for m in visiblePins key=m.id:
                                   MachineSidebarRow(
                                     tag=m.tag,
-                                    ink=tagColorFor(m.tag, cappedTags),
+                                    ink=tagColorFor(m.tag, tags),
                                     id=m.id,
                                     name=m.name,
                                     status=(machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
@@ -1674,31 +1817,32 @@ component Wawona:
                                     open=selectMachine,
                                     aim=openMenu
                                   )
-                            button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
-                              row align-items="center" gap=4 width="100%":
-                                text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
-                                image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
-                            if !collapsedMachines:
-                              for m in shownMachines.filter(m => queryNorm != "" || filterName != "" || !m.pinned) key=m.id:
-                                MachineSidebarRow(
-                                  tag=m.tag,
-                                  ink=tagColorFor(m.tag, cappedTags),
-                                  id=m.id,
-                                  name=m.name,
-                                  status=(queryNorm != "" ? matchContext(m.id, cappedHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
-                                  statusColor="-exact-secondary-label",
-                                  icon=machineSidebarIcon(m.icon),
-                                  selected=(activeWideMachineId == m.id),
-                                  open=selectMachine,
-                                  aim=openMenu
-                                )
-                            if cappedTags.length > 0:
+                            if unpinned.length > 0:
+                              button appearance="none" width="100%" press=toggleMachinesGroup testId="sidebar-toggle-machines" aria-expanded=(!collapsedMachines) padding="10px 8px 3px" box-sizing="border-box":
+                                row align-items="center" gap=4 width="100%":
+                                  text (filterName != "" ? filterName : queryNorm == "" ? "Machines" : "Results") font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
+                                  image (collapsedMachines ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
+                              if !collapsedMachines:
+                                for m in unpinned key=m.id:
+                                  MachineSidebarRow(
+                                    tag=m.tag,
+                                    ink=tagColorFor(m.tag, tags),
+                                    id=m.id,
+                                    name=m.name,
+                                    status=(queryNorm != "" ? matchContext(m.id, searchHits) : machineHasClientTab(m.id, clientTabEncs) ? "Tab Open" : m.scope == "CONTAINER" ? "Container" : m.kind == "PORT" ? "Local" : "Remote"),
+                                    statusColor="-exact-secondary-label",
+                                    icon=machineSidebarIcon(m.icon),
+                                    selected=(activeWideMachineId == m.id),
+                                    open=selectMachine,
+                                    aim=openMenu
+                                  )
+                            if tags.length > 0:
                               button appearance="none" width="100%" press=toggleTagsGroup testId="sidebar-toggle-tags" aria-expanded=(!collapsedTags) padding="12px 8px 3px" box-sizing="border-box":
                                 row align-items="center" gap=4 width="100%":
                                   text "Tags" font="-exact-caption1" color="-exact-secondary-label" flex=1 text-align="left"
                                   image (collapsedTags ? "symbol:forward-chevron" : "symbol:chevron-down") width=12 height=12 color="-exact-secondary-label" flex-shrink=0
                               if !collapsedTags:
-                                for tagItem in cappedTags key=tagItem.id:
+                                for tagItem in tags key=tagItem.id:
                                   button appearance="none" width="100%" press=chooseTag(tagItem.id) aria-selected=(tagFilter == tagItem.id) aria-label=tagItem.name padding="4px 8px" border-radius=6 box-sizing="border-box" background-color=(tagFilter == tagItem.id ? "-exact-fill" : "transparent"):
                                     row align-items="center" gap=8 min-height=22 width="100%":
                                       row width=18 height=18 align-items="center" justify-content="center" flex-shrink=0:
@@ -1731,6 +1875,7 @@ component Wawona:
                               setScale=changeScaleOverride,
                               decoration=draftDecoration,
                               setDecoration=setDecoration,
+                              canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                               defaultLaunch=startBehavior,
                               defaultSsd=forceSsd,
                               isMac=true,
@@ -1770,7 +1915,7 @@ component Wawona:
                             if !catalogReady:
                               column padding="20px 4px" gap=12 testId="edit-loading":
                                 text "Loading profile…" color="-exact-secondary-label"
-                            elif !cappedMachines.some(m => m.id == editTargetId):
+                            elif !machines.some(m => m.id == editTargetId):
                               column padding="20px 4px" gap=12 testId="edit-missing":
                                 text "Machine not found." color="-exact-secondary-label"
                                 button press=back testId="edit-missing-back":
@@ -1790,6 +1935,7 @@ component Wawona:
                                 setScale=changeScaleOverride,
                                 decoration=draftDecoration,
                                 setDecoration=setDecoration,
+                                canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                                 defaultLaunch=startBehavior,
                                 defaultSsd=forceSsd,
                                 isMac=true,
@@ -1826,7 +1972,7 @@ component Wawona:
                                 button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" disabled=(!canSaveProfile):
                                   text "Save"
                       else:
-                        for m in cappedMachines key=m.id:
+                        for m in machines key=m.id:
                           if m.id == activeWideMachineId:
                             column padding="24px 28px" gap=16 box-sizing="border-box" width="100%":
                               let hasTab = machineHasClientTab(m.id, clientTabEncs)
@@ -1847,8 +1993,8 @@ component Wawona:
                                 button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
                                   image (m.pinned ? "symbol:pin-slash" : "symbol:pin") alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text font="-exact-subheadline" color="-exact-label" (m.pinned ? "Unpin" : "Pin")
-                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
-                                  image "symbol:pencil" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine profile" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
+                                  image "symbol:adjust" alt="" width=12 height=12 color="-exact-label" flex-shrink=0
                                   text font="-exact-subheadline" color="-exact-label" "Edit…"
                               row align-items="center" gap=12:
                                 button appearance="none" press=focusMachine(m.id) testId="inspector-start" display="flex" align-items="center" gap=6 padding="7px 16px" border-radius=999 background-color="AccentColor":
@@ -1863,7 +2009,7 @@ component Wawona:
                               row align-items="center" gap=8 width="100%":
                                 if m.tag != "":
                                   row align-items="center" gap=6 padding="3px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, cappedTags)
+                                    column width=8 height=8 border-radius=999 flex-shrink=0 background-color=tagColorFor(m.tag, tags)
                                     text font="-exact-subheadline" color="-exact-label" m.tag
                                 column flex=1
                                 button appearance="none" press=editMachine(m.id) testId="inspector-tags" aria-label="Edit tags" display="flex" align-items="center" gap=5 padding="5px 12px" border-radius=6 background-color="-exact-secondary-grouped-background":
@@ -1881,10 +2027,11 @@ component Wawona:
                                   text (m.scope == "CONTAINER" ? "Container" : m.scope == "SSH" ? "SSH" : m.scope == "BRIDGE" ? "Bridge" : "Pairing helper") color="-exact-secondary-label"
                               column width="100%" gap=4:
                                 text font="-exact-headline" "Session"
-                                row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
-                                  image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
-                                  text "Open in" color="-exact-label" flex=1
-                                  text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
+                                if windowPresenter != "" && m.id == windowPresenter:
+                                  row align-items="center" gap=8 min-height=36 border-bottom-style="solid" border-bottom-width=1 border-bottom-color="-exact-separator":
+                                    image "symbol:open-app" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
+                                    text "Open in" color="-exact-label" flex=1
+                                    text `${effLaunch == "inherit" ? "Default · " : ""}${effLaunchVal == "auto" ? "Auto" : effLaunchVal == "tab" ? "New Tab" : effLaunchVal == "window" ? "New Window" : "Ask"}` color="-exact-secondary-label"
                                 row align-items="center" gap=8 min-height=36:
                                   image "symbol:adjust" alt="" width=14 height=14 color="-exact-secondary-label" flex-shrink=0
                                   text "Decorations" color="-exact-label" flex=1
@@ -1895,96 +2042,191 @@ component Wawona:
                                   text m.summary color="-exact-secondary-label"
               elif e.name == "detail":
                 column navigationKey=`${e.id}` navigationScroll="machine-info" position="absolute" inset=0 display="flex" flex-direction="column" min-height="100%" background-color="-exact-grouped-background" testId="wawona-machine-inspector":
-                  if page.platform != "macos" && page.platform != "ios" && page.platform != "ipados":
+                  if usesAppleTabs:
+                    let current = first(libraryRows.filter(m => m.id == e.params.id))
+                    let pinned = current?.pinned ?? false
+                    header testId="machine-detail-header":
+                      h2 (current?.name ?? "Machine")
+                      button press=pinMachine(e.params.id, !pinned) testId="inspector-pin" aria-label=(pinned ? "Unpin machine" : "Pin machine") disabled=(!pinned && pinnedMachines.length >= 6):
+                        image (pinned ? "symbol:pin-slash" : "symbol:pin")
+                      button press=editMachine(e.params.id) testId="inspector-edit" aria-label="Edit machine profile":
+                        image "symbol:adjust"
+                  elif page.platform != "macos":
                     header class=HeaderBar:
                       button id="back" class=BackBtn press=back testId="detail-back" aria-label="Back to Machines":
                         image "symbol:back" width=16 height=16 color="AccentColor"
                         text "Machines" color="AccentColor"
                   scroll id="machine-info" flex=1 min-height=0 background-color="-exact-grouped-background":
                     column width="100%" align-items="center" background-color="-exact-grouped-background":
-                      for m in cappedMachines key=m.id:
+                      for m in (usesAppleTabs ? libraryRows.filter(profile => profile.id == e.params.id) : machines) key=m.id:
                         if m.id == e.params.id:
-                          column padding=20 gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
-                            row align-items="center" gap=12:
-                              text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
-                              button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
-                              button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
-                                text "Edit" color="AccentColor"
+                          column padding=(usesAppleTabs ? "12px 0" : "20px") gap=12 box-sizing="border-box" width="100%" max-width=(page.platform == "macos" ? "none" : "760px"):
+                            if !usesAppleTabs:
+                              row align-items="center" gap=12:
+                                text role="heading" aria-level=1 font="-exact-title2" flex=1 min-width=0 m.name
+                                button appearance="none" press=pinMachine(m.id, !m.pinned) testId="inspector-pin" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                  text (m.pinned ? "Unpin" : "Pin") color="-exact-label"
+                                button appearance="none" press=editMachine(m.id) testId="inspector-edit" aria-label="Edit machine profile" padding="7px 14px" border-radius=10 background-color="-exact-secondary-grouped-background":
+                                  text "Edit" color="AccentColor"
                             let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                            row align-items="center" gap=8:
-                              row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
-                                image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind, m.scope)
-                            column class=GroupedCard:
-                              text font="-exact-headline" "Connection"
-                              text m.subtitle
-                              if m.tag != "":
-                                row align-items="center" gap=6:
-                                  image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, cappedTags)
-                                  text color="-exact-secondary-label" m.tag
-                            if m.summary != "":
+                            if usesAppleTabs:
+                              let stacked = viewport.accessibilityTextSize
+                              row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") gap=8 flex-wrap="wrap" padding="0px 20px":
+                                button press=focusMachine(m.id) buttonStyle="bordered-prominent" -exact-corner-style="capsule" min-height=(stacked ? 68 : 44) testId="inspector-start":
+                                  text (hasTab ? "Focus" : "Start")
+                                if hasTab:
+                                  button press=stopMachine(m.id) buttonStyle="bordered" destructive=true -exact-corner-style="capsule" min-height=(stacked ? 68 : 44) testId="inspector-stop":
+                                    text "Stop"
+                                text font="-exact-subheadline" color="-exact-secondary-label" connectionLabel(hasTab, m.kind, m.scope)
+                              list listStyle="inset-grouped" width="100%" aria-label="Machine information":
+                                section:
+                                  header:
+                                    text "Connection"
+                                  row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") min-height=44 gap=(stacked ? 4 : 12):
+                                    text "Method"
+                                    text flex=(stacked ? 0 : 1) text-align=(stacked ? "left" : "right") color="-exact-secondary-label" m.subtitle
+                                  button press=editMachine(m.id) testId="inspector-tags" aria-label="Edit machine tags" min-height=44:
+                                    row align-items="center" gap=8 width="100%":
+                                      text flex=1 "Tags"
+                                      if m.tag != "":
+                                        image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
+                                        text color="-exact-secondary-label" m.tag
+                                      image "symbol:forward-chevron" alt="" width=12 height=12 color="-exact-tertiary-label"
+                                section:
+                                  header:
+                                    text "Session"
+                                  for key in ["Pointer Emulation", "Retina"] key=key:
+                                    let value = key == "Retina" ? overrideValue(profileScale, m.id, "inherit") : overrideValue(profileEmulation, m.id, "inherit")
+                                    row flex-direction=(stacked ? "column" : "row") align-items=(stacked ? "stretch" : "center") gap=(stacked ? 4 : 12) min-height=44:
+                                      text flex=(stacked ? 0 : 1) key
+                                      text color="-exact-secondary-label" (value == "inherit" ? "Use Wawona Settings" : value == "true" ? "On" : "Off")
+                                if m.summary != "":
+                                  section:
+                                    header:
+                                      text "Notes"
+                                    row min-height=44:
+                                      text m.summary
+                            else:
+                              row align-items="center" gap=8:
+                                row align-items="center" gap=6 padding="4px 10px" border-radius=999 background-color="-exact-secondary-grouped-background":
+                                  image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
+                                  text font="-exact-caption1" color="-exact-label" connectionLabel(hasTab, m.kind, m.scope)
                               column class=GroupedCard:
-                                text font="-exact-headline" "Notes"
-                                text m.summary
-                            row gap=10 padding="4px 0":
-                              button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
-                                text color="AccentColorText" (hasTab ? "Focus" : "Start")
-                              if hasTab:
-                                button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
-                                  text color="-exact-label" "Stop"
+                                text font="-exact-headline" "Connection"
+                                text m.subtitle
+                                if m.tag != "":
+                                  row align-items="center" gap=6:
+                                    image "symbol:circle" alt="" width=10 height=10 color=tagColorFor(m.tag, tags)
+                                    text color="-exact-secondary-label" m.tag
+                              if m.summary != "":
+                                column class=GroupedCard:
+                                  text font="-exact-headline" "Notes"
+                                  text m.summary
+                              row gap=10 padding="4px 0":
+                                button class=ActionPill press=focusMachine(m.id) testId="inspector-start":
+                                  text color="AccentColorText" (hasTab ? "Focus" : "Start")
+                                if hasTab:
+                                  button class=SecondaryPill press=stopMachine(m.id) testId="inspector-stop":
+                                    text color="-exact-label" "Stop"
               else:
-                column navigationKey=`${e.id}` navigationSplit="none" align-items="center" navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? "modal" : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=(e.name == "settings" || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
-                  if e.name == "machines":
-                    column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color="-exact-grouped-background":
-                      header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
-                        row display="flex" align-items="center" gap=8 width="100%":
-                          if isWearable && browsingMachines:
-                            text "Machines" font="-exact-headline"
-                              color="-exact-label"
-                              role="heading"
-                              aria-level=1
-                              testId="wear-machines-title"
-                              flex=1
-                              min-width=0
-                              line-clamp=1
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
-                              image "symbol:settings" width=18 height=18 color="-exact-label"
-                          elif browsingMachines:
-                            h1 "Machines" flex=1 min-width=0
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
-                              image "symbol:settings" width=22 height=22 color="AccentColor"
-                            button appearance="none" press=openAdd testId="machine-add" aria-label="Pair remote" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=44 min-height=44 border-radius=999:
-                              image "symbol:add" width=22 height=22 color="AccentColor"
+                column navigationKey=`${e.id}` align-items=(usesAppleTabs && e.name == "settings" ? "stretch" : "center") navigationBar=(usesAppleTabs && e.name == "machines" && !browsingMachines ? "none" : "auto") navigationScroll=`content-${e.id}` navigationPresentation=(e.name == "settings" ? (isDesktop || usesAppleTabs ? "" : "fullscreen") : e.name == "add" || e.name == "machine" ? (usesAppleTabs || page.platform == "web" ? "modal" : "push") : "") position="absolute" inset=0 display="flex" flex-direction="column" width="100%" min-height="100%" background-color=((e.name == "settings" && !appleSidebar) || e.name == "section" || e.name == "add" || e.name == "machine" ? "-exact-grouped-background" : "transparent"):
+                  if e.name == "machines" || (usesAppleTabs && e.name == "search"):
+                    if e.name == "search":
+                      header testId="catalog-search-header":
+                        h1 "Search"
+                        input type="search" autofocus=true value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="catalog-search" cancel=dismissCatalogSearch
+                    elif usesAppleTabs && browsingMachines:
+                      header testId="wawona-machines-header":
+                        h2 (compactRail ? "" : "Machines")
+                        button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine":
+                          image "symbol:add"
+                        if railAvailable:
+                          if compactRail:
+                            button press=toggleRail aria-expanded=false testId="sidebar-expand" aria-label="Expand sidebar" title="Expand sidebar":
+                              image "symbol:expand-sidebar"
                           else:
-                            h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
-                            button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:close" width=20 height=20 color="-exact-label"
-                            button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
-                              image "symbol:settings" width=20 height=20 color="-exact-label"
-                        if !isWearable && clientTabEncs.length > 0:
-                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding="4px 0" overflow-x="auto":
-                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding="7px 14px" border-radius=999 min-height=36 background-color=(browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
-                              text "Machines" font="-exact-footnote" color=(browsingMachines ? "AccentColorText" : "-exact-label")
+                            button press=toggleRail aria-expanded=true testId="sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar":
+                              image "symbol:collapse-sidebar"
+                        if viewport.width >= 600:
+                          input type="search" position="sticky" top=0 focus=expandForSearch value=machineQuery input=searchMachines placeholder="Search machines" aria-label="Search machines" testId="machines-search"
+                    column flex=1 min-height=0 display="flex" flex-direction="column" width="100%" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
+                      if !usesAppleTabs || !browsingMachines:
+                        header testId="wawona-machines-header" display="flex" flex-direction="column" gap=8 padding="12px 16px 8px" box-sizing="border-box" width="100%":
+                          row display="flex" align-items="center" gap=8 width="100%":
+                            if isWearable && browsingMachines:
+                              text "Machines" font="-exact-headline"
+                                color="-exact-label"
+                                role="heading"
+                                aria-level=1
+                                testId="wear-machines-title"
+                                flex=1
+                                min-width=0
+                                line-clamp=1
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" width=36 height=36 border-radius=999:
+                                  image "symbol:settings" width=18 height=18 color="-exact-label"
+                            elif browsingMachines:
+                              h1 "Machines" flex=1 min-width=0
+                              button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) flex-shrink=0:
+                                image "symbol:add" font-size="-exact-title3"
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" flex-shrink=0 display="flex" align-items="center" justify-content="center" min-width=(page.platform == "android" ? 48 : 44) min-height=(page.platform == "android" ? 48 : 44) border-radius=999:
+                                  image "symbol:settings" width=22 height=22 color="AccentColor"
+                            else:
+                              if appleSidebar:
+                                button press=showMachinesLibrary testId="session-library" aria-label="Machines" min-height=44 min-width=44:
+                                  image "symbol:layers"
+                              h1 tabLabel(activeClientTab) flex=1 min-width=0 line-clamp=1
+                              button appearance="none" press=closeClientTab(activeClientTab) testId="session-close-active" aria-label="Close session" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                image "symbol:close" width=20 height=20 color="-exact-label"
+                              if !usesAppleTabs:
+                                button appearance="none" press=openSettings aria-label="Settings" testId="toolbar-settings" display="flex" align-items="center" justify-content="center" min-width=48 min-height=48 border-radius=999:
+                                  image "symbol:settings" width=20 height=20 color="-exact-label"
+                          if browsingMachines && !isWearable && !usesAppleTabs:
+                            input type="search"
+                              value=machineQuery
+                              input=searchMachines
+                              placeholder="Search machines"
+                              aria-label="Search machines"
+                              aria-keyshortcuts="Meta+f Control+f"
+                              title="Search machines"
+                              testId="machines-search"
+                              min-width=0
+                              border-radius=10
+                              padding="8px 14px"
+                              background-color="-exact-fill"
+                      if !isWearable && !appleSidebar && (!usesAppleTabs || !browsingMachines) && clientTabEncs.length > 0:
+                          row role="tablist" testId="wwn.client.tabs" aria-label="Client sessions" width="100%" gap=8 align-items="center" padding=(usesAppleTabs ? "0px 16px" : "4px 0") box-sizing="border-box" overflow-x="auto":
+                            button appearance="none" role="tab" aria-controls="client-panel-library" aria-selected=browsingMachines press=showMachinesLibrary testId="client-tab-library" padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : browsingMachines ? "AccentColor" : "-exact-secondary-grouped-background"):
+                              text "Machines" font="-exact-footnote" color=(usesAppleTabs ? (browsingMachines ? "AccentColor" : "-exact-secondary-label") : browsingMachines ? "AccentColorText" : "-exact-label")
                             for enc in clientTabEncs key=enc:
-                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding="7px 14px" border-radius=999 min-height=36 background-color=(activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
-                                text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(activeClientTab == enc ? "AccentColorText" : "-exact-label")
-                        if browsingMachines && !isWearable:
-                          input type="search"
-                            value=machineQuery
-                            input=searchMachines
-                            placeholder="Search machines"
-                            aria-label="Search machines"
-                            aria-keyshortcuts="Meta+f Control+f"
-                            title="Search machines"
-                            testId="machines-search"
-                            min-width=0
-                            border-radius=10
-                            padding="8px 14px"
-                            background-color="-exact-fill"
+                              button appearance="none" role="tab" aria-controls=`client-panel-${enc}` aria-selected=(activeClientTab == enc) press=selectClientTab(enc) contextmenu=closeClientTab(enc) testId=`client-tab-${tabMachineId(enc)}-${tabClientKey(enc)}` padding=(usesAppleTabs ? "0px 8px" : "7px 14px") border-radius=999 min-height=(usesAppleTabs ? 44 : 36) background-color=(usesAppleTabs ? "transparent" : activeClientTab == enc ? "AccentColor" : "-exact-secondary-grouped-background"):
+                                text tabLabel(enc) font="-exact-footnote" line-clamp=1 color=(usesAppleTabs ? (activeClientTab == enc ? "AccentColor" : "-exact-secondary-label") : activeClientTab == enc ? "AccentColorText" : "-exact-label")
                       column role="tabpanel" id="client-panel-library" flex=1 min-height=0 display=(browsingMachines ? "flex" : "none") flex-direction="column" testId="wawona-client-panel-library":
                         if browsingMachines:
-                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color="-exact-grouped-background":
+                          scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-machines" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
+                            if compactRail:
+                              column gap=12 align-items="center" padding="4px 0px 16px" box-sizing="border-box" width="100%" testId="catalog-rail":
+                                for m in railMachines key=m.id:
+                                  column width="100%" align-items="center" gap=3 flex-shrink=0:
+                                    button press=selectMachine(m.id) aria-selected=(machineId == m.id) aria-label=`${m.name}, ${m.pinned ? "Pinned" : "Current machine"}` testId=`wwn.machines.row.${m.id}` buttonStyle=(machineId == m.id ? "bordered-prominent" : "bordered") min-height=48 width=48:
+                                      text m.name.slice(0, 1)
+                                    text font="-exact-caption1" color=(machineId == m.id ? "-exact-label" : "-exact-secondary-label") aria-hidden=true line-clamp=1 max-width="90%" m.name
+                            elif !isWearable:
+                              column padding=(usesAppleTabs ? "0px 16px" : "0px 16px 8px") box-sizing="border-box" width="100%":
+                                CatalogControls(
+                                  compact=usesAppleTabs,
+                                  scope=libraryScope,
+                                  chooseScope=scopeMachines,
+                                  tags=tags,
+                                  filter=tagFilter,
+                                  chooseTag=filterMachines,
+                                  field=orderField,
+                                  chooseField=orderMachines,
+                                  direction=orderDirection,
+                                  chooseDirection=directMachines
+                                )
+                            CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if isWearable:
                               column gap=6 padding="4px 18px 28px" box-sizing="border-box" background-color="-exact-background" testId="wawona-machines-wear-list":
                                 if machinesNotice != "":
@@ -2001,62 +2243,71 @@ component Wawona:
                                   )
                                 if queryNorm != "" && shownMachines.length == 0:
                                   text font="-exact-caption1" color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
-                            else:
-                              column padding="8px 12px 16px" gap=8 testId="wawona-machines-list-wrap":
-                                text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
+                            elif !compactRail:
+                              column padding=(usesAppleTabs ? "0px 0px 16px" : "8px 12px 16px") gap=8 testId="wawona-machines-list-wrap":
+                                if !usesAppleTabs:
+                                  text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
                                   row align-items="center" gap=8 padding=12 border-radius=12 background-color="-exact-secondary-grouped-background" testId="machines-notice":
                                     text flex=1 color="-exact-secondary-label" machinesNotice
                                     button press=clearMachinesNotice aria-label="Dismiss" padding=6:
                                       image "symbol:close"
-                                if queryNorm != "" && shownMachines.length == 0:
+                                if filtering && shownMachines.length == 0:
+                                  button press=resetMachineFilters testId="machines-reset" min-height=44:
+                                    text "Clear filters"
                                   text color="-exact-secondary-label" testId="machines-empty-search" "No matching machines"
-                                if shownMachines.length == 0 && queryNorm == "":
-                                  EmptyState(symbol="symbol:link", title="No paired remotes", message="Pair Apple Container or a Linux desktop. Wayland apps stream over Wawona bridge."):
-                                    button press=openAdd testId="machines-empty-add" aria-label="Pair remote":
+                                if shownMachines.length == 0 && !filtering:
+                                  EmptyState(symbol="symbol:link", title="No paired remotes", message="Pair a Linux desktop. Wayland apps stream over Wawona bridge."):
+                                    button press=openAdd buttonStyle="bordered-prominent" testId="machines-empty-add" aria-label="Pair remote":
                                       text "Pair remote"
                                 else:
-                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
-                                    section:
-                                      for m in shownMachines key=m.id:
-                                        let hasTab = machineHasClientTab(m.id, clientTabEncs)
-                                        let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                        button press=selectMachine(m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}`:
-                                          row align-items="center" gap=12 min-height=56 width="100%":
-                                            if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
-                                              image "symbol:package" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
-                                              image "symbol:open-app" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            elif m.icon == "symbol:link":
-                                              image "symbol:link" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            else:
-                                              image "symbol:layers" width=24
-                                                height=24
-                                                flex-shrink=0
-                                                color=tagColorFor(m.tag, cappedTags)
-                                            column flex=1 min-width=0 gap=3 align-items="flex-start":
-                                              MatchName(
-                                                name=m.name,
-                                                query=queryNorm,
-                                                parts=highlightPartsOf(m.id, cappedHighlights)
-                                              )
-                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 m.subtitle
-                                            row align-items="center" gap=6 flex-shrink=0:
-                                              image "symbol:circle" alt="" width=8 height=8 color=connectionColor(hasTab)
-                                              text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 statusText
-                                            image "symbol:forward-chevron" width=12
-                                              height=12
-                                              flex-shrink=0
-                                              color="-exact-tertiary-label"
+                                  list listStyle="inset-grouped" flex=1 min-height=0 background-color=(appleSidebar ? "transparent" : "-exact-grouped-background") testId="wawona-machines-rows" aria-label="Machines":
+                                    for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
+                                      section:
+                                        header display=(usesAppleTabs && visiblePins.length == 0 ? "none" : "flex"):
+                                          text group
+                                        for m in (group == "Pinned" ? visiblePins : unpinned) key=m.id:
+                                          let hasTab = machineHasClientTab(m.id, clientTabEncs)
+                                          let statusText = connectionLabel(hasTab, m.kind, m.scope)
+                                          button press=selectMachine(m.id) aria-selected=(usesAppleTabs && top(nav).name == "detail" && machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(page.platform == "ios" ? 44 : 48) padding-block=6 box-sizing="border-box":
+                                            row align-items="center" gap=8 min-width=0 width="100%":
+                                              if m.icon == "symbol:shippingbox" || m.icon == "symbol:package":
+                                                image "symbol:package" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
+                                                  flex-shrink=0
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
+                                              elif m.icon == "symbol:laptopcomputer" || m.icon == "symbol:open-app":
+                                                image "symbol:open-app" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
+                                                  flex-shrink=0
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
+                                              elif m.icon == "symbol:link":
+                                                image "symbol:link" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
+                                                  flex-shrink=0
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
+                                              else:
+                                                image "symbol:layers" width=(usesAppleTabs ? 20 : 24)
+                                                  height=(usesAppleTabs ? 20 : 24)
+                                                  flex-shrink=0
+                                                  color=(usesAppleTabs ? "-exact-secondary-label" : tagColorFor(m.tag, tags))
+                                              column flex=1 min-width=0 gap=2 align-items="flex-start":
+                                                MatchName(
+                                                  name=m.name,
+                                                  query=queryNorm,
+                                                  parts=highlightPartsOf(m.id, nameHighlights)
+                                                )
+                                                text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 (usesAppleTabs && hasTab ? statusText : m.subtitle)
+                                              if usesAppleTabs:
+                                                image "symbol:circle" alt="" width=10 height=10 flex-shrink=0 color=(m.tag != "" ? tagColorFor(m.tag, tags) : hasTab ? connectionColor(hasTab) : "transparent")
+                                              else:
+                                                row align-items="center" gap=4 flex-shrink=1 min-width=0:
+                                                  image "symbol:circle" alt="" width=8 height=8 flex-shrink=0 color=connectionColor(hasTab)
+                                                  text font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0 statusText
+                                                image "symbol:forward-chevron" width=12
+                                                  height=12
+                                                  flex-shrink=0
+                                                  color="-exact-tertiary-label"
                       for enc in clientTabEncs key=enc:
                         column role="tabpanel" id=`client-panel-${enc}` flex=1 min-height=0 display=(activeClientTab == enc ? "flex" : "none") flex-direction="column" testId=`wawona-client-panel-${tabMachineId(enc)}`:
                           column flex=1 min-height=0 width="100%" testId=`wawona-present-${tabMachineId(enc)}`:
@@ -2066,6 +2317,7 @@ component Wawona:
                               width="100%"
                               machineId=tabMachineId(enc)
                               clientKey=tabClientKey(enc)
+                              infoMode=(windowPresenter != "" && tabMachineId(enc) == windowPresenter ? resolvedLaunch(launchOverrides, windowPresenter, startBehavior) : "")
                               host=overrideValue(hostOverrides, tabMachineId(enc), "")
                               user=overrideValue(userOverrides, tabMachineId(enc), "")
                               port=overrideValue(portOverrides, tabMachineId(enc), "")
@@ -2112,10 +2364,17 @@ component Wawona:
                           button commandfor="machine-menu" command="close":
                             text "Cancel"
                   elif e.name == "add":
+                    if usesAppleTabs:
+                      header testId="add-machine-header":
+                        button press=back testId="add-cancel" aria-label="Cancel":
+                          image "symbol:close"
+                        h1 "Add Machine"
+                        button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" aria-label="Add Machine" disabled=(!canSaveProfile):
+                          image "symbol:checkmark"
                     column testId="wawona-add" flex=1 min-height=0 width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box":
                       if page.platform == "macos":
                         text "Add Machine" font="-exact-title2" padding="16px 20px 8px"
-                      else:
+                      elif !usesAppleTabs:
                         header display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
                           button id="back" appearance="none" press=back testId="add-cancel" aria-label="Cancel" display="flex" align-items="center" justify-content="center" width=40 height=40 border-radius=999:
                             image "symbol:close" width=18 height=18 color="-exact-label"
@@ -2137,6 +2396,7 @@ component Wawona:
                           setScale=changeScaleOverride,
                           decoration=draftDecoration,
                           setDecoration=setDecoration,
+                          canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                           defaultLaunch=startBehavior,
                           defaultSsd=forceSsd,
                           isMac=(page.platform == "macos"),
@@ -2170,10 +2430,17 @@ component Wawona:
                           button press=saveProfile buttonStyle="bordered-prominent" testId="add-save" disabled=(!canSaveProfile):
                             text "Add Machine"
                   elif e.name == "machine":
+                    if usesAppleTabs:
+                      header testId="edit-machine-header":
+                        button press=back testId="edit-cancel" aria-label="Cancel":
+                          image "symbol:close"
+                        h1 "Edit Machine"
+                        button press=saveProfile buttonStyle="bordered-prominent" testId="add-save-body" aria-label="Save" disabled=(!canSaveProfile):
+                          image "symbol:checkmark"
                     column testId="wawona-machine-detail" flex=1 min-height="100%" width="100%" max-width=(page.platform == "macos" ? "560px" : "100%") box-sizing="border-box" background-color="-exact-grouped-background":
                       if page.platform == "macos":
                         text "Edit Machine" font="-exact-title2" padding=20
-                      else:
+                      elif !usesAppleTabs:
                         header class=HeaderBar:
                           button id="back" class=IconBtn press=back testId="edit-cancel" aria-label="Cancel":
                             image "symbol:close" width=18 height=18 color="-exact-label"
@@ -2195,6 +2462,7 @@ component Wawona:
                           setScale=changeScaleOverride,
                           decoration=draftDecoration,
                           setDecoration=setDecoration,
+                          canChooseLaunch=(windowPresenter != "" && editorId == windowPresenter),
                           defaultLaunch=startBehavior,
                           defaultSsd=forceSsd,
                           isMac=(page.platform == "macos"),
@@ -2236,16 +2504,24 @@ component Wawona:
                     // Done leads; title is a direct heading so hosts paint native chrome.
                     // Wear omits h1 (round truncates "Settings"); catalog is the identity.
                     header testId="wawona-settings-header" display="flex" align-items="center" gap=12 padding="12px 16px" box-sizing="border-box":
-                      button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
-                        text "Done" color="AccentColor"
+                      if !usesAppleTabs:
+                        button appearance="none" press=closeSettings testId="settings-close" aria-label="Close Settings" padding="6px 12px":
+                          text "Done" color="AccentColor"
                       if !isWearable:
-                        h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color="-exact-grouped-background":
+                        if usesAppleTabs:
+                          h2 "Settings"
+                        else:
+                          h1 "Settings" flex=1 min-width=0
+                      if appleSidebar:
+                        input type="search" position="sticky" top=0 value=settingsQuery input=searchSettings placeholder="Search settings" aria-label="Search settings" testId="settings-search"
+                    scroll id=`content-${e.id}` flex=1 min-height=0 testId="wawona-settings" background-color=(appleSidebar ? "transparent" : "-exact-grouped-background"):
                       SettingsCatalogList(
-                        active="",
+                        active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
                         wear=isWearable,
                         native=false,
+                        sidebar=appleSidebar,
+                        query=(appleSidebar ? settingsQuery.trim().toLowerCase() : ""),
                         cloudSync=showCloudSync,
                         desktop=showDesktop
                       )
@@ -2266,6 +2542,7 @@ component Wawona:
                         min-height=360
                         width="100%"
                         machineId=machineId
+                        infoMode=(windowPresenter != "" && machineId == windowPresenter ? resolvedLaunch(launchOverrides, windowPresenter, startBehavior) : "")
                         host=overrideValue(hostOverrides, machineId, "")
                         user=overrideValue(userOverrides, machineId, "")
                         port=overrideValue(portOverrides, machineId, "")
@@ -2277,12 +2554,17 @@ component Wawona:
                         aria-label="Compositor surface"
                   else:
                     text "Unknown route"
-          // Gear-cover: one Machines tab only (no Machines|Settings tab strip). Hidden
-          // tablist still links `panel-*` so routes sit in a linked tabpanel (shelf).
-        row role="tablist" aria-label="Root" appearance="none" display="none" opacity=0 pointer-events="none" testId="wawona-root-tabs":
-          for t in nav.tabs key=t.name:
-            button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectRootTab(t.name):
-              text t.name
+      row role="tablist" aria-label="Root" display=(usesAppleTabs ? "flex" : "none") testId="wawona-root-tabs":
+        button role="tab" aria-controls="panel-machines" aria-selected=(nav.tab == "machines") press=selectRootTab("machines") testId="tab-machines" flex=1:
+          image "symbol:layers"
+          text "Machines"
+        button role="tab" aria-controls="panel-settings" aria-selected=(nav.tab == "settings") press=selectRootTab("settings") testId="tab-settings" flex=1:
+          image "symbol:settings"
+          text "Settings"
+        if usesAppleTabs && (viewport.width < 600 || nav.tab == "search"):
+          button role="tab" rel="search" aria-controls="panel-search" aria-selected=(nav.tab == "search") press=openCatalogSearch testId="tab-search" flex=1:
+            image "symbol:search"
+            text "Search"
       dialog id="confirm-delete" role="alertdialog" aria-label=`Remove ${pendingDeleteName}?` testId="confirm-delete-dialog":
         text "This removes the machine profile from Wawona."
         button "Remove" press=confirmDeleteMachine destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete-yes"
@@ -2297,6 +2579,8 @@ component SettingsCatalogList:
     open: action
     wear: bool
     native: bool
+    sidebar: bool
+    query: string
     cloudSync: bool
     desktop: bool
   view:
@@ -2364,70 +2648,94 @@ component SettingsCatalogList:
           button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="6px 10px" width="100%":
             text "About" color="-exact-label"
     else:
-      list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-settings-catalog":
+      list listStyle="inset-grouped" flex=1 min-height=0 background-color=(sidebar ? "transparent" : "-exact-grouped-background") testId="wawona-settings-catalog":
         section:
-          button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-              text "Display" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "Input" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
-              text "Graphics" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
-            row align-items="center" gap=12 width="100%":
-              image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
-              text "Env Vars" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
-            row align-items="center" gap=12 width="100%":
-              image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-              text "Tags" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "display".includes(query):
+            button press=open("display") testId="settings-section-display" aria-label="Display" aria-selected=(active == "display") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:layers" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+                text "Display" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "input".includes(query):
+            button press=open("input") testId="settings-section-input" aria-label="Input" aria-selected=(active == "input") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:adjust" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "Input" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "graphics".includes(query):
+            button press=open("graphics") testId="settings-section-graphics" aria-label="Graphics" aria-selected=(active == "graphics") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:activity" width=18 height=18 color="-exact-system-red" flex-shrink=0
+                text "Graphics" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "env vars environment variables".includes(query):
+            button press=open("environment") testId="settings-section-environment" aria-label="Env Vars" aria-selected=(active == "environment") class=SettingsNavRow:
+              row align-items="center" gap=12 width="100%":
+                image "symbol:list" width=18 height=18 color="-exact-system-teal" flex-shrink=0
+                text "Env Vars" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "tags".includes(query):
+            button press=open("tags") testId="settings-section-tags" aria-label="Tags" aria-selected=(active == "tags") class=SettingsNavRow:
+              row align-items="center" gap=12 width="100%":
+                image "symbol:hashtag" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+                text "Tags" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if cloudSync:
-            button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding="12px 16px" width="100%":
-              row align-items="center" gap=12 width="100%":
-                image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
-                text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+            if query == "" || "icloud sync".includes(query):
+              button press=open("icloudSync") testId="settings-section-icloudSync" aria-label="iCloud Sync" aria-selected=(active == "icloudSync") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+                row align-items="center" gap=12 width="100%":
+                  image "symbol:download" width=18 height=18 color="-exact-system-cyan" flex-shrink=0
+                  text "iCloud Sync" color="-exact-label" flex=1 text-align="left"
+                  if !sidebar:
+                    image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
           if desktop:
-            button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding="12px 16px" width="100%":
+            if query == "" || "desktop".includes(query):
+              button press=open("desktop") testId="settings-section-desktop" aria-label="Desktop" aria-selected=(active == "desktop") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+                row align-items="center" gap=12 width="100%":
+                  image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
+                  text "Desktop" color="-exact-label" flex=1 text-align="left"
+                  if !sidebar:
+                    image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "permissions".includes(query):
+            button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
               row align-items="center" gap=12 width="100%":
-                image "symbol:open-app" width=18 height=18 color="-exact-system-teal" flex-shrink=0
-                text "Desktop" color="-exact-label" flex=1 text-align="left"
-                image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("permissions") testId="settings-section-permissions" aria-label="Permissions" aria-selected=(active == "permissions") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "Permissions" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
-              text "Bridge" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
-              text "SSH" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
-              text "About" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
-          button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding="12px 16px" width="100%":
-            row align-items="center" gap=12 width="100%":
-              image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
-              text "Dependencies" color="-exact-label" flex=1 text-align="left"
-              image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+                image "symbol:person" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "Permissions" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "bridge bridge socket".includes(query):
+            button press=open("bridge") testId="settings-section-bridge" aria-label="Bridge" aria-selected=(active == "bridge") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:link" width=18 height=18 color="-exact-system-orange" flex-shrink=0
+                text "Bridge" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "ssh secure shell".includes(query):
+            button press=open("ssh") testId="settings-section-ssh" aria-label="SSH" aria-selected=(active == "ssh") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:lock" width=18 height=18 color="-exact-system-blue" flex-shrink=0
+                text "SSH" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "about".includes(query):
+            button press=open("about") testId="settings-section-about" aria-label="About" aria-selected=(active == "about") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:info" width=18 height=18 color="-exact-system-purple" flex-shrink=0
+                text "About" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
+          if query == "" || "dependencies".includes(query):
+            button press=open("dependencies") testId="settings-section-dependencies" aria-label="Dependencies" aria-selected=(active == "dependencies") padding=(sidebar ? "6px 12px" : "12px 16px") width="100%":
+              row align-items="center" gap=12 width="100%":
+                image "symbol:package" width=18 height=18 color="-exact-system-brown" flex-shrink=0
+                text "Dependencies" color="-exact-label" flex=1 text-align="left"
+                if !sidebar:
+                  image "symbol:forward-chevron" width=12 height=12 color="-exact-tertiary-label" flex-shrink=0
 
 // Pair / edit remote: connect method + optional bridge socket or SSH (advanced).
 component MachineConnectForm:
@@ -2445,6 +2753,7 @@ component MachineConnectForm:
     setScale: action
     decoration: string
     setDecoration: action
+    canChooseLaunch: bool
     defaultLaunch: string
     defaultSsd: bool
     local: bool
@@ -2506,17 +2815,19 @@ component MachineConnectForm:
               option "Yellow" value="Yellow"
               option "Purple" value="Purple"
               option "Gray" value="Gray"
-          footer:
+          footer display=(hint == "" ? "none" : "flex"):
             text hint padding-bottom=8 color="-exact-secondary-label"
         if isMac:
           section:
             header:
               text "Session"
-            PrefSelect(id="profileLaunch", title="Open in", value=launch, set=setLaunch):
-              option (defaultLaunch == "tab" ? "Default (New Tab)" : defaultLaunch == "ask" ? "Default (Ask)" : "Default (New Window)") value="inherit"
-              option "New Window" value="window"
-              option "New Tab" value="tab"
-              option "Ask" value="ask"
+            if canChooseLaunch:
+              PrefSelect(id="profileLaunch", title="Open in", value=launch, set=setLaunch):
+                option (defaultLaunch == "auto" ? "Default (Auto)" : defaultLaunch == "tab" ? "Default (New Tab)" : defaultLaunch == "ask" ? "Default (Ask)" : "Default (New Window)") value="inherit"
+                option "Auto" value="auto"
+                option "New Window" value="window"
+                option "New Tab" value="tab"
+                option "Ask" value="ask"
             PrefSelect(
               id="profileDecoration",
               title="Decorations",
@@ -2539,7 +2850,7 @@ component MachineConnectForm:
                 option value="bridge" "Bridge socket"
                 option value="ssh" "SSH (advanced)"
             footer:
-              text padding-bottom=6 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
+              text font="-exact-footnote" width="100%" min-width=0 white-space="normal" flex-shrink=0 (connect == "helper" ? "Use the pairing helper on a trusted Linux desktop." : "Leave fields blank to use Wawona Settings.")
           if connect == "bridge" || connect == "container":
             section:
               header:
@@ -2662,6 +2973,7 @@ component PrefSwitch:
 // One Settings text row: title | native field, in the same row metrics as a switch.
 component PrefField:
   props:
+    trailing: bool
     id: string
     title: string
     value: string
@@ -2683,7 +2995,7 @@ component PrefField:
         testId=`input-${id}`
         flex=1
         min-width=0
-        text-align="left"
+        text-align=(trailing ? "right" : "left")
 
 // One Settings action row: same inset as a switch, so the label lines up.
 component PrefAction:
@@ -2839,3 +3151,75 @@ component MachineCard:
         row flex=1 min-width=0
         button press=aim(id) appearance="none" padding=6 aria-label=`More for ${name}` testId=`wwn.machines.card-more.${id}`:
           image "symbol:more"
+
+component CatalogPager:
+  props:
+    start: number
+    count: number
+    overflow: bool
+    previous: action
+    advance: action
+  view:
+    if count > 32 || overflow:
+      column width="100%":
+        if overflow:
+          text "First 2048 results. Refine search for more." font="-exact-footnote"
+        if count > 32:
+          row width="100%" align-items="center" flex-wrap="wrap":
+            button press=previous disabled=(start == 0) testId="machines-previous" min-height=44 flex=1:
+              text "Previous"
+            text (`${start + 1} to ${min(start + 32, count)} of ${count}`) font="-exact-footnote"
+            button press=advance disabled=(start + 32 >= count) testId="machines-next" min-height=44 flex=1:
+              text "Next"
+
+component CatalogControls:
+  props:
+    compact: bool
+    scope: string
+    chooseScope: action
+    tags: MachineTag[]
+    filter: string
+    chooseTag: action
+    field: string
+    chooseField: action
+    direction: string
+    chooseDirection: action
+  view:
+    column width="100%" gap=4 flex-direction=(compact ? "row" : "column"):
+      row role="radiogroup" aria-label="Machines scope" flex=(compact ? 1 : 0) min-width=0 width=(compact ? "auto" : "100%") min-height=44:
+        button role="radio" aria-checked=(scope == "all") press=chooseScope("all") testId="scope-all" flex=1 min-height=44:
+          text "All"
+        button role="radio" aria-checked=(scope == "pinned") press=chooseScope("pinned") testId="scope-pinned" flex=1 min-height=44:
+          text "Pinned"
+      if compact:
+        button popovertarget="catalog-options" aria-haspopup="menu" aria-label="Sort and filter machines" testId="machine-options" width=44 min-height=44:
+          image "symbol:filter"
+        column id="catalog-options" popover="auto" role="menu" position="absolute":
+          button press=chooseField("name") role="menuitemradio" aria-checked=(field == "name") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-name":
+            text "Sort by name"
+          button press=chooseField("kind") role="menuitemradio" aria-checked=(field == "kind") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-kind":
+            text "Sort by kind"
+          button press=chooseField("status") role="menuitemradio" aria-checked=(field == "status") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-sort-status":
+            text "Sort by status"
+          button press=chooseDirection("asc") role="menuitemradio" aria-checked=(direction == "asc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-asc":
+            text "Ascending"
+          button press=chooseDirection("desc") role="menuitemradio" aria-checked=(direction == "desc") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-direction-desc":
+            text "Descending"
+          button press=chooseTag("") role="menuitemradio" aria-checked=(filter == "") popovertarget="catalog-options" popovertargetaction="hide" testId="machine-tag-all":
+            text "All tags"
+          for tag in tags.slice(0, 128) key=tag.id:
+            button press=chooseTag(tag.id) role="menuitemradio" aria-checked=(filter == tag.id) popovertarget="catalog-options" popovertargetaction="hide" testId=`machine-tag-${tag.id}`:
+              text tag.name
+      else:
+        row width="100%" flex-wrap="wrap" gap=4:
+          select value=filter change=chooseTag aria-label="Filter by tag" testId="machine-tag-filter" min-height=44 min-width=88 flex=1:
+            option value="" "All tags"
+            for tag in tags.slice(0, 128) key=tag.id:
+              option value=tag.id tag.name
+          select value=field change=chooseField aria-label="Sort machines by" testId="machine-sort" min-height=44 min-width=80 flex=1:
+            option value="name" "Name"
+            option value="kind" "Kind"
+            option value="status" "Status"
+          select value=direction change=chooseDirection aria-label="Sort direction" testId="machine-direction" min-height=44 min-width=112 flex=1:
+            option value="asc" "Ascending"
+            option value="desc" "Descending"

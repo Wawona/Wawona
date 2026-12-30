@@ -1,0 +1,10 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Rail019 testLibrary]' started.
+    t =     1.02s     Device orientation changed to Landscape Left
+    t =     2.84s         Interface orientation changed to Landscape Right
+    t =    17.42s Tap "wwn.machines.row.test" Button
+    t =    22.02s Tap "wwn.machines.row.north" Button
+    t =    27.72s Tap "sidebar-collapse" Button
+392: error: -[WawonaProductUITests.Rail019 testLibrary] : XCTAssertLessThan failed: ("384.0") is not less than ("284.0")
+Test Case '-[WawonaProductUITests.Rail019 testLibrary]' failed (31.295 seconds).
+** TEST FAILED **

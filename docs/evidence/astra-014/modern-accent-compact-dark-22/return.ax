@@ -1,0 +1,14 @@
+Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+NavigationBar, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Display'
+Other, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 168.0}, {402.0, 791.0}}, identifier: 'wawona-settings-display'
+Switch, {{307.0, 212.0}, {63.0, 28.0}}, identifier: 'switch-colorOperations', label: 'Color Operations / HDR', value: 1
+Switch, {{307.0, 260.0}, {63.0, 28.0}}, identifier: 'switch-forceSsd', label: 'Force Server-Side Decorations', value: 0
+Switch, {{307.0, 308.0}, {63.0, 28.0}}, identifier: 'switch-respectSafeArea', label: 'Respect Safe Area', value: 1
+Button, {{262.0, 356.0}, {108.0, 36.0}}, identifier: 'select-compositorBackend', label: 'Display Backend'
+Switch, {{307.0, 412.0}, {63.0, 28.0}}, identifier: 'switch-nestedCompositors', label: 'Nested Compositors', value: 1
+Switch, {{307.0, 460.0}, {63.0, 28.0}}, identifier: 'switch-multipleClients', label: 'Multiple Clients', value: 1
+TabBar, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+Button, {{25.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{111.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+Button, {{319.0, 791.0}, {62.0, 62.0}}, identifier: 'tab-search', label: 'Search'

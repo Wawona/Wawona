@@ -1,0 +1,80 @@
+#if os(iOS)
+  final class SplitReturn: XCTestCase {
+    @MainActor func testLibrary() throws {
+      continueAfterFailure = false
+      let app = XCUIApplication(bundleIdentifier: "com.aspauldingcode.wawona.exact")
+      let device = XCUIDevice.shared
+      let out = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WWN_RUN_DIR"]!)
+      try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+      func capture(_ name: String) throws {
+        try app.debugDescription.write(
+          to: out.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(
+          to: out.appendingPathComponent(name + ".png"))
+      }
+      func button(_ id: String) -> XCUIElement { app.buttons[id].firstMatch }
+      func rotate(_ wide: Bool) {
+        device.orientation = wide ? .landscapeLeft : .portrait
+        let match = NSPredicate { element, _ in
+          guard let f = (element as? XCUIElement)?.frame else { return false }
+          return !f.isEmpty && (f.width > f.height) == wide
+        }
+        XCTAssertEqual(
+          XCTWaiter.wait(
+            for: [XCTNSPredicateExpectation(predicate: match, object: app.windows.firstMatch)],
+            timeout: 20), .completed)
+      }
+      func library(_ name: String, _ wide: Bool) throws {
+        let search = wide ? app.searchFields.firstMatch : button("tab-search")
+        _ = search.waitForExistence(timeout: 12)
+        try capture(name)
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertTrue(button("wwn.machines.row.north").isHittable)
+        if wide {
+          XCTAssertLessThan(search.frame.maxX, app.windows.firstMatch.frame.width * 0.55)
+        }
+      }
+      app.terminate()
+      device.orientation = .landscapeLeft
+      let add = button("machine-add")
+      app.launch()
+      _ = add.waitForExistence(timeout: 25)
+      try library("cold", true)
+      XCTAssertTrue(button("client-tab-north-client").exists)
+      XCTAssertTrue(button("client-tab-test-client").exists)
+      button("tab-settings").tap()
+      XCTAssertTrue(button("settings-section-display").waitForExistence(timeout: 10))
+      try capture("settings")
+      button("settings-section-display").tap()
+      let display = app.scrollViews["wawona-settings-display"].firstMatch
+      _ = display.waitForExistence(timeout: 12)
+      try capture("display")
+      let section = button("settings-section-display")
+      XCTAssertTrue(section.isHittable)
+      XCTAssertTrue(display.exists)
+      XCTAssertLessThanOrEqual(section.frame.maxX, display.frame.minX + 1)
+      button("tab-machines").tap()
+      try library("returned-from-settings", true)
+      let north = button("wwn.machines.row.north")
+      north.tap()
+      let edit = button("inspector-edit")
+      _ = edit.waitForExistence(timeout: 12)
+      try capture("north-selected")
+      XCTAssertTrue(north.isSelected)
+      XCTAssertTrue(
+        app.navigationBars.containing(.button, identifier: "inspector-edit").firstMatch.exists)
+      XCTAssertTrue(edit.isHittable)
+      rotate(false)
+      try capture("detail-portrait")
+      let systemBack = app.navigationBars.buttons.firstMatch
+      XCTAssertTrue(systemBack.isHittable)
+      systemBack.tap()
+      try library("portrait-back", false)
+      button("tab-search").tap()
+      XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
+      try capture("reopened")
+      button("Close").tap()
+      XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 6))
+    }
+  }
+#endif

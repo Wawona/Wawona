@@ -1,0 +1,35 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Rail019 testLibrary]' started.
+    t =     1.10s             Interface orientation changed to Landscape Right
+    t =     9.78s Tap "wwn.machines.row.test" Button
+    t =    13.68s Tap "wwn.machines.row.north" Button
+    t =    17.84s Tap "sidebar-collapse" Button
+    t =    25.20s Tap "inspector-pin" Button
+    t =    28.79s Tap "sidebar-expand" Button
+    t =    32.11s Tap "wwn.machines.row.test" Button
+    t =    33.59s Tap "sidebar-collapse" Button
+    t =    39.55s Tap "inspector-pin" Button
+    t =    43.18s Tap "wwn.machines.row.north" Button
+    t =    47.57s Tap "tab-settings" Button
+    t =    49.05s Tap "tab-machines" Button
+    t =    53.12s Tap "rail-search" Button
+    t =    55.98s Tap "machines-search" SearchField
+    t =    62.20s Tap "Clear text" Button
+    t =    64.49s Tap "close" Button
+    t =    67.87s Tap "sidebar-collapse" Button
+    t =    68.95s     Device orientation changed to Portrait
+    t =    69.03s     Interface orientation changed to Portrait
+    t =    71.10s     Device orientation changed to Landscape Left
+    t =    71.14s     Interface orientation changed to Landscape Right
+    t =    78.60s Tap "inspector-pin" Button
+    t =    81.80s Tap "wwn.machines.row.test" Button
+    t =    84.47s Tap "inspector-pin" Button
+    t =    87.69s Tap "sidebar-expand" Button
+    t =    89.88s Tap "wwn.machines.row.north" Button
+    t =    92.98s     Device orientation changed to Portrait
+    t =    93.02s     Interface orientation changed to Portrait
+    t =   153.06s App animations complete notification not received, will attempt to continue.
+    t =   155.30s Tap "BackButton" Button
+    t =   215.34s App animations complete notification not received, will attempt to continue.
+Test Case '-[WawonaProductUITests.Rail019 testLibrary]' passed (217.771 seconds).
+** TEST SUCCEEDED **

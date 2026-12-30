@@ -1,0 +1,33 @@
+center=332 hit=_UIButtonBarButton control=_UIButtonBarButton frame={{314, 28}, {36, 36}}
+samples=1936/1936
+center=758 hit=_UIButtonBarButton control=_UIButtonBarButton frame={{740, 28}, {36, 36}}
+samples=1936/1936
+center=814 hit=_UIButtonBarButton control=_UIButtonBarButton frame={{796, 28}, {36, 36}}
+samples=1936/1936
+point={419, 112} Wawona.SceneButton configured=1 Wawona.SceneBox Wawona.SceneScroll Wawona.SceneBox Wawona.SceneContent UIViewControllerWrapperView UINavigationTransitionView UILayoutContainerView _UISplitViewControllerAdaptiveColumnView _UISplitViewControllerAdaptiveColumnContainerView _UISplitViewControllerAdaptiveColumnContainerView UIView UIView UIViewControllerWrapperView UITransitionView UILayoutContainerView Wawona.SessionView UIView UIDropShadowView UITransitionView UIWindow
+point={492, 112} Wawona.SceneButton configured=1 Wawona.SceneBox Wawona.SceneScroll Wawona.SceneBox Wawona.SceneContent UIViewControllerWrapperView UINavigationTransitionView UILayoutContainerView _UISplitViewControllerAdaptiveColumnView _UISplitViewControllerAdaptiveColumnContainerView _UISplitViewControllerAdaptiveColumnContainerView UIView UIView UIViewControllerWrapperView UITransitionView UILayoutContainerView Wawona.SessionView UIView UIDropShadowView UITransitionView UIWindow
+point={196, 356} UISearchBarTextField _TtGC5UIKit25UIKitCorePlatformViewHostGVS_32PlatformViewRepresentableAdaptorVS_33InlineSearchBarViewRepresentation__ SwiftUI._UIInheritedView _TtC5UIKitP33_F83AB3ECBB2C378B4FCEB681A4D7DB7430UIPlatformGlassInteractionView SwiftUI._UIInheritedView SwiftUI._UIInheritedView SwiftUI._UIInheritedView _TtGC5UIKitP10$1c568131c22FloatingBarHostingViewVS_20FloatingBarContainer_ _UIFloatingBarContainerView _UISplitViewControllerAdaptiveColumnContainerView _UISplitViewControllerAdaptiveColumnContainerView UIView UIView UIViewControllerWrapperView UITransitionView UILayoutContainerView Wawona.SessionView UIView UIDropShadowView UITransitionView UIWindow
+view=Wawona.SceneButton frame={{0, 0}, {0, 0}} configuredButton=1
+view=Wawona.SceneButton frame={{0, 0}, {0, 0}} configuredButton=1
+view=Wawona.SceneButton frame={{62, 78}, {0, 0}} configuredButton=1
+view=Wawona.SceneButton frame={{364, 78}, {0, 0}} configuredButton=1
+view=Wawona.SceneButton frame={{364, 78}, {0, 0}} configuredButton=1
+view=_UINavigationBarTitleControl frame={{380, 35.666666666666664}, {45.666666666666686, 20.666666666666671}} configuredButton=0
+view=_UINavigationBarTitleControl frame={{157.66666666666666, 35.666666666666664}, {76.666666666666686, 20.666666666666671}} configuredButton=0
+view=Wawona.SceneButton frame={{384, 90}, {70, 44}} configuredButton=1
+view=Wawona.SceneButton frame={{462, 90}, {60, 44}} configuredButton=1
+view=Wawona.SceneButton frame={{78, 78}, {111, 44}} configuredButton=1
+view=Wawona.SceneButton frame={{189, 78}, {111, 44}} configuredButton=1
+view=Wawona.RadioSegments frame={{78, 84.5}, {222, 31}} configuredButton=0
+view=Wawona.SceneButton frame={{304, 78}, {44, 44}} configuredButton=1
+view=Wawona.SceneControl frame={{78, 122}, {270, 54}} configuredButton=0
+view=_UIButtonBarButton frame={{624.66666666666663, 28}, {39.333333333333371, 36}} configuredButton=0
+view=_UIButtonBarButton frame={{680, 28}, {40, 36}} configuredButton=0
+view=_UIButtonBarButton frame={{740, 28}, {36, 36}} configuredButton=0
+view=_UIButtonBarButton frame={{796, 28}, {36, 36}} configuredButton=0
+view=_UIButtonBarButton frame={{314, 28}, {36, 36}} configuredButton=0
+view=_UIModernBarButton frame={{631.66666666666663, 32}, {25.333333333333371, 29.333333333333329}} configuredButton=0
+view=_UIModernBarButton frame={{687, 33.666666666666664}, {26, 25.333333333333336}} configuredButton=0
+view=_UIModernBarButton frame={{742, 35.333333333333329}, {32, 22}} configuredButton=0
+view=_UIModernBarButton frame={{798, 33}, {32, 27}} configuredButton=0
+view=_UIModernBarButton frame={{316, 34.333333333333329}, {32, 24}} configuredButton=0

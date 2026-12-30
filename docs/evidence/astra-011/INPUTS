@@ -1,0 +1,5 @@
+0d4ef4ba7d386706b733980bf1c2080350b9ab87f9b4c4b02ee5f2bbec551141  apps/wawona-exact3/tests/engine.rs
+0f5d1c546fdc59c588f1b3462297e7297c6a3838599e475f2aa63d1676455324  apps/wawona-exact3/tests/engine.sh
+d3050aad74407bd4b7e079befb1ea6aa0da5648269c5ef69e526297591032141  apps/wawona-exact3/tests/catalog-010.ts
+d643e762879a75abf1b41e5e6663d394d5bcf3ccd3ec44a3072f956e6a89bfb2  apps/wawona-exact3/app.contract
+507df0131309bdd8c048ba737a1914488c910f58c2b343bb81b2241666a2d619  exact3-integration.toml

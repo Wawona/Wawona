@@ -1,0 +1,24 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 108.0}}, identifier: 'Settings'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Bridge'
+Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+ScrollView, {{62.0, 132.0}, {302.0, 206.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, -119.3}, {302.0, 589.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, -119.3}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display'
+Button, {{78.0, -67.3}, {270.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{78.0, -15.3}, {270.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{78.0, 36.7}, {270.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{78.0, 88.7}, {270.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{78.0, 140.7}, {270.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{78.0, 192.7}, {270.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{78.0, 244.7}, {270.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge', Selected
+Button, {{78.0, 296.7}, {270.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{78.0, 348.7}, {270.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{78.0, 400.7}, {270.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{364.0, 78.0}, {448.0, 260.0}}, identifier: 'wawona-settings-bridge'
+StaticText, {{380.0, 118.3}, {416.0, 118.0}}, label: 'Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host.'
+Button, {{617.3, 246.3}, {162.7, 36.0}}, identifier: 'select-guestRuntime', label: 'Guest Runtime'
+Switch, {{717.0, 346.3}, {63.0, 28.0}}, identifier: 'switch-rootlessWindows', label: 'Rootless Windows', value: 1
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected

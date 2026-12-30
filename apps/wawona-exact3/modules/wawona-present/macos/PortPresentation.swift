@@ -6,6 +6,14 @@ import AVFoundation
 import Security
 import ServiceManagement
 
+// Resolve Auto when opening, so changes to Settings and full screen take effect.
+func portPresentationMode(
+    _ mode: String, preference: NSWindow.UserTabbingPreference, fullScreen: Bool
+) -> String {
+    guard mode == "auto" else { return mode }
+    return preference == .always || (preference == .inFullScreen && fullScreen) ? "tab" : "window"
+}
+
 /// Session lifetime belongs to the client, independent of Contract route remounts.
 @MainActor final class PortSession: NSObject {
     static let shared = PortSession()
@@ -36,7 +44,9 @@ import ServiceManagement
             surface?.makeKeyAndOrderFront(nil)
             return
         }
-        var mode = controls.behavior
+        var mode = portPresentationMode(
+            controls.behavior, preference: NSWindow.userTabbingPreference,
+            fullScreen: owner.styleMask.contains(.fullScreen))
         if mode == "ask" {
             let alert = NSAlert()
             alert.messageText = "Open GTK Hello"
@@ -138,15 +148,15 @@ import ServiceManagement
             self.retina = props["scale-mode"].flatMap { Bool($0) }
             self.seat = props["touch"] == "touchpad" ? 2 : props["touch"] == "single" ? 1 : 0
             self.emulate = props["emulate"] == "true"
+            self.behavior = props["info-mode"] ?? props["client-key"] ?? "window"
+            self.ssd = props["force-ssd"] == "true"
+            self.isHidden = (props["selection"] ?? props["machine-id"]) != "ports-gtk"
             let command = props["port-command"] ?? ""
             if command != previousCommand {
                 previousCommand = command
                 self.pending = command
                 self.consume()
             }
-            self.behavior = props["info-mode"] ?? props["client-key"] ?? "window"
-            self.ssd = props["force-ssd"] == "true"
-            self.isHidden = (props["selection"] ?? props["machine-id"]) != "ports-gtk"
             self.refresh()
     }
     var graphics = "inherit"

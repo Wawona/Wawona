@@ -1,0 +1,9 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Phone020 testLibrary]' started.
+    t =     1.04s     Device orientation changed to Landscape Left
+    t =     1.14s             Interface orientation changed to Landscape Right
+    t =    11.27s Tap "machines-search" SearchField
+Filtered machines true
+404: error: -[WawonaProductUITests.Phone020 testLibrary] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[WawonaProductUITests.Phone020 testLibrary]' failed (21.394 seconds).
+** TEST FAILED **

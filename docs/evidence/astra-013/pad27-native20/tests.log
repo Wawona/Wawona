@@ -1,0 +1,9 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     9.65s Tap "wwn.machines.row.north" Button
+    t =    11.91s Tap "tab-settings" Button
+    t =    15.57s Tap "settings-search" SearchField
+    t =    19.45s Tap "settings-section-bridge" Button
+    t =    22.61s Tap "Clear text" Button
+    t =    26.69s Tap "settings-section-display" Button
+    t =    27.52s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' passed (31.436 seconds).

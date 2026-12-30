@@ -1,0 +1,3 @@
+macos contract exit 0
+940578f5ce52e741dc31fec46dab04fcbab3b6682469f5b80c75bbf1e15b65d7  mac19.plan
+6f95aabea25598b3ad72b8169cefaff4eddaee5cd53082528a5ab9df69b6c1e6  final-macos.plan

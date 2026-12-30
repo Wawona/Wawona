@@ -1,0 +1,9 @@
+xcodebuild exit 0
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Files012 testStock]' started.
+    t =     7.49s     Device orientation changed to Landscape Left
+    t =     7.58s     Interface orientation changed to Landscape Right
+    t =     9.32s     Device orientation changed to Portrait
+    t =     9.40s     Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Files012 testStock]' passed (9.555 seconds).
+** TEST SUCCEEDED **

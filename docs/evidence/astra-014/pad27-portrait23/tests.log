@@ -1,0 +1,7 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Portrait014 testLibrary]' started.
+    t =     0.66s     Device orientation changed to Portrait
+    t =    17.29s Tap "tab-settings" Button
+    t =    22.44s Tap "settings-section-bridge" Button
+Test Case '-[WawonaProductUITests.Portrait014 testLibrary]' passed (25.680 seconds).
+** TEST SUCCEEDED **

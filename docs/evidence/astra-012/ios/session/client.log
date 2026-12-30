@@ -1,0 +1,98 @@
+full connected path=/tmp/wwncPFCPJ/wayland-0
+{
+  "mode": "full",
+  "globals": 8,
+  "touch_down": true,
+  "touch_motion": true,
+  "touch_up": true,
+  "touch_count": 45,
+  "host_resize_configure": true,
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798417648.917572,
+      "acked_serial": 1
+    },
+    {
+      "w": 750,
+      "h": 740,
+      "ts": 1798417657.6287801,
+      "acked_serial": 8
+    },
+    {
+      "w": 750,
+      "h": 360,
+      "ts": 1798417657.764687,
+      "acked_serial": 9
+    }
+  ],
+  "frames": [
+    [
+      "red_initial",
+      320,
+      240,
+      [
+        235,
+        52,
+        52
+      ]
+    ],
+    [
+      "green_after_touch",
+      320,
+      240,
+      [
+        40,
+        200,
+        90
+      ]
+    ],
+    [
+      "blue_after_rotate",
+      750,
+      360,
+      [
+        45,
+        110,
+        245
+      ]
+    ]
+  ],
+  "released": 3,
+  "errors": []
+}
+full unlinked path=/tmp/wwncPFCPJ/wayland-0
+restart connected path=/tmp/wwn63lIdL/wayland-0
+{
+  "mode": "restart",
+  "globals": 8,
+  "touch_down": false,
+  "touch_motion": false,
+  "touch_up": false,
+  "touch_count": 0,
+  "host_resize_configure": false,
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798417673.220364,
+      "acked_serial": 10
+    }
+  ],
+  "frames": [
+    [
+      "purple_restart",
+      320,
+      240,
+      [
+        165,
+        75,
+        225
+      ]
+    ]
+  ],
+  "released": 1,
+  "errors": []
+}
+restart unlinked path=/tmp/wwn63lIdL/wayland-0

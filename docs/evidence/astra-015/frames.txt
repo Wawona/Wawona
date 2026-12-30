@@ -1,0 +1,54 @@
+modern-phone-dark-31 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-31 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-31 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-31 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-31 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-31 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-31 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-31 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-31 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-36 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-36 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-36 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-36 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-36 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-36 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-36 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-36 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-dark-36 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-31 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-31 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-31 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-31 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-31 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-31 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-31 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-31 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-31 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-32 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-32 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-32 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-32 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-32 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-32 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-32 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-32 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-32 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-35 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-35 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-35 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-35 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-35 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-35 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-35 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-35 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-35 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-36 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-36 machines-closed 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-36 machines-rest 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-36 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-36 rotated 1 (38.0, 278.0, 260.0, 28.0) width 0.297 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-36 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-36 settings-closed 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-36 settings-rest 1 (38.0, 278.0, 316.0, 28.0) width 0.362 top 0.692 gap 96.0 overlap 0 close None
+modern-phone-light-36 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)

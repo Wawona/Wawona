@@ -1,0 +1,9 @@
+Test Case '-[WawonaProductUITests.Search9 testSearch]' started.
+    t =     0.09s     Device orientation changed to Portrait
+    t =    10.91s Tap "tab-search" Button
+    t =    18.20s Tap Button (First Match)
+    t =    22.05s     Device orientation changed to Landscape Left
+    t =    25.84s Tap "wwn.machines.row.test" Button
+    t =    27.83s     Device orientation changed to Portrait
+WawonaProductUITests.swift:335: error: -[WawonaProductUITests.Search9 testSearch] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)")
+Test Case '-[WawonaProductUITests.Search9 testSearch]' failed (68.725 seconds).

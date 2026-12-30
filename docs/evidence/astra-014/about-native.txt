@@ -1,0 +1,2 @@
+UITabBar (null) tint=kCGColorSpaceModelRGB 0 0.568627 1 1 face=(null)
+Wawona.SceneSelect select-logLevel tint=UIExtendedSRGBColorSpace 0.858824 0.203922 0.94902 1 face=UIExtendedSRGBColorSpace 1 1 1 1

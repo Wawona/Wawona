@@ -1,0 +1,8 @@
+              NavigationBar, 0x107d39b80, {{0.0, 62.0}, {440.0, 106.0}}, identifier: 'Machines'
+                              SearchField, 0x107d39040, {{28.0, 890.0}, {384.0, 28.0}}, identifier: 'machines-search', label: 'Search machines', placeholderValue: 'Search machines'
+                  Button, 0x107d3b340, {{16.0, 168.0}, {204.0, 44.0}}, identifier: 'scope-all', label: 'All', Selected
+                  Button, 0x107d3ad00, {{220.0, 168.0}, {204.0, 44.0}}, identifier: 'scope-pinned', label: 'Pinned'
+                  Button, 0x107d38000, {{16.0, 216.0}, {133.3, 44.0}}, identifier: 'machine-tag-filter', label: 'Filter by tag'
+                  Button, 0x107d38a00, {{153.3, 216.0}, {133.3, 44.0}}, identifier: 'machine-sort', label: 'Sort machines by'
+                        Button, 0x104bd1f40, {{32.0, 342.3}, {376.0, 54.0}}, identifier: 'wwn.machines.row.north', label: 'North, pairing helper · bridge, Remote'
+                    TabBar, 0x104bd0280, {{0.0, 873.0}, {440.0, 83.0}}, label: 'Tab Bar'

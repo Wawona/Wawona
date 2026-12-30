@@ -1,0 +1,17 @@
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' started.
+    t =     1.22s     Device orientation changed to Landscape Left
+    t =    11.79s Swipe up "wawona-machines" ScrollView
+    t =    13.44s Tap "tab-settings" Button
+    t =    17.34s Tap "settings-section-display" Button
+scroll frames (62.0, 132.0, 302.0, 206.0) (364.0, 78.0, 448.0, 260.0) bar (0.0, 338.0, 874.0, 64.0)
+    t =    19.78s Swipe up "wawona-settings-display" ScrollView
+edge switch-multipleClients (717.0, 262.0, 63.0, 28.0) tab top 338.0
+    t =    21.31s Swipe up "wawona-settings" ScrollView
+edge settings-section-dependencies (78.0, 268.66666666666663, 270.0, 52.0) tab top 338.0
+    t =    23.31s Tap "tab-machines" Button
+    t =    28.46s Tap "wwn.machines.row.north" Button
+    t =    30.52s     Device orientation changed to Portrait
+    t =    32.76s Tap "BackButton" Button
+    t =    36.05s Tap "tab-search" Button
+    t =    40.61s Tap "Close" Button
+Test Case '-[WawonaProductUITests.Adaptive013 testLibrary]' passed (43.559 seconds).

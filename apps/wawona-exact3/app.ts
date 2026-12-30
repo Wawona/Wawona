@@ -553,9 +553,9 @@ export function machineSearchHits(raw: string, query: string) {
       ].find(([, v]) => v.toLowerCase().includes(q.trim().toLowerCase()));
       return score === null
         ? null
-        : { id: m.id, score, context: field ? field.join(': ') : m.subtitle };
+        : { id: m.id, score, profile: { ...m }, context: field ? field.join(': ') : m.subtitle };
     })
-    .filter((h): h is { id: string; score: number; context: string } => h !== null)
+    .filter((h): h is { id: string; score: number; profile: Machine; context: string } => h !== null)
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       const left = state.profiles.find((m) => m.id === a.id)?.name ?? '';

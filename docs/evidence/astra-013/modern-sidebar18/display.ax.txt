@@ -1,0 +1,51 @@
+              NavigationBar, {{0.0, 24.0}, {364.0, 54.0}}, identifier: 'Settings'
+                SearchField, {{78.0, 24.0}, {215.0, 44.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings', Keyboard Focused
+                  Image, {{90.0, 36.0}, {20.7, 19.3}}, identifier: 'magnifyingglass', label: 'Search'
+                Button, {{304.0, 24.0}, {44.0, 44.0}}, label: 'Close'
+              Toolbar, {{0.0, 0.0}, {364.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Display'
+              Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Other, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'wawona-root'
+              ScrollView, {{62.0, 78.0}, {302.0, 100.0}}, identifier: 'wawona-settings'
+                ScrollView, {{62.0, 78.0}, {302.0, 589.3}}, identifier: 'wawona-settings-catalog'
+                      Button, {{78.0, 78.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+                      Button, {{78.0, 130.0}, {270.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+                      Button, {{78.0, 182.0}, {270.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+                      Button, {{78.0, 234.0}, {270.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+                      Button, {{78.0, 286.0}, {270.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+                      Button, {{78.0, 338.0}, {270.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+                      Button, {{78.0, 390.0}, {270.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+                      Button, {{78.0, 442.0}, {270.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge'
+                      Button, {{78.0, 494.0}, {270.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+                      Button, {{78.0, 546.0}, {270.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+                      Button, {{78.0, 598.0}, {270.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+              ScrollView, {{364.0, 78.0}, {448.0, 100.0}}, identifier: 'wawona-settings-display'
+                      Switch, {{717.0, 122.0}, {63.0, 28.0}}, identifier: 'switch-colorOperations', label: 'Color Operations / HDR', value: 1
+                      Switch, {{717.0, 170.0}, {63.0, 28.0}}, identifier: 'switch-forceSsd', label: 'Force Server-Side Decorations', value: 0
+                      Switch, {{717.0, 218.0}, {63.0, 28.0}}, identifier: 'switch-respectSafeArea', label: 'Respect Safe Area', value: 1
+                      Button, {{672.0, 266.0}, {108.0, 36.0}}, identifier: 'select-compositorBackend', label: 'Display Backend'
+                      Switch, {{717.0, 322.0}, {63.0, 28.0}}, identifier: 'switch-nestedCompositors', label: 'Nested Compositors', value: 1
+                      Switch, {{717.0, 370.0}, {63.0, 28.0}}, identifier: 'switch-multipleClients', label: 'Multiple Clients', value: 1
+              Other, {{380.0, 112.0}, {416.0, 48.0}}, identifier: 'pref-colorOperations'
+              Other, {{380.0, 160.0}, {416.0, 48.0}}, identifier: 'pref-forceSsd'
+              Other, {{380.0, 208.0}, {416.0, 48.0}}, identifier: 'pref-respectSafeArea'
+              Other, {{380.0, 256.0}, {416.0, 56.0}}, identifier: 'pref-compositorBackend'
+              Other, {{380.0, 312.0}, {416.0, 48.0}}, identifier: 'pref-nestedCompositors'
+              Other, {{380.0, 360.0}, {416.0, 48.0}}, identifier: 'pref-multipleClients'
+                    TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+                          Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+                            Image, {{343.7, 349.3}, {21.3, 21.7}}, identifier: 'square.3.layers.3d', label: 'Three layered squares in three-dimensional perspective'
+                          Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+                            Image, {{449.0, 350.0}, {20.3, 20.3}}, identifier: 'gearshape.fill', label: 'Gear shape, filled'
+          Other, {{75.0, 178.0}, {724.0, 224.0}}, identifier: 'inputView'
+          Other, {{75.0, 178.0}, {724.0, 44.0}}, identifier: 'SystemInputAssistantView'
+              Other, {{75.0, 178.0}, {724.0, 44.0}}, identifier: 'CenterPageView'
+            Button, {{797.4, 336.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+            Button, {{797.4, 336.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+                Other, {{75.0, 222.0}, {724.0, 177.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, {{77.0, 307.0}, {94.0, 40.0}}, identifier: 'shift', label: 'shift', Selected
+                  Key, {{705.0, 307.0}, {94.0, 40.0}}, identifier: 'delete', label: 'delete'
+                  Key, {{77.0, 347.0}, {144.3, 40.0}}, identifier: 'more', label: 'numbers'
+                  Key, {{221.3, 347.0}, {433.3, 40.0}}, identifier: 'space', label: 'space'
+                  Button, {{654.7, 347.0}, {144.3, 40.0}}, identifier: 'Search', label: 'search', Disabled

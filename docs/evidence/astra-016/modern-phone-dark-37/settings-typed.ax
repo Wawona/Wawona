@@ -1,0 +1,15 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 0.0}}, identifier: 'Settings'
+Toolbar, {{0.0, 0.0}, {364.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+SearchField, {{140.0, 178.0}, {538.0, 28.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings', value: Disp, Keyboard Focused
+Button, {{644.7, 181.7}, {20.0, 20.0}}, label: 'Clear text'
+Button, {{694.0, 174.0}, {36.0, 36.0}}, label: 'close'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Display'
+Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+ScrollView, {{62.0, 24.0}, {302.0, 222.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, 24.0}, {302.0, 69.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, 24.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+ScrollView, {{364.0, 78.0}, {448.0, 222.0}}, identifier: 'wawona-settings-display'
+ScrollView, {{364.0, 78.0}, {448.0, 368.0}}
+Keyboard, {{75.0, 222.0}, {724.0, 177.0}}

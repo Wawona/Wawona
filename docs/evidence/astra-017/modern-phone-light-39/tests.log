@@ -1,0 +1,33 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Phone017 testLibrary]' started.
+    t =     1.66s     Device orientation changed to Landscape Left
+    t =     4.02s         Interface orientation changed to Landscape Right
+    t =    21.14s Tap "machines-search" SearchField
+Filtered machines true
+    t =    36.90s Tap "close" Button
+    t =    41.48s Tap "machine-add" Button
+    t =    44.81s Tap "add-cancel" Button
+    t =    47.79s Tap "inspector-pin" Button
+    t =    50.97s Tap "scope-pinned" Button
+    t =    55.66s Tap "scope-all" Button
+    t =    59.80s Tap "tab-settings" Button
+    t =    61.33s Tap "settings-section-display" Button
+    t =    65.82s Tap "settings-search" SearchField
+Filtered settings true
+    t =    74.33s Tap "close" Button
+    t =    78.70s Tap "tab-machines" Button
+    t =    81.29s Tap "inspector-pin" Button
+    t =    83.46s     Device orientation changed to Portrait
+    t =    83.52s     Interface orientation changed to Portrait
+    t =    85.59s     Device orientation changed to Landscape Left
+    t =    85.63s     Interface orientation changed to Landscape Right
+    t =    89.31s     Device orientation changed to Portrait
+    t =    89.35s     Interface orientation changed to Portrait
+    t =    92.40s Tap "BackButton" Button
+    t =    97.00s Tap "machine-add" Button
+    t =   101.43s Tap "add-cancel" Button
+    t =   104.35s Tap "wwn.machines.row.north" Button
+    t =   106.15s Tap "inspector-edit" Button
+    t =   110.61s Tap "edit-cancel" Button
+Test Case '-[WawonaProductUITests.Phone017 testLibrary]' passed (112.819 seconds).
+** TEST SUCCEEDED **

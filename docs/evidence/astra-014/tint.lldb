@@ -1,0 +1,4 @@
+expr -l objc++ -- @import UIKit
+expr -l objc++ -O -- ({ NSMutableArray *q = [NSMutableArray arrayWithArray:[UIApplication sharedApplication].windows]; NSMutableString *s=[NSMutableString string]; for(NSUInteger i=0;i<q.count;i++){UIView *v=q[i]; [q addObjectsFromArray:v.subviews]; if(![v isKindOfClass:[UISwitch class]] && ![v.accessibilityIdentifier hasPrefix:@"select-"] && ![v isKindOfClass:[UITabBar class]])continue; UIColor *a=[v isKindOfClass:[UISwitch class]]?((UISwitch*)v).onTintColor:([v isKindOfClass:[UIButton class]]?((UIButton*)v).configuration.baseForegroundColor:nil);[s appendFormat:@"%@ %@ tint=%@ face=%@\n",NSStringFromClass([v class]),v.accessibilityIdentifier,[v.tintColor resolvedColorWithTraitCollection:v.traitCollection],[a resolvedColorWithTraitCollection:v.traitCollection]];} s; })
+detach
+quit

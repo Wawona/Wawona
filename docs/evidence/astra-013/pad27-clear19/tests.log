@@ -1,0 +1,8 @@
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     9.86s Tap "wwn.machines.row.north" Button
+    t =    12.04s Tap "tab-settings" Button
+    t =    15.81s Tap "settings-search" SearchField
+    t =    19.92s Tap "settings-section-bridge" Button
+    t =    23.44s Tap "Clear text" Button
+WawonaProductUITests.swift:406: error: -[WawonaProductUITests.Sidebar013 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' failed (62.763 seconds).

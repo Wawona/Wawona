@@ -1110,19 +1110,16 @@
       let launch = inherit ? v("behavior") : v("launch")
       let useDefault = v("decoration") == "inherit"
       let server = (useDefault ? v("ssd") : v("decoration")) == "true"
-      group(
-        "Session",
-        [
-          (
-            "macwindow", "Open in",
-            (inherit ? "Default · " : "")
-              + (launch == "tab" ? "New Tab" : launch == "window" ? "New Window" : "Ask")
-          ),
-          (
-            "rectangle.topthird.inset.filled", "Decorations",
-            (useDefault ? "Default · " : "") + (server ? "Server" : "Client")
-          ),
-        ])
+      var sessionRows: [(String, String, String)] = []
+      if isPort && id == "ports-gtk" {
+        let choice = ["tab": "New Tab", "window": "New Window", "ask": "Ask"][launch] ?? "Auto"
+        sessionRows.append(("macwindow", "Open in", (inherit ? "Default · " : "") + choice))
+      }
+      sessionRows.append((
+        "rectangle.topthird.inset.filled", "Decorations",
+        (useDefault ? "Default · " : "") + (server ? "Server" : "Client")
+      ))
+      group("Session", sessionRows)
       let caption = text("Notes")
       caption.font = .systemFont(ofSize: 13, weight: .semibold)
       stack.addArrangedSubview(line([caption, NSView()], 18))

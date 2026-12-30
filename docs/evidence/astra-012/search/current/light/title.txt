@@ -1,0 +1,3 @@
+portrait.png background red 255 coverage 15437
+cancelled.png background red 255 coverage 15437
+back.png background red 255 coverage 15437

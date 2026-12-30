@@ -1,0 +1,13 @@
+product ios 0
+product macos 0
+product android 1
+product linux 0
+product web 0
+product tvos 1
+product windows 1
+duo-lab ios 0
+fieldbook ios 1
+navigation-forms ios 0
+product-tabs ios 0
+shop ios 0
+web-fixture/navigation-shell web 0

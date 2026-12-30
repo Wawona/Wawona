@@ -1,0 +1,12 @@
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' started.
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' passed (46.163 seconds).
+Test Case '-[WawonaProductUITests.ProductMenu012 testColumns]' started.
+    t =    80.86s App animations complete notification not received, will attempt to continue.
+    t =   142.57s App animations complete notification not received, will attempt to continue.
+Test Case '-[WawonaProductUITests.ProductMenu012 testColumns]' passed (155.487 seconds).
+Test Case '-[WawonaProductUITests.ProductMenu012 testMenu]' started.
+    t =    79.89s App animations complete notification not received, will attempt to continue.
+Test Case '-[WawonaProductUITests.ProductMenu012 testMenu]' passed (90.874 seconds).
+Test Case '-[WawonaProductUITests.ProductMenu012 testSettings]' started.
+WawonaProductUITests.swift:474: error: -[WawonaProductUITests.ProductMenu012 testSettings] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.ProductMenu012 testSettings]' failed (21.598 seconds).

@@ -1,0 +1,5 @@
+expr -l objc++ -- @import UIKit
+expr -l objc++ -O -- ({NSMutableString *s=[NSMutableString string];for(UIWindow *w in [UIApplication sharedApplication].windows){ for(UIView *v=[w hitTest:(CGPoint){196,202} withEvent:nil];v;v=v.superview) [s appendFormat:@"hit %@ tag=%ld enabled=%d\n",NSStringFromClass(v.class),(long)v.tag,v.userInteractionEnabled];}s;})
+expr -l objc++ -O -- ({NSMutableArray *q=[NSMutableArray arrayWithArray:[UIApplication sharedApplication].windows];NSMutableString *s=[NSMutableString string];for(NSUInteger i=0;i<q.count;i++){UIView *v=q[i];[q addObjectsFromArray:v.subviews];CGRect f=[v convertRect:v.bounds toView:v.window];if(f.origin.x>=365||f.origin.y<74||f.origin.y>350)continue;[s appendFormat:@"row %@ %ld %@ parent=%@:%ld ax=%@ label=%@ hidden=%d\n",NSStringFromClass(v.class),(long)v.tag,NSStringFromCGRect(f),NSStringFromClass(v.superview.class),(long)v.superview.tag,v.accessibilityIdentifier,v.accessibilityLabel,v.hidden];}s;})
+detach
+quit

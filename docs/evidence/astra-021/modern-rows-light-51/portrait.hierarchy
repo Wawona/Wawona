@@ -1,0 +1,47 @@
+row Wawona.PlainTypographyLabel 141 {{0, 116}, {0, 0}} parent=Wawona.SceneBox:82 ax=(null) label=Machines hidden=0
+row Wawona.SceneImageView 146 {{0, 116}, {0, 0}} parent=Wawona.SceneButton:142 ax=plus label=add hidden=0
+row UIImageView 0 {{12, 122.33333333333333}, {23, 21.666666666666671}} parent=UIView:0 ax=plus label=add hidden=0
+row UIImageView 0 {{16, 122.5}, {161, 31}} parent=Wawona.RadioSegments:0 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{177, 122.5}, {161, 31}} parent=Wawona.RadioSegments:0 ax=(null) label=(null) hidden=0
+row Wawona.SceneImageView 136 {{342, 116}, {0, 0}} parent=Wawona.SceneButton:122 ax=line.3.horizontal.decrease label=filter hidden=0
+row UIImageView -1030 {{177, 122.5}, {0, 31}} parent=UIImageView:0 ax=(null) label=(null) hidden=0
+row UIImageView -1030 {{338, 122.5}, {0, 31}} parent=UIImageView:0 ax=(null) label=(null) hidden=0
+row Wawona.PlainTypographyLabel 224 {{0, 160}, {0, 0}} parent=Wawona.SceneBox:207 ax=(null) label=Machines hidden=1
+row UILabel 0 {{24, 93.666666666666671}, {0, 20.333333333333329}} parent=UIStackView:0 ax=(null) label=north hidden=0
+row UILabel 0 {{24, 124}, {0, 15.666666666666657}} parent=UIStackView:0 ax=(null) label=Wayland compositor running. Connect a wl_shm client to the private session socket. hidden=0
+row UILabel 0 {{24, 149.66666666666666}, {0, 13.333333333333343}} parent=UIStackView:0 ax=(null) label=session=north · clients=0 · frames=0 · released=0 · touch=multi-touch /tmp/wwnHz7R5P/wayland-0 hidden=0
+row UILabel 0 {{24, 93.666666666666671}, {0, 20.333333333333329}} parent=UIStackView:0 ax=(null) label=test hidden=0
+row UILabel 0 {{24, 124}, {0, 15.666666666666657}} parent=UIStackView:0 ax=(null) label=Wayland compositor running. Connect a wl_shm client to the private session socket. hidden=0
+row UILabel 0 {{24, 149.66666666666666}, {0, 13.333333333333343}} parent=UIStackView:0 ax=(null) label=session=test · clients=0 · frames=0 · released=0 · touch=multi-touch /tmp/wwnCftlZX/wayland-0 hidden=0
+row UILabel 0 {{87, 127.66666666666667}, {19, 20.333333333333329}} parent=UIView:0 ax=(null) label=All hidden=0
+row UILabel 0 {{231, 127.66666666666667}, {52.666666666666686, 20.333333333333329}} parent=UIView:0 ax=(null) label=Pinned hidden=0
+row UIImageView 0 {{177, 122.5}, {0, 31}} parent=UIImageView:-1030 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{338, 122.5}, {0, 31}} parent=UIImageView:-1030 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{350.33333333333331, 129.66666666666666}, {27, 16.666666666666686}} parent=UIView:0 ax=line.3.horizontal.decrease label=filter hidden=0
+row Wawona.SceneControl 210 {{16, 160}, {370, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.north label=North, pairing helper · bridge, Tab Open hidden=1
+row Wawona.SceneControl 211 {{16, 214}, {370, 54}} parent=Wawona.SceneBox:209 ax=wwn.machines.row.test label=Test, pairing helper · bridge, Tab Open hidden=1
+row UICollectionView 0 {{16, 160}, {370, 108}} parent=Wawona.SceneBox:209 ax=(null) label=(null) hidden=0
+row Wawona.PlainTypographyLabel 222 {{64, 166}, {43.328125, 22}} parent=Wawona.SceneControl:210 ax=wwn.machines.match-name label=North hidden=0
+row Wawona.PlainTypographyLabel 223 {{64, 190}, {58.09375, 18}} parent=Wawona.SceneControl:210 ax=(null) label=Tab Open hidden=0
+row Wawona.SceneImageView 219 {{36, 177}, {20, 20}} parent=Wawona.SceneControl:210 ax=link label=link hidden=0
+row Wawona.SceneImageView 221 {{356, 182}, {10, 10}} parent=Wawona.SceneControl:210 ax=circle label=Circle hidden=0
+row Wawona.PlainTypographyLabel 216 {{64, 220}, {32.09375, 22}} parent=Wawona.SceneControl:211 ax=wwn.machines.match-name label=Test hidden=0
+row Wawona.PlainTypographyLabel 217 {{64, 244}, {58.09375, 18}} parent=Wawona.SceneControl:211 ax=(null) label=Tab Open hidden=0
+row Wawona.SceneImageView 213 {{36, 231}, {20, 20}} parent=Wawona.SceneControl:211 ax=link label=link hidden=0
+row Wawona.SceneImageView 215 {{356, 236}, {10, 10}} parent=Wawona.SceneControl:211 ax=circle label=Circle hidden=0
+row UICollectionViewListCell ax=wwn.machines.row.north selected=0 config=UIListContentConfiguration accessories=1
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{16, 160}, {370, 54}} parent=UICollectionView:0 ax=wwn.machines.row.north label=North, pairing helper · bridge, Tab Open hidden=0
+row UICollectionViewListCell ax=wwn.machines.row.test selected=0 config=UIListContentConfiguration accessories=1
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{16, 214}, {370, 54}} parent=UICollectionView:0 ax=wwn.machines.row.test label=Test, pairing helper · bridge, Tab Open hidden=0
+row _UICollectionViewListSeparatorView 0 {{76, 213}, {290, 1}} parent=UICollectionView:0 ax=(null) label=(null) hidden=0
+row _UIScrollViewScrollIndicator 0 {{276, 262}, {7, 3}} parent=UICollectionView:0 ax=(null) label=Horizontal scroll bar, 1 page hidden=0
+row UIListContentView 0 {{16, 160}, {326, 54}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{348.83333333333331, 181.66666666666669}, {10.333333333333314, 10.333333333333314}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=circle.fill label=Circle hidden=0
+row UIListContentView 0 {{16, 214}, {326, 54}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{348.83333333333331, 235.66666666666669}, {10.333333333333314, 10.333333333333314}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=circle.fill label=Circle hidden=0
+row _UIListContentImageView 0 {{34.333333333333336, 173}, {27.333333333333336, 28}} parent=UIListContentView:0 ax=link label=link hidden=0
+row UILabel 0 {{76, 175}, {43.333333333333329, 20.333333333333343}} parent=UIListContentView:0 ax=(null) label=North hidden=0
+row UILabel 0 {{76, 195.33333333333334}, {66, 3.6666666666666572}} parent=UIListContentView:0 ax=(null) label=Tab Open hidden=0
+row _UIListContentImageView 0 {{34.333333333333336, 227}, {27.333333333333336, 28}} parent=UIListContentView:0 ax=link label=link hidden=0
+row UILabel 0 {{76, 229}, {32.333333333333329, 20.333333333333343}} parent=UIListContentView:0 ax=(null) label=Test hidden=0
+row UILabel 0 {{76, 249.33333333333334}, {66, 3.6666666666666572}} parent=UIListContentView:0 ax=(null) label=Tab Open hidden=0

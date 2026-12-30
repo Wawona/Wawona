@@ -1,0 +1,33 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Native019 testLibrary]' started.
+    t =     1.25s     Device orientation changed to Landscape Left
+    t =     2.03s             Interface orientation changed to Landscape Right
+    t =    10.11s Tap "wwn.machines.row.test" Button
+    t =    14.05s Tap "wwn.machines.row.north" Button
+    t =    18.20s Tap "sidebar-collapse" Button
+    t =    26.87s Tap "inspector-pin" Button
+    t =    31.80s Tap "sidebar-expand" Button
+    t =    35.17s Tap "wwn.machines.row.test" Button
+    t =    36.67s Tap "sidebar-collapse" Button
+    t =    43.90s Tap "inspector-pin" Button
+    t =    48.80s Tap "wwn.machines.row.north" Button
+    t =    54.50s Tap "tab-settings" Button
+    t =    56.03s Tap "tab-machines" Button
+    t =    62.56s Tap "Search" Button
+    t =    69.84s Tap "Clear text" Button
+    t =    72.14s Tap "close" Button
+    t =    74.98s Tap "sidebar-collapse" Button
+    t =    76.06s     Device orientation changed to Portrait
+    t =    76.13s     Interface orientation changed to Portrait
+    t =    78.25s     Device orientation changed to Landscape Left
+    t =    78.29s     Interface orientation changed to Landscape Right
+    t =    87.11s Tap "inspector-pin" Button
+    t =    90.31s Tap "wwn.machines.row.test" Button
+    t =    92.98s Tap "inspector-pin" Button
+    t =    96.22s Tap "sidebar-expand" Button
+    t =    98.40s Tap "wwn.machines.row.north" Button
+    t =   101.50s     Device orientation changed to Portrait
+    t =   101.54s     Interface orientation changed to Portrait
+    t =   104.30s Tap "BackButton" Button
+Test Case '-[WawonaProductUITests.Native019 testLibrary]' passed (106.672 seconds).
+** TEST SUCCEEDED **

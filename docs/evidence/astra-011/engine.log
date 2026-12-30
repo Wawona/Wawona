@@ -1,0 +1,28 @@
+delivery Accepted
+Pinned -> /
+All -> /
+Settings -> /settings
+Machines -> /
+Add Machine -> /add
+Back -> /
+North, Bridge, Remote -> /remote/north
+667x375 visit=3 column=0
+844x390 visit=3 column=1
+1194x834 visit=3 column=1
+520x834 visit=3 column=0
+390x844 visit=3 column=0
+Back -> /
+name asc all * abcz|ab|cz
+control without ID tie-break bacz|ba|cz
+name desc all * zcab|ab|zc
+kind asc all * zabc|ab|zc
+kind desc all * abcz|ab|cz
+status asc all * zacb|ab|zc
+status desc all * bacz|ba|cz
+name asc pinned Home b|b|
+name asc all Work abc|ab|c
+name asc all Gone ||
+baseline=true initial rows=128 largest label=Some(128)
+baseline=false initial rows=32 largest label=Some(32)
+132 unique rows, /remote/id-132, Back, Previous, Pinned, All
+2049 supplied, 64 pages in sorted ranges, 2048 distinct IDs, overflow notice

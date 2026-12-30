@@ -1,0 +1,11 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Insets019 testLibrary]' started.
+    t =     1.09s     Device orientation changed to Landscape Left
+    t =     1.28s             Interface orientation changed to Landscape Right
+    t =     8.57s Tap "tab-settings" Button
+    t =    15.73s Tap "settings-search" SearchField
+    t =    21.37s Tap "Clear text" Button
+    t =    23.62s Tap "close" Button
+    t =    29.05s Tap "settings-section-dependencies" Button
+Test Case '-[WawonaProductUITests.Insets019 testLibrary]' passed (30.016 seconds).
+** TEST SUCCEEDED **

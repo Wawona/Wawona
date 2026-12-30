@@ -1,0 +1,6 @@
+Test Case '-[WawonaProductUITests.Search9 testSearch]' started.
+    t =     8.99s Tap "tab-search" Button
+    t =    16.01s Tap Button (First Match)
+    t =    19.90s     Device orientation changed to Landscape Left
+WawonaProductUITests.swift:369: error: -[WawonaProductUITests.Search9 testSearch] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Search9 testSearch]' failed (28.007 seconds).

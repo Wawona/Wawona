@@ -1,0 +1,13 @@
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' started.
+    t =     0.38s     Device orientation changed to Landscape Left
+    t =     0.53s     Interface orientation changed to Landscape Right
+    t =     4.32s Tap "tab-settings" Button
+    t =     5.94s Tap "settings-section-display" Button
+    t =    10.01s Tap "settings-section-input" Button
+    t =    14.05s Tap "settings-section-graphics" Button
+    t =    18.27s Tap "settings-section-bridge" Button
+    t =    22.32s Tap "settings-section-about" Button
+    t =    25.49s Tap "settings-section-display" Button
+    t =    28.34s Tap "tab-machines" Button
+Test Case '-[WawonaProductUITests.Accent014 testLibrary]' passed (30.330 seconds).
+** TEST SUCCEEDED **

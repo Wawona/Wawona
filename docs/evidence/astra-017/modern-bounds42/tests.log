@@ -1,0 +1,6 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Bounds017 testLibrary]' started.
+    t =     0.74s     Device orientation changed to Landscape Left
+    t =     1.63s             Interface orientation changed to Landscape Right
+Test Case '-[WawonaProductUITests.Bounds017 testLibrary]' passed (28.377 seconds).
+** TEST SUCCEEDED **

@@ -1,0 +1,20 @@
+modern-phone-dark-37 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-37 machines-closed 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 machines-rest 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-37 pinned 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 rotated 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-dark-37 settings-closed 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 settings-rest 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-dark-37 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-37 machines-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-37 machines-closed 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 machines-rest 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 machines-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-37 pinned 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 rotated 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 settings-active 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)
+modern-phone-light-37 settings-closed 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 settings-rest 1 (38.0, 342.0, 316.0, 28.0) width 0.362 top 0.851 gap 32.0 overlap 0 close None
+modern-phone-light-37 settings-typed 1 (140.0, 178.0, 538.0, 28.0) width 0.616 top 0.443 gap 16.0 overlap 0 close (694.0, 174.0, 36.0, 36.0)

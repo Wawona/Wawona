@@ -1,0 +1,19 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {364.0, 0.0}}, identifier: 'Settings'
+Toolbar, {{0.0, 0.0}, {364.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+SearchField, {{140.0, 134.0}, {538.0, 28.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings', value: Disp, Keyboard Focused
+Button, {{644.7, 137.7}, {20.0, 20.0}}, label: 'Clear text'
+Button, {{694.0, 130.0}, {36.0, 36.0}}, label: 'close'
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Display'
+Toolbar, {{0.0, 0.0}, {874.0, 402.0}}, identifier: 'Toolbar', label: 'Toolbar'
+ScrollView, {{62.0, 24.0}, {302.0, 154.0}}, identifier: 'wawona-settings'
+ScrollView, {{62.0, 24.0}, {302.0, 69.3}}, identifier: 'wawona-settings-catalog'
+Button, {{78.0, 24.0}, {270.0, 52.0}}, identifier: 'settings-section-display', label: 'Display', Selected
+ScrollView, {{364.0, 78.0}, {448.0, 100.0}}, identifier: 'wawona-settings-display'
+ScrollView, {{364.0, 78.0}, {448.0, 368.0}}
+TabBar, {{0.0, 338.0}, {874.0, 64.0}}, label: 'Tab Bar'
+Button, {{337.7, 342.0}, {101.3, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{443.0, 342.0}, {93.3, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+ScrollView, {{75.0, 178.0}, {724.0, 44.0}}
+Keyboard, {{75.0, 222.0}, {724.0, 177.0}}

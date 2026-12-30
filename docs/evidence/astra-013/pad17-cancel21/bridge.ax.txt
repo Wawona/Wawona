@@ -1,0 +1,36 @@
+                NavigationBar, {{0.0, 24.0}, {312.0, 50.0}}, identifier: 'Settings'
+                  SearchField, {{20.0, 31.0}, {208.0, 36.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings', value: Bri, Keyboard Focused
+                    Button, {{202.5, 39.5}, {20.0, 19.0}}, label: 'Clear text'
+                  Button, {{239.0, 33.0}, {53.0, 30.0}}, label: 'Cancel'
+                    StaticText, {{239.0, 37.5}, {53.0, 21.0}}, label: 'Cancel'
+                NavigationBar, {{312.0, 24.0}, {868.0, 102.0}}, identifier: 'Bridge'
+                Other, {{0.0, 0.0}, {1180.0, 820.0}}, identifier: 'wawona-root'
+                ScrollView, {{0.0, 74.0}, {312.0, 324.0}}, identifier: 'wawona-settings'
+                  ScrollView, {{0.0, 74.0}, {312.0, 69.5}}, identifier: 'wawona-settings-catalog'
+                        Button, {{20.0, 74.0}, {292.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge', Selected
+                ScrollView, {{312.0, 126.0}, {868.0, 272.0}}, identifier: 'wawona-settings-bridge'
+                        Button, {{981.5, 250.5}, {162.5, 36.0}}, identifier: 'select-guestRuntime', label: 'Guest Runtime'
+                        StaticText, {{328.0, 307.5}, {334.0, 22.0}}, label: 'Control Socket'
+                        TextField, {{674.0, 307.5}, {470.0, 22.0}}, identifier: 'input-bridgeControlSock', label: 'Control Socket', placeholderValue: '/tmp/wawona-bridge.sock', value: /tmp/wawona-bridge...
+                        Switch, {{1093.0, 350.5}, {51.0, 31.0}}, identifier: 'switch-rootlessWindows', label: 'Rootless Windows', value: 1
+                Other, {{312.0, 240.5}, {848.0, 56.0}}, identifier: 'pref-guestRuntime'
+                Other, {{312.0, 296.5}, {848.0, 44.0}}, identifier: 'pref-bridgeControlSock'
+                Other, {{312.0, 340.5}, {848.0, 51.0}}, identifier: 'pref-rootlessWindows'
+                TabBar, {{0.0, 755.0}, {1180.0, 65.0}}, label: 'Tab Bar'
+                  Button, {{169.0, 756.0}, {424.0, 49.0}}, identifier: 'tab-machines', label: 'Machines'
+                  Button, {{597.0, 756.0}, {414.0, 49.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+          Other, {{0.0, 398.0}, {1180.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, {{0.0, 398.0}, {178.0, 55.0}}, identifier: 'LeftButtonBar'
+                    Button, {{15.0, 398.0}, {40.0, 55.0}}, identifier: 'assistantUndo', label: 'Undo'
+                    Button, {{60.0, 398.0}, {40.0, 55.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Button, {{105.0, 398.0}, {40.0, 55.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste', Disabled
+            Other, {{178.0, 398.0}, {824.0, 55.0}}, identifier: 'CenterPageView'
+            Other, {{1002.0, 398.0}, {178.0, 55.0}}, identifier: 'RightButtonBar'
+                  Button, {{7.0, 463.0}, {115.6, 77.5}}, identifier: 'tab', label: 'Tab'
+                  Key, {{1057.6, 463.0}, {115.4, 77.5}}, identifier: 'delete', label: 'delete'
+                  Key, {{7.0, 547.5}, {148.2, 77.5}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Button, {{997.2, 547.5}, {175.8, 77.5}}, identifier: 'Search', label: 'search'
+                  Button, {{1038.7, 632.0}, {134.3, 77.5}}, identifier: 'shift', label: 'shift', Selected
+                  Key, {{102.5, 716.5}, {95.0, 77.5}}, identifier: 'more', label: 'numbers'
+                  Button, {{197.5, 716.5}, {95.5, 77.5}}, identifier: 'dictation', label: 'Dictate'
+                  Key, {{902.0, 716.5}, {135.5, 77.5}}, identifier: 'more', label: 'numbers'

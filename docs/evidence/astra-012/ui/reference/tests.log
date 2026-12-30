@@ -1,0 +1,5 @@
+Test Case '-[WawonaProductUITests.Files012 testStock]' started.
+Test Case '-[WawonaProductUITests.Files012 testStock]' passed (32.467 seconds).
+Test Case '-[WawonaProductUITests.Native012 testStock]' started.
+WawonaProductUITests.swift:420: error: -[WawonaProductUITests.Native012 testStock] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)")
+Test Case '-[WawonaProductUITests.Native012 testStock]' failed (74.682 seconds).

@@ -1,0 +1,14 @@
+running 10 tests
+test fuzzy::tests::fzf_matches_subsequence ... ok
+test fuzzy::tests::highlight_marks_fuzzy_chars ... ok
+test catalog::tests::rejects_invalid_v2_inputs_without_fallback ... ok
+test catalog::tests::migrates_exact2_v1_via_serde_with_unicode_and_clears_stale_running ... ok
+test profiles::validation_tests::inherited_fields_and_inactive_settings_are_valid ... ok
+test catalog::tests::draft_colors_survive_save_and_unassign ... ok
+test catalog::tests::migrate_edit_restart_remove_and_delete ... ok
+test tests::refuses_corrupt_and_empty_catalog_files_without_reseeding ... ok
+test tests::loads_existing_v3_and_migrates_archived_v2_from_disk ... ok
+test catalog::tests::large_catalog_sort_search_and_pin_limit ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

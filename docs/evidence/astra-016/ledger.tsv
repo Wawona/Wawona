@@ -1,0 +1,29 @@
+sha256	image	observation	next action
+ef291ee7f68cc096a55e330e03ad35fb8cc542a0344047afc968ff2da5f6255d	modern-phone-dark-37/add.png	search fields 0 keyboard 0	Check position against frames.txt
+70e9e89617df455c94406f7e1a3ee16854128612f605c945ee4ead8af8fa7324	modern-phone-dark-37/back.png	search fields 0 keyboard 0	Check compact title and actions
+1026702b2ceeac94ed162b13a8377ec4e66c3186ff953ea6dec7863710e0f9a2	modern-phone-dark-37/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+7d951a4eee5af6858b5db1908ff3dfef903eb6036c1ecfbe2b89594c7ccd18ed	modern-phone-dark-37/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+f72134fa1e1b95a1bfc82680c3271eb130751eb2f4c4550307f215d0706797ef	modern-phone-dark-37/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
+ca886c13ddc49b9b81cefab09365e4252749c58ebf58c8fa1c7cf10383a89466	modern-phone-dark-37/machines-closed.png	search fields 1 keyboard 0	Check position against frames.txt
+90e6e75a938f0a2a3a4e192e7ed90fb100ff0c2c6bbf3340ef734c2f0fc82bd5	modern-phone-dark-37/machines-rest.png	search fields 1 keyboard 0	Check position against frames.txt
+a8be70a4b3728c5c58e4012ce8a46a9aadd7e11478f870220a31028fd94acc90	modern-phone-dark-37/machines-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+4d56f92c601166256c30b81093eed323cc2ad4634d6343148648ad25902e5017	modern-phone-dark-37/pinned.png	search fields 1 keyboard 0	Check position against frames.txt
+7ff47f9ca85dfe1b90f02dd22812afa6a80d7558002360ab7b4d49ff3740d2ea	modern-phone-dark-37/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+64931153c4542685b932603a74f9cc553ca924d5223eb0c77c5249eab2ceda76	modern-phone-dark-37/rotated.png	search fields 1 keyboard 0	Compare field and Add centerlines
+f872ff9ccd457513bcef76616bcb513f641bfc02cbeb391947a88d161e8653e3	modern-phone-dark-37/settings-active.png	search fields 1 keyboard 1	Check position against frames.txt
+6ea615666c6e62d9e4d5968a9a83acb34ab79a7e102f0bb19dc6aa5fcf0ef121	modern-phone-dark-37/settings-closed.png	search fields 1 keyboard 0	Check position against frames.txt
+2ae978a984480c664660cd99d6f68633a7dd90c98f14b842a4e624a569c04a0a	modern-phone-dark-37/settings-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+289c7d1469ad97e10d67c5a75378e829aa7d8bfff1298bf064989fcc71adcaf8	modern-phone-light-37/add.png	search fields 0 keyboard 0	Check position against frames.txt
+b6c3755a7d2835a0a74bf53bd3649a707fab7358b0b78f6f12ca0ae1238a6105	modern-phone-light-37/back.png	search fields 0 keyboard 0	Check compact title and actions
+70db78e23d3376010615e546994cbd913ddd03bfeedef051d0549e7f2a493881	modern-phone-light-37/before-back.png	search fields 0 keyboard 0	Check position against frames.txt
+f4c301c270ac2a438d36e4b811f7315f3434c71f08b30e1f2ccc38195f59ea94	modern-phone-light-37/edit.png	search fields 0 keyboard 0	Check position against frames.txt
+b7e0898ba5a511790002e24879d608b4fd771f3e59ecec21f2294102c5625965	modern-phone-light-37/machines-active.png	search fields 1 keyboard 1	Check position against frames.txt
+33e277d41b5a646b84cad1a40c120b77f3127c895456326a14063d3acccc7ab9	modern-phone-light-37/machines-closed.png	search fields 1 keyboard 0	Check position against frames.txt
+816624dfe6023c8e76df525b9a0b933642a7ff96c290040fc39822b62de93334	modern-phone-light-37/machines-rest.png	search fields 1 keyboard 0	Check position against frames.txt
+e56012e0fd6dc75abbe3b8064d9a0e0e411473b07db430c0e5e041ab85bf11fc	modern-phone-light-37/machines-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection
+c9bb1f00f9df4bb9d2a1ebd1acfa7fed0916b8c75cdcba04a36641da19c5ae9b	modern-phone-light-37/pinned.png	search fields 1 keyboard 0	Check position against frames.txt
+6e766e733b8c3d6a300f60bc2981dec8f75b46061f25aa3deed186e18035a146	modern-phone-light-37/portrait.png	search fields 0 keyboard 0	Check compact title and actions
+4c68d609c801306e96e2662c2ec932c240a5b26d55e9c2f16451cf6e9c5af66c	modern-phone-light-37/rotated.png	search fields 1 keyboard 0	Compare field and Add centerlines
+7e1113404c938f85da713ee155d1bf936a7a2407b7d1344eb1a68d6dcbf5b7ba	modern-phone-light-37/settings-active.png	search fields 1 keyboard 1	Check position against frames.txt
+2f342f9480ad9db6a70956a619dce443157bbd57158738d7ceea4a85d08436e8	modern-phone-light-37/settings-closed.png	search fields 1 keyboard 0	Check position against frames.txt
+1540edc4a6cea84c40410cc76a46b8f05b66b12ad5ff90cfe80cfb7c9e990218	modern-phone-light-37/settings-typed.png	search fields 1 keyboard 1	Compare prediction strip and selection

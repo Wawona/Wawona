@@ -1,0 +1,35 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[WawonaProductUITests.Phone017 testLibrary]' started.
+    t =     1.10s     Device orientation changed to Landscape Left
+    t =     1.90s             Interface orientation changed to Landscape Right
+    t =    13.05s Tap "machines-search" SearchField
+Filtered machines true
+    t =    24.92s Tap "close" Button
+    t =    30.09s Tap "machine-add" Button
+    t =    33.69s Tap "add-cancel" Button
+    t =    37.10s Tap "inspector-pin" Button
+    t =    40.37s Tap "scope-pinned" Button
+    t =    45.05s Tap "scope-all" Button
+    t =    49.20s Tap "tab-settings" Button
+    t =    50.83s Tap "settings-section-display" Button
+    t =    55.22s Tap "settings-search" SearchField
+Filtered settings true
+    t =    64.00s Tap "close" Button
+    t =    68.47s Tap "tab-machines" Button
+    t =    71.10s Tap "inspector-pin" Button
+    t =    73.29s     Device orientation changed to Portrait
+    t =    73.40s     Interface orientation changed to Portrait
+    t =    74.90s     Device orientation changed to Landscape Left
+    t =    74.95s     Interface orientation changed to Landscape Right
+    t =    77.67s     Device orientation changed to Portrait
+    t =    77.70s     Interface orientation changed to Portrait
+    t =   137.76s App animations complete notification not received, will attempt to continue.
+    t =   140.55s Tap "BackButton" Button
+    t =   200.59s App animations complete notification not received, will attempt to continue.
+    t =   206.01s Tap "machine-add" Button
+    t =   210.85s Tap "add-cancel" Button
+    t =   213.76s Tap "wwn.machines.row.north" Button
+    t =   215.58s Tap "inspector-edit" Button
+    t =   220.07s Tap "edit-cancel" Button
+Test Case '-[WawonaProductUITests.Phone017 testLibrary]' passed (222.228 seconds).
+** TEST SUCCEEDED **

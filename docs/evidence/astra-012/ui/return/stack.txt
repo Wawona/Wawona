@@ -1,0 +1,16 @@
+EXC_CRASH BF682381-A6FB-4339-8481-C581BCAADE34
+__exceptionPreprocess
+objc_exception_throw
+-[NSException initWithCoder:]
+-[UIView(Hierarchy) _associatedViewControllerForwardsAppearanceCallbacks:performHierarchyCheck:isRoo
+-[UIView(Hierarchy) _willMoveToWindow:withAncestorView:]
+-[UIView(Internal) _addSubview:positioned:relativeTo:]
+function signature specialization <Arg[0] = Stack Promoted from Box, Arg[1] = Stack Promoted from Box> of closure #3 () -> () in Wawona.TabBarHost.(ensureTabController in _BDEB26F15415B20A668056D686E198E6)(tbc: __C.UITabBarController, outlet: Swift.UInt32, on: Wawona.SessionView) -> ()
+Wawona.TabBarHost.(ensureTabController in _BDEB26F15415B20A668056D686E198E6)(tbc: __C.UITabBarController, outlet: Swift.UInt32, on: Wawona.SessionView) -> ()
+Wawona.TabBarHost.sync(on: Wawona.SessionView) -> ()
+Wawona.SessionView.apply(Wawona.Revision) throws -> [Swift.UInt32]
+Wawona.SessionView.take() -> ()
+Wawona.SessionView.open(_: Swift.String, launching: Swift.Bool) -> ()
+Wawona.ScreenController.viewDidLayoutSubviews() -> ()
+@objc Wawona.ScreenController.viewDidLayoutSubviews() -> ()
+?

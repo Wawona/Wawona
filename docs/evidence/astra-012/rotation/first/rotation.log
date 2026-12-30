@@ -1,0 +1,13 @@
+2026-12-27 16:47:48.429 Df Wawona[2665:120de82] (CoreFoundation) *** Terminating app due to uncaught exception 'CALayerInvalid', reason: 'layer <CALayer: 0x1075596e0> is a part of cycle in its layer tree'
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' started.
+Test Case '-[WawonaProductUITests.CatalogSetup testCreateRemote]' passed (56.859 seconds).
+Test Case '-[WawonaProductUITests.ProductColumns012 testColumns]' started.
+Test Case '-[WawonaProductUITests.ProductColumns012 testColumns]' failed (101.946 seconds).
+function signature specialization <Arg[0] = Stack Promoted from Box> of closure #2 () -> () in Wawona.TabBarHost.(ensureTabController in _BDEB26F15415B20A668056D686E198E6)(tbc: __C.UITabBarController, outlet: Swift.UInt32, on: Wawona.SessionView) -> ()
+Wawona.TabBarHost.(ensureTabController in _BDEB26F15415B20A668056D686E198E6)(tbc: __C.UITabBarController, outlet: Swift.UInt32, on: Wawona.SessionView) -> ()
+Wawona.TabBarHost.sync(on: Wawona.SessionView) -> ()
+Wawona.SessionView.apply(Wawona.Revision) throws -> [Swift.UInt32]
+Wawona.SessionView.take() -> ()
+partial apply forwarder for closure #2 @Swift.MainActor () -> () in closure #2 (__C.CFRunLoopObserverRef?, __C.CFRunLoopActivity) -> () in Wawona.SessionView.take() -> ()
+merged reabstraction thunk helper from @escaping @callee_guaranteed () -> () to @escaping @callee_unowned @convention(block) () -> ()
+65

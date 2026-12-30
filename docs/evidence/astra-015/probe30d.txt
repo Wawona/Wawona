@@ -1,0 +1,10 @@
+Wawona.SceneBox 1.00 hidden0 AXhidden0 touch1 {{0, 0}, {402, 874}} wawona-root
+Wawona.SceneControl 1.00 hidden0 AXhidden1 touch0 {{16, 290}, {370, 54}} wwn.machines.row.north
+Wawona.SceneBox 1.00 hidden0 AXhidden1 touch0 {{16, 290}, {370, 108}} (null)
+Wawona.SceneBox 1.00 hidden0 AXhidden1 touch0 {{0, 256}, {402, 142}} (null)
+Wawona.SceneScroll 1.00 hidden0 AXhidden1 touch0 {{0, 256}, {402, 159.33333333333337}} wawona-machines-rows
+Wawona.SceneBox 1.00 hidden0 AXhidden1 touch0 {{0, 256}, {402, 175.33333333333337}} wawona-machines-list-wrap
+Wawona.SceneScroll 1.00 hidden0 AXhidden1 touch0 {{0, 212}, {402, 830}} wawona-machines
+Wawona.SceneBox 1.00 hidden0 AXhidden1 touch0 {{0, 168}, {402, 874}} (null)
+Wawona.SceneContent 1.00 hidden0 AXhidden0 touch1 {{0, 0}, {402, 874}} (null)
+hit <Wawona.SceneContent: ADDRESS; frame = (0 0; 402 874); tag = 81; backgroundColor = <UIDynamicSystemColor: ADDRESS; name = systemBackgroundColor>; layer = <CALayer: ADDRESS>> <Wawona.SceneContent: ADDRESS; frame = (0 0; 402 874); tag = 81; backgroundColor = <UIDynamicSystemColor: ADDRESS; name = systemBackgroundColor>; layer = <CALayer: ADDRESS>>

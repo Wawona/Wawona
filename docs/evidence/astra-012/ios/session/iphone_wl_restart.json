@@ -1,0 +1,85 @@
+{
+  "mode": "restart",
+  "lane": "ios-xcuitest",
+  "socket": "/tmp/wwn63lIdL/wayland-0",
+  "globals_count": 8,
+  "globals": [
+    {
+      "name": 1,
+      "interface": "wl_compositor",
+      "version": 6
+    },
+    {
+      "name": 2,
+      "interface": "wl_subcompositor",
+      "version": 1
+    },
+    {
+      "name": 3,
+      "interface": "xdg_wm_base",
+      "version": 6
+    },
+    {
+      "name": 4,
+      "interface": "wl_shm",
+      "version": 2
+    },
+    {
+      "name": 5,
+      "interface": "zxdg_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 6,
+      "interface": "wl_output",
+      "version": 4
+    },
+    {
+      "name": 7,
+      "interface": "wl_seat",
+      "version": 9
+    },
+    {
+      "name": 8,
+      "interface": "zwp_text_input_manager_v3",
+      "version": 1
+    }
+  ],
+  "frames_sent": [
+    {
+      "label": "purple_restart",
+      "buffer_id": 13,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        165,
+        75,
+        225
+      ],
+      "ts": 1798417673.224394
+    }
+  ],
+  "buffers_released": [
+    {
+      "buffer_id": 13,
+      "ts": 1798417673.238143
+    }
+  ],
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798417673.220364,
+      "acked_serial": 10
+    }
+  ],
+  "touch_events": [],
+  "touch_frame_offsets": [],
+  "saw_touch_down": false,
+  "saw_touch_motion": false,
+  "saw_touch_up": false,
+  "saw_host_resize_configure": false,
+  "errors": [],
+  "started_at": 1798417673.188756,
+  "finished_at": 1798417673.547461
+}

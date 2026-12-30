@@ -1,0 +1,16 @@
+Test Case '-[WawonaProductUITests.Portrait014 testLibrary]' started.
+    t =     0.26s     Device orientation changed to Portrait
+    t =     3.42s Tap "tab-settings" Button
+    t =     4.96s Tap "settings-section-bridge" Button
+Test Case '-[WawonaProductUITests.Portrait014 testLibrary]' passed (6.906 seconds).
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' started.
+    t =     1.09s     Device orientation changed to Landscape Left
+    t =     1.17s     Interface orientation changed to Landscape Right
+    t =     4.54s Tap "wwn.machines.row.north" Button
+    t =     6.24s Tap "tab-settings" Button
+    t =     7.90s Tap "settings-search" SearchField
+    t =    11.01s Tap "settings-section-bridge" Button
+    t =    13.93s Tap "Clear text" Button
+403: error: -[WawonaProductUITests.Sidebar013 testLibrary] : XCTAssertTrue failed
+Test Case '-[WawonaProductUITests.Sidebar013 testLibrary]' failed (20.694 seconds).
+** TEST FAILED **

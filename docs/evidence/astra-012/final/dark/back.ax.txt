@@ -1,0 +1,11 @@
+              NavigationBar, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Machines'
+                Button, {{346.3, 66.1}, {35.4, 35.8}}, identifier: 'machine-add', label: 'Add Machine'
+              Toolbar, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar'
+              Other, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'wawona-root'
+                    TabBar, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar'
+                          Button, {{25.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-machines', label: 'Machines', Selected
+                            Image, {{57.3, 800.3}, {29.3, 29.7}}, identifier: 'square.3.layers.3d', label: 'Three layered squares in three-dimensional perspective'
+                          Button, {{111.0, 795.0}, {94.0, 54.0}}, identifier: 'tab-settings', label: 'Settings'
+                            Image, {{144.0, 801.0}, {28.0, 28.0}}, identifier: 'gearshape.fill', label: 'Gear shape, filled'
+                            Button, {{319.0, 791.0}, {62.0, 62.0}}, identifier: 'tab-search', label: 'Search'
+                              Image, {{336.0, 808.7}, {28.0, 26.7}}, identifier: 'magnifyingglass', label: 'Search'

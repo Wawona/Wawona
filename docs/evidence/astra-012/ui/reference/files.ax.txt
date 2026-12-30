@@ -1,0 +1,4 @@
+                                NavigationBar, {{0.0, 24.0}, {874.0, 108.0}}, identifier: 'FullDocumentManagerViewControllerNavigationBar'
+                                  Button, {{796.0, 28.0}, {36.0, 36.0}}, identifier: 'TopOverflowBarButtonItem', label: 'More'
+                                  SearchField, {{78.0, 78.0}, {718.0, 44.0}}, label: 'Search', placeholderValue: 'Search'
+                    TabBar, {{0.0, 338.0}, {874.0, 64.0}}, identifier: 'DOC.browsingModeTabBar', label: 'Tab Bar'

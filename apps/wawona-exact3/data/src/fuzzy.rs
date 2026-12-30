@@ -116,7 +116,7 @@ pub(crate) fn search_hits(profiles: &[ChromeMachine], query: &str) -> Value {
                 let context = fields.iter().find(|(_, value)| value.to_lowercase().contains(&trimmed.to_lowercase()))
                     .map(|(label, value)| format!("{label}: {value}"))
                     .unwrap_or_else(|| m.subtitle.clone());
-                Value::record(vec![Value::str(&m.id), Value::Number(score as f64), Value::str(&context)])
+                Value::record(vec![Value::str(&m.id), Value::Number(score as f64), Value::str(&context), m.to_value()])
             })
             .collect(),
     )

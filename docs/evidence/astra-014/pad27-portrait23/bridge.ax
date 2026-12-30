@@ -1,0 +1,34 @@
+Window (Main), {{0.0, 0.0}, {834.0, 1210.0}}
+NavigationBar, {{0.0, 86.0}, {312.0, 160.0}}, identifier: 'Settings'
+Button, {{262.0, 90.0}, {36.0, 36.0}}, label: 'Hide Sidebar'
+StaticText, {{16.0, 143.5}, {133.0, 41.0}}, label: 'Settings'
+SearchField, {{16.0, 192.0}, {280.0, 44.0}}, identifier: 'settings-search', label: 'Search settings', placeholderValue: 'Search settings'
+NavigationBar, {{0.0, 86.0}, {834.0, 106.0}}, identifier: 'Bridge'
+StaticText, {{332.0, 143.5}, {104.0, 41.0}}, label: 'Bridge'
+Other, {{0.0, 0.0}, {834.0, 1210.0}}, identifier: 'wawona-root'
+ScrollView, {{0.0, 246.0}, {312.0, 944.0}}, identifier: 'wawona-settings'
+ScrollView, {{0.0, 246.0}, {312.0, 589.5}}, identifier: 'wawona-settings-catalog'
+Button, {{16.0, 246.0}, {280.0, 52.0}}, identifier: 'settings-section-display', label: 'Display'
+Button, {{16.0, 298.0}, {280.0, 52.0}}, identifier: 'settings-section-input', label: 'Input'
+Button, {{16.0, 350.0}, {280.0, 52.0}}, identifier: 'settings-section-graphics', label: 'Graphics'
+Button, {{16.0, 402.0}, {280.0, 52.0}}, identifier: 'settings-section-environment', label: 'Env Vars'
+Button, {{16.0, 454.0}, {280.0, 52.0}}, identifier: 'settings-section-tags', label: 'Tags'
+Button, {{16.0, 506.0}, {280.0, 52.0}}, identifier: 'settings-section-icloudSync', label: 'iCloud Sync'
+Button, {{16.0, 558.0}, {280.0, 52.0}}, identifier: 'settings-section-permissions', label: 'Permissions'
+Button, {{16.0, 610.0}, {280.0, 52.0}}, identifier: 'settings-section-bridge', label: 'Bridge', Selected
+StaticText, {{62.0, 625.0}, {194.0, 22.0}}, label: 'Bridge'
+Button, {{16.0, 662.0}, {280.0, 52.0}}, identifier: 'settings-section-ssh', label: 'SSH'
+Button, {{16.0, 714.0}, {280.0, 52.0}}, identifier: 'settings-section-about', label: 'About'
+Button, {{16.0, 766.0}, {280.0, 52.0}}, identifier: 'settings-section-dependencies', label: 'Dependencies'
+ScrollView, {{312.0, 192.0}, {522.0, 998.0}}, identifier: 'wawona-settings-bridge'
+StaticText, {{332.0, 232.5}, {482.0, 118.0}}, label: 'Start the bridge on your external guest, then forward its control socket to this device. Choose the same socket in the machine profile. SSH forwards the connection to a remote host.'
+StaticText, {{348.0, 367.5}, {275.5, 22.0}}, label: 'Guest Runtime'
+Button, {{635.5, 360.5}, {162.5, 36.0}}, identifier: 'select-guestRuntime', label: 'Guest Runtime'
+StaticText, {{348.0, 417.5}, {151.0, 22.0}}, label: 'Control Socket'
+TextField, {{511.0, 417.5}, {287.0, 22.0}}, identifier: 'input-bridgeControlSock', label: 'Control Socket', placeholderValue: '/tmp/wawona-bridge.sock', value: /tmp/wawona-bridge...
+Switch, {{735.0, 460.5}, {63.0, 28.0}}, identifier: 'switch-rootlessWindows', label: 'Rootless Windows', value: 1
+StaticText, {{352.0, 202.0}, {442.0, 20.5}}, label: 'Bridge'
+Button, {{315.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{315.0, 36.0}, {107.0, 36.0}}, identifier: 'tab-machines', label: 'Machines'
+Button, {{422.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected
+Button, {{422.0, 36.0}, {97.0, 36.0}}, identifier: 'tab-settings', label: 'Settings', Selected
