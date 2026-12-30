@@ -45,7 +45,9 @@ observer_cleanup() {
   if test "$initial_rc" -ne 0; then exit "$initial_rc"; fi
   exit "$cleanup_rc"
 }
-if test "$profile" = product-layout-observer; then trap observer_cleanup EXIT; fi
+observer_profile=false
+case "$profile" in product-layout-observer|product-layout-ui-observer|gtk-layout-reference) observer_profile=true;; esac
+if test "$observer_profile" = true; then trap observer_cleanup EXIT; fi
 # Real per-session GNOME interface preference informs Exact's native appearance
 # watcher; GTK_THEME selects the matching toolkit theme, not a separate palette.
 test "$XDG_CONFIG_HOME" = "$RUNNER_TEMP/$profile-config"
@@ -62,7 +64,7 @@ cleanup() {
     test -z "$pid" || kill "$pid" 2>/dev/null || true
   done
 }
-if test "$profile" != product-layout-observer; then trap cleanup EXIT; fi
+if test "$observer_profile" != true; then trap cleanup EXIT; fi
 for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
 xdpyinfo >/dev/null
 test "$XDG_RUNTIME_DIR" = "$RUNNER_TEMP/$profile-wayland"
@@ -84,12 +86,16 @@ fi
 # tests above still use the runner's existing Rust toolchain home.
 # Observer-only diagnostic: native xdg configure/ack and surface protocol ledger.
 # Never enable protocol logging in normal product gates.
-if test "$profile" = product-layout-observer; then export WAYLAND_DEBUG=client; fi
+if test "$observer_profile" = true; then export WAYLAND_DEBUG=client; fi
 private_home="$RUNNER_TEMP/$profile-home"
 mkdir -m 700 "$private_home" "$private_home/data" "$private_home/state" "$private_home/cache"
-(cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT HOME="$private_home" XDG_DATA_HOME="$private_home/data" XDG_STATE_HOME="$private_home/state" XDG_CACHE_HOME="$private_home/cache" "$WAWONA_NATIVE_APP") > "$out/launch.log" 2>&1 &
+if test "$profile" = gtk-layout-reference; then
+  (exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT HOME="$private_home" XDG_DATA_HOME="$private_home/data" XDG_STATE_HOME="$private_home/state" XDG_CACHE_HOME="$private_home/cache" /usr/bin/python3 verification/linux-exact3/native-gtk-reference.py "$out") > "$out/launch.log" 2>&1 &
+else
+  (cd "$(dirname "$WAWONA_NATIVE_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT HOME="$private_home" XDG_DATA_HOME="$private_home/data" XDG_STATE_HOME="$private_home/state" XDG_CACHE_HOME="$private_home/cache" "$WAWONA_NATIVE_APP") > "$out/launch.log" 2>&1 &
+fi
 app=$!
-if test "$profile" = product-layout-observer; then export WWN_NATIVE_OBSERVER_APP_PID="$app"; fi
+if test "$observer_profile" = true; then export WWN_NATIVE_OBSERVER_APP_PID="$app"; fi
 sleep 5
 kill -0 "$app"
 xwininfo -root -tree > "$out/outer-native-window.txt"
@@ -98,7 +104,7 @@ test -n "$outer"
 # No EWMH window-name preflight: the actual observed XID is passed to the
 # accessible harness; only its keyboard step needs to focus Weston.
 printf '%s\n' "$outer" > "$out/outer-window-id.txt"
-if test "$profile" = product-pointer-1280 || test "$profile" = product-layout-observer; then
+if test "$profile" = product-pointer-1280 || test "$observer_profile" = true; then
   /usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width" 900
 else
   /usr/bin/python3 verification/linux-exact3/native-window-resize.py "$out" "$profile" "$outer" "$target_width"
@@ -106,6 +112,6 @@ fi
 /usr/bin/python3 verification/linux-exact3/native-interaction.py "$out" "$profile" "$outer"
 test "$native_rc" -eq 0
 kill -0 "$app"
-if test "$profile" = product-layout-observer; then exit 0; fi
+if test "$observer_profile" = true; then exit 0; fi
 kill "$app"; wait "$app" || true
 app=

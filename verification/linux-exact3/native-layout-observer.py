@@ -9,6 +9,9 @@ WIDTHS = (540,900,1280,900,540)
 
 def observe(api):
     out=api["OUT"]
+    reference=api["MODE"]=="gtk-layout-reference"
+    ui_only=api["MODE"]=="product-layout-ui-observer"
+    window_name="GTK stock reference" if reference else "Wawona"
     receipt=api["RECEIPT"]
     resize=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))
     shot,locate,vertical,mouse,pixels=(resize[k] for k in ("shot","locate","vertical_bounds","mouse","pixels"))
@@ -20,7 +23,10 @@ def observe(api):
     receipt["layoutObservations"]=ledger
     receipt["observerOnly"]=True
     receipt["grantAttempted"]=False
-    receipt["clientCheckpointPlan"]=[{"index":i,"width":w,"status":"not observed"} for i,w in enumerate(WIDTHS)]
+    receipt["uiOnly"]=ui_only
+    receipt["referenceOnly"]=reference
+    receipt["transportObserverParked"]=ui_only or reference
+    receipt["clientCheckpointPlan"]=[] if ui_only or reference else [{"index":i,"width":w,"status":"not observed"} for i,w in enumerate(WIDTHS)]
     receipt["configureAckVerified"]=False
     receipt["configureAckEvidence"]="Raw WAYLAND_DEBUG=client launch.log only; no serial-to-resize correlation asserted."
     expected_pid=int(api["os"].environ["WWN_NATIVE_OBSERVER_APP_PID"])
@@ -40,12 +46,12 @@ def observe(api):
                 frame=application.getChildAtIndex(fi)
                 if frame is None:continue
                 record=api["describe"](frame)
-                if record["role"]=="frame" and record["name"]=="Wawona" and api["visible"](record):
+                if record["role"]=="frame" and record["name"]==window_name and api["visible"](record):
                     candidates.append((application,frame,[ai,fi]))
-        if len(candidates)!=1:raise RuntimeError("expected one showing Wawona native frame")
+        if len(candidates)!=1:raise RuntimeError("expected one showing named native frame")
         application,frame,path=candidates[0]
         if application.get_process_id()!=expected_pid or frame.get_process_id()!=expected_pid:
-            raise RuntimeError("Wawona accessibility frame does not belong to launched frozen process")
+            raise RuntimeError("native accessibility frame does not belong to launched process")
         stack=[(frame,path)]
         nodes=[]
         while stack:
@@ -77,6 +83,18 @@ def observe(api):
             return lambda r:r["name"]==label and r["role"]==role
         def named_button(*labels):
             return lambda r:r["name"] in labels and r["role"] in ("push button","toggle button","button")
+        if reference:
+            measured=json.loads((out/"reference-current.json").read_text())
+            if measured["referenceOnly"] is not True or measured["pid"]!=expected_pid:
+                raise RuntimeError("reference measurement does not belong to mounted stock GTK process")
+            if abs(measured["windowSize"][0]-target)>16:
+                raise RuntimeError("stock GTK allocation did not settle to requested width")
+            if measured["route"]!=route or measured["selection"]!=("Desktop Linux" if route=="machines" else "Display"):
+                raise RuntimeError("reference route/selection mismatch")
+            needed={"sidebar","detail","selectedRow","title","search","primaryAction","sortFilter"} if route=="machines" else {"sidebar","detail","selectedRow","title","settingControl"}
+            if not needed.issubset(measured["widgets"]) or any(min(measured["widgets"][k][2:])<=0 for k in needed):
+                raise RuntimeError("incomplete mounted reference geometry")
+            return {"presentation":"stock-gtk-reference","measured":measured}
         # The frozen Contract actually declares Linux isDesktop and isWide;
         # nevertheless observe a possible narrow native compact projection as
         # a distinct diagnostic outcome, never demand both route presentations.
@@ -199,19 +217,33 @@ def observe(api):
     # compact detail navigation cannot conflict with the existing connector.
     resize_to(900,"setup-machines-wide")
     wait(button(name("Settings")),"observer-settings")
-    wait(name("Search machines"),"observer-machines")
-    click(button(lambda r:r["name"].startswith("Desktop Linux,")),"observer-machine")
-    wait(lambda r:r["name"].startswith("Desktop Linux,") and "Current item" in r["description"],"observer-machine-selected")
+    if not reference:
+        wait(name("Search machines"),"observer-machines")
+        click(button(lambda r:r["name"].startswith("Desktop Linux,")),"observer-machine")
+        wait(lambda r:r["name"].startswith("Desktop Linux,") and "Current item" in r["description"],"observer-machine-selected")
     for i,w in enumerate(WIDTHS):sample("machines",i,w)
     resize_to(900,"restore-machines-wide-before-settings")
     receipt["machinesSelectionRestoredBeforeSettings"]=route_state(tree(),"machines",900)
     click(button(name("Settings")),"observer-settings-open")
-    click(button(name("Display")),"observer-display")
-    wait(lambda r:"Force Server-Side Decorations" in r["name"],"observer-display-fields")
+    if not reference:
+        click(button(name("Display")),"observer-display")
+        wait(lambda r:"Force Server-Side Decorations" in r["name"],"observer-display-fields")
     for i,w in enumerate(WIDTHS):sample("settings",i,w)
     resize_to(900,"restore-settings-wide-before-client")
     receipt["settingsSelectionRestoredBeforeClient"]=route_state(tree(),"settings",900)
+    if reference:
+        receipt["referenceOnly"]=True
+        receipt["referenceGeometryComplete"]=True
+        return
     click(button(lambda r:r["name"] in ("Done","Close Settings")),"observer-setting-close")
+    wait(name("Search machines"),"observer-return-machines")
+    if ui_only:
+        receipt["uiOnly"]=True
+        receipt["machinesSelectionRestoredAfterSettings"]=route_state(tree(),"machines",900)
+        receipt["nativeLayoutEvidenceComplete"]=True
+        receipt["desktopWideContractMatchesObserved"]=all(r["verifiedRouteState"].get("desktopWideContractMatchesObserved",True) for r in ledger if r.get("route") in ("machines","settings"))
+        if not receipt["desktopWideContractMatchesObserved"]:raise RuntimeError("desktop presentation mismatch")
+        return
     endpoint,_=api["connect_product_bridge"]()
     for i,w in enumerate(WIDTHS):sample("client",i,w)
     api["close_product_bridge"](endpoint,"observer-session-closed")
