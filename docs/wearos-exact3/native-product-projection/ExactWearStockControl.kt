@@ -5,7 +5,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +67,8 @@ fun ExactWearStockControl(
             ) else ButtonDefaults.buttonColors()
             Button(
                 label = label, secondaryLabel = secondary, icon = icon,
-                onClick = action, enabled = row.enabled, modifier = control,
+                onClick = action, enabled = row.enabled,
+                modifier = modifier.exactWearCommandSemantics(row, action),
                 colors = colors, transformation = transformation,
             )
         }
@@ -77,4 +83,31 @@ fun ExactWearStockControl(
         WearCatalogProjection.Kind.Information -> Text(row.labels.joinToString("\n"), modifier = control)
         WearCatalogProjection.Kind.Radio -> error("No native radio group admission")
     }
+}
+
+/**
+ * Expose a Command row as one clickable Button node named by the Contract's
+ * aria-label, as other platforms do.
+ *
+ * A merging node that keeps semantic children gets its role and content
+ * description moved onto synthetic child nodes (SemanticsNode.emitFakeNodes
+ * in compose-ui 1.10.6). So the stock Button's merged Row showed up as a
+ * nameless View, and its name and Button class sat on separate children.
+ * Clearing the descendants keeps the row a leaf, which keeps both on the
+ * clickable node.
+ *
+ * The clearing node sits at the head of the chain and the LayoutNode folds
+ * tail to head, so it replaces the Button's own click semantics. That is
+ * why the click, role and enabled state are restated here. Pointer input
+ * and the drawn label text are unchanged.
+ */
+internal fun Modifier.exactWearCommandSemantics(
+    row: WearCatalogProjection.Row,
+    onClick: () -> Unit,
+): Modifier = clearAndSetSemantics {
+    contentDescription = row.accessibleLabel
+    role = Role.Button
+    if (row.selected) selected = true
+    if (!row.enabled) disabled()
+    onClick { onClick(); true }
 }

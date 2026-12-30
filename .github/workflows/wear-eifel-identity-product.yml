@@ -10,6 +10,8 @@ on:
       - '.github/workflows/wear-eifel-identity-product.yml'
       - 'scripts/verify-wear-product-carrier.sh'
       - 'scripts/wear_list_measure.py'
+      - 'docs/wearos-exact3/native-product-projection/ExactWearStockControl.kt'
+      - 'docs/wearos-exact3/native-product-projection/ExactWearStockControlSemanticsTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +20,173 @@ concurrency:
   group: wear-eifel-identity-product
   cancel-in-progress: false
 jobs:
+  stock-sdk:
+    # Ben's wear-native-catalog-projection.yml build (run 52577036432 at 062c0408,
+    # whose workflow and AAR Kotlin match this branch's base), rebuilt here from
+    # this commit's ExactWearStockControl.kt so the APK carries the Command row
+    # accessibility semantics.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          repository: Wawona/Wawona
+          run-id: 51965562872
+          github-token: ${{ github.token }}
+          name: wear-exact-gradle-host-export
+          path: canonical-host
+      - name: Validate actual host class archive and source receipt
+        run: |
+          set -euo pipefail
+          mkdir -p proof
+          test "$(cat canonical-host/source.txt)" = 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          (cd canonical-host/host && sha256sum -c sha256.txt)
+          printf '%s  %s\n' 756cf92fb874e15feec00993492c7084831b55b163e42c1d37172a1b2128c158 canonical-host/host/app-classes.jar | sha256sum -c
+          git rev-parse HEAD > proof/evidence-commit.txt
+          cp canonical-host/source.txt proof/host-source.txt
+          jar tf canonical-host/host/app-classes.jar > proof/host-classes.txt
+          grep -Fx exact/android/SceneState.class proof/host-classes.txt
+          grep -Fx exact/android/SceneNode.class proof/host-classes.txt
+      - name: Install pinned compiler and native Wear SDK
+        run: |
+          set -euo pipefail
+          pin=1342cf3abfaa40e21c12c6c98e6d11921da5de8e
+          git init wear-exact
+          git -C wear-exact remote add origin https://github.com/Wawona/exact.git
+          git -C wear-exact fetch --depth=1 origin "$pin"
+          git -C wear-exact checkout --detach FETCH_HEAD
+          test "$(git -C wear-exact rev-parse HEAD)" = "$pin"
+          git -C wear-exact fetch --depth=1 origin 789dd9b88d81dc3852387bc7228969dd1d16b70a
+          path=android/hybrid/app/src/main/java/exact/android/Scene.kt
+          git -C wear-exact show 789dd9b88d81dc3852387bc7228969dd1d16b70a:"$path" | cmp - "wear-exact/$path"
+          printf '%s\n' "$pin" > proof/sdk-source.txt
+          sha256sum "wear-exact/$path" > proof/scene-source.sha256
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0'
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-9.4.1/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 2 https://github.com/JetBrains/kotlin/releases/download/v2.3.20/kotlin-compiler-2.3.20.zip -o "$RUNNER_TEMP/kotlin.zip"
+          printf '%s  %s\n' 222ba516cdc4052ce0be9d2ec6adf3c5c64fc53156d7dd91d1f5317809431b98 "$RUNNER_TEMP/kotlin.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/kotlin.zip" -d "$RUNNER_TEMP/kotlin"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlin/kotlinc" >> "$GITHUB_ENV"
+      - name: Compile and exercise generic projection against genuine shipped Scene classes
+        run: |
+          set -euo pipefail
+          candidate=docs/wearos-exact3/native-product-projection
+          classpath="$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar:$ANDROID_HOME/platforms/android-36/android.jar"
+          sha256sum "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" "$candidate/ExactWearStockRenderer.kt" "$candidate/ExactWearStockRendererFactoryImpl.kt" > proof/candidate-source.sha256
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$classpath" "$candidate/WearCatalogProjection.kt" "$candidate/WearCatalogProjectionTest.kt" -d "$RUNNER_TEMP/projection-tests.jar" 2>&1 | tee proof/projection-compile.log
+          java -cp "$classpath:$RUNNER_TEMP/projection-tests.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.WearCatalogProjectionTest 2>&1 | tee proof/projection-test.log
+          sha256sum "$RUNNER_TEMP/projection-tests.jar" > proof/projection-test.sha256
+      - name: Compile actual stock Wear Material3 controls and native scene transformation against locked SDK
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          dest="$sdk/src/main/java/exact/android"
+          candidate=docs/wearos-exact3/native-product-projection
+          mkdir -p "$dest"
+          cp "$candidate/ExactWearStockControl.kt" "$candidate/ExactWearRowTransform.kt" "$dest/"
+          cp "$candidate/ExactWearStockRendererFactoryImpl.kt" "$sdk/src/main/java/exact/wear/material3/"
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar:$ANDROID_HOME/platforms/android-36/android.jar" "$candidate/WearCatalogProjection.kt" "$candidate/ExactWearStockRenderer.kt" -d "$RUNNER_TEMP/host-wear-api.jar"
+          # This product-host candidate must not contain the previous fixed
+          # reference screen or a second TransformingLazyColumn layout owner.
+          rm "$sdk/src/main/java/exact/wear/material3/WearMaterialScreen.kt"
+          # The public authored SceneNode dimensions are compile-verified separately.
+          # The verified Exact host jar is compile-only. It must never be
+          # carried into the Wear SDK AAR or duplicate runtime host classes.
+          printf '\ndependencies { compileOnly(files("%s", "%s")) }\n' "$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar" "$RUNNER_TEMP/host-wear-api.jar" >> "$sdk/build.gradle.kts"
+          gradle -p "$sdk" --no-daemon --max-workers=2 --console=plain --dependency-verification=strict exactMaterialRuntimeAudit 2>&1 | tee proof/sdk-build.log
+          cmp "$sdk/build/wear-runtime.tsv" wear-exact/docs/wearos-exact3/material3-sdk-008/wear-runtime.tsv
+          mapfile -t aars < <(find "$sdk/build/outputs/aar" -name '*-release.aar' -type f)
+          test "${#aars[@]}" -eq 1
+          cp "${aars[0]}" proof/native-wear-catalog-candidate.aar
+          unzip -p proof/native-wear-catalog-candidate.aar classes.jar > "$RUNNER_TEMP/catalog.jar"
+          jar tf "$RUNNER_TEMP/catalog.jar" > proof/catalog-sdk-classes.txt
+          grep -Fx exact/wear/material3/ExactWearStockRendererFactoryImpl.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/WearCatalogProjection.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/ExactWearStockRenderer.class proof/catalog-sdk-classes.txt
+          cp "$RUNNER_TEMP/host-wear-api.jar" proof/host-wear-api.jar
+          grep -Fx exact/android/ExactWearStockControlKt.class proof/catalog-sdk-classes.txt
+          grep -Fx exact/android/ExactWearRowTransform.class proof/catalog-sdk-classes.txt
+          grep -Fx exact/android/ExactWearRowFrame.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/NativeWearCatalogContentKt.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/wear/material3/WearMaterialScreen.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/SceneState.class proof/catalog-sdk-classes.txt
+          ! grep -Fx exact/android/ExactActivity.class proof/catalog-sdk-classes.txt
+          sha256sum proof/native-wear-catalog-candidate.aar > proof/catalog-aar.sha256
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run; physical-watch=not-run' > proof/status.txt
+      - name: Exercise Command row accessibility semantics against the AAR's compiled control
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          candidate=docs/wearos-exact3/native-product-projection
+          grep -Fx exact/android/ExactWearStockControlKt.class proof/catalog-sdk-classes.txt
+          # Locked runtime classes, located in the Gradle cache by the digests in wear-runtime.tsv.
+          cp="$RUNNER_TEMP/catalog.jar:$RUNNER_TEMP/host-wear-api.jar:$GITHUB_WORKSPACE/canonical-host/host/app-classes.jar"
+          mkdir -p "$RUNNER_TEMP/runtime"
+          while IFS=$'\t' read -r module filename digest; do
+            archive=""
+            while IFS= read -r file; do
+              if printf '%s  %s\n' "$digest" "$file" | sha256sum -c --status; then archive="$file"; break; fi
+            done < <(find "$HOME/.gradle/caches" -type f -name "$filename")
+            test -n "$archive" || { echo "missing locked runtime $module $filename"; exit 1; }
+            case "$filename" in
+              *.aar) if unzip -l "$archive" classes.jar >/dev/null 2>&1; then unzip -p "$archive" classes.jar > "$RUNNER_TEMP/runtime/$digest.jar"; cp="$cp:$RUNNER_TEMP/runtime/$digest.jar"; fi ;;
+              *.jar) cp="$cp:$archive" ;;
+            esac
+          done < "$sdk/build/wear-runtime.tsv"
+          cp="$cp:$ANDROID_HOME/platforms/android-36/android.jar"
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -Xfriend-paths="$RUNNER_TEMP/catalog.jar" -classpath "$cp" "$candidate/ExactWearStockControlSemanticsTest.kt" -d "$RUNNER_TEMP/semantics-test.jar" 2>&1 | tee proof/command-semantics-compile.log
+          java -cp "$cp:$RUNNER_TEMP/semantics-test.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.ExactWearStockControlSemanticsTest | tee proof/command-semantics-test.log
+          grep -F 'all PASS' proof/command-semantics-test.log
+      - name: Verify scene progress is passed without standalone list ownership
+        run: |
+          set -euo pipefail
+          sdk=wear-exact/apps/wear-material3-reference/modules/wear-material3/android/SDK
+          read -r module filename digest < <(awk '$1 ~ /^androidx\.wear\.compose:compose-foundation:/ {print $1,$2,$3;exit}' "$sdk/build/wear-runtime.tsv")
+          archive=""
+          while IFS= read -r file; do
+            if printf '%s  %s\n' "$digest" "$file" | sha256sum -c --status; then archive="$file"; break; fi
+          done < <(find "$HOME/.gradle/caches/modules-2/files-2.1" -type f -name "$filename")
+          test -n "$archive"
+          unzip -p "$archive" classes.jar > "$RUNNER_TEMP/wear-foundation.jar"
+          cat > "$RUNNER_TEMP/SceneProgressTest.kt" <<'KT'
+          package exact.android
+          fun main() {
+              fun checkRow(y: Float, h: Float, top: Float, bottom: Float) {
+                  val p = ExactWearRowFrame(y,y+h,0f,200f).scrollProgress()
+                  check(p.isSpecified)
+                  check(kotlin.math.abs(p.topOffsetFraction-top)<0.0001f)
+                  check(kotlin.math.abs(p.bottomOffsetFraction-bottom)<0.0001f)
+              }
+              checkRow(0f,40f,0f,0.2f)
+              checkRow(80f,40f,0.4f,0.6f)
+              checkRow(160f,40f,0.8f,1f)
+              checkRow(-20f,40f,-0.1f,0.1f)
+              check(runCatching { ExactWearRowFrame(0f,40f,0f,0f) }.isFailure)
+              println("Exact row/viewport geometry -> stock SDK scroll progress: edge, center, offscreen, invalid all PASS")
+          }
+          KT
+          cp="$RUNNER_TEMP/catalog.jar:$RUNNER_TEMP/wear-foundation.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar"
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$cp" "$RUNNER_TEMP/SceneProgressTest.kt" -d "$RUNNER_TEMP/progress.jar"
+          java -cp "$cp:$RUNNER_TEMP/progress.jar" exact.android.SceneProgressTestKt | tee proof/scene-progress-test.log
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; scene-progress=verified; command-row-semantics=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run' > proof/status.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eifel-wear-stock-sdk
+          path: proof/
+          retention-days: 7
+          if-no-files-found: error
   admission:
+    needs: stock-sdk
     runs-on: ubuntu-24.04
     timeout-minutes: 85
     env:
@@ -108,10 +276,7 @@ jobs:
           printf 'declared=%s\nprobe=%s\nfetch_exit=%s\n' "$declared" "$framework" "$fetch_rc" > proof/framework-pins.txt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          repository: Wawona/Wawona
-          run-id: 52577036432
-          github-token: ${{ github.token }}
-          name: wear-stock-row-geometry-candidate
+          name: eifel-wear-stock-sdk
           path: checked-stock-sdk
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -127,6 +292,9 @@ jobs:
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
           grep -F 'stock-factory=compiled' checked-stock-sdk/status.txt
+          grep -F 'command-row-semantics=verified' checked-stock-sdk/status.txt
+          test "$(cat checked-stock-sdk/evidence-commit.txt)" = "$GITHUB_SHA"
+          grep -F 'exactWearCommandSemantics' "$prefix/ExactWearStockControl.kt"
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           test "$(git -C wear-exact rev-parse HEAD)" = "$framework"

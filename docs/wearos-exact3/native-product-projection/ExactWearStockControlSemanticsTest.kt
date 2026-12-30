@@ -1,0 +1,97 @@
+package exact.android
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.SemanticsModifierNode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+
+/**
+ * JVM check of the Command row semantics against the real compose-ui
+ * 1.10.6 modifier nodes.
+ *
+ * The fold copies LayoutNode.calculateSemanticsConfiguration (tail to head,
+ * a clearing node resets). The stock Button's click is modeled by the
+ * merging Role.Button + OnClick node it adds. Rendering and accessibility
+ * dumps happen only on the emulator.
+ */
+object ExactWearStockControlSemanticsTest {
+    private fun fold(modifier: Modifier): SemanticsConfiguration {
+        val nodes = modifier.foldIn(mutableListOf<SemanticsModifierNode>()) { acc, element ->
+            val node = (element as? ModifierNodeElement<*>)?.create()
+            if (node is SemanticsModifierNode) acc.add(node)
+            acc
+        }
+        var config = SemanticsConfiguration()
+        for (node in nodes.asReversed()) {
+            if (node.shouldClearDescendantSemantics) {
+                config = SemanticsConfiguration()
+                config.isClearingSemantics = true
+            }
+            if (node.shouldMergeDescendantSemantics) config.isMergingSemanticsOfDescendants = true
+            with(node) { config.applySemantics() }
+        }
+        return config
+    }
+
+    /** What the stock Wear Material3 Button's combinedClickable contributes. */
+    private val stockButtonClick = Modifier.semantics(mergeDescendants = true) {
+        role = Role.Button
+        onClick { true }
+    }
+
+    private fun row(label: String, enabled: Boolean = true, selected: Boolean = false) =
+        WearCatalogProjection.Row(
+            target = WearCatalogProjection.Target(8, 3, 3), identity = 3 to 3,
+            kind = WearCatalogProjection.Kind.Command,
+            labels = listOf("Apple Container", "Apple Container · bridge"),
+            accessibleLabel = label, symbols = emptyList(),
+            enabled = enabled, selected = selected, checked = false,
+        )
+
+    /** The accessibility delegate's choices for the row's clickable node, given its unmerged config. */
+    private fun SemanticsConfiguration.dumped(hasSemanticChildren: Boolean): Triple<String?, String?, Boolean> {
+        val leaf = isClearingSemantics || !hasSemanticChildren
+        val role = getOrElseNullable(SemanticsProperties.Role) { null }
+        val className = if (role == Role.Button && leaf) "android.widget.Button" else "android.view.View"
+        val description = if (!isMergingSemanticsOfDescendants || leaf)
+            getOrElseNullable(SemanticsProperties.ContentDescription) { null }?.firstOrNull() else null
+        return Triple(className, description, contains(SemanticsActions.OnClick))
+    }
+
+    @JvmStatic fun main(args: Array<String>) {
+        val label = "Apple Container, Apple Container · bridge, Container"
+        var clicks = 0
+        val fixed = fold(Modifier.exactWearCommandSemantics(row(label)) { clicks++ }.then(stockButtonClick))
+        check(fixed.isClearingSemantics) { "row must not keep semantic children" }
+        check(fixed.getOrElseNullable(SemanticsProperties.Role) { null } == Role.Button)
+        check(fixed.getOrElseNullable(SemanticsProperties.ContentDescription) { null } == listOf(label))
+        check(!fixed.contains(SemanticsProperties.Disabled))
+        check(!fixed.contains(SemanticsProperties.Selected))
+        check(fixed.dumped(hasSemanticChildren = true) == Triple("android.widget.Button", label, true)) {
+            "dump: ${fixed.dumped(true)}"
+        }
+        check(fixed[SemanticsActions.OnClick].action!!.invoke() && clicks == 1) { "a11y click must reach the row action" }
+
+        val disabled = fold(Modifier.exactWearCommandSemantics(row(label, enabled = false)) {}.then(stockButtonClick))
+        check(disabled.contains(SemanticsProperties.Disabled))
+        val selected = fold(Modifier.exactWearCommandSemantics(row(label, selected = true)) {}.then(stockButtonClick))
+        check(selected.getOrElseNullable(SemanticsProperties.Selected) { null } == true)
+
+        // Negative control: the previous row modifier left the merged Button
+        // with children, so its name and class moved to synthetic children.
+        val previous = fold(Modifier.semantics { contentDescription = label }.then(stockButtonClick))
+        check(previous.dumped(hasSemanticChildren = true) == Triple("android.view.View", null, true)) {
+            "previous: ${previous.dumped(true)}"
+        }
+        println("Wear Command row semantics: one clickable android.widget.Button named by aria-label; enabled, disabled, selected, a11y click, previous-split control all PASS")
+    }
+}
