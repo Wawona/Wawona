@@ -662,7 +662,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -689,10 +689,14 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse HEAD^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
+          test "$(git rev-parse HEAD^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 62e10c19be2f0f14283dbd877a59f9bdabf76ea6
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
           git merge-base --is-ancestor "$base" HEAD
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^ HEAD)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^ HEAD^ | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
           printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/backend.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/scroll.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/flex-scroll-geometry.contract | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           test "$(git -C exact-candidate rev-parse HEAD)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
@@ -740,8 +744,15 @@ jobs:
         run: |
           set -euo pipefail
           cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
-          cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
-          cargo build --locked --offline -p exact-linux --bin exact-linux-desktop --features desktop 2>&1 | tee ../evidence/fixture-host-build.txt
+          # CLI keeps its ordinary source-build configuration. GTK's generated
+          # ChromeItem/native scene catalogue requires the same two cfgs as
+          # the canonical local native-view provider and native GTK tests.
+          for binary in target/debug/exact target/debug/exact-linux-desktop; do test ! -e "$binary" && test ! -L "$binary"; done
+          env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          printf '%s\n' '--cfg exact_native --cfg exact_scene_admission' > ../evidence/fixture-host-rustflags.txt
+          env -u CARGO_ENCODED_RUSTFLAGS -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_BUILD_TARGET RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo build --locked --offline -p exact-linux --bin exact-linux-desktop --features desktop 2>&1 | tee ../evidence/fixture-host-build.txt
+          target/debug/exact-linux-desktop --protocol | tee ../evidence/fixture-host-protocol.txt
+          grep -Eq '^linux-x86_64/gtk4-v13/.+/[[:xdigit:]]{16}/[[:xdigit:]]{16}/plain-v2$' ../evidence/fixture-host-protocol.txt
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
           sha256sum target/debug/exact target/debug/exact-linux-desktop target/debug/linux-sdk/script-Provider.lock target/debug/linux-sdk-receipt.json > ../evidence/exact-host-sha256.txt
           python3 - <<'PY_SDK'
