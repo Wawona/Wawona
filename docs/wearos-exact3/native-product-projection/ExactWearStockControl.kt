@@ -56,12 +56,16 @@ fun ExactWearStockControl(
     }
     val icon: (@Composable BoxScope.() -> Unit)? =
         if (row.symbols.isEmpty()) null else ({ Row { row.symbols.forEach { paintSymbol(it) } } })
+    // A two-line Button is stock's: one line of label, one of secondary label, each
+    // ellipsized (the reference on square: "Apple Cont…" over "Apple Contai…"). A
+    // one-label row may wrap to three lines, as stock's does.
+    val lines = if (row.labels.size > 1) 1 else 3
     val secondary: (@Composable RowScope.() -> Unit)? =
         if (row.labels.size <= 1) null else ({
-            Text(row.labels.drop(1).joinToString("\n"), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(row.labels.drop(1).joinToString("\n"), maxLines = lines, overflow = TextOverflow.Ellipsis)
         })
     val label: @Composable RowScope.() -> Unit = {
-        Text(row.labels.first(), maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(row.labels.first(), maxLines = lines, overflow = TextOverflow.Ellipsis)
     }
     val action = { row.target?.let(onPress); Unit }
     when (row.kind) {

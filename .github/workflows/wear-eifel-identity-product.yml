@@ -3,10 +3,10 @@ name: Wawona Wear product APK with committed identity fix (eifel)
 # (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738, round fill
 # a361f1e8, Wear dark surface ef6a6021, black Wear page 7c21ef11, all on
 # eifel/wear-identity-fix) and the
-# product 7eae186d (4c0c672e plus the stock Wear OS list structure a06283f5,
+# product 19f03d33 (4c0c672e plus the stock Wear OS list structure a06283f5,
 # stock margins and two-line rows 2509f668, the stock button group b1d014d7,
 # the stock 4 dp row gap 838a5b51, stock header density 56c45f5a and the
-# EdgeButton Add with stock group inset 7eae186d; its Plan is
+# EdgeButton Add with stock group inset 7eae186d and its accent ink 19f03d33; its Plan is
 # built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
 on:
   push:
@@ -253,9 +253,10 @@ jobs:
           # Stock Wear OS list structure a06283f5, stock margins and two-line rows
           # 2509f668, the stock button group b1d014d7, the stock 4 dp row gap
           # 838a5b51, stock header density 56c45f5a, then the EdgeButton Add and stock group
-          # inset 7eae186d (eifel/wear-stock-contract), on the approved back-selector
+          # inset 7eae186d, then its accent ink 19f03d33 (eifel/wear-stock-contract), on the approved back-selector
           # product 4c0c672e; only app.contract changes.
-          product=7eae186d0285363e460ebb0ea31b9882f0db0edc
+          product=19f03d3391e6091fde5e07df3a8b46347f256008
+          edge=7eae186d0285363e460ebb0ea31b9882f0db0edc
           density=56c45f5a9cd1882538b9ee8204a1e3524e92ebf0
           gap=838a5b51b54bddd99b7c1b5c80f750149fa64683
           group=b1d014d78630c977c1b21b9dcca55e150aa4f538
@@ -266,16 +267,17 @@ jobs:
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           git init product
           git -C product remote add origin https://github.com/Wawona/Wawona.git
-          git -C product fetch --depth=7 origin "$product"
+          git -C product fetch --depth=8 origin "$product"
           git -C product fetch --depth=1 origin "$base"
           git -C product checkout --detach "$product"
           test "$(git -C product rev-parse HEAD)" = "$product"
-          test "$(git -C product rev-parse HEAD^)" = "$density"
-          test "$(git -C product rev-parse HEAD~2)" = "$gap"
-          test "$(git -C product rev-parse HEAD~3)" = "$group"
-          test "$(git -C product rev-parse HEAD~4)" = "$margins"
-          test "$(git -C product rev-parse HEAD~5)" = "$stock"
-          test "$(git -C product rev-parse HEAD~6)" = "$parent"
+          test "$(git -C product rev-parse HEAD^)" = "$edge"
+          test "$(git -C product rev-parse HEAD~2)" = "$density"
+          test "$(git -C product rev-parse HEAD~3)" = "$gap"
+          test "$(git -C product rev-parse HEAD~4)" = "$group"
+          test "$(git -C product rev-parse HEAD~5)" = "$margins"
+          test "$(git -C product rev-parse HEAD~6)" = "$stock"
+          test "$(git -C product rev-parse HEAD~7)" = "$parent"
           test "$(git -C product diff --name-only "$parent" "$product")" = apps/wawona-exact3/app.contract
           git -C product diff "$parent" "$product" -- apps/wawona-exact3/app.contract > proof/stock-wear-contract.diff
           git -C product rev-parse "$parent:apps/wawona-exact3/app.contract" > proof/parent-contract-blob.txt
