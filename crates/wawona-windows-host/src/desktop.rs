@@ -2629,15 +2629,15 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                 // clear the surface that just lost focus, never a different one.
                 let cancel_ok =
                     cancel && (*keyboard_focus == Some(surface) || keyboard_focus.is_none());
-                if (current && focused || cancel_ok) && core.text_input_is_enabled() {
-                    if cancel {
-                        core.text_input_preedit_string("", 0, 0);
-                    } else if preedit {
-                        core.text_input_preedit_string(&text, cursor_begin, cursor_end);
-                    } else if !text.is_empty() {
-                        core.text_input_commit_string(&text);
-                        core.text_input_preedit_string("", 0, 0);
-                    }
+                if current && focused || cancel_ok {
+                    crate::inject::text_input(
+                        core,
+                        &text,
+                        preedit,
+                        cancel,
+                        cursor_begin,
+                        cursor_end,
+                    );
                 }
             }
             HostInput::DragEnter {

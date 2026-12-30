@@ -11,8 +11,11 @@
 //!
 //! The desktop host's clipboard bridge ([crate::clipboard]) is synced on
 //! every turn; its listener window lives on the UI thread (see presenter.rs).
+//! IME text arrives through the same queue and is applied with the desktop
+//! host's text-input code; the focused client's text field goes back to the
+//! presenter ([TextField]), which places and opens its IME context.
 
-use super::input::{Pending, Router};
+use super::input::{Pending, Router, TextField};
 use super::model::{Delivery, Message, Scale, Session, SlotGuard, Toplevels, Unavailable};
 use crate::frame::ShmFrame;
 use crate::input::HostInput;
@@ -269,6 +272,13 @@ fn run(
         // focus: Windows text is offered to the focused client, and text a
         // client copies goes to the Windows clipboard.
         crate::clipboard::sync(&core, keyboard_focus.is_some());
+        let field = text_field(&core, keyboard_focus);
+        if input
+            .lock()
+            .is_ok_and(|mut pending| pending.set_field(field))
+        {
+            waker.wake();
+        }
         let pending = core.take_pending_commits();
         let scene = core.get_render_scene();
         let shown = tops.current();
@@ -338,8 +348,24 @@ fn route_pending(router: &mut Router, input: &Mutex<Pending>) -> Vec<HostInput> 
         .collect()
 }
 
+/// The text-input state of the client with keyboard focus.
+fn text_field(core: &wawona::WawonaCore, keyboard_focus: Option<u64>) -> TextField {
+    let Some(id) = keyboard_focus else {
+        return TextField::default();
+    };
+    let (_hint, purpose) = core.text_input_get_content_type();
+    TextField::new(
+        core.text_input_is_enabled(),
+        purpose,
+        core.text_input_get_cursor_rect(),
+        crate::inject::presented_origin(core, wawona::WindowId::new(id)),
+    )
+}
+
 /// Inject routed seat events with the desktop host's code. Focus is handled
-/// here without the desktop host's IME step: the embedded view has no IME.
+/// here without the desktop host's IME step: the presenter's window
+/// procedure cancels composition on focus loss and queues that cancel ahead
+/// of the focus change.
 fn deliver(
     core: &wawona::WawonaCore,
     seat: Vec<HostInput>,
@@ -359,6 +385,29 @@ fn deliver(
             HostInput::Focus { focused: false, .. } => {
                 core.set_window_activated(window, false, true);
                 crate::inject::focus_out(core, window, now, keyboard_focus);
+            }
+            HostInput::Text {
+                surface,
+                text,
+                preedit,
+                cancel,
+                cursor_begin,
+                cursor_end,
+                ..
+            } => {
+                // The router sends composition only to the entered toplevel.
+                // A cancel only clears a preedit, so it may follow a focus change.
+                if cancel || *keyboard_focus == Some(surface) {
+                    crate::inject::text_input(
+                        core,
+                        &text,
+                        preedit,
+                        cancel,
+                        cursor_begin,
+                        cursor_end,
+                    );
+                }
+                continue;
             }
             other => {
                 crate::inject::seat(core, &other, now, keyboard_focus);

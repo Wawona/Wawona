@@ -30,7 +30,7 @@ pub enum Cancel {
 }
 
 /// One input event from the presenter window, in logical surface pixels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Input {
     Motion { x: i32, y: i32 },
     Leave,
@@ -40,6 +40,19 @@ pub enum Input {
     Modifiers { depressed: u32 },
     Focus { focused: bool },
     Cancel(Cancel),
+    Text(Composition),
+}
+
+/// IME composition from the desktop host's IMM code, as in
+/// [crate::input::HostInput::Text]: a preedit update, a commit, or a cancel
+/// that clears the preedit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Composition {
+    pub text: String,
+    pub preedit: bool,
+    pub cancel: bool,
+    pub cursor_begin: i32,
+    pub cursor_end: i32,
 }
 
 impl Input {
@@ -54,13 +67,26 @@ impl Input {
                 | Self::Modifiers { .. }
                 | Self::Focus { .. }
                 | Self::Cancel(_)
+                | Self::Text(_)
+        )
+    }
+
+    /// A preedit update that only the newest of a run needs to reach the client.
+    fn is_preedit(&self) -> bool {
+        matches!(
+            self,
+            Self::Text(Composition {
+                preedit: true,
+                cancel: false,
+                ..
+            })
         )
     }
 }
 
 /// An [Input] with the generation of the presenter that saw it and the
 /// toplevel it was showing (0 when nothing was shown yet).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stamped {
     pub generation: u64,
     pub toplevel: u64,
@@ -89,11 +115,13 @@ pub struct InputStats {
     pub held_buttons: usize,
 }
 
-/// The queue from the presenter window to the compositor thread.
+/// The queue from the presenter window to the compositor thread, which
+/// also hands back its counters and the focused text field.
 #[derive(Debug, Default)]
 pub struct Pending {
     items: VecDeque<Stamped>,
     stats: InputStats,
+    field: TextField,
 }
 
 impl Pending {
@@ -101,12 +129,13 @@ impl Pending {
         if let Some(last) = self.items.back_mut() {
             let same = last.generation == event.generation && last.toplevel == event.toplevel;
             // Only adjacent motion merges, so motion never moves across a
-            // button or key; only the newest modifier state matters.
+            // button or key; only the newest modifier state and the newest
+            // of a run of preedit updates matter.
             let merge = matches!(
-                (last.input, event.input),
+                (&last.input, &event.input),
                 (Input::Motion { .. }, Input::Motion { .. })
                     | (Input::Modifiers { .. }, Input::Modifiers { .. })
-            );
+            ) || (last.input.is_preedit() && event.input.is_preedit());
             if same && merge {
                 last.input = event.input;
                 self.stats.coalesced += 1;
@@ -157,6 +186,95 @@ impl Pending {
 
     pub fn stats(&self) -> InputStats {
         self.stats
+    }
+
+    /// The compositor thread publishes the focused text field. Returns
+    /// whether it changed, so the presenter is woken only then.
+    pub fn set_field(&mut self, field: TextField) -> bool {
+        let changed = self.field != field;
+        self.field = field;
+        changed
+    }
+
+    pub fn field(&self) -> TextField {
+        self.field
+    }
+}
+
+/// The Wayland text-input state of the client with keyboard focus, which the
+/// presenter applies to its IME context on the UI thread: whether IME is
+/// enabled, and where the candidate window goes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TextField {
+    pub enabled: bool,
+    /// A password or PIN field: IME stays closed.
+    pub hidden: bool,
+    /// The text cursor in surface-local logical pixels (x, y, width, height).
+    pub cursor: (i32, i32, i32, i32),
+    /// Added to the cursor for a client-side decorated toplevel, whose
+    /// presented buffer includes its decoration.
+    pub origin: (i32, i32),
+}
+
+impl TextField {
+    /// zwp_text_input_v3 content purposes that hide what is typed.
+    const PURPOSE_PASSWORD: u32 = 8;
+    const PURPOSE_PIN: u32 = 9;
+
+    pub fn new(
+        enabled: bool,
+        purpose: u32,
+        cursor: (i32, i32, i32, i32),
+        origin: (i32, i32),
+    ) -> Self {
+        Self {
+            enabled,
+            hidden: matches!(purpose, Self::PURPOSE_PASSWORD | Self::PURPOSE_PIN),
+            cursor,
+            origin,
+        }
+    }
+
+    /// What the presenter applies to its own input context: the client's
+    /// field while the presenter has Win32 focus, and a disabled field
+    /// (IME closed) otherwise.
+    pub fn for_window(self, focused: bool) -> Self {
+        if focused {
+            self
+        } else {
+            Self::default()
+        }
+    }
+}
+
+/// Which key presses the presenter forwarded to the compositor thread.
+///
+/// The desktop host's IME code ([crate::ime::route_key] on Windows) says
+/// whether an IME took a key. A press it took is not forwarded. A release is
+/// forwarded exactly when its press was, whatever the IME says about the
+/// release, so the client never holds a key the IME swallowed the release of,
+/// and never sees a release without its press.
+#[derive(Debug, Default)]
+pub struct KeyGate {
+    down: BTreeSet<u32>,
+}
+
+impl KeyGate {
+    /// Whether to forward this key event. Repeats are filtered before.
+    pub fn pass(&mut self, key: u32, pressed: bool, ime_took: bool) -> bool {
+        if !pressed {
+            return self.down.remove(&key);
+        }
+        if ime_took {
+            return false;
+        }
+        self.down.insert(key);
+        true
+    }
+
+    /// Focus left the presenter, and the router released everything.
+    pub fn clear(&mut self) {
+        self.down.clear();
     }
 }
 
@@ -319,6 +437,26 @@ impl Router {
                     Input::Modifiers { depressed } if self.focused && depressed != self.mods => {
                         self.mods = depressed;
                         out.push(HostInput::Modifiers { surface, depressed });
+                    }
+                    // A cancel only clears the preedit of the surface that has
+                    // keyboard focus, so it goes through even after a switch.
+                    // Composed text goes only to the shown, focused toplevel.
+                    Input::Text(Composition {
+                        text,
+                        preedit,
+                        cancel,
+                        cursor_begin,
+                        cursor_end,
+                    }) if self.entered && (cancel || shown) => {
+                        out.push(HostInput::Text {
+                            surface,
+                            generation: self.generation,
+                            text,
+                            preedit,
+                            cancel,
+                            cursor_begin,
+                            cursor_end,
+                        });
                     }
                     // A repeat press, a release of something never pressed,
                     // or unchanged modifiers: nothing for the seat.
@@ -723,7 +861,7 @@ mod tests {
             ..at(Input::Motion { x: 22, y: 0 })
         });
         let taken = pending.take();
-        let inputs: Vec<Input> = taken.iter().map(|e| e.input).collect();
+        let inputs: Vec<Input> = taken.into_iter().map(|e| e.input).collect();
         assert_eq!(
             inputs,
             vec![
@@ -777,7 +915,7 @@ mod tests {
         // The router turns the overflow into releases and keeps focus.
         let mut router = focused_router();
         router.route(at(key(30, true)));
-        let out = router.route(taken[0]);
+        let out = router.route(taken[0].clone());
         assert_eq!(released_keys(&out), vec![30]);
         assert_eq!(
             out.last(),
@@ -803,5 +941,138 @@ mod tests {
         assert!(!click_focuses(false, true, false, true));
         assert!(!click_focuses(true, false, false, true));
         assert!(!click_focuses(true, true, false, false));
+    }
+
+    fn text(text: &str, preedit: bool, cancel: bool) -> Input {
+        Input::Text(Composition {
+            text: text.into(),
+            preedit,
+            cancel,
+            cursor_begin: 0,
+            cursor_end: 0,
+        })
+    }
+
+    fn texts(out: &[HostInput]) -> Vec<(String, bool, bool)> {
+        out.iter()
+            .filter_map(|e| match e {
+                HostInput::Text {
+                    text,
+                    preedit,
+                    cancel,
+                    ..
+                } => Some((text.clone(), *preedit, *cancel)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn composition_reaches_only_the_shown_focused_toplevel() {
+        let mut router = Router::new(G);
+        router.show(Some(TOP));
+        // Not focused yet: nothing composed reaches the client.
+        assert_eq!(router.route(at(text("a", false, false))), []);
+        router.route(at(Input::Focus { focused: true }));
+        let out = router.route(at(text("\u{306b}", true, false)));
+        assert_eq!(texts(&out), vec![("\u{306b}".into(), true, false)]);
+        let out = router.route(at(text("\u{306b}", false, false)));
+        assert_eq!(texts(&out), vec![("\u{306b}".into(), false, false)]);
+        assert_eq!(out[0].surface(), TOP);
+        // Stamped for a toplevel that is no longer shown: dropped as stale.
+        let other = Stamped {
+            toplevel: TOP + 1,
+            ..at(text("x", false, false))
+        };
+        assert_eq!(router.route(other), []);
+        assert_eq!(router.take_counts(), (0, 1));
+    }
+
+    #[test]
+    fn a_composition_cancel_goes_to_the_focused_surface_even_when_stale() {
+        let mut router = focused_router();
+        let stale_cancel = Stamped {
+            toplevel: 0,
+            ..at(text("", false, true))
+        };
+        assert_eq!(
+            texts(&router.route(stale_cancel.clone())),
+            vec![(String::new(), false, true)]
+        );
+        // Once focus is gone there is no preedit to clear.
+        router.route(at(Input::Focus { focused: false }));
+        assert_eq!(router.route(stale_cancel), []);
+    }
+
+    #[test]
+    fn the_queue_keeps_only_the_newest_of_a_preedit_run() {
+        let mut pending = Pending::default();
+        pending.push(at(text("k", true, false)));
+        pending.push(at(text("ka", true, false)));
+        pending.push(at(text("\u{304b}", false, false)));
+        pending.push(at(text("n", true, false)));
+        pending.push(at(text("", false, true)));
+        pending.push(at(text("m", true, false)));
+        let inputs: Vec<Input> = pending.take().into_iter().map(|e| e.input).collect();
+        assert_eq!(
+            inputs,
+            vec![
+                text("ka", true, false),
+                text("\u{304b}", false, false),
+                text("n", true, false),
+                text("", false, true),
+                text("m", true, false),
+            ]
+        );
+        assert_eq!(pending.stats().coalesced, 1);
+    }
+
+    #[test]
+    fn a_full_queue_never_sheds_composed_text() {
+        let mut pending = Pending::default();
+        for k in 0..QUEUE_LIMIT as u32 {
+            pending.push(at(key(k, true)));
+        }
+        pending.push(at(text("\u{4e16}", false, false)));
+        assert_eq!(pending.len(), QUEUE_LIMIT);
+        let taken = pending.take();
+        assert_eq!(
+            taken.last().map(|e| e.input.clone()),
+            Some(text("\u{4e16}", false, false))
+        );
+    }
+
+    #[test]
+    fn the_key_gate_releases_exactly_what_it_forwarded() {
+        let mut gate = KeyGate::default();
+        // No IME: every press and release goes through, as before.
+        assert!(gate.pass(30, true, false));
+        assert!(gate.pass(30, false, false));
+        // A press the IME took is not forwarded, nor is its release.
+        assert!(!gate.pass(31, true, true));
+        assert!(!gate.pass(31, false, false));
+        // A forwarded press is released even when the IME claims the release
+        // (VK_PROCESSKEY pairs the next release with its own press).
+        assert!(gate.pass(32, true, false));
+        assert!(gate.pass(32, false, true));
+        assert!(!gate.pass(32, false, false), "released once");
+        assert!(gate.pass(33, true, false));
+        gate.clear();
+        assert!(!gate.pass(33, false, false), "focus loss released it");
+    }
+
+    #[test]
+    fn password_and_pin_fields_hide_the_ime() {
+        assert!(TextField::new(true, 8, (0, 0, 1, 1), (0, 0)).hidden);
+        assert!(TextField::new(true, 9, (0, 0, 1, 1), (0, 0)).hidden);
+        assert!(!TextField::new(true, 0, (0, 0, 1, 1), (0, 0)).hidden);
+        let mut pending = Pending::default();
+        let field = TextField::new(true, 0, (4, 5, 2, 18), (0, 0));
+        assert!(pending.set_field(field));
+        assert!(!pending.set_field(field), "unchanged: no wake");
+        assert_eq!(pending.field(), field);
+        assert!(pending.set_field(TextField::default()));
+        assert_eq!(field.for_window(true), field);
+        assert_eq!(field.for_window(false), TextField::default());
     }
 }

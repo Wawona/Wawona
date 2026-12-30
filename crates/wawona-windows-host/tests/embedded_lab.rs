@@ -205,6 +205,120 @@ fn area(x: i32, y: i32, width: u32, height: u32) -> Area {
     Area::new(x, y, width, height).unwrap_or_else(|err| panic!("{err}"))
 }
 
+fn text_client(runtime: &std::path::Path) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_wawona-wayland-text-client"))
+        .env("XDG_RUNTIME_DIR", runtime)
+        .env("WAYLAND_DISPLAY", DISPLAY)
+        .env("WWN_TEXT_STATUS", runtime.join("text-client"))
+        .spawn()
+        .unwrap_or_else(|err| panic!("text client: {err}"))
+}
+
+/// A field of the text client's status file (enabled=, committed=, ...).
+fn text_status(runtime: &std::path::Path, field: &str) -> Option<String> {
+    let body = std::fs::read_to_string(runtime.join("text-client").join("status")).ok()?;
+    body.lines()
+        .find_map(|line| line.strip_prefix(field)?.strip_prefix('='))
+        .map(str::to_string)
+}
+
+fn text_count(runtime: &std::path::Path, field: &str) -> u32 {
+    text_status(runtime, field)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
+}
+
+const WM_IME_CHAR: u32 = 0x0286;
+const WM_CHAR: u32 = 0x0102;
+const VK_PROCESSKEY: usize = 0xE5;
+
+/// IME with the text-input lab client, which enables text-input when it
+/// gets keyboard focus. No IME has to be installed: the steps send the
+/// messages an IME produces and check what the client sees.
+fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
+    let mut client = text_client(runtime);
+    assert!(
+        pump_until(Duration::from_secs(20), || embedded.stats().presented > 0),
+        "the text client presented nothing: {:?}",
+        embedded.stats()
+    );
+    let child = HWND(embedded.hwnd().unwrap_or(0) as *mut core::ffi::c_void);
+    // SAFETY: the parent is this thread's top-level window.
+    unsafe {
+        let _ = SetForegroundWindow(parent);
+    }
+    let _ = pump_until(Duration::from_millis(200), || false);
+    send(child, WM_MOUSEMOVE, 0, point(40, 30));
+    send(child, WM_LBUTTONDOWN, 0x0001, point(40, 30));
+    send(child, WM_LBUTTONUP, 0, point(40, 30));
+    assert_eq!(focus(), child.0 as isize, "a click focuses the presenter");
+    // The client's text-input enable reaches the presenter's IME context.
+    assert!(
+        pump_until(Duration::from_secs(10), || embedded
+            .stats()
+            .text_field
+            .enabled),
+        "the client's text field did not reach the presenter: {:?} client enabled={:?}",
+        embedded.stats().text_field,
+        text_status(runtime, "enabled")
+    );
+    // An IME character is committed into the client's text-input.
+    send(child, WM_IME_CHAR, 0x30A2, 1);
+    assert!(
+        pump_until(Duration::from_secs(5), || text_status(runtime, "committed")
+            .as_deref()
+            == Some("\u{30a2}")),
+        "the IME character was not committed: {:?}",
+        text_status(runtime, "committed")
+    );
+    // A key the IME takes (VK_PROCESSKEY, then the real key's release) is not
+    // sent; the next plain key is, and a plain WM_CHAR commits nothing.
+    let downs = text_count(runtime, "key_downs");
+    let ups = text_count(runtime, "key_ups");
+    send(child, WM_KEYDOWN, VK_PROCESSKEY, key_lparam(0x1E, false));
+    send(child, WM_KEYUP, 0x41, key_lparam(0x1E, true));
+    send(child, WM_KEYDOWN, 0x42, key_lparam(0x30, false));
+    send(child, WM_CHAR, usize::from(b'b'), 1);
+    send(child, WM_KEYUP, 0x42, key_lparam(0x30, true));
+    assert!(
+        pump_until(Duration::from_secs(5), || text_count(runtime, "key_ups")
+            > ups),
+        "the plain key did not reach the client: {:?}",
+        embedded.stats().input
+    );
+    assert_eq!(
+        text_count(runtime, "key_downs"),
+        downs + 1,
+        "an IME key was sent"
+    );
+    assert_eq!(
+        text_count(runtime, "key_ups"),
+        ups + 1,
+        "an IME key release was sent"
+    );
+    assert_eq!(text_count(runtime, "last_key"), 48, "KEY_B");
+    assert_eq!(
+        text_status(runtime, "committed").as_deref(),
+        Some("\u{30a2}"),
+        "a plain character was committed as text"
+    );
+    // Focus loss closes the presenter's IME context.
+    // SAFETY: the parent is this thread's window.
+    unsafe {
+        let _ = SetFocus(Some(parent));
+    }
+    assert!(
+        pump_until(Duration::from_secs(5), || !embedded
+            .stats()
+            .text_field
+            .enabled),
+        "focus loss left the text field applied"
+    );
+    eprintln!("ime input {:?}", embedded.stats().input);
+    let _ = client.kill();
+    let _ = client.wait();
+}
+
 #[test]
 #[ignore = "lab: native Windows desktop session"]
 fn embedded_presenter_lifecycle_on_windows() {
@@ -399,8 +513,9 @@ fn embedded_presenter_lifecycle_on_windows() {
 
     // The slot was released: a new presenter opens, and dropping it closes it.
     let parent = top_level();
-    let again = Embedded::open(parent, area(0, 0, 200, 100), session(&runtime))
+    let again = Embedded::open(parent, area(0, 0, 320, 240), session(&runtime))
         .unwrap_or_else(|err| panic!("reopen: {err}"));
+    ime_steps(parent, &again, &runtime);
     drop(again);
     // SAFETY: the parent belongs to this thread.
     unsafe {

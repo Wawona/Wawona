@@ -3,7 +3,8 @@
 //! Both turn a [HostInput] into the same WawonaCore calls here, so pointer,
 //! button, key, modifier and wheel delivery has one implementation. Focus
 //! changes are split so each host can run its own IME step between the
-//! activation change and the seat leave.
+//! activation change and the seat leave; IME text goes through
+//! [text_input].
 
 use crate::input::HostInput;
 
@@ -20,16 +21,48 @@ pub(crate) fn buffer_pointer(
     x: i32,
     y: i32,
 ) -> (f64, f64) {
+    // Pointer injection expects content-local coordinates, and the core adds
+    // the geometry origin back.
+    let (gx, gy) = presented_origin(core, window);
+    (f64::from(x - gx), f64::from(y - gy))
+}
+
+/// Where the window's content starts in what is presented: CSD presentation
+/// keeps the full buffer, so its geometry origin; otherwise 0,0.
+pub(crate) fn presented_origin(core: &wawona::WawonaCore, window: wawona::WindowId) -> (i32, i32) {
     let csd = core
         .get_window_info(window)
         .is_some_and(|info| info.decoration_mode == wawona::DecorationMode::ClientSide);
-    if !csd {
-        return (f64::from(x), f64::from(y));
+    if csd {
+        core.window_geometry_origin(window)
+    } else {
+        (0, 0)
     }
-    // CSD presentation keeps the full buffer. Pointer injection expects
-    // content-local coordinates, and the core adds the geometry origin back.
-    let (gx, gy) = core.window_geometry_origin(window);
-    (f64::from(x - gx), f64::from(y - gy))
+}
+
+/// Apply one IME text event to the focused client's text-input: a cancel
+/// clears the preedit, a preedit replaces it, and a commit inserts the text
+/// and clears the preedit. The caller decides whether the event may reach
+/// the client.
+pub(crate) fn text_input(
+    core: &wawona::WawonaCore,
+    text: &str,
+    preedit: bool,
+    cancel: bool,
+    cursor_begin: i32,
+    cursor_end: i32,
+) {
+    if !core.text_input_is_enabled() {
+        return;
+    }
+    if cancel {
+        core.text_input_preedit_string("", 0, 0);
+    } else if preedit {
+        core.text_input_preedit_string(text, cursor_begin, cursor_end);
+    } else if !text.is_empty() {
+        core.text_input_commit_string(text);
+        core.text_input_preedit_string("", 0, 0);
+    }
 }
 
 /// Give the window keyboard focus unless it already has it.

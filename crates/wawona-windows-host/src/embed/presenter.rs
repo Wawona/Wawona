@@ -13,6 +13,11 @@
 //! moves to the presenter only on a click; capture is held from the first
 //! button press to the last release.
 //!
+//! IME: the desktop host's IMM code ([crate::ime]) on the presenter's own
+//! input context. Composition is queued with the other input, keys the IME
+//! takes are not sent (see [super::input::KeyGate]), and the focused
+//! client's text field opens IME and places its candidate window.
+//!
 //! Clipboard: the desktop host's bridge ([crate::clipboard]). Its listener
 //! window is created here on the UI thread when the presenter opens and
 //! destroyed when it is released; the compositor thread syncs it with the
@@ -20,13 +25,15 @@
 
 use super::core::{CoreThread, Waker};
 use super::input::{
-    click_focuses, dialog_code, host_system_key, Cancel, Input, InputStats, Pending, Stamped,
+    click_focuses, dialog_code, host_system_key, Cancel, Composition, Input, InputStats, KeyGate,
+    Pending, Stamped, TextField,
 };
 use super::model::{
     next_generation, sort, Area, Change, Delivery, Lifecycle, Present, Retirement, Scale, Session,
     Slot, Unavailable,
 };
 use crate::frame::ShmFrame;
+use crate::input::HostInput;
 use crate::input::{
     alt_context, any_button_held, is_key_repeat, logical_extent, mouse_button, packed_point,
     scale_point, scan_key, wheel_delta,
@@ -41,6 +48,9 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, ScreenToClient, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{GetCurrentProcessId, GetCurrentThreadId};
+use windows::Win32::UI::Input::Ime::{
+    ImmAssociateContext, ImmCreateContext, ImmDestroyContext, ImmSetOpenStatus, HIMC,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetCapture, GetFocus, GetKeyState, ReleaseCapture, SetCapture, SetFocus, VK_CONTROL,
 };
@@ -66,6 +76,10 @@ static CLASS: OnceLock<bool> = OnceLock::new();
 static WAKE: OnceLock<u32> = OnceLock::new();
 /// TrackMouseEvent's leave notification (not in the windows crate's constants).
 const WM_MOUSELEAVE: u32 = 0x02A3;
+const WM_IME_STARTCOMPOSITION: u32 = 0x010D;
+const WM_IME_ENDCOMPOSITION: u32 = 0x010E;
+const WM_IME_COMPOSITION: u32 = 0x010F;
+const WM_IME_CHAR: u32 = 0x0286;
 
 /// What the presenter has done, for the embedder and the lab test.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -76,6 +90,8 @@ pub struct Stats {
     pub last_size: Option<(u32, u32)>,
     pub backend: Option<&'static str>,
     pub input: InputStats,
+    /// The text field last applied to the presenter's IME context.
+    pub text_field: TextField,
 }
 
 /// The toplevel the presenter last drew, in the generation that drew it, and
@@ -109,6 +125,11 @@ struct Shared {
     scale: Cell<f32>,
     /// A TrackMouseEvent leave request is outstanding.
     hovering: Cell<bool>,
+    /// Key presses forwarded to the compositor thread, so a key an IME takes
+    /// is neither sent nor left held.
+    keys: RefCell<KeyGate>,
+    /// The presenter's own IME input context (0 if none could be made).
+    himc: Cell<isize>,
 }
 
 /// A Wawona compositor presented inside an embedder's window.
@@ -147,8 +168,11 @@ impl Embedded {
             shown: Cell::new(None),
             scale: Cell::new(scale.factor()),
             hovering: Cell::new(false),
+            keys: RefCell::new(KeyGate::default()),
+            himc: Cell::new(0),
         });
         attach(hwnd, &shared);
+        attach_ime(hwnd, &shared);
         let mut embedded = Self {
             shared,
             core: None,
@@ -472,6 +496,64 @@ fn attach(hwnd: HWND, shared: &Rc<Shared>) {
     }
 }
 
+/// Register the presenter with the desktop host's IME state and give it its
+/// own input context, so opening or closing IME for the Wayland client never
+/// changes the embedder's other controls, which share the thread's default
+/// context. The context starts closed: a client's text-input enable opens it
+/// (see [apply_field]), so keys reach the client raw until then.
+fn attach_ime(hwnd: HWND, shared: &Shared) {
+    crate::ime::attach(hwnd);
+    // SAFETY: hwnd is our window on this thread; the context is destroyed in
+    // detach_ime after it is disassociated.
+    unsafe {
+        let himc = ImmCreateContext();
+        if himc.is_invalid() {
+            return;
+        }
+        let _ = ImmAssociateContext(hwnd, himc);
+        let _ = ImmSetOpenStatus(himc, false);
+        shared.himc.set(himc.0 as isize);
+    }
+}
+
+/// Cancel any composition and give the context back. From WM_DESTROY.
+fn detach_ime(hwnd: HWND, shared: &Shared) {
+    let _ = crate::ime::cancel(hwnd);
+    crate::ime::forget(hwnd);
+    let himc = shared.himc.replace(0);
+    if himc != 0 {
+        // SAFETY: the context was made by attach_ime and is no longer associated.
+        unsafe {
+            let _ = ImmAssociateContext(hwnd, HIMC::default());
+            let _ = ImmDestroyContext(HIMC(himc as *mut core::ffi::c_void));
+        }
+    }
+}
+
+/// Apply the focused client's text field, as the compositor thread last
+/// published it, to the presenter's input context: open or close IME on the
+/// client's enable edge and place the candidate window at its cursor.
+/// focused: the presenter has Win32 focus (GetFocus can still name it while
+/// WM_KILLFOCUS runs, so the window procedure passes it).
+fn apply_field(hwnd: HWND, shared: &Shared, focused: bool) {
+    let field = shared
+        .input
+        .lock()
+        .map_or_else(|_| TextField::default(), |pending| pending.field())
+        .for_window(focused);
+    let mut stats = shared.stats.get();
+    stats.text_field = field;
+    shared.stats.set(stats);
+    crate::ime::sync_focus(
+        hwnd,
+        field.enabled,
+        field.hidden,
+        field.cursor,
+        shared.scale.get(),
+        field.origin,
+    );
+}
+
 /// Drop the GPU objects and the frame receiver, and stop the clipboard
 /// listener. Idempotent. Runs on the UI thread, which owns the listener.
 fn release(shared: &Shared) {
@@ -488,11 +570,14 @@ fn release(shared: &Shared) {
     shared.last.borrow_mut().take();
 }
 
-/// Drain one wake's batch and present its newest frame.
+/// Drain one wake's batch, present its newest frame, and apply the text field.
 fn drain(hwnd: HWND, shared: &Shared) {
     if let Some(waker) = shared.waker.borrow().as_ref() {
         waker.rearm();
     }
+    // SAFETY: GetFocus reads this thread's focus window.
+    let focused = unsafe { GetFocus() } == hwnd;
+    apply_field(hwnd, shared, focused);
     let deliveries: Vec<_> = match shared.frames.try_borrow() {
         Ok(frames) => frames
             .as_ref()
@@ -528,6 +613,30 @@ fn drain(hwnd: HWND, shared: &Shared) {
         if let Ok(mut life) = shared.life.try_borrow_mut() {
             life.retire(Retirement::CoreStopped(why));
         }
+    }
+}
+
+/// Queue an IME text event from the desktop host's IME code.
+fn push_text(shared: &Shared, event: HostInput) {
+    if let HostInput::Text {
+        text,
+        preedit,
+        cancel,
+        cursor_begin,
+        cursor_end,
+        ..
+    } = event
+    {
+        push(
+            shared,
+            Input::Text(Composition {
+                text,
+                preedit,
+                cancel,
+                cursor_begin,
+                cursor_end,
+            }),
+        );
     }
 }
 
@@ -654,7 +763,8 @@ unsafe fn wheel(
     true
 }
 
-fn key(shared: &Shared, msg: u32, vk: u32, lparam: LPARAM) {
+/// ime_took: the desktop host's IME code took this key ([crate::ime::route_key]).
+fn key(shared: &Shared, msg: u32, vk: u32, lparam: LPARAM, ime_took: bool) {
     let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
     // Clients repeat from wl_keyboard.repeat_info.
     if pressed && is_key_repeat(lparam.0) {
@@ -667,7 +777,13 @@ fn key(shared: &Shared, msg: u32, vk: u32, lparam: LPARAM) {
         },
     );
     if let Some(key) = scan_key(vk, lparam.0) {
-        push(shared, Input::Key { key, pressed });
+        let forward = shared
+            .keys
+            .try_borrow_mut()
+            .is_ok_and(|mut gate| gate.pass(key, pressed, ime_took));
+        if forward {
+            push(shared, Input::Key { key, pressed });
+        }
     }
 }
 
@@ -752,6 +868,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
             }
             WM_DESTROY => {
                 with_shared(hwnd, |shared| {
+                    detach_ime(hwnd, shared);
                     if let Ok(mut life) = shared.life.try_borrow_mut() {
                         // First reason wins: after close() this stays Closed.
                         life.retire(Retirement::ParentDestroyed);
@@ -805,31 +922,83 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 }
                 with_shared(hwnd, |shared| push(shared, Input::Cancel(Cancel::Capture)));
             }
-            WM_SETFOCUS => with_shared(hwnd, |shared| {
-                push(shared, Input::Focus { focused: true });
-                push(
-                    shared,
-                    Input::Modifiers {
-                        depressed: crate::desktop::modifier_mask(),
-                    },
-                );
-            }),
+            WM_SETFOCUS => {
+                let result = DefWindowProcW(hwnd, msg, wparam, lparam);
+                with_shared(hwnd, |shared| {
+                    // Composition is stamped for the toplevel shown now; the
+                    // router keeps it from reaching another one.
+                    let shown = shared.shown.get().map_or(0, |shown| shown.toplevel);
+                    crate::ime::focus(hwnd, shown);
+                    push(shared, Input::Focus { focused: true });
+                    push(
+                        shared,
+                        Input::Modifiers {
+                            depressed: crate::desktop::modifier_mask(),
+                        },
+                    );
+                    apply_field(hwnd, shared, true);
+                });
+                return result;
+            }
             WM_KILLFOCUS => {
-                with_shared(hwnd, |shared| push(shared, Input::Focus { focused: false }));
+                // Let the IME commit or cancel first, as the desktop host does;
+                // the cancel goes ahead of the focus loss.
+                let result = DefWindowProcW(hwnd, msg, wparam, lparam);
+                with_shared(hwnd, |shared| {
+                    if let Some(event) = crate::ime::blur(hwnd) {
+                        push_text(shared, event);
+                    }
+                    push(shared, Input::Focus { focused: false });
+                    if let Ok(mut gate) = shared.keys.try_borrow_mut() {
+                        gate.clear();
+                    }
+                    apply_field(hwnd, shared, false);
+                });
+                return result;
             }
             WM_KEYDOWN | WM_KEYUP | WM_SYSKEYDOWN | WM_SYSKEYUP => {
                 let vk = wparam.0 as u32;
                 let system = msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP;
                 if !(system && host_system_key(vk, alt_context(lparam.0))) {
-                    with_shared(hwnd, |shared| key(shared, msg, vk, lparam));
+                    // The IME saw the key in the embedder's TranslateMessage.
+                    // A key it takes keeps the default path, so Escape, Enter
+                    // and Backspace can cancel or commit, and is not sent.
+                    let released = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+                    let ime_took = crate::ime::route_key(hwnd, vk, released);
+                    with_shared(hwnd, |shared| key(shared, msg, vk, lparam, ime_took));
+                    if ime_took {
+                        return DefWindowProcW(hwnd, msg, wparam, lparam);
+                    }
                     return LRESULT(0);
                 }
                 // Alt+F4 and Alt+Space stay the host window's.
             }
-            // Text reaches the client as keys and its own keymap (no IME).
+            WM_IME_STARTCOMPOSITION => crate::ime::start(hwnd),
+            WM_IME_COMPOSITION => {
+                let events = crate::ime::composition(hwnd, lparam);
+                with_shared(hwnd, |shared| {
+                    for event in events {
+                        push_text(shared, event);
+                    }
+                });
+            }
+            WM_IME_ENDCOMPOSITION => {
+                if let Some(event) = crate::ime::end(hwnd) {
+                    with_shared(hwnd, |shared| push_text(shared, event));
+                }
+            }
+            // Without composition, text reaches the client as keys and its
+            // own keymap: ime::on_char takes only IME characters and the
+            // result of a composition (which it also keeps from repeating).
             // A consumed WM_SYSCHAR keeps Alt chords from opening the host's
             // menu; Alt+Space still opens the window menu.
-            WM_CHAR => return LRESULT(0),
+            WM_IME_CHAR | WM_CHAR => {
+                if let Some(event) = crate::ime::on_char(hwnd, msg == WM_IME_CHAR, wparam.0 as u16)
+                {
+                    with_shared(hwnd, |shared| push_text(shared, event));
+                }
+                return LRESULT(0);
+            }
             WM_SYSCHAR if wparam.0 != 0x20 => return LRESULT(0),
             WM_GETDLGCODE => {
                 let asked = (lparam.0 as *const MSG).as_ref();

@@ -16,7 +16,7 @@ mod core;
 #[cfg(windows)]
 mod presenter;
 
-pub use input::InputStats;
+pub use input::{InputStats, TextField};
 pub use model::{Area, Change, Present, Retirement, Scale, Session, Unavailable};
 #[cfg(windows)]
 pub use presenter::{Embedded, Stats};

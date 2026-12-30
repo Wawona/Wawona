@@ -273,7 +273,7 @@ pub fn cancel(hwnd: HWND) -> Option<HostInput> {
 }
 
 fn cancel_locked(hwnd: HWND) -> Option<HostInput> {
-    let surface = crate::desktop::surface_id(hwnd)?;
+    let surface = crate::desktop::surface_id(hwnd).or_else(|| attached_surface(hwnd))?;
     let generation = window_generation(hwnd);
     // SAFETY: hwnd belongs to this process. The IME context is released before return.
     unsafe {
@@ -552,6 +552,17 @@ fn active_target(hwnd: HWND) -> Option<(u64, u64)> {
         return None;
     }
     Some((focus.surface, focus.generation))
+}
+
+/// The surface an attached window that is not a desktop host window (the
+/// embedded presenter) was last focused for.
+fn attached_surface(hwnd: HWND) -> Option<u64> {
+    state()
+        .lock()
+        .ok()?
+        .windows
+        .get(&(hwnd.0 as isize))
+        .map(|window| window.surface)
 }
 
 fn window_generation(hwnd: HWND) -> u64 {
