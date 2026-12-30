@@ -1,0 +1,14 @@
+Official Google SDK repository metadata verified read-only:
+https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml
+system-images;android-36;google_apis;x86_64 revision 7, API 36 ext17
+https://dl.google.com/android/repository/sys-img/google_apis/x86_64-36_r07.zip size 1895447397 SHA1 c6bf44bdcd885bb902b4ba752d111a073ad7a817
+https://dl.google.com/android/repository/repository2-3.xml
+build-tools;36.0.0 revision 36.0.0 Linux
+https://dl.google.com/android/repository/build-tools_r36_linux.zip size63737259 SHA1 b0b6376977657e8ad9b969bacf4093601da2c6fb
+emulator stable revision37.3.10 Linux x64
+https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip size350068887 SHA1 5f7314368fc6c05c937f6991bb4106214dc389e7
+SDK package manager verifies official archive integrity; independently check exact installed source.properties revision before use; if packages changed, fail closed and review, not silently update.
+R3 additional source pins:
+Actual R4 receipt Android API36 android.jar SHA256 d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a; javac 17.0.21.1 (R4 JRE 17.0.21.1+2), Kotlin 2.4.21.
+Official https://developer.android.com/studio page lists Linux commandlinetools-linux-15859902_latest.zip SHA256 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583. Exact archive URL https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip; verify digest before use.
+R4 historical stdlib bytes not attested. New fixture independently verified official JetBrains release compiler https://github.com/JetBrains/kotlin/releases/download/v2.4.21/kotlin-compiler-2.4.21.zip size89733618 SHA256 7cc140e76daf416a0424a5557f99afd7ca89ebd463ea1101261e3e01c33e75cd; unique kotlinc/lib/kotlin-stdlib.jar size1853315 SHA256 bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3. Actual manifest Implementation-Version 2.4.21, Kotlin-Version 2.4. Runner enforces both archive and nested jar exact size/digest, uses that Kotlin compiler; no historical-byte equivalence claim.
