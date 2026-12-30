@@ -9,6 +9,8 @@
 
 use std::path::PathBuf;
 use std::process::{Child, Command};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use wawona_windows_host::embed::{Area, Embedded, Present, Retirement, Session, Unavailable};
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, POINT, WPARAM};
@@ -72,6 +74,65 @@ fn pump_until(timeout: Duration, done: impl Fn() -> bool) -> bool {
         std::thread::sleep(Duration::from_millis(5));
     }
     done()
+}
+
+/// The phase the lab is in, printed when it starts and read by the watchdog.
+static PHASE: Mutex<(&'static str, Option<Instant>)> = Mutex::new(("start", None));
+/// Set when the test body returns, so the watchdog stops.
+static FINISHED: AtomicBool = AtomicBool::new(false);
+/// The whole lab ends inside this, well before the job's 60 minute timeout.
+/// On a615a66c the first presenter alone took about 11.5 minutes on the
+/// Windows runner, with multi-minute gaps between steps, so the limit is
+/// generous.
+const LAB_LIMIT: Duration = Duration::from_mins(45);
+/// One phase ends inside this. The longest gap between logged steps on
+/// a615a66c before the IME phase was under 5 minutes; the IME phase then
+/// sat about 23 minutes before its click was processed.
+const PHASE_LIMIT: Duration = Duration::from_mins(10);
+
+fn phase(name: &'static str) {
+    eprintln!("lab phase: {name}");
+    if let Ok(mut current) = PHASE.lock() {
+        *current = (name, Some(Instant::now()));
+    }
+}
+
+fn start_watchdog() {
+    let started = Instant::now();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        if FINISHED.load(Ordering::SeqCst) {
+            return;
+        }
+        let (name, since) = match PHASE.lock() {
+            Ok(current) => *current,
+            Err(_) => ("unknown", None),
+        };
+        let phase_age = since.map_or(Duration::ZERO, |t| t.elapsed());
+        if started.elapsed() > LAB_LIMIT || phase_age > PHASE_LIMIT {
+            eprintln!(
+                "lab watchdog: stuck in phase {} for {:.0} s (lab running {:.0} s); aborting",
+                name,
+                phase_age.as_secs_f64(),
+                started.elapsed().as_secs_f64()
+            );
+            std::process::exit(101);
+        }
+    });
+}
+
+/// Wait for a killed or exited child, pumping messages meanwhile, for at most
+/// `timeout`. A child that does not exit is reported and left behind rather
+/// than hanging the lab.
+fn wait_child(child: &mut Child, what: &str, timeout: Duration) {
+    let child = std::cell::RefCell::new(child);
+    let done = pump_until(timeout, || {
+        matches!(child.borrow_mut().try_wait(), Ok(Some(_)))
+    });
+    if !done {
+        eprintln!("lab: {what} did not exit within {timeout:?}");
+        let _ = child.borrow_mut().kill();
+    }
 }
 
 fn session(runtime: &std::path::Path) -> Session {
@@ -237,6 +298,7 @@ const VK_PROCESSKEY: usize = 0xE5;
 /// messages an IME produces and check what the client sees.
 fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
     let mut client = text_client(runtime);
+    phase("IME: text client presents");
     assert!(
         pump_until(Duration::from_secs(20), || embedded.stats().presented > 0),
         "the text client presented nothing: {:?}",
@@ -262,7 +324,7 @@ fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
         embedded.stats().text_field,
         text_status(runtime, "enabled")
     );
-    // An IME character is committed into the client's text-input.
+    phase("IME: commit");
     send(child, WM_IME_CHAR, 0x30A2, 1);
     assert!(
         pump_until(Duration::from_secs(5), || text_status(runtime, "committed")
@@ -271,6 +333,7 @@ fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
         "the IME character was not committed: {:?}",
         text_status(runtime, "committed")
     );
+    phase("IME: process key");
     // A key the IME takes (VK_PROCESSKEY, then the real key's release) is not
     // sent; the next plain key is, and a plain WM_CHAR commits nothing.
     let downs = text_count(runtime, "key_downs");
@@ -302,7 +365,7 @@ fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
         Some("\u{30a2}"),
         "a plain character was committed as text"
     );
-    // Focus loss closes the presenter's IME context.
+    phase("IME: focus loss");
     // SAFETY: the parent is this thread's window.
     unsafe {
         let _ = SetFocus(Some(parent));
@@ -316,19 +379,26 @@ fn ime_steps(parent: HWND, embedded: &Embedded, runtime: &std::path::Path) {
     );
     eprintln!("ime input {:?}", embedded.stats().input);
     let _ = client.kill();
-    let _ = client.wait();
+    wait_child(&mut client, "the text client", Duration::from_secs(10));
 }
 
 #[test]
 #[ignore = "lab: native Windows desktop session"]
 fn embedded_presenter_lifecycle_on_windows() {
+    start_watchdog();
+    lab_body();
+    FINISHED.store(true, Ordering::SeqCst);
+    eprintln!("lab phase: finished");
+}
+
+fn lab_body() {
     if std::env::var_os("WAWONA_XKB_DATAROOT").is_none() {
         let xkb = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../third_party/xkb");
         std::env::set_var("WAWONA_XKB_DATAROOT", xkb);
     }
     let runtime = std::env::temp_dir().join(format!("wawona-embed-lab-{}", std::process::id()));
 
-    // Refusals before anything is created.
+    phase("refusals");
     let bogus = HWND(std::ptr::dangling_mut());
     assert_eq!(
         Embedded::open(bogus, area(0, 0, 10, 10), session(&runtime)).err(),
@@ -355,7 +425,7 @@ fn embedded_presenter_lifecycle_on_windows() {
         Err(Unavailable::Busy)
     ));
 
-    // A real Wayland client draws into the embedded area.
+    phase("client presents");
     let mut lab = client(&runtime);
     assert!(
         pump_until(Duration::from_secs(20), || embedded.stats().presented > 0),
@@ -372,7 +442,7 @@ fn embedded_presenter_lifecycle_on_windows() {
         embedded.stats()
     );
 
-    // Input. Open and place never take focus; a click does.
+    phase("pointer and keyboard input");
     let child = HWND(embedded.hwnd().unwrap_or(0) as *mut core::ffi::c_void);
     assert_ne!(focus(), child.0 as isize, "open or place stole focus");
     // SAFETY: the parent is this thread's top-level window.
@@ -405,6 +475,7 @@ fn embedded_presenter_lifecycle_on_windows() {
         "key input did not reach the client: {:?}",
         embedded.stats().input
     );
+    phase("clipboard");
     // Clipboard, with the presenter focused. Windows text reaches the client
     // through WM_CLIPBOARDUPDATE...
     let paste = "wawona-lab-paste \u{e9}\u{4e16}";
@@ -430,7 +501,7 @@ fn embedded_presenter_lifecycle_on_windows() {
         clipboard_text(parent),
         status(&runtime, "copied")
     );
-    // The wheel arrives in screen coordinates.
+    phase("wheel and held input release");
     let mut center = POINT { x: 40, y: 30 };
     // SAFETY: child is a live window of this thread.
     unsafe {
@@ -486,6 +557,7 @@ fn embedded_presenter_lifecycle_on_windows() {
     assert_ne!(focus(), child.0 as isize, "place stole focus");
     eprintln!("input {:?}", embedded.stats().input);
 
+    phase("parent destruction and close");
     // The parent goes first: the presenter retires and refuses further use.
     // SAFETY: the parent belongs to this thread.
     unsafe {
@@ -509,13 +581,16 @@ fn embedded_presenter_lifecycle_on_windows() {
     embedded.close();
     drop(embedded);
     let _ = lab.kill();
-    let _ = lab.wait();
+    wait_child(&mut lab, "the lab client", Duration::from_secs(10));
 
+    phase("reopen");
     // The slot was released: a new presenter opens, and dropping it closes it.
     let parent = top_level();
     let again = Embedded::open(parent, area(0, 0, 320, 240), session(&runtime))
         .unwrap_or_else(|err| panic!("reopen: {err}"));
+    phase("IME text input");
     ime_steps(parent, &again, &runtime);
+    phase("final close");
     drop(again);
     // SAFETY: the parent belongs to this thread.
     unsafe {
