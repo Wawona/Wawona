@@ -270,6 +270,13 @@ if title and rows and title["bounds"][1] >= report["firstMachineTop"]: problems.
 for k, v in actions.items():
     if v and rows and v["bounds"][1] >= report["firstMachineTop"]: problems.append(f"{k} is not above the machine rows")
 if report["addIsNativeListRow"]: problems.append("Add Machine was projected into the native list")
+# Stock has no filter bar above the list (run 52692017715 showed scope/tag/sort
+# controls pushing the rows off screen), and its title sits near the top:
+# 17.2 % down on round, 19.2 % on square in the reference.
+bar = [n["rid"].rsplit("/", 1)[-1] for n in a if n["rid"].rsplit("/", 1)[-1] in ("scope-all", "scope-pinned", "machine-tag-filter", "machine-sort", "machine-direction")]
+if bar: problems.append("filter bar shown on Wear OS: " + ", ".join(bar))
+screen_h = max(n["bounds"][3] for n in a)
+if title and title["bounds"][1] > 0.35 * screen_h: problems.append(f"heading starts {title['bounds'][1]} px down, below 35% of {screen_h}")
 if problems:
     print("WEAR_STOCK_STRUCTURE_FAILURE " + "; ".join(problems), file=sys.stderr); sys.exit(1)
 PY

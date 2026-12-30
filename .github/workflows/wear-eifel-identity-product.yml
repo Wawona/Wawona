@@ -2,7 +2,7 @@ name: Wawona Wear product APK with committed identity fix (eifel)
 # Rebuilds the stock-native Wear product APK from Exact eifel/wear-identity-fix
 # (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738, round fill
 # a361f1e8, Wear dark surface ef6a6021 on eifel/wear-dark-surface) and the
-# product d30461f0 (4c0c672e plus the stock Wear OS list structure a06283f5 and
+# product 2509f668 (4c0c672e plus the stock Wear OS list structure a06283f5 and
 # stock margins and two-line rows; its Plan is
 # built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
 on:
@@ -247,9 +247,9 @@ jobs:
           set -euo pipefail
           mkdir -p proof
           # Stock Wear OS list structure a06283f5, then stock margins and two-line rows
-          # d30461f0 (eifel/wear-stock-contract), on the approved back-selector
+          # 2509f668 (eifel/wear-stock-contract), on the approved back-selector
           # product 4c0c672e; only app.contract changes.
-          product=d30461f0db557aa545c8e2536605c6fc8d03d6ed
+          product=2509f6682a01cc32cdf85779f9f9f5cfdccccf62
           stock=a06283f54fb60b469371f1aa6e787600d6a52081
           parent=4c0c672e8a97a38c6e808922c1898a8725791df4
           base=280e3ddaf630dafd9bc61672925cf720cdaa1437
