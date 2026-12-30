@@ -1,0 +1,111 @@
+name: Sealed native UI integration foundation diagnostic
+on:
+  push:
+    branches: [ben/integration-laws-scorecard-1229]
+    paths:
+      - '.github/workflows/integration-candidate-proof.yml'
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: integration-foundation-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify immutable foundation and validation-only delta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Initialize candidate receipt
+        run: |
+          mkdir -p "$RUNNER_TEMP/foundation-proof"
+          printf 'candidate_event=%s\nrun=%s\nstatus=started\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/foundation-proof/preflight.txt"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm exact candidate, retained anchor and untouched product
+        env:
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/foundation-proof"
+          exec > >(tee -a "$evidence/preflight.txt") 2>&1
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_REF" = 'refs/heads/ben/integration-laws-scorecard-1229'
+          test "$EVENT_BEFORE" = 'bf8831123a4a1918afdd8f1b2a1918852b2a0487'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 'bf8831123a4a1918afdd8f1b2a1918852b2a0487'
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" -eq 2
+          printf '%s\n' '.github/workflows/integration-candidate-proof.yml' '.github/workflows/north-star.yml' '.github/workflows/org-quality.yml' '.github/workflows/verify-all.yml' '.github/workflows/wawona-lab.yml' 'AGENTS.md' | LC_ALL=C sort > "$evidence/expected-paths.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/actual-paths.txt"
+          diff -u "$evidence/expected-paths.txt" "$evidence/actual-paths.txt"
+          git diff --check HEAD^ HEAD
+          for pin in 'a2d91220f7957419573f000c64d855016971e449' '557976c140e038c2cc1dcfc83e5ce50121384cc2'; do
+            git cat-file -e "$pin^{commit}"
+            git merge-base --is-ancestor "$pin" HEAD^
+          done
+          test "$(git hash-object verification/bend/laws.lock)" = fda3c2bc5d22116c87b83ddd73a0a08701a80e55
+          test "$(git hash-object verification/bend/LAWS.bend)" = 100249c83ad9d89ae63e68e31e66f973542a7c9d
+          test "$(git hash-object platforms.json)" = ebc0c869030fc8b674fc2973603329e8e2cff4c9
+          test "$(git hash-object apps/wawona-exact3/app.contract)" = 56ccdf9f96ca40825e1f0a2a14c31c583a4e1be9
+          grep -Fx 'pinned_commit = "26bc873f4128e42d4b4ea964e809fdea25fac940"' exact3-integration.toml
+          git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
+          printf 'trusted_law_anchor=%s\nquality_diff_base=%s\n' 'a2d91220f7957419573f000c64d855016971e449' '557976c140e038c2cc1dcfc83e5ce50121384cc2' >> "$evidence/pins.txt"
+          git diff --binary HEAD^ HEAD > "$evidence/validation-only.patch"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: integration-foundation-preflight
+          path: ${{ runner.temp }}/foundation-proof/
+          if-no-files-found: error
+          retention-days: 7
+  verification:
+    needs: preflight
+    uses: ./.github/workflows/verify-all.yml
+    with:
+      integration_candidate: true
+  quality:
+    needs: preflight
+    uses: ./.github/workflows/org-quality.yml
+    with:
+      integration_candidate: true
+  north-star-inventory:
+    needs: preflight
+    uses: ./.github/workflows/north-star.yml
+  lab:
+    needs: preflight
+    uses: ./.github/workflows/wawona-lab.yml
+  report:
+    if: always()
+    needs: [preflight, verification, quality, north-star-inventory, lab]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every existing foundation gate
+        env:
+          PREFLIGHT: ${{ needs.preflight.result }}
+          VERIFICATION: ${{ needs.verification.result }}
+          QUALITY: ${{ needs.quality.result }}
+          INVENTORY: ${{ needs.north-star-inventory.result }}
+          LAB: ${{ needs.lab.result }}
+        run: |
+          set -euo pipefail
+          mkdir -p foundation-summary
+          printf '%s\n' "preflight=$PREFLIGHT" "verification=$VERIFICATION" "quality=$QUALITY" "inventory=$INVENTORY" "lab=$LAB" > foundation-summary/outcomes.txt
+          printf '%s\n' 'This is a foundation diagnostic, not product acceptance.' 'PR-only dependency review is not applicable to a push; require it on the actual merge PR.' 'No release, publishing, install, production, or native product UI gate is claimed.' >> foundation-summary/outcomes.txt
+          cat foundation-summary/outcomes.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          for status in "$PREFLIGHT" "$VERIFICATION" "$QUALITY" "$INVENTORY" "$LAB"; do
+            test "$status" = success || exit 1
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: integration-foundation-summary
+          path: foundation-summary/
+          if-no-files-found: error
+          retention-days: 7

@@ -2,6 +2,11 @@ name: Verification
 
 on:
   workflow_call:
+    inputs:
+      integration_candidate:
+        description: Run the sealed integration validation lane only
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: [development, master]
@@ -34,7 +39,7 @@ jobs:
           key: tip
       - id: tip
         env:
-          WAWONA_CI_FORCE_TIP: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          WAWONA_CI_FORCE_TIP: ${{ (github.event_name == 'workflow_dispatch' || (inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push')) && '1' || '' }}
         run: cargo xtask ci tip
 
   north-star:
@@ -80,7 +85,7 @@ jobs:
           echo "BEND=$tools/bend/bin/bend" >> "$GITHUB_ENV"
       - name: Verify retained laws, platform inventory and mathematical proofs
         env:
-          TRUSTED_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          TRUSTED_BASE: ${{ inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push' && 'a2d91220f7957419573f000c64d855016971e449' || github.event.pull_request.base.sha || github.event.before || github.sha }}
           BEND_NO_TELEMETRY: "1"
         run: |
           set -euo pipefail
@@ -196,7 +201,9 @@ jobs:
     name: "Check: Swift matches Rust policy"
     needs: tip
     if: needs.tip.outputs.is_tip == 'true'
-    runs-on: xcode-27
+    # The candidate is a standalone host policy proof, not an Xcode 27 product release.
+    # setup-xtask still selects the pinned Xcode and fails if unavailable.
+    runs-on: ${{ inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push' && 'macos-latest' || 'xcode-27' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -204,6 +211,12 @@ jobs:
         with:
           key: verify-swift
           host_proof: "true"
+      - name: Record actual candidate host Xcode and SDK
+        if: inputs.integration_candidate
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          swift --version
       # Same proof implementation and sanitizers; the vector package has no
       # WawonaApple/product native slice linkage.
       - run: ./xtask/target/debug/xtask prove swift --out verification-out/swift.ndjson

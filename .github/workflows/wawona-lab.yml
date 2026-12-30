@@ -1,5 +1,6 @@
 name: Wawona North Star orchestration laboratory
 on:
+  workflow_call:
   pull_request:
     paths:
       - 'verification/lab/**'

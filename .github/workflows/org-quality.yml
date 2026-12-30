@@ -2,6 +2,11 @@ name: Wawona org quality
 
 on:
   workflow_call:
+    inputs:
+      integration_candidate:
+        description: Compare sealed integration candidate to immutable development base
+        type: boolean
+        default: false
   pull_request:
   workflow_dispatch:
 
@@ -27,7 +32,7 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push' && '557976c140e038c2cc1dcfc83e5ce50121384cc2' || github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
@@ -63,7 +68,7 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push' && '557976c140e038c2cc1dcfc83e5ce50121384cc2' || github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           zero=0000000000000000000000000000000000000000
@@ -238,7 +243,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ inputs.integration_candidate && github.ref == 'refs/heads/ben/integration-laws-scorecard-1229' && github.event_name == 'push' && '557976c140e038c2cc1dcfc83e5ce50121384cc2' || github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail

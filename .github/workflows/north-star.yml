@@ -1,5 +1,6 @@
 name: Wawona North Star
 on:
+  workflow_call:
   pull_request:
   push:
     branches: [development, master]

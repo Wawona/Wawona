@@ -16,7 +16,7 @@ not waypipe-rs. No Relay/wasm product. Mac tip is nix-less. Forced Vulkan ICD
 `docs/agent-rules/wawona-host-wayland.md`,
 `docs/agent-rules/wawona-ship-channels.md`.
 
-**Apple OS longevity (North Star):** Mode B targets iOS/iPadOS 13.0 through
+**Apple OS longevity (companion policy):** Mode B targets iOS/iPadOS 13.0 through
 the latest indefinitely; Mode A retains the verified compliant store range.
 Both use version-native Exact UI and identical quality gates. Read
 `docs/agent-rules/wawona-apple-os-longevity.md`. Missing simulators are an
@@ -32,7 +32,7 @@ stack that iland reimplements on Apple, macOS internals (Mach-O/dyld/Mach/XNU/
 launchd) for reverse-engineering, App Store / Play Store compliance) is niche and
 largely post-dates model training. A retrieval MCP server, **`wwn-mcp`**
 (configured in `.cursor/mcp.json` as a **stdio** command. Same host model as
-`uvx mcp-nixos`; there is no `mcp.wawona.io`), indexes the authoritative sources
+other stdio knowledge tools; there is no `mcp.wawona.io`), indexes the authoritative sources
 plus this repo's own source, docs, and the extracted `wwn-*` patched-software
 repos.
 
@@ -65,8 +65,11 @@ When a prompt says **`ALL_TARGETS`** (or `APPLE_TARGETS` / `MOBILE_TARGETS` /
    `blocked` / `forbidden` / `n/a`). Never silent omit.
 4. Host-machine availability is not the product scope.
 
-Exact Machines/Settings: sibling Exact `apps/wawona/app.contract`. Load Exact
-checkout `AGENTS.md` + `wawona-exact-contract` + `wawona-exact-ui-design` +
+Exact Machines/Settings: the canonical Wawona product is
+`apps/wawona-exact3/app.contract`, pinned to the Exact fork by
+`exact3-integration.toml`. The sibling Exact checkout owns reusable native
+host semantics, not a second Wawona Contract. Load its `AGENTS.md` +
+`wawona-exact-contract` + `wawona-exact-ui-design` +
 Exact `llp-orient`. Exact has **no** dedicated Expo MCP; use
 `bun scripts/exact.mjs` / `scripts/agent.mjs` (and `cargo xtask agent`). UI
 craft skills (`frontend-design`, `impeccable`, `better-*`, …) apply hierarchy
@@ -152,42 +155,31 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 - **FFI**: production compositor bridge is hand-written C `WWNCore*` (`src/ffi/c_api.rs`)
   wrapped by Swift (`Sources/WawonaApple/Present/WWNCompositorBridge.swift`) / JNI (`android_jni.c`), polling
   model. Do NOT use `objc2`/`cocoa`/`jni`/`ndk` Rust crates or UniFFI callbacks.
-- **Product domain vs compositor ABI.** UniFFI owns machines, prefs, launch,
-  validation. SwiftUI stays views (`Sources/WawonaUI`, `Sources/WawonaWatch`).
-  Do not fork JFFI. Full Apple set is Wawona’s job. Generated UniFFI
-  Swift comes from `cargo xtask backend` into `.build/` only (`wawona-nix-generated`). See
-  `.cursor/rules/wawona-uniffi-domain.mdc` and
-  `docs/agent-rules/wawona-uniffi-domain.md`.
-- **Apple Swift/SwiftUI skills (mandatory).** Before editing Apple host UI,
-  load `swiftui-pro` and `swiftui-expert-skill` (plus concurrency/testing
-  skills when relevant). Skill `wawona-apple-swift`; rule
-  `wawona-apple-swift-skills`. iOS 13 + `WawonaBackport` wins over upstream
-  modernization advice.
-- **Android Compose skills (mandatory).** Before editing Kotlin/Compose host
-  UI, load `compose-agent` and `modern-jetpack-compose` (plus Android topic
-  skills when relevant). Skill `wawona-android-compose`; rule
-  `wawona-android-compose-skills`. Material 3 Expressive is Android 16+ only.
-  In-app `SettingsDialog` only.
+- **Product domain vs compositor ABI.** The shared Exact 3 Contract and Rust
+  data/logic own Machines, preferences, launch, validation and state. Preserve
+  typed ABI boundaries for host-native services and compositor surfaces. Any
+  retained UniFFI code is an existing boundary, not a second product domain.
+  Generated bindings stay in `.build/` via `cargo xtask backend` where used.
+- **Apple native Exact host UI.** Use reusable AppKit, UIKit and WatchKit
+  presentation primitives, actual stock reference labs, official version-native
+  guidance and native interaction tests. Do not create or revive a Wawona
+  SwiftUI product UI (`Sources/WawonaUI`, `Sources/WawonaWatch` are historical).
+  The shared Contract and Rust logic remain authoritative, including on watchOS.
+- **Android and Wear OS native Exact host UI.** Follow host-native Material
+  conventions and stock reference apps, with Material 3 Expressive where the
+  OS supports it. Keep platform implementations in reusable Exact host
+  primitives rather than a second app-specific Compose UI or state model.
 - **Smithay** `0.7`, `wayland_frontend` only.
-- **iland (iLand). Two modes** (do not conflate):
-  - **Mode A (default, App Store-safe):** static `libiland_userland.a`, in-window
-    present via `iland_drm_set_present_callback` → `WWNIlandPresenter`. Used on
-    macOS/iOS/iPadOS/visionOS/Android (tvOS/watchOS stubs). No SIP, no dylib inject.
-    **macOS Mode A is mandatory:** SIP may stay enabled; DRM/KMS still renders
-    inside a Cocoa window. Mode B work must never break this. See
-    `wawona-macos-mode-a` and `docs/agent-rules/wawona-macos-mode-a.md`.
-  - **Mode B (optional, macOS desktop-host only, planned):** ship
-    `libwayland-mac.dylib`, load with `DYLD_INSERT_LIBRARIES` + Dobby when SIP
-    allows (`WWNSipStatus`: SIP fully disabled via `csrutil disable`) **and** Settings →
-    Desktop → Enable Desktop Replacement is on. Package
-    `.#wawona-macos-desktop-host` only; never in `.#wawona-macos` / iOS /
-    Android. Desktop/LockScreen are **coming soon**. Canonical doc:
-    `docs/iland-mode-a-b-desktop.md`; Cursor rule `wawona-iland-mode-b-desktop`.
-    **macOS 26:** never Take Over or LLDB-attach `watchdogd` (SIGTRAP panic).
-    See `docs/agent-rules/wawona-mode-b-watchdog-safety.md` and Cursor rule
-    `wawona-mode-b-watchdog-safety`.
-    Wawona Swinging Bridge is separate (`docs/swinging-bridge.md`, `wawona-swinging-bridge`).
-  - Query `project=macos-internals` for Mach-O/dyld/Mach/XNU/launchd details.
+- **Historical iLand desktop experiments.** The former static runtime and
+  SIP-dependent desktop-replacement recipes are retained research, not the
+  current Exact UI product or Apple-mobile channel policy. Do not introduce
+  injected desktop-replacement code into compliant packages. Never Take Over
+  or LLDB-attach `watchdogd` on macOS 26 (SIGTRAP panic); see
+  `docs/agent-rules/wawona-mode-b-watchdog-safety.md`. Historical context:
+  `docs/iland-mode-a-b-desktop.md`; the current Mode B iOS/iPadOS 13+ target
+  is defined by the Apple OS longevity policy above and
+  `docs/agent-rules/wawona-apple-os-longevity.md`, with actual device/channel
+  evidence required.
 - **Rust backend is one Cargo build per slice.** `cargo xtask backend <slice>`
   builds the working tree into `.build/backend/<slice>` against the slice's
   prebuilt C libraries (`.deps/<slice>/slice.json`); Xcode's prebuild phase
@@ -196,9 +188,14 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
 - **No Python.** Build, CI, tests and tools are `cargo xtask` (shell only
   where an ABI needs it). Gate `cargo xtask verify no-python`; rule
   `wawona-no-python`.
-- **Apple = OS 27 SDK / Liquid Glass**; **Material 3 Expressive = Android 16+ only**.
-- **iOS min OS vs SDK.** The iOS / iPadOS floor is **13.0** on every channel, built with the iOS 27 SDK. The Rust slices are at 13.0; the Exact iOS host still pins 17.0 (open gap, see the min-os doc). Never raise a floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. No product shell CLI archives in the keep-set. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
-- **Apple-mobile process entry.** `Darwin/Sources/Main.swift` on iOS/iPadOS/tvOS/visionOS (and macOS). Mobile uses `UIApplicationMain` (SwiftUI `App` needs iOS 14). Never leave LC_MAIN to a bundled client's C `_main` (`gbm_es2_demo`). Set `XDG_RUNTIME_DIR` to `preferredSharedRuntimeDir` before host compositor start. See `docs/agent-rules/wawona-ios-app-entry.md` and skill `wawona-ios-sim-runtime`.
+- **Version-native appearance.** Use the pinned Apple OS 27 SDK, with Liquid
+  Glass only on versions that provide it; Material 3 Expressive only where
+  Android/Wear OS provides it. Do not imitate newer OS controls on older OSes.
+- **iOS min OS vs SDK.** Mode B targets iOS / iPadOS **13.0 through latest**.
+  Mode A retains the verified compliant store range. Build with the iOS 27 SDK. The Rust slices are at 13.0; the Exact iOS host still pins 17.0 (open gap, see the min-os doc). Never raise a floor to match a dependency (GhosttyKit 17 stays unlinked). Never downgrade the SDK. App Store IPAs do not ship a product `.dylib` (static archives; Apple `libswift*` is the exception). One ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo. No product shell CLI archives in the keep-set. CMake `CMAKE_C_FLAGS` and Meson `c_args` do not apply to `.m`. Set `CMAKE_OBJC_FLAGS` and `objc_args` or clang emits `_objc_release_xN` and dyld aborts on iOS 13-15. See `docs/agent-rules/wawona-ios-min-os.md`.
+- **Apple-mobile process entry.** Use the pinned Exact native Apple host and
+  its version-appropriate process entry; do not replace it with a SwiftUI `App`
+  or revive the historical `Darwin/Sources/Main.swift` as a second entry. Never leave LC_MAIN to a bundled client's C `_main` (`gbm_es2_demo`). Set `XDG_RUNTIME_DIR` to `preferredSharedRuntimeDir` before host compositor start. See `docs/agent-rules/wawona-ios-app-entry.md` and skill `wawona-ios-sim-runtime`.
 - **Patched software lives in `wwn-*` repos or the catalog** (Wawona org): the
   cross-compile framework + common libraries + `wawona-pty` are in
   `wwn-toolchain`; zsh is `wwn-zsh`; graphics is `iLand`; waypipe is
@@ -223,51 +220,40 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   and `NestedCompositorCursor` for compositor machines. Classify with
   `bundledAppID` then `NativeClientId`, not Swinging Bridge
   `isNestedCompositorClient`. See `docs/agent-rules/wawona-nested-compositor-cursor.md`.
-- **macOS weston/niri backends:** Aqua Machines Start nests them on Wawona
-  (`--backend=wayland`, `NIRI_BACKEND=nested`) or runs weston in-process on
-  iLand when Display Backend is `drm`. Classic Take Over (WindowServer
-  down) always uses iland userspace DRM; nested Wayland is refused. Detect
-  Classic by WindowServer gone, never by leaked `WWN_MODEB_TTY`. Never
-  `sudo niri`. See `wawona-compositor-backend` and
-  `docs/agent-rules/wawona-compositor-backend.md`.
-- **iGetty is not a machine.** Doorman PAM console + Linux framebuffer
-  TTY. Machine Configuration must never list `modeb-tty` / igetty. Desktop
-  Machine is weston, niri, or a KMS client on an assigned VT.
-- **Graphics stays runtime-only:** iland virtualizes DRM/KMS/GBM in userland.
-  Never open real `/dev/dri` or `/dev/kgsl`, forward real DRM/KMS/KGSL ioctls,
-  ship kernel code, or require kernel patches. Mode B `baremetal` remains
-  userland SkyLight/Mach IPC. Direct Turnip/KGSL is forbidden.
+- **Historical macOS desktop experiments.** Older Weston/Niri Take Over,
+  iLand DRM, iGetty and `modeb-tty` recipes describe research, not active
+  Machines kinds or required native UI. Do not bundle Weston/Niri or require
+  desktop replacement for a client session. Do not invoke `sudo niri`.
+- **Graphics stays runtime-only.** Do not forward raw DRM/KMS/KGSL ioctls,
+  ship kernel code, require kernel patches, or assume access to physical
+  device nodes. The old macOS `baremetal` SkyLight/Mach IPC and iLand
+  experiments are archival; they are not Mode B iOS/iPadOS requirements.
+  Native graphics adapters must be capability-verified and channel-appropriate.
 - **Patched upstreams**: query `get_patch` before assuming upstream behavior. The
   patch anchors are checked in each repo's CI (`verify-weston-ios-patches.py` in
   `repo.wawona.io` `catalog/deb/gui/weston/in-app`, `verify-zsh-ios-patches.py` in `wwn-zsh`); Wawona's own gates
   are `cargo xtask verify --list`.
-- **zsh on iOS**: static `libwawona-zsh.a` (`wawona_zsh_main`) run **in-process
-  on a pthread**, NO fork/exec/posix_spawn/dlopen; external commands dispatched
-  in-process to uutils coreutils (safe subset owned by **wwn-uutils-rs**
-  `safe-subset.txt`). NOT ios_system; multicall coreutils is macOS/Android-only.
-  Apple-mobile SSH = **wwn-ssh** libssh2 (never OpenSSH / NIOSSH as product).
-  Store-safe `system()` = `wawona_dispatch_inprocess`. Swift is UI only for
-  these backends. Rule: `wawona-apple-mobile-mode-a-backends`. Native Shell →
-  Terminal Start must wire `wwn_pty` + `wwn_term` + inject (never a
-  "Native Shell starting" splash). Rule/skill: `wawona-ios-native-shell`.
-  Filesystem = `wawona-rootfs` (sandbox + Application Support, no chroot);
-  "iOS containers" = app sandbox, not Containerization.framework. Query
-  `project=ios-shell`.
+- **Historical Apple-mobile shell and SSH backends.** The old zsh/uutils,
+  native-shell and `wwn-ssh`/libssh2 recipes are archival and not required
+  by the Exact 3 product. Do not restore the archived `wwn-ssh` repository.
+  The internal Russh transport has a separate draft Wawona bridge lane
+  (#293); integration and runtime qualification remain
+  open. Use the currently verified, channel-compliant bridge path until
+  that transition is proven. Apple-mobile store restrictions still apply:
+  no post-bundle executable code, JIT, or prohibited child-process paths.
+  No shell, terminal, or on-device guest runtime is a required Machines UI.
 - **Android Gradle JVM is JBR 21**: Android Studio and local `./gradlew` use
   the embedded JetBrains Runtime (JDK table `21`). See `wawona-android-jbr`.
 - **Store-rule asymmetry**: Apple non-macOS platforms = strict (App Store 2.5.2:
   no post-bundle executable code, no JIT, no fork/exec). Android (Play) is more
   permissive. Default to the Apple-strict answer when platform is ambiguous.
-- **macOS is NEVER App Store constrained (hard rule)**: never limit any macOS
-  artifact by App Store / App Review / TestFlight rules, and never "make macOS
-  compliant". macOS may freely use fork/exec/posix_spawn, dlopen, JIT,
-  `DYLD_INSERT_LIBRARIES` (iland Mode B dylib), SIP-gated WindowServer
-  replacement, private frameworks, OpenSSH/`socat`, and the most capable native
-  path. Never reuse an Apple-mobile store-safe shim on macOS when a fuller native
-  path exists (e.g. macOS waypipe = native IOSurface/Mach, not the mobile
-  `--socket-fds`/no-`socat` path). macOS freedoms never propagate to other Apple
-  platforms; mobile store-safety never propagates onto macOS. See
-  `.cursor/rules/wawona-macos-no-appstore.mdc`.
+- **macOS direct-distribution capability.** Do not impose Apple-mobile store
+  limitations on a macOS direct-distribution artifact. Use its genuine native
+  APIs and documented capabilities, with the actual distribution channel's
+  security and review requirements. Historical SIP-dependent injection,
+  WindowServer replacement and private-framework experiments are archival,
+  not active product requirements or permission to bypass security.
+  Never propagate macOS-only capabilities to another Apple platform.
 - **ASC IPA Swift Support (ITMS-90426/90429/90433):** the proven trigger is
   loose (non-framework-wrapped) non-Swift `.dylib` files under any bundle's
   `Frameworks/`. Forbidden by TN2435; ASC's validator misreads them as
@@ -283,22 +269,11 @@ not MCP. Skill `wawona-gh`. Rule `wawona-gh`.
   `assert_ipa_has_swift_support!`). altool success ≠ ASC acceptance. Poll
   the ASC `buildUploads` API. See
   `.cursor/rules/wawona-asc-swift-support.mdc` and `docs/ci.md`.
-- **Linux VMs only (NixOS prebuilts).** Machines kind `virtual_machine` is
-  Linux on iOS / macOS / Android, OrbStack-style. Not arbitrary ISOs. Mode A
-  ships **only** Wawona’s App Store-compliant runtime (Relay). Mode B adds
-  Wawona’s Mode B runtime. The only engine is **Wawona Relay**
-  (`github.com/Wawona/Relay`, flake input `wwn-relay`). Guests are Wayland
-  into Wawona (iland), never UTM Spice / ANGLE / virgl. Never QEMU. Mode B
-  iOS may use native Hypervisor.framework inside the UTM-era window
-  (`wawona-relay-ios-hypervisor`); that is not HVF-via-qemu. tvOS /
-  watchOS / visionOS: no VM/container kinds. See `wawona-relay`,
-  `wawona-linux-vms-relay-runtime`, and `wawona-guest-wayland-iland`.
-- **Mode A StaticCpu SHM tip (Simulator).** waypipe often
-  `OPEN_FILE → BUFFER_DIFF → PROTOCOL`. Empty `buffers` + DIFF import =
-  held-server ghost. Lab-synth guest dir = `wawona-nixos-guest-4k` (not
-  `guest-4k`). AUTH + 64x625 ≠ 800x600 face. Completely complete stays 0%
-  until store TF. Skill/rule `wawona-staticcpu-shm-tip`. RAG
-  `staticcpu-shm-tip.md`. Graph: `Relay/docs/agentic-graph-staticcpu.md`.
+- **Historical guest/VM experiments are not product requirements.** Wawona
+  is a rootless host Wayland compositor with remote or permitted native clients.
+  Do not revive Relay, bundled VMs, on-device containers, or old guest-runtime
+  recipes as a dependency of Machines or the shared Exact UI. Preserve old
+  evidence as historical research; verify current product capabilities directly.
 
 ## Fresh builds (hard)
 
@@ -336,28 +311,25 @@ Full rule: workspace `.cursor/rules/wawona-local-before-ci.mdc`.
 
 ## Appium on GitHub runners (Mode A UI)
 
-Mode A product UI on GH runners is **Appium 2** (`ui-appium.yml`,
-`Tests/appium/`). Rule `wawona-appium-ui-gh` (alwaysApply). Skill
-`wawona-appium` plus dendritic `appium` / `appium-troubleshooting` /
-driver children. **If a runner UI / Appium / GUI job fails, reproduce and
-fix with Appium skills.** Do not greenwash with agent-device, osascript,
-or skip stubs. agent-device stays local dogfood and vphone Mode B.
-Darwin catalog Wayland guests are **Colima + waypipe only**
-(`cargo xtask appium colima`). Host app is **tip build + clean launch** every
-time (`cargo xtask tip macos`; never `/Applications`). Rule
-`wawona-test-tip-app`. Catalog green = Present `wwn.compositor.surface`
-PNG after Terminal close/Focus (not Machines/Settings). Docs:
-`docs/testing/appium-ui-matrix.md`, `docs/agent-rules/wawona-appium-ui-gh.md`.
+Use real native host automation and stock reference labs appropriate to the
+pinned Exact host: XCUITest/actual simulators, AppKit native lab, UIA, GTK
+AT-SPI, Android native emulator automation and real browser DOM as applicable.
+Retained Appium recipes are historical unless verified against the current
+Exact product. Do not infer native UI correctness from a compositor screenshot,
+or claim Wayland proof from a UI launch. Require separate Machines/Settings,
+interaction, accessibility, client frame and lifecycle gates. Reproduce failed
+native checks; do not substitute fake screenshots or skip stubs.
 
 ## agent-device: Multi-Touch for Wayland clients
 
 Drive local / Mode B app UI with agent-device (`../.cursor/rules/wawona-agent-device.mdc`).
 Linux host without macOS: iOS Simulator via agent-sim
 (`wawona-agent-sim-linux`, https://github.com/Developing-Gamer/agent-sim).
-GH Mode A UI is Appium (`wawona-appium-ui-gh`).
-Mode B tipa/APT on the jailbroken research VM:
-`nix run github:Wawona/wwn-vphone#vphone-jb-lab` then
-`agent-device packages …` (`help vphone-packages`). Rules:
+GH Mode A UI uses the current target-specific native Exact verification lane.
+Mode B tipa/APT on an authorized jailbroken research device requires its
+verified, non-Nix toolchain and explicit capability evidence. If unavailable,
+record the blocker without raising the 13.0 floor. Historical lab recipes
+are not current product build commands. Rules:
 `wawona-vphone-control`, `wawona-vphone-lab-recover`,
 `wawona-trollstore-tipa-iteration`, `wawona-vphone-mode-b-packages`,
 `wawona-vphone-lldb` (mirrors under `docs/agent-rules/`). Stuck sock:
@@ -397,18 +369,18 @@ is on (`wawona-nested-compositor-cursor`). Full rule:
 - **Wawona Swinging Bridge**. MacOS/Android Mode A+B planned; iOS/iPadOS Mode B
   only (forbidden in store IPA). See `wawona-swinging-bridge`, `docs/swinging-bridge.md`.
 - **Machines are remote only.** Primary: human-friendly **pairing** (optional
-  Linux helper syncs desktop Linux → Wawona Present). Advanced: SSH + waypipe.
+  Linux helper syncs desktop Linux → Wawona Present). Advanced: SSH and the
+  Wawona bridge; the internal Russh transition remains unqualified.
   No on-device VM, container, Wasm, ports, or shell/terminal-as-product.
   Rule `wawona-remote-only` / `wawona-machine-types`.
 - **VM / containers / on-device Wasm / ports**. Out of the Machines pitch
   (`wawona-remote-only`). Do not reopen as Machines kinds. Historical docs may
   remain; they are not the product north star.
 - **Closed wontfix.** Do not revive `nixpkgs2wasi` / `n2w` (#172-#177). Do not
-  bundle UTM-SE (#33). Do not size-gate watchOS wasm (#156). Store P1 is
-  `catalog/wasm` with `abi = wasi-p1`. WASIX is the same tree with `abi = wasix`. VM engine is Relay. A live
-  `Wawona/nixpkgs2wasi` GitHub repo is not a flake input.
-- **iOS min OS**. Phone and iPad min OS is **13.0** on every channel against
-  the iPhoneOS 27 SDK. Never downgrade the SDK. One
+  bundle UTM-SE (#33). Do not size-gate watchOS wasm (#156). Historical Store P1, WASIX and Relay experiments are not product dependencies.
+  Do not restore removed Nix or Wasm packaging inputs.
+- **iOS min OS**. Mode B targets phone and iPad **13.0 through latest**;
+  Mode A retains the verified compliant store range against the iPhoneOS 27 SDK. Never downgrade the SDK. One
   ANGLE, one MoltenVK, Wawona patches. App Store / TrollStore / Sileo.
   Bundled archives use that floor too. Objective-C needs its own deployment
   flag (`CMAKE_OBJC_FLAGS`, Meson `objc_args`). See
@@ -418,10 +390,18 @@ is on (`wawona-nested-compositor-cursor`). Full rule:
   the extension (TestFlight IPA / Play AAB). product-build may keep short names
   until a ship boundary. See `docs/ci.md`, `docs/agent-rules/wawona-release-assets.md`,
   rule `wawona-release-assets`.
-- Mode B **iland** dylib presence: assert with
-  `cargo xtask artifact mode-b`.
+- Mode B release evidence: qualify the actual target OS, package/channel,
+  native Exact UI and Wayland behavior; missing simulator or device coverage
+  is a blocker, never an excuse to raise the 13.0 floor. The old macOS iLand
+  dylib assertion was specific to an archival desktop-replacement artifact,
+  not the Apple-mobile Mode B release gate.
 
 ## Product map (agents)
 
-See `docs/agent-rules/wawona-product-map.md` and `docs/agent-rules/wawona-product-integration.md` (Swinging Bridge, Desktop/LockScreen, VMs, containers, Wasm Runtime. Do not conflate).
+Use `NORTH_STAR.md`, `platforms.json`, `exact3-integration.toml` and
+`apps/wawona-exact3/app.contract` as the current product map. Older
+`docs/agent-rules/wawona-product-map.md` and
+`docs/agent-rules/wawona-product-integration.md` describe historical or
+exploratory Swinging Bridge, Desktop/LockScreen, VM, container and Wasm work.
+Those documents do not authorize new product dependencies or Machines kinds.
 - If using XcodeBuildMCP, use the installed XcodeBuildMCP skill before calling XcodeBuildMCP tools.
