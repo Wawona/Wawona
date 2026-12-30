@@ -663,14 +663,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 17
+          fetch-depth: 18
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: fc061cb006a7f265888eae00fe7a36080fd9098d
+          ref: 9eb960beacff4e24c81c8d654201bda25a6756f4
           path: exact-candidate
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -690,27 +690,65 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          measurement_parent=$(git rev-parse HEAD~1)
+          # Current R6A source closure first; old R5 receipts are validated
+          # relative to their actual immutable parents below, not rewritten.
+          command -v jq
+          r5w=$(git rev-parse HEAD~1)
+          r5e=$(git -C exact-candidate rev-parse HEAD~1)
+          test "$r5w" = 074bcf4b4b7b7230fbd3ee32dba94c65c9962b9c
+          test "$(git rev-parse "$r5w^{tree}")" = f962af58354f1b778b2733df9d9d1c42a2d944c8
+          test "$r5e" = fc061cb006a7f265888eae00fe7a36080fd9098d
+          test "$(git -C exact-candidate rev-parse "$r5e^{tree}")" = 300c764989e4f71993a344391c071f706436ff1b
+          test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/navigation-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$r5w" HEAD | LC_ALL=C sort)
+          nav=verification/linux-exact3/navigation-diagnostic.json
+          printf '%s  %s\n' ddffb19f921034513e7a6a50125e115cb3e4a3e00e12db803d289ba799b1cc4d "$nav" | sha256sum -c
+          test "$(git -C exact-candidate rev-parse HEAD)" = 9eb960beacff4e24c81c8d654201bda25a6756f4
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 96ab806c905a565d21b219b90eae0e65012f4e02
+          test "$(jq -r .exactCommit "$nav")" = 9eb960beacff4e24c81c8d654201bda25a6756f4
+          test "$(jq -r .exactTree "$nav")" = 96ab806c905a565d21b219b90eae0e65012f4e02
+          test "$(jq -r .exactParent "$nav")" = "$r5e"
+          test "$(jq -r .wawonaParent "$nav")" = "$r5w"
+          test "$(jq -r .exactParentTree "$nav")" = "$(git -C exact-candidate rev-parse "$r5e^{tree}")"
+          test "$(jq -r .wawonaParentTree "$nav")" = "$(git rev-parse "$r5w^{tree}")"
+          jq -e '.frameworkRebuildRequired and (.reuseHistoricalCompiler|not) and (.transport|not) and (.visualAcceptance|not) and (.productNativeSidebarAcceptance|not) and .actualGenericNativeLaunchRequired and (.actualDesktopPointerKeyboardAxQualification|not) and .fullNativeInputRequiredBeforeAcceptance and .noNewTrackedPython and .requiredNewTestCount==5 and (.hostlessTests|length)==4 and (.gtkTests|length)==1' "$nav" >/dev/null
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/native.rs host/linux/src/desktop/native/navigation.rs host/linux/src/desktop/worker.rs host/linux/src/desktop/worker/input.rs host/linux/tests/desktop/navigation-list.contract host/linux/tests/desktop/navigation_list.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort > evidence/navigation-expected-paths.txt
+          jq -r '.files|keys[]' "$nav" | LC_ALL=C sort | diff - evidence/navigation-expected-paths.txt
+          git -C exact-candidate diff --name-only "$r5e" HEAD | LC_ALL=C sort | diff - evidence/navigation-expected-paths.txt
+          jq -r '.files|to_entries[]|[.key, (.value.before//"absent"), .value.after, .value.afterBlob]|@tsv' "$nav" > evidence/navigation-source-ledger.tsv
+          test "$(wc -l < evidence/navigation-source-ledger.tsv)" -eq 8
+          while IFS=$'\t' read -r path before after blob; do
+            if test "$before" = absent; then
+              test -z "$(git -C exact-candidate ls-tree "$r5e" -- "$path")"
+            else
+              test "$(git -C exact-candidate show "$r5e:$path" | sha256sum | cut -d' ' -f1)" = "$before"
+            fi
+            printf '%s  %s\n' "$after" "exact-candidate/$path" | sha256sum -c
+            test "$(git -C exact-candidate rev-parse "HEAD:$path")" = "$blob"
+          done < evidence/navigation-source-ledger.tsv
+          printf '%s  %s\n' "$(jq -r .fixtureSha256 "$nav")" "exact-candidate/$(jq -r .fixture "$nav")" | sha256sum -c
+          printf '%s  %s\n' "$(jq -r .canonicalContractSha256 "$nav")" apps/wawona-exact3/app.contract | sha256sum -c
+          measurement_parent=$(git rev-parse "${r5w}~1")
           test "$measurement_parent" = 0c51b9c5b7f1a310c383783f06c8423a40ce000c
           test "$(git rev-parse "$measurement_parent^{tree}")" = 8d3c258e1d4f43188925a97442dff8970a5b8feb
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$measurement_parent" HEAD | LC_ALL=C sort)
-          extractor_parent=$(git rev-parse HEAD~2)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$measurement_parent" "$r5w" | LC_ALL=C sort)
+          extractor_parent=$(git rev-parse "${r5w}~2")
           test "$extractor_parent" = d1aef84c9a667ecf684c8cfdce2083266706ca81
           test "$(git rev-parse "$extractor_parent^{tree}")" = 91b56391d838d6ff5e99da4dc6b47b7fba48f0ad
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$extractor_parent" "$measurement_parent")
-          compile_parent=$(git rev-parse HEAD~3)
+          compile_parent=$(git rev-parse "${r5w}~3")
           test "$compile_parent" = 286faea4235ebf6b9161c957c114aa5babe3dc1b
           test "$(git rev-parse "$compile_parent^{tree}")" = 384255a6eb72a5274b54de7c7e4e8528dd8031db
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$compile_parent" "$extractor_parent" | LC_ALL=C sort)
-          retry_parent=$(git rev-parse HEAD~4)
+          retry_parent=$(git rev-parse "${r5w}~4")
           test "$retry_parent" = 78ab4793b4522bc9e6a775a8ba0d848384782c30
           test "$(git rev-parse "$retry_parent^{tree}")" = 952abba776aa0126c31e1f2c207e27d81b86e214
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$retry_parent" "$compile_parent")
-          correction_parent=$(git rev-parse HEAD~5)
+          correction_parent=$(git rev-parse "${r5w}~5")
           test "$correction_parent" = a080b42e568638f6f11b41ba07c45f74a5d3f65c
           test "$(git rev-parse "$correction_parent^{tree}")" = e1d5d8a412a88c79e136be6dea0a764211b56b42
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$correction_parent" "$retry_parent" | LC_ALL=C sort)
-          legacy=$(git rev-parse HEAD~6)
+          legacy=$(git rev-parse "${r5w}~6")
           test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
           test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$legacy" "$correction_parent" | LC_ALL=C sort)
@@ -735,29 +773,29 @@ jobs:
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only $legacy^^^^^^ $legacy^^^^^)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only $legacy^^^^^^^ $legacy^^^^^^ | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" $legacy | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD)" = fc061cb006a7f265888eae00fe7a36080fd9098d
-          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 300c764989e4f71993a344391c071f706436ff1b
-          test "$(git -C exact-candidate rev-parse HEAD~1)" = 8c04088bcbfe3d1eddfab1624c198c3d536fdb7c
-          test "$(git -C exact-candidate rev-parse HEAD~1^{tree})" = 7018bbb2a82a0b098c5c00cc1f03b79bb22f1916
-          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/text.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~1 HEAD | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD~2)" = c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
-          test "$(git -C exact-candidate rev-parse HEAD~2^{tree})" = 55c3257e09532af9be3653ebdf465386733635fb
-          printf '%s\n' host/linux/src/desktop.rs | diff - <(git -C exact-candidate diff --name-only HEAD~2 HEAD~1)
-          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~3 HEAD~2 | LC_ALL=C sort)
-          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD~4 HEAD~3)
-          test "$(git -C exact-candidate rev-parse HEAD~3)" = 05853d1328104ead4fbfe43a0316e78f201ee859
-          test "$(git -C exact-candidate rev-parse HEAD~3^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
-          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD~5 HEAD~4 | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD~4)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
-          test "$(git -C exact-candidate rev-parse HEAD~5)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
-          test "$(git -C exact-candidate rev-parse 'HEAD~4^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
-          test "$(git -C exact-candidate rev-parse 'HEAD~5^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          test "$(git -C exact-candidate rev-parse "${r5e}")" = fc061cb006a7f265888eae00fe7a36080fd9098d
+          test "$(git -C exact-candidate rev-parse "${r5e}^{tree}")" = 300c764989e4f71993a344391c071f706436ff1b
+          test "$(git -C exact-candidate rev-parse "${r5e}~1")" = 8c04088bcbfe3d1eddfab1624c198c3d536fdb7c
+          test "$(git -C exact-candidate rev-parse "${r5e}~1^{tree}")" = 7018bbb2a82a0b098c5c00cc1f03b79bb22f1916
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/text.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only "${r5e}~1" "${r5e}" | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse "${r5e}~2")" = c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
+          test "$(git -C exact-candidate rev-parse "${r5e}~2^{tree}")" = 55c3257e09532af9be3653ebdf465386733635fb
+          printf '%s\n' host/linux/src/desktop.rs | diff - <(git -C exact-candidate diff --name-only "${r5e}~2" "${r5e}~1")
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only "${r5e}~3" "${r5e}~2" | LC_ALL=C sort)
+          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only "${r5e}~4" "${r5e}~3")
+          test "$(git -C exact-candidate rev-parse "${r5e}~3")" = 05853d1328104ead4fbfe43a0316e78f201ee859
+          test "$(git -C exact-candidate rev-parse "${r5e}~3^{tree}")" = 0c015a60a236861db92cc9e11b02d1926bf882a7
+          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only "${r5e}~5" "${r5e}~4" | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse "${r5e}~4")" = bff3c76953acc5f470cabecd6cf605385c0d1dee
+          test "$(git -C exact-candidate rev-parse "${r5e}~5")" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          test "$(git -C exact-candidate rev-parse "${r5e}~4^{tree}")" = b1064f30c65d129c79bd983a2385ba5fe4766230
+          test "$(git -C exact-candidate rev-parse "${r5e}~5^{tree}")" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
           python3 - <<'PY_PIN'
           import hashlib,json,subprocess,tomllib
           from pathlib import Path
           manifest=json.load(open("verification/linux-exact3/route-split-ownership-diagnostic.json"))
           digest=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-          actual_ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
+          actual_ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word.replace('HEAD','fc061cb006a7f265888eae00fe7a36080fd9098d',1)],text=True).strip()
           exact_legacy=actual_ref("HEAD~3")
           ref=lambda word:actual_ref(word.replace('HEAD',exact_legacy,1))
           assert manifest["exactCommit"]==ref("HEAD") and manifest["exactTree"]==ref("HEAD^{tree}") and manifest["exactParent"]==ref("HEAD^")
@@ -776,13 +814,13 @@ jobs:
           scalar=json.load(open("verification/linux-exact3/scalar-diagnostic.json"))
           assert scalar["exactCommit"]==actual_ref("HEAD~2") and scalar["exactTree"]==actual_ref("HEAD~2^{tree}")
           assert scalar["exactParent"]==actual_ref("HEAD~3") and scalar["exactParentTree"]==actual_ref("HEAD~3^{tree}")
-          wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
+          wref=lambda word:subprocess.check_output(['git','rev-parse',word.replace('HEAD','074bcf4b4b7b7230fbd3ee32dba94c65c9962b9c',1)],text=True).strip()
           assert scalar["wawonaParent"]==wref("HEAD~6") and scalar["wawonaParentTree"]==wref("HEAD~6^{tree}")
-          at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit+':'+path])).hexdigest()
+          at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit.replace('HEAD','074bcf4b4b7b7230fbd3ee32dba94c65c9962b9c' if repo=='.' else 'fc061cb006a7f265888eae00fe7a36080fd9098d',1)+':'+path])).hexdigest()
           for path,m in scalar["frameworkFiles"].items():
               assert at('exact-candidate','HEAD~3',path)==m['before'] and at('exact-candidate','HEAD~2',path)==m['after'],path
               if path!=scalar["compilerCorrection"]["path"]:assert at('exact-candidate','HEAD~1',path)==m['after'],path
-              if path not in scalar["measurementCorrection"]["paths"]:assert digest('exact-candidate/'+path)==m['after'],path
+              if path not in scalar["measurementCorrection"]["paths"]:assert at('exact-candidate','HEAD',path)==m['after'],path
           fix=scalar["compilerCorrection"]
           assert fix["path"]=="host/linux/src/desktop.rs"
           assert fix["exactParent"]==actual_ref("HEAD~2") and fix["exactParentTree"]==actual_ref("HEAD~2^{tree}")
@@ -796,7 +834,7 @@ jobs:
           assert measured["wawonaParent"]==wref("HEAD~1") and measured["wawonaParentTree"]==wref("HEAD~1^{tree}")
           assert set(measured["paths"])=={"host/linux/src/desktop.rs","host/linux/src/desktop/text.rs","host/linux/tests/desktop/projection.rs"}
           for path,m in measured["paths"].items():
-              assert at('exact-candidate','HEAD~1',path)==m['beforeSHA256'] and digest('exact-candidate/'+path)==m['afterSHA256'],path
+              assert at('exact-candidate','HEAD~1',path)==m['beforeSHA256'] and at('exact-candidate','HEAD',path)==m['afterSHA256'],path
           assert measured["failedRun"]==52761843197 and measured["failedArtifact"]==18247110348
           assert measured["actualOldHostlessPass"]==9 and measured["actualOldGTKPass"]==0 and measured["actualOldGTKFailed"]==1
           assert measured["bitmapMixedMeasurementNegative"] is True and measured["measuredPositiveWidths"]==[212,320,480,212] and measured["nativeAcceptance"] is False
@@ -817,6 +855,7 @@ jobs:
           assert scalar["frameworkRebuildRequired"] is True and scalar["reuseHistoricalCompiler"] is False and scalar["transport"] is False and scalar["visualAcceptance"] is False
           assert scalar["historicalR4"]["usedForCurrentRuntime"] is False
           PY_PIN
+          cp verification/linux-exact3/navigation-diagnostic.json evidence/navigation-pin.json
           cp verification/linux-exact3/scalar-diagnostic.json evidence/scalar-pin.json
           cp "verification/linux-exact3/route-split-ownership-diagnostic.json" evidence/diagnostic-split-pin.json
           cp "verification/linux-exact3/route-split-ownership-diagnostic.patch" evidence/diagnostic-contract.patch
@@ -838,7 +877,7 @@ jobs:
           git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
           git -C exact-candidate rev-parse HEAD^{tree} > evidence/exact-tree.txt
           git diff --name-only "$base" HEAD > evidence/diagnostic-delta.txt
-          sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock verification/linux-exact3/scalar-diagnostic.json verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py > evidence/source-inputs.txt
+          sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock verification/linux-exact3/scalar-diagnostic.json verification/linux-exact3/navigation-diagnostic.json verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py > evidence/source-inputs.txt
       - name: Provision matching GTK SDK and run pure observer regression
         id: pure_observer
         run: |
@@ -985,6 +1024,36 @@ jobs:
           assert len(actual)==len(expected) and set(actual)==expected,(actual,expected)
           print(f"actual targeted scalar/native/legacy regression count={len(actual)}")
           PY_GATE
+          # The same one source-built lib test executable now also qualifies
+          # typed navigation; all 24 R5 scalar/legacy gates above stay intact.
+          nav="$GITHUB_WORKSPACE/verification/linux-exact3/navigation-diagnostic.json"
+          (
+            cd host/linux
+            for mode in hostlessTests gtkTests; do
+              jq -er --arg mode "$mode" '.[$mode][]' "$nav" > "$evidence/navigation-$mode.txt"
+              mapfile -t tests < "$evidence/navigation-$mode.txt"
+              if test "$mode" = hostlessTests; then
+                test "${#tests[@]}" -eq 4
+              else
+                test "${#tests[@]}" -eq 1
+              fi
+              for name in "${tests[@]}"; do
+                full="desktop::worker::tests::$name"
+                grep -Fx "$full: test" "$evidence/scalar-lib-test-list.txt"
+                logfile="$evidence/navigation-${name//::/-}.txt"
+                if test "$mode" = gtkTests; then
+                  timeout --kill-after=5s 90s dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' env GDK_BACKEND=x11 "$binary" "$full" --exact --ignored --test-threads=1 2>&1 | tee "$logfile"
+                else
+                  timeout --kill-after=5s 90s "$binary" "$full" --exact --test-threads=1 2>&1 | tee "$logfile"
+                fi
+                grep -F 'test result: ok. 1 passed; 0 failed; 0 ignored' "$logfile"
+                printf '%s=%s\n' "$full" "$mode" >> "$evidence/navigation-gates.txt"
+              done
+            done
+          )
+          test "$(wc -l < "$evidence/navigation-gates.txt")" -eq 5
+          jq -r '["hostlessTests","gtkTests"][] as $mode | .[$mode][] | "desktop::worker::tests::"+.+"="+$mode' "$nav" | LC_ALL=C sort > "$evidence/navigation-expected-gates.txt"
+          LC_ALL=C sort "$evidence/navigation-gates.txt" | diff - "$evidence/navigation-expected-gates.txt"
       - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
         if: steps.generic_split_gate.outcome == 'success' && steps.scalar_gate.outcome == 'success'
         id: compile_geometry
@@ -1034,7 +1103,7 @@ jobs:
           mkdir -p "$dest/target/debug/linux-sdk"
           cp -p "$source/"{exact,exact-linux-desktop,linux-sdk-receipt.json} "$dest/target/debug/"
           cp -p "$source/linux-sdk/script-Provider.lock" "$dest/target/debug/linux-sdk/"
-          cp evidence/{exact-host-sha256.txt,exact-sha.txt,exact-tree.txt,exact-rustc.txt,fixture-host-rustflags.txt,fixture-host-protocol.txt,cli-build.txt,fixture-host-build.txt,sdk.json,toolkit.txt,source-inputs.txt,wawona-source-sha.txt,wawona-tree.txt,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256} "$dest/"
+          cp evidence/{exact-host-sha256.txt,exact-sha.txt,exact-tree.txt,exact-rustc.txt,fixture-host-rustflags.txt,fixture-host-protocol.txt,cli-build.txt,fixture-host-build.txt,sdk.json,toolkit.txt,source-inputs.txt,wawona-source-sha.txt,wawona-tree.txt,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256,navigation-pin.json,navigation-gates.txt,navigation-source-ledger.tsv} "$dest/"
           (cd "$dest"; sha256sum -c exact-host-sha256.txt)
           test -z "$(find "$dest" -type l -print -quit)"
           (cd "$dest"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../linux-geometry-compiler-SHA256SUMS)
@@ -1085,12 +1154,13 @@ jobs:
           exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
           fixture="$RUNNER_TEMP/linux-geometry-fixture"
           product="$RUNNER_TEMP/linux-geometry-product"
-          for d in "$fixture" "$product"; do test ! -e "$d" && test ! -L "$d"; done
-          mkdir -m 700 "$fixture" "$product"
+          navigation="$RUNNER_TEMP/linux-navigation-fixture"
+          for d in "$fixture" "$product" "$navigation"; do test ! -e "$d" && test ! -L "$d"; done
+          mkdir -m 700 "$fixture" "$product" "$navigation"
           cleanup_staged_sources() {
             local status=$? cleanup=0 canonical=true
-            rm -rf -- "$fixture" "$product" || cleanup=1
-            for d in "$fixture" "$product"; do
+            rm -rf -- "$fixture" "$product" "$navigation" || cleanup=1
+            for d in "$fixture" "$product" "$navigation"; do
               if test -e "$d" || test -L "$d"; then cleanup=1; fi
             done
             printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract | sha256sum -c || { cleanup=1; canonical=false; }
@@ -1106,6 +1176,11 @@ jobs:
           test ! -e "$fixture/app.ts" && test ! -L "$fixture/app.ts"
           test ! -e "$fixture/store.rs" && test ! -L "$fixture/store.rs"
           printf '%s\n' '{"app":{"id":"org.example.exact.flexgeometry","name":"Flex Scroll Geometry"}}' > "$fixture/app.json"
+          cp "exact-candidate/$(jq -r .fixture verification/linux-exact3/navigation-diagnostic.json)" "$navigation/app.contract"
+          printf '%s  %s\n' "$(jq -r .fixtureSha256 verification/linux-exact3/navigation-diagnostic.json)" "$navigation/app.contract" | sha256sum -c
+          printf '%s\n' '{"app":{"id":"org.example.exact.navigationfixture","name":"Exact Native Navigation"}}' > "$navigation/app.json"
+          test ! -e "$navigation/app.ts" && test ! -L "$navigation/app.ts"
+          test ! -e "$navigation/store.rs" && test ! -L "$navigation/store.rs"
           cp -a apps/wawona-exact3/. "$product/"
           cmp apps/wawona-exact3/app.contract "$product/app.contract"
           # Apply only the sealed cumulative ownership/reflow diagnostic
@@ -1125,16 +1200,27 @@ jobs:
           path.write_text(json.dumps(data,indent=2)+'\n')
           PY_PRODUCT
           printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract f5325fe3fc2ff5ad49b09132cacee281f3587cac15d48494b54e9982c7cd2127 "$product/app.contract" | sha256sum -c
-          sha256sum "$fixture/app.contract" "$fixture/app.json" "$product/app.contract" "$product/app.json" "$product/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
+          sha256sum "$fixture/app.contract" "$fixture/app.json" "$navigation/app.contract" "$navigation/app.json" "$product/app.contract" "$product/app.json" "$product/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
           (cd "$fixture"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/fixture-check.json
           (cd "$fixture"; "$exact" build linux --out "$RUNNER_TEMP/linux-geometry-fixture-out" --json; ) 2>&1 | tee evidence/fixture-build.json
+          (cd "$navigation"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/navigation-fixture-check.json
+          (cd "$navigation"; "$exact" build linux --out "$RUNNER_TEMP/linux-navigation-fixture-out" --json; ) 2>&1 | tee evidence/navigation-fixture-build.json
           (cd "$product"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/product-check.json
           (cd "$product"; "$exact" build linux --out "$RUNNER_TEMP/linux-geometry-product-out" --json; ) 2>&1 | tee evidence/product-build.json
           mapfile -t fixture_apps < <(find "$RUNNER_TEMP/linux-geometry-fixture-out" -type f -name app -executable)
           mapfile -t product_apps < <(find "$RUNNER_TEMP/linux-geometry-product-out" -type f -name app -executable)
-          test "${#fixture_apps[@]}" -eq 1 && test "${#product_apps[@]}" -eq 1
-          fixture_app="${fixture_apps[0]}"; product_app="${product_apps[0]}"
+          mapfile -t navigation_apps < <(find "$RUNNER_TEMP/linux-navigation-fixture-out" -type f -name app -executable)
+          test "${#fixture_apps[@]}" -eq 1 && test "${#product_apps[@]}" -eq 1 && test "${#navigation_apps[@]}" -eq 1
+          fixture_app="${fixture_apps[0]}"; product_app="${product_apps[0]}"; navigation_app="${navigation_apps[0]}"
           cmp "$fixture_app" "$GITHUB_WORKSPACE/exact-candidate/target/debug/exact-linux-desktop"
+          cmp "$navigation_app" "$fixture_app"
+          readelf -hW "$navigation_app" | tee evidence/navigation-fixture-elf.txt
+          ldd "$navigation_app" | tee evidence/navigation-fixture-ldd.txt
+          grep -q ELF64 evidence/navigation-fixture-elf.txt
+          grep -q 'Advanced Micro Devices X86-64' evidence/navigation-fixture-elf.txt
+          grep -F 'libgtk-4.so' evidence/navigation-fixture-ldd.txt
+          ! grep -q 'not found' evidence/navigation-fixture-ldd.txt
+          sha256sum "$navigation_app" > evidence/navigation-fixture-binary.sha256
           test "$(sha256sum "$(dirname "$product_app")/lib/libwawona.so" | cut -d' ' -f1)" = fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be
           env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$product_app" --verify 2>&1 | tee evidence/product-verify.txt
           readelf -hW "$fixture_app" | tee evidence/fixture-elf.txt
@@ -1148,11 +1234,12 @@ jobs:
           grep -F 'libgtk-4.so' evidence/product-ldd.txt
           sha256sum "$fixture_app" "$product_app" "$(dirname "$product_app")/lib/libwawona.so" > evidence/new-native-binaries.sha256
           # Retain only new package closures plus source/SDK receipts, no guests, core recompilation or transport.
-          mkdir -p geometry-bundles/fixture geometry-bundles/product
+          mkdir -p geometry-bundles/fixture geometry-bundles/product geometry-bundles/navigation
           cp -a "$(dirname "$fixture_app")/." geometry-bundles/fixture/
           cp -a "$(dirname "$product_app")/." geometry-bundles/product/
+          cp -a "$(dirname "$navigation_app")/." geometry-bundles/navigation/
           test -z "$(find geometry-bundles -type l -print -quit)"
-          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json,diagnostic-split-pin.json,diagnostic-contract.patch,reflow-pin.json,reflow-contract.patch,reflow-fixture.contract,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256} geometry-bundles/
+          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json,diagnostic-split-pin.json,diagnostic-contract.patch,reflow-pin.json,reflow-contract.patch,reflow-fixture.contract,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256,navigation-pin.json,navigation-gates.txt,navigation-source-ledger.tsv} geometry-bundles/
           (cd geometry-bundles; find . -type f -print0 | sort -z | xargs -0 sha256sum > ../geometry-bundle-SHA256SUMS)
           mv geometry-bundle-SHA256SUMS geometry-bundles/SHA256SUMS
           (cd geometry-bundles; sha256sum -c SHA256SUMS)
@@ -1160,6 +1247,7 @@ jobs:
           cp geometry-bundles/SHA256SUMS evidence/geometry-bundle-SHA256SUMS.txt
           echo "GEOMETRY_FIXTURE_APP=$fixture_app" >> "$GITHUB_ENV"
           echo "GEOMETRY_PRODUCT_APP=$product_app" >> "$GITHUB_ENV"
+          echo "GEOMETRY_NAVIGATION_APP=$navigation_app" >> "$GITHUB_ENV"
       - name: Preserve bounded native package closure independently of runtime trace
         id: freeze_packages
         continue-on-error: true
@@ -1217,6 +1305,161 @@ jobs:
           grep -Fxq 'profile_cleanup_exit=0' "evidence/$profile/profile-cleanup.txt"
           for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
           exit "$result"
+      - name: Actual packaged generic GTK navigation fixture launch and native trace (no input parity claim)
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
+        id: trace_navigation
+        run: |
+          set -euo pipefail
+          export NAV_OUT="$GITHUB_WORKSPACE/evidence/fixture-navigation-native-launch"
+          mkdir -m 700 "$NAV_OUT"
+          export NAV_HOME="$RUNNER_TEMP/fixture-navigation-native-home"
+          export NAV_RUNTIME="$RUNNER_TEMP/fixture-navigation-native-runtime"
+          mkdir -m 700 "$NAV_HOME" "$NAV_HOME/config" "$NAV_HOME/data" "$NAV_HOME/state" "$NAV_HOME/cache" "$NAV_RUNTIME"
+          (sha256sum -c evidence/navigation-fixture-binary.sha256) | tee "$NAV_OUT/binary-verified.txt"
+          result=0
+          env -u WAYLAND_DISPLAY -u WAYLAND_DEBUG -u WWN_NATIVE_TEST_ENDPOINT -u WWN_NATIVE_TEST_TOKEN -u WWN_NATIVE_TEST_POINTER_TOKEN -u WWN_NATIVE_POINTER_CLIENT_LOG timeout --kill-after=10s 3m dbus-run-session -- bash -s <<'NAVIGATION_LAUNCH' || result=$?
+          set -euo pipefail
+          export DISPLAY=:108 GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_THEME=Adwaita GTK_A11Y=atspi NO_AT_BRIDGE=0 EXACT_GTK_LAYOUT_TRACE=1
+          export HOME="$NAV_HOME" XDG_CONFIG_HOME="$NAV_HOME/config" XDG_DATA_HOME="$NAV_HOME/data" XDG_STATE_HOME="$NAV_HOME/state" XDG_CACHE_HOME="$NAV_HOME/cache" XDG_RUNTIME_DIR="$NAV_RUNTIME"
+          app=; xvfb=
+          cleanup() {
+            local rc=$? cleanup_rc=0 label pid i wait_rc
+            trap - EXIT
+            set +e
+            {
+              printf 'profile_exit=%s\n' "$rc"
+              for label in app xvfb; do
+                pid=${!label}
+                if test -z "$pid"; then printf '%s not launched\n' "$label"; continue; fi
+                printf '%s pid=%s\n' "$label" "$pid"
+                if kill -0 "$pid" 2>/dev/null; then
+                  kill -TERM "$pid" 2>/dev/null || true
+                  for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep .1; done
+                  if kill -0 "$pid" 2>/dev/null; then
+                    echo "$label forced termination"
+                    kill -KILL "$pid" 2>/dev/null || true
+                    cleanup_rc=1
+                  fi
+                fi
+                wait "$pid"; wait_rc=$?
+                printf '%s wait_exit=%s\n' "$label" "$wait_rc"
+                if kill -0 "$pid" 2>/dev/null; then echo "$label still present"; cleanup_rc=1
+                else echo "$label pid absent"; fi
+              done
+              printf 'profile_cleanup_exit=%s\n' "$cleanup_rc"
+            } > "$NAV_OUT/profile-cleanup.txt" 2>&1
+            cat "$NAV_OUT/profile-cleanup.txt"
+            if test "$rc" -ne 0; then exit "$rc"; fi
+            exit "$cleanup_rc"
+          }
+          trap cleanup EXIT
+          Xvfb "$DISPLAY" -screen 0 1280x1000x24 -nolisten tcp -ac > "$NAV_OUT/xvfb.log" 2>&1 &
+          xvfb=$!
+          for i in $(seq 1 100); do xdpyinfo >/dev/null 2>&1 && break; kill -0 "$xvfb"; sleep .1; done
+          xdpyinfo >/dev/null
+          (cd "$(dirname "$GEOMETRY_NAVIGATION_APP")" && exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$GEOMETRY_NAVIGATION_APP") > "$NAV_OUT/launch.log" 2>&1 &
+          app=$!
+          found=
+          for i in $(seq 1 100); do
+            kill -0 "$app"
+            found=$(xdotool search --onlyvisible --all --pid "$app" --name '^Exact Native Navigation$' 2>/dev/null || true)
+            test -n "$found" && break
+            sleep .1
+          done
+          test -n "$found"
+          mapfile -t candidates <<< "$found"
+          test "${#candidates[@]}" -eq 1
+          xid="${candidates[0]}"
+          test "$(xdotool getwindowpid "$xid")" = "$app"
+          test "$(xdotool getwindowname "$xid")" = 'Exact Native Navigation'
+          printf '%s\n' "$xid" > "$NAV_OUT/xid.txt"
+          xwininfo -root -tree > "$NAV_OUT/x11-tree.txt"
+          rendered() {
+            sed -n 's/^.*stage=gtk-after-paint id=\([0-9][0-9]*\) rendered=true window=.*/\1/p' "$NAV_OUT/launch.log" | tail -1
+          }
+          rendered_size() {
+            sed -n 's/^.*stage=gtk-after-paint id=[0-9][0-9]* rendered=true window=\([0-9][0-9]*,[0-9][0-9]*\) body=.*/\1/p' "$NAV_OUT/launch.log" | tail -1
+          }
+          for i in $(seq 1 50); do test -n "$(rendered)" && break; kill -0 "$app"; sleep .1; done
+          prior_receipt=$(rendered)
+          test -n "$prior_receipt"
+          prior_size=$(rendered_size)
+          xdotool getwindowgeometry --shell "$xid" > "$NAV_OUT/window-before-geometry.txt"
+          old_width=$(sed -n 's/^WIDTH=//p' "$NAV_OUT/window-before-geometry.txt")
+          old_height=$(sed -n 's/^HEIGHT=//p' "$NAV_OUT/window-before-geometry.txt")
+          test "$old_width" -gt 0 && test "$old_height" -gt 0
+          xdotool windowsize "$xid" 540 900
+          for i in $(seq 1 50); do
+            xdotool getwindowgeometry --shell "$xid" > "$NAV_OUT/window-geometry.txt"
+            grep -Fxq 'WIDTH=540' "$NAV_OUT/window-geometry.txt" && grep -Fxq 'HEIGHT=900' "$NAV_OUT/window-geometry.txt" && break
+            kill -0 "$app"; sleep .1
+          done
+          grep -Fx 'WIDTH=540' "$NAV_OUT/window-geometry.txt"
+          grep -Fx 'HEIGHT=900' "$NAV_OUT/window-geometry.txt"
+          # If the actual X11 geometry changed, require a fresh native render
+          # with changed native allocation, not an older painted receipt.
+          if test "$old_width" -ne 540 || test "$old_height" -ne 900; then
+            for i in $(seq 1 50); do
+              receipt=$(rendered)
+              test -n "$receipt" && test "$receipt" -gt "$prior_receipt" && break
+              kill -0 "$app"; sleep .1
+            done
+            test "$receipt" -gt "$prior_receipt"
+            test "$(rendered_size)" != "$prior_size"
+          fi
+          sleep .3
+          receipt=$(rendered)
+          actual_size=$(rendered_size)
+          test -n "$receipt" && test -n "$actual_size"
+          printf '%s\n' "prior_receipt=$prior_receipt prior_native_size=$prior_size" "current_receipt=$receipt current_native_size=$actual_size" > "$NAV_OUT/native-capture-bracket.txt"
+          import -window "$xid" "$NAV_OUT/native-navigation-initial.png"
+          test "$(identify -format '%wx%h' "$NAV_OUT/native-navigation-initial.png")" = 540x900
+          test "$(rendered)" = "$receipt" && test "$(rendered_size)" = "$actual_size"
+          xdotool getwindowgeometry --shell "$xid" > "$NAV_OUT/window-after-capture-geometry.txt"
+          cmp "$NAV_OUT/window-geometry.txt" "$NAV_OUT/window-after-capture-geometry.txt"
+          printf '%s\n' "$receipt" > "$NAV_OUT/painted-receipt.txt"
+          # Match this actual live native paint receipt to the worker's one
+          # list owner and five option targets; exact identity and actual
+          # allocated/mapped native nodes, not a fake screenshot claim.
+          awk -v want="$receipt" '
+          function event_id(line) {
+              if (match(line,/ id=[0-9]+/)) return substr(line,RSTART+4,RLENGTH-4)
+              return ""
+          }
+          function target(line) {
+              if (match(line,/target=\([0-9]+, [0-9]+, [0-9]+\)/)) return substr(line,RSTART+7,RLENGTH-7)
+              return ""
+          }
+          event_id($0)==want && /stage=worker-scene-node / && / role=Listbox / {
+              t=target($0); if (t=="") bad=1; owners++; owner=t; required[t]++
+          }
+          event_id($0)==want && /stage=worker-scene-node / && / role=Option / {
+              t=target($0); if (t=="") bad=1; rows++; required[t]++
+              if (match($0,/control_parent=Some\(\([0-9]+, [0-9]+, [0-9]+\)\)/))
+                  parent[t]=substr($0,RSTART+20,RLENGTH-21)
+              else bad=1
+          }
+          event_id($0)==want && /stage=gtk-after-paint-node / && / allocated=true / && / mapped=true / && / visible=true / && / reached_root=true / && / ancestors_showing=true / {
+              allocated[target($0)]++
+          }
+          END {
+              for (t in required) {
+                  if (required[t]!=1 || allocated[t]!=1) bad=1
+                  if (t!=owner && parent[t]!=owner) bad=1
+              }
+              printf "receipt=%s native_list_owners=%d option_rows=%d exact_allocations=%d\n",want,owners,rows,(bad?0:owners+rows)
+              if (bad || owners!=1 || rows!=5) exit 1
+          }' "$NAV_OUT/launch.log" | tee "$NAV_OUT/navigation-native-trace.txt"
+          sha256sum "$NAV_OUT/native-navigation-initial.png" > "$NAV_OUT/native-navigation-screen.sha256"
+          kill -0 "$app"
+          NAVIGATION_LAUNCH
+          if ! grep -Fxq 'profile_cleanup_exit=0' "$NAV_OUT/profile-cleanup.txt"; then
+            printf '%s\n' 'native navigation process cleanup not verified' > "$NAV_OUT/cleanup-not-verified.txt"
+            exit 1
+          fi
+          test -z "$(find "$NAV_RUNTIME" -maxdepth 1 \( -name 'wayland-*' -o -name 'control.sock' \) -print -quit)"
+          test "$result" -eq 0
+          printf '%s\n' 'actual_generic_native_package_launch=true' 'actual_native_owner_trace=true' 'actual_pointer_keyboard_atspi=false' 'product_sidebar_acceptance=false' 'visual_acceptance=false' > "$NAV_OUT/qualification-scope.txt"
       - name: Actual Wawona Machines and Settings diagnostic, no transport
         if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: trace_product
@@ -1263,6 +1506,7 @@ jobs:
           PACKAGE_RETENTION: ${{ steps.freeze_packages.outcome }}
           PACKAGE_UPLOAD: ${{ steps.upload_packages.outcome }}
           FIXTURE: ${{ steps.trace_fixture.outcome }}
+          NAVIGATION: ${{ steps.trace_navigation.outcome }}
           PRODUCT: ${{ steps.trace_product.outcome }}
           REFERENCE: ${{ steps.reference_geometry.outcome }}
           TRACE: ${{ steps.verify_trace.outcome }}
@@ -1270,7 +1514,7 @@ jobs:
         run: |
           mkdir -p evidence
           if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
-          printf 'inputs=%s\npure_observer=%s\ngeneric_split=%s\ngeneric_split_mode=current-exact-source\nscalar=%s\ncompiler=%s\ncompiler_reuse=false\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PURE_OBSERVER" "$GENERIC_SPLIT" "$SCALAR" "$COMPILER" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          printf 'inputs=%s\npure_observer=%s\ngeneric_split=%s\ngeneric_split_mode=current-exact-source\nscalar=%s\ncompiler=%s\ncompiler_reuse=false\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nnavigation_fixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PURE_OBSERVER" "$GENERIC_SPLIT" "$SCALAR" "$COMPILER" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$NAVIGATION" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
           find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

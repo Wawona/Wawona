@@ -1,0 +1,79 @@
+{
+  "exactCommit": "9eb960beacff4e24c81c8d654201bda25a6756f4",
+  "exactParent": "fc061cb006a7f265888eae00fe7a36080fd9098d",
+  "exactParentTree": "300c764989e4f71993a344391c071f706436ff1b",
+  "exactTree": "96ab806c905a565d21b219b90eae0e65012f4e02",
+  "files": {
+    "host/linux/src/desktop.rs": {
+      "before": "b3e67097760793f7afb4ffcb1f364cf28074d2fa4500f70426583ffd9cc65a2b",
+      "after": "a13721d45f262c6ac012ae7ea232d3fd27e2a0bbeb81dff0b9d8d2c0c60c1198",
+      "afterBlob": "cc566400cbcc599108dccf15c3db7b6c8cd310b9"
+    },
+    "host/linux/src/desktop/native.rs": {
+      "before": "f00ab91a66b7aeb8d3a1e7b368532c8ac3b3b59f4be3bec9984567514f9782a3",
+      "after": "528e3ccbf4824ef8a2e7ddae4a478b88d389ffc5ac0a9f533c76b7d03585430d",
+      "afterBlob": "449cef1c76350cde571463b63d7a6c98772fe98a"
+    },
+    "host/linux/src/desktop/native/navigation.rs": {
+      "before": null,
+      "after": "997c7fe12b59365ad7b37f1285a7d6e67a06061187cff5809d7b6c80b5a18064",
+      "afterBlob": "e9c1105b30b9349b6d5e791454e108bc55950f6e"
+    },
+    "host/linux/src/desktop/worker.rs": {
+      "before": "4adb2d01575d30efdbed8ead7bfcd3b303637c7ae2f013bdb9c142bac478d27f",
+      "after": "032fb0cce631192aab11bf60a0c2843c4006e3f854b00e99e767b2cf36f46813",
+      "afterBlob": "9f5e35a3d0b01a2a90c4ed74745d08584fa96c8a"
+    },
+    "host/linux/src/desktop/worker/input.rs": {
+      "before": "cbdab3ff9fe2756983c8313ea974c1798922a28c6f1cdb2567c4528cf430561f",
+      "after": "adb0b78d55ad646964644b84ce66772ab968688c1e1a205e75811a8e812b6bd5",
+      "afterBlob": "91d032d7d2ae7643957887c1616530861c3d3523"
+    },
+    "host/linux/tests/desktop/navigation-list.contract": {
+      "before": null,
+      "after": "63ec0233126924e4001e614df0f59a5f776cdccdc60d2a0e6b1a18403aea27f7",
+      "afterBlob": "bcfcd0d9f945d78f50d97c167c34244719267b9c"
+    },
+    "host/linux/tests/desktop/navigation_list.rs": {
+      "before": null,
+      "after": "d066b033eef4e002fdff6853adacd5e413dfc4b66a83e607ff89cf55499b7249",
+      "afterBlob": "1c6def4f47260e3b18416637e95e2b38ea79f93b"
+    },
+    "host/linux/tests/desktop/projection.rs": {
+      "before": "2f91dff3a915f2d0b3d04a2996dde240faa4ad218bc70e4857bf77a01537b146",
+      "after": "35a38dc64e1ae957f5ed86f2a6cf7921c23a67076318a4faef04025b4b211bd7",
+      "afterBlob": "86eead8d2c8053d4a824b985bcaf5802209778f9"
+    }
+  },
+  "wawonaParent": "074bcf4b4b7b7230fbd3ee32dba94c65c9962b9c",
+  "wawonaParentTree": "f962af58354f1b778b2733df9d9d1c42a2d944c8",
+  "fixture": "host/linux/tests/desktop/navigation-list.contract",
+  "fixtureSha256": "63ec0233126924e4001e614df0f59a5f776cdccdc60d2a0e6b1a18403aea27f7",
+  "r3PatchSha256": "c1c89da0e6a039f5592bfa35b16b2a8a8d1e386b148ff53f3bc88f4f8bf6dc7f",
+  "formatterPatchSha256": "18a0a5e37c7e6010c51805bee1c32d71b45c4e19bbbd3c6fc0861e3cbc6cc4f3",
+  "painterTestSha256": "2f94078185bae72003316272206b96f3bac40e18dec76052979a14f9732eb15c",
+  "hostlessTests": [
+    "navigation_list::seeded_navigation_list_admits_only_typed_contiguous_scalar_options",
+    "navigation_list::seeded_navigation_list_keeps_native_row_ink_off_cpu_painter",
+    "navigation_list::desktop_worker_acknowledges_navigation_proposals_through_authoritative_press",
+    "navigation_list::desktop_worker_refuses_covered_navigation_and_resumes_committed_page"
+  ],
+  "gtkTests": [
+    "navigation_list::typed_navigation_list_uses_real_gtk_rows_and_committed_selection"
+  ],
+  "requiredNewTestCount": 5,
+  "previousRun": 52768246147,
+  "previousRawArtifact": 18250640308,
+  "previousRawArtifactSHA256": "d8e308b98d8662b354d5ae1e171be4bf128c8e87abd44a077620d971de1e6611",
+  "canonicalContractSha256": "9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010",
+  "frozenCoreSha256": "fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be",
+  "frameworkRebuildRequired": true,
+  "reuseHistoricalCompiler": false,
+  "transport": false,
+  "visualAcceptance": false,
+  "productNativeSidebarAcceptance": false,
+  "actualGenericNativeLaunchRequired": true,
+  "actualDesktopPointerKeyboardAxQualification": false,
+  "fullNativeInputRequiredBeforeAcceptance": true,
+  "noNewTrackedPython": true
+}
