@@ -2484,7 +2484,8 @@ component Wawona:
                                             text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%" min-height=52
                                             // Stock ButtonGroup: icon-only Search and Settings share one row under the title, as in the
                                             // reference (two 87.5 dp buttons). The machines menu is a full row after the machines.
-                                            row gap=4 width="100%" testId="wear-machines-actions":
+                                            // Stock's group stands in 12 dp (6 % of the list) from the rows' edges: 175 / 137 px buttons.
+                                            row gap=4 width="100%" padding-inline="6%" box-sizing="border-box" testId="wear-machines-actions":
                                               button press=openSearch testId="watch-search-open" aria-label="Search machines" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
                                                 image "symbol:search" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                               button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
@@ -2510,6 +2511,11 @@ component Wawona:
                                               row align-items="center" gap=5 min-width=0 width="100%":
                                                 image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                                 text "Machines menu" min-width=0 line-clamp=1
+                                            // Wear's only Add (no toolbar Add on Wear OS): the list's closing EdgeButton. A full-width
+                                            // icon-only Command 70 dp high is what the native host paints as the stock EdgeButton.
+                                            if !searchOpen:
+                                              button press=openAdd testId="machine-add" aria-label="Add Machine" min-height=70 padding=0 box-sizing="border-box":
+                                                image "symbol:add" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                         else:
                                           for m in shownMachines key=m.id:
                                             let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
@@ -2558,12 +2564,6 @@ component Wawona:
                                                     height=12
                                                     flex-shrink=0
                                                     color="-exact-tertiary-label"
-                              // Stock EdgeButton: outside the list, below its last row, so it
-                              // rises from the bottom edge as the list reaches its end.
-                              if wearStock && !searchOpen:
-                                footer testId="wear-machines-edge" display="flex" justify-content="center" width="100%" padding="0px 0px 4px" box-sizing="border-box":
-                                  button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" width="62%" min-height=46 padding=0 display="flex" align-items="center" justify-content="center":
-                                    image "symbol:add" font-size="-exact-title3"
                       if page.platform == "web" && !isWide && !isUltraCompact && browsingMachines:
                         nav testId="wawona-bottom-bar" aria-label="Primary navigation" display="flex" align-items="center" justify-content="space-between" gap=10 width="100%" box-sizing="border-box":
                           if searchOpen:
