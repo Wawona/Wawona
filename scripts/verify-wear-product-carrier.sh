@@ -181,6 +181,30 @@ assert native
 print(json.dumps({"profile":(d/"device-profile.txt").read_text().strip(),"physicalPx":[width,height],"rootBounds":bounds,"rootWidthRatio":(bounds[2]-bounds[0])/width,"nativeMachineRows":native},indent=2))
 PY
 fi
+# Opt-in (WEAR_MEASURE_SCROLL=1): watch identity, one admitted native list,
+# density and a real swipe, measured from the device. Default runs unchanged.
+if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
+  test "$(grep -Fc 'Native catalog mounted' "$runtime/initial-stock-mount.txt")" -ge 1
+  if grep -F 'Stock catalog refused' "$runtime/initial-stock-mount.txt"; then
+    echo 'WEAR_IDENTITY_FAILURE native catalog refused at launch' >&2; exit 1
+  fi
+  # Wear-only overflow menu must be present (phone UI has no watch-actions-open).
+  target "$runtime/machines.xml" watch-actions-open > "$runtime/watch-menu-target.txt"
+  adb exec-out screencap -p > "$runtime/scroll-before-$suffix.png"
+  read -r sw sh < <(sed -n 's/.*\(Override\|Physical\) size: *\([0-9]*\)x\([0-9]*\).*/\2 \3/p' "$runtime/wm-size.txt" | tail -1)
+  test -n "$sw" && test -n "$sh"
+  adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700
+  sleep 2
+  observe "$runtime/scrolled.xml"
+  adb exec-out screencap -p > "$runtime/scroll-after-$suffix.png"
+  python3 "$(dirname "$0")/wear_list_measure.py" "$pkg" "$runtime/wm-size.txt" "$runtime/wm-density.txt" \
+    "$runtime/machines.xml" "$runtime/scrolled.xml" > "$runtime/list-measure.json"
+  cat "$runtime/list-measure.json"
+  adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
+  sleep 2
+  observe "$runtime/machines.xml"
+  machine_target "$runtime/machines.xml" > "$runtime/row-tap.txt"
+fi
 adb exec-out screencap -p > "$runtime/machines-$suffix.png"
 read -r x y < "$runtime/row-tap.txt"
 adb shell input tap "$x" "$y"
