@@ -1,10 +1,9 @@
-name: AsteroidOS strict native scroll epoch Rust closure
+name: AsteroidOS R3 strict native desktop Qt round diagnostic
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
     paths:
       - '.github/workflows/asteroidos-exact-native-proof.yml'
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -13,7 +12,7 @@ concurrency:
 jobs:
   native-settings-navigation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       CARGO_INCREMENTAL: '0'
@@ -24,146 +23,153 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: fa35386a4b1f10a3852cc0a18c3da80a7f548984
+          ref: c138dbc928e966e76828ba4125fec75baaf419e8
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Verify exact reviewed phase2C and frozen phase2B parent
+      - name: Verify sealed source and exact seven-file allowlist
         run: |
           set -euxo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = "fa35386a4b1f10a3852cc0a18c3da80a7f548984"
-          test "$(git rev-parse HEAD^{tree})" = "1ee632440a78306703d2c0a9d6278b057e5bfc2b"
-          test "$(git rev-parse HEAD^)" = "931f1ac791b7065124171af9d8bf2f98ab05764b"
-          test "$(git rev-parse HEAD^1^{tree})" = "c136d51d07a0c0b5fb209dff0f1c520b1a8be344"
-          git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort > "$evidence/source-paths.txt"
-          printf '%s\n' host/asteroid/src/adaptive_metrics.rs host/asteroid/src/lib.rs host/asteroid/src/native_scroll_epoch.rs host/asteroid/src/scroll.rs host/asteroid/src/swipe.rs host/linux/src/host/native_actions.rs host/linux/src/host/stage.rs > "$evidence/expected-test-paths.txt"
-          diff -u "$evidence/expected-test-paths.txt" "$evidence/source-paths.txt"
+          test "$(git rev-parse HEAD)" = c138dbc928e966e76828ba4125fec75baaf419e8
+          test "$(git rev-parse HEAD^{tree})" = 6aea1e3b9c9907ccc78be2641d90ae1beff8fa00
+          test "$(git rev-parse HEAD^)" = fa35386a4b1f10a3852cc0a18c3da80a7f548984
+          test "$(git rev-parse HEAD^1^{tree})" = 1ee632440a78306703d2c0a9d6278b057e5bfc2b
+          cat > "$evidence/expected-blobs.txt" <<'EOF'
+          8db8a9830fe1a2b181f4bb57bec35691257cfe7e  host/asteroid/examples/native_pair_driver.rs
+          918826ce6af156e6664d6b75be3252d4f70c9c3a  host/asteroid/qt/pairs/contracts/native-scroll-epoch-mixed.contract
+          5e82906e3263f0b7929b707dac70f934f9295536  host/asteroid/qt/pairs/contracts/native-scroll-epoch-route.contract
+          5be0895ad42c07f37f2ad18e52706927c9fd09df  host/asteroid/qt/pairs/contracts/native-scroll-epoch.contract
+          5904a4e7e0214cf0dc28e43c7a97b533ce5b2515  host/asteroid/qt/pairs/native/ExactNativePair.qml
+          e06e49a510fd19dec6258ea83add078a005a7006  host/asteroid/qt/pairs/native/ExactReferenceGrid.qml
+          535bef481d5f12810c905832d2b2d3f89e6e39f2  host/asteroid/qt/pairs/native/main.cpp
+          EOF
+          git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort | while IFS= read -r p; do printf '%s  %s\n' "$(git hash-object "$p")" "$p"; done > "$evidence/actual-blobs.txt"
+          diff -u "$evidence/expected-blobs.txt" "$evidence/actual-blobs.txt"
           git diff --check HEAD^ HEAD
-          git diff HEAD^ HEAD > "$evidence/native-scroll-epoch-phase2c.patch"
-          cat "$evidence/native-scroll-epoch-phase2c.patch"
+          git diff --binary HEAD^ HEAD > "$evidence/native-scroll-epoch-r3.patch"
+          test "$(git hash-object host/asteroid/qt/pairs/native/sdk-lock.json)" = 6d7f252aeb9d0411775c0f803373a0148bf6f053
+          test "$(git hash-object host/asteroid/qt/pairs/native/download-verified.py)" = b0f6aa7ed7defb3dda95b4d2075c39572558ca93
+          test "$(git hash-object host/asteroid/qt/pairs/native/shape_fixture.py)" = 153ade71fe21cacbffd0f5c4b374e017baaabd68
+          test "$(git hash-object host/asteroid/qt/pairs/native/watch-profiles.json)" = bbda16c32b1e2681c3fdfd867f4b07bd459a2cde
           git rev-parse HEAD HEAD^{tree} HEAD^ > "$evidence/pins.txt"
-      - name: Prepare pinned Rust toolchain
+      - name: Prepare unchanged pinned native Qt inputs
         run: |
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev xkb-data libgl1 libegl1 libdrm2 libvulkan1 libwayland-client0 libwayland-server0 libxcb-cursor0 libopengl0 libgl1-mesa-dri libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 libx11-xcb1 libsm6 libice6
           rustup toolchain install 1.100.1 1.101.0 --profile minimal
-      - name: Execute all required Rust closure gates, retaining each result
+          python3 -m venv "$RUNNER_TEMP/asteroid-venv"
+          "$RUNNER_TEMP/asteroid-venv/bin/pip" install 'py7zr==1.1.4' 'cmake==3.31.6' 'ninja==1.11.1.4' 'Pillow==12.0.0'
+          echo "$RUNNER_TEMP/asteroid-venv/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/native-frame-evidence"
+      - name: Compile one Rust native wire driver only
         run: |
           set -eo pipefail
           evidence="$RUNNER_TEMP/native-frame-evidence"
           cd exact-sdk
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib adaptive_metrics::tests 2>&1 | tee "$evidence/native-adaptive-metric-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-adaptive-metric-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows 2>&1 | tee "$evidence/previous-native-contour-regression.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/previous-native-contour-regression.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-core --lib native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade 2>&1 | tee "$evidence/native-effective-core-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-effective-core-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-core-layout --lib native_adaptive 2>&1 | tee "$evidence/native-effective-solver-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-effective-solver-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-core-layout --lib measured_native_inline_span_resolves_authored_percent_and_fixed_boxes_in_real_solver 2>&1 | tee "$evidence/native-inline-span-solver-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-inline-span-solver-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-core-layout --lib measured_passive_viewport_shell_expands_actual_scroll_without_changing_safe_header 2>&1 | tee "$evidence/native-passive-viewport-solver-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-passive-viewport-solver-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib passive_shape_shell_uses_full_display_width_and_real_full_band_rows_without_header_drift -- --show-output 2>&1 | tee "$evidence/native-passive-shape-settled-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-passive-shape-settled-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry -- --show-output 2>&1 | tee "$evidence/native-passive-negative-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-passive-negative-tests.exit"
-          code=0
-          cargo +1.101.0 test --locked -p exact-asteroid --lib native_scroll_epoch::tests -- --show-output 2>&1 | tee "$evidence/native-scroll-epoch-tests.log" || code=$?
-          printf '%s\n' "$code" > "$evidence/native-scroll-epoch-tests.exit"
-      - name: Require exact test counts and successful assertions
+          cargo +1.101.0 build --locked -p exact-asteroid --example native_pair_driver 2>&1 | tee "$evidence/rust-build.log"
+          sha256sum target/debug/examples/native_pair_driver > "$evidence/native-rust-driver.sha256"
+      - name: Build unchanged pinned actual stock toolkit and native Qt fixture runner
         run: |
           set -euxo pipefail
+          python3 exact-sdk/host/asteroid/qt/pairs/native/download-verified.py "$RUNNER_TEMP/asteroid-sdk"
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          work="$RUNNER_TEMP/asteroid-sdk"
+          dev="$work/debian-dev-prefix"
+          export PATH="$qt/bin:$dev/usr/bin:$PATH"
+          export PKG_CONFIG_PATH="$dev/usr/lib/x86_64-linux-gnu/pkgconfig:$dev/usr/share/pkgconfig"
+          export PKG_CONFIG_SYSROOT_DIR="$dev"
+          fetch() {
+            local repo=$1 sha=$2 dest=$3
+            git init -q "$dest"
+            git -C "$dest" remote add origin "https://github.com/$repo.git"
+            git -C "$dest" fetch --depth 1 origin "$sha"
+            git -C "$dest" checkout --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
+          }
+          fetch KDE/extra-cmake-modules 7dd28cc56c339c3f8fb356f7c53c0e8f61433d81 "$work/ecm"
+          fetch AsteroidOS/qml-asteroid 63bf89d77c8ab05a5296a32885f520256df65614 "$work/qml-asteroid"
+          fetch AsteroidOS/asteroid-icons-ion 7941cd491296b79941cbdad0d4b72bd34810c5dc "$work/native-icons"
+          test ! -e /usr/share/icons/asteroid && test ! -L /usr/share/icons/asteroid
+          sudo install -d /usr/share/icons/asteroid
+          sudo install -m 644 "$work/native-icons/src/"*.svg /usr/share/icons/asteroid/
+          cmake -S "$work/ecm" -B "$work/ecm-build" -DCMAKE_INSTALL_PREFIX="$work/ecm-prefix" -DBUILD_TESTING=OFF -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF
+          cmake --build "$work/ecm-build" --parallel 2
+          cmake --install "$work/ecm-build"
+          flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt;$work/ecm-prefix;$dev/usr" "-DOPENGL_INCLUDE_DIR=$dev/usr/include" -DOPENGL_gl_LIBRARY=/lib/x86_64-linux-gnu/libGL.so.1 -DOpenGL_GL_PREFERENCE=LEGACY)
+          cmake -S "$work/qml-asteroid" -B "$work/toolkit-build" "${flags[@]}" "-DCMAKE_INSTALL_PREFIX=$work/toolkit-prefix" "-DQT_INSTALL_QML=$work/toolkit-prefix/qml" -DWITH_ASTEROIDAPP=OFF -DWITH_CMAKE_MODULES=OFF
+          cmake --build "$work/toolkit-build" --parallel 2
+          cmake --install "$work/toolkit-build"
+          cmake -S exact-sdk/host/asteroid/qt/pairs/native -B "$RUNNER_TEMP/native-pair-build" "${flags[@]}"
+          cmake --build "$RUNNER_TEMP/native-pair-build" --parallel 2 2>&1 | tee "$RUNNER_TEMP/native-frame-evidence/native-pair-build.log"
+          sha256sum "$RUNNER_TEMP/native-pair-build/exact-asteroid-native-pair" > "$RUNNER_TEMP/native-frame-evidence/native-pair-binary.sha256"
+      - name: Execute one actual native round 240 desktop fixture diagnostic
+        run: |
+          set -eo pipefail
+          qt="$RUNNER_TEMP/asteroid-sdk/qt-sdk"
+          icu="$(find "$qt" -name 'libicuuc.so.73*' -print -quit)"
+          export LD_LIBRARY_PATH="$qt/lib:$qt:$(dirname "$icu")"
+          export QT_QUICK_BACKEND=software
+          export QML_IMPORT_PATH="$RUNNER_TEMP/asteroid-sdk/toolkit-prefix/lib/qml:$qt/qml"
           python3 - <<'PY'
-          import json, os, pathlib, re
-          evidence=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"
-          tests=[
-              ("native-adaptive-metric-tests",[
-                  "measured_adaptive_metrics_only_replace_generated_dimensions_and_revoke_by_generation",
-                  "real_icon_bearing_adaptive_row_accepts_full_composed_native_offer_and_actual_press",
-                  "actual_compound_adaptive_row_resolves_authored_fill_against_measured_inline_span",
-                  "nearest_list_and_retired_measurement_cannot_authorize_new_owner",
-                  "resize_revokes_provider_until_new_actual_viewport_generation",
-                  "invalid_and_stale_native_stock_geometry_never_becomes_offer"]),
-              ("previous-native-contour-regression",["actual_adaptive_row_layout_changes_with_native_offset_not_plain_rows"]),
-              ("native-effective-core-tests",["native_adaptive_effective_border_is_published_and_journaled_without_editing_cascade"]),
-              ("native-effective-solver-tests",["native_adaptive_effective_style_real_solver_geometry_rolls_back_together","composed_native_adaptive_presentation_keeps_actual_solver_and_scene_in_one_transaction"]),
-              ("native-inline-span-solver-tests",["measured_native_inline_span_resolves_authored_percent_and_fixed_boxes_in_real_solver"]),
-              ("native-passive-viewport-solver-tests",["measured_passive_viewport_shell_expands_actual_scroll_without_changing_safe_header"]),
-              ("native-passive-shape-settled-tests",["passive_shape_shell_uses_full_display_width_and_real_full_band_rows_without_header_drift"]),
-              ("native-passive-negative-tests",["ordinary_mixed_and_obstructed_scrolls_keep_conservative_native_geometry"]),
-              ("native-scroll-epoch-tests",["same_core_scene_after_scroll_cannot_replay_captured_native_epoch","native_motion_coalesces_to_actual_frames_and_final_ack_restores_actions","reduce_motion_rebind_resize_and_pending_retirement_refuse_old_motion","actual_disabled_hidden_inert_and_partial_rows_never_gain_epoch_authority","checked_epoch_and_motion_exhaustion_fail_closed_without_reuse","route_reentry_and_legacy_ordinary_scroll_keep_distinct_authorities","captured_motion_cancel_retires_queued_and_in_flight_without_retargeting","actual_host_discard_disagreement_permanently_fails_closed","exhausted_epoch_refuses_before_passive_shape_or_legacy_contour_mutation"])]
-          results=[]
-          for stem,names in tests:
-              code=int((evidence/(stem+".exit")).read_text())
-              log=(evidence/(stem+".log")).read_text()
-              checks={name:bool(re.search(r"(?m)^test (?:[\w]+::)*"+re.escape(name)+r" \.\.\. ok$",log)) for name in names}
-              count=bool(re.search(r"(?m)^test result: ok\. "+str(len(names))+r" passed; 0 failed;",log))
-              results.append({"suite":stem,"exit":code,"tests":checks,"exact_count":count,"pass":code==0 and count and all(checks.values())})
-          receipt={
-              "scope":"Isolated opt-in Rust-only phase2C motion and independent native frame ACK closure. No Qt, physical, product, or native performance acceptance.",
-              "exact_pin":"fa35386a4b1f10a3852cc0a18c3da80a7f548984",
-              "exact_tree":"1ee632440a78306703d2c0a9d6278b057e5bfc2b",
-              "prior_native_exact_pin":"6a3e3d57f4c075a1cce98959bc00ee1917a3e754",
-              "prior_native_run":52612105404,
-              "prior_native_artifact_id":18184355727,
-              "prior_native_artifact_sha256":"78cdd87f8d96916df40e9ec2e423e53660d47a85b849e3d023f099f1f36d041c",
-              "prior_native_cases":[18,18],
-              "prior_native_comparisons":[9,9],
-              "prior_native_formal_verdict":"failure; test setup corrected by separate Rust closure 52614374213 on frozen prior source",
-              "source_changes":"Reviewed 7-file opt-in epoch phase2C patch; no Qt or product changes",
-              "phase2c_patch_sha256":"cbdf62f0c690e3a373a605235d040fe7ddb7a2f23ecfb26430f51b17979e6258",
-              "frozen_phase2b_run":52629786188,
-              "frozen_phase2b_artifact_id":18190688726,
-              "frozen_phase2b_sha256":"79d9a05031d6047b00a1f8c93b245ddfd49e78d67e3a29667493485b4a2741ab",
-              "frozen_phase2b_pin":"931f1ac791b7065124171af9d8bf2f98ab05764b",
-              "frozen_production_pin":"8d87aeecf39e6a481e46faa1ba6ea1c1b4181da8",
-              "frozen_production_tree":"748c92c7d3283cc1a56ea407ebcc253453935249",
-              "test_only_patch_sha256":"52d8aa4ecaac2492bb71fb1e416d6e5cd9f8c9b03d368343797432295fc6cbfb",
-              "failed_epoch_recheck_run":52626613024,
-              "failed_epoch_recheck_artifact_id":18190435229,
-              "failed_epoch_recheck_artifact_sha256":"7356a952fa081bd719b965863503b217979b0727f022ef0961429ed3fba29e9f",
-              "failed_epoch_recheck_gates":"13/14, actual six-shape gate passed; mixed final row oracle failure",
-              "mixed_diagnostic_run":52628364779,
-              "mixed_diagnostic_artifact_id":18188704117,
-              "mixed_diagnostic_sha256":"25c1fb71fc8d6baae39bb267b0d1735ecef3a21cf370c2db1bcc041c41e606fa",
-              "mixed_diagnostic":"unchanged test failed; actual full row admitted, old oracle combined rounded y with raw fractional offset by 0.3125px",
-              "unresolved":"native Qt capture and real movement proof, native provider/grid capabilities, physical device and actual product",
-              "failed_prior_viewport_pin":"ca5cdb0cb15b5642f765f163150183a0a3f90d94",
-              "failed_prior_viewport_run":52624785220,
-              "failed_prior_viewport_artifact_id":18189027918,
-              "failed_prior_viewport_artifact_sha256":"569dab0feb407915f5b202c3f3cbf9e0512bdfbf950035a6228e70c79e4c03ad",
-              "failed_prior_viewport_gates":"12/14; standalone solver pass, real contract implied relative and premature display hold refused",
-              "prior_inline_span_exact_pin":"9ee34fee12cdff5ba565190348904310bd174233",
-              "prior_inline_span_rust_run":52620721248,
-              "prior_inline_span_rust_artifact_id":18185968462,
-              "prior_inline_span_rust_artifact_sha256":"55ecf80a2b6fac0b8026f1fdc0e685f19f38f885f5a230c3ffe09090b1321f5a",
-              "prior_composed_exact_pin":"e25c4f0c400436e8942bf23106ed4cc7d4d82438",
-              "prior_composed_rust_run":52617431989,
-              "prior_composed_rust_artifact_id":18185668584,
-              "prior_composed_rust_artifact_sha256":"ac4c51def6ee2b2b31b419e3a51471683e3c53025bbeb63f1b5eaf8f821a3935",
-              "results":results,
-              "pass":all(r["pass"] for r in results)}
-          (evidence/"rust-closure-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n");print(json.dumps(receipt,indent=2))
+          import hashlib,json,os,re,subprocess,sys
+          from pathlib import Path
+          from PIL import Image
+          native=Path("exact-sdk/host/asteroid/qt/pairs/native").resolve()
+          sys.path.insert(0,str(native))
+          from shape_fixture import native_profile,geometry_mask
+          root=Path(os.environ["RUNNER_TEMP"])/"native-frame-evidence"/"round240"
+          root.mkdir(exist_ok=False)
+          probe=Path(os.environ["RUNNER_TEMP"])/"native-pair-build"/"exact-asteroid-native-pair"
+          driver=Path("exact-sdk/target/debug/examples/native_pair_driver").resolve()
+          source=native.parent/"contracts"/"native-scroll-epoch.contract"
+          profile=next(p for p in json.loads((native/"watch-profiles.json").read_text())["profiles"] if p["id"]=="round-240")
+          assert profile["size"]==[240,240] and profile["shape"]=="round"
+          log=root/"native.log";png=root/"native.png"
+          actions=["epoch:remember:Entry 1","epoch:held-hide:Entry 1","scroll:once-touch-normal","scroll:bottom-normal","epoch:replay","touch:Entry 12"]
+          with native_profile(profile,root) as env0:
+              env={**env0,"EXACT_WATCH_SCROLL_EPOCH_TRIAL":"1","EXACT_WATCH_SCROLL_EPOCH_LAB":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_TRIAL":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_PROBE":"1","EXACT_WATCH_CONTOUR_TRIAL":"0","EXACT_WATCH_NATIVE_CHROME_TRIAL":"0","EXACT_WATCH_REDUCE_MOTION":"0","HOME":str(root/"home")}
+              Path(env["HOME"]).mkdir()
+              with log.open("w") as out:
+                  try:
+                      code=subprocess.run([str(probe),"--exact-scroll",str(driver),str(source),str(png),"Selected 12",*actions],env=env,stdout=out,stderr=subprocess.STDOUT,timeout=120).returncode
+                  except subprocess.TimeoutExpired: code=124
+          txt=log.read_text(errors="replace")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          contours=[]
+          for line in txt.splitlines():
+              if "actual shared contour motion receipt " in line:
+                  contours.append(json.loads(line.split("actual shared contour motion receipt ",1)[1]))
+          moving=[r for r in contours if r["native_motion"]]
+          # A moving Rust receipt alone is not actual native presentation. Require
+          # distinct actual native ACK offsets plus width morph at constant row height.
+          acks=re.findall(r"actual native kinetic offset ([0-9.]+) acknowledged shared sample ([0-9.]+)",txt)
+          widths={}
+          for r in moving:
+              for row in r["rows"]:
+                  widths.setdefault((row["node"],row["generation"]),[]).append((row["width"],row["height"]))
+          morph=any(max(w for w,h in samples)-min(w for w,h in samples)>0.1 and max(h for w,h in samples)-min(h for w,h in samples)<=0.1 for samples in widths.values())
+          checks={"exit":code==0,"stock_metric_offer":"actual stock ListItem native metrics" in txt,"stock_row":"native stock ListRow fits" in txt,"present_ack":"strict actual rendered epoch" in txt,"fresh_context":"actual native lifecycle fresh acknowledged context" in txt,"held_release_unchanged":"actual held press release after fresh context did not mutate state" in txt,"native_touch_drag":bool(re.search(r'actual native scroll drag "?touchscreen"?',txt)),"actual_scroll_settled":"actual native single gesture settled" in txt,"native_2_intermediates":len({a[1] for a in acks})>=2,"morph_stable_height":morph,"old_epoch_rejected_unchanged":"actual strict negative wire receipt" in txt and "scene and rows unchanged after event drainage" in txt,"selected_12":'verified result "Selected 12"' in txt,"raw_png":png.exists() and Image.open(png).size==(240,240)}
+          if png.exists():
+              image=Image.open(png).convert("RGBA")
+              image.putalpha(geometry_mask((240,240),"round"))
+              image.save(root/"native.mask-diagnostic.png")
+          receipt={"scope":"One real stock QML/desktop Qt native fixture on round240 diagnostic; not product, hardware, all shapes or release qualification","exact_pin":"c138dbc928e966e76828ba4125fec75baaf419e8","exact_tree":"6aea1e3b9c9907ccc78be2641d90ae1beff8fa00","base":"fa35386a4b1f10a3852cc0a18c3da80a7f548984","frozen_rust_23_run":52688407447,"frozen_rust_artifact_sha256":"30a4d2c2ffde6c261eadf7045838d5d7f7a676298355e74a8babe296bd394019","profile":profile,"actions":actions,"exit":code,"native_log_sha256":sha(log),"native_raw_png_sha256":sha(png) if png.exists() else None,"actual_native_acks":acks,"checks":checks,"pass":all(checks.values())}
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
           if not receipt["pass"]:raise SystemExit(1)
           PY
-      - name: Preserve Rust closure proof and all raw receipts
+      - name: Preserve all native diagnostics, including failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-scroll-epoch-rust-closure
+          name: asteroid-native-scroll-epoch-r3-round-diagnostic
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
