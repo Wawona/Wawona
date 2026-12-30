@@ -2455,7 +2455,7 @@ component Wawona:
                             if !(isUltraCompact && watchMenuOpen):
                               CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if !(isUltraCompact && watchMenuOpen):
-                              column padding=(usesAppleTabs ? "0px 0px 16px" : wearStock ? "10% calc(5.2% - 4px) 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
+                              column padding=(usesAppleTabs ? "0px 0px 16px" : wearStock ? "calc(10% - 6px) calc(5.2% - 4px) 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
@@ -2477,17 +2477,18 @@ component Wawona:
                                       section class=CompactCatalogSection:
                                         if wearStock:
                                           // Stock Wear lists leave 4 dp between rows. A grouped section's own layout
-                                          // is the platform's, so on Wear OS the rows sit in a column of their own.
-                                          column gap=4 width="100%":
-                                            text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
-                                            // Stock ButtonGroup: icon-only Search, Settings and More share one row under the title.
+                                          // is the platform's, so on Wear OS the rows sit in a column of their own. padding=0 keeps the
+                                          // column from taking a cell's inset (run 52716642161: rows 342 px wide, not 406), and the
+                                          // heading keeps the 52 dp a ListHeader needs, or its text is clipped away.
+                                          column gap=4 width="100%" padding=0:
+                                            text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%" min-height=52
+                                            // Stock ButtonGroup: icon-only Search and Settings share one row under the title, as in the
+                                            // reference (two 87.5 dp buttons). The machines menu is a full row after the machines.
                                             row gap=4 width="100%" testId="wear-machines-actions":
                                               button press=openSearch testId="watch-search-open" aria-label="Search machines" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
                                                 image "symbol:search" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                               button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
                                                 image "symbol:settings" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
-                                              button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
-                                                image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                             for m in shownMachines key=m.id:
                                               let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                               let statusText = connectionLabel(hasTab, m.kind, m.scope)
@@ -2504,6 +2505,11 @@ component Wawona:
                                                     // Stock two-line Button: name, then the subtitle as its secondary label.
                                                     if wearStock:
                                                       text m.subtitle font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0
+                                            // Stock has no third header button; the machines menu (scope, filters, Settings) closes the list.
+                                            button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" min-height=52 padding-block=4 padding-inline=6 box-sizing="border-box":
+                                              row align-items="center" gap=5 min-width=0 width="100%":
+                                                image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                                text "Machines menu" min-width=0 line-clamp=1
                                         else:
                                           for m in shownMachines key=m.id:
                                             let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
@@ -3084,7 +3090,7 @@ component SettingsCatalogList:
         section class=CompactCatalogSection:
           if listPage.platform == "wearos":
             // Stock Wear lists leave 4 dp between rows (in a column of their own, as above).
-            column gap=4 width="100%":
+            column gap=4 width="100%" padding=0:
               SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
           else:
             SettingsCompactEntries(active=active, open=open, compact=compact, cloudSync=cloudSync, desktop=desktop, query=query)
