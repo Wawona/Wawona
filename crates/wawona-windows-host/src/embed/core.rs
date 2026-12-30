@@ -2,9 +2,17 @@
 //! the shown toplevel with the desktop host's scene code, and hands copied
 //! frames to the UI thread through the host's HostEvent frame type. It never
 //! touches a window except to post one wake message to the presenter.
+//!
+//! Input from the presenter window arrives in a [Pending] queue. Each loop
+//! turn routes it through this generation's [Router] and injects the result
+//! with the desktop host's seat code ([crate::inject]). When the loop ends,
+//! for close, restart, retirement or a destroyed parent, everything the
+//! client still holds is released before the core stops.
 
+use super::input::{Pending, Router};
 use super::model::{Delivery, Message, Scale, Session, SlotGuard, Toplevels, Unavailable};
 use crate::frame::ShmFrame;
+use crate::input::HostInput;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -91,6 +99,7 @@ pub(crate) struct CoreThread {
 
 impl CoreThread {
     /// Start a core for the session and wait until its socket is bound.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn spawn(
         session: &Session,
         scale: Scale,
@@ -99,6 +108,7 @@ impl CoreThread {
         slot: SlotGuard<'static>,
         frames: Sender<Delivery<ShmFrame>>,
         waker: Waker,
+        input: Arc<Mutex<Pending>>,
     ) -> Result<Self, Unavailable> {
         let stop = Arc::new(AtomicBool::new(false));
         let (commands, inbox) = mpsc::channel();
@@ -120,6 +130,7 @@ impl CoreThread {
                         &ready_tx,
                         &frames,
                         &waker,
+                        &input,
                     )
                 }));
                 let why = match run {
@@ -207,6 +218,7 @@ fn run(
     ready: &Sender<Result<(), String>>,
     frames: &Sender<Delivery<ShmFrame>>,
     waker: &Waker,
+    input: &Mutex<Pending>,
 ) -> Result<(), String> {
     let core = wawona::WawonaCore::new();
     core.set_output_size(logical.0, logical.1, scale.factor());
@@ -219,6 +231,8 @@ fn run(
     let mut size = logical;
     let mut scale = scale;
     let mut seq = 0u64;
+    let mut router = Router::new(generation);
+    let mut keyboard_focus = None;
     while !stop.load(Ordering::Acquire) {
         while let Ok(command) = inbox.try_recv() {
             match command {
@@ -245,6 +259,9 @@ fn run(
         if let Some(id) = tops.resize(size) {
             core.resize_window(wawona::WindowId::new(id), size.0, size.1);
         }
+        let mut seat = router.show(tops.current());
+        seat.extend(route_pending(&mut router, input));
+        deliver(&core, seat, &mut keyboard_focus, &mut router, input);
         let pending = core.take_pending_commits();
         let scene = core.get_render_scene();
         let shown = tops.current();
@@ -296,6 +313,56 @@ fn run(
             core.notify_frame_paced(*surface_id, stamp);
         }
     }
+    // Releases already queued go first, then everything still held.
+    let mut seat = route_pending(&mut router, input);
+    seat.extend(router.release_all());
+    deliver(&core, seat, &mut keyboard_focus, &mut router, input);
     let _ = core.stop();
     Ok(())
+}
+
+fn route_pending(router: &mut Router, input: &Mutex<Pending>) -> Vec<HostInput> {
+    let taken = input
+        .lock()
+        .map_or_else(|_| Vec::new(), |mut pending| pending.take());
+    taken
+        .into_iter()
+        .flat_map(|event| router.route(event))
+        .collect()
+}
+
+/// Inject routed seat events with the desktop host's code. Focus is handled
+/// here without the desktop host's IME step: the embedded view has no IME.
+fn deliver(
+    core: &wawona::WawonaCore,
+    seat: Vec<HostInput>,
+    keyboard_focus: &mut Option<u64>,
+    router: &mut Router,
+    input: &Mutex<Pending>,
+) {
+    let now = crate::inject::now_ms();
+    let delivered = seat.len() as u64;
+    for event in seat {
+        let window = wawona::WindowId::new(event.surface());
+        match event {
+            HostInput::Focus { focused: true, .. } => {
+                core.set_window_activated(window, true, true);
+                crate::inject::keyboard_enter(core, window, keyboard_focus);
+            }
+            HostInput::Focus { focused: false, .. } => {
+                core.set_window_activated(window, false, true);
+                crate::inject::focus_out(core, window, now, keyboard_focus);
+            }
+            other => {
+                crate::inject::seat(core, &other, now, keyboard_focus);
+            }
+        }
+        core.inject_pointer_frame(window);
+    }
+    let (late, stale) = router.take_counts();
+    if delivered + late + stale > 0 {
+        if let Ok(mut pending) = input.lock() {
+            pending.record(delivered, late, stale, router.held());
+        }
+    }
 }

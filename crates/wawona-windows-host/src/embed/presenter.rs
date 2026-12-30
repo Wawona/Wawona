@@ -4,28 +4,51 @@
 //! existing message loop; there is no second loop. The compositor core runs
 //! on its own thread (see core.rs) and wakes this window with one registered
 //! message per batch of frames.
+//!
+//! Pointer and keyboard messages are translated with the desktop host's code
+//! ([crate::input]), stamped with the generation and the shown toplevel, and
+//! queued for the compositor thread, which applies the rules in
+//! [super::input]. Keyboard, Tab and system-key policy: see
+//! [super::input::dialog_code] and [super::input::host_system_key]. Focus
+//! moves to the presenter only on a click; capture is held from the first
+//! button press to the last release.
 
 use super::core::{CoreThread, Waker};
+use super::input::{
+    click_focuses, dialog_code, host_system_key, Cancel, Input, InputStats, Pending, Stamped,
+};
 use super::model::{
     next_generation, sort, Area, Change, Delivery, Lifecycle, Present, Retirement, Scale, Session,
     Slot, Unavailable,
 };
 use crate::frame::ShmFrame;
+use crate::input::{
+    alt_context, any_button_held, is_key_repeat, logical_extent, mouse_button, packed_point,
+    scale_point, scan_key, wheel_delta,
+};
 use crate::present::{is_device_lost, present_cpu, GpuDevice, GpuWindow, PresentKind};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Mutex, OnceLock};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, PAINTSTRUCT};
+use std::sync::{Arc, Mutex, OnceLock};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, ScreenToClient, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{GetCurrentProcessId, GetCurrentThreadId};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetCapture, GetFocus, GetKeyState, ReleaseCapture, SetCapture, SetFocus, VK_CONTROL,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
-    IsWindow, RegisterClassW, RegisterWindowMessageW, SetWindowLongPtrW, SetWindowPos,
-    GWLP_USERDATA, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW, WINDOW_EX_STYLE,
-    WM_DESTROY, WM_ERASEBKGND, WM_NCDESTROY, WM_PAINT, WNDCLASSW, WS_CHILD, WS_CLIPSIBLINGS,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetAncestor, GetClientRect, GetCursorPos,
+    GetForegroundWindow, GetParent, GetWindowLongPtrW, GetWindowThreadProcessId, IsWindow,
+    IsWindowVisible, RegisterClassW, RegisterWindowMessageW, SetWindowLongPtrW, SetWindowPos,
+    GA_ROOT, GWLP_USERDATA, MSG, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOZORDER, SWP_SHOWWINDOW,
+    WINDOW_EX_STYLE, WM_CANCELMODE, WM_CAPTURECHANGED, WM_CHAR, WM_DESTROY, WM_ERASEBKGND,
+    WM_GETDLGCODE, WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETFOCUS, WM_SYSCHAR, WM_SYSKEYDOWN, WM_SYSKEYUP,
+    WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSW, WS_CHILD, WS_CLIPSIBLINGS,
 };
 use windows_core::w;
 
@@ -36,6 +59,8 @@ static SLOT: Slot = Slot::new();
 static ENVIRONMENT: Mutex<Option<PathBuf>> = Mutex::new(None);
 static CLASS: OnceLock<bool> = OnceLock::new();
 static WAKE: OnceLock<u32> = OnceLock::new();
+/// TrackMouseEvent's leave notification (not in the windows crate's constants).
+const WM_MOUSELEAVE: u32 = 0x02A3;
 
 /// What the presenter has done, for the embedder and the lab test.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -45,6 +70,16 @@ pub struct Stats {
     pub late: u64,
     pub last_size: Option<(u32, u32)>,
     pub backend: Option<&'static str>,
+    pub input: InputStats,
+}
+
+/// The toplevel the presenter last drew, in the generation that drew it, and
+/// its logical size, which pointer coordinates are mapped onto.
+#[derive(Clone, Copy, Debug)]
+struct Shown {
+    generation: u64,
+    toplevel: u64,
+    extent: (u32, u32),
 }
 
 /// State shared by the Embedded handle and the window procedure. Both live on
@@ -62,6 +97,13 @@ struct Shared {
     /// Set when the window is gone, so the core is told to stop even if the
     /// embedder never calls close.
     core_stop: RefCell<Option<Box<dyn Fn()>>>,
+    /// Input for the compositor thread. One queue for the presenter's life:
+    /// each generation's router drops what another generation stamped.
+    input: Arc<Mutex<Pending>>,
+    shown: Cell<Option<Shown>>,
+    scale: Cell<f32>,
+    /// A TrackMouseEvent leave request is outstanding.
+    hovering: Cell<bool>,
 }
 
 /// A Wawona compositor presented inside an embedder's window.
@@ -96,6 +138,10 @@ impl Embedded {
             last: RefCell::new(None),
             stats: Cell::new(Stats::default()),
             core_stop: RefCell::new(None),
+            input: Arc::new(Mutex::new(Pending::default())),
+            shown: Cell::new(None),
+            scale: Cell::new(scale.factor()),
+            hovering: Cell::new(false),
         });
         attach(hwnd, &shared);
         let mut embedded = Self {
@@ -117,6 +163,9 @@ impl Embedded {
     pub fn place(&mut self, area: Area) -> Result<(), Unavailable> {
         self.shared.life.borrow().check()?;
         let hwnd = self.live_hwnd()?;
+        if area.is_empty() {
+            withdraw(hwnd, &self.shared);
+        }
         set_area(hwnd, area);
         self.area = area;
         if let Some(core) = self.core.as_ref() {
@@ -134,6 +183,7 @@ impl Embedded {
         match self.session.change(&session) {
             Change::None => Ok(()),
             Change::Scale => {
+                self.shared.scale.set(scale.factor());
                 self.scale = scale;
                 self.session = session;
                 self.place(self.area)
@@ -167,6 +217,10 @@ impl Embedded {
         let slot = SLOT.claim()?;
         prepare_environment(&session)?;
         self.shared.life.borrow_mut().restart(next_generation())?;
+        // Nothing of the new compositor is shown yet: input waits for its first frame.
+        self.shared.shown.set(None);
+        self.shared.hovering.set(false);
+        self.shared.scale.set(scale.factor());
         if session.present != self.session.present {
             self.open_presenter(session.present)?;
         }
@@ -185,7 +239,11 @@ impl Embedded {
     }
 
     pub fn stats(&self) -> Stats {
-        self.shared.stats.get()
+        let mut stats = self.shared.stats.get();
+        if let Ok(pending) = self.shared.input.lock() {
+            stats.input = pending.stats();
+        }
+        stats
     }
 
     pub fn session(&self) -> &Session {
@@ -272,6 +330,7 @@ impl Embedded {
             slot,
             tx,
             waker.clone(),
+            self.shared.input.clone(),
         )?;
         *self.shared.frames.borrow_mut() = Some(rx);
         *self.shared.waker.borrow_mut() = Some(waker);
@@ -438,6 +497,17 @@ fn drain(hwnd: HWND, shared: &Shared) {
     stats.late += batch.late;
     shared.stats.set(stats);
     if let Some(frame) = batch.frame {
+        if let Ok(life) = shared.life.try_borrow() {
+            let scale = shared.scale.get();
+            shared.shown.set(Some(Shown {
+                generation: life.generation(),
+                toplevel: frame.surface_id,
+                extent: (
+                    logical_extent(frame.width, scale),
+                    logical_extent(frame.height, scale),
+                ),
+            }));
+        }
         draw(hwnd, shared, &frame);
         if let Ok(mut last) = shared.last.try_borrow_mut() {
             *last = Some(frame);
@@ -448,6 +518,165 @@ fn drain(hwnd: HWND, shared: &Shared) {
             life.retire(Retirement::CoreStopped(why));
         }
     }
+}
+
+/// Queue one input event, stamped with the live generation and the toplevel
+/// this presenter last drew in it. A retired presenter queues nothing.
+fn push(shared: &Shared, input: Input) {
+    let generation = match shared.life.try_borrow() {
+        Ok(life) if life.retirement().is_none() => life.generation(),
+        _ => return,
+    };
+    let toplevel = shared
+        .shown
+        .get()
+        .filter(|shown| shown.generation == generation)
+        .map_or(0, |shown| shown.toplevel);
+    if let Ok(mut pending) = shared.input.lock() {
+        pending.push(Stamped {
+            generation,
+            toplevel,
+            input,
+        });
+    }
+}
+
+fn client_size(hwnd: HWND) -> (i32, i32) {
+    let mut rect = RECT::default();
+    // SAFETY: hwnd is our window, on its thread.
+    unsafe {
+        let _ = GetClientRect(hwnd, &raw mut rect);
+    }
+    (rect.right - rect.left, rect.bottom - rect.top)
+}
+
+fn inside(hwnd: HWND, point: POINT) -> bool {
+    let (width, height) = client_size(hwnd);
+    (0..width).contains(&point.x) && (0..height).contains(&point.y)
+}
+
+/// A client point in physical pixels, in the shown toplevel's logical pixels.
+fn surface_point(hwnd: HWND, shared: &Shared, raw: (i32, i32)) -> Option<(i32, i32)> {
+    let shown = shared.shown.get()?;
+    Some(scale_point(raw, client_size(hwnd), shown.extent))
+}
+
+/// # Safety
+/// Called from the window procedure with our live hwnd.
+unsafe fn pointer(hwnd: HWND, shared: &Shared, msg: u32, wparam: WPARAM, lparam: LPARAM) {
+    if !shared.hovering.replace(true) {
+        crate::desktop::track_mouse(hwnd);
+    }
+    if let Some((x, y)) = surface_point(hwnd, shared, packed_point(lparam.0)) {
+        push(shared, Input::Motion { x, y });
+    }
+    let Some((button, pressed)) = mouse_button(msg, wparam.0) else {
+        return;
+    };
+    if pressed {
+        // Keep the pointer until the last release, even outside the child.
+        if GetCapture() != hwnd {
+            SetCapture(hwnd);
+        }
+        let live = shared
+            .life
+            .try_borrow()
+            .is_ok_and(|life| life.retirement().is_none());
+        let foreground = GetForegroundWindow() == GetAncestor(hwnd, GA_ROOT);
+        if click_focuses(
+            live,
+            IsWindowVisible(hwnd).as_bool(),
+            GetFocus() == hwnd,
+            foreground,
+        ) {
+            // WM_SETFOCUS runs now, so the focus is queued before the press.
+            let _ = SetFocus(Some(hwnd));
+        }
+        push(shared, Input::Button { button, pressed });
+        return;
+    }
+    push(shared, Input::Button { button, pressed });
+    if any_button_held(wparam.0) {
+        return;
+    }
+    if GetCapture() == hwnd {
+        let _ = ReleaseCapture();
+    }
+    let mut cursor = POINT::default();
+    if GetCursorPos(&raw mut cursor).is_ok()
+        && ScreenToClient(hwnd, &raw mut cursor).as_bool()
+        && !inside(hwnd, cursor)
+    {
+        shared.hovering.set(false);
+        push(shared, Input::Leave);
+    }
+}
+
+/// Take a wheel message when the cursor is over the shown surface. Wheel
+/// lparam is in screen coordinates.
+///
+/// # Safety
+/// Called from the window procedure with our live hwnd.
+unsafe fn wheel(
+    hwnd: HWND,
+    shared: &Shared,
+    horizontal: bool,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> bool {
+    let (x, y) = packed_point(lparam.0);
+    let mut point = POINT { x, y };
+    if !ScreenToClient(hwnd, &raw mut point).as_bool() || !inside(hwnd, point) {
+        return false;
+    }
+    let Some((x, y)) = surface_point(hwnd, shared, (point.x, point.y)) else {
+        return false;
+    };
+    push(shared, Input::Motion { x, y });
+    push(
+        shared,
+        Input::Wheel {
+            delta: wheel_delta(wparam.0),
+            horizontal,
+        },
+    );
+    true
+}
+
+fn key(shared: &Shared, msg: u32, vk: u32, lparam: LPARAM) {
+    let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+    // Clients repeat from wl_keyboard.repeat_info.
+    if pressed && is_key_repeat(lparam.0) {
+        return;
+    }
+    push(
+        shared,
+        Input::Modifiers {
+            depressed: crate::desktop::modifier_mask(),
+        },
+    );
+    if let Some(key) = scan_key(vk, lparam.0) {
+        push(shared, Input::Key { key, pressed });
+    }
+}
+
+/// Before an empty area hides the presenter: give back the focus and capture
+/// it holds, and have the client release everything.
+fn withdraw(hwnd: HWND, shared: &Shared) {
+    // SAFETY: hwnd is our live child, on its thread. Focus goes back to the
+    // parent only when the presenter has it, so nothing else loses focus.
+    unsafe {
+        if GetFocus() == hwnd {
+            if let Ok(parent) = GetParent(hwnd) {
+                let _ = SetFocus(Some(parent));
+            }
+        }
+        if GetCapture() == hwnd {
+            let _ = ReleaseCapture();
+        }
+    }
+    shared.hovering.set(false);
+    push(shared, Input::Cancel(Cancel::Hidden));
 }
 
 fn draw(hwnd: HWND, shared: &Shared, frame: &ShmFrame) {
@@ -526,6 +755,79 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                     let shared = Rc::from_raw(raw);
                     shared.hwnd.set(0);
                 }
+            }
+            WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP
+            | WM_MBUTTONDOWN | WM_MBUTTONUP | WM_XBUTTONDOWN | WM_XBUTTONUP => {
+                with_shared(hwnd, |shared| pointer(hwnd, shared, msg, wparam, lparam));
+                // WM_XBUTTON* are processed when the window returns TRUE.
+                let x = msg == WM_XBUTTONDOWN || msg == WM_XBUTTONUP;
+                return LRESULT(isize::from(x));
+            }
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {
+                let mut taken = false;
+                with_shared(hwnd, |shared| {
+                    taken = wheel(hwnd, shared, msg == WM_MOUSEHWHEEL, wparam, lparam);
+                });
+                if taken {
+                    return LRESULT(0);
+                }
+                // Not over a shown surface: DefWindowProc hands it to the parent.
+            }
+            WM_MOUSELEAVE => {
+                with_shared(hwnd, |shared| {
+                    shared.hovering.set(false);
+                    push(shared, Input::Leave);
+                });
+                return LRESULT(0);
+            }
+            WM_CAPTURECHANGED => {
+                // lparam is the window gaining capture. Our own ReleaseCapture
+                // after the last button release lands here with nothing held.
+                if lparam.0 != hwnd.0 as isize {
+                    with_shared(hwnd, |shared| push(shared, Input::Cancel(Cancel::Capture)));
+                }
+                return LRESULT(0);
+            }
+            WM_CANCELMODE => {
+                if GetCapture() == hwnd {
+                    let _ = ReleaseCapture();
+                }
+                with_shared(hwnd, |shared| push(shared, Input::Cancel(Cancel::Capture)));
+            }
+            WM_SETFOCUS => with_shared(hwnd, |shared| {
+                push(shared, Input::Focus { focused: true });
+                push(
+                    shared,
+                    Input::Modifiers {
+                        depressed: crate::desktop::modifier_mask(),
+                    },
+                );
+            }),
+            WM_KILLFOCUS => {
+                with_shared(hwnd, |shared| push(shared, Input::Focus { focused: false }));
+            }
+            WM_KEYDOWN | WM_KEYUP | WM_SYSKEYDOWN | WM_SYSKEYUP => {
+                let vk = wparam.0 as u32;
+                let system = msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP;
+                if !(system && host_system_key(vk, alt_context(lparam.0))) {
+                    with_shared(hwnd, |shared| key(shared, msg, vk, lparam));
+                    return LRESULT(0);
+                }
+                // Alt+F4 and Alt+Space stay the host window's.
+            }
+            // Text reaches the client as keys and its own keymap (no IME).
+            // A consumed WM_SYSCHAR keeps Alt chords from opening the host's
+            // menu; Alt+Space still opens the window menu.
+            WM_CHAR => return LRESULT(0),
+            WM_SYSCHAR if wparam.0 != 0x20 => return LRESULT(0),
+            WM_GETDLGCODE => {
+                let asked = (lparam.0 as *const MSG).as_ref();
+                let tab_with_ctrl = asked.is_some_and(|m| {
+                    m.message == WM_KEYDOWN
+                        && m.wParam.0 == 0x09
+                        && GetKeyState(i32::from(VK_CONTROL.0)) < 0
+                });
+                return LRESULT(dialog_code(tab_with_ctrl) as isize);
             }
             _ if msg == wake && wake != 0 => {
                 with_shared(hwnd, |shared| drain(hwnd, shared));

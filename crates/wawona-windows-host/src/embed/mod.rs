@@ -8,6 +8,7 @@
 //! [Unavailable]. The lifecycle rules live in [model] and are tested on every
 //! host; the Win32 presenter exists only on Windows.
 
+pub mod input;
 pub mod model;
 
 #[cfg(windows)]
@@ -15,6 +16,7 @@ mod core;
 #[cfg(windows)]
 mod presenter;
 
+pub use input::InputStats;
 pub use model::{Area, Change, Present, Retirement, Scale, Session, Unavailable};
 #[cfg(windows)]
 pub use presenter::{Embedded, Stats};

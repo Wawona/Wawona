@@ -11,10 +11,14 @@ use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 use wawona_windows_host::embed::{Area, Embedded, Present, Retirement, Session, Unavailable};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetCapture, GetFocus, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, DispatchMessageW, PeekMessageW, TranslateMessage, MSG,
-    PM_REMOVE, WINDOW_EX_STYLE, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    CreateWindowExW, DestroyWindow, DispatchMessageW, PeekMessageW, SendMessageW,
+    SetForegroundWindow, TranslateMessage, MSG, PM_REMOVE, WINDOW_EX_STYLE, WM_KEYDOWN, WM_KEYUP,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WS_CLIPCHILDREN,
+    WS_OVERLAPPEDWINDOW, WS_VISIBLE,
 };
 use windows_core::w;
 
@@ -74,8 +78,49 @@ fn client(runtime: &std::path::Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_wawona-wayland-client"))
         .env("XDG_RUNTIME_DIR", runtime)
         .env("WAYLAND_DISPLAY", DISPLAY)
+        .env("WAWONA_CLIENT_STATUS", status_path(runtime))
         .spawn()
         .unwrap_or_else(|err| panic!("lab client: {err}"))
+}
+
+fn status_path(runtime: &std::path::Path) -> PathBuf {
+    runtime.join("lab-client-status.txt")
+}
+
+/// A field of the lab client's status file (pointer=, key=, ...).
+fn status(runtime: &std::path::Path, field: &str) -> Option<u32> {
+    let body = std::fs::read_to_string(status_path(runtime)).ok()?;
+    body.lines()
+        .find_map(|line| line.strip_prefix(field)?.strip_prefix('='))
+        .and_then(|value| value.parse().ok())
+}
+
+fn send(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) {
+    // SAFETY: hwnd is the presenter child, on this thread.
+    unsafe {
+        SendMessageW(hwnd, msg, Some(WPARAM(wparam)), Some(LPARAM(lparam)));
+    }
+}
+
+fn point(x: i32, y: i32) -> isize {
+    ((y as u16 as isize) << 16) | (x as u16 as isize)
+}
+
+/// A key message lparam: repeat count 1, set-1 scan code, and for a release
+/// the previous-state and transition bits.
+fn key_lparam(scan: u32, release: bool) -> isize {
+    let up = if release { (1u32 << 30) | (1 << 31) } else { 0 };
+    ((scan << 16) | up | 0x1) as i32 as isize
+}
+
+fn focus() -> isize {
+    // SAFETY: GetFocus reads this thread's focus window.
+    unsafe { GetFocus().0 as isize }
+}
+
+fn capture() -> isize {
+    // SAFETY: GetCapture reads this thread's capture window.
+    unsafe { GetCapture().0 as isize }
 }
 
 fn area(x: i32, y: i32, width: u32, height: u32) -> Area {
@@ -134,6 +179,95 @@ fn embedded_presenter_lifecycle_on_windows() {
         "the client did not follow the area: {:?}",
         embedded.stats()
     );
+
+    // Input. Open and place never take focus; a click does.
+    let child = HWND(embedded.hwnd().unwrap_or(0) as *mut core::ffi::c_void);
+    assert_ne!(focus(), child.0 as isize, "open or place stole focus");
+    // SAFETY: the parent is this thread's top-level window.
+    unsafe {
+        let _ = SetForegroundWindow(parent);
+    }
+    let _ = pump_until(Duration::from_millis(200), || false);
+    send(child, WM_MOUSEMOVE, 0, point(40, 30));
+    send(child, WM_LBUTTONDOWN, 0x0001, point(40, 30));
+    assert_eq!(capture(), child.0 as isize, "a press captures the pointer");
+    assert_eq!(focus(), child.0 as isize, "a click focuses the presenter");
+    send(child, WM_LBUTTONUP, 0, point(40, 30));
+    assert_ne!(
+        capture(),
+        child.0 as isize,
+        "the last release frees capture"
+    );
+    assert!(
+        pump_until(Duration::from_secs(5), || status(&runtime, "pointer")
+            .is_some_and(|n| n >= 2)),
+        "pointer input did not reach the client: {:?}",
+        embedded.stats().input
+    );
+    // 'A' (VK 0x41, scan 0x1E) reaches the client as evdev KEY_A (30).
+    send(child, WM_KEYDOWN, 0x41, key_lparam(0x1E, false));
+    send(child, WM_KEYUP, 0x41, key_lparam(0x1E, true));
+    assert!(
+        pump_until(Duration::from_secs(5), || status(&runtime, "key")
+            == Some(30)),
+        "key input did not reach the client: {:?}",
+        embedded.stats().input
+    );
+    // The wheel arrives in screen coordinates.
+    let mut center = POINT { x: 40, y: 30 };
+    // SAFETY: child is a live window of this thread.
+    unsafe {
+        let _ = ClientToScreen(child, &raw mut center);
+    }
+    send(child, WM_MOUSEWHEEL, 120 << 16, point(center.x, center.y));
+    // A held key and button are released when focus moves away.
+    send(child, WM_KEYDOWN, 0x53, key_lparam(0x1F, false));
+    send(child, WM_LBUTTONDOWN, 0x0001, point(40, 30));
+    assert!(
+        pump_until(Duration::from_secs(5), || {
+            let input = embedded.stats().input;
+            input.held_keys == 1 && input.held_buttons == 1
+        }),
+        "held state not seen: {:?}",
+        embedded.stats().input
+    );
+    // SAFETY: the parent is this thread's window.
+    unsafe {
+        let _ = SetFocus(Some(parent));
+    }
+    assert!(
+        pump_until(Duration::from_secs(5), || {
+            let input = embedded.stats().input;
+            input.held_keys == 0 && input.held_buttons == 0
+        }),
+        "focus loss did not release: {:?}",
+        embedded.stats().input
+    );
+    send(child, WM_KEYUP, 0x53, key_lparam(0x1F, true));
+    send(child, WM_LBUTTONUP, 0, point(40, 30));
+    // Hiding gives focus back and releases; showing again does not take it.
+    // SAFETY: as above.
+    unsafe {
+        let _ = SetFocus(Some(child));
+    }
+    send(child, WM_KEYDOWN, 0x44, key_lparam(0x20, false));
+    assert!(
+        pump_until(Duration::from_secs(5), || embedded.stats().input.held_keys
+            == 1),
+        "held key not seen: {:?}",
+        embedded.stats().input
+    );
+    assert!(embedded.place(area(0, 0, 0, 0)).is_ok());
+    assert_ne!(focus(), child.0 as isize, "a hidden presenter kept focus");
+    assert!(
+        pump_until(Duration::from_secs(5), || embedded.stats().input.held_keys
+            == 0),
+        "hide did not release: {:?}",
+        embedded.stats().input
+    );
+    assert!(embedded.place(area(0, 0, 400, 300)).is_ok());
+    assert_ne!(focus(), child.0 as isize, "place stole focus");
+    eprintln!("input {:?}", embedded.stats().input);
 
     // The parent goes first: the presenter retires and refuses further use.
     // SAFETY: the parent belongs to this thread.
