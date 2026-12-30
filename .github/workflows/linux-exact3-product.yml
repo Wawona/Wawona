@@ -663,14 +663,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 18
+          fetch-depth: 19
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 9eb960beacff4e24c81c8d654201bda25a6756f4
+          ref: 207dd4c6bbda4277cff429008ba51aadac3a47c4
           path: exact-candidate
-          fetch-depth: 7
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -690,11 +690,19 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          # Current R6A source closure first; old R5 receipts are validated
-          # relative to their actual immutable parents below, not rewritten.
+          # Preserve R6A's failed modal fixture receipt; its sole successor is
+          # test-only. All historical R5 checks still use their immutable refs.
           command -v jq
-          r5w=$(git rev-parse HEAD~1)
-          r5e=$(git -C exact-candidate rev-parse HEAD~1)
+          r6aw=$(git rev-parse HEAD~1)
+          r6ae=$(git -C exact-candidate rev-parse HEAD~1)
+          test "$r6aw" = d3e58b35ab597e7e156ed5a23dc0c23cad2a05a6
+          test "$(git rev-parse "$r6aw^{tree}")" = 919732c96ce2161d1bda0b559c8d52aacb341dd5
+          test "$r6ae" = 9eb960beacff4e24c81c8d654201bda25a6756f4
+          test "$(git -C exact-candidate rev-parse "$r6ae^{tree}")" = 96ab806c905a565d21b219b90eae0e65012f4e02
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/navigation-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$r6aw" HEAD | LC_ALL=C sort)
+          printf '%s\n' host/linux/tests/desktop/navigation_list.rs | diff - <(git -C exact-candidate diff --name-only "$r6ae" HEAD)
+          r5w=$(git rev-parse "${r6aw}~1")
+          r5e=$(git -C exact-candidate rev-parse "${r6ae}~1")
           test "$r5w" = 074bcf4b4b7b7230fbd3ee32dba94c65c9962b9c
           test "$(git rev-parse "$r5w^{tree}")" = f962af58354f1b778b2733df9d9d1c42a2d944c8
           test "$r5e" = fc061cb006a7f265888eae00fe7a36080fd9098d
@@ -702,15 +710,26 @@ jobs:
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/navigation-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$r5w" HEAD | LC_ALL=C sort)
           nav=verification/linux-exact3/navigation-diagnostic.json
-          printf '%s  %s\n' ddffb19f921034513e7a6a50125e115cb3e4a3e00e12db803d289ba799b1cc4d "$nav" | sha256sum -c
-          test "$(git -C exact-candidate rev-parse HEAD)" = 9eb960beacff4e24c81c8d654201bda25a6756f4
-          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 96ab806c905a565d21b219b90eae0e65012f4e02
-          test "$(jq -r .exactCommit "$nav")" = 9eb960beacff4e24c81c8d654201bda25a6756f4
-          test "$(jq -r .exactTree "$nav")" = 96ab806c905a565d21b219b90eae0e65012f4e02
+          printf '%s  %s\n' 34a50275f34a6542c92dbc026439b12d2b9e2073e438a6b7023d337e84202245 "$nav" | sha256sum -c
+          test "$(git -C exact-candidate rev-parse HEAD)" = 207dd4c6bbda4277cff429008ba51aadac3a47c4
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 16da50a9c13e7139d6ee0069f18a056b9921bb3d
+          test "$(jq -r .exactCommit "$nav")" = 207dd4c6bbda4277cff429008ba51aadac3a47c4
+          test "$(jq -r .exactTree "$nav")" = 16da50a9c13e7139d6ee0069f18a056b9921bb3d
           test "$(jq -r .exactParent "$nav")" = "$r5e"
           test "$(jq -r .wawonaParent "$nav")" = "$r5w"
           test "$(jq -r .exactParentTree "$nav")" = "$(git -C exact-candidate rev-parse "$r5e^{tree}")"
           test "$(jq -r .wawonaParentTree "$nav")" = "$(git rev-parse "$r5w^{tree}")"
+          git show "$r6aw:$nav" > evidence/navigation-prior-failed-pin.json
+          printf '%s  %s\n' ddffb19f921034513e7a6a50125e115cb3e4a3e00e12db803d289ba799b1cc4d evidence/navigation-prior-failed-pin.json | sha256sum -c
+          fixture_test=host/linux/tests/desktop/navigation_list.rs
+          test "$(git -C exact-candidate rev-parse "$r6ae:$fixture_test")" = 1c6def4f47260e3b18416637e95e2b38ea79f93b
+          test "$(git -C exact-candidate show "$r6ae:$fixture_test" | sha256sum | cut -d' ' -f1)" = d066b033eef4e002fdff6853adacd5e413dfc4b66a83e607ff89cf55499b7249
+          test "$(jq -r .modalFixtureCorrection.exactParent "$nav")" = "$r6ae"
+          test "$(jq -r .modalFixtureCorrection.exactParentTree "$nav")" = "$(git -C exact-candidate rev-parse "$r6ae^{tree}")"
+          test "$(jq -r .modalFixtureCorrection.wawonaParent "$nav")" = "$r6aw"
+          test "$(jq -r .modalFixtureCorrection.wawonaParentTree "$nav")" = "$(git rev-parse "$r6aw^{tree}")"
+          jq -e --arg path "$fixture_test" --arg oldHash "ddffb19f921034513e7a6a50125e115cb3e4a3e00e12db803d289ba799b1cc4d" --arg oldBlob "1c6def4f47260e3b18416637e95e2b38ea79f93b" --arg newBlob "8e80a8da1dbadc90d85738bd277eb234ecb8a203" --arg oldSHA "d066b033eef4e002fdff6853adacd5e413dfc4b66a83e607ff89cf55499b7249" --arg newSHA "f444333ee86887deb2c27e0f3186a60bdad7ad04a65e3acbef7e9f6f08168ad9" '.modalFixtureCorrection | .path==$path and .previousManifestSHA256==$oldHash and .oldBlob==$oldBlob and .newBlob==$newBlob and .oldSHA256==$oldSHA and .newSHA256==$newSHA and .failedRun==52789606386 and .failedJob==163399101434 and .failedRawArtifact==18258217003 and .failedRawArtifactSHA256=="783ad6f1098fa445bd2719e5907138e4d80cb5c5f7ff25a910eab47a5567d35c" and .failedTest=="navigation_list::desktop_worker_refuses_covered_navigation_and_resumes_committed_page" and .nativeAcceptance==false' "$nav" >/dev/null
+          jq -S --arg path "$fixture_test" --arg oldE "$r6ae" --arg oldET "$(git -C exact-candidate rev-parse "$r6ae^{tree}")" --arg oldSHA "d066b033eef4e002fdff6853adacd5e413dfc4b66a83e607ff89cf55499b7249" --arg oldBlob "1c6def4f47260e3b18416637e95e2b38ea79f93b" 'del(.modalFixtureCorrection) | .exactCommit=$oldE | .exactTree=$oldET | .files[$path].after=$oldSHA | .files[$path].afterBlob=$oldBlob' "$nav" | diff - <(jq -S . evidence/navigation-prior-failed-pin.json)
           jq -e '.frameworkRebuildRequired and (.reuseHistoricalCompiler|not) and (.transport|not) and (.visualAcceptance|not) and (.productNativeSidebarAcceptance|not) and .actualGenericNativeLaunchRequired and (.actualDesktopPointerKeyboardAxQualification|not) and .fullNativeInputRequiredBeforeAcceptance and .noNewTrackedPython and .requiredNewTestCount==5 and (.hostlessTests|length)==4 and (.gtkTests|length)==1' "$nav" >/dev/null
           printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/native.rs host/linux/src/desktop/native/navigation.rs host/linux/src/desktop/worker.rs host/linux/src/desktop/worker/input.rs host/linux/tests/desktop/navigation-list.contract host/linux/tests/desktop/navigation_list.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort > evidence/navigation-expected-paths.txt
           jq -r '.files|keys[]' "$nav" | LC_ALL=C sort | diff - evidence/navigation-expected-paths.txt
