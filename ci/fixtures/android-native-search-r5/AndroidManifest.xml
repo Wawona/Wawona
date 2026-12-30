@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.exact.native.search.fixture">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
+  <application android:label="Exact native search lab" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:debuggable="true" android:supportsRtl="true">
+    <activity android:name="exact.android.NativeSearchFixtureActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+    <service android:name="exact.android.NativeSearchFixtureIme" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/search_fixture_ime"/>
+    </service>
+  </application>
+  <instrumentation android:name="exact.android.NativeSearchFixtureInstrumentation" android:targetPackage="org.exact.native.search.fixture"/>
+</manifest>

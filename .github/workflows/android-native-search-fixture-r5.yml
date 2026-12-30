@@ -1,0 +1,89 @@
+name: Android native search adapter fixture R5
+on:
+  push:
+    branches: [ben/android-native-search-fixture-r5]
+    paths:
+      - .github/workflows/android-native-search-fixture-r5.yml
+      - ci/fixtures/android-native-search-r5/**
+permissions:
+  contents: read
+concurrency:
+  group: android-native-search-fixture-r5
+  cancel-in-progress: false
+jobs:
+  native-adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXACT_SOURCE: '145bc614308b52052315123310f08378d07f2267'
+      EXACT_TREE: '5b9e8b89cf70109568d515eeb2ca177987db39e1'
+      LANE_BASE: '557976c140e038c2cc1dcfc83e5ce50121384cc2'
+      FIXTURE_MANIFEST_SHA: '48d5af3a413359efb457967176c0bc651f19a39970f69ec62893e8ed0aa7d9cf'
+    steps:
+      - name: Check out isolated fixture lane
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: lane
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check out immutable Exact Android R4 source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Wawona/exact
+          ref: '145bc614308b52052315123310f08378d07f2267'
+          path: exact
+          persist-credentials: false
+      - name: Verify exact scope before fixture execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C lane rev-parse HEAD^)" = "$LANE_BASE"
+          test "$(git -C lane rev-parse HEAD)" = "$GITHUB_SHA"
+          expected=$(printf '%s\n' \
+            .github/workflows/android-native-search-fixture-r5.yml \
+            ci/fixtures/android-native-search-r5/AndroidManifest.xml \
+            ci/fixtures/android-native-search-r5/FIXTURE-SHA256SUMS \
+            ci/fixtures/android-native-search-r5/NativeSearchFixture.kt \
+            ci/fixtures/android-native-search-r5/SDK-PINS.txt \
+            ci/fixtures/android-native-search-r5/build-and-test.sh \
+            ci/fixtures/android-native-search-r5/owned-avd.sh \
+            ci/fixtures/android-native-search-r5/res/xml/search_fixture_ime.xml | sort)
+          test "$(git -C lane diff --name-only HEAD^ HEAD | sort)" = "$expected"
+          test "$(git -C exact rev-parse HEAD)" = "$EXACT_SOURCE"
+          test "$(git -C exact rev-parse HEAD^{tree})" = "$EXACT_TREE"
+          test -z "$(git -C exact status --porcelain)"
+          cd lane/ci/fixtures/android-native-search-r5
+          printf '%s  %s\n' "$FIXTURE_MANIFEST_SHA" FIXTURE-SHA256SUMS | sha256sum -c
+          sha256sum -c FIXTURE-SHA256SUMS
+          bash -n build-and-test.sh
+          bash -n owned-avd.sh
+      - name: Actual native Android Views adapter on disposable x86_64 API36 emulator
+        id: fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_17_X64:?standard runner JDK17 unavailable}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export EXACT_CHECKOUT="$GITHUB_WORKSPACE/exact"
+          # No privileged KVM permission modification. Runner must already permit KVM.
+          bash "$GITHUB_WORKSPACE/lane/ci/fixtures/android-native-search-r5/owned-avd.sh"
+      - name: Preserve actual proof or explicit preflight failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/native-search-proof-r5"
+          mkdir -p "$dir"
+          printf 'lane=%s\nexact=%s\ntree=%s\nmanifest=%s\nfixture-step=%s\n' "$GITHUB_SHA" "$EXACT_SOURCE" "$EXACT_TREE" "$FIXTURE_MANIFEST_SHA" '${{ steps.fixture.outcome }}' > "$dir/workflow-identity.txt"
+          if test ! -f "$dir/theme-verdicts.txt"; then
+            printf 'light=not-run\ndark=not-run\n' > "$dir/theme-verdicts.txt"
+          fi
+          (cd "$dir" && find . -type f ! -name SHA256SUMS ! -name WORKFLOW-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > WORKFLOW-SHA256SUMS)
+      - name: Archive scoped native proof logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-native-search-adapter-r5
+          path: ${{ runner.temp }}/native-search-proof-r5/
+          retention-days: 5
