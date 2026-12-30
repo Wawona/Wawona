@@ -9,6 +9,10 @@ publish = false
 [lints]
 workspace = true
 
+[lib]
+name = "wawona_windows_host"
+path = "src/lib.rs"
+
 [[bin]]
 name = "wawona-windows-host"
 path = "src/main.rs"
