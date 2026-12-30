@@ -11,6 +11,24 @@ witness = runpy.run_path(str(Path(__file__).with_name("native-layout-observer.py
 def node(path, name, role, rect):
     return {"path":path,"name":name,"role":role,"window":rect,"visible":True,"showing":True}
 
+class FixtureGeometry(unittest.TestCase):
+    def test_native_frame_dimensions_not_color_heuristic(self):
+        fixture=runpy.run_path(str(Path(__file__).with_name("native-layout-observer.py")))["fixture_frame_geometry"]
+        frame=node([0],"Flex Scroll Geometry","frame",[0,0,900,900])
+        # R5 actual pixel estimator saw 896x845 although mapped GTK was 900x900.
+        pixels={"width":896,"height":845,"left":677,"right":1573,"frameTop":135,"frameBottom":980}
+        result=fixture([frame],pixels,900)
+        self.assertEqual((result["width"],result["height"]),(900,900))
+        self.assertEqual(result["pixelEstimate"],pixels)
+        for bad in ([0,0,896,900],[0,0,900,845],[0,0,0,900],None):
+            frame["window"]=bad
+            with self.assertRaises(RuntimeError):fixture([frame],pixels,900)
+        frame["window"]=[0,0,900,900]
+        frame["showing"]=False
+        with self.assertRaises(RuntimeError):fixture([frame],pixels,900)
+        frame["showing"]=True
+        with self.assertRaises(RuntimeError):fixture([frame,dict(frame)],pixels,900)
+
 class DetailGeometry(unittest.TestCase):
     def setUp(self):
         self.frame=node([0],"Wawona","frame",[0,0,900,900])
@@ -56,6 +74,12 @@ class DetailGeometry(unittest.TestCase):
         self.nodes.remove(self.pane)
         self.assertIsNone(self.check()["pane"])
 
+    def test_detail_viewport_must_fit_vertical_native_frame(self):
+        self.pane["window"][3]=854
+        self.assertFalse(self.check()["geometryQualified"])
+        self.pane["window"][3]=853
+        self.assertTrue(self.check()["geometryQualified"])
+
     def test_missing_or_hidden_frame_and_intermediate_ancestor(self):
         self.frame["name"]="Unrelated frame"
         self.assertFalse(self.check()["titleQualified"])
@@ -83,6 +107,27 @@ class DetailGeometry(unittest.TestCase):
         self.assertFalse(result["geometryQualified"]);self.assertFalse(result["settingQualified"])
 
 class TraceReceipt(unittest.TestCase):
+    def test_fixture_detail_geometry_requires_same_node_at_all_boundaries(self):
+        geometry=runpy.run_path(str(Path(__file__).with_name("verify-native-geometry-trace.py")))["fixture_geometry"]
+        for width in (540,900,1280,900,540):
+            detail=width-272
+            target="target=(1, 7, 1)"
+            st={"gtk-after-paint":[f"rendered=true window={width},900 body={width},853"],
+                "scene-node":[f"node=7 generation=1 parent=Some(6) local_rect=(0.0, 0.0, {detail}.0, 853.0) kind=Some(Scroll)"],
+                "worker-scene-node":[f"{target} control_rect=(272, 0, {detail}, 853) kind=Scroll role=None"],
+                "gtk-before-arrange-node":[f"{target} rect=(272, 0, {detail}, 853) kind=Scroll role=None"],
+                "gtk-after-arrange-node":[f"{target} rect=(272, 0, {detail}, 853) kind=Scroll role=None"],
+                "gtk-after-paint-node":[f"{target} allocated=true bounds=Some((272.0, 47.0, {detail}.0, 853.0))"]}
+            self.assertTrue(geometry(st,width)["qualified"])
+            for key in ("scene-node","worker-scene-node","gtk-before-arrange-node","gtk-after-arrange-node","gtk-after-paint-node"):
+                bad=dict(st);bad[key]=[st[key][0].replace(str(detail), "40")]
+                self.assertFalse(geometry(bad,width)["qualified"],key)
+            for y in ("-1.0","48.0"):
+                bad=dict(st);bad["gtk-after-paint-node"]=[st["gtk-after-paint-node"][0].replace("47.0",y)]
+                self.assertFalse(geometry(bad,width)["qualified"])
+            bad=dict(st);bad["gtk-after-paint-node"]=[st["gtk-after-paint-node"][0].replace(target,"target=(1, 8, 1)")]
+            self.assertFalse(geometry(bad,width)["qualified"])
+
     def test_complete_intervals_and_fail_closed_trace(self):
         proof=runpy.run_path(str(Path(__file__).with_name("verify-native-geometry-trace.py")))["proof"]
         widths=(540,900,1280,900,540)

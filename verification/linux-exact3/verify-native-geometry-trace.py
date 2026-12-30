@@ -10,6 +10,38 @@ WIDTHS=(540,900,1280,900,540)
 PREFIX=b"exact-gtk-geometry "
 STAGES=("worker-scene","scene-end","gtk-before-arrange","gtk-after-arrange","gtk-pending","gtk-after-paint")
 
+def fixture_geometry(st,width):
+    """Independent same-node geometry chain, not screenshot inference."""
+    expected=width-272
+    paint=st.get("gtk-after-paint",[])
+    frame=re.search(r"rendered=true window=(\d+),(\d+) body=(\d+),(\d+)",paint[0]) if len(paint)==1 else None
+    if not frame or tuple(map(int,frame.groups()))[:3]!=(width,900,width):
+        return {"qualified":False,"reason":"actual fixture window/body mismatch"}
+    height=int(frame[4])
+    if height<=0:return {"qualified":False,"reason":"missing body height"}
+    candidates=[]
+    for worker in st.get("worker-scene-node",[]):
+        m=re.search(r"target=\((\d+), (\d+), (\d+)\).*control_rect=\(272, 0, (\d+), (\d+)\) kind=Scroll ",worker)
+        if not m or (int(m[4]),int(m[5]))!=(expected,height):continue
+        visit,node,generation=map(int,m.groups()[:3]);target=f"target=({visit}, {node}, {generation})"
+        scene=[l for l in st.get("scene-node",[]) if re.search(rf"\bnode={node} generation={generation}\b",l) and "kind=Some(Scroll)" in l]
+        if len(scene)!=1:continue
+        dims=re.search(r"local_rect=\([^,]+, [^,]+, ([\d.]+), ([\d.]+)\)",scene[0])
+        if not dims or (float(dims[1]),float(dims[2]))!=(expected,height):continue
+        phases=[]
+        for stage in ("gtk-before-arrange-node","gtk-after-arrange-node"):
+            rows=[l for l in st.get(stage,[]) if target in l and f"rect=(272, 0, {expected}, {height}) kind=Scroll " in l]
+            if len(rows)==1:phases.append(rows[0])
+        native=[l for l in st.get("gtk-after-paint-node",[]) if target in l and "allocated=true" in l]
+        if len(phases)!=2 or len(native)!=1:continue
+        actual=re.search(r"bounds=Some\(\(([-\d.]+), ([-\d.]+), ([\d.]+), ([\d.]+)\)\)",native[0])
+        if not actual:continue
+        x,y,w,h=map(float,actual.groups())
+        if (x,w,h)!=(272,expected,height) or y<0 or y+h>900 or x+w>width:continue
+        candidates.append({"target":target,"expectedDetailWidth":expected,"scene":scene[0],"worker":worker,
+                           "beforeArrange":phases[0],"afterArrange":phases[1],"nativeAllocation":native[0]})
+    return {"qualified":len(candidates)==1,"matchingDetailChains":candidates}
+
 def proof(profile,routes):
     log=profile/"launch.log"
     ledger=profile/"layout-ledger.json"
@@ -61,7 +93,9 @@ def proof(profile,routes):
         receipt,st,allocated=max(candidates,key=lambda x:x[0]);used.add(receipt)
         rows.append({"route":obs["route"],"width":width,"complete":True,"receipt":receipt,"range":[a,b],"captureSha256":obs["captureSha256"],
           "renderedNodeAllocations":len(allocated),"rawSceneNodes":len(st["scene-node"]),"sizeEdges":{k:v[-1] for k,v in size_edges.items()},
-          "phases":{stage:st[stage][0] for stage in STAGES},"note":"Receipt matched within actual resize/capture interval; not pixel causality or UI acceptance."})
+          "phases":{stage:st[stage][0] for stage in STAGES},
+          **({"fixtureSplitGeometry":fixture_geometry(st,width)} if obs["route"]=="fixture" else {}),
+          "note":"Receipt matched within actual resize/capture interval; not pixel causality or UI acceptance."})
     return {"complete":len(rows)==len(expected) and all(r["complete"] for r in rows),"observations":rows}
 
 if __name__=="__main__":
@@ -69,3 +103,4 @@ if __name__=="__main__":
     results={"fixture":proof(evidence/"fixture-layout-ui-observer",("fixture",)),"product":proof(evidence/"product-layout-ui-observer",("machines","settings")),"visualAcceptance":False,"noTransport":True}
     (evidence/"native-geometry-trace-coverage.json").write_text(json.dumps(results,indent=2)+"\n")
     assert results["fixture"]["complete"] and results["product"]["complete"],"incomplete actual native geometry trace; raw evidence retained"
+    assert all(row.get("fixtureSplitGeometry",{}).get("qualified",False) for row in results["fixture"]["observations"]),"generic split scene/worker/native width chain not qualified"

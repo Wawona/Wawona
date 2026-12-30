@@ -662,12 +662,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 8
+          fetch-depth: 9
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          ref: bff3c76953acc5f470cabecd6cf605385c0d1dee
           path: exact-candidate
           fetch-depth: 2
           persist-credentials: false
@@ -689,27 +689,41 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = df31eb7e511c34fb99933a92b069101833ab74fc
-          test "$(git rev-parse HEAD^^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
-          test "$(git rev-parse HEAD^^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
-          test "$(git rev-parse HEAD^^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse HEAD^)" = 47f56aba02e32658584805dccab7b4848257a55c
+          test "$(git rev-parse HEAD^^)" = df31eb7e511c34fb99933a92b069101833ab74fc
+          test "$(git rev-parse HEAD^^^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
+          test "$(git rev-parse HEAD^^^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
+          test "$(git rev-parse HEAD^^^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
-          test "$(git rev-parse 'HEAD^1^{tree}')" = 93ccf47e93c3a95a8b4f60be8bf00ed72b0d47b0
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 3637e0d21921cc7339ac799da3343090e2586f1a
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
           git merge-base --is-ancestor "$base" HEAD
-          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^ HEAD)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^ HEAD^)
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^ HEAD^^)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^^ HEAD^^^ | LC_ALL=C sort)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
-          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/backend.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/scroll.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/flex-scroll-geometry.contract | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
-          test "$(git -C exact-candidate rev-parse HEAD^)" = 670e55aa729e8c741b25018f3f4671e7092370ae
-          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^^ HEAD^^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^^^ HEAD^^^^ | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
+          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
+          test "$(git -C exact-candidate rev-parse HEAD^)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = b1064f30c65d129c79bd983a2385ba5fe4766230
+          test "$(git -C exact-candidate rev-parse 'HEAD^1^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
           python3 - <<'PY_PIN'
-          import subprocess,tomllib
-          assert tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']==subprocess.check_output(['git','-C','exact-candidate','rev-parse','HEAD'],text=True).strip()
+          import hashlib,json,subprocess,tomllib
+          from pathlib import Path
+          manifest=json.load(open("verification/linux-exact3/route-split-ownership-diagnostic.json"))
+          digest=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
+          assert manifest["exactCommit"]==ref("HEAD") and manifest["exactTree"]==ref("HEAD^{tree}") and manifest["exactParent"]==ref("HEAD^")
+          assert tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']==manifest["exactParent"]
+          assert manifest["canonicalContractSha256"]==digest('apps/wawona-exact3/app.contract')
+          assert manifest["patchSha256"]==digest("verification/linux-exact3/route-split-ownership-diagnostic.patch")
+          assert manifest["fixture"]=="host/linux/tests/desktop/route-split-ownership.contract" and manifest["fixtureSha256"]==digest("exact-candidate/"+manifest["fixture"])
+          assert manifest["transport"] is False
           PY_PIN
+          cp "verification/linux-exact3/route-split-ownership-diagnostic.json" evidence/diagnostic-split-pin.json
+          cp "verification/linux-exact3/route-split-ownership-diagnostic.patch" evidence/diagnostic-contract.patch
           printf '%s  %s\n' 4b1d01547ac7b5f462558069f94c3e7d949545a4eecac5beb59451da572c45f1 frozen-download/pointer-native-bundle.tar | sha256sum -c
           tar --extract --file frozen-download/pointer-native-bundle.tar --directory frozen --no-same-owner
           (cd frozen && sha256sum -c SHA256SUMS) | tee evidence/frozen-hashes.txt
@@ -736,6 +750,11 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal
           rustup target add --toolchain 1.100.1 wasm32-unknown-unknown
           rustc -vV > evidence/exact-rustc.txt
+          grep -Fx 'release: 1.100.1' evidence/exact-rustc.txt
+          grep -Fx 'host: x86_64-unknown-linux-gnu' evidence/exact-rustc.txt
+          cargo --version > evidence/exact-cargo.txt
+          rustup target list --installed --toolchain 1.100.1 | grep -Fx wasm32-unknown-unknown
+          command -v patch > evidence/diagnostic-patch-tool.txt
           tools="$RUNNER_TEMP/exact-ts-tools"
           mkdir -p "$tools/bin"
           npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 typescript@7.0.2
@@ -743,12 +762,33 @@ jobs:
           ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
           PYTHONDONTWRITEBYTECODE=1 python3 verification/linux-exact3/test_native_layout_geometry.py 2>&1 | tee evidence/observer-unit-tests.txt
-      - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
-        id: compile_geometry
+      - name: Required hostless route and native-scene generic split regressions before any native package
+        id: generic_split_gate
         working-directory: exact-candidate
         run: |
           set -euo pipefail
           cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          # These are actual compiled hostless route/engine tests with the same
+          # native scene catalogue cfgs used by the GTK host, not Apple device proof.
+          export RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission'
+          unset CARGO_ENCODED_RUSTFLAGS RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_TARGET
+          printf '%s\n' "$RUSTFLAGS" > ../evidence/generic-split-rustflags.txt
+          cargo test --locked --offline -p exact-route --lib project::tests::explicit_split_opt_out_is_per_visit_and_preserves_default_projection -- --exact 2>&1 | tee ../evidence/generic-route-tests.txt
+          grep -F 'test project::tests::explicit_split_opt_out_is_per_visit_and_preserves_default_projection ... ok' ../evidence/generic-route-tests.txt
+          cargo test --locked --offline -p exact-core-engine --test all layout_env_1245::container_units::explicit_split_ -- --test-threads=1 2>&1 | tee ../evidence/generic-engine-tests.txt
+          for name in explicit_split_opt_out_restores_authored_window_and_native_default explicit_split_policy_does_not_leak_across_tab_back_and_reopen explicit_split_policy_restores_all_authored_pane_styles; do
+            grep -F "test layout_env_1245::container_units::$name ... ok" ../evidence/generic-engine-tests.txt
+          done
+          for name in adaptive_split_reprojects_columns_across_min_widths_and_foldable_without_visit_id_churn per_column_layout_foldable_hinge_native_placeholder_and_rooted_launch_1212_003 split_column_layout_preserves_authored_styles_and_pops_window_intents_fifo; do
+            cargo test --locked --offline -p exact-core-engine --test all "multi_window_1212::$name" -- --exact --test-threads=1 2>&1 | tee "../evidence/default-$name.txt"
+            grep -F "test multi_window_1212::$name ... ok" "../evidence/default-$name.txt"
+          done
+      - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
+        if: steps.generic_split_gate.outcome == 'success'
+        id: compile_geometry
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
           # CLI keeps its ordinary source-build configuration. GTK's generated
           # ChromeItem/native scene catalogue requires the same two cfgs as
           # the canonical local native-view provider and native GTK tests.
@@ -832,8 +872,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
-      - name: Package actual generic fixture and unchanged Wawona app with reused core
+      - name: Package actual generic ownership fixture and isolated diagnostic Wawona Contract with reused core
         id: package_geometry
+        if: steps.generic_split_gate.outcome == 'success' && steps.compile_geometry.outcome == 'success'
         env:
           EXACT_LINUX_BUILD_TRACE: '1'
         run: |
@@ -841,14 +882,35 @@ jobs:
           exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
           fixture="$RUNNER_TEMP/linux-geometry-fixture"
           product="$RUNNER_TEMP/linux-geometry-product"
-          mkdir -p "$fixture"
-          cp exact-candidate/host/linux/tests/desktop/flex-scroll-geometry.contract "$fixture/app.contract"
+          for d in "$fixture" "$product"; do test ! -e "$d" && test ! -L "$d"; done
+          mkdir -m 700 "$fixture" "$product"
+          cleanup_staged_sources() {
+            local status=$? cleanup=0 canonical=true
+            rm -rf -- "$fixture" "$product" || cleanup=1
+            for d in "$fixture" "$product"; do
+              if test -e "$d" || test -L "$d"; then cleanup=1; fi
+            done
+            printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract | sha256sum -c || { cleanup=1; canonical=false; }
+            printf 'package_exit=%s\nstaged_source_cleanup_exit=%s\ncanonical_contract_unchanged=%s\n' "$status" "$cleanup" "$canonical" > evidence/staged-source-cleanup.txt
+            if test "$cleanup" != 0; then exit 1; fi
+            exit "$status"
+          }
+          trap cleanup_staged_sources EXIT
+          cp exact-candidate/host/linux/tests/desktop/route-split-ownership.contract "$fixture/app.contract"
+          printf '%s  %s\n' e93f6089a8ed564a9a01db5190ccd9cdea2a9e33ea9f16a0f323207fb7666814 "$fixture/app.contract" | sha256sum -c
           # The pure Contract fixture owns local UI state only. Linux store=false
           # explicitly selects app.ts, not the ordinary non-script presenter.
           test ! -e "$fixture/app.ts" && test ! -L "$fixture/app.ts"
           test ! -e "$fixture/store.rs" && test ! -L "$fixture/store.rs"
           printf '%s\n' '{"app":{"id":"org.example.exact.flexgeometry","name":"Flex Scroll Geometry"}}' > "$fixture/app.json"
-          cp -a apps/wawona-exact3 "$product"
+          cp -a apps/wawona-exact3/. "$product/"
+          cmp apps/wawona-exact3/app.contract "$product/app.contract"
+          # Apply only the sealed two-literal ownership annotation to this
+          # ephemeral Linux diagnostic input, never to the canonical worktree.
+          command -v patch
+          patch --dry-run --batch --forward --fuzz=0 "$product/app.contract" < verification/linux-exact3/route-split-ownership-diagnostic.patch
+          patch --batch --forward --fuzz=0 "$product/app.contract" < verification/linux-exact3/route-split-ownership-diagnostic.patch
+          printf '%s  %s\n' 34adfc8fd4aa960a7819d4226a40c0d4ece278b7e85a803be3b7500ecd25c4ea "$product/app.contract" | sha256sum -c
           mkdir -p "$product/native"
           cp frozen/product/lib/libwawona.so "$product/native/"
           python3 - "$product" <<'PY_PRODUCT'
@@ -859,7 +921,7 @@ jobs:
           data['host']['linux']['nativeLibraries']=[{'file':'native/libwawona.so','sha256':sha}]
           path.write_text(json.dumps(data,indent=2)+'\n')
           PY_PRODUCT
-          cmp apps/wawona-exact3/app.contract "$product/app.contract"
+          printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract 34adfc8fd4aa960a7819d4226a40c0d4ece278b7e85a803be3b7500ecd25c4ea "$product/app.contract" | sha256sum -c
           sha256sum "$fixture/app.contract" "$fixture/app.json" "$product/app.contract" "$product/app.json" "$product/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
           (cd "$fixture"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/fixture-check.json
           (cd "$fixture"; "$exact" build linux --out "$RUNNER_TEMP/linux-geometry-fixture-out" --json; ) 2>&1 | tee evidence/fixture-build.json
@@ -887,7 +949,7 @@ jobs:
           cp -a "$(dirname "$fixture_app")/." geometry-bundles/fixture/
           cp -a "$(dirname "$product_app")/." geometry-bundles/product/
           test -z "$(find geometry-bundles -type l -print -quit)"
-          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json} geometry-bundles/
+          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json,diagnostic-split-pin.json,diagnostic-contract.patch} geometry-bundles/
           (cd geometry-bundles; find . -type f -print0 | sort -z | xargs -0 sha256sum > ../geometry-bundle-SHA256SUMS)
           mv geometry-bundle-SHA256SUMS geometry-bundles/SHA256SUMS
           (cd geometry-bundles; sha256sum -c SHA256SUMS)
@@ -941,7 +1003,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - name: Actual generic native fixture, no transport
-        if: always() && steps.package_geometry.outcome == 'success'
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: trace_fixture
         run: |
           set -euo pipefail
@@ -953,7 +1015,7 @@ jobs:
           for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
           exit "$result"
       - name: Actual Wawona Machines and Settings diagnostic, no transport
-        if: always() && steps.package_geometry.outcome == 'success'
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: trace_product
         run: |
           set -euo pipefail
@@ -965,7 +1027,7 @@ jobs:
           for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
           exit "$result"
       - name: Independent stock reference, no trace or transport
-        if: always() && steps.package_geometry.outcome == 'success'
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: reference_geometry
         run: |
           set -euo pipefail
@@ -977,17 +1039,18 @@ jobs:
           for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
           exit "$result"
       - name: Trace coverage only (not geometry acceptance)
-        if: always() && steps.package_geometry.outcome == 'success'
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: verify_trace
         run: python3 verification/linux-exact3/verify-native-geometry-trace.py
       - name: Compare actual native product and stock reference
-        if: always() && steps.package_geometry.outcome == 'success'
+        if: always() && steps.generic_split_gate.outcome == 'success' && steps.package_geometry.outcome == 'success'
         id: compare_geometry
         run: python3 verification/linux-exact3/compare-native-layout.py
       - name: Preserve exact source, raw trace, captures and independent stage status
         if: always()
         env:
           INPUTS: ${{ steps.verify_inputs.outcome }}
+          GENERIC_SPLIT: ${{ steps.generic_split_gate.outcome }}
           PACKAGE: ${{ steps.package_geometry.outcome }}
           COMPILER_RETENTION: ${{ steps.freeze_compiler.outcome }}
           COMPILER_UPLOAD: ${{ steps.upload_compiler.outcome }}
@@ -1001,7 +1064,7 @@ jobs:
         run: |
           mkdir -p evidence
           if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
-          printf 'inputs=%s\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          printf 'inputs=%s\ngeneric_split=%s\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$GENERIC_SPLIT" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
           find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

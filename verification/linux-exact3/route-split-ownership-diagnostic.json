@@ -1,0 +1,12 @@
+{
+  "scope": "Linux native UI-only diagnostic; canonical product and canonical framework pin unchanged",
+  "exactCommit": "bff3c76953acc5f470cabecd6cf605385c0d1dee",
+  "exactTree": "b1064f30c65d129c79bd983a2385ba5fe4766230",
+  "exactParent": "21f580aefefc2292775aadfe27b32fbc6ed434fb",
+  "canonicalContractSha256": "9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010",
+  "diagnosticContractSha256": "34adfc8fd4aa960a7819d4226a40c0d4ece278b7e85a803be3b7500ecd25c4ea",
+  "patchSha256": "052b09828c0dd7639221d32d6452deb6f496b5ff08d1c9aa1ca88d2a6fd6539d",
+  "fixture": "host/linux/tests/desktop/route-split-ownership.contract",
+  "fixtureSha256": "e93f6089a8ed564a9a01db5190ccd9cdea2a9e33ea9f16a0f323207fb7666814",
+  "transport": false
+}

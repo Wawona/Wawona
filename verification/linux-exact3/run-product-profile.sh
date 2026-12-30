@@ -86,7 +86,16 @@ fi
 # tests above still use the runner's existing Rust toolchain home.
 # Observer-only diagnostic: native xdg configure/ack and surface protocol ledger.
 # Never enable protocol logging in normal product gates.
-if test "$observer_profile" = true; then export WAYLAND_DEBUG=client; fi
+if test "$observer_profile" = true; then
+  # The UI-only trace has a strict line/count schema. C Wayland debug can
+  # interleave within Rust geometry output; it is not protocol proof here.
+  # Preserve the original log for the separately parked transport observer.
+  if test "${EXACT_GTK_LAYOUT_TRACE:-0}" = 1 && { test "$profile" = fixture-layout-ui-observer || test "$profile" = product-layout-ui-observer; }; then
+    unset WAYLAND_DEBUG
+  else
+    export WAYLAND_DEBUG=client
+  fi
+fi
 private_home="$RUNNER_TEMP/$profile-home"
 mkdir -m 700 "$private_home" "$private_home/data" "$private_home/state" "$private_home/cache"
 if test "$profile" = gtk-layout-reference; then

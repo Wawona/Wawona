@@ -11,6 +11,21 @@ WIDTHS = (540,900,1280,900,540)
 def valid_rect(r):
     return isinstance(r,(list,tuple)) and len(r)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in r) and r[2]>0 and r[3]>0
 
+def fixture_frame_geometry(nodes, pixel_estimate, target):
+    """Exact named native AX frame sizing; pixel heuristic is only pointer geometry."""
+    frame=[r for r in nodes if r["role"]=="frame" and r["name"]=="Flex Scroll Geometry"
+           and r["visible"] and r["showing"]]
+    if len(frame)!=1 or not valid_rect(frame[0]["window"]):
+        raise RuntimeError("missing or ambiguous actual fixture frame allocation")
+    rect=frame[0]["window"]
+    if tuple(rect)!=(0,0,target,900):
+        raise RuntimeError(f"fixture native frame allocation did not settle: {rect}")
+    # GTK native frame dimensions are authoritative. Image-derived estimates
+    # are still retained, as they locate the visible window for the real
+    # Weston drag, not as a substitute for actual allocation.
+    return {**pixel_estimate,"pixelEstimate":pixel_estimate.copy(),"width":rect[2],"height":rect[3],
+            "nativeFrameWindowCoords":rect,"dimensionSource":"process-scoped AT-SPI WINDOW_COORDS"}
+
 def contains(outer,inner):
     if not valid_rect(outer) or not valid_rect(inner):return False
     x,y,w,h=outer;a,b,c,d=inner
@@ -74,6 +89,7 @@ def detail_witness(nodes,route,selected,search=None):
     if not pane or (selected and descendant(selected,pane)) or (search and descendant(search,pane)):
         issues.append("missing exclusive native detail scroll pane")
         pane=None
+    if pane and not fully_contained(nodes,pane):issues.append("detail native viewport outside frame/ancestor")
     title_ok=bool(pane and title and fully_contained(nodes,title) and title["window"][0]>=pane["window"][0] and title["window"][0]+title["window"][2]<=pane["window"][0]+pane["window"][2])
     if not title_ok:issues.append("missing or clipped explicit detail heading")
     return {"pane":pane,"title":title,"titleQualified":title_ok,"setting":setting,
@@ -103,7 +119,9 @@ def observe(api):
     receipt["transportObserverParked"]=ui_only or reference
     receipt["clientCheckpointPlan"]=[] if ui_only or reference else [{"index":i,"width":w,"status":"not observed"} for i,w in enumerate(WIDTHS)]
     receipt["configureAckVerified"]=False
-    receipt["configureAckEvidence"]="Raw WAYLAND_DEBUG=client launch.log only; no serial-to-resize correlation asserted."
+    trace_only=ui_only and api["os"].environ.get("EXACT_GTK_LAYOUT_TRACE")=="1"
+    receipt["configureAckEvidence"]=("UI-only GTK geometry trace; protocol debug disabled to avoid interleaving. No configure/ack correlation."
+                                     if trace_only else "Raw WAYLAND_DEBUG=client launch.log only; no serial-to-resize correlation asserted.")
     expected_pid=int(api["os"].environ["WWN_NATIVE_OBSERVER_APP_PID"])
     def ext(obj,coord):
         try:
@@ -178,8 +196,11 @@ def observe(api):
             title=headings[0] if len(headings)==1 else None
             title_ok=bool(pane and title and fully_contained(nodes,title,window_name))
             action_ok=bool(pane and action and fully_contained(nodes,action,window_name))
+            width_ok=bool(pane and valid_rect(pane["window"]) and pane["window"][0]==272 and pane["window"][2]==target-272)
+            body_ok=bool(pane and fully_contained(nodes,pane,window_name))
             return {"presentation":"generic-native-flex-scroll","selectedFixtureRow":chosen,"detailPane":pane,"detail":title,"action":action,
-                    "detailWitness":{"titleQualified":title_ok,"actionQualified":action_ok,"geometryQualified":title_ok and action_ok}}
+                    "detailWitness":{"titleQualified":title_ok,"actionQualified":action_ok,"detailWidthQualified":width_ok,
+                                     "expectedDetailWidth":target-272,"bodyContainedInNativeFrame":body_ok,"geometryQualified":title_ok and action_ok and width_ok and body_ok}}
         # The frozen Contract actually declares Linux isDesktop and isWide;
         # nevertheless observe a possible narrow native compact projection as
         # a distinct diagnostic outcome, never demand both route presentations.
@@ -216,6 +237,8 @@ def observe(api):
     def geometry(p,target):
         b=locate(p,target)
         b.update(vertical(p,b))
+        if fixture:
+            return fixture_frame_geometry(tree(),b,target)
         if abs(b["width"]-target)>8 or abs(b["height"]-900)>8:
             raise RuntimeError(f"unexpected actual frame dimensions {b}")
         return b
@@ -240,7 +263,8 @@ def observe(api):
         ledger.append({"event":"native Weston resize","requestedWidth":target,"before":old,"after":bounds,
                        "startMonotonicNs":start_ns,"finishMonotonicNs":time.monotonic_ns(),
                        "waylandLogByteRange":[start_log,(out/"launch.log").stat().st_size],
-                       "configureAckVerified":False,"note":"Raw log only; not a serial-verified resize."})
+                       "configureAckVerified":False,"logKind":"GTK geometry" if trace_only else "Wayland debug",
+                       "note":"Actual resize; not a serial-verified configure/ack."})
         (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
     def sample(route,index,target):
         label=f"{route}-{index}-{target}"
@@ -304,6 +328,7 @@ def observe(api):
     # reselecting. Transition between route families at 900 only, so legacy
     # compact detail navigation cannot conflict with the existing connector.
     if fixture:
+        bounds=fixture_frame_geometry(tree(),bounds,540)
         resize_to(900,"setup-fixture-wide")
         click(button(name("Beta")),"fixture-select-beta")
         for i,w in enumerate(WIDTHS):sample("fixture",i,w)
