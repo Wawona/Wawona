@@ -26,7 +26,10 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+use windows::Win32::UI::WindowsAndMessaging::{
+    MsgWaitForMultipleObjects, PeekMessageW, PostMessageW, MSG, PM_NOREMOVE, PM_QS_SENDMESSAGE,
+    QS_SENDMESSAGE,
+};
 
 /// How long open waits for the core to bind its socket.
 const START_TIMEOUT: Duration = Duration::from_secs(10);
@@ -217,7 +220,27 @@ impl CoreThread {
     pub(crate) fn stop(&mut self) {
         self.signal();
         if let Some(join) = self.join.take() {
+            answer_sends_until_finished(&join);
             let _ = join.join();
+        }
+    }
+}
+
+/// Wait for the compositor thread to end while answering messages other
+/// threads send to this one. The clipboard bridge runs on the compositor
+/// thread, and the clipboard sends to windows synchronously: EmptyClipboard
+/// sends WM_DESTROYCLIPBOARD to the previous owner and GetClipboardData can
+/// send WM_RENDERFORMAT, and that owner can be a window of this thread (the
+/// listener, or one of the embedder's). A plain join would then never
+/// return. Posted messages stay queued for the embedder's loop.
+fn answer_sends_until_finished(join: &JoinHandle<()>) {
+    while !join.is_finished() {
+        // SAFETY: waits on and peeks this thread's own queue; PM_NOREMOVE with
+        // PM_QS_SENDMESSAGE only dispatches messages sent from other threads.
+        unsafe {
+            let _ = MsgWaitForMultipleObjects(None, false, 5, QS_SENDMESSAGE);
+            let mut msg = MSG::default();
+            let _ = PeekMessageW(&raw mut msg, None, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
         }
     }
 }
