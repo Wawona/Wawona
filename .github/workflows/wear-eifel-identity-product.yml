@@ -1,9 +1,11 @@
 name: Wawona Wear product APK with committed identity fix (eifel)
 # Rebuilds the stock-native Wear product APK from Exact eifel/wear-identity-fix
 # (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738, round fill
-# a361f1e8, Wear dark surface ef6a6021, all on eifel/wear-identity-fix) and the
-# product b1d014d7 (4c0c672e plus the stock Wear OS list structure a06283f5,
-# stock margins and two-line rows 2509f668, and the stock button group; its Plan is
+# a361f1e8, Wear dark surface ef6a6021, black Wear page 7c21ef11, all on
+# eifel/wear-identity-fix) and the
+# product 838a5b51 (4c0c672e plus the stock Wear OS list structure a06283f5,
+# stock margins and two-line rows 2509f668, the stock button group b1d014d7 and
+# the stock 4 dp row gap 838a5b51; its Plan is
 # built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
 on:
   push:
@@ -247,9 +249,11 @@ jobs:
           set -euo pipefail
           mkdir -p proof
           # Stock Wear OS list structure a06283f5, stock margins and two-line rows
-          # 2509f668, then the stock button group b1d014d7 (eifel/wear-stock-contract),
-          # on the approved back-selector product 4c0c672e; only app.contract changes.
-          product=b1d014d78630c977c1b21b9dcca55e150aa4f538
+          # 2509f668, the stock button group b1d014d7, then the stock 4 dp row gap
+          # 838a5b51 (eifel/wear-stock-contract), on the approved back-selector
+          # product 4c0c672e; only app.contract changes.
+          product=838a5b51b54bddd99b7c1b5c80f750149fa64683
+          group=b1d014d78630c977c1b21b9dcca55e150aa4f538
           margins=2509f6682a01cc32cdf85779f9f9f5cfdccccf62
           stock=a06283f54fb60b469371f1aa6e787600d6a52081
           parent=4c0c672e8a97a38c6e808922c1898a8725791df4
@@ -257,13 +261,14 @@ jobs:
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           git init product
           git -C product remote add origin https://github.com/Wawona/Wawona.git
-          git -C product fetch --depth=4 origin "$product"
+          git -C product fetch --depth=5 origin "$product"
           git -C product fetch --depth=1 origin "$base"
           git -C product checkout --detach "$product"
           test "$(git -C product rev-parse HEAD)" = "$product"
-          test "$(git -C product rev-parse HEAD^)" = "$margins"
-          test "$(git -C product rev-parse HEAD~2)" = "$stock"
-          test "$(git -C product rev-parse HEAD~3)" = "$parent"
+          test "$(git -C product rev-parse HEAD^)" = "$group"
+          test "$(git -C product rev-parse HEAD~2)" = "$margins"
+          test "$(git -C product rev-parse HEAD~3)" = "$stock"
+          test "$(git -C product rev-parse HEAD~4)" = "$parent"
           test "$(git -C product diff --name-only "$parent" "$product")" = apps/wawona-exact3/app.contract
           git -C product diff "$parent" "$product" -- apps/wawona-exact3/app.contract > proof/stock-wear-contract.diff
           git -C product rev-parse "$parent:apps/wawona-exact3/app.contract" > proof/parent-contract-blob.txt
@@ -320,7 +325,7 @@ jobs:
           path: prior-sdk
       - name: Use committed Exact eifel/wear-identity-fix source (stock host + Wear identity fix)
         env:
-          EXACT_FIX: ef6a6021a52029491c9371d1be267b0bb1f1e7f0
+          EXACT_FIX: 7c21ef11ca5c3ab05f04c31e7f5d7ae8113391d7
         run: |
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
@@ -333,15 +338,17 @@ jobs:
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
-          git -C wear-exact fetch --depth=6 origin "$EXACT_FIX"
-          dark=$(git -C wear-exact rev-parse FETCH_HEAD)
-          test "$dark" = "$EXACT_FIX"
+          git -C wear-exact fetch --depth=7 origin "$EXACT_FIX"
+          black=$(git -C wear-exact rev-parse FETCH_HEAD)
+          test "$black" = "$EXACT_FIX"
+          dark=ef6a6021a52029491c9371d1be267b0bb1f1e7f0
+          test "$(git -C wear-exact rev-parse "$black^")" = "$dark"
           round=a361f1e80b91bc65832bee3f36282edad2250212
           test "$(git -C wear-exact rev-parse "$dark^")" = "$round"
           # Commit chain: 34b6bdd0 -> stock host (tree 4d4c6d36) -> identity fix 74a4d5ac
           # (tree c6e91738) -> Ben's two verifier corrections f94dda13 (hybrid_verify.rs
           # only, tree 7b994e96) -> round-screen fill a361f1e8 (tree ff082854) -> Wear
-          # dark surface ef6a6021 (tree b0a19f89).
+          # dark surface ef6a6021 (tree b0a19f89) -> black Wear page 7c21ef11 (tree bb07817f).
           fix=f94dda13dd06f7b986874efae12691bd0c07807d
           idfix=74a4d5accd8a68424e671728bc52e8638d283309
           test "$(git -C wear-exact rev-parse "$round^")" = "$fix"
@@ -352,6 +359,11 @@ jobs:
           test "$(git -C wear-exact rev-parse "$fix^{tree}")" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
           test "$(git -C wear-exact rev-parse "$round^{tree}")" = ff0828543ae25d4bdb5494f0102a499f1ccef257
           test "$(git -C wear-exact rev-parse "$dark^{tree}")" = b0a19f89dd6d478fb5eaf9c76a96f9a5a848243d
+          test "$(git -C wear-exact rev-parse "$black^{tree}")" = bb07817f730ec0f009ce538085ac5df1d0eddea9
+          # The black-page commit touches only the dynamic palette, the Wear viewport and its test.
+          git -C wear-exact diff "$dark" "$black" > proof/black-page.diff
+          test "$(git -C wear-exact diff --name-only "$dark" "$black" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/app/src/main/java/exact/android/colours/ExactDynamicPalette.kt android/hybrid/tests/jvm/WearViewportTest.kt '
+          git -C wear-exact show "$black:android/hybrid/app/src/main/java/exact/android/colours/ExactDynamicPalette.kt" | grep -F 'withBlackWearPage(ROLES_PER_SCHEME'
           # The dark-surface commit touches only the host's night-mode choice, the Wear viewport and its test.
           git -C wear-exact diff "$round" "$dark" > proof/dark-surface.diff
           test "$(git -C wear-exact diff --name-only "$round" "$dark" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/ExactActivity.kt android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt '
@@ -359,7 +371,7 @@ jobs:
           # The round-fill commit touches only the window insets, the Wear viewport and its test.
           git -C wear-exact diff "$fix" "$round" > proof/round-fill.diff
           test "$(git -C wear-exact diff --name-only "$fix" "$round" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/ExactWindowInsets.kt android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt '
-          if git -C wear-exact grep -n roundWearInset "$dark" -- android; then
+          if git -C wear-exact grep -n roundWearInset "$black" -- android; then
             echo 'round inscribed-square inset still present' >&2; exit 1
           fi
           # The identity commit changes exactly the two archived lines.
@@ -373,13 +385,13 @@ jobs:
           git -C wear-exact show "$fix:android/tool/src/hybrid_verify.rs" | grep -F 'fn verify_wear_product_exports'
           # Stage the committed tree over the unchanged 34b6bdd0 HEAD so later
           # provenance checks (native-host-source, android-only staged diff) still hold.
-          git -C wear-exact read-tree -u --reset "$dark"
+          git -C wear-exact read-tree -u --reset "$black"
           test -z "$(git -C wear-exact diff --cached --name-only "$framework" | grep -v '^android/' || true)"
           git -C wear-exact diff --cached --check "$framework"
           git -C wear-exact write-tree > proof/stock-host-tree.txt
-          test "$(cat proof/stock-host-tree.txt)" = b0a19f89dd6d478fb5eaf9c76a96f9a5a848243d
+          test "$(cat proof/stock-host-tree.txt)" = bb07817f730ec0f009ce538085ac5df1d0eddea9
           git -C wear-exact diff --cached --binary "$framework" > proof/stock-host.patch
-          printf '%s\n' "$dark" > proof/exact-fix-commit.txt
+          printf '%s\n' "$black" > proof/exact-fix-commit.txt
           grep -F 'engine.set_host_platform(inputs.is_watch.then_some("wearos"));' wear-exact/android/hybrid/src/lib.rs
           if grep -B1 'engine.set_host_platform(inputs.is_watch' wear-exact/android/hybrid/src/lib.rs wear-exact/android/hybrid/src/window.rs | grep -F 'exact_page'; then
             echo 'Wear identity call is still gated on exact_page' >&2; exit 1
@@ -749,6 +761,23 @@ jobs:
               assert scales and min(scales)<0.97 and max(scales)==1.0,{shape:scales}
           stock_edges("round",(mr,sr),406)
           stock_edges("square",(ms,ss),320)
+          # Stock Wear lists leave 4 dp (8 px at density 2) between rows; the reference
+          # measures 183 -> 191 px between its first two machine rows. A row's bounds
+          # shrink with the edge transformation while Exact's layout keeps its full
+          # height (rows closing up is not done), so the gap is read below rows at full
+          # height: from the bottom of each fully visible full-height row to the top of
+          # the next row.
+          def stock_gaps(shape, ms_):
+              gaps=[]
+              full=max(r["bounds"][3]-r["bounds"][1] for m in ms_ for p in ("before","after") for r in m[p]["rows"])
+              for m in ms_:
+                  for p in ("before","after"):
+                      rows=sorted(m[p]["rows"],key=lambda r:r["bounds"][1])
+                      gaps += [b["bounds"][1]-a["bounds"][3] for a,b in zip(rows,rows[1:])
+                               if a["fullyVisible"] and a["bounds"][3]-a["bounds"][1]==full]
+              assert gaps and all(6<=g<=10 for g in gaps),{shape:gaps}
+          stock_gaps("round",(mr,sr))
+          stock_gaps("square",(ms,ss))
           widths={"roundMachines":sorted({r["widthPx"] for r in painted(mr)}),"roundSettings":sorted({r["widthPx"] for r in painted(sr)}),
                   "squareMachines":sorted({r["widthPx"] for r in painted(ms)}),"squareSettings":sorted({r["widthPx"] for r in painted(ss)})}
           print(json.dumps({"round":round_,"square":square,"roundList":mr,"squareList":ms,"roundSettingsList":sr,"squareSettingsList":ss,"rowBoundsWidths":widths,"qualification":"rebuilt APK from committed Exact round-fill commit; native lists measured before/after real swipes; stock edge scaling and margins measured on both shapes from screenshots and renderer scale; Wayland not asserted"},indent=2))
