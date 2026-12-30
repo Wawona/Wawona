@@ -663,7 +663,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 13
+          fetch-depth: 14
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -690,11 +690,15 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          correction_parent=$(git rev-parse HEAD^)
+          retry_parent=$(git rev-parse HEAD~1)
+          test "$retry_parent" = 78ab4793b4522bc9e6a775a8ba0d848384782c30
+          test "$(git rev-parse "$retry_parent^{tree}")" = 952abba776aa0126c31e1f2c207e27d81b86e214
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$retry_parent" HEAD)
+          correction_parent=$(git rev-parse HEAD~2)
           test "$correction_parent" = a080b42e568638f6f11b41ba07c45f74a5d3f65c
           test "$(git rev-parse "$correction_parent^{tree}")" = e1d5d8a412a88c79e136be6dea0a764211b56b42
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          legacy=$(git rev-parse HEAD^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$correction_parent" "$retry_parent" | LC_ALL=C sort)
+          legacy=$(git rev-parse HEAD~3)
           test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
           test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$legacy" "$correction_parent" | LC_ALL=C sort)
@@ -725,19 +729,20 @@ jobs:
           printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD^^ HEAD^)
           test "$(git -C exact-candidate rev-parse HEAD^)" = 05853d1328104ead4fbfe43a0316e78f201ee859
-          test "$(git -C exact-candidate rev-parse HEAD^^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
+          test "$(git -C exact-candidate rev-parse HEAD~1^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
           printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^^^ HEAD^^ | LC_ALL=C sort)
           test "$(git -C exact-candidate rev-parse HEAD^^)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
           test "$(git -C exact-candidate rev-parse HEAD^^^)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
-          test "$(git -C exact-candidate rev-parse 'HEAD^^1^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
-          test "$(git -C exact-candidate rev-parse 'HEAD^~2^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          test "$(git -C exact-candidate rev-parse 'HEAD~2^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
+          test "$(git -C exact-candidate rev-parse 'HEAD~3^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
           python3 - <<'PY_PIN'
           import hashlib,json,subprocess,tomllib
           from pathlib import Path
           manifest=json.load(open("verification/linux-exact3/route-split-ownership-diagnostic.json"))
           digest=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
           actual_ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
-          ref=lambda word:actual_ref(word.replace('HEAD','HEAD^',1))
+          exact_legacy=actual_ref("HEAD~1")
+          ref=lambda word:actual_ref(word.replace('HEAD',exact_legacy,1))
           assert manifest["exactCommit"]==ref("HEAD") and manifest["exactTree"]==ref("HEAD^{tree}") and manifest["exactParent"]==ref("HEAD^")
           assert manifest["exactBaseline"]==ref("HEAD^^")==tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']
           assert manifest["canonicalContractSha256"]==digest('apps/wawona-exact3/app.contract')
@@ -755,17 +760,17 @@ jobs:
           assert scalar["exactCommit"]==actual_ref("HEAD") and scalar["exactTree"]==actual_ref("HEAD^{tree}")
           assert scalar["exactParent"]==actual_ref("HEAD^") and scalar["exactParentTree"]==actual_ref("HEAD^1^{tree}")
           wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
-          assert scalar["wawonaParent"]==wref("HEAD^^") and scalar["wawonaParentTree"]==wref("HEAD^^{tree}")
+          assert scalar["wawonaParent"]==wref("HEAD~3") and scalar["wawonaParentTree"]==wref("HEAD~3^{tree}")
           at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit+':'+path])).hexdigest()
           for path,m in scalar["frameworkFiles"].items():
               assert at('exact-candidate','HEAD^',path)==m['before'] and digest('exact-candidate/'+path)==m['after'],path
           correction=scalar['observerCorrection']
-          assert correction['wawonaParent']==wref("HEAD^") and correction['wawonaParentTree']==wref("HEAD^1^{tree}")
+          assert correction['wawonaParent']==wref("HEAD~2") and correction['wawonaParentTree']==wref("HEAD~2^{tree}")
           for path,m in scalar["observerFiles"].items():
-              assert at('.','HEAD^^',path)==m['beforeSHA256'] and at('.','HEAD^',path)==m['afterSHA256'],path
+              assert at('.','HEAD~3',path)==m['beforeSHA256'] and at('.','HEAD~2',path)==m['afterSHA256'],path
               if path!=correction['path']:assert digest(path)==m['afterSHA256'],path
           assert correction['path']=='verification/linux-exact3/native-layout-observer.py'
-          assert correction['beforeSHA256']==at('.','HEAD^',correction['path']) and correction['afterSHA256']==digest(correction['path'])
+          assert correction['beforeSHA256']==at('.','HEAD~2',correction['path']) and correction['afterSHA256']==digest(correction['path'])
           assert correction['failedRun']==52748549286 and correction['failedRawArtifact']==18238928989
           local=correction['localPreflight']
           assert local['pass']==20 and local['fail']==0 and local['historicalNegativeReplay']['negative']==5 and local['historicalNegativeReplay']['nativeAcceptance'] is False
