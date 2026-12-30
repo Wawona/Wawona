@@ -359,10 +359,10 @@ def qualify_fixture_scalar_header(header,nodes,pane,capture,expected_sha,trace,b
         return failed("incomplete latest native receipt")
     if [lines.index(st[stage][0]) for stage in stages]!=sorted(lines.index(st[stage][0]) for stage in stages):
         return failed("out-of-order native receipt")
-    for start,field,children in (("worker-scene","controls","worker-scene-node"),("scene-end","visited","scene-node"),
+    for start,count_field,children in (("worker-scene","controls","worker-scene-node"),("scene-end","visited","scene-node"),
                                 ("gtk-before-arrange","controls","gtk-before-arrange-node"),
                                 ("gtk-after-arrange","controls","gtk-after-arrange-node"),("gtk-pending","sampled_widgets","gtk-after-paint-node")):
-        m=re.search(r"\b"+field+r"=(\d+)\b",st[start][0])
+        m=re.search(r"\b"+count_field+r"=(\d+)\b",st[start][0])
         if not m or int(m[1])<=0 or int(m[1])!=len(st.get(children,[])):
             return failed("incomplete node ledger: "+start)
     expected=f"rendered=true window={width},900 body={width},{int(pane['window'][3])} "

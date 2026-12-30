@@ -105,5 +105,39 @@
     "seeded_modal_dispatch_ignores_the_underlying_page",
     "menus::desktop_escape_and_back_dismiss_one_menu_per_press",
     "menus::seeded_hidden_menu_items_cannot_act"
-  ]
+  ],
+  "observerCorrection": {
+    "wawonaParent": "a080b42e568638f6f11b41ba07c45f74a5d3f65c",
+    "wawonaParentTree": "e1d5d8a412a88c79e136be6dea0a764211b56b42",
+    "path": "verification/linux-exact3/native-layout-observer.py",
+    "beforeSHA256": "b79a07ad72ca93385a251edf8e350fc817be0e56056a9f41c7fbdda71294a078",
+    "afterSHA256": "5d0ca69fffed13fcb4648fe7095cfffb5107f4811e60d372419c3dd56a48536b",
+    "twoLinePatchSHA256": "11976717d8466f49e1c9dff58685bf78ce6483277dc3828474ee122015cb31bd",
+    "failedRun": 52748549286,
+    "failedRawArtifact": 18238928989,
+    "failedRawZipSHA256": "b2ad103a408ef9ade3dffa566a6dcea8fcba713734fab29e1ba13d5f9e5b962e",
+    "localPreflight": {
+      "pass": 20,
+      "fail": 0,
+      "python": "3.12.16",
+      "imageMagick": "7.1.1-43",
+      "seconds": 1.99,
+      "receiptSHA256": "98290a040e050f7557c9fec77879cf6cf8023bd6e468079c7f9b0d1ac9e67a93",
+      "historicalNegativeReplay": {
+        "actualRawVerified": 302,
+        "actualCaptureCount": 5,
+        "negative": 5,
+        "testOnlyMetadataReplay": true,
+        "nativeAcceptance": false,
+        "receiptSHA256": "d15ce9624a31d7ce11ab2c92cb8002f82d8acb79d8afde6d1d94cd0b810b6038"
+      },
+      "sourceHashes": {
+        "verification/linux-exact3/native-layout-observer.py": "5d0ca69fffed13fcb4648fe7095cfffb5107f4811e60d372419c3dd56a48536b",
+        "verification/linux-exact3/test_native_layout_geometry.py": "127005ab99f2f9d8fe10fb9cdb31e2318ae00680553422ac0583cd9595038027",
+        "verification/linux-exact3/verify-native-geometry-trace.py": "aa4a157b0798b866af82583aa3d794a09cd6e134f6141b927f744e5a37b1bd66",
+        "verification/linux-exact3/native-window-resize.py": "ce262303295ef9d0a5ff7182614e0e85281907bb2d161eb7f853ac1143e7225e"
+      },
+      "note": "Actual local pure parser only, no Rust/GTK native qualification. Hosted runner must execute pure tests again."
+    }
+  }
 }

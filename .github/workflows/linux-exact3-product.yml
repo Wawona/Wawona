@@ -663,7 +663,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 12
+          fetch-depth: 13
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -690,10 +690,14 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          legacy=$(git rev-parse HEAD^)
+          correction_parent=$(git rev-parse HEAD^)
+          test "$correction_parent" = a080b42e568638f6f11b41ba07c45f74a5d3f65c
+          test "$(git rev-parse "$correction_parent^{tree}")" = e1d5d8a412a88c79e136be6dea0a764211b56b42
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          legacy=$(git rev-parse HEAD^^)
           test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
           test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$legacy" "$correction_parent" | LC_ALL=C sort)
           test "$(git rev-parse $legacy^)" = ed9e4ecff7e40547ae4a37587b4953efb7886b69
           test "$(git rev-parse "$legacy^1^{tree}")" = b5408b286813d2faabda35874cc696b75f15f9f6
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only $legacy^ $legacy | LC_ALL=C sort)
@@ -751,12 +755,21 @@ jobs:
           assert scalar["exactCommit"]==actual_ref("HEAD") and scalar["exactTree"]==actual_ref("HEAD^{tree}")
           assert scalar["exactParent"]==actual_ref("HEAD^") and scalar["exactParentTree"]==actual_ref("HEAD^1^{tree}")
           wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
-          assert scalar["wawonaParent"]==wref("HEAD^") and scalar["wawonaParentTree"]==wref("HEAD^1^{tree}")
-          prior=lambda repo,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show','HEAD^:'+path])).hexdigest()
+          assert scalar["wawonaParent"]==wref("HEAD^^") and scalar["wawonaParentTree"]==wref("HEAD^^{tree}")
+          at=lambda repo,commit,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show',commit+':'+path])).hexdigest()
           for path,m in scalar["frameworkFiles"].items():
-              assert prior('exact-candidate',path)==m['before'] and digest('exact-candidate/'+path)==m['after'],path
+              assert at('exact-candidate','HEAD^',path)==m['before'] and digest('exact-candidate/'+path)==m['after'],path
+          correction=scalar['observerCorrection']
+          assert correction['wawonaParent']==wref("HEAD^") and correction['wawonaParentTree']==wref("HEAD^1^{tree}")
           for path,m in scalar["observerFiles"].items():
-              assert prior('.',path)==m['beforeSHA256'] and digest(path)==m['afterSHA256'],path
+              assert at('.','HEAD^^',path)==m['beforeSHA256'] and at('.','HEAD^',path)==m['afterSHA256'],path
+              if path!=correction['path']:assert digest(path)==m['afterSHA256'],path
+          assert correction['path']=='verification/linux-exact3/native-layout-observer.py'
+          assert correction['beforeSHA256']==at('.','HEAD^',correction['path']) and correction['afterSHA256']==digest(correction['path'])
+          assert correction['failedRun']==52748549286 and correction['failedRawArtifact']==18238928989
+          local=correction['localPreflight']
+          assert local['pass']==20 and local['fail']==0 and local['historicalNegativeReplay']['negative']==5 and local['historicalNegativeReplay']['nativeAcceptance'] is False
+          assert all(digest(path)==sha for path,sha in local['sourceHashes'].items()),"local preflight source identity mismatch"
           assert scalar["canonicalContractSha256"]==manifest["canonicalContractSha256"]
           assert scalar["diagnosticContractSha256"]=="f5325fe3fc2ff5ad49b09132cacee281f3587cac15d48494b54e9982c7cd2127"
           assert scalar["fixtureSha256"]==new["fixtureSha256"] and scalar["frozenCoreSha256"]=="fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be"
@@ -786,6 +799,7 @@ jobs:
           git diff --name-only "$base" HEAD > evidence/diagnostic-delta.txt
           sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock verification/linux-exact3/scalar-diagnostic.json verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py > evidence/source-inputs.txt
       - name: Provision matching GTK SDK and run pure observer regression
+        id: pure_observer
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -1172,6 +1186,7 @@ jobs:
         if: always()
         env:
           INPUTS: ${{ steps.verify_inputs.outcome }}
+          PURE_OBSERVER: ${{ steps.pure_observer.outcome }}
           GENERIC_SPLIT: ${{ steps.generic_split_gate.outcome }}
           SCALAR: ${{ steps.scalar_gate.outcome }}
           COMPILER: ${{ steps.compile_geometry.outcome }}
@@ -1188,7 +1203,7 @@ jobs:
         run: |
           mkdir -p evidence
           if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
-          printf 'inputs=%s\ngeneric_split=%s\ngeneric_split_mode=current-exact-source\nscalar=%s\ncompiler=%s\ncompiler_reuse=false\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$GENERIC_SPLIT" "$SCALAR" "$COMPILER" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          printf 'inputs=%s\npure_observer=%s\ngeneric_split=%s\ngeneric_split_mode=current-exact-source\nscalar=%s\ncompiler=%s\ncompiler_reuse=false\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PURE_OBSERVER" "$GENERIC_SPLIT" "$SCALAR" "$COMPILER" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
           find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
