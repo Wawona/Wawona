@@ -1,0 +1,971 @@
+{
+  "mode": "full",
+  "socket": "/tmp/wwn3P5BaZ/wayland-0",
+  "globals_count": 150,
+  "globals": [
+    {
+      "name": 1,
+      "interface": "wl_compositor",
+      "version": 6
+    },
+    {
+      "name": 2,
+      "interface": "wl_subcompositor",
+      "version": 1
+    },
+    {
+      "name": 3,
+      "interface": "xdg_wm_base",
+      "version": 6
+    },
+    {
+      "name": 4,
+      "interface": "wl_shm",
+      "version": 2
+    },
+    {
+      "name": 5,
+      "interface": "zxdg_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 6,
+      "interface": "wl_output",
+      "version": 4
+    },
+    {
+      "name": 7,
+      "interface": "wl_seat",
+      "version": 9
+    },
+    {
+      "name": 8,
+      "interface": "zwp_text_input_manager_v3",
+      "version": 1
+    },
+    {
+      "name": 9,
+      "interface": "zwp_input_method_manager_v2",
+      "version": 1
+    },
+    {
+      "name": 10,
+      "interface": "zwp_virtual_keyboard_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 11,
+      "interface": "wl_data_device_manager",
+      "version": 3
+    },
+    {
+      "name": 12,
+      "interface": "zwp_primary_selection_device_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 13,
+      "interface": "xdg_system_bell_v1",
+      "version": 1
+    },
+    {
+      "name": 14,
+      "interface": "zxdg_decoration_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 15,
+      "interface": "zxdg_exporter_v2",
+      "version": 1
+    },
+    {
+      "name": 16,
+      "interface": "zxdg_importer_v2",
+      "version": 1
+    },
+    {
+      "name": 17,
+      "interface": "xdg_activation_v1",
+      "version": 1
+    },
+    {
+      "name": 18,
+      "interface": "xdg_wm_dialog_v1",
+      "version": 1
+    },
+    {
+      "name": 19,
+      "interface": "xdg_toplevel_icon_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 20,
+      "interface": "xdg_toplevel_tag_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 21,
+      "interface": "xdg_toplevel_drag_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 22,
+      "interface": "zxdg_shell_v6",
+      "version": 1
+    },
+    {
+      "name": 23,
+      "interface": "wl_shell",
+      "version": 1
+    },
+    {
+      "name": 24,
+      "interface": "zwlr_layer_shell_v1",
+      "version": 4
+    },
+    {
+      "name": 25,
+      "interface": "zwlr_input_inhibit_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 26,
+      "interface": "zwlr_output_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 27,
+      "interface": "zwlr_output_power_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 28,
+      "interface": "zwlr_gamma_control_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 29,
+      "interface": "zwlr_foreign_toplevel_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 30,
+      "interface": "zwlr_screencopy_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 31,
+      "interface": "zwlr_data_control_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 32,
+      "interface": "zwlr_export_dmabuf_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 33,
+      "interface": "zwlr_virtual_pointer_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 34,
+      "interface": "org_kde_kwin_server_decoration_manager",
+      "version": 1
+    },
+    {
+      "name": 35,
+      "interface": "org_kde_kwin_blur_manager",
+      "version": 1
+    },
+    {
+      "name": 36,
+      "interface": "org_kde_kwin_contrast_manager",
+      "version": 1
+    },
+    {
+      "name": 37,
+      "interface": "org_kde_kwin_shadow_manager",
+      "version": 1
+    },
+    {
+      "name": 38,
+      "interface": "org_kde_kwin_dpms_manager",
+      "version": 1
+    },
+    {
+      "name": 39,
+      "interface": "org_kde_kwin_idle",
+      "version": 1
+    },
+    {
+      "name": 40,
+      "interface": "org_kde_kwin_slide_manager",
+      "version": 1
+    },
+    {
+      "name": 41,
+      "interface": "org_kde_plasma_shell",
+      "version": 8
+    },
+    {
+      "name": 42,
+      "interface": "org_kde_plasma_window_management",
+      "version": 18
+    },
+    {
+      "name": 43,
+      "interface": "org_kde_plasma_virtual_desktop_management",
+      "version": 2
+    },
+    {
+      "name": 44,
+      "interface": "org_kde_kwin_appmenu_manager",
+      "version": 1
+    },
+    {
+      "name": 45,
+      "interface": "org_kde_kwin_fake_input",
+      "version": 5
+    },
+    {
+      "name": 46,
+      "interface": "org_kde_kwin_keystate",
+      "version": 5
+    },
+    {
+      "name": 47,
+      "interface": "kde_lockscreen_overlay_v1",
+      "version": 1
+    },
+    {
+      "name": 48,
+      "interface": "kde_output_management_v2",
+      "version": 1
+    },
+    {
+      "name": 49,
+      "interface": "kde_output_device_v2",
+      "version": 1
+    },
+    {
+      "name": 50,
+      "interface": "kde_output_order_v1",
+      "version": 1
+    },
+    {
+      "name": 51,
+      "interface": "kde_primary_output_v1",
+      "version": 2
+    },
+    {
+      "name": 52,
+      "interface": "kde_screen_edge_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 53,
+      "interface": "zkde_screencast_unstable_v1",
+      "version": 4
+    },
+    {
+      "name": 54,
+      "interface": "org_kde_kwin_server_decoration_palette_manager",
+      "version": 1
+    },
+    {
+      "name": 55,
+      "interface": "kde_external_brightness_v1",
+      "version": 1
+    },
+    {
+      "name": 56,
+      "interface": "org_kde_kwin_outputmanagement",
+      "version": 4
+    },
+    {
+      "name": 57,
+      "interface": "org_kde_kwin_outputdevice",
+      "version": 1
+    },
+    {
+      "name": 58,
+      "interface": "hyprland_ctm_control_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 59,
+      "interface": "hyprland_focus_grab_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 60,
+      "interface": "hyprland_global_shortcuts_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 61,
+      "interface": "hyprland_lock_notifier_v1",
+      "version": 1
+    },
+    {
+      "name": 62,
+      "interface": "hyprland_surface_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 63,
+      "interface": "hyprland_toplevel_export_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 64,
+      "interface": "hyprland_toplevel_mapping_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 65,
+      "interface": "zriver_control_v1",
+      "version": 1
+    },
+    {
+      "name": 66,
+      "interface": "zriver_status_manager_v1",
+      "version": 4
+    },
+    {
+      "name": 67,
+      "interface": "river_layout_manager_v3",
+      "version": 2
+    },
+    {
+      "name": 68,
+      "interface": "river_input_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 69,
+      "interface": "river_libinput_config_v1",
+      "version": 2
+    },
+    {
+      "name": 70,
+      "interface": "river_xkb_bindings_v1",
+      "version": 3
+    },
+    {
+      "name": 71,
+      "interface": "river_xkb_config_v1",
+      "version": 3
+    },
+    {
+      "name": 72,
+      "interface": "river_window_manager_v1",
+      "version": 6
+    },
+    {
+      "name": 73,
+      "interface": "river_layer_shell_v1",
+      "version": 1
+    },
+    {
+      "name": 74,
+      "interface": "cosmic_a11y_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 75,
+      "interface": "cosmic_atspi_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 76,
+      "interface": "zcosmic_workspace_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 77,
+      "interface": "zcosmic_workspace_manager_v2",
+      "version": 2
+    },
+    {
+      "name": 78,
+      "interface": "zcosmic_workspace_image_capture_source_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 79,
+      "interface": "zcosmic_output_image_source_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 80,
+      "interface": "zcosmic_workspace_image_source_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 81,
+      "interface": "zcosmic_ext_workspace_image_source_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 82,
+      "interface": "zcosmic_toplevel_image_source_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 83,
+      "interface": "zcosmic_output_manager_v1",
+      "version": 3
+    },
+    {
+      "name": 84,
+      "interface": "zcosmic_overlap_notify_v1",
+      "version": 1
+    },
+    {
+      "name": 85,
+      "interface": "zcosmic_toplevel_info_v1",
+      "version": 3
+    },
+    {
+      "name": 86,
+      "interface": "zcosmic_toplevel_manager_v1",
+      "version": 4
+    },
+    {
+      "name": 87,
+      "interface": "zcosmic_screencopy_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 88,
+      "interface": "zcosmic_screencopy_manager_v2",
+      "version": 1
+    },
+    {
+      "name": 89,
+      "interface": "treeland_capture_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 90,
+      "interface": "treeland_dde_shell_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 91,
+      "interface": "treeland_foreign_toplevel_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 92,
+      "interface": "treeland_output_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 93,
+      "interface": "treeland_personalization_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 94,
+      "interface": "treeland_shortcut_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 95,
+      "interface": "treeland_virtual_output_manager_v1",
+      "version": 2
+    },
+    {
+      "name": 96,
+      "interface": "treeland_wallpaper_color_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 97,
+      "interface": "treeland_wallpaper_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 98,
+      "interface": "treeland_wallpaper_shell_v1",
+      "version": 2
+    },
+    {
+      "name": 99,
+      "interface": "treeland_window_management_v1",
+      "version": 1
+    },
+    {
+      "name": 100,
+      "interface": "agl_screenshooter",
+      "version": 1
+    },
+    {
+      "name": 101,
+      "interface": "agl_shell_desktop",
+      "version": 2
+    },
+    {
+      "name": 102,
+      "interface": "agl_shell",
+      "version": 11
+    },
+    {
+      "name": 103,
+      "interface": "zaura_output_manager_v2",
+      "version": 1
+    },
+    {
+      "name": 104,
+      "interface": "zaura_shell",
+      "version": 65
+    },
+    {
+      "name": 105,
+      "interface": "gtk_shell1",
+      "version": 5
+    },
+    {
+      "name": 106,
+      "interface": "mir_shell_v1",
+      "version": 1
+    },
+    {
+      "name": 107,
+      "interface": "wl_eglstream_controller",
+      "version": 2
+    },
+    {
+      "name": 108,
+      "interface": "wl_eglstream_display",
+      "version": 1
+    },
+    {
+      "name": 109,
+      "interface": "xapp_shell_v1",
+      "version": 1
+    },
+    {
+      "name": 110,
+      "interface": "wl_drm",
+      "version": 2
+    },
+    {
+      "name": 111,
+      "interface": "xdg_session_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 112,
+      "interface": "xx_cutouts_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 113,
+      "interface": "xx_input_method_manager_v2",
+      "version": 4
+    },
+    {
+      "name": 114,
+      "interface": "xx_keyboard_filter_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 115,
+      "interface": "xx_session_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 116,
+      "interface": "xx_zone_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 117,
+      "interface": "wl_fixes",
+      "version": 1
+    },
+    {
+      "name": 118,
+      "interface": "wp_viewporter",
+      "version": 1
+    },
+    {
+      "name": 119,
+      "interface": "wp_presentation",
+      "version": 1
+    },
+    {
+      "name": 120,
+      "interface": "zwp_relative_pointer_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 121,
+      "interface": "zwp_pointer_constraints_v1",
+      "version": 1
+    },
+    {
+      "name": 122,
+      "interface": "zwp_pointer_gestures_v1",
+      "version": 1
+    },
+    {
+      "name": 123,
+      "interface": "zwp_idle_inhibit_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 124,
+      "interface": "zwp_text_input_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 125,
+      "interface": "zwp_keyboard_shortcuts_inhibit_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 126,
+      "interface": "zwp_linux_dmabuf_v1",
+      "version": 4
+    },
+    {
+      "name": 127,
+      "interface": "zwp_linux_explicit_synchronization_v1",
+      "version": 1
+    },
+    {
+      "name": 128,
+      "interface": "zwp_input_timestamps_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 129,
+      "interface": "wp_alpha_modifier_v1",
+      "version": 1
+    },
+    {
+      "name": 130,
+      "interface": "wp_commit_timing_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 131,
+      "interface": "wp_color_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 132,
+      "interface": "wp_content_type_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 133,
+      "interface": "wp_cursor_shape_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 134,
+      "interface": "wp_fifo_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 135,
+      "interface": "wp_fractional_scale_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 136,
+      "interface": "wp_tearing_control_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 137,
+      "interface": "ext_idle_notifier_v1",
+      "version": 1
+    },
+    {
+      "name": 138,
+      "interface": "wp_single_pixel_buffer_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 139,
+      "interface": "wp_security_context_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 140,
+      "interface": "wp_color_representation_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 141,
+      "interface": "ext_transient_seat_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 142,
+      "interface": "ext_foreign_toplevel_list_v1",
+      "version": 1
+    },
+    {
+      "name": 143,
+      "interface": "ext_data_control_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 144,
+      "interface": "ext_workspace_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 145,
+      "interface": "ext_background_effect_manager_v1",
+      "version": 1
+    },
+    {
+      "name": 146,
+      "interface": "wp_pointer_warp_v1",
+      "version": 1
+    },
+    {
+      "name": 147,
+      "interface": "zwp_tablet_manager_v2",
+      "version": 1
+    },
+    {
+      "name": 148,
+      "interface": "gtk_primary_selection_device_manager",
+      "version": 1
+    },
+    {
+      "name": 149,
+      "interface": "zwp_text_input_manager_v2",
+      "version": 1
+    },
+    {
+      "name": 150,
+      "interface": "zwp_input_method_v1",
+      "version": 1
+    }
+  ],
+  "frames_sent": [
+    {
+      "label": "red_initial",
+      "buffer_id": 13,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        235,
+        52,
+        52
+      ],
+      "ts": 1798315104.856149
+    },
+    {
+      "label": "green_after_touch",
+      "buffer_id": 15,
+      "w": 320,
+      "h": 240,
+      "rgb": [
+        40,
+        200,
+        90
+      ],
+      "ts": 1798315106.5029051
+    },
+    {
+      "label": "blue_after_rotate",
+      "buffer_id": 17,
+      "w": 1024,
+      "h": 700,
+      "rgb": [
+        45,
+        110,
+        245
+      ],
+      "ts": 1798315108.451632
+    }
+  ],
+  "buffers_released": [
+    {
+      "buffer_id": 13,
+      "ts": 1798315104.8705869
+    },
+    {
+      "buffer_id": 15,
+      "ts": 1798315106.516567
+    },
+    {
+      "buffer_id": 17,
+      "ts": 1798315108.469989
+    }
+  ],
+  "configures": [
+    {
+      "w": 0,
+      "h": 0,
+      "ts": 1798315104.551199
+    },
+    {
+      "w": 1194,
+      "h": 1060,
+      "ts": 1798315107.684971
+    },
+    {
+      "w": 1194,
+      "h": 700,
+      "ts": 1798315107.694029
+    },
+    {
+      "w": 1194,
+      "h": 1060,
+      "ts": 1798315108.9721541
+    }
+  ],
+  "touch_events": [
+    {
+      "type": "down",
+      "ts": 540103986,
+      "id": 0,
+      "x": 144.07421875,
+      "y": 99.6640625
+    },
+    {
+      "type": "motion",
+      "ts": 540104088,
+      "id": 0,
+      "x": 145.609375,
+      "y": 101.58203125
+    },
+    {
+      "type": "motion",
+      "ts": 540104104,
+      "id": 0,
+      "x": 147.3359375,
+      "y": 103.8828125
+    },
+    {
+      "type": "motion",
+      "ts": 540104121,
+      "id": 0,
+      "x": 149.25390625,
+      "y": 106.375
+    },
+    {
+      "type": "motion",
+      "ts": 540104135,
+      "id": 0,
+      "x": 151.36328125,
+      "y": 109.0625
+    },
+    {
+      "type": "motion",
+      "ts": 540104153,
+      "id": 0,
+      "x": 153.66796875,
+      "y": 111.94140625
+    },
+    {
+      "type": "motion",
+      "ts": 540104170,
+      "id": 0,
+      "x": 155.77734375,
+      "y": 114.625
+    },
+    {
+      "type": "motion",
+      "ts": 540104187,
+      "id": 0,
+      "x": 158.078125,
+      "y": 117.50390625
+    },
+    {
+      "type": "motion",
+      "ts": 540104204,
+      "id": 0,
+      "x": 160.3828125,
+      "y": 120.3828125
+    },
+    {
+      "type": "motion",
+      "ts": 540104220,
+      "id": 0,
+      "x": 162.68359375,
+      "y": 123.2578125
+    },
+    {
+      "type": "motion",
+      "ts": 540104238,
+      "id": 0,
+      "x": 164.79296875,
+      "y": 126.13671875
+    },
+    {
+      "type": "motion",
+      "ts": 540104252,
+      "id": 0,
+      "x": 167.09765625,
+      "y": 128.82421875
+    },
+    {
+      "type": "motion",
+      "ts": 540104272,
+      "id": 0,
+      "x": 169.015625,
+      "y": 131.5078125
+    },
+    {
+      "type": "motion",
+      "ts": 540104286,
+      "id": 0,
+      "x": 171.125,
+      "y": 134.1953125
+    },
+    {
+      "type": "motion",
+      "ts": 540104303,
+      "id": 0,
+      "x": 172.8515625,
+      "y": 136.49609375
+    },
+    {
+      "type": "motion",
+      "ts": 540104321,
+      "id": 0,
+      "x": 174.578125,
+      "y": 138.4140625
+    },
+    {
+      "type": "motion",
+      "ts": 540104335,
+      "id": 0,
+      "x": 175.73046875,
+      "y": 140.140625
+    },
+    {
+      "type": "motion",
+      "ts": 540104354,
+      "id": 0,
+      "x": 175.921875,
+      "y": 140.33203125
+    },
+    {
+      "type": "up",
+      "ts": 540104354,
+      "id": 0
+    }
+  ],
+  "saw_touch_down": true,
+  "saw_touch_motion": true,
+  "saw_touch_up": true,
+  "saw_host_resize_configure": true,
+  "errors": [],
+  "started_at": 1798315104.52563,
+  "finished_at": 1798315108.972228
+}

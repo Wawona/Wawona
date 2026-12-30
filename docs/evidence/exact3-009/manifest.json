@@ -1,0 +1,64 @@
+{
+  "directives": ["EXACT3-INTEGRATION-009", "EXACT3-INTEGRATION-010 (audit)"],
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "build_command": "exact build macos --unsigned --out /tmp/exact3-wawona-macos-v37 --json",
+  "build_exit_code": 0,
+  "codesign_verify": "exit 0",
+  "contract_checks": {
+    "macos": "verdict=pass errors=0 warnings=5",
+    "web": "verdict=pass errors=0 warnings=5",
+    "android": "verdict=pass errors=0 warnings=5",
+    "ios": "verdict=pass errors=0 warnings=5"
+  },
+  "search_field_measurements_2x": {
+    "v36_machines_dark_bezel_px": 48,
+    "v36_machines_dark_bezel_pt": 24.0,
+    "v36_left_inset_px": 19,
+    "v36_right_inset_px": 18,
+    "v36_divider_px": 430,
+    "v36_divider_pt": 215.0,
+    "native_regular_24_intrinsic_pt": 24.0,
+    "native_regular_28_frame_pt": 28.0,
+    "native_large_28_intrinsic_pt": 28.0
+  },
+  "appkit_lab_result": {
+    "script": "labs/native-ui-ref/macos-search-split-lab.swift",
+    "pass": true,
+    "divider_sweep_positions": [180, 200, 216, 240, 265, 290, 320],
+    "collapse_expand_cycles": 10,
+    "add_edit_swap_cycles_expanded": 10,
+    "add_edit_swap_cycles_collapsed": 10,
+    "resize_sweep": ["800x600", "1400x850", "620x500", "1100x760"],
+    "failures": []
+  },
+  "exact3_010_wayland_present_audit": {
+    "total_call_sites": 12,
+    "real_compositor_surfaces": ["L2048 wwn.compositor.surface", "L2249 wwn.compositor.surface"],
+    "ui_call_sites_to_migrate_to_contract": [
+      "L958 settings-graphics",
+      "L979 settings-environment",
+      "L1034 settings-privacy",
+      "L1149 settings-ssh",
+      "L1162 settings-about",
+      "L1183 settings-dependencies",
+      "L1621 organization (Machines sidebar)",
+      "L1789 inspector (wide)",
+      "L1859 inspector (compact)",
+      "L2476 draft-tags"
+    ]
+  },
+  "screenshots": [
+    "v37_machines_dark.png (1100x792, circular tag dots verified)",
+    "v37_add_dark.png (600x1045, split sidebar stays mounted with Add Machine in inspector)"
+  ],
+  "open_blockers": [
+    "Cold-start ExactStartURL=/machine/apple-container rendered blank in v37_edit_dark.png; Edit route expects draft state populated via editMachine action rather than cold deep-link.",
+    "osascript System Events pointer/drag automation hit macOS TCC -1719 (not allowed assistive access). Interactive 8-edge window drag and live pointer divider drag require Accessibility permission.",
+    "EXACT3-INTEGRATION-010 incremental migration of the 10 remaining wayland-present UI call sites out of Organization.swift into reusable Exact 3 primitives and app.contract is mapped and ready to execute next."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

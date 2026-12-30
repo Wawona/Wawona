@@ -248,6 +248,9 @@ enum FrameCallbackFlushPoint {
 
 const PRESTABLE_MISMATCH_TOLERANCE_PX: i32 = 1;
 const STABLE_MISMATCH_WARN_PX: i32 = 64;
+/// Occurrences of the large post-stable mismatch warning, which can repeat on
+/// every frame of a client that keeps its size; the log samples it.
+static LARGE_MISMATCH_LOGS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Nested compositor process, not weston-terminal / flower / toys.
 fn is_nested_compositor_app_id(app_id: &str) -> bool {
@@ -1992,7 +1995,7 @@ impl WawonaCore {
                                             let format = crate::core::surface::buffer::wl_shm_format_to_legacy_u32(
                                                 data.format,
                                             );
-                                            crate::wlog!(
+                                            crate::wlog_hot!(
                                                 crate::util::logging::WAYLAND,
                                                 "R6-SHM site=ffi-present-contents buffer_id={} pool_size={} width={} height={} stride={} format={} offset={} fd=unavailable",
                                                 proto_id,
@@ -2192,7 +2195,7 @@ impl WawonaCore {
                     )
                 }; // state write-lock released
 
-                crate::wlog!(
+                crate::wlog_hot!(
                     crate::util::logging::FFI,
                     "R6-TXN site=ffi-rawcopy surface={} buffer={} result={} window={:?}",
                     surface_id,
@@ -2393,7 +2396,8 @@ impl WawonaCore {
                                 (pre_stable_gate_active, mismatch_tuple)
                             {
                                 if dw > STABLE_MISMATCH_WARN_PX || dh > STABLE_MISMATCH_WARN_PX {
-                                    crate::wlog!(
+                                    crate::wlog_sampled!(
+                                        LARGE_MISMATCH_LOGS,
                                         crate::util::logging::FFI,
                                         "Large post-stable mismatch accepted: surf={} buf={} win={} mismatch={}x{} expected_src={}",
                                         surface_id,
@@ -3542,7 +3546,7 @@ impl WawonaCore {
             state.release_buffer(cid, buf_id.id as u32);
         }
         let _ = timestamp;
-        crate::wlog!(
+        crate::wlog_hot!(
             crate::util::logging::FFI,
             "R6-TXN site=buffer-consumed surface={} buffer={} display_feedback=false",
             surface_id.id,

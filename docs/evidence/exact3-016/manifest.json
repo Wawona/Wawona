@@ -1,0 +1,46 @@
+{
+  "directive": "EXACT3-INTEGRATION-016",
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "wayland_present_call_sites": {
+    "non_compositor_ui_sites": 0,
+    "real_compositor_surfaces": ["L2065 wwn.compositor.surface", "L2266 wwn.compositor.surface"]
+  },
+  "restored_in_pure_contract_v44": [
+    "Single native Finder disclosure chevrons (symbol:sf/chevron.down / chevron.right) on Pinned, Machines, and Tags groups",
+    "Native bordered pill buttons with real SF Symbols: Unpin (pin.slash), Edit... (pencil), Stop (stop-fill), Tags... (tag), Focus/Start Bridge blue capsule (play-fill)",
+    "Native NSSearchField at top of Settings sidebar matching System Settings placement, intrinsic 24pt bezel, and equal insets"
+  ],
+  "gate_receipts": {
+    "macos": {
+      "contract_check": "pass (errors=0 warnings=15)",
+      "build": "pass (exact build macos v44 exit 0)",
+      "codesign": "pass (codesign --verify --deep --strict exit 0)",
+      "capture": "pass (4 PNGs at 1100x812 dark/light, 0.0% idle CPU)",
+      "interactive_pointer_drag_and_save_cancel": "blocked (macOS TCC -1719: osascript System Events assistive access denied)"
+    },
+    "android": "contract_check pass (errors=0 warnings=15)",
+    "ios": "contract_check pass (errors=0 warnings=15)",
+    "web": "contract_check findings (6 errors: symbol:sf/* rejected by portable web glyph gate; fix is to add portable chevron-down/pin-slash/tag roles to Exact SYMBOL_ROLES; pencil, pin, stop-fill, and forward-chevron already exist)"
+  },
+  "screenshots": [
+    "v44_machines_dark.png",
+    "v44_machines_light.png",
+    "v44_settings_display_dark.png",
+    "v44_settings_display_light.png"
+  ],
+  "untouched_prs": [
+    "Wawona #256 (Windows)",
+    "Wawona #258 / Exact #3 (Linux)",
+    "Exact #4 (AsteroidOS)",
+    "Web #260",
+    "Android #261"
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

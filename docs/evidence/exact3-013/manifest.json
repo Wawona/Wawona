@@ -1,0 +1,74 @@
+{
+  "directive": "EXACT3-INTEGRATION-013",
+  "exact_commit": "0be9b7aa70e4313a5b7e77402a4897b6b3cb431f",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "build_commands": {
+    "macos": "exact build macos --unsigned --out /tmp/exact3-wawona-macos-v41 --json (exit 0, codesign --verify --deep --strict exit 0)",
+    "web": "exact --static-web build apps/wawona --out /tmp/exact3-wawona-web-v41 --json (exit 0)"
+  },
+  "contract_checks": {
+    "macos": "verdict=pass errors=0 warnings=5",
+    "web": "verdict=pass errors=0 warnings=5",
+    "android": "verdict=pass errors=0 warnings=5",
+    "ios": "verdict=pass errors=0 warnings=5"
+  },
+  "wayland_present_migration": {
+    "initial_ui_sites": 10,
+    "after_011_ui_sites": 4,
+    "after_012_ui_sites": 3,
+    "after_013_ui_sites": 0,
+    "migrated_this_commit": [
+      "L1618 organization (Machines sidebar -> pure Contract list)",
+      "L1793 inspector (wide -> pure Contract open inspector)",
+      "L1863 inspector (compact -> pure Contract inspector)"
+    ],
+    "real_compositor_surfaces_preserved": [
+      "L1994 wwn.compositor.surface",
+      "L2195 wwn.compositor.surface"
+    ]
+  },
+  "cold_edit_authoritative_readiness": {
+    "derive": "catalogReady = catalogLoaded && !pending(machines)",
+    "loading_state": "Shows 'Loading profile...' while !catalogReady (never flashes 'Machine not found.')",
+    "missing_state": "Shows 'Machine not found.' + 'Back to Machines' once catalogReady && missing"
+  },
+  "all_targets_matrix": {
+    "macos": "verified (v41 1100x812 dark/light, 0% CPU, 0 UI wayland-present sites)",
+    "web": "verified (exact check pass, static-web build v41 exit 0)",
+    "android": "planned (exact check pass; native APK slice verified earlier in PR #257)",
+    "ios": "planned (exact check pass; simulator host-pack module link tracked separately)",
+    "ipados": "planned (shared iOS target)",
+    "windows": "n/a (owned by Windows PR #256, preserved untouched)",
+    "linux": "n/a (owned by Exact Linux #3 / Wawona Linux #258, preserved untouched)",
+    "visionos": "planned",
+    "tvos": "planned",
+    "watchos": "planned",
+    "wearos": "planned",
+    "asteroidos": "planned",
+    "carplay": "planned",
+    "android_auto": "planned",
+    "external_display": "planned"
+  },
+  "screenshots": [
+    "v41_machines_dark.png",
+    "v41_machines_light.png",
+    "v41_edit_cold_dark.png",
+    "v41_edit_cold_light.png",
+    "v41_edit_invalid_dark.png",
+    "v41_settings_display_dark.png",
+    "v41_settings_graphics_dark.png",
+    "v41_add_dark.png"
+  ],
+  "open_gates": [
+    "Live pointer divider drag, 8-edge outer-window resize, persisted-profile Save/Cancel/failed-save rollback, and explicit field-clear tests on the built app are BLOCKED by macOS TCC -1719 (osascript System Events assistive access denied).",
+    "Minor visual follow-up: Focus/Start Bridge button in pure-Contract wide inspector rendered grey instead of blue prominent capsule (v41_machines_{dark,light}.png).",
+    "Tag token pill removal/creation UX and narrow-width v41 recapture are follow-up items."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

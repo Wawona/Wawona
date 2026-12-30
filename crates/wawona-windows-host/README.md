@@ -60,3 +60,32 @@ subsurface, and commits wl_shm frames.
 | `WWN_BRIDGE_POOL` | shared SHM pool file for `--demo` |
 | `WWN_ROOTLESS_PROBE` | freshness file (`frame_seq`, backend) |
 | `WAWONA_SHM_CAPTURE` | directory for first-frame PPM captures |
+
+## Embedding
+
+The crate is also a library, `wawona_windows_host`. `embed::Embedded` presents
+a Wawona session inside another application's window:
+
+- `Embedded::open(parent, area, session)` creates one `WS_CHILD | WS_CLIPSIBLINGS`
+  presenter in `parent` at `area` (physical pixels in the parent's client
+  area) and starts the Smithay core on its own thread. It returns
+  `Err(Unavailable)` with the reason when it cannot.
+- `place(area)` moves the presenter and configures the shown toplevel (the
+  session's oldest) to the area's logical size. An empty area hides it.
+- `update(session)` applies a new scale or present path, or starts a new core
+  generation for another display or runtime.
+- Drop, or `close()`, stops the core and destroys the child. Closing twice is
+  harmless, and so is closing after the parent destroyed the child.
+
+Open the presenter on the thread that owns `parent`. The parent's existing
+message loop services the child; the presenter adds no loop of its own. Frames
+use the same D3D11 and GDI present code as the desktop host. One embedded
+compositor can be live per process, because the core's dispatch lock, xkb root
+and `XDG_RUNTIME_DIR` are process wide. The embedded presenter does not yet
+forward input, clipboard, IME or drops.
+
+The lab test needs a native Windows desktop session:
+
+```powershell
+cargo test -p wawona-windows-host --test embedded_lab -- --ignored --nocapture --test-threads=1
+```

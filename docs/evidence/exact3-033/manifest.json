@@ -1,0 +1,18 @@
+{
+  "directive": "EXACT3-INTEGRATION-033",
+  "exact_commit": "bcbc6b83ea8efe70fb3832fdf91ab2253826474b",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "change": "apple/swift/ImageView.swift: track isDisclosureSymbol and preserve .scaleAspectFit inside updateMode() so disclosure chevrons stay crisp 11.0pt .semibold across apply and layout",
+  "build": "IOS_033_RC=0, verdict=pass, 17.0MB (49s)",
+  "captures": {
+    "ios_033_ipadpro_dark.png": "iPad Pro 11-inch dark (pid 53315): Pinned/Machines/Tags chevrons now crisp native 11pt semibold chevron.down",
+    "ios_033_iphone16pro_dark.png": "iPhone 16 Pro dark (pid 53426): trailing row chevrons crisp native chevron.forward"
+  },
+  "remaining_next": [
+    "Stock UIKit navigation/sidebar/search lab comparison (UISplitViewController + UICollectionLayoutListConfiguration.sidebar + UISearchController)",
+    "Promote search fields to native UISearchTextField with magnifying glass icon (InsetSearchTextField.swift)",
+    "Remove opacity=0 pointer-events=none on wawona-root-tabs after nested-child displayNone transition test",
+    "Link verified arm64 simulator libwawona.a directly into Exact 3 iOS simulator binary for real CPU wl_shm frames, release, teardown, and touch input"
+  ]
+}

@@ -111,6 +111,10 @@ jobs:
         env:
           WAWONA_GATE_ARTIFACTS: ${{ github.workspace }}\gate-artifacts
         run: .\target\debug\wawona-windows-gate.exe
+      - name: Windows host library tests
+        run: cargo test -p wawona-windows-host --lib
+      - name: Embedded presenter lab test (interactive desktop)
+        run: cargo test -p wawona-windows-host --test embedded_lab -- --ignored --nocapture --test-threads=1
       - name: Upload gate artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

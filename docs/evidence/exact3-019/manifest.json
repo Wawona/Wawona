@@ -1,0 +1,35 @@
+{
+  "directive": "EXACT3-INTEGRATION-019",
+  "exact_commit": "fc0a6b169737457aa6c69f2273b056a2aad2369b",
+  "exact_pr": 2,
+  "wawona_pr": 257,
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "window_outer_bounds": "1100x812",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "finder_alignment_fixes": [
+    "Added portable tags-all symbol role mapped to genuine SF Symbol circlebadge.2 (SVG overlapping circles path) in kernel/tables/schema.json",
+    "Replaced hashtag icon on All Tags... with symbol:tags-all (15pt)",
+    "Unified 18pt centered leading icon slot and gap=8 across Pinned, Machines, Tags, and All Tags... so all labels share one vertical text baseline",
+    "Upgraded tag dots to 12pt circles with hollow ring rendering for neutral/untinted tags (Gray / None / empty)",
+    "Bumped disclosure chevrons to 12pt for crisper optical weight"
+  ],
+  "gate_receipts": {
+    "exact_check_macos": "pass (errors=0 warnings=5)",
+    "exact_check_web": "pass (errors=0 warnings=5)",
+    "exact_check_android": "pass (errors=0 warnings=5)",
+    "exact_check_ios": "pass (errors=0 warnings=5)",
+    "web_build_v47": "pass (exit 0)",
+    "macos_build_v47": "pass (exit 0, codesign --verify --deep --strict exit 0)",
+    "captures": "pass (v47_machines_{dark,light}.png at 1100x812)",
+    "zero_direct_sf_symbols": true,
+    "non_compositor_ui_sites": 0,
+    "real_compositor_surfaces": 2
+  },
+  "open_gates": [
+    "Hover-only disclosure chevron visibility on macOS requires pointer-hover tracking in the host or Contract hover state (not yet wired).",
+    "Physical external pointer divider drag and 8-edge resize remain blocked by macOS TCC -1719."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}

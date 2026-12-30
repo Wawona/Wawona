@@ -19,33 +19,10 @@ fn main() {
 }
 
 #[cfg(windows)]
-mod bridge;
-#[cfg(windows)]
-mod clipboard;
-#[cfg(windows)]
-mod decoration;
-#[cfg(windows)]
-mod demo;
-#[cfg(windows)]
-mod desktop;
-#[cfg(windows)]
-mod drop;
-#[cfg(windows)]
-mod frame;
-#[cfg(windows)]
-mod gpu_capability;
-#[cfg(windows)]
-mod ime;
-#[cfg(windows)]
-mod input;
-#[cfg(windows)]
-mod ipc;
-#[cfg(windows)]
-mod present;
-#[cfg(windows)]
-mod session_identity;
-#[cfg(windows)]
-mod wayland;
+use wawona_windows_host::{
+    bridge, decoration, demo, desktop, frame, gpu_capability, input,
+    runtime::{display_basename, find_xkb_root, runtime_dir},
+};
 
 #[cfg(windows)]
 fn run() -> Result<(), String> {
@@ -169,17 +146,6 @@ fn run() -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn display_basename(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 64
-        && name != "."
-        && name != ".."
-        && name
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '_' | '-'))
-}
-
-#[cfg(windows)]
 fn require_machine_runtime(runtime: &std::path::Path) -> Result<(), String> {
     use std::os::windows::fs::MetadataExt;
     let meta = std::fs::symlink_metadata(runtime).map_err(|err| err.to_string())?;
@@ -292,49 +258,4 @@ fn watch_machine_stop() {
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     });
-}
-
-#[cfg(windows)]
-fn find_xkb_root() -> Option<std::path::PathBuf> {
-    let mut candidates = Vec::new();
-    if let Some(configured) = std::env::var_os("WAWONA_XKB_DATAROOT") {
-        candidates.push(std::path::PathBuf::from(configured));
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            candidates.push(dir.join("xkb"));
-            candidates.push(dir.join("share").join("xkb"));
-        }
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        candidates.push(cwd.join("third_party").join("xkb"));
-        candidates.push(cwd.join("xkb"));
-    }
-    candidates.into_iter().find_map(|path| {
-        if !path.join("rules").is_dir() {
-            return None;
-        }
-        let absolute = std::fs::canonicalize(&path).unwrap_or(path);
-        Some(without_verbatim_prefix(absolute))
-    })
-}
-
-#[cfg(windows)]
-fn without_verbatim_prefix(path: std::path::PathBuf) -> std::path::PathBuf {
-    let text = path.to_string_lossy();
-    if let Some(stripped) = text.strip_prefix(r"\\?\UNC\") {
-        return std::path::PathBuf::from(format!(r"\\{stripped}"));
-    }
-    match text.strip_prefix(r"\\?\") {
-        Some(stripped) => std::path::PathBuf::from(stripped),
-        None => path,
-    }
-}
-
-#[cfg(windows)]
-fn runtime_dir() -> std::path::PathBuf {
-    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        return std::path::PathBuf::from(local).join("Wawona");
-    }
-    std::env::temp_dir().join("Wawona")
 }

@@ -63,7 +63,8 @@ const WA_INACTIVE: u32 = 0;
 
 use crate::decoration::{self, HostDecorationPolicy};
 use crate::frame::{HostEvent, ShmFrame};
-use crate::input::{self, HostInput, InputQueue};
+use crate::inject::buffer_pointer;
+use crate::input::{self, logical_extent, HostInput, InputQueue};
 use crate::present::{present_cpu, present_layered, GpuDevice, GpuWindow, PresentKind};
 use wawona::DecorationMode;
 
@@ -2102,20 +2103,15 @@ pub(crate) fn drop_point(hwnd: HWND, raw_x: i32, raw_y: i32) -> Option<(i32, i32
 }
 
 fn client_point(hwnd: HWND, lparam: LPARAM, hit: SurfaceHit) -> (i32, i32) {
-    let raw_x = (lparam.0 as u32 & 0xffff) as i16 as i32;
-    let raw_y = ((lparam.0 as u32 >> 16) & 0xffff) as i16 as i32;
     let mut rect = RECT::default();
     // SAFETY: hwnd is the window that received the pointer message.
     unsafe {
         let _ = GetClientRect(hwnd, &mut rect);
     }
-    let client_w = (rect.right - rect.left).max(1);
-    let client_h = (rect.bottom - rect.top).max(1);
-    let x = raw_x.saturating_mul(hit.width as i32) / client_w;
-    let y = raw_y.saturating_mul(hit.height as i32) / client_h;
-    (
-        x.clamp(0, hit.width.saturating_sub(1) as i32),
-        y.clamp(0, hit.height.saturating_sub(1) as i32),
+    input::scale_point(
+        input::packed_point(lparam.0),
+        (rect.right - rect.left, rect.bottom - rect.top),
+        (hit.width, hit.height),
     )
 }
 
@@ -2127,13 +2123,8 @@ fn pointer_message(hwnd: HWND, msg: u32, lparam: LPARAM) {
         x,
         y,
     });
-    let button = match msg {
-        WM_LBUTTONDOWN | WM_LBUTTONUP => Some((0x110, msg == WM_LBUTTONDOWN)),
-        WM_RBUTTONDOWN | WM_RBUTTONUP => Some((0x111, msg == WM_RBUTTONDOWN)),
-        WM_MBUTTONDOWN | WM_MBUTTONUP => Some((0x112, msg == WM_MBUTTONDOWN)),
-        _ => None,
-    };
-    if let Some((button, pressed)) = button {
+    // The window procedure routes only the left, right and middle buttons here.
+    if let Some((button, pressed)) = input::mouse_button(msg, 0) {
         if pressed {
             emit(HostInput::Focus {
                 surface: hit.surface,
@@ -2155,7 +2146,7 @@ fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
     let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
     // Bit 30 is set when the key was already down. Wayland clients repeat from
     // wl_keyboard.repeat_info, so a repeated WM_KEYDOWN is not a new press.
-    if pressed && (lparam.0 as u32 & (1 << 30)) != 0 {
+    if pressed && input::is_key_repeat(lparam.0) {
         return;
     }
     emit(HostInput::Focus {
@@ -2166,7 +2157,7 @@ fn key_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
         surface: hit.surface,
         depressed: modifier_mask(),
     });
-    let Some(key) = evdev_key(wparam.0 as u32) else {
+    let Some(key) = input::evdev_key(wparam.0 as u32) else {
         return;
     };
     emit(HostInput::Key {
@@ -2199,7 +2190,7 @@ pub fn keyboard_repeat() -> (i32, i32) {
     (rate, delay_ms)
 }
 
-fn track_mouse(hwnd: HWND) {
+pub(crate) fn track_mouse(hwnd: HWND) {
     let mut track = TRACKMOUSEEVENT {
         cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
         dwFlags: TME_LEAVE,
@@ -2212,7 +2203,7 @@ fn track_mouse(hwnd: HWND) {
     }
 }
 
-fn modifier_mask() -> u32 {
+pub(crate) fn modifier_mask() -> u32 {
     // SAFETY: GetKeyState reads the calling thread's keyboard state.
     unsafe {
         let mut mask = 0u32;
@@ -2254,80 +2245,6 @@ unsafe fn load_shape_cursor(shape: u32) -> HCURSOR {
         _ => IDC_ARROW,
     };
     LoadCursorW(None, id).unwrap_or_default()
-}
-
-fn evdev_key(vk: u32) -> Option<u32> {
-    Some(match vk {
-        0x1B => 1,
-        0x31..=0x39 => 2 + (vk - 0x31),
-        0x30 => 11,
-        0xBD => 12,
-        0xBB => 13,
-        0x08 => 14,
-        0x09 => 15,
-        0x51 => 16,
-        0x57 => 17,
-        0x45 => 18,
-        0x52 => 19,
-        0x54 => 20,
-        0x59 => 21,
-        0x55 => 22,
-        0x49 => 23,
-        0x4F => 24,
-        0x50 => 25,
-        0xDB => 26,
-        0xDD => 27,
-        0x0D => 28,
-        0x11 | 0xA2 | 0xA3 => 29,
-        0x41 => 30,
-        0x53 => 31,
-        0x44 => 32,
-        0x46 => 33,
-        0x47 => 34,
-        0x48 => 35,
-        0x4A => 36,
-        0x4B => 37,
-        0x4C => 38,
-        0xBA => 39,
-        0xDE => 40,
-        0xC0 => 41,
-        0x10 | 0xA0 => 42,
-        0xDC => 43,
-        0x5A => 44,
-        0x58 => 45,
-        0x43 => 46,
-        0x56 => 47,
-        0x42 => 48,
-        0x4E => 49,
-        0x4D => 50,
-        0xBC => 51,
-        0xBE => 52,
-        0xBF => 53,
-        0xA1 => 54,
-        0x6A => 55,
-        0x12 | 0xA4 | 0xA5 => 56,
-        0x20 => 57,
-        0x14 => 58,
-        0x70..=0x79 => 59 + (vk - 0x70),
-        0x90 => 69,
-        0x91 => 70,
-        0x5B => 125,
-        0x5C => 126,
-        0x5D => 127,
-        0x26 => 103,
-        0x25 => 105,
-        0x27 => 106,
-        0x28 => 108,
-        0x24 => 102,
-        0x23 => 107,
-        0x21 => 104,
-        0x22 => 109,
-        0x2D => 110,
-        0x2E => 111,
-        0x7A => 87,
-        0x7B => 88,
-        _ => return None,
-    })
 }
 
 fn mapped_frame(
@@ -2405,7 +2322,7 @@ fn convert_pixels(pixels: &mut [u8], map: &wawona::ShmMap<'_>) {
     }
 }
 
-type SceneLayer = (wawona::SurfaceId, wawona::BufferId);
+pub(crate) type SceneLayer = (wawona::SurfaceId, wawona::BufferId);
 
 struct ScaledLayer {
     crop: wawona::ContentRect,
@@ -2419,7 +2336,7 @@ struct ScaledLayer {
     anchor_y: i32,
 }
 
-fn composite_window(
+pub(crate) fn composite_window(
     core: &wawona::WawonaCore,
     window_id: u64,
     nodes: &[wawona::RenderNode],
@@ -2659,76 +2576,19 @@ fn blit_scaled(
     }
 }
 
-fn buffer_pointer(
-    core: &wawona::WawonaCore,
-    window: wawona::WindowId,
-    x: i32,
-    y: i32,
-) -> (f64, f64) {
-    let csd = core
-        .get_window_info(window)
-        .is_some_and(|info| info.decoration_mode == wawona::DecorationMode::ClientSide);
-    if !csd {
-        return (f64::from(x), f64::from(y));
-    }
-    // CSD presentation keeps the full buffer. Pointer injection expects
-    // content-local coordinates, and the core adds the geometry origin back.
-    let (gx, gy) = core.window_geometry_origin(window);
-    (f64::from(x - gx), f64::from(y - gy))
-}
-
-fn logical_extent(physical: u32, scale: f32) -> u32 {
-    let scale = if scale < 1.0 { 1.0 } else { scale };
-    ((physical as f32) / scale).round().max(1.0) as u32
-}
-
 fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: &mut Option<u64>) {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u32);
+    let now = crate::inject::now_ms();
     for event in input::take_all(input) {
         let window = wawona::WindowId::new(event.surface());
+        if crate::inject::seat(core, &event, now, keyboard_focus) {
+            core.inject_pointer_frame(window);
+            continue;
+        }
         match event {
-            HostInput::Motion { x, y, .. } => {
-                let (sx, sy) = buffer_pointer(core, window, x, y);
-                core.inject_pointer_enter(window, sx, sy, now);
-                core.inject_pointer_motion(window, sx, sy, now);
-            }
-            HostInput::Button {
-                button, pressed, ..
-            } => {
-                let button = match button {
-                    0x110 => wawona::PointerButton::Left,
-                    0x111 => wawona::PointerButton::Right,
-                    0x112 => wawona::PointerButton::Middle,
-                    other => wawona::PointerButton::Other(other),
-                };
-                let state = if pressed {
-                    wawona::ButtonState::Pressed
-                } else {
-                    wawona::ButtonState::Released
-                };
-                core.inject_pointer_button(window, button, state, now);
-            }
-            HostInput::Key { key, pressed, .. } => {
-                if *keyboard_focus != Some(window.id) {
-                    core.inject_keyboard_enter(window, Vec::new());
-                    *keyboard_focus = Some(window.id);
-                }
-                let state = if pressed {
-                    wawona::KeyState::Pressed
-                } else {
-                    wawona::KeyState::Released
-                };
-                core.inject_key(key, state, now);
-            }
             HostInput::Focus { focused, .. } => {
                 core.set_window_activated(window, focused, true);
                 if focused {
-                    if *keyboard_focus != Some(window.id) {
-                        core.inject_keyboard_enter(window, Vec::new());
-                        *keyboard_focus = Some(window.id);
-                    }
+                    crate::inject::keyboard_enter(core, window, keyboard_focus);
                     // SETFOCUS can arrive before the first present records the
                     // HWND. Bind IME focus here so composition is not dropped.
                     if let Some(hwnd) = hwnd_for_surface(window.id) {
@@ -2745,14 +2605,9 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                             }
                         }
                     }
-                    core.inject_keyboard_leave(window);
-                    core.inject_pointer_leave(window, now);
-                    if *keyboard_focus == Some(window.id) {
-                        *keyboard_focus = None;
-                    }
+                    crate::inject::focus_out(core, window, now, keyboard_focus);
                 }
             }
-            HostInput::Leave { .. } => core.inject_pointer_leave(window, now),
             HostInput::Resize { width, height, .. } => {
                 core.resize_window(window, width, height);
             }
@@ -2774,24 +2629,16 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                 // clear the surface that just lost focus, never a different one.
                 let cancel_ok =
                     cancel && (*keyboard_focus == Some(surface) || keyboard_focus.is_none());
-                if (current && focused || cancel_ok) && core.text_input_is_enabled() {
-                    if cancel {
-                        core.text_input_preedit_string("", 0, 0);
-                    } else if preedit {
-                        core.text_input_preedit_string(&text, cursor_begin, cursor_end);
-                    } else if !text.is_empty() {
-                        core.text_input_commit_string(&text);
-                        core.text_input_preedit_string("", 0, 0);
-                    }
+                if current && focused || cancel_ok {
+                    crate::inject::text_input(
+                        core,
+                        &text,
+                        preedit,
+                        cancel,
+                        cursor_begin,
+                        cursor_end,
+                    );
                 }
-            }
-            HostInput::Modifiers { depressed, .. } => {
-                core.inject_modifiers(wawona::KeyboardModifiers {
-                    mods_depressed: depressed,
-                    mods_latched: 0,
-                    mods_locked: 0,
-                    group: 0,
-                });
             }
             HostInput::DragEnter {
                 x, y, mimes, copy, ..
@@ -2820,27 +2667,13 @@ fn deliver_input(core: &wawona::WawonaCore, input: &InputQueue, keyboard_focus: 
                 LAST_DROP_OK.store(core.inject_drag_drop(window, data), Ordering::SeqCst);
                 continue;
             }
-            HostInput::Wheel {
-                delta, horizontal, ..
-            } => {
-                let axis = if horizontal {
-                    wawona::PointerAxis::Horizontal
-                } else {
-                    wawona::PointerAxis::Vertical
-                };
-                // Win32 wheel delta is 120 per notch. Wayland axis is the opposite sign
-                // of the usual Windows scroll direction for vertical wheels.
-                let value = f64::from(-delta) / 12.0;
-                let discrete = -delta / 120;
-                core.inject_pointer_axis(
-                    window,
-                    axis,
-                    value,
-                    discrete,
-                    wawona::AxisSource::Wheel,
-                    now,
-                );
-            }
+            // Delivered by crate::inject::seat above.
+            HostInput::Motion { .. }
+            | HostInput::Button { .. }
+            | HostInput::Key { .. }
+            | HostInput::Leave { .. }
+            | HostInput::Modifiers { .. }
+            | HostInput::Wheel { .. } => {}
         }
         core.inject_pointer_frame(window);
     }
@@ -2935,7 +2768,7 @@ fn wheel_message(hwnd: HWND, wparam: WPARAM, horizontal: bool) {
     let Some(hit) = surface_hit(hwnd) else {
         return;
     };
-    let delta = ((wparam.0 >> 16) as u16) as i16 as i32;
+    let delta = input::wheel_delta(wparam.0);
     emit(HostInput::Wheel {
         surface: hit.surface,
         delta,
@@ -3059,19 +2892,5 @@ fn cursor_from_map(map: &wawona::ShmMap<'_>, hotspot_x: i32, hotspot_y: i32) -> 
         let _ = DeleteObject(color.into());
         let _ = DeleteObject(mask.into());
         cursor.map(|icon| HCURSOR(icon.0))
-    }
-}
-
-#[cfg(test)]
-mod layout_tests {
-    use super::evdev_key;
-
-    #[test]
-    fn us_layout_letters_and_return_map_to_evdev() {
-        assert_eq!(evdev_key(0x41), Some(30));
-        assert_eq!(evdev_key(0x53), Some(31));
-        assert_eq!(evdev_key(0x0D), Some(28));
-        assert_eq!(evdev_key(0x1B), Some(1));
-        assert_eq!(evdev_key(0x10), Some(42));
     }
 }

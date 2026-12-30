@@ -1,0 +1,21 @@
+{
+  "directive": "EXACT3-INTEGRATION-025",
+  "role": "macOS closeout & cross-platform convergence handoff",
+  "exact_commit": "75bdb420d9406ffa33b0328dfd855e8c7a7094ab",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "checks": {
+    "macos": "rc=0 errors=0 warnings=0",
+    "web": "rc=0 errors=0 warnings=0",
+    "android": "rc=0 errors=0 warnings=0",
+    "ios": "rc=0 errors=0 warnings=0",
+    "symbol_sf_count": 0,
+    "wayland_present_sites": "2 genuine compositor sites (L2054, L2255) + use import (L9)",
+    "macos_v54_build": "MACOS_V54_RC=0, CODESIGN_V54=OK"
+  },
+  "assertion_suite_025": "7/7 PASSED (RESTORED_ORIGINAL_DEFAULTS_EXACT)",
+  "exact_dirty_status": "clean tracked diff (only untracked apps/wawona/, apps/rust-demo/, -frontend untouched)",
+  "external_blockers": [
+    "TCC -1719 blocks external osascript physical pointer hover-on/off, live divider drag, and 8-edge outer-window resize (native lab reported separately)"
+  ]
+}

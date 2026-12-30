@@ -1,0 +1,31 @@
+{
+  "directive": "EXACT3-INTEGRATION-022",
+  "exact_commit": "63e4add6aba98e408d8f1bd65867818725ec3518",
+  "exact_pr": "https://github.com/Wawona/exact/pull/2",
+  "wawona_pr": "https://github.com/Wawona/Wawona/pull/257",
+  "artifact": "/tmp/exact3-wawona-macos-v51/Wawona.app",
+  "host_checks": {
+    "macos": "rc=0 errors=0 warnings=0",
+    "web": "rc=0 errors=0 warnings=0",
+    "android": "rc=0 errors=0 warnings=0",
+    "ios": "rc=0 errors=0 warnings=0",
+    "symbol_sf_count": 0,
+    "wayland_present_sites": "2 genuine compositor sites (L2054, L2255) + use import (L9)"
+  },
+  "screenshots": {
+    "v51_expanded_dark.png": "1102x812 dark mode with Pinned, Machines, and Tags expanded; disclosure chevrons hidden idle; unified 18pt icon column + circlebadge.2 All Tags",
+    "v51_expanded_light.png": "1102x814 light mode with Pinned, Machines, and Tags expanded; disclosure chevrons hidden idle; unified 18pt icon column + circlebadge.2 All Tags"
+  },
+  "probe_suite_expected_vs_observed": {
+    "probe_disclosure": "PASS (8/8 steps, missed=[], win=1100x760, total_tracking_areas=4)",
+    "probe_add_cancel": "PASS (2/2 steps, missed=[], win=1100x760, total_tracking_areas=6)",
+    "probe_edit_cancel": "PASS (2/2 steps, missed=[], win=1100x760, total_tracking_areas=6)",
+    "probe_search_clear": "PASS (4/4 steps, missed=[], win=1100x760, total_tracking_areas=4)",
+    "probe_session_open_close": "PARTIAL (1/2 steps, missed=['press:inspector-stop']; inspector-start opens session tab view replacing inspector, so returning to library tab before stop is needed)"
+  },
+  "remaining_open_items": [
+    "Neutral/hollow 'Untinted' Gray tag did not appear in v51_expanded_*.png because defaults write kept the 4-tag seed catalog loaded by app.ts",
+    "Explicit field clearing, Save persistence, failed-save rollback, narrow window, and Settings navigation probe steps need dedicated follow-up scripts",
+    "Physical pointer hover-on/off, live divider drag, and 8-edge window resize remain TCC -1719 blocked under osascript System Events (native lab kept separate)"
+  ]
+}

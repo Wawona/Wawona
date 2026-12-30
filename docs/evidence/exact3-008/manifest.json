@@ -1,0 +1,60 @@
+{
+  "directive": "EXACT3-INTEGRATION-008",
+  "exact_repo": "Wawona/exact",
+  "exact_pr": 2,
+  "exact_branch": "feat/exact3-wawona-platforms-hermes",
+  "exact_commit": "7d46a862eb04905b339286a54f7ef31c771fdeb4",
+  "wawona_pr": 257,
+  "wawona_branch": "feat/exact3-bridge-matrix-guide",
+  "os": "macOS 27.2.1 (26B131)",
+  "xcode": "Xcode 27.3 (27C47)",
+  "display": "1680x1050 (visible 1680x960, scale 2.0)",
+  "window_outer_bounds": "1100x812 (X=290, Y=52)",
+  "window_content_size": "1100x760",
+  "cpu_idle_percent": 0.0,
+  "build_command": "exact build macos --unsigned --out /tmp/exact3-wawona-macos-v36 --json",
+  "build_exit_code": 0,
+  "codesign_verify": "codesign --verify --deep --strict /tmp/exact3-wawona-macos-v36/Wawona.app (exit 0)",
+  "contract_checks": {
+    "macos": "verdict=pass errors=0 warnings=3",
+    "web": "verdict=pass errors=0 warnings=3",
+    "android": "verdict=pass errors=0 warnings=3",
+    "ios": "verdict=pass errors=0 warnings=3"
+  },
+  "web_build": "WEB_V33_RC=0 (/tmp/exact3-wawona-web-v33)",
+  "split_controller_repro": {
+    "root_cause": "detailItem.holdingPriority=.defaultHigh (750) + minimumThickness=320 with sidebarItem.maximumThickness=320 locked macOS 27 NSSplitViewController to 320+320=640pt width",
+    "fix": "sidebarItem.holdingPriority=260, detailItem.holdingPriority=.defaultLow (250), guarded onDividerResize during install, recursive MacSidebarContainerView.layout() fit, one-time pre-install frame restore",
+    "verified_sizes": [
+      "1100x760 -> sideW=216.0 detW=884.0",
+      "800x600 -> sideW=216.0 detW=584.0",
+      "1400x850 -> sideW=216.0 detW=1184.0",
+      "drag 280 -> sideW=280.0 detW=1120.0 (window frame unchanged)",
+      "drag 185 -> sideW=185.0 detW=1215.0 (window frame unchanged)",
+      "collapse -> detW=1400.0 (window frame unchanged)",
+      "expand -> sideW=185.0 detW=1215.0 (window frame unchanged)"
+    ]
+  },
+  "screenshots": [
+    "v36_machines_dark.png",
+    "v36_machines_light.png",
+    "v36_settings_display_light.png",
+    "v36_settings_display_dark.png",
+    "v36_settings_input_light.png",
+    "v36_settings_input_dark.png",
+    "v36_settings_graphics_light.png",
+    "v36_settings_graphics_dark.png",
+    "v36_settings_bridge_light.png",
+    "v36_settings_bridge_dark.png",
+    "v36_settings_about_light.png",
+    "v36_settings_about_dark.png",
+    "v36_add_light.png",
+    "v36_add_dark.png"
+  ],
+  "open_blockers": [
+    "osascript System Events window drag/click automation returned error -1719 (not allowed assistive access). Interactive pointer/keyboard drag across all 8 edges requires a macOS host session with Accessibility permission granted.",
+    "Add/Edit routes currently hide the split sidebar on wide screens (full centered 560px form with back chevron); keeping the sidebar mounted during Add/Edit is a follow-up item.",
+    "Minor visual detail: sidebar tag dots show a subtle rounded-square white border ring instead of a circular ring (visible in v36_machines_light.png and v36_machines_dark.png)."
+  ],
+  "notes": "No self-assigned visual grade. Evidence published for independent review."
+}
