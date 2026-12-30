@@ -218,7 +218,7 @@ mod client {
             surface.frame(qh, ());
             surface.commit();
             self.frame_ready = false;
-            if self.seq == 1 || self.seq % 30 == 0 {
+            if self.seq == 1 || self.seq % 1000 == 0 {
                 eprintln!("wawona-wayland-client: committed frame {}", self.seq);
             }
             self.write_status();

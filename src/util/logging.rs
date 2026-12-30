@@ -212,6 +212,36 @@ macro_rules! wlog_hot {
     }};
 }
 
+/// Occurrences of a sampled warning between two log lines (see [`wlog_sampled!`]).
+pub const SAMPLE_EVERY: u64 = 1024;
+
+/// Whether the given 1-based occurrence of a sampled warning is logged: the
+/// first one, then every [`SAMPLE_EVERY`]th.
+pub fn sample_due(occurrence: u64) -> bool {
+    occurrence == 1 || occurrence % SAMPLE_EVERY == 0
+}
+
+/// A warning that can repeat on every frame. The first occurrence and every
+/// [`SAMPLE_EVERY`]th one are logged with their running count; with
+/// `WWN_FFI_DEBUG=1` every occurrence is. `$counter` is a static
+/// `AtomicU64` owned by the call site.
+#[macro_export]
+macro_rules! wlog_sampled {
+    ($counter:expr, $module:expr, $($arg:tt)*) => {{
+        let occurrence = $counter
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            .saturating_add(1);
+        if $crate::util::logging::hot_logs_enabled()
+            || $crate::util::logging::sample_due(occurrence)
+        {
+            $crate::util::logging::write_log_line(
+                $module,
+                &format!("{} (occurrence {})", format!($($arg)*), occurrence),
+            );
+        }
+    }};
+}
+
 /// Per-frame trace logging. Compiled out by default.
 /// Build with `--features verbose-logs` to enable.
 #[macro_export]
@@ -252,6 +282,17 @@ mod tests {
         let mut ring = log_ring().lock().unwrap_or_else(|e| e.into_inner());
         ring.machine.clear();
         ring.entries.clear();
+    }
+
+    #[test]
+    fn sampled_warnings_log_the_first_and_every_sample_th() {
+        let logged: Vec<u64> = (1..=3 * SAMPLE_EVERY).filter(|n| sample_due(*n)).collect();
+        assert_eq!(
+            logged,
+            vec![1, SAMPLE_EVERY, 2 * SAMPLE_EVERY, 3 * SAMPLE_EVERY]
+        );
+        assert!(!sample_due(2));
+        assert!(!sample_due(SAMPLE_EVERY + 1));
     }
 
     #[test]
