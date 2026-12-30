@@ -663,7 +663,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 19
+          fetch-depth: 20
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -693,7 +693,14 @@ jobs:
           # Preserve R6A's failed modal fixture receipt; its sole successor is
           # test-only. All historical R5 checks still use their immutable refs.
           command -v jq
-          r6aw=$(git rev-parse HEAD~1)
+          r6acw=$(git rev-parse HEAD~1)
+          test "$r6acw" = 2b34f9da904573abb39b091d888958f7555bd7a2
+          test "$(git rev-parse "$r6acw^{tree}")" = 422a674678fd958a75d14bc7d51e91962ae75401
+          test "$(git rev-parse "$r6acw:.github/workflows/linux-exact3-product.yml")" = 81814c1341d214d1df3b3e67c11185eb5565de18
+          test "$(git rev-parse "$r6acw:verification/linux-exact3/navigation-diagnostic.json")" = 3cf5221fcc60361a3a975b6e5d781d264b2c946d
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only "$r6acw" HEAD)
+          test "$(git log -1 --format=%B)" = 'Linux: diagnose native GTK split geometry'
+          r6aw=$(git rev-parse "${r6acw}~1")
           r6ae=$(git -C exact-candidate rev-parse HEAD~1)
           test "$r6aw" = d3e58b35ab597e7e156ed5a23dc0c23cad2a05a6
           test "$(git rev-parse "$r6aw^{tree}")" = 919732c96ce2161d1bda0b559c8d52aacb341dd5
@@ -710,6 +717,7 @@ jobs:
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/navigation-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only "$r5w" HEAD | LC_ALL=C sort)
           nav=verification/linux-exact3/navigation-diagnostic.json
+          test "$(git rev-parse "HEAD:$nav")" = "$(git rev-parse "$r6acw:$nav")"
           printf '%s  %s\n' 34a50275f34a6542c92dbc026439b12d2b9e2073e438a6b7023d337e84202245 "$nav" | sha256sum -c
           test "$(git -C exact-candidate rev-parse HEAD)" = 207dd4c6bbda4277cff429008ba51aadac3a47c4
           test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 16da50a9c13e7139d6ee0069f18a056b9921bb3d
