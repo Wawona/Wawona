@@ -662,7 +662,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -689,14 +689,16 @@ jobs:
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
-          test "$(git rev-parse HEAD^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse HEAD^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
+          test "$(git rev-parse HEAD^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
+          test "$(git rev-parse HEAD^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
-          test "$(git rev-parse 'HEAD^1^{tree}')" = 62e10c19be2f0f14283dbd877a59f9bdabf76ea6
+          test "$(git rev-parse 'HEAD^1^{tree}')" = a01c0b311392a67add98017081455fedcbce413c
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
           git merge-base --is-ancestor "$base" HEAD
           printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^ HEAD)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^ HEAD^ | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^ HEAD^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^ HEAD^^ | LC_ALL=C sort)
           printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
           printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/backend.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/scroll.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/flex-scroll-geometry.contract | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           test "$(git -C exact-candidate rev-parse HEAD)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
@@ -740,6 +742,7 @@ jobs:
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
           PYTHONDONTWRITEBYTECODE=1 python3 verification/linux-exact3/test_native_layout_geometry.py 2>&1 | tee evidence/observer-unit-tests.txt
       - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
+        id: compile_geometry
         working-directory: exact-candidate
         run: |
           set -euo pipefail
@@ -765,6 +768,53 @@ jobs:
           tree_digest=runpy.run_path('scripts/stage-linux-provider-sdk.py')['tree_digest']
           assert r['treeSha256']==tree_digest(p/'linux-sdk')
           PY_SDK
+      - name: Preserve bounded compiled diagnostic tools before admission
+        id: freeze_compiler
+        if: steps.compile_geometry.outcome == 'success'
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/exact-candidate"
+          source="$root/target/debug"
+          dest="$RUNNER_TEMP/linux-geometry-compiler-receipt"
+          # Preserve only verified executable bytes and SDK receipt/lock,
+          # never Cargo targets/caches, Git credentials, or the SDK source tree.
+          # Reuse would require recreating and rehashing the SDK from the pin.
+          for file in exact exact-linux-desktop linux-sdk-receipt.json linux-sdk/script-Provider.lock; do
+            test -f "$source/$file" && test ! -L "$source/$file"
+          done
+          (cd "$root"; sha256sum -c "$GITHUB_WORKSPACE/evidence/exact-host-sha256.txt")
+          size=$(stat -c %s "$source/exact" "$source/exact-linux-desktop" "$source/linux-sdk-receipt.json" "$source/linux-sdk/script-Provider.lock" | awk '{n+=$1} END{printf "%.0f",n}')
+          if test "$size" -gt 160000000; then
+            printf 'retained=false\nreason=binary closure exceeds size limit\nbytes=%s\n' "$size" > evidence/compiler-retention.txt
+            exit 0
+          fi
+          mkdir -p "$dest/target/debug/linux-sdk"
+          cp -p "$source/"{exact,exact-linux-desktop,linux-sdk-receipt.json} "$dest/target/debug/"
+          cp -p "$source/linux-sdk/script-Provider.lock" "$dest/target/debug/linux-sdk/"
+          cp evidence/{exact-host-sha256.txt,exact-sha.txt,exact-tree.txt,exact-rustc.txt,fixture-host-rustflags.txt,fixture-host-protocol.txt,cli-build.txt,fixture-host-build.txt,sdk.json,toolkit.txt,source-inputs.txt,wawona-source-sha.txt,wawona-tree.txt} "$dest/"
+          (cd "$dest"; sha256sum -c exact-host-sha256.txt)
+          test -z "$(find "$dest" -type l -print -quit)"
+          (cd "$dest"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../linux-geometry-compiler-SHA256SUMS)
+          mv "$RUNNER_TEMP/linux-geometry-compiler-SHA256SUMS" "$dest/SHA256SUMS"
+          (cd "$dest"; sha256sum -c SHA256SUMS)
+          archive="$RUNNER_TEMP/linux-geometry-compiler-receipt.tar"
+          tar -C "$dest" -cf "$archive" .
+          actual=$(stat -c %s "$archive")
+          if test "$actual" -gt 167772160; then
+            printf 'retained=false\nreason=tar closure exceeds size limit\nbytes=%s\n' "$actual" > evidence/compiler-retention.txt
+            exit 0
+          fi
+          sha256sum "$archive" > evidence/compiler-archive-sha256.txt
+          printf 'retained=true\nbytes=%s\n' "$actual" > evidence/compiler-retention.txt
+          echo "retained=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.freeze_compiler.outputs.retained == 'true'
+        with:
+          name: linux-geometry-compiler-receipt
+          path: ${{ runner.temp }}/linux-geometry-compiler-receipt.tar
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
       - name: Package actual generic fixture and unchanged Wawona app with reused core
         id: package_geometry
         env:
@@ -776,7 +826,11 @@ jobs:
           product="$RUNNER_TEMP/linux-geometry-product"
           mkdir -p "$fixture"
           cp exact-candidate/host/linux/tests/desktop/flex-scroll-geometry.contract "$fixture/app.contract"
-          printf '%s\n' '{"app":{"id":"org.example.exact.flexgeometry","name":"Flex Scroll Geometry"},"host":{"linux":{"store":false}}}' > "$fixture/app.json"
+          # The pure Contract fixture owns local UI state only. Linux store=false
+          # explicitly selects app.ts, not the ordinary non-script presenter.
+          test ! -e "$fixture/app.ts" && test ! -L "$fixture/app.ts"
+          test ! -e "$fixture/store.rs" && test ! -L "$fixture/store.rs"
+          printf '%s\n' '{"app":{"id":"org.example.exact.flexgeometry","name":"Flex Scroll Geometry"}}' > "$fixture/app.json"
           cp -a apps/wawona-exact3 "$product"
           mkdir -p "$product/native"
           cp frozen/product/lib/libwawona.so "$product/native/"
