@@ -139,5 +139,22 @@
       },
       "note": "Actual local pure parser only, no Rust/GTK native qualification. Hosted runner must execute pure tests again."
     }
+  },
+  "compilerCorrection": {
+    "failedRun": 52751317732,
+    "failedRawArtifact": 18241113435,
+    "failedRawZipSHA256": "d1203abf666e4fd982483a37edaacc9c92d61f5655a720472a38915641117cb8",
+    "error": "E0597 at desktop.rs:1240, tail Ref borrow at1279; rustc suggests semicolon1281",
+    "path": "host/linux/src/desktop.rs",
+    "beforeSHA256": "4fb9daa18a806743d918940bcb148d15fdb3efcb05ca88167bed2495eae0a9c3",
+    "afterSHA256": "6f0468b690918d619870beecda4f33fede1422e36389d5dc78f29cbfe109c2d0",
+    "patchSHA256": "0c4729a38eb915d267d4ee9e183fa3c066d1f54452d20867a38b4afa52d2f1df",
+    "exactCommit": "8c04088bcbfe3d1eddfab1624c198c3d536fdb7c",
+    "exactTree": "7018bbb2a82a0b098c5c00cc1f03b79bb22f1916",
+    "exactParent": "c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1",
+    "exactParentTree": "55c3257e09532af9be3653ebdf465386733635fb",
+    "wawonaParent": "286faea4235ebf6b9161c957c114aa5babe3dc1b",
+    "wawonaParentTree": "384255a6eb72a5274b54de7c7e4e8528dd8031db",
+    "nativeAcceptance": false
   }
 }
