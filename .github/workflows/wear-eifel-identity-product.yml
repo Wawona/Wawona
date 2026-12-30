@@ -12,6 +12,13 @@ on:
       - 'scripts/wear_list_measure.py'
       - 'docs/wearos-exact3/native-product-projection/ExactWearStockControl.kt'
       - 'docs/wearos-exact3/native-product-projection/ExactWearStockControlSemanticsTest.kt'
+      - 'docs/wearos-exact3/native-product-projection/ExactWearStockRendererFactoryImpl.kt'
+      - 'docs/wearos-exact3/native-product-projection/ExactWearRowTransformTest.kt'
+      - 'scripts/test_wear_list_measure.py'
+      - 'scripts/wear-reference-run.sh'
+      - 'scripts/wear_reference_measure.py'
+      - 'scripts/test_wear_reference_measure.py'
+      - 'docs/wearos-reference/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -147,6 +154,17 @@ jobs:
           "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -Xfriend-paths="$RUNNER_TEMP/catalog.jar" -classpath "$cp" "$candidate/ExactWearStockControlSemanticsTest.kt" -d "$RUNNER_TEMP/semantics-test.jar" 2>&1 | tee proof/command-semantics-compile.log
           java -cp "$cp:$RUNNER_TEMP/semantics-test.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.ExactWearStockControlSemanticsTest | tee proof/command-semantics-test.log
           grep -F 'all PASS' proof/command-semantics-test.log
+          # Exact row positions -> the stock responsive edge-scaling spec (round screens).
+          mkdir -p "$RUNNER_TEMP/shim"
+          javac -d "$RUNNER_TEMP/shim" "$candidate/test-shims/android/os/Trace.java"
+          m3=""
+          while IFS=$'\t' read -r module filename digest; do
+            if [ "$module" = androidx.wear.compose:compose-material3:1.6.0 ]; then m3="$RUNNER_TEMP/runtime/$digest.jar"; fi
+          done < "$sdk/build/wear-runtime.tsv"
+          test -s "$m3"
+          "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -Xfriend-paths="$RUNNER_TEMP/catalog.jar,$m3" -classpath "$cp" "$candidate/ExactWearRowTransformTest.kt" -d "$RUNNER_TEMP/transform-test.jar" 2>&1 | tee proof/row-transform-compile.log
+          java -cp "$RUNNER_TEMP/shim:$cp:$RUNNER_TEMP/transform-test.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar" exact.android.ExactWearRowTransformTest | tee proof/row-transform-test.log
+          grep -F 'all PASS' proof/row-transform-test.log
       - name: Verify scene progress is passed without standalone list ownership
         run: |
           set -euo pipefail
@@ -178,7 +196,7 @@ jobs:
           cp="$RUNNER_TEMP/catalog.jar:$RUNNER_TEMP/wear-foundation.jar:$KOTLIN_HOME/lib/kotlin-stdlib.jar"
           "$KOTLIN_HOME/bin/kotlinc" -jvm-target 17 -classpath "$cp" "$RUNNER_TEMP/SceneProgressTest.kt" -d "$RUNNER_TEMP/progress.jar"
           java -cp "$cp:$RUNNER_TEMP/progress.jar" exact.android.SceneProgressTestKt | tee proof/scene-progress-test.log
-          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; scene-progress=verified; command-row-semantics=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run' > proof/status.txt
+          echo 'actual-Exact-scene-projection=verified; actual-Wear-Material3-stock-row-and-public-transformation-compile=verified; stock-factory=compiled; scene-progress=verified; command-row-semantics=verified; round-edge-transform=verified; independent-list-renderer=excluded; native-mount=not-run; emulator=not-run' > proof/status.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: eifel-wear-stock-sdk
@@ -287,28 +305,40 @@ jobs:
           path: prior-sdk
       - name: Use committed Exact eifel/wear-identity-fix source (stock host + Wear identity fix)
         env:
-          EXACT_FIX: f94dda13dd06f7b986874efae12691bd0c07807d
+          EXACT_FIX: a361f1e80b91bc65832bee3f36282edad2250212
         run: |
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
           grep -F 'stock-factory=compiled' checked-stock-sdk/status.txt
           grep -F 'command-row-semantics=verified' checked-stock-sdk/status.txt
+          grep -F 'round-edge-transform=verified' checked-stock-sdk/status.txt
+          grep -F 'rememberExactWearRowTransform' "$prefix/ExactWearStockRendererFactoryImpl.kt"
           test "$(cat checked-stock-sdk/evidence-commit.txt)" = "$GITHUB_SHA"
           grep -F 'exactWearCommandSemantics' "$prefix/ExactWearStockControl.kt"
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
-          git -C wear-exact fetch --depth=4 origin "$EXACT_FIX"
-          fix=$(git -C wear-exact rev-parse FETCH_HEAD)
-          test "$fix" = "$EXACT_FIX"
+          git -C wear-exact fetch --depth=5 origin "$EXACT_FIX"
+          round=$(git -C wear-exact rev-parse FETCH_HEAD)
+          test "$round" = "$EXACT_FIX"
           # Commit chain: 34b6bdd0 -> stock host (tree 4d4c6d36) -> identity fix 74a4d5ac
-          # (tree c6e91738) -> Ben's two verifier corrections (hybrid_verify.rs only).
+          # (tree c6e91738) -> Ben's two verifier corrections f94dda13 (hybrid_verify.rs
+          # only, tree 7b994e96) -> round-screen fill a361f1e8 (tree ff082854).
+          fix=f94dda13dd06f7b986874efae12691bd0c07807d
           idfix=74a4d5accd8a68424e671728bc52e8638d283309
+          test "$(git -C wear-exact rev-parse "$round^")" = "$fix"
           test "$(git -C wear-exact rev-parse "$fix^")" = "$idfix"
           test "$(git -C wear-exact rev-parse "$idfix^^")" = "$framework"
           test "$(git -C wear-exact rev-parse "$idfix^^{tree}")" = 4d4c6d36070de7399cb65ab62c7bd7c5dc3cb6b0
           test "$(git -C wear-exact rev-parse "$idfix^{tree}")" = c6e917380aa29140d4f900f40a2b0b53305cc1a6
           test "$(git -C wear-exact rev-parse "$fix^{tree}")" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
+          test "$(git -C wear-exact rev-parse "$round^{tree}")" = ff0828543ae25d4bdb5494f0102a499f1ccef257
+          # The round-fill commit touches only the window insets, the Wear viewport and its test.
+          git -C wear-exact diff "$fix" "$round" > proof/round-fill.diff
+          test "$(git -C wear-exact diff --name-only "$fix" "$round" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/ExactWindowInsets.kt android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt '
+          if git -C wear-exact grep -n roundWearInset "$round" -- android; then
+            echo 'round inscribed-square inset still present' >&2; exit 1
+          fi
           # The identity commit changes exactly the two archived lines.
           git -C wear-exact diff "$idfix^" "$idfix" > proof/identity-fix.diff
           test "$(git -C wear-exact diff --name-only "$idfix^" "$idfix" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/src/lib.rs android/hybrid/src/window.rs '
@@ -320,13 +350,13 @@ jobs:
           git -C wear-exact show "$fix:android/tool/src/hybrid_verify.rs" | grep -F 'fn verify_wear_product_exports'
           # Stage the committed tree over the unchanged 34b6bdd0 HEAD so later
           # provenance checks (native-host-source, android-only staged diff) still hold.
-          git -C wear-exact read-tree -u --reset "$fix"
+          git -C wear-exact read-tree -u --reset "$round"
           test -z "$(git -C wear-exact diff --cached --name-only "$framework" | grep -v '^android/' || true)"
           git -C wear-exact diff --cached --check "$framework"
           git -C wear-exact write-tree > proof/stock-host-tree.txt
-          test "$(cat proof/stock-host-tree.txt)" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
+          test "$(cat proof/stock-host-tree.txt)" = ff0828543ae25d4bdb5494f0102a499f1ccef257
           git -C wear-exact diff --cached --binary "$framework" > proof/stock-host.patch
-          printf '%s\n' "$fix" > proof/exact-fix-commit.txt
+          printf '%s\n' "$round" > proof/exact-fix-commit.txt
           grep -F 'engine.set_host_platform(inputs.is_watch.then_some("wearos"));' wear-exact/android/hybrid/src/lib.rs
           if grep -B1 'engine.set_host_platform(inputs.is_watch' wear-exact/android/hybrid/src/lib.rs wear-exact/android/hybrid/src/window.rs | grep -F 'exact_page'; then
             echo 'Wear identity call is still gated on exact_page' >&2; exit 1
@@ -648,20 +678,88 @@ jobs:
           square=json.loads((root/"runtime-wearos_square/geometry.json").read_text())
           mr=json.loads((root/"runtime-wearos_large_round/list-measure.json").read_text())
           ms=json.loads((root/"runtime-wearos_square/list-measure.json").read_text())
+          sr=json.loads((root/"runtime-wearos_large_round/settings-list-measure.json").read_text())
+          ss=json.loads((root/"runtime-wearos_square/settings-list-measure.json").read_text())
           assert round_["profile"]=="wearos_large_round" and square["profile"]=="wearos_square"
           assert round_["physicalPx"]==[454,454] and square["physicalPx"]==[360,360]
-          assert 0.65 <= round_["rootWidthRatio"] <= 0.8,round_
+          # Round lists fill the circle with native edge scaling (Alex, 2026-12-29 8:44 PM PST).
+          # This replaces the inscribed-square check 0.65 <= rootWidthRatio <= 0.8.
+          assert round_["rootBounds"]==[0,0,454,454] and round_["rootWidthRatio"]>=0.99,round_
           assert square["rootWidthRatio"] >= 0.95,square
           assert round_["nativeMachineRows"] and square["nativeMachineRows"]
-          for m in (mr,ms):
+          for m in (mr,ms,sr,ss):
               assert m["before"]["visibleRowCount"]>=1 and m["after"]["visibleRowCount"]>=1,m
-          print(json.dumps({"round":round_,"square":square,"roundList":mr,"squareList":ms,"qualification":"rebuilt APK from committed Exact identity fix; native list measured before/after a real swipe; contour not qualified; Wayland not asserted"},indent=2))
+          # The Settings list is long enough that it must really scroll on both shapes.
+          for m in (sr,ss):
+              assert m["scroll"]["maxRowMovePx"]>=8 or m["scroll"]["rowsEntered"],m["scroll"]
+          def painted(*ms_):
+              return [r for m in ms_ for p in ("before","after") for r in m[p]["rows"] if r.get("paintedWidthPx")]
+          # Round: rows near the top/bottom edge paint narrower than rows in the middle,
+          # and the renderer reports the stock spec's scale below 1 there.
+          rows=painted(mr,sr)
+          mid=[r["paintedWidthPx"] for r in rows if 0.35<=r["centerYFraction"]<=0.65]
+          edge=[r for r in rows if r["centerYFraction"]<0.2 or r["centerYFraction"]>0.8]
+          assert mid and edge,{"mid":mid,"edge":[(e["label"],e["centerYFraction"]) for e in edge]}
+          assert all(e["paintedWidthPx"] < 0.97*max(mid) for e in edge),{"mid":max(mid),"edge":[(e["label"],e["centerYFraction"],e["paintedWidthPx"]) for e in edge]}
+          scales=[t["scale"] for m in (mr,sr) for t in m.get("rowTransforms",{}).values()]
+          assert scales and min(scales)<0.97 and max(scales)==1.0,scales
+          # Square: no circular scaling; every fully visible row paints its full width.
+          for m in (ms,ss):
+              assert not m.get("rowTransforms"),m.get("rowTransforms")
+          for r in painted(ms,ss):
+              if r["fullyVisible"]:
+                  assert abs(r["paintedWidthPx"]-r["widthPx"])<=2,r
+          widths={"roundMachines":sorted({r["widthPx"] for r in painted(mr)}),"roundSettings":sorted({r["widthPx"] for r in painted(sr)}),
+                  "squareMachines":sorted({r["widthPx"] for r in painted(ms)}),"squareSettings":sorted({r["widthPx"] for r in painted(ss)})}
+          print(json.dumps({"round":round_,"square":square,"roundList":mr,"squareList":ms,"roundSettingsList":sr,"squareSettingsList":ss,"rowBoundsWidths":widths,"qualification":"rebuilt APK from committed Exact round-fill commit; native lists measured before/after real swipes; round edge scaling measured from screenshots and renderer scale; Wayland not asserted"},indent=2))
           PY
-          echo 'rebuilt stock native Wawona Wear APK (Exact eifel/wear-identity-fix) launched on real round and square Wear emulators; watch menu present, one admitted native list, density/scroll measured; contour and Wayland not asserted' > proof/status.txt
+          echo 'rebuilt stock native Wawona Wear APK (Exact eifel/wear-identity-fix) launched on real round and square Wear emulators; watch menu present, one admitted native list, round fill and edge scaling measured, density/scroll measured; Wayland not asserted' > proof/status.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: eifel-wear-identity-product-apk
           path: proof/
+          retention-days: 7
+          if-no-files-found: warn
+  reference:
+    # Stock Wear OS reference (docs/wearos-reference), built and measured on the
+    # same profiles for comparison. Independent: admission does not need it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build the stock Wear reference APK with the Exact stock SDK's pins
+        run: |
+          set -euo pipefail
+          mkdir -p reference-proof
+          python3 scripts/test_wear_reference_measure.py
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;37.0.0' > /dev/null
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.4.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          printf '%s  %s\n' 2ab2958f2a1e51120c326cad6f385153bb11ee93b3c216c5fccebfdfbb7ec6cb "$RUNNER_TEMP/gradle.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.4.1/bin/gradle" -p docs/wearos-reference --no-daemon --max-workers=2 --console=plain assembleDebug dependencies --configuration debugRuntimeClasspath 2>&1 | tee reference-proof/build.log
+          mapfile -t apks < <(find docs/wearos-reference/build/outputs/apk/debug -name '*.apk' -type f)
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" reference-proof/wear-reference.apk
+          sha256sum reference-proof/wear-reference.apk > reference-proof/wear-reference.apk.sha256
+          grep -E 'androidx.wear.compose:compose-material3:1.6.0' reference-proof/build.log
+      - name: Run the reference on real round and square Wear profiles and measure it
+        run: |
+          set -euo pipefail
+          rc=0
+          bash scripts/wear-reference-run.sh reference-proof reference-proof/wear-reference.apk wearos_large_round || rc=1
+          bash scripts/wear-reference-run.sh reference-proof reference-proof/wear-reference.apk wearos_square || rc=1
+          test "$rc" = 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: eifel-wear-stock-reference
+          path: reference-proof/
           retention-days: 7
           if-no-files-found: warn

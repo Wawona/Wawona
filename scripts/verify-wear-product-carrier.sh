@@ -197,8 +197,13 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
   sleep 2
   observe "$runtime/scrolled.xml"
   adb exec-out screencap -p > "$runtime/scroll-after-$suffix.png"
-  python3 "$(dirname "$0")/wear_list_measure.py" "$pkg" "$runtime/wm-size.txt" "$runtime/wm-density.txt" \
-    "$runtime/machines.xml" "$runtime/scrolled.xml" > "$runtime/list-measure.json"
+  adb logcat -d -s ExactWearStock:I > "$runtime/row-transform.txt"
+  # A full-screen round list can fit without overflow; --allow-fit accepts no
+  # movement only when every row was fully visible before and after the swipe.
+  # The Settings list below must scroll.
+  python3 "$(dirname "$0")/wear_list_measure.py" --allow-fit "$pkg" "$runtime/wm-size.txt" "$runtime/wm-density.txt" \
+    "$runtime/machines.xml" "$runtime/scrolled.xml" \
+    "$runtime/scroll-before-$suffix.png" "$runtime/scroll-after-$suffix.png" "$runtime/row-transform.txt" > "$runtime/list-measure.json"
   cat "$runtime/list-measure.json"
   adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
   sleep 2
@@ -247,6 +252,24 @@ for n in $(seq 1 8); do
 done
 test "$ready" -eq 1
 adb exec-out screencap -p > "$runtime/settings-$suffix.png"
+if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
+  # Same measurement on the native Settings list, which is long enough to scroll.
+  cp "$runtime/settings-$suffix.png" "$runtime/settings-scroll-before-$suffix.png"
+  adb shell input swipe $((sw / 2)) $((sh * 72 / 100)) $((sw / 2)) $((sh * 32 / 100)) 700
+  sleep 2
+  observe "$runtime/settings-scrolled.xml"
+  adb exec-out screencap -p > "$runtime/settings-scroll-after-$suffix.png"
+  adb logcat -d -s ExactWearStock:I > "$runtime/settings-row-transform.txt"
+  python3 "$(dirname "$0")/wear_list_measure.py" --rows=native "$pkg" "$runtime/wm-size.txt" "$runtime/wm-density.txt" \
+    "$runtime/settings.xml" "$runtime/settings-scrolled.xml" \
+    "$runtime/settings-scroll-before-$suffix.png" "$runtime/settings-scroll-after-$suffix.png" \
+    "$runtime/settings-row-transform.txt" > "$runtime/settings-list-measure.json"
+  cat "$runtime/settings-list-measure.json"
+  adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
+  sleep 2
+  observe "$runtime/settings.xml"
+  grep -Fiq "display" "$runtime/settings.xml"
+fi
 if [ "$mode" = stock ]; then
   python3 - "$runtime/settings.xml" "$pkg" <<'PY' > "$runtime/settings-native-tap.txt"
 import re,sys,xml.etree.ElementTree as ET

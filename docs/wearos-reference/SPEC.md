@@ -1,0 +1,73 @@
+# Stock Wear OS list appearance, mapped to Exact
+
+Source: `docs/wearos-reference/` (plain Compose for Wear OS, Wear Material 3
+1.6.0 / wear compose foundation 1.6.0, BOM 2026.03.01, the same pins as the Exact
+stock SDK) and the 1.6.0 sources of those artifacts. The CI `reference` job
+measures it on `wearos_large_round` (454 px) and `wearos_square` (360 px) and uploads
+`eifel-wear-stock-reference`. Numbers below come from the source code. The pixel
+numbers in that artifact are what we compare against; this file doesn't have them yet.
+
+## Stock structure (reference MainActivity)
+
+```
+AppScaffold                       TimeText curved along the top edge on round
+└ ScreenScaffold(scrollState = TLC state, edgeButton = EdgeButton(Medium) "Add machine")
+  └ TransformingLazyColumn(contentPadding = scaffold padding)
+     ├ ListHeader "Machines"            first list item, centred, scrolls away
+     ├ ButtonGroup [search] [settings]  FilledTonalIconButton, weight 1 each
+     └ Button × 4                       icon, 1-line label, 1-line secondary label
+```
+Every item gets `transformedHeight(this, spec)` plus `SurfaceTransformation(spec)`,
+where `spec = rememberTransformationSpec()`.
+
+## Dimensions (1.6.0 source)
+
+| Item | Stock value | Source |
+|---|---|---|
+| Root | full window; on round the list runs to the circle edge | ScreenScaffold / AppScaffold |
+| List horizontal padding | 5.2 % of screen width (227 dp → 12 dp) | PaddingDefaults.horizontalContentPadding |
+| List vertical padding | 10 % of screen height (227 dp → 23 dp) | PaddingDefaults.verticalContentPadding |
+| First/last item minimum vertical padding | screenHeightFraction(0.23) through `minimumVerticalContentPadding` | ButtonDefaults / ButtonGroupDefaults.minimumVerticalListContentPadding |
+| ListHeader | min height 48 dp; padding top 16, bottom 12, horizontal 14 dp; centred text | ListHeaderTokens, ListHeader.kt |
+| Button | height 52 dp; content padding 14 dp horizontal and 6 dp vertical; icon 26 dp; CornerLarge shape; fills the list width | FilledButtonTokens, ButtonDefaults |
+| EdgeButton | ExtraSmall 46, Small 56, Medium 70, Large 96 dp tall; icons 24–36 dp; hugs the bottom curve | EdgeButtonDefaults |
+| EdgeButton ↔ list | the list's bottom padding becomes the edge button height plus 16 dp spacing (min spacing = EdgeButtonVerticalPadding) | ScreenScaffold.kt |
+
+## Edge scaling curve
+
+`rememberTransformationSpec()` interpolates between `smallScreen` (192 dp) and `largeScreen`
+(240 dp) by screen height. A 227 dp round sits between them.
+
+| | small (192 dp) | large (240 dp) |
+|---|---|---|
+| min / max element height fraction | 0.20 / 0.60 | 0.15 / 0.45 |
+| transition area fraction | 0.35 – 0.55 | 0.40 – 0.60 |
+| minimum scale | 0.70 | 0.60 |
+| container / content alpha at the edge | 0.5 / 0.5 | 0.5 / 0.5 |
+| easing | CubicBezier(0.3, 0, 0.7, 1) | same |
+
+- Applied as a container graphicsLayer: `scaleX = scaleY = s`, `translationY = -h(1-s)/2`, plus alpha.
+- The layout height is `ceil(s·h)` (transformedHeight), so following items close up and leave no gap.
+- Under reduce motion the spec is a no-op, so nothing scales.
+- Evaluated for 68 px rows in a 454 px viewport (ExactWearRowTransformTest), by row top:
+  -34 → 0.676, 0 → 0.765, 40 → 0.882, 100…280 → 1.000, 346 → 0.882, 386 → 0.765, 420 → 0.676.
+- On square screens the stock list uses the same spec. Exact deliberately doesn't apply it on
+  square (Alex 8:44 PM: square stays full width). The reference measurements will show whether
+  stock square scales.
+
+## Mapping to Exact
+
+| # | Stock behaviour | Exact must | Status |
+|---|---|---|---|
+| 1 | Full-screen root on round | Drop the diameter/√2 shape inset; keep only system/cutout insets | **Done**, Exact a361f1e8 |
+| 2 | Edge scale and alpha by position | Renderer applies the TransformationSpec from Exact-owned row frames, on round only | **Done** in the stock renderer (Wawona). Alpha comes from the spec, as in stock |
+| 2b | Layout uses the transformed height | Rust layout has to consume `ceil(s·h)` per row (host → Rust measured height) | **Not done.** Shrunk rows leave gaps |
+| 2c | Reduce motion → no scaling | Renderer must use the no-op spec when reduce motion is on | Inherited only if `rememberExactWearRowTransform` honours it. Unverified |
+| 3 | 5.2 % / 10 % list padding, plus 23 % first/last minimum | Contract compact-watch list padding (today `2px 4px 36px`) should come from the host (env/safe-area values) instead of fixed px | **Not done.** Contract change and Plan rebuild |
+| 4 | ListHeader title as the first list item, centred, scrolling with the list | Contract puts a heading "Machines" as the first child of `scroll testId="wawona-machines"`; the host projects headings to ListHeader | **Not done.** Product Contract change and a `compiler build … --target android` Plan step in the workflow |
+| 5 | Search/settings as a ButtonGroup under the title, *inside* the list | Contract replaces the WatchCatalogBand row with an icon-button group item | **Not done.** Stock keeps these in the scroll, so "menu out of scroll" applies only to add (choice below) |
+| 6 | Add as an EdgeButton outside the list, bottom-anchored; list bottom padding = edge button height + 16 dp | A new host projection kind (bottom-anchored edge action, owned outside the list), Contract marking, and Rust reserving the bottom padding | **Not done.** Framework work |
+| 7 | TimeText along the top curve | Host or system time overlay; the list's top padding has to leave room for it | Not done |
+| 8 | Rotary scrolls the list | `rotaryWearOffset` | Exists |
+| 9 | Non-list screens (detail, display, settings header) are inset by stock ScreenScaffold padding | Per-screen safe padding or centred headers, now that the root is full-bleed | **Open.** Corners can clip on round |
+| 10 | Machine detail thumbnail | Needs a real frame source (a session snapshot from the bridge); stock has no equivalent | Not done. Must not be faked |

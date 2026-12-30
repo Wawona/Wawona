@@ -3,6 +3,7 @@ package exact.wear.material3
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
@@ -42,6 +46,8 @@ import exact.android.ExactWearStockCallbacks
 import exact.android.ExactWearStockControl
 import exact.android.ExactWearStockRenderer
 import exact.android.ExactWearStockRendererFactory
+import exact.android.ExactWearRowFrame
+import exact.android.rememberExactWearRowTransform
 import exact.android.WearStockFrame
 import exact.android.WearCatalogProjection
 import kotlin.math.abs
@@ -66,20 +72,45 @@ private class StockRenderer(
     private val slop = ViewConfiguration.get(activity).scaledTouchSlop
     private var down: MotionEvent? = null
     private var handoff = false
+    // Height of the Exact viewport the rows are positioned in (the renderer fills the root).
+    private var viewportHeightPx by mutableIntStateOf(0)
 
     private inner class Slot(initial: WearStockFrame) {
         var frame by mutableStateOf(initial)
+        private var reportedScale = Float.NaN
+        fun reportScale(row: WearStockFrame, viewport: Int, scale: Float) {
+            val rounded = Math.round(scale * 100) / 100f
+            if (rounded == reportedScale) return
+            reportedScale = rounded
+            val b = row.bounds
+            Log.i("ExactWearStock", "Row transform topPx=${b.top} bottomPx=${b.bottom} viewportPx=$viewport " +
+                "scale=$rounded label=${row.row.accessibleLabel}")
+        }
         val view = ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             recomposer?.let { setParentCompositionContext(it) }
             setContent {
-                val current = frame.row
+                val placed = frame
+                val current = placed.row
+                val viewport = viewportHeightPx
                 val scheme = dynamicColorScheme(LocalContext.current) ?: MaterialTheme.colorScheme
                 MaterialTheme(colorScheme = scheme) {
-                    // Exact already placed the row. No second width/height or
-                    // scroll transform is applied until Rust admits native metrics.
+                    // Exact placed and scrolls the row. On a round screen the stock
+                    // Wear transformation (the TransformingLazyColumn spec) scales and
+                    // fades it near the top and bottom edges, using its position in
+                    // Exact's viewport. Exact's layout is not changed by it, and square
+                    // screens keep full-width rows with no transformation.
+                    val b = placed.bounds
+                    val transformation = if (LocalConfiguration.current.isScreenRound && viewport > 0) {
+                        val transform = rememberExactWearRowTransform(
+                            ExactWearRowFrame(b.top.toFloat(), b.bottom.toFloat(), 0f, viewport.toFloat()),
+                        )
+                        val scale = transform.measuredHeightPx(b.height()) / b.height().toFloat()
+                        SideEffect { reportScale(placed, viewport, scale) }
+                        transform
+                    } else null
                     ExactWearStockControl(
-                        row = current, modifier = Modifier.fillMaxSize(), transformation = null,
+                        row = current, modifier = Modifier.fillMaxSize(), transformation = transformation,
                         canPaintSymbol = callbacks::canPaintSymbol,
                         paintSymbol = { symbol -> SymbolPaint(symbol) },
                         onPress = callbacks::press,
@@ -90,6 +121,11 @@ private class StockRenderer(
     }
 
     override val view: FrameLayout = object : FrameLayout(activity) {
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            viewportHeightPx = h
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
             check(!closed && recomposer == null)
