@@ -11,8 +11,15 @@ use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
 use wawona_windows_host::embed::{Area, Embedded, Present, Retirement, Session, Unavailable};
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
+use windows::Win32::System::DataExchange::{
+    CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, SetClipboardData,
+};
+use windows::Win32::System::Memory::{
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+};
+use windows::Win32::System::Ole::CF_UNICODETEXT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetCapture, GetFocus, SetFocus};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DestroyWindow, DispatchMessageW, PeekMessageW, SendMessageW,
@@ -23,6 +30,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows_core::w;
 
 const DISPLAY: &str = "wayland-embed-lab";
+/// What the lab client copies on KEY_C (WAWONA_CLIENT_CLIPBOARD).
+const CLIENT_COPY: &str = "wawona-lab-copy";
 
 fn top_level() -> HWND {
     // SAFETY: a stock STATIC top-level window owned by the test thread.
@@ -79,6 +88,7 @@ fn client(runtime: &std::path::Path) -> Child {
         .env("XDG_RUNTIME_DIR", runtime)
         .env("WAYLAND_DISPLAY", DISPLAY)
         .env("WAWONA_CLIENT_STATUS", status_path(runtime))
+        .env("WAWONA_CLIENT_CLIPBOARD", CLIENT_COPY)
         .spawn()
         .unwrap_or_else(|err| panic!("lab client: {err}"))
 }
@@ -93,6 +103,74 @@ fn status(runtime: &std::path::Path, field: &str) -> Option<u32> {
     body.lines()
         .find_map(|line| line.strip_prefix(field)?.strip_prefix('='))
         .and_then(|value| value.parse().ok())
+}
+
+/// A text field of the lab client's status file (pasted=).
+fn status_text(runtime: &std::path::Path, field: &str) -> Option<String> {
+    let body = std::fs::read_to_string(status_path(runtime)).ok()?;
+    body.lines()
+        .find_map(|line| line.strip_prefix(field)?.strip_prefix('='))
+        .map(str::to_string)
+}
+
+/// Put text on the Windows clipboard, owned by owner. False while another
+/// window has the clipboard open; the caller retries.
+fn set_clipboard(owner: HWND, text: &str) -> bool {
+    let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: the copy stays inside the allocation, the clipboard is closed on
+    // every path after it opened, and the system owns the memory once
+    // SetClipboardData succeeds.
+    unsafe {
+        let Ok(memory) = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2) else {
+            return false;
+        };
+        let ptr = GlobalLock(memory).cast::<u16>();
+        if ptr.is_null() {
+            let _ = GlobalFree(Some(memory));
+            return false;
+        }
+        std::ptr::copy_nonoverlapping(wide.as_ptr(), ptr, wide.len());
+        let _ = GlobalUnlock(memory);
+        if OpenClipboard(Some(owner)).is_err() {
+            let _ = GlobalFree(Some(memory));
+            return false;
+        }
+        let set = EmptyClipboard().is_ok()
+            && SetClipboardData(CF_UNICODETEXT.0.into(), Some(HANDLE(memory.0))).is_ok();
+        let _ = CloseClipboard();
+        if !set {
+            let _ = GlobalFree(Some(memory));
+        }
+        set
+    }
+}
+
+/// The Windows clipboard's text, or None while it is busy or holds no text.
+fn clipboard_text(owner: HWND) -> Option<String> {
+    // SAFETY: the clipboard is closed before return, and the read stays inside
+    // the global allocation the system owns.
+    unsafe {
+        if OpenClipboard(Some(owner)).is_err() {
+            return None;
+        }
+        let text = GetClipboardData(CF_UNICODETEXT.0.into())
+            .ok()
+            .and_then(|handle| {
+                let global = HGLOBAL(handle.0);
+                let units = GlobalSize(global) / 2;
+                let ptr = GlobalLock(global).cast::<u16>().cast_const();
+                if ptr.is_null() {
+                    return None;
+                }
+                let wide = std::slice::from_raw_parts(ptr, units);
+                let end = wide.iter().position(|unit| *unit == 0).unwrap_or(units);
+                let text = String::from_utf16(&wide[..end]).ok();
+                let _ = GlobalUnlock(global);
+                text
+            });
+        let _ = CloseClipboard();
+        text
+    }
 }
 
 fn send(hwnd: HWND, msg: u32, wparam: usize, lparam: isize) {
@@ -212,6 +290,31 @@ fn embedded_presenter_lifecycle_on_windows() {
             == Some(30)),
         "key input did not reach the client: {:?}",
         embedded.stats().input
+    );
+    // Clipboard, with the presenter focused. Windows text reaches the client
+    // through WM_CLIPBOARDUPDATE...
+    let paste = "wawona-lab-paste \u{e9}\u{4e16}";
+    assert!(
+        pump_until(Duration::from_secs(5), || set_clipboard(parent, paste)),
+        "the Windows clipboard stayed busy"
+    );
+    assert!(
+        pump_until(Duration::from_secs(10), || status_text(&runtime, "pasted")
+            .as_deref()
+            == Some(paste)),
+        "Windows clipboard text did not reach the client: {:?}",
+        status_text(&runtime, "pasted")
+    );
+    // ...and what the client copies (KEY_C, scan 0x2E) reaches Windows.
+    send(child, WM_KEYDOWN, 0x43, key_lparam(0x2E, false));
+    send(child, WM_KEYUP, 0x43, key_lparam(0x2E, true));
+    assert!(
+        pump_until(Duration::from_secs(10), || clipboard_text(parent)
+            .as_deref()
+            == Some(CLIENT_COPY)),
+        "the client's copy did not reach the Windows clipboard: {:?} copied={:?}",
+        clipboard_text(parent),
+        status(&runtime, "copied")
     );
     // The wheel arrives in screen coordinates.
     let mut center = POINT { x: 40, y: 30 };

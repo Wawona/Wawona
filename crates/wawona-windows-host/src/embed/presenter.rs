@@ -12,6 +12,11 @@
 //! [super::input::dialog_code] and [super::input::host_system_key]. Focus
 //! moves to the presenter only on a click; capture is held from the first
 //! button press to the last release.
+//!
+//! Clipboard: the desktop host's bridge ([crate::clipboard]). Its listener
+//! window is created here on the UI thread when the presenter opens and
+//! destroyed when it is released; the compositor thread syncs it with the
+//! view's keyboard focus. One presenter per process means one bridge.
 
 use super::core::{CoreThread, Waker};
 use super::input::{
@@ -152,7 +157,11 @@ impl Embedded {
             area,
             wake_message,
         };
-        // From here a failure closes the half-open presenter: Drop destroys the child.
+        // From here a failure closes the half-open presenter: Drop destroys
+        // the child and stops the clipboard listener.
+        // The listener is a message-only window on this thread, serviced by
+        // the parent's loop; the compositor thread syncs it (see core.rs).
+        crate::clipboard::start();
         embedded.open_presenter(session.present)?;
         embedded.start_core(slot)?;
         Ok(embedded)
@@ -463,8 +472,10 @@ fn attach(hwnd: HWND, shared: &Rc<Shared>) {
     }
 }
 
-/// Drop the GPU objects and the frame receiver. Idempotent.
+/// Drop the GPU objects and the frame receiver, and stop the clipboard
+/// listener. Idempotent. Runs on the UI thread, which owns the listener.
 fn release(shared: &Shared) {
+    crate::clipboard::stop();
     if let Some(waker) = shared.waker.borrow_mut().take() {
         waker.detach();
     }

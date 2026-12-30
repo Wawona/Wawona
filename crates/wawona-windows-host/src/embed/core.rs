@@ -8,6 +8,9 @@
 //! with the desktop host's seat code ([crate::inject]). When the loop ends,
 //! for close, restart, retirement or a destroyed parent, everything the
 //! client still holds is released before the core stops.
+//!
+//! The desktop host's clipboard bridge ([crate::clipboard]) is synced on
+//! every turn; its listener window lives on the UI thread (see presenter.rs).
 
 use super::input::{Pending, Router};
 use super::model::{Delivery, Message, Scale, Session, SlotGuard, Toplevels, Unavailable};
@@ -262,6 +265,10 @@ fn run(
         let mut seat = router.show(tops.current());
         seat.extend(route_pending(&mut router, input));
         deliver(&core, seat, &mut keyboard_focus, &mut router, input);
+        // The desktop host's clipboard bridge, tied to this view's keyboard
+        // focus: Windows text is offered to the focused client, and text a
+        // client copies goes to the Windows clipboard.
+        crate::clipboard::sync(&core, keyboard_focus.is_some());
         let pending = core.take_pending_commits();
         let scene = core.get_render_scene();
         let shown = tops.current();
