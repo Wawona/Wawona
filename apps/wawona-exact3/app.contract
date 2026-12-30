@@ -444,6 +444,9 @@ component Wawona:
   // Use one compact catalog contract for native watch hosts and the Web watch preview.
   // Native hosts own physical safe geometry and paint; no browser screen-shape inference.
   derive isUltraCompact = isWearable || (page.platform == "web" && viewport.width <= 280)
+  // Wear OS follows stock Wear Material 3: title, actions and rows share one
+  // scrolling list and add sits at the bottom edge (docs/wearos-reference/SPEC.md).
+  derive wearStock = page.platform == "wearos"
   // Existing desktop/mobile/browser session behavior is unchanged. Native watches
   // admit presentation only through a live provider-owned readiness publication.
   derive canPresentMachine = !isWearable || (nativePresenter.ready && nativePresenter.generation > 0 && nativePresenter.generation <= 9007199254740991 && floor(nativePresenter.generation) == nativePresenter.generation)
@@ -2423,7 +2426,7 @@ component Wawona:
                           scroll id=`content-${e.id}` flex=1 min-height=0 display=(isUltraCompact && watchMenuOpen ? "none" : "flex") flex-direction="column" testId="wawona-machines" background-color="-exact-grouped-background":
                             if !(isUltraCompact && watchMenuOpen) && !(isUltraCompact && searchOpen):
                               column padding=(isUltraCompact ? "0px" : "0px 16px 8px") box-sizing="border-box" width="100%":
-                                if isUltraCompact:
+                                if isUltraCompact && !wearStock:
                                   WatchCatalogBand(gap=10):
                                     button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=34 min-height=34 width=34 height=34 padding=0 flex-shrink=0:
                                       image "symbol:add" font-size="-exact-subheadline"
@@ -2450,7 +2453,7 @@ component Wawona:
                             if !(isUltraCompact && watchMenuOpen):
                               CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if !(isUltraCompact && watchMenuOpen):
-                              column padding=(usesAppleTabs ? "0px 0px 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
+                              column padding=(usesAppleTabs ? "0px 0px 16px" : wearStock ? "10% 5.2% 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
@@ -2470,6 +2473,20 @@ component Wawona:
                                   if isUltraCompact:
                                     list listStyle="adaptive-elliptical" cardInset=4 flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       section class=CompactCatalogSection:
+                                        if wearStock:
+                                          text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
+                                          button press=openSearch testId="watch-search-open" aria-label="Search machines" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                            row align-items="center" gap=8 width="100%":
+                                              image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
+                                              text "Search" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
+                                          button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                            row align-items="center" gap=8 width="100%":
+                                              image "symbol:settings" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
+                                              text "Settings" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
+                                          button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                            row align-items="center" gap=8 width="100%":
+                                              image "symbol:more" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
+                                              text "More options" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
                                         for m in shownMachines key=m.id:
                                           let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
@@ -2514,6 +2531,12 @@ component Wawona:
                                                     height=12
                                                     flex-shrink=0
                                                     color="-exact-tertiary-label"
+                              // Stock EdgeButton: outside the list, below its last row, so it
+                              // rises from the bottom edge as the list reaches its end.
+                              if wearStock && !searchOpen:
+                                footer testId="wear-machines-edge" display="flex" justify-content="center" width="100%" padding="0px 0px 4px" box-sizing="border-box":
+                                  button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" width="62%" min-height=46 padding=0 display="flex" align-items="center" justify-content="center":
+                                    image "symbol:add" font-size="-exact-title3"
                       if page.platform == "web" && !isWide && !isUltraCompact && browsingMachines:
                         nav testId="wawona-bottom-bar" aria-label="Primary navigation" display="flex" align-items="center" justify-content="space-between" gap=10 width="100%" box-sizing="border-box":
                           if searchOpen:
@@ -2744,7 +2767,7 @@ component Wawona:
                             text "Done" color="AccentColor"
                         if !isWearable:
                           h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(page.platform == "wearos" ? "10% 5.2%" : isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
@@ -2915,12 +2938,15 @@ component WatchPageHeader:
 // Catalog actions and navigation share one compact chrome band. The host's
 // contour calculates the safe chord; authored padding is ordinary rectangular
 // fallback, not a watch-shape width guess.
+// On Wear OS the band sits 10% down a full-bleed round screen, where the
+// circle's chord leaves 20% of the width clear on each side (0.5 - sqrt(0.25 - 0.4²)).
 component WatchCatalogBand:
   props:
     gap: number
   slot
+  resource bandPage = exactPage() as shape Page
   view:
-    row contourChrome="adaptive-bar" width="100%" align-items="center" justify-content="center" gap=gap padding="12px 12px 0px" box-sizing="border-box":
+    row contourChrome="adaptive-bar" width="100%" align-items="center" justify-content="center" gap=gap padding=(bandPage.platform == "wearos" ? "10% 20% 0px" : "12px 12px 0px") box-sizing="border-box":
       children
 
 // The screen midpoint, not the combined icon + title group, is the anchor.
