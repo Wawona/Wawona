@@ -29,8 +29,8 @@ use super::input::{
     Pending, Stamped, TextField,
 };
 use super::model::{
-    next_generation, sort, Area, Change, Delivery, Lifecycle, Present, Retirement, Scale, Session,
-    Slot, Unavailable,
+    next_generation, sort, Area, Change, Delivery, Lifecycle, Message, Present, Retirement, Scale,
+    Session, Slot, Unavailable,
 };
 use crate::frame::ShmFrame;
 use crate::input::HostInput;
@@ -571,6 +571,8 @@ fn release(shared: &Shared) {
 }
 
 /// Drain one wake's batch, present its newest frame, and apply the text field.
+/// The compositor thread sends its next frame only after this reports the
+/// batch's frames taken, once the newest is drawn (see [super::model::Pacer]).
 fn drain(hwnd: HWND, shared: &Shared) {
     if let Some(waker) = shared.waker.borrow().as_ref() {
         waker.rearm();
@@ -584,6 +586,19 @@ fn drain(hwnd: HWND, shared: &Shared) {
             .map_or_else(Vec::new, |rx| rx.try_iter().collect()),
         Err(_) => return,
     };
+    let taken = deliveries
+        .iter()
+        .filter(|delivery| matches!(delivery.message, Message::Frame(_)))
+        .count() as u64;
+    present_batch(hwnd, shared, deliveries);
+    if let Ok(waker) = shared.waker.try_borrow() {
+        if let Some(waker) = waker.as_ref() {
+            waker.took(taken);
+        }
+    }
+}
+
+fn present_batch(hwnd: HWND, shared: &Shared, deliveries: Vec<Delivery<ShmFrame>>) {
     let batch = match shared.life.try_borrow() {
         Ok(life) => sort(&life, deliveries),
         Err(_) => return,

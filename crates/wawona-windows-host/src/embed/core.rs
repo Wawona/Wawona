@@ -16,15 +16,15 @@
 //! presenter ([TextField]), which places and opens its IME context.
 
 use super::input::{Pending, Router, TextField};
-use super::model::{Delivery, Message, Scale, Session, SlotGuard, Toplevels, Unavailable};
+use super::model::{Delivery, Message, Pacer, Scale, Session, SlotGuard, Toplevels, Unavailable};
 use crate::frame::ShmFrame;
 use crate::input::HostInput;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
@@ -48,6 +48,8 @@ pub(crate) struct Waker {
     target: Arc<Mutex<isize>>,
     pending: Arc<AtomicBool>,
     message: u32,
+    /// Frames the presenter has taken from the queue, for [Pacer].
+    taken: Arc<AtomicU64>,
 }
 
 impl Waker {
@@ -56,6 +58,7 @@ impl Waker {
             target: Arc::new(Mutex::new(hwnd)),
             pending: Arc::new(AtomicBool::new(false)),
             message,
+            taken: Arc::new(AtomicU64::new(0)),
         }
     }
 
@@ -87,6 +90,18 @@ impl Waker {
     /// Called by the presenter before it drains.
     pub(crate) fn rearm(&self) {
         self.pending.store(false, Ordering::Release);
+    }
+
+    /// Called by the presenter once it has drawn what it drained: it took
+    /// `frames` frames, including superseded ones.
+    pub(crate) fn took(&self, frames: u64) {
+        if frames > 0 {
+            self.taken.fetch_add(frames, Ordering::AcqRel);
+        }
+    }
+
+    fn taken(&self) -> u64 {
+        self.taken.load(Ordering::Acquire)
     }
 
     /// Called by the presenter in WM_DESTROY.
@@ -239,6 +254,14 @@ fn run(
     let mut seq = 0u64;
     let mut router = Router::new(generation);
     let mut keyboard_focus = None;
+    let mut pacer = Pacer::new(Pacer::FALLBACK);
+    let mut shown_last = None;
+    // Commits not composited yet. Their buffers stay attached and unreleased
+    // until a frame copies them.
+    let mut held = Vec::new();
+    // Scene damage since the last frame, which the next frame carries.
+    let mut damage = Vec::new();
+    let mut full = true;
     while !stop.load(Ordering::Acquire) {
         while let Ok(command) = inbox.try_recv() {
             match command {
@@ -250,6 +273,7 @@ fn run(
                     size = (width, height);
                     scale = next;
                     core.set_output_size(width, height, next.factor());
+                    pacer.damage();
                 }
             }
         }
@@ -279,17 +303,39 @@ fn run(
         {
             waker.wake();
         }
-        let pending = core.take_pending_commits();
+        let commits = core.take_pending_commits();
         let scene = core.get_render_scene();
         let shown = tops.current();
+        if !commits.is_empty() || !scene.damage.is_empty() || shown != shown_last {
+            pacer.damage();
+        }
+        if shown != shown_last {
+            full = true;
+        }
+        shown_last = shown;
+        held.extend(commits);
+        damage.extend(scene.damage);
         let nodes: Vec<wawona::RenderNode> = scene
             .nodes
             .into_iter()
             .filter(|node| Some(node.window_id.id) == shown)
             .collect();
         let mut presented = Vec::new();
-        if let Some(id) = shown.filter(|_| !nodes.is_empty()) {
+        let now = Instant::now();
+        let drawable = shown.filter(|_| !nodes.is_empty());
+        if drawable.is_some() && !pacer.due(waker.taken(), now) {
+            // Unchanged, or the presenter has not taken the last frame yet.
+            continue;
+        }
+        if let Some(id) = drawable {
             seq = seq.saturating_add(1);
+            // A frame the presenter may draw instead of one it has not taken
+            // yet, or the first of a toplevel, is a full frame (no damage).
+            if full || pacer.behind(waker.taken()) {
+                damage.clear();
+            }
+            full = false;
+            let frame_damage = std::mem::take(&mut damage);
             match crate::desktop::composite_window(
                 &core,
                 id,
@@ -297,7 +343,7 @@ fn run(
                 String::new(),
                 seq,
                 scale.factor(),
-                &scene.damage,
+                &frame_damage,
             ) {
                 Ok(Some((frame, surfaces))) => {
                     presented = surfaces;
@@ -310,12 +356,19 @@ fn run(
                     {
                         break;
                     }
+                    pacer.sent(now);
                     waker.wake();
                 }
-                Ok(None) => {}
-                Err(reason) => eprintln!("[wawona-embed] dropped scene window={id}: {reason}"),
+                Ok(None) => pacer.idle(),
+                Err(reason) => {
+                    pacer.idle();
+                    eprintln!("[wawona-embed] dropped scene window={id}: {reason}");
+                }
             }
+        } else {
+            pacer.idle();
         }
+        let pending = std::mem::take(&mut held);
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u32);

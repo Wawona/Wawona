@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::runtime::display_basename;
 
@@ -358,6 +359,73 @@ impl Toplevels {
     }
 }
 
+/// Frame pacing between a compositor thread and its presenter.
+///
+/// The thread composites only when something changed and the presenter has
+/// taken every frame sent so far, and it answers frame callbacks only when it
+/// composites. A client that draws as fast as its frame callbacks come back
+/// is then paced by the presenter's swap chain. Without this the thread
+/// composited every turn, and each frame's posted wake reached the UI thread
+/// while it was still presenting the last one, so its queue never emptied:
+/// posted messages are dispatched ahead of input and paint, and the
+/// embedder's loop starved. A presenter that stops taking frames (hidden, or
+/// a lost wake) is sent one again every `fallback`.
+#[derive(Debug)]
+pub struct Pacer {
+    fallback: Duration,
+    dirty: bool,
+    sent: u64,
+    last_sent: Option<Instant>,
+}
+
+impl Pacer {
+    /// How often a frame is sent to a presenter that is not taking them.
+    pub const FALLBACK: Duration = Duration::from_millis(100);
+
+    pub const fn new(fallback: Duration) -> Self {
+        Self {
+            fallback,
+            dirty: false,
+            sent: 0,
+            last_sent: None,
+        }
+    }
+
+    /// Something that is presented changed: a commit, damage, a new toplevel,
+    /// or a new size or scale.
+    pub fn damage(&mut self) {
+        self.dirty = true;
+    }
+
+    /// Whether to composite now. taken: how many frames the presenter has
+    /// taken from the queue so far.
+    pub fn due(&self, taken: u64, now: Instant) -> bool {
+        self.dirty
+            && (taken >= self.sent
+                || self
+                    .last_sent
+                    .is_none_or(|last| now.saturating_duration_since(last) >= self.fallback))
+    }
+
+    /// Whether the presenter has not taken every frame sent: the next one
+    /// may be drawn in place of one it never saw.
+    pub fn behind(&self, taken: u64) -> bool {
+        taken < self.sent
+    }
+
+    /// A frame was composited and sent.
+    pub fn sent(&mut self, now: Instant) {
+        self.sent = self.sent.saturating_add(1);
+        self.dirty = false;
+        self.last_sent = Some(now);
+    }
+
+    /// Compositing produced nothing to send; wait for the next change.
+    pub fn idle(&mut self) {
+        self.dirty = false;
+    }
+}
+
 /// One embedded compositor per process. The guard frees the slot when the
 /// compositor thread that holds it ends.
 #[derive(Debug, Default)]
@@ -392,6 +460,53 @@ impl Drop for SlotGuard<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pacer_sends_only_after_a_change() {
+        let now = Instant::now();
+        let mut pacer = Pacer::new(Pacer::FALLBACK);
+        assert!(!pacer.due(0, now), "nothing changed");
+        pacer.damage();
+        assert!(pacer.due(0, now));
+        pacer.sent(now);
+        assert!(!pacer.due(1, now), "a sent frame clears the change");
+        pacer.damage();
+        pacer.idle();
+        assert!(!pacer.due(1, now), "an empty composite clears the change");
+    }
+
+    #[test]
+    fn pacer_waits_for_the_presenter_to_take_the_last_frame() {
+        let start = Instant::now();
+        let mut pacer = Pacer::new(Duration::from_millis(100));
+        pacer.damage();
+        pacer.sent(start);
+        pacer.damage();
+        let soon = start + Duration::from_millis(5);
+        assert!(!pacer.due(0, soon), "the last frame is still queued");
+        assert!(pacer.behind(0));
+        assert!(!pacer.behind(1));
+        assert!(pacer.due(1, soon), "the presenter took it");
+        assert!(pacer.due(2, soon), "superseded frames count as taken");
+    }
+
+    #[test]
+    fn pacer_resends_to_a_presenter_that_stopped_taking() {
+        let start = Instant::now();
+        let mut pacer = Pacer::new(Duration::from_millis(100));
+        pacer.damage();
+        pacer.sent(start);
+        pacer.damage();
+        assert!(!pacer.due(0, start + Duration::from_millis(99)));
+        assert!(pacer.due(0, start + Duration::from_millis(100)));
+        pacer.sent(start + Duration::from_millis(100));
+        pacer.damage();
+        assert!(
+            !pacer.due(1, start + Duration::from_millis(150)),
+            "two sent, one taken"
+        );
+        assert!(pacer.due(2, start + Duration::from_millis(150)));
+    }
 
     fn session() -> Session {
         Session {
