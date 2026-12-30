@@ -2405,7 +2405,7 @@ fn convert_pixels(pixels: &mut [u8], map: &wawona::ShmMap<'_>) {
     }
 }
 
-type SceneLayer = (wawona::SurfaceId, wawona::BufferId);
+pub(crate) type SceneLayer = (wawona::SurfaceId, wawona::BufferId);
 
 struct ScaledLayer {
     crop: wawona::ContentRect,
@@ -2419,7 +2419,7 @@ struct ScaledLayer {
     anchor_y: i32,
 }
 
-fn composite_window(
+pub(crate) fn composite_window(
     core: &wawona::WawonaCore,
     window_id: u64,
     nodes: &[wawona::RenderNode],

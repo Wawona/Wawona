@@ -1,9 +1,12 @@
 //! Wawona Windows compositor host as a library.
 //!
-//! The wawona-windows-host binary is a thin entry point over these modules.
-//! The portable parts ([frame], [runtime]) build and are tested on every
-//! host; everything that touches Win32 is Windows only.
+//! The wawona-windows-host binary is a thin entry point over these modules,
+//! and [embed] lets another application present a Wawona session inside its
+//! own window. The portable parts ([embed::model], [frame], [runtime]) build
+//! and are tested on every host; everything that touches Win32 is
+//! Windows only.
 
+pub mod embed;
 pub mod frame;
 pub mod runtime;
 
