@@ -2477,18 +2477,14 @@ component Wawona:
                                       section class=CompactCatalogSection:
                                         if wearStock:
                                           text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
-                                          button press=openSearch testId="watch-search-open" aria-label="Search machines" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
-                                            row align-items="center" gap=8 width="100%":
-                                              image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
-                                              text "Search" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
-                                          button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
-                                            row align-items="center" gap=8 width="100%":
-                                              image "symbol:settings" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
-                                              text "Settings" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
-                                          button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
-                                            row align-items="center" gap=8 width="100%":
-                                              image "symbol:more" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
-                                              text "More options" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
+                                          // Stock ButtonGroup: icon-only Search, Settings and More share one row under the title.
+                                          row gap=4 width="100%" testId="wear-machines-actions":
+                                            button press=openSearch testId="watch-search-open" aria-label="Search machines" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                              image "symbol:search" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                            button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                              image "symbol:settings" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                            button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" flex=1 min-width=0 min-height=52 padding=0 box-sizing="border-box":
+                                              image "symbol:more" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
                                         for m in shownMachines key=m.id:
                                           let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
