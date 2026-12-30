@@ -2424,9 +2424,11 @@ component Wawona:
                                           if tagFilter == tag.id:
                                             image "symbol:checkmark" alt="" width=13 height=13 flex-shrink=0 color="AccentColor"
                           scroll id=`content-${e.id}` flex=1 min-height=0 display=(isUltraCompact && watchMenuOpen ? "none" : "flex") flex-direction="column" testId="wawona-machines" background-color="-exact-grouped-background":
-                            if !(isUltraCompact && watchMenuOpen) && !(isUltraCompact && searchOpen):
+                            // Wear OS has no catalog band or filter bar: the title, actions and add
+                            // live in the list itself, like stock Wear Material 3.
+                            if !wearStock && !(isUltraCompact && watchMenuOpen) && !(isUltraCompact && searchOpen):
                               column padding=(isUltraCompact ? "0px" : "0px 16px 8px") box-sizing="border-box" width="100%":
-                                if isUltraCompact && !wearStock:
+                                if isUltraCompact:
                                   WatchCatalogBand(gap=10):
                                     button press=openAdd buttonStyle="bordered-prominent" testId="machine-add" aria-label="Add Machine" title="Add Machine" min-width=34 min-height=34 width=34 height=34 padding=0 flex-shrink=0:
                                       image "symbol:add" font-size="-exact-subheadline"
@@ -2453,7 +2455,7 @@ component Wawona:
                             if !(isUltraCompact && watchMenuOpen):
                               CatalogPager(start=pageStart, count=orderedMachines.length, overflow=catalogOverflow, previous=previousMachines, advance=nextMachines)
                             if !(isUltraCompact && watchMenuOpen):
-                              column padding=(usesAppleTabs ? "0px 0px 16px" : wearStock ? "10% 5.2% 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
+                              column padding=(usesAppleTabs ? "0px 0px 16px" : wearStock ? "10% calc(5.2% - 4px) 16px" : isUltraCompact ? "2px 4px 36px" : "8px 12px 16px") gap=(isUltraCompact ? 2 : 8) testId="wawona-machines-list-wrap":
                                 if !usesAppleTabs && !isUltraCompact:
                                   text font="-exact-footnote" color="-exact-secondary-label" testId="wawona-machines-subtitle" "Paired remotes · Wayland over the wire"
                                 if machinesNotice != "":
@@ -2475,31 +2477,34 @@ component Wawona:
                                       section class=CompactCatalogSection:
                                         if wearStock:
                                           text "Machines" role="heading" aria-level=1 testId="wear-machines-title" font="-exact-subheadline" color="-exact-label" text-align="center" width="100%"
-                                          button press=openSearch testId="watch-search-open" aria-label="Search machines" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                          button press=openSearch testId="watch-search-open" aria-label="Search machines" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
                                             row align-items="center" gap=8 width="100%":
                                               image "symbol:search" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
                                               text "Search" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
-                                          button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                          button press=watchOpenSettings testId="watch-settings-open" aria-label="Settings" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
                                             row align-items="center" gap=8 width="100%":
                                               image "symbol:settings" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
                                               text "Settings" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
-                                          button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" min-height=34 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
+                                          button press=openWatchMenu testId="watch-actions-open" aria-label="Machines menu" min-height=52 padding-block=4 padding-inline=6 width="100%" box-sizing="border-box":
                                             row align-items="center" gap=8 width="100%":
                                               image "symbol:more" alt="" width=15 height=15 flex-shrink=0 color="AccentColor"
                                               text "More options" font="-exact-subheadline" color="-exact-label" flex=1 text-align="left" line-clamp=1
                                         for m in shownMachines key=m.id:
                                           let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
                                           let statusText = connectionLabel(hasTab, m.kind, m.scope)
-                                          button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=34 padding-block=4 padding-inline=6 box-sizing="border-box":
+                                          button press=selectMachine(m.id) aria-selected=(machineId == m.id) testId=`wwn.machines.row.${m.id}` aria-label=`${m.name}, ${m.subtitle}, ${statusText}` min-height=(wearStock ? 52 : 34) padding-block=4 padding-inline=6 box-sizing="border-box":
                                             row align-items="center" gap=5 min-width=0 width="100%":
-                                              MachineIcon(icon=m.icon, size=14, color=tagColorFor(m.tag, tags))
+                                              MachineIcon(icon=m.icon, size=(wearStock ? 24 : 14), color=tagColorFor(m.tag, tags))
                                               column flex=1 min-width=0 gap=0 align-items="flex-start":
                                                 MatchName(
                                                   name=m.name,
                                                   query=queryNorm,
                                                   parts=highlightPartsOf(m.id, nameHighlights),
-                                                  wrap=true
+                                                  wrap=!wearStock
                                                 )
+                                                // Stock two-line Button: name, then the subtitle as its secondary label.
+                                                if wearStock:
+                                                  text m.subtitle font="-exact-footnote" color="-exact-secondary-label" line-clamp=1 min-width=0
                                   else:
                                     list listStyle="inset-grouped" flex=1 min-height=0 background-color="-exact-grouped-background" testId="wawona-machines-rows" aria-label="Machines":
                                       for group in (visiblePins.length == 0 ? ["Machines"] : unpinned.length == 0 ? ["Pinned"] : ["Pinned", "Machines"]) key=group:
@@ -2767,7 +2772,7 @@ component Wawona:
                             text "Done" color="AccentColor"
                         if !isWearable:
                           h1 "Settings" flex=1 min-width=0
-                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(page.platform == "wearos" ? "10% 5.2%" : isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
+                    scroll id=`content-${e.id}` flex=1 min-height=0 width="100%" testId="wawona-settings" background-color="-exact-grouped-background" padding=(page.platform == "wearos" ? "10% calc(5.2% - 4px)" : isUltraCompact ? "2px 4px 36px" : "0px") box-sizing="border-box":
                       SettingsCatalogList(
                         active=(usesAppleTabs && top(nav).name == "section" ? sectionId : ""),
                         open=openSection,
@@ -3009,6 +3014,7 @@ component SettingsCatalogRow:
     native: bool
     compact: bool
     showChevron: bool
+  resource rowPage = exactPage() as shape Page
   view:
     let selected = active == id
     let tint = settingsSectionTint(id)
@@ -3019,7 +3025,7 @@ component SettingsCatalogRow:
           SettingsSectionIcon(id=id, size=16, color=(selected ? "AccentColorText" : tint))
           text label font="-exact-subheadline" color=(selected ? "AccentColorText" : "-exact-label")
     elif compact:
-      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="7px 6px" min-height=34 width="100%" box-sizing="border-box":
+      button press=open(id) testId=`settings-section-${id}` aria-label=label aria-selected=selected padding="7px 6px" min-height=(rowPage.platform == "wearos" ? 52 : 34) width="100%" box-sizing="border-box":
         row align-items="center" gap=8 width="100%":
           SettingsSectionIcon(id=id, size=15, color=tint)
           text label font="-exact-subheadline" color="-exact-label" flex=1 text-align="left"
