@@ -2515,7 +2515,8 @@ component Wawona:
                                             // icon-only Command 70 dp high is what the native host paints as the stock EdgeButton.
                                             if !searchOpen:
                                               button press=openAdd testId="machine-add" aria-label="Add Machine" min-height=70 padding=0 box-sizing="border-box":
-                                                image "symbol:add" alt="" width=24 height=24 flex-shrink=0 color="-exact-label"
+                                                // The EdgeButton's container is the accent (primary); its ink is the text on it.
+                                                image "symbol:add" alt="" width=24 height=24 flex-shrink=0 color="AccentColorText"
                                         else:
                                           for m in shownMachines key=m.id:
                                             let hasTab = canPresentMachine && machineHasClientTab(m.id, clientTabEncs) && (!isWearable || (activePresenterMatches && tabMachineId(activeClientTab) == m.id))
