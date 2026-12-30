@@ -6,7 +6,7 @@ repo = "https://github.com/Wawona/exact.git"
 branch = "ben/linux-reconcile-1229"
 base_branch = "exact3-upstream-base"
 base_commit = "040fb9ae6c"
-pinned_commit = "ed554bc313f115848ba40799c46436bd751b2a71"
+pinned_commit = "670e55aa729e8c741b25018f3f4671e7092370ae"
 pr_number = 3
 hermes_registry = "js/api/src/hermes.rs"
 

@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: ed554bc313f115848ba40799c46436bd751b2a71
+          ref: 670e55aa729e8c741b25018f3f4671e7092370ae
           path: exact-candidate
           persist-credentials: false
       # Materialize only the two immutable legacy ABI files by Git transport.
@@ -227,6 +227,50 @@ jobs:
           cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
           cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
+      - name: Preserve minimal compiled native closure before product admission
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/debug"
+          dir=pre-admission-native
+          mkdir -p "$dir/core" "$dir/guest" "$dir/exact"
+          cp .build/backend/linux/lib/libwawona.so "$dir/core/"
+          cp "$base/wawona-bridge-host" "$base/wawona-bridge-wayland-guest" "$base/examples/web-shm-client" "$base/examples/linux_native_cpu_producer" "$dir/guest/"
+          cp exact-candidate/target/debug/exact exact-candidate/target/debug/linux-sdk-receipt.json "$dir/exact/"
+          cp exact-candidate/target/debug/linux-sdk/script-Provider.lock "$dir/exact/"
+          git rev-parse HEAD > "$dir/wawona-source-sha.txt"
+          git ls-tree --full-tree -r HEAD > "$dir/wawona-git-tree.txt"
+          git -C exact-candidate rev-parse HEAD > "$dir/exact-source-sha.txt"
+          git -C exact-candidate rev-parse HEAD^{tree} > "$dir/exact-tree.txt"
+          rustup run nightly-2026-10-23 rustc -vV > "$dir/wawona-rustc.txt"
+          rustup run 1.100.1 rustc -vV > "$dir/exact-rustc.txt"
+          sha256sum Cargo.lock exact-candidate/Cargo.lock apps/wawona-exact3/app.contract apps/wawona-exact3/app.json exact3-integration.toml > "$dir/source-inputs-sha256.txt"
+          cp evidence/core-build.json evidence/core-sha256.txt evidence/bridge-real-binaries.sha256 evidence/native-producer-sha256.txt evidence/sdk.json evidence/framebuffer-sha.txt evidence/terminal-abi-sha.txt evidence/toolkit.txt "$dir/"
+          # Source SDK is reproducibly regenerated from immutable Exact source +
+          # CLI + reviewed lock/receipt; no full repository or Cargo cache archive.
+          (cd "$dir" && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../pre-admission-SHA256SUMS)
+          mv pre-admission-SHA256SUMS "$dir/SHA256SUMS"
+          (cd "$dir" && sha256sum -c SHA256SUMS)
+          tar -C "$dir" -cf - . | gzip -1 > pre-admission-native.tar.gz
+          test "$(stat -c %s pre-admission-native.tar.gz)" -le 167772160
+          sha256sum pre-admission-native.tar.gz > evidence/pre-admission-native-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-pre-admission-native-reuse
+          path: pre-admission-native.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - name: Verify typed host surface source and real native provider worker
+        working-directory: exact-candidate
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+          CARGO_INCREMENTAL: '0'
+        run: |
+          set -euo pipefail
+          cargo test --locked -p exact-linux-api --features providers,script linux_host_surface_source 2>&1 | tee ../evidence/host-surface-api-tests.txt
+          grep -q '3 passed; 0 failed' ../evidence/host-surface-api-tests.txt
+          cargo test --locked -p exact-cli seeded_linux_native_view_keeps_its_checked_app_worker -- --nocapture 2>&1 | tee ../evidence/host-surface-provider-test.txt
+          grep -q '1 passed; 0 failed' ../evidence/host-surface-provider-test.txt
       - name: Stage actual Wawona Contract and generated Linux module
         run: |
           set -euo pipefail
@@ -346,6 +390,8 @@ jobs:
           set -euo pipefail
           cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --lib root_settings -- --nocapture 2>&1 | tee ../evidence/root-settings-tests.txt
           grep -Eq '[1-9][0-9]* passed; 0 failed' ../evidence/root-settings-tests.txt
+          cargo test --locked --offline -p exact-linux --features providers,script,wayland-desktop --test desktop seeded_data_windows_keep_host_facts_out_of_the_transport -- --nocapture 2>&1 | tee ../evidence/host-surface-https-test.txt
+          grep -q '1 passed; 0 failed' ../evidence/host-surface-https-test.txt
       - name: Hash actual evidence
         if: always()
         run: |
