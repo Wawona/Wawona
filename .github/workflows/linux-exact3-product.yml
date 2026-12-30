@@ -439,7 +439,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - id: binary_download
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -462,8 +462,10 @@ jobs:
           mkdir -p evidence
           exec > >(tee -a "$RUNNER_TEMP/linux-layout-observer-proof/verify-frozen.log") 2>&1
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = 7c17d9cdc4876547c91b3227b05e2013adc9b65b
-          test "$(git rev-parse HEAD^^)" = "$base"
+          test "$(git rev-parse HEAD^)" = 5c120c6aaaa1cb30c531aaeeabaac8840d88683d
+          test "$(git rev-parse HEAD^^)" = 7c17d9cdc4876547c91b3227b05e2013adc9b65b
+          test "$(git rev-parse HEAD^^^)" = "$base"
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
           git diff --name-only "$base" HEAD | tee observer-changed-files.txt
           printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh | sort | diff - observer-changed-files.txt

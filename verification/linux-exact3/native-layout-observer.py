@@ -59,7 +59,7 @@ def observe(api):
             if len(nodes)>=3000 or obj is None: raise RuntimeError("incomplete AT-SPI tree")
             record=api["describe"](obj)
             state=obj.getState()
-            record.update(path=path,window=ext(obj,sp.WINDOW_COORDS),screen=ext(obj,sp.SCREEN_COORDS),
+            record.update(path=path,window=ext(obj,sp.WINDOW_COORDS),screen=ext(obj,sp.DESKTOP_COORDS),
                 selected=state.contains(sp.STATE_SELECTED),focused=state.contains(sp.STATE_FOCUSED),
                 checked=state.contains(sp.STATE_CHECKED),expanded=state.contains(sp.STATE_EXPANDED))
             nodes.append(record)
@@ -179,7 +179,7 @@ def observe(api):
         record={"event":"stable native layout","route":route,"width":target,"frame":actual,
           "captureSha256":hashlib.sha256(p.read_bytes()).hexdigest(),"stableAttempts":attempt+1,
           "observedAppPid":expected_pid,"rootFrame":b[0],"verifiedRouteState":after_route,
-          "coordinateSpace":"WINDOW_COORDS relative to GTK frame; SCREEN_COORDS recorded as reported, not assumed global on Wayland",
+          "coordinateSpace":"WINDOW_COORDS relative to GTK frame; DESKTOP_COORDS (screen-relative) recorded as reported, not assumed global on Wayland",
           "showingRectangles":sum(api["visible"](r) and r["window"] is not None for r in b)}
         if route=="client":
             images=[r for r in b if api["visible"](r) and r["role"]=="image" and r["name"]=="Wayland frame stream, read-only"]
