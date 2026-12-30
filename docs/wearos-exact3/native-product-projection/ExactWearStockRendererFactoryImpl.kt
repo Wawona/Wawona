@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
@@ -95,13 +94,14 @@ private class StockRenderer(
                 val viewport = viewportHeightPx
                 val scheme = dynamicColorScheme(LocalContext.current) ?: MaterialTheme.colorScheme
                 MaterialTheme(colorScheme = scheme) {
-                    // Exact placed and scrolls the row. On a round screen the stock
-                    // Wear transformation (the TransformingLazyColumn spec) scales and
-                    // fades it near the top and bottom edges, using its position in
-                    // Exact's viewport. Exact's layout is not changed by it, and square
-                    // screens keep full-width rows with no transformation.
+                    // Exact placed and scrolls the row. The stock Wear transformation
+                    // (the TransformingLazyColumn spec) scales and fades it near the top
+                    // and bottom edges, using its position in Exact's viewport, on round
+                    // and square alike, as the stock reference measures (square: 220 px
+                    // at the bottom edge against 320 px mid-screen, run 52683956162).
+                    // Exact's layout is not changed by it.
                     val b = placed.bounds
-                    val transformation = if (LocalConfiguration.current.isScreenRound && viewport > 0) {
+                    val transformation = if (viewport > 0) {
                         val transform = rememberExactWearRowTransform(
                             ExactWearRowFrame(b.top.toFloat(), b.bottom.toFloat(), 0f, viewport.toFloat()),
                         )

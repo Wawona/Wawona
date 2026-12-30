@@ -1,7 +1,8 @@
 name: Wawona Wear product APK with committed identity fix (eifel)
 # Rebuilds the stock-native Wear product APK from Exact eifel/wear-identity-fix
 # (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738) and the
-# product a06283f5 (4c0c672e plus the stock Wear OS list structure; its Plan is
+# product d30461f0 (4c0c672e plus the stock Wear OS list structure a06283f5 and
+# stock margins and two-line rows; its Plan is
 # built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
 on:
   push:
@@ -244,19 +245,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p proof
-          # Stock Wear OS list structure (eifel/wear-stock-contract) on the approved
-          # back-selector product 4c0c672e; only app.contract changes.
-          product=a06283f54fb60b469371f1aa6e787600d6a52081
+          # Stock Wear OS list structure a06283f5, then stock margins and two-line rows
+          # d30461f0 (eifel/wear-stock-contract), on the approved back-selector
+          # product 4c0c672e; only app.contract changes.
+          product=d30461f0db557aa545c8e2536605c6fc8d03d6ed
+          stock=a06283f54fb60b469371f1aa6e787600d6a52081
           parent=4c0c672e8a97a38c6e808922c1898a8725791df4
           base=280e3ddaf630dafd9bc61672925cf720cdaa1437
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           git init product
           git -C product remote add origin https://github.com/Wawona/Wawona.git
-          git -C product fetch --depth=2 origin "$product"
+          git -C product fetch --depth=3 origin "$product"
           git -C product fetch --depth=1 origin "$base"
           git -C product checkout --detach "$product"
           test "$(git -C product rev-parse HEAD)" = "$product"
-          test "$(git -C product rev-parse HEAD^)" = "$parent"
+          test "$(git -C product rev-parse HEAD^)" = "$stock"
+          test "$(git -C product rev-parse HEAD^^)" = "$parent"
           test "$(git -C product diff --name-only "$parent" "$product")" = apps/wawona-exact3/app.contract
           git -C product diff "$parent" "$product" -- apps/wawona-exact3/app.contract > proof/stock-wear-contract.diff
           git -C product rev-parse "$parent:apps/wawona-exact3/app.contract" > proof/parent-contract-blob.txt
@@ -716,24 +720,27 @@ jobs:
               assert m["scroll"]["maxRowMovePx"]>=8 or m["scroll"]["rowsEntered"],m["scroll"]
           def painted(*ms_):
               return [r for m in ms_ for p in ("before","after") for r in m[p]["rows"] if r.get("paintedWidthPx")]
-          # Round: rows near the top/bottom edge paint narrower than rows in the middle,
-          # and the renderer reports the stock spec's scale below 1 there.
-          rows=painted(mr,sr)
-          mid=[r["paintedWidthPx"] for r in rows if 0.35<=r["centerYFraction"]<=0.65]
-          edge=[r for r in rows if r["centerYFraction"]<0.2 or r["centerYFraction"]>0.8]
-          assert mid and edge,{"mid":mid,"edge":[(e["label"],e["centerYFraction"]) for e in edge]}
-          assert all(e["paintedWidthPx"] < 0.97*max(mid) for e in edge),{"mid":max(mid),"edge":[(e["label"],e["centerYFraction"],e["paintedWidthPx"]) for e in edge]}
-          scales=[t["scale"] for m in (mr,sr) for t in m.get("rowTransforms",{}).values()]
-          assert scales and min(scales)<0.97 and max(scales)==1.0,scales
-          # Square: no circular scaling; every fully visible row paints its full width.
-          for m in (ms,ss):
-              assert not m.get("rowTransforms"),m.get("rowTransforms")
-          for r in painted(ms,ss):
-              if r["fullyVisible"]:
-                  assert abs(r["paintedWidthPx"]-r["widthPx"])<=2,r
+          # Both shapes follow the stock Wear OS reference (docs/wearos-reference/SPEC.md,
+          # run 52683956162): rows near the top/bottom edge paint narrower than rows in
+          # the middle (square 220 px at y 0.97 against 320 px mid-screen), the renderer
+          # reports the stock spec's scale below 1 there, and middle rows keep stock's
+          # 5.2% side margins (406 px of 454 round, 320 px of 360 square).
+          # Square scaling follows Alex's direction to match native Wear feel; it
+          # replaces the earlier square "no scaling, full width" check.
+          def stock_edges(shape, ms_, stock_mid):
+              rows=painted(*ms_)
+              mid=[r["paintedWidthPx"] for r in rows if 0.35<=r["centerYFraction"]<=0.65]
+              edge=[r for r in rows if r["centerYFraction"]<0.2 or r["centerYFraction"]>0.8]
+              assert mid and edge,{shape:{"mid":mid,"edge":[(e["label"],e["centerYFraction"]) for e in edge]}}
+              assert all(e["paintedWidthPx"] < 0.97*max(mid) for e in edge),{shape:{"mid":max(mid),"edge":[(e["label"],e["centerYFraction"],e["paintedWidthPx"]) for e in edge]}}
+              assert abs(max(mid)-stock_mid)<=4,{shape:{"mid":max(mid),"stock":stock_mid}}
+              scales=[t["scale"] for m in ms_ for t in m.get("rowTransforms",{}).values()]
+              assert scales and min(scales)<0.97 and max(scales)==1.0,{shape:scales}
+          stock_edges("round",(mr,sr),406)
+          stock_edges("square",(ms,ss),320)
           widths={"roundMachines":sorted({r["widthPx"] for r in painted(mr)}),"roundSettings":sorted({r["widthPx"] for r in painted(sr)}),
                   "squareMachines":sorted({r["widthPx"] for r in painted(ms)}),"squareSettings":sorted({r["widthPx"] for r in painted(ss)})}
-          print(json.dumps({"round":round_,"square":square,"roundList":mr,"squareList":ms,"roundSettingsList":sr,"squareSettingsList":ss,"rowBoundsWidths":widths,"qualification":"rebuilt APK from committed Exact round-fill commit; native lists measured before/after real swipes; round edge scaling measured from screenshots and renderer scale; Wayland not asserted"},indent=2))
+          print(json.dumps({"round":round_,"square":square,"roundList":mr,"squareList":ms,"roundSettingsList":sr,"squareSettingsList":ss,"rowBoundsWidths":widths,"qualification":"rebuilt APK from committed Exact round-fill commit; native lists measured before/after real swipes; stock edge scaling and margins measured on both shapes from screenshots and renderer scale; Wayland not asserted"},indent=2))
           PY
           echo 'rebuilt stock native Wawona Wear APK (Exact eifel/wear-identity-fix) launched on real round and square Wear emulators; watch menu present, one admitted native list, round fill and edge scaling measured, density/scroll measured; Wayland not asserted' > proof/status.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
