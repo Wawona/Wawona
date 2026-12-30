@@ -4,6 +4,12 @@ import math
 import hashlib
 from pathlib import Path
 import runpy
+import re
+import struct
+import os
+import stat
+import zlib
+import subprocess
 import time
 
 WIDTHS = (540,900,1280,900,540)
@@ -152,6 +158,300 @@ def strict_header_witness(nodes, selected, pane, profile, frame_name="Wawona"):
     if not admitted(help_label):issues.append("missing or clipped connection help label")
     return {"qualified":not issues,"issues":issues,"title":title,"subtitle":subtitle,
             "commands":commands,"help":help_label,"selected":selected,"glyphRasterAcceptance":False}
+
+def stable_tree_hash(nodes):
+    fields=("path","name","role","window","selected","checked","focused","expanded",
+            "enabled","description","visible","showing")
+    values=[[r.get(k) for k in fields] for r in nodes]
+    return hashlib.sha256(json.dumps(values,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+
+def capture_native_fixture(shot,path,capture_id,trace,nodes_before):
+    """One actual new root-window screenshot, never an existing evidence file."""
+    path=Path(path)
+    if path.exists() or path.is_symlink():raise RuntimeError("capture path already exists")
+    trace_end=trace.stat().st_size
+    start_wall=time.time_ns();start_mono=time.monotonic_ns()
+    shot(path)
+    end_mono=time.monotonic_ns();end_wall=time.time_ns()
+    st=path.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not start_wall<=st.st_mtime_ns<=end_wall or end_mono<=start_mono:
+        raise RuntimeError("stale/nonregular native capture")
+    return {"id":capture_id,"file":path.name,"inode":st.st_ino,"device":st.st_dev,"mtimeNs":st.st_mtime_ns,
+            "size":st.st_size,"wallStartNs":start_wall,"wallEndNs":end_wall,"monoStartNs":start_mono,"monoEndNs":end_mono,
+            "traceEndBeforeShot":trace_end,"beforeTreeSha256":stable_tree_hash(nodes_before)}
+
+def valid_native_png(capture,meta,expected_id,expected_sha,screen,nodes,decode_pixels):
+    """Strict PNG framing/CRC plus actual complete existing ImageMagick decode."""
+    try:
+        if meta.get("id")!=expected_id or meta.get("file")!=capture.name:return False
+        st=capture.lstat()
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or (st.st_ino,st.st_dev,st.st_size,st.st_mtime_ns)!=(meta["inode"],meta["device"],meta["size"],meta["mtimeNs"]):return False
+        if not 8<st.st_size<=16*1024*1024 or not meta["wallStartNs"]<=st.st_mtime_ns<=meta["wallEndNs"] or not 0<meta["monoStartNs"]<meta["monoEndNs"]:return False
+        if meta["beforeTreeSha256"]!=stable_tree_hash(nodes) or meta["afterTreeSha256"]!=stable_tree_hash(nodes):return False
+        image=capture.read_bytes()
+        if not image.startswith(b"\x89PNG\r\n\x1a\n") or hashlib.sha256(image).hexdigest()!=expected_sha:return False
+        pos=8;dimensions=None;seen_data=False;ended=False
+        while pos<len(image):
+            if pos+12>len(image):return False
+            length=struct.unpack(">I",image[pos:pos+4])[0];kind=image[pos+4:pos+8];finish=pos+12+length
+            if finish>len(image):return False
+            payload=image[pos+8:pos+8+length]
+            if zlib.crc32(kind+payload)&0xffffffff!=struct.unpack(">I",image[pos+8+length:finish])[0]:return False
+            if pos==8:
+                if kind!=b"IHDR" or length!=13:return False
+                dimensions=struct.unpack(">II",payload[:8])
+                if dimensions!=tuple(screen) or not (0<dimensions[0]<=8192 and 0<dimensions[1]<=8192):return False
+            elif kind==b"IHDR":return False
+            if kind==b"IDAT":seen_data=True
+            if kind==b"IEND":
+                if length!=0 or finish!=len(image):return False
+                ended=True;break
+            pos=finish
+        if not ended or not seen_data:return False
+        w,h,pixels=decode_pixels(capture)
+        return (w,h)==tuple(screen) and len(pixels)==w*h*3
+    except (OSError,ValueError,RuntimeError,KeyError,TypeError,struct.error,subprocess.CalledProcessError):return False
+
+def qualify_fixture_scalar_header(header,nodes,pane,capture,expected_sha,trace,begin,end,width,meta,expected_id,screen,decode_pixels,baseline=None):
+    """Only real text-only native scalar snapshots can replace the AX child.
+
+    The AX action still has to be individually named, unique, mapped and
+    fully contained. Correlate the latest actual frame/visit/target to the
+    same screenshot hash, exact GTK allocation and authored Text child.
+    Existing product (icon+text) gates never enter this helper.
+    """
+    from copy import deepcopy
+    result=deepcopy(header)
+    failed=lambda reason:{**result,"qualified":False,"scalarSnapshotProof":{"qualified":False,"reason":reason}}
+    if not pane or not fully_contained(nodes,pane,"Flex Scroll Geometry"):
+        return failed("no actual exclusive fixture pane")
+    if not trace.is_file() or not valid_native_png(capture,meta,expected_id,expected_sha,screen,nodes,decode_pixels):
+        return failed("missing/stale/malformed actual screenshot, decode, dimensions or capture identity")
+    # Evidence must have been emitted before the new screenshot, not afterward.
+    if trace.stat().st_size>64*1024*1024 or not 0<=begin<meta.get("traceEndBeforeShot",-1)<=end<=trace.stat().st_size:
+        return failed("bad actual capture interval")
+    end=meta["traceEndBeforeShot"]
+    with trace.open("rb") as source:
+        source.seek(begin);raw=source.read(end-begin)
+    if b"exact-gtk-geometry truncated" in raw or b"stage=gtk-native-scroll-truncated" in raw:return failed("truncated native trace")
+    if not raw.endswith(b"\n"):return failed("partial native trace line at capture boundary")
+    prefix=b"exact-gtk-geometry "
+    try:lines=[l.decode("utf-8") for l in raw.splitlines() if l.startswith(prefix)]
+    except UnicodeDecodeError:return failed("malformed native geometry trace")
+    by_id={}
+    # Reject actual host diagnostics even if they have no id= field (for
+    # example the stale=true pending=… painted=… receipt). Do not silently
+    # choose an older successful row while a failed/unknown one is present.
+    sized={"gtk-adjustment-page-size","worker-action-size"}
+    identified={"worker-scene":("controls=","truncated="),"worker-scene-node":("target=","control_rect="),
+                "scene-node":("node=","generation=","parent=","local_rect="),"scene-end":("visited=","truncated="),
+                "gtk-before-arrange":("controls=","truncated="),"gtk-after-arrange":("controls=","truncated="),
+                "gtk-before-arrange-node":("target=","rect="),"gtk-after-arrange-node":("target=","rect="),
+                "gtk-pending":("sampled_widgets=","truncated="),"gtk-after-paint":("rendered=","window=","body="),
+                "gtk-after-paint-node":("target=","allocated=","bounds=","allocation="),
+                "gtk-after-paint-caption":("target=","valid=","allocation=","caption_box=","ink=","logical=","lines=","ellipsized="),
+                "gtk-native-scroll-baseline":("signature=",),
+                "gtk-native-scroll-request":("native_epoch=","requested=","signature="),
+                "gtk-native-scroll-painted":("native_epoch=","window=","body=","signature="),
+                "gtk-native-scroll-caption":("native_epoch=","target=","valid=","bounds=","allocation=","caption_box=","ink=","logical=","lines=","ellipsized=")}
+    for line in lines:
+        if any(flag in line for flag in (" stale=true "," reason=retired-"," truncated=true"," rendered=false"," absent_scene_node=true")):
+            return failed("stale/retired/truncated native diagnostic in capture interval")
+        if not re.fullmatch(r"exact-gtk-geometry t_us=\d+ stage=[a-z-]+ .+",line):
+            return failed("unknown/partial native diagnostic in capture interval")
+        stage=re.search(r"\bstage=([a-z-]+) ",line)[1]
+        if stage in sized:
+            if not re.search(r"\bsize=\d+,\d+$",line):return failed("partial native size diagnostic")
+            continue
+        m=re.search(r"\bstage=([a-z-]+) id=(\d+)\b",line)
+        if stage not in identified or not m or int(m[2])<=0 or any(f" {field}" not in line for field in identified[stage]):
+            return failed("unknown/partial native receipt diagnostic")
+        by_id.setdefault(int(m[2]),{}).setdefault(m[1],[]).append(line)
+    def four(raw):
+        try:r=tuple(float(v.strip()) for v in raw.split(","))
+        except ValueError:return None
+        return r if valid_rect(r) else None
+    def field(line,key):
+        m=re.search(r"\b"+key+r"=\(([^()]*)\)",line)
+        return four(m[1]) if m else None
+    def target_of(line):
+        m=re.search(r"\btarget=\((\d+), (\d+), (\d+)\)",line)
+        return tuple(map(int,m.groups())) if m else None
+    if baseline is not None:
+        immutable=baseline.get("scalarSnapshotProof",{})
+        rid=immutable.get("nativeReceipt")
+        signature=immutable.get("nativeScrollBaseline")
+        if not immutable.get("qualified") or not signature or set(by_id)!={rid}:
+            return failed("scroll receipt is not the same independently verified immutable revision")
+        st=by_id[rid]
+        if any(st.get(k) for k in ("worker-scene","gtk-before-arrange","gtk-after-arrange","gtk-after-paint","gtk-native-scroll-baseline")):
+            return failed("scroll-only capture unexpectedly changed worker revision")
+        req={}
+        for line in st.get("gtk-native-scroll-request",[]):
+            m=re.search(r"\bnative_epoch=(\d+) requested=(\d+) signature=(.+)$",line)
+            if not m or int(m[1]) in req:return failed("ambiguous native scroll request")
+            req[int(m[1])]=(int(m[2]),m[3],line)
+        if not req or not any(v[1]!=signature for v in req.values()):
+            return failed("no actual adjustment movement")
+        if list(req)!=sorted(req) or min(req)<=0:return failed("non-monotonic native scroll epoch requests")
+        # A later unrequested paint/caption is not evidence of the last
+        # requested epoch. Coalesced intermediate requests may lack a paint,
+        # but every actual paint and caption must have its own prior request.
+        paint_by_epoch={}
+        for line in st.get("gtk-native-scroll-painted",[]):
+            m=re.search(r"\bnative_epoch=(\d+)\b",line)
+            if not m:return failed("partial native scroll paint epoch")
+            e=int(m[1])
+            if e not in req or e in paint_by_epoch or req[e][0]<=0 or lines.index(req[e][2])>=lines.index(line):
+                return failed("unknown/unrequested or duplicate native scroll paint epoch")
+            if not line.endswith(" signature="+req[e][1]):return failed("native scroll paint signature differs from request")
+            paint_by_epoch[e]=line
+        caption_keys=set()
+        for line in st.get("gtk-native-scroll-caption",[]):
+            m=re.search(r"\bnative_epoch=(\d+)\b",line);t=target_of(line)
+            if not m or not t:return failed("partial native scroll caption epoch")
+            e=int(m[1]);k=(e,t)
+            if e not in paint_by_epoch or k in caption_keys or lines.index(paint_by_epoch[e])>=lines.index(line):
+                return failed("unknown/unrequested or duplicate native scroll caption epoch")
+            caption_keys.add(k)
+        epoch=max(req)
+        if req[epoch][0]<=0 or req[epoch][1]!=signature:
+            return failed("native restored adjustments do not match baseline")
+        paints=[l for l in st.get("gtk-native-scroll-painted",[]) if re.search(rf"\bnative_epoch={epoch}\b",l)]
+        if len(paints)!=1 or f"window={width},900 body={width},{int(pane['window'][3])} signature={signature}" not in paints[0] or lines.index(req[epoch][2])>=lines.index(paints[0]):
+            return failed("no fresh native after-paint at restored adjustment epoch")
+        proof={}
+        for name,caption in STRESS["buttons"]:
+            command=result["commands"].get(name,{})
+            if command.get("qualified") and command.get("caption"):continue
+            action=command.get("action")
+            prior=baseline.get("commands",{}).get(name,{}).get("nativeScalarWitness")
+            if not action or name!=caption or action["name"]!=name or not fully_contained(nodes,action,"Flex Scroll Geometry") or not descendant(action,pane) or not contains(pane["window"],action["window"]) or any(n["role"]=="label" and descendant(n,action) for n in nodes) or not prior:
+                return failed("restored action did not retain its exact authored scalar owner: "+name)
+            target=tuple(prior["target"])
+            found=[l for l in st.get("gtk-native-scroll-caption",[]) if target_of(l)==target and re.search(rf"\bnative_epoch={epoch}\b",l)]
+            if len(found)!=1 or lines.index(found[0])<=lines.index(paints[0]) or " valid=true " not in found[0] or not found[0].endswith(" ellipsized=false"):
+                return failed("missing/stale/ellipsized fresh native scroll snapshot: "+name)
+            line=found[0];b=re.search(r"\bbounds=Some\(\(([^()]*)\)\)",line)
+            allocation=field(line,"allocation");box=field(line,"caption_box");ink=field(line,"ink");logical=field(line,"logical")
+            count=re.search(r"\blines=(\d+)\b",line)
+            if not b or four(b[1])!=tuple(action["window"]) or allocation!=(0,0,*action["window"][2:]) or box!=tuple(prior["captionRect"]) or not contains(allocation,box) or not contains(box,ink) or not contains(box,logical) or not count or int(count[1])!=prior["lines"]:
+                return failed("changed allocation/geometry in restored actual caption: "+name)
+            proof[name]={**prior,"nativeEpoch":epoch,"actualSnapshot":line,"captureSha256":expected_sha,
+                         "traceIntervalSha256":hashlib.sha256(raw).hexdigest(),"ink":ink,"logical":logical}
+        if not proof:return failed("no fresh actual native scalar caption")
+        for name,w in proof.items():
+            issue="missing, duplicate, clipped action or complete caption: "+name
+            if result["issues"].count(issue)!=1:return failed("original restored failure identity changed")
+            result["issues"].remove(issue);result["commands"][name].update(qualified=True,nativeScalarWitness=w)
+        result["qualified"]=not result["issues"]
+        result["scalarSnapshotProof"]={"qualified":result["qualified"],"nativeReceipt":rid,"nativeEpoch":epoch,
+            "nativeScrollBaseline":signature,"traceRange":[begin,end],"captureSha256":expected_sha,
+            "commandCount":len(proof),"rawTraceIntervalSha256":hashlib.sha256(raw).hexdigest(),
+            "note":"Fresh actual native after-paint with same independently proven immutable worker receipt."}
+        return result
+    painted=[receipt for receipt,st in by_id.items() if st.get("gtk-after-paint")]
+    if not painted:return failed("no new painted native receipt")
+    rid=max(painted);st=by_id[rid]
+    if rid!=max(by_id):return failed("newer native receipt not yet painted")
+    stages=("worker-scene","scene-end","gtk-before-arrange","gtk-after-arrange","gtk-pending","gtk-after-paint")
+    if any(len(st.get(stage,[]))!=1 for stage in stages) or any("truncated=true" in st[stage][0] for stage in stages):
+        return failed("incomplete latest native receipt")
+    if [lines.index(st[stage][0]) for stage in stages]!=sorted(lines.index(st[stage][0]) for stage in stages):
+        return failed("out-of-order native receipt")
+    for start,field,children in (("worker-scene","controls","worker-scene-node"),("scene-end","visited","scene-node"),
+                                ("gtk-before-arrange","controls","gtk-before-arrange-node"),
+                                ("gtk-after-arrange","controls","gtk-after-arrange-node"),("gtk-pending","sampled_widgets","gtk-after-paint-node")):
+        m=re.search(r"\b"+field+r"=(\d+)\b",st[start][0])
+        if not m or int(m[1])<=0 or int(m[1])!=len(st.get(children,[])):
+            return failed("incomplete node ledger: "+start)
+    expected=f"rendered=true window={width},900 body={width},{int(pane['window'][3])} "
+    if expected not in st["gtk-after-paint"][0]:
+        return failed("latest viewport or native paint mismatch")
+    def f32(n):return struct.unpack("f",struct.pack("f",n))[0]
+    def pixel(n):return math.floor(n+.5) if n>=0 else math.ceil(n-.5)
+    def snap(r):
+        if not valid_rect(r):return None
+        x,y,w,h=r;left,top=pixel(x),pixel(y)
+        try:return left,top,pixel(f32(x+w))-left,pixel(f32(y+h))-top
+        except (OverflowError,struct.error):return None
+    baseline_rows=st.get("gtk-native-scroll-baseline",[])
+    if len(baseline_rows)!=1 or lines.index(baseline_rows[0])<=lines.index(st["gtk-after-paint"][0]) or " signature=" not in baseline_rows[0]:
+        return failed("missing actual immutable receipt native adjustment baseline")
+    scroll_signature=baseline_rows[0].split(" signature=",1)[1]
+    if not scroll_signature or any(st.get(k) for k in ("gtk-native-scroll-request","gtk-native-scroll-painted","gtk-native-scroll-caption")):
+        return failed("native scrolling changed after the immutable baseline capture")
+    proof={}
+    for name,caption in STRESS["buttons"]:
+        command=result["commands"].get(name,{})
+        if command.get("qualified") and command.get("caption"):
+            # A genuine retained Label already passes the original strict
+            # rule. Scalar proof is only needed for actual no-child buttons.
+            continue
+        action=command.get("action")
+        if name!=caption or not action or action["name"]!=name or not fully_contained(nodes,action,"Flex Scroll Geometry") or not descendant(action,pane) or not contains(pane["window"],action["window"]):
+            return failed("missing/ambiguous/clipped exact scalar action: "+name)
+        if any(n["role"]=="label" and descendant(n,action) for n in nodes):
+            return failed("retained label must satisfy original rule: "+name)
+        matching=[]
+        for line in st.get("gtk-after-paint-node",[]):
+            bounds=re.search(r"\bbounds=Some\(\(([^()]*)\)\)",line)
+            if bounds and four(bounds[1])==tuple(action["window"]) and " allocated=true " in line and " mapped=true visible=true reached_root=true ancestors_showing=true " in line:
+                matching.append(line)
+        if len(matching)!=1:return failed("ambiguous native allocation: "+name)
+        native_size=re.search(r"\ballocation=(\d+),(\d+)\b",matching[0])
+        if not native_size or tuple(map(int,native_size.groups()))!=tuple(action["window"][2:]):
+            return failed("actual GTK widget allocation differs from AX bounds: "+name)
+        target=target_of(matching[0])
+        if not target:return failed("missing native target: "+name)
+        owner=target[1]
+        worker=[l for l in st.get("worker-scene-node",[]) if target_of(l)==target and " kind=Pressable role=Button hidden=false " in l]
+        before=[l for l in st.get("gtk-before-arrange-node",[]) if target_of(l)==target and " kind=Pressable role=Button hidden=false group=false " in l]
+        after=[l for l in st.get("gtk-after-arrange-node",[]) if target_of(l)==target and " kind=Pressable role=Button hidden=false group=false " in l]
+        scene=[l for l in st.get("scene-node",[]) if re.search(rf"\bnode={owner} generation={target[2]}\b",l) and " kind=Some(Pressable) role=Some(Button) " in l]
+        children=[l for l in st.get("scene-node",[]) if re.search(rf"\bparent=Some\({owner}\)",l)]
+        if not all(len(q)==1 for q in (worker,before,after,scene,children)) or " kind=Some(Text) " not in children[0]:
+            return failed("wrong authored scalar ownership: "+name)
+        # Same authored owner and measured size across all four boundaries,
+        # not an unrelated caption somewhere in the same frame.
+        sizes=[field(scene[0],"local_rect"),field(worker[0],"control_rect"),
+               field(before[0],"rect"),field(after[0],"rect")]
+        if any(r is None or r[2:]!=tuple(action["window"][2:]) for r in sizes):
+            return failed("worker/scene/native action size mismatch: "+name)
+        raw_rect=field(children[0],"local_rect")
+        child_rect=snap(raw_rect)
+        text_id=re.search(r"\bnode=(\d+) generation=(\d+)\b",children[0])
+        if not child_rect or not text_id or any((t:=target_of(l)) and t[1]==int(text_id[1]) for l in st.get("worker-scene-node",[])):
+            return failed("missing delegated authored caption: "+name)
+        snapshots=[l for l in st.get("gtk-after-paint-caption",[]) if target_of(l)==target]
+        if len(snapshots)!=1 or " valid=true " not in snapshots[0] or not snapshots[0].endswith(" ellipsized=false"):
+            return failed("missing/stale/ellipsized actual snapshot: "+name)
+        snap_line=snapshots[0];allocation=field(snap_line,"allocation");box=field(snap_line,"caption_box")
+        ink=field(snap_line,"ink");logical=field(snap_line,"logical")
+        lines_count=re.search(r"\blines=(\d+)\b",snap_line)
+        if allocation!=(0,0,*action["window"][2:]) or tuple(child_rect)!=box or not contains(allocation,box) or not contains(box,ink) or not contains(box,logical) or not lines_count or int(lines_count[1])<=0:
+            return failed("uncontained full authored glyph extent: "+name)
+        if width==540 and name==STRESS["buttons"][2][0] and int(lines_count[1])<=1:
+            return failed("narrow long primary command did not wrap")
+        proof[name]={"target":target,"receipt":rid,"authoredChild":tuple(map(int,text_id.groups())),
+                     "actualNativeAllocation":matching[0],"actualSnapshot":snap_line,"authoredScene":children[0],
+                     "captureSha256":expected_sha,"traceIntervalSha256":hashlib.sha256(raw).hexdigest(),
+                     "captionRect":box,"ink":ink,"logical":logical,"lines":int(lines_count[1])}
+    if not proof:return failed("no actual scalar caption proven")
+    # Do not silently relax unrelated selection, title, subtitle, pane or
+    # retained-label failures. Replace only the old AX-child-dependent result
+    # for a unique verified scalar owner.
+    for name,w in proof.items():
+        issue="missing, duplicate, clipped action or complete caption: "+name
+        if result["issues"].count(issue)!=1:return failed("original failure identity changed")
+        result["issues"].remove(issue)
+        result["commands"][name].update(qualified=True,nativeScalarWitness=w)
+    result["qualified"]=not result["issues"]
+    result["scalarSnapshotProof"]={"qualified":result["qualified"],"nativeReceipt":rid,"nativeScrollBaseline":scroll_signature,"traceRange":[begin,end],
+                                   "captureSha256":expected_sha,"commandCount":len(proof),
+                                   "rawTraceIntervalSha256":hashlib.sha256(raw).hexdigest(),
+                                   "note":"Actual preclip Pango ink/logical extents; not screenshot glyph recognition or visual acceptance."}
+    return result
 
 def native_scroll_state(nodes,pane,selected,sentinel,frame_name="Wawona"):
     if not pane or not fully_contained(nodes,pane,frame_name) or not selected or not fully_contained(nodes,selected,frame_name):
@@ -358,6 +658,22 @@ def observe(api):
                        "configureAckVerified":False,"logKind":"GTK geometry" if trace_only else "Wayland debug",
                        "note":"Actual resize; not a serial-verified configure/ack."})
         (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
+    def live_screen():
+        fields=subprocess.check_output(["xdotool","getdisplaygeometry"],text=True,timeout=10).split()
+        if len(fields)!=2 or any(not q.isdecimal() for q in fields):
+            raise RuntimeError("missing actual Xvfb root screen dimensions")
+        w,h=map(int,fields)
+        if w<=0 or h<=0 or w>8192 or h>8192:raise RuntimeError("invalid actual Xvfb root dimensions")
+        return w,h
+    def fresh_fixture_shot(final,attempt,capture_id,nodes):
+        temp=final.with_name(f"{final.stem}-attempt-{attempt}.png")
+        info=capture_native_fixture(shot,temp,capture_id,out/"launch.log",nodes)
+        return temp,info
+    def complete_fixture_shot(temp,final,info,nodes):
+        if final.exists() or final.is_symlink():raise RuntimeError("fixture capture already exists")
+        temp.rename(final)
+        info.update(file=final.name,afterTreeSha256=stable_tree_hash(nodes))
+        return info
     def sample(route,index,target):
         label=f"{route}-{index}-{target}"
         checkpoint=receipt["clientCheckpointPlan"][index] if route=="client" else None
@@ -367,10 +683,18 @@ def observe(api):
         # Bracket the screenshot with equal showing-node signatures and verified
         # native extents; do not infer geometry from a stale accessible object.
         last_error="tree changed during capture"
+        capture_meta=None;scalar_fixture=fixture and route=="fixture-reflow" and trace_only
         for attempt in range(5):
             try:
-                a=tree();before_route=route_state(a,route,target);shot(p);b=tree();after_route=route_state(b,route,target)
-                if stable_signature(a)==stable_signature(b) and before_route==after_route:break
+                a=tree();before_route=route_state(a,route,target)
+                if scalar_fixture:
+                    capture_id=f"{label}-attempt-{attempt}"
+                    temp,info=fresh_fixture_shot(p,attempt,capture_id,a)
+                else:shot(p)
+                b=tree();after_route=route_state(b,route,target)
+                if stable_signature(a)==stable_signature(b) and before_route==after_route:
+                    if scalar_fixture:capture_meta=complete_fixture_shot(temp,p,info,b)
+                    break
             except (RuntimeError,api["GLibError"]) as error:
                 last_error=str(error)
             time.sleep(.2)
@@ -385,6 +709,15 @@ def observe(api):
           "traceLogByteRange":[ledger[-1]["waylandLogByteRange"][0],(out/"launch.log").stat().st_size],
           "coordinateSpace":"WINDOW_COORDS relative to GTK frame; DESKTOP_COORDS (screen-relative) recorded as reported, not assumed global on Wayland",
           "showingRectangles":sum(api["visible"](r) and r["window"] is not None for r in b)}
+        if fixture and route=="fixture-reflow" and trace_only:
+            witness=after_route["detailWitness"]
+            h=witness["headerWitness"]
+            screen=live_screen()
+            record["nativeCapture"]=capture_meta;record["actualScreenDimensions"]=screen
+            actual_scalar=qualify_fixture_scalar_header(h,b,after_route["detailPane"],p,record["captureSha256"],
+                out/"launch.log",*record["traceLogByteRange"],target,capture_meta,capture_id,screen,pixels)
+            witness["headerWitness"]=actual_scalar
+            witness["geometryQualified"]=actual_scalar["qualified"] and witness["detailWidthQualified"]
         if route=="client":
             images=[r for r in b if api["visible"](r) and r["role"]=="image" and r["name"]=="Wayland frame stream, read-only"]
             if len(images)!=1 or not images[0]["window"]:
@@ -421,11 +754,17 @@ def observe(api):
         label=f"{route}-{index}-{target}-detail-scroll"
         def snapshot(phase=None):
             p=out/f"{label}-{phase}.png" if phase else None
-            for _ in range(5):
+            meta=None;fresh=bool(p and fixture and route=="fixture-reflow" and trace_only)
+            for attempt in range(5):
                 a=tree()
-                if p:shot(p)
+                if fresh:
+                    capture_id=f"{label}-{phase}-attempt-{attempt}"
+                    temp,info=fresh_fixture_shot(p,attempt,capture_id,a)
+                elif p:shot(p)
                 b=tree()
-                if stable_signature(a)==stable_signature(b):break
+                if stable_signature(a)==stable_signature(b):
+                    if fresh:meta=complete_fixture_shot(temp,p,info,b)
+                    break
                 time.sleep(.2)
             else:raise RuntimeError("scroll AX snapshot did not stabilize")
             selected_matches=[n for n in b if n["name"]==profile["row"] and n["role"]=="push button"]
@@ -439,8 +778,10 @@ def observe(api):
             if p:
                 (out/f"{label}-{phase}-atspi.json").write_text(json.dumps(b,indent=2)+"\n")
                 st.update(captureSha256=hashlib.sha256(p.read_bytes()).hexdigest(),capture=p.name)
+                if fresh:st.update(nativeCapture=meta,captureAttempt=attempt,actualScreenDimensions=live_screen())
             return st
         top=snapshot("top")
+        scroll_trace_begin=(out/"launch.log").stat().st_size
         must_move=not top["bottomContained"]
         px,py,w,h=top["pane"]
         x=int(bounds["left"]+px+w/2);y=int(bounds["frameTop"]+py+h/2)
@@ -466,6 +807,27 @@ def observe(api):
             if not back:errors.append("scroll did not restore initial detail offset")
         qualified=bool(not errors and top and bottom and back and scroll_transition(top,bottom,back,must_move))
         header=route_state(tree(),route,target) if back else {}
+        if back and fixture and route=="fixture-reflow" and trace_only:
+            back_nodes=json.loads((out/f"{label}-back-atspi.json").read_text())
+            if stable_signature(back_nodes)!=stable_signature(tree()):
+                raise RuntimeError("restored fixture AX changed after actual back capture")
+            header=route_state(back_nodes,route,target)
+            witness=header["detailWitness"]
+            sample_record=ledger[-1]
+            if sample_record.get("route")!=route or sample_record.get("width")!=target:
+                raise RuntimeError("missing prior independently qualified fixture capture")
+            baseline=sample_record["verifiedRouteState"]["detailWitness"]["headerWitness"]
+            # The fresh root screenshot must also locate the actual restored
+            # native window through the original Weston pixel geometry path.
+            back["frame"]=geometry(out/back["capture"],target)
+            if (back["frame"]["screenWidth"],back["frame"]["screenHeight"])!=tuple(back["actualScreenDimensions"]):
+                raise RuntimeError("restored fixture screenshot screen/window geometry mismatch")
+            actual_scalar=qualify_fixture_scalar_header(witness["headerWitness"],back_nodes,header["detailPane"],
+                out/back["capture"],back["captureSha256"],out/"launch.log",scroll_trace_begin,
+                (out/"launch.log").stat().st_size,target,back["nativeCapture"],
+                f"{label}-back-attempt-{back['captureAttempt']}",tuple(back["actualScreenDimensions"]),pixels,baseline)
+            witness["headerWitness"]=actual_scalar
+            witness["geometryQualified"]=actual_scalar["qualified"] and witness["detailWidthQualified"]
         qualified=qualified and header.get("detailWitness",{}).get("geometryQualified",False) and all(x["sidebarUnchanged"] for x in steps)
         record={"route":route,"index":index,"width":target,"selectedIdentity":profile["row"],"requiresMotion":must_move,
                 "top":top,"bottom":bottom,"back":back,"restoredHeader":header,"steps":steps,"errors":errors,"qualified":qualified}

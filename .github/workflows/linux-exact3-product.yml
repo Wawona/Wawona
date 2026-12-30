@@ -663,14 +663,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 11
+          fetch-depth: 12
           persist-credentials: false
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 05853d1328104ead4fbfe43a0316e78f201ee859
+          ref: c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
           path: exact-candidate
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -684,59 +684,56 @@ jobs:
           run-id: 52688488583
           name: linux-exact3-product-native
           path: frozen-prior-evidence
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52731966541
-          name: linux-native-geometry-diagnostic
-          path: reflow-prior-evidence
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52731966541
-          name: linux-geometry-compiler-receipt
-          path: reflow-prior-compiler
       - name: Verify immutable diagnostic-only delta and frozen Linux core
         id: verify_inputs
         run: |
           set -euo pipefail
           mkdir -p evidence frozen
           base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
-          test "$(git rev-parse HEAD^)" = ed9e4ecff7e40547ae4a37587b4953efb7886b69
-          test "$(git rev-parse 'HEAD^1^{tree}')" = b5408b286813d2faabda35874cc696b75f15f9f6
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          test "$(git rev-parse HEAD^^)" = 640623512f5e709d3999594940ed609a2728d5c2
-          test "$(git rev-parse 'HEAD~2^{tree}')" = 0b1b27c4b054a9c79d1b490193cb93b92cfd59a3
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^ HEAD^ | LC_ALL=C sort)
-          test "$(git rev-parse HEAD^^^)" = 47f56aba02e32658584805dccab7b4848257a55c
-          test "$(git rev-parse HEAD^^^^)" = df31eb7e511c34fb99933a92b069101833ab74fc
-          test "$(git rev-parse HEAD^^^^^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
-          test "$(git rev-parse HEAD^^^^^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
-          test "$(git rev-parse HEAD^^^^^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          legacy=$(git rev-parse HEAD^)
+          test "$legacy" = 90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46
+          test "$(git rev-parse "$legacy^{tree}")" = 267afaad0d8b518bf79733243aed707a3a472f55
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/scalar-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git rev-parse $legacy^)" = ed9e4ecff7e40547ae4a37587b4953efb7886b69
+          test "$(git rev-parse "$legacy^1^{tree}")" = b5408b286813d2faabda35874cc696b75f15f9f6
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only $legacy^ $legacy | LC_ALL=C sort)
+          test "$(git rev-parse $legacy^^)" = 640623512f5e709d3999594940ed609a2728d5c2
+          test "$(git rev-parse "$legacy~2^{tree}")" = 0b1b27c4b054a9c79d1b490193cb93b92cfd59a3
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only $legacy^^ $legacy^ | LC_ALL=C sort)
+          test "$(git rev-parse $legacy^^^)" = 47f56aba02e32658584805dccab7b4848257a55c
+          test "$(git rev-parse $legacy^^^^)" = df31eb7e511c34fb99933a92b069101833ab74fc
+          test "$(git rev-parse $legacy^^^^^)" = 1c403939385666d24d3ac5fff13cd74b1d4b6893
+          test "$(git rev-parse $legacy^^^^^^)" = ff14ccf7ad46774f3d6f30dc3c821245372d4a26
+          test "$(git rev-parse $legacy^^^^^^^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
           test "$(git rev-parse HEAD^{commit})" = "$GITHUB_SHA"
-          test "$(git rev-parse 'HEAD~3^{tree}')" = 3637e0d21921cc7339ac799da3343090e2586f1a
+          test "$(git rev-parse "$legacy~3^{tree}")" = 3637e0d21921cc7339ac799da3343090e2586f1a
           test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
-          git merge-base --is-ancestor "$base" HEAD
-          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^ HEAD^^ | LC_ALL=C sort)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^^ HEAD^^^)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^^^ HEAD^^^^)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only HEAD^^^^^^ HEAD^^^^^)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^^^^^^^ HEAD^^^^^^ | LC_ALL=C sort)
-          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
-          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD)
-          test "$(git -C exact-candidate rev-parse HEAD)" = 05853d1328104ead4fbfe43a0316e78f201ee859
-          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
-          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^^ HEAD^ | LC_ALL=C sort)
-          test "$(git -C exact-candidate rev-parse HEAD^)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
-          test "$(git -C exact-candidate rev-parse HEAD^^)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
-          test "$(git -C exact-candidate rev-parse 'HEAD^1^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
-          test "$(git -C exact-candidate rev-parse 'HEAD~2^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          git merge-base --is-ancestor "$base" $legacy
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json | LC_ALL=C sort | diff - <(git diff --name-only $legacy^^^ $legacy^^ | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only $legacy^^^^ $legacy^^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only $legacy^^^^^ $legacy^^^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml | diff - <(git diff --name-only $legacy^^^^^^ $legacy^^^^^)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only $legacy^^^^^^^ $legacy^^^^^^ | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py verification/linux-exact3/route-split-ownership-diagnostic.patch verification/linux-exact3/route-split-ownership-diagnostic.json verification/linux-exact3/reflow-diagnostic.patch verification/linux-exact3/reflow-diagnostic.json verification/linux-exact3/reflow-fixture.contract verification/linux-exact3/reuse-linux-reflow-closure.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" $legacy | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD)" = c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 55c3257e09532af9be3653ebdf465386733635fb
+          test "$(git -C exact-candidate rev-parse HEAD^)" = 05853d1328104ead4fbfe43a0316e78f201ee859
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/native.rs host/linux/src/desktop/text.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/projection.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          printf '%s\n' engine/core-engine/tests/layout_env_1245/container_units.rs | diff - <(git -C exact-candidate diff --name-only HEAD^^ HEAD^)
+          test "$(git -C exact-candidate rev-parse HEAD^)" = 05853d1328104ead4fbfe43a0316e78f201ee859
+          test "$(git -C exact-candidate rev-parse HEAD^^{tree})" = 0c015a60a236861db92cc9e11b02d1926bf882a7
+          printf '%s\n' engine/core-engine/src/app.rs engine/core-engine/src/input.rs engine/core-engine/src/routing.rs engine/core-engine/src/viewport.rs engine/core-engine/tests/layout_env_1245/container_units.rs engine/core-plan/src/state/splits.rs engine/core-route/src/lib.rs engine/core/src/lib.rs engine/core/src/scene_delta_properties.rs host/linux/tests/desktop/route-split-ownership.contract route/src/lib.rs route/src/project.rs | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^^^ HEAD^^ | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD^^)" = bff3c76953acc5f470cabecd6cf605385c0d1dee
+          test "$(git -C exact-candidate rev-parse HEAD^^^)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          test "$(git -C exact-candidate rev-parse 'HEAD^^1^{tree}')" = b1064f30c65d129c79bd983a2385ba5fe4766230
+          test "$(git -C exact-candidate rev-parse 'HEAD^~2^{tree}')" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
           python3 - <<'PY_PIN'
           import hashlib,json,subprocess,tomllib
           from pathlib import Path
           manifest=json.load(open("verification/linux-exact3/route-split-ownership-diagnostic.json"))
           digest=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-          ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
+          actual_ref=lambda word:subprocess.check_output(['git','-C','exact-candidate','rev-parse',word],text=True).strip()
+          ref=lambda word:actual_ref(word.replace('HEAD','HEAD^',1))
           assert manifest["exactCommit"]==ref("HEAD") and manifest["exactTree"]==ref("HEAD^{tree}") and manifest["exactParent"]==ref("HEAD^")
           assert manifest["exactBaseline"]==ref("HEAD^^")==tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']
           assert manifest["canonicalContractSha256"]==digest('apps/wawona-exact3/app.contract')
@@ -750,7 +747,23 @@ jobs:
           assert new["fixtureSha256"]==digest("verification/linux-exact3/reflow-fixture.contract")
           assert new["previousRun"]==52731966541 and new["compilerArtifact"]==18232279414 and new["genericEvidenceArtifact"]==18234137919
           assert new["transport"] is False and new["frameworkRebuilt"] is False and new["visualAcceptance"] is False
+          scalar=json.load(open("verification/linux-exact3/scalar-diagnostic.json"))
+          assert scalar["exactCommit"]==actual_ref("HEAD") and scalar["exactTree"]==actual_ref("HEAD^{tree}")
+          assert scalar["exactParent"]==actual_ref("HEAD^") and scalar["exactParentTree"]==actual_ref("HEAD^1^{tree}")
+          wref=lambda word:subprocess.check_output(['git','rev-parse',word],text=True).strip()
+          assert scalar["wawonaParent"]==wref("HEAD^") and scalar["wawonaParentTree"]==wref("HEAD^1^{tree}")
+          prior=lambda repo,path:hashlib.sha256(subprocess.check_output(['git','-C',repo,'show','HEAD^:'+path])).hexdigest()
+          for path,m in scalar["frameworkFiles"].items():
+              assert prior('exact-candidate',path)==m['before'] and digest('exact-candidate/'+path)==m['after'],path
+          for path,m in scalar["observerFiles"].items():
+              assert prior('.',path)==m['beforeSHA256'] and digest(path)==m['afterSHA256'],path
+          assert scalar["canonicalContractSha256"]==manifest["canonicalContractSha256"]
+          assert scalar["diagnosticContractSha256"]=="f5325fe3fc2ff5ad49b09132cacee281f3587cac15d48494b54e9982c7cd2127"
+          assert scalar["fixtureSha256"]==new["fixtureSha256"] and scalar["frozenCoreSha256"]=="fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be"
+          assert scalar["frameworkRebuildRequired"] is True and scalar["reuseHistoricalCompiler"] is False and scalar["transport"] is False and scalar["visualAcceptance"] is False
+          assert scalar["historicalR4"]["usedForCurrentRuntime"] is False
           PY_PIN
+          cp verification/linux-exact3/scalar-diagnostic.json evidence/scalar-pin.json
           cp "verification/linux-exact3/route-split-ownership-diagnostic.json" evidence/diagnostic-split-pin.json
           cp "verification/linux-exact3/route-split-ownership-diagnostic.patch" evidence/diagnostic-contract.patch
           cp verification/linux-exact3/reflow-diagnostic.json evidence/reflow-pin.json
@@ -771,7 +784,7 @@ jobs:
           git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
           git -C exact-candidate rev-parse HEAD^{tree} > evidence/exact-tree.txt
           git diff --name-only "$base" HEAD > evidence/diagnostic-delta.txt
-          sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock > evidence/source-inputs.txt
+          sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock verification/linux-exact3/scalar-diagnostic.json verification/linux-exact3/native-layout-observer.py verification/linux-exact3/test_native_layout_geometry.py > evidence/source-inputs.txt
       - name: Provision matching GTK SDK and run pure observer regression
         run: |
           set -euo pipefail
@@ -794,30 +807,193 @@ jobs:
           ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
           echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
           PYTHONDONTWRITEBYTECODE=1 python3 verification/linux-exact3/test_native_layout_geometry.py 2>&1 | tee evidence/observer-unit-tests.txt
-      - name: Verify retained seven real generic regressions and exact R3 compiler/SDK closure
+      - name: Required hostless route and native-scene generic split regressions before any native package
         id: generic_split_gate
+        working-directory: exact-candidate
         run: |
           set -euo pipefail
-          umask 022
-          python3 verification/linux-exact3/reuse-linux-reflow-closure.py
-          (cd exact-candidate; sha256sum -c "$GITHUB_WORKSPACE/evidence/exact-host-sha256.txt")
-      - name: Confirm reconstructed immutable SDK and fetch locked provider dependencies
+          for binary in target/debug/exact target/debug/exact-linux-desktop; do test ! -e "$binary" && test ! -L "$binary"; done
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          # These are actual compiled hostless route/engine tests with the same
+          # native scene catalogue cfgs used by the GTK host, not Apple device proof.
+          export RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission'
+          unset CARGO_ENCODED_RUSTFLAGS RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_TARGET
+          printf '%s\n' "$RUSTFLAGS" > ../evidence/generic-split-rustflags.txt
+          cargo test --locked --offline -p exact-route --lib project::tests::explicit_split_opt_out_is_per_visit_and_preserves_default_projection -- --exact 2>&1 | tee ../evidence/generic-route-tests.txt
+          grep -F 'test project::tests::explicit_split_opt_out_is_per_visit_and_preserves_default_projection ... ok' ../evidence/generic-route-tests.txt
+          cargo test --locked --offline -p exact-core-engine --test all layout_env_1245::container_units::explicit_split_ -- --test-threads=1 2>&1 | tee ../evidence/generic-engine-tests.txt
+          for name in explicit_split_opt_out_restores_authored_window_and_native_default explicit_split_policy_does_not_leak_across_tab_back_and_reopen explicit_split_policy_restores_all_authored_pane_styles; do
+            grep -F "test layout_env_1245::container_units::$name ... ok" ../evidence/generic-engine-tests.txt
+          done
+          for name in adaptive_split_reprojects_columns_across_min_widths_and_foldable_without_visit_id_churn per_column_layout_foldable_hinge_native_placeholder_and_rooted_launch_1212_003 split_column_layout_preserves_authored_styles_and_pops_window_intents_fifo; do
+            cargo test --locked --offline -p exact-core-engine --test all "multi_window_1212::$name" -- --exact --test-threads=1 2>&1 | tee "../evidence/default-$name.txt"
+            grep -F "test multi_window_1212::$name ... ok" "../evidence/default-$name.txt"
+          done
+      - name: Required actual GTK scalar, cache, row-pool, native activation and modal regression
+        id: scalar_gate
         if: steps.generic_split_gate.outcome == 'success'
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          export RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission'
+          unset CARGO_ENCODED_RUSTFLAGS RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_TARGET
+          evidence="$GITHUB_WORKSPACE/evidence"
+          printf '%s\n' "$RUSTFLAGS" > "$evidence/scalar-test-rustflags.txt"
+          # Compile the selected same-feature native lib test once; list and
+          # invoke precise names, including ignored actual GTK display tests.
+          cargo test --locked --offline -p exact-linux --features desktop --lib --no-run --message-format=json-render-diagnostics 2>&1 | tee "$evidence/scalar-lib-build.jsonl"
+          binary=$(python3 - "$evidence/scalar-lib-build.jsonl" <<'PY_BIN'
+          import json,sys
+          from pathlib import Path
+          candidates=set()
+          for line in Path(sys.argv[1]).read_text().splitlines():
+              try:r=json.loads(line)
+              except ValueError:continue
+              t=r.get('target',{})
+              if r.get('reason')=='compiler-artifact' and t.get('name')=='exact_linux' and 'lib' in t.get('kind',[]) and r.get('profile',{}).get('test') and r.get('executable'):
+                  candidates.add(r['executable'])
+          assert len(candidates)==1,candidates
+          p=Path(candidates.pop());assert p.is_file() and not p.is_symlink() and p.is_absolute()
+          assert p.parent==Path.cwd()/'target/debug/deps'
+          print(p)
+          PY_BIN
+          )
+          sha256sum "$binary" > "$evidence/scalar-lib-test-binary.sha256"
+          manifest="$GITHUB_WORKSPACE/verification/linux-exact3/scalar-diagnostic.json"
+          (
+            cd host/linux
+            "$binary" --list > "$evidence/scalar-lib-test-list.txt"
+            for mode in hostlessTests gtkTests; do
+              mapfile -t tests < <(python3 - "$manifest" "$mode" <<'PY_TESTS'
+          import json,sys
+          names=json.load(open(sys.argv[1]))[sys.argv[2]]
+          assert names and len(names)==len(set(names))
+          print('\n'.join(names))
+          PY_TESTS
+              )
+              test "${#tests[@]}" -gt 0
+              for name in "${tests[@]}"; do
+                full="desktop::worker::tests::$name"
+                grep -Fx "$full: test" "$evidence/scalar-lib-test-list.txt"
+                logfile="$evidence/scalar-${name//::/-}.txt"
+                if test "$mode" = gtkTests; then
+                  timeout --kill-after=5s 90s dbus-run-session -- xvfb-run -a -s '-screen 0 1280x900x24' env GDK_BACKEND=x11 "$binary" "$full" --exact --ignored --test-threads=1 2>&1 | tee "$logfile"
+                else
+                  timeout --kill-after=5s 90s "$binary" "$full" --exact --test-threads=1 2>&1 | tee "$logfile"
+                fi
+                grep -F 'test result: ok. 1 passed; 0 failed; 0 ignored' "$logfile"
+                printf '%s=%s\n' "$full" "$mode" >> "$evidence/scalar-gates.txt"
+              done
+            done
+          )
+          # Preserve actual existing alert and menu behavior, with the same
+          # plain native cfg/features; no separate Wawona code or source build.
+          for name in seeded_modal_dispatch_ignores_the_underlying_page menus::desktop_escape_and_back_dismiss_one_menu_per_press menus::seeded_hidden_menu_items_cannot_act; do
+            logfile="$evidence/scalar-${name//::/-}.txt"
+            timeout --kill-after=5s 5m cargo test --locked --offline -p exact-linux --features desktop --test desktop "$name" -- --exact --test-threads=1 2>&1 | tee "$logfile"
+            grep -F 'test result: ok. 1 passed; 0 failed; 0 ignored' "$logfile"
+            printf '%s=integrationTests\n' "$name" >> "$evidence/scalar-gates.txt"
+          done
+          python3 - "$manifest" "$evidence/scalar-gates.txt" <<'PY_GATE'
+          import json,sys
+          from pathlib import Path
+          m=json.load(open(sys.argv[1]))
+          expected={f'desktop::worker::tests::{n}={mode}' for mode in ('hostlessTests','gtkTests') for n in m[mode]}
+          expected.update(f'{n}=integrationTests' for n in m['integrationTests'])
+          actual=Path(sys.argv[2]).read_text().splitlines()
+          assert len(actual)==len(expected) and set(actual)==expected,(actual,expected)
+          print(f"actual targeted scalar/native/legacy regression count={len(actual)}")
+          PY_GATE
+      - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
+        if: steps.generic_split_gate.outcome == 'success' && steps.scalar_gate.outcome == 'success'
         id: compile_geometry
         working-directory: exact-candidate
         run: |
           set -euo pipefail
+          # CLI keeps its ordinary source-build configuration. GTK's generated
+          # ChromeItem/native scene catalogue requires the same two cfgs as
+          # the canonical local native-view provider and native GTK tests.
+          test ! -e target/debug/exact && test ! -L target/debug/exact
+          test ! -L target/debug/exact-linux-desktop
+          env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          printf '%s\n' '--cfg exact_native --cfg exact_scene_admission' > ../evidence/fixture-host-rustflags.txt
+          env -u CARGO_ENCODED_RUSTFLAGS -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_BUILD_TARGET RUSTFLAGS='--cfg exact_native --cfg exact_scene_admission' cargo build --locked --offline -p exact-linux --bin exact-linux-desktop --features desktop 2>&1 | tee ../evidence/fixture-host-build.txt
+          target/debug/exact-linux-desktop --protocol | tee ../evidence/fixture-host-protocol.txt
+          grep -Eq '^linux-x86_64/gtk4-v13/.+/[[:xdigit:]]{16}/[[:xdigit:]]{16}/plain-v2$' ../evidence/fixture-host-protocol.txt
           python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
-          python3 - <<'PY_REUSE'
-          import json
+          sha256sum target/debug/exact target/debug/exact-linux-desktop target/debug/linux-sdk/script-Provider.lock target/debug/linux-sdk-receipt.json > ../evidence/exact-host-sha256.txt
+          python3 - <<'PY_SDK'
+          import hashlib,json,subprocess,runpy
           from pathlib import Path
-          p=Path("target/debug")
-          emitted=json.load(open("../evidence/sdk.json"))
-          assert emitted.pop("reused") is True and emitted==json.loads((p/"linux-sdk-receipt.json").read_text())
-          assert emitted["source"]=="05853d1328104ead4fbfe43a0316e78f201ee859" and emitted["target"]=="x86_64-unknown-linux-gnu"
-          assert emitted["treeSha256"]=="c0aea77f0a4a4e94fa9d2d71a70d18034b3c7dc80b63c1baa2d0de48d8b50dbd"
-          PY_REUSE
-          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          p=Path('target/debug');r=json.loads((p/'linux-sdk-receipt.json').read_text());emitted=json.load(open('../evidence/sdk.json'))
+          assert emitted.pop('reused') is False and r==emitted and r['source']==subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert r['binarySha256']==hashlib.sha256((p/'exact').read_bytes()).hexdigest() and r['lockSha256']==hashlib.sha256((p/'linux-sdk/script-Provider.lock').read_bytes()).hexdigest()
+          assert r['features']==['desktop','script'] and r['target']=='x86_64-unknown-linux-gnu' and r['lock']=='script-Provider.lock'
+          tree_digest=runpy.run_path('scripts/stage-linux-provider-sdk.py')['tree_digest']
+          assert r['treeSha256']==tree_digest(p/'linux-sdk')
+          PY_SDK
+      - name: Preserve bounded compiled diagnostic tools before admission
+        id: freeze_compiler
+        continue-on-error: true
+        if: steps.compile_geometry.outcome == 'success'
+        run: |
+          set -euo pipefail
+          root="$GITHUB_WORKSPACE/exact-candidate"
+          source="$root/target/debug"
+          dest="$RUNNER_TEMP/linux-geometry-compiler-receipt"
+          # Preserve only verified executable bytes and SDK receipt/lock,
+          # never Cargo targets/caches, Git credentials, or the SDK source tree.
+          # Reuse would require recreating and rehashing the SDK from the pin.
+          for file in exact exact-linux-desktop linux-sdk-receipt.json linux-sdk/script-Provider.lock; do
+            test -f "$source/$file" && test ! -L "$source/$file"
+          done
+          (cd "$root"; sha256sum -c "$GITHUB_WORKSPACE/evidence/exact-host-sha256.txt")
+          size=$(stat -c %s "$source/exact" "$source/exact-linux-desktop" "$source/linux-sdk-receipt.json" "$source/linux-sdk/script-Provider.lock" | awk '{n+=$1} END{printf "%.0f",n}')
+          printf 'retained=false\nreason=archive attempt incomplete\nraw_input_bytes=%s\n' "$size" > evidence/compiler-retention.txt
+          mkdir -p "$dest/target/debug/linux-sdk"
+          cp -p "$source/"{exact,exact-linux-desktop,linux-sdk-receipt.json} "$dest/target/debug/"
+          cp -p "$source/linux-sdk/script-Provider.lock" "$dest/target/debug/linux-sdk/"
+          cp evidence/{exact-host-sha256.txt,exact-sha.txt,exact-tree.txt,exact-rustc.txt,fixture-host-rustflags.txt,fixture-host-protocol.txt,cli-build.txt,fixture-host-build.txt,sdk.json,toolkit.txt,source-inputs.txt,wawona-source-sha.txt,wawona-tree.txt,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256} "$dest/"
+          (cd "$dest"; sha256sum -c exact-host-sha256.txt)
+          test -z "$(find "$dest" -type l -print -quit)"
+          (cd "$dest"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > ../linux-geometry-compiler-SHA256SUMS)
+          mv "$RUNNER_TEMP/linux-geometry-compiler-SHA256SUMS" "$dest/SHA256SUMS"
+          (cd "$dest"; sha256sum -c SHA256SUMS)
+          raw="$RUNNER_TEMP/linux-geometry-compiler-receipt.tar"
+          tar -C "$dest" -cf "$raw" .
+          # Compare the archive against the verified source tree before compressing.
+          tar -C "$dest" --compare --file "$raw"
+          raw_size=$(stat -c %s "$raw")
+          raw_hash=$(sha256sum "$raw" | cut -d' ' -f1)
+          printf 'raw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" >> evidence/compiler-retention.txt
+          if ! command -v gzip >/dev/null 2>&1; then
+            printf 'retained=false\nreason=gzip unavailable\nraw_tar_bytes=%s\nraw_tar_sha256=%s\n' "$raw_size" "$raw_hash" > evidence/compiler-retention.txt
+            exit 0
+          fi
+          packed="$raw.gz"
+          timeout --kill-after=5s 120s gzip -n -1 -c "$raw" > "$packed"
+          gzip -t "$packed"
+          decoded=$(gzip -dc "$packed" | sha256sum | cut -d' ' -f1)
+          test "$decoded" = "$raw_hash"
+          compressed_size=$(stat -c %s "$packed")
+          compressed_hash=$(sha256sum "$packed" | cut -d' ' -f1)
+          printf 'raw=%s\ncompressed=%s\n' "$raw_hash" "$compressed_hash" > evidence/compiler-archive-sha256.txt
+          if test "$compressed_size" -gt 167772160; then
+            printf 'retained=false\nreason=lossless compressed archive exceeds size limit\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/compiler-retention.txt
+            exit 0
+          fi
+          printf 'retained=true\nraw_tar_bytes=%s\nraw_tar_sha256=%s\ncompressed_bytes=%s\ncompressed_sha256=%s\n' "$raw_size" "$raw_hash" "$compressed_size" "$compressed_hash" > evidence/compiler-retention.txt
+          echo "retained=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: upload_compiler
+        continue-on-error: true
+        if: always() && steps.freeze_compiler.outcome == 'success' && steps.freeze_compiler.outputs.retained == 'true'
+        with:
+          name: linux-geometry-compiler-receipt
+          path: ${{ runner.temp }}/linux-geometry-compiler-receipt.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
       - name: Package actual generic ownership fixture and isolated diagnostic Wawona Contract with reused core
         id: package_geometry
         if: steps.generic_split_gate.outcome == 'success' && steps.compile_geometry.outcome == 'success'
@@ -895,7 +1071,7 @@ jobs:
           cp -a "$(dirname "$fixture_app")/." geometry-bundles/fixture/
           cp -a "$(dirname "$product_app")/." geometry-bundles/product/
           test -z "$(find geometry-bundles -type l -print -quit)"
-          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json,diagnostic-split-pin.json,diagnostic-contract.patch,reflow-pin.json,reflow-contract.patch,reflow-fixture.contract,reused-compiler-gate.json} geometry-bundles/
+          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json,diagnostic-split-pin.json,diagnostic-contract.patch,reflow-pin.json,reflow-contract.patch,reflow-fixture.contract,scalar-pin.json,scalar-gates.txt,scalar-lib-test-binary.sha256} geometry-bundles/
           (cd geometry-bundles; find . -type f -print0 | sort -z | xargs -0 sha256sum > ../geometry-bundle-SHA256SUMS)
           mv geometry-bundle-SHA256SUMS geometry-bundles/SHA256SUMS
           (cd geometry-bundles; sha256sum -c SHA256SUMS)
@@ -997,10 +1173,11 @@ jobs:
         env:
           INPUTS: ${{ steps.verify_inputs.outcome }}
           GENERIC_SPLIT: ${{ steps.generic_split_gate.outcome }}
+          SCALAR: ${{ steps.scalar_gate.outcome }}
+          COMPILER: ${{ steps.compile_geometry.outcome }}
           PACKAGE: ${{ steps.package_geometry.outcome }}
-          COMPILER_RETENTION: not-repeated
-          COMPILER_UPLOAD: not-repeated
-          COMPILER_REUSE: ${{ steps.compile_geometry.outcome }}
+          COMPILER_RETENTION: ${{ steps.freeze_compiler.outcome }}
+          COMPILER_UPLOAD: ${{ steps.upload_compiler.outcome }}
           PACKAGE_RETENTION: ${{ steps.freeze_packages.outcome }}
           PACKAGE_UPLOAD: ${{ steps.upload_packages.outcome }}
           FIXTURE: ${{ steps.trace_fixture.outcome }}
@@ -1011,7 +1188,7 @@ jobs:
         run: |
           mkdir -p evidence
           if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
-          printf 'inputs=%s\ngeneric_split=%s\ngeneric_split_mode=verified-prior-exact-source\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\ncompiler_reuse=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$GENERIC_SPLIT" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$COMPILER_REUSE" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          printf 'inputs=%s\ngeneric_split=%s\ngeneric_split_mode=current-exact-source\nscalar=%s\ncompiler=%s\ncompiler_reuse=false\npackage=%s\ncompiler_retention=%s\ncompiler_upload=%s\npackage_retention=%s\npackage_upload=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$GENERIC_SPLIT" "$SCALAR" "$COMPILER" "$PACKAGE" "$COMPILER_RETENTION" "$COMPILER_UPLOAD" "$PACKAGE_RETENTION" "$PACKAGE_UPLOAD" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
           find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

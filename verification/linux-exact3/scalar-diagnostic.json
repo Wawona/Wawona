@@ -1,0 +1,109 @@
+{
+  "mode": "native-geometry-diagnostic",
+  "frameworkRebuildRequired": true,
+  "reuseHistoricalCompiler": false,
+  "transport": false,
+  "visualAcceptance": false,
+  "exactCommit": "c1dc7a136cb2e366ca1b9338fa628ff0c558e2b1",
+  "exactTree": "55c3257e09532af9be3653ebdf465386733635fb",
+  "exactParent": "05853d1328104ead4fbfe43a0316e78f201ee859",
+  "exactParentTree": "0c015a60a236861db92cc9e11b02d1926bf882a7",
+  "wawonaParent": "90b88d6f5833cdea6f3f7d1a37ee50fa8f27df46",
+  "wawonaParentTree": "267afaad0d8b518bf79733243aed707a3a472f55",
+  "exactPatchSha256": "ec78a7002f18ab9750ef9179cd5cb953c1b0373bd1ee4f5ba7a9de2926705308",
+  "observerPatchSha256": "98473fe7b4d59df1febf26a970c2f6df7f2d577341a62253614b8e5c59c7de7c",
+  "frameworkFiles": {
+    "host/linux/src/desktop/geometry_trace.rs": {
+      "before": "eed908497b470a8b51bc1df973909931af7be0d1182e8d5ea912afc2a3d3bce1",
+      "after": "89f92869ec13cedcb1a84ddf777981511241eaada176113ac2c563a2355b9a6e",
+      "beforeBytes": 7987,
+      "afterBytes": 13102
+    },
+    "host/linux/src/desktop/native.rs": {
+      "before": "c92f78c235d614ca930d001965c6a9513a46b222671b913d9f179c0fee62f2ec",
+      "after": "f00ab91a66b7aeb8d3a1e7b368532c8ac3b3b59f4be3bec9984567514f9782a3",
+      "beforeBytes": 56389,
+      "afterBytes": 58605
+    },
+    "host/linux/src/desktop/text.rs": {
+      "before": "a794d31d607dcbaba016d3d2f5ae66dc8995267186d9f985bc1cb92101e67694",
+      "after": "9f0d4fede139c9c1029f5b16eb7f771751158c4222e3336663eadf70fa24b1e5",
+      "beforeBytes": 15625,
+      "afterBytes": 19879
+    },
+    "host/linux/src/desktop/worker.rs": {
+      "before": "edfac962e785c38227008360e6059105ad67e4df16390e92349ff80e148e012d",
+      "after": "4adb2d01575d30efdbed8ead7bfcd3b303637c7ae2f013bdb9c142bac478d27f",
+      "beforeBytes": 64103,
+      "afterBytes": 64871
+    },
+    "host/linux/src/desktop.rs": {
+      "before": "e3c0fd24f3f32447eb295b21c5c9eb0295ccbcfe0cfb2c18be1f9a33577c4277",
+      "after": "4fb9daa18a806743d918940bcb148d15fdb3efcb05ca88167bed2495eae0a9c3",
+      "beforeBytes": 52905,
+      "afterBytes": 53478
+    },
+    "host/linux/tests/desktop/projection.rs": {
+      "before": "e91d7b374dbff242adcd246c22aac95f7006a3e6fa443701293f31e0179fe07c",
+      "after": "6b4a8e63c4e9faf1df61ef2bbcdacc1a97a11b51843a24ffffa3bcc01c73c849",
+      "beforeBytes": 49984,
+      "afterBytes": 57684
+    }
+  },
+  "observerFiles": {
+    "verification/linux-exact3/native-layout-observer.py": {
+      "beforeSHA256": "84e5eb04d255bb7f285dd6edc04dc7921cfd667bc00a90c7c038a11a4cae3fab",
+      "afterSHA256": "b79a07ad72ca93385a251edf8e350fc817be0e56056a9f41c7fbdda71294a078",
+      "beforeBytes": 39618,
+      "afterBytes": 66261
+    },
+    "verification/linux-exact3/test_native_layout_geometry.py": {
+      "beforeSHA256": "531e0d400ac2e409ec1d0f3580992111cd67c9b56e14da47376728e3071eb146",
+      "afterSHA256": "127005ab99f2f9d8fe10fb9cdb31e2318ae00680553422ac0583cd9595038027",
+      "beforeBytes": 13339,
+      "afterBytes": 24415
+    }
+  },
+  "canonicalContractSha256": "9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010",
+  "diagnosticContractSha256": "f5325fe3fc2ff5ad49b09132cacee281f3587cac15d48494b54e9982c7cd2127",
+  "fixtureSha256": "52eb783df94fa7bf4cb428f30036474dd07dbb0513fadc0b7d9d1ddf44eda5ac",
+  "frozenCoreSha256": "fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be",
+  "historicalR4": {
+    "run": 52739865354,
+    "rawArtifact": 18236109631,
+    "rawZipSha256": "c7c7186919735c46b480157aede4ee8a7d8bf893bf000c154cdc73c5042d573b",
+    "nativePackageArtifact": 18236930649,
+    "nativePackageZipSha256": "d96388c5ded6182b11ab9d5a13fb1affc2a732dae584bc2ed935e4bfbaed951b",
+    "usedForCurrentRuntime": false
+  },
+  "hostlessTests": [
+    "authored_text_only_pressable_keeps_scalar_owner_geometry_and_dynamic_caption",
+    "seeded_caption_uses_the_text_that_its_styles_cover",
+    "seeded_virtual_list_reserves_the_mounted_control_pairs",
+    "seeded_route_sheet_projects_native_modal_controls",
+    "semantics::seeded_native_toolbar_actions_respect_visit_generation_and_disabled_state",
+    "row_program::seeded_live_rows_preserve_a_table_until_the_committed_list_changes",
+    "row_program::seeded_live_rows_refuse_a_queued_press_from_another_visit",
+    "row_program::seeded_live_rows_validate_before_one_publication",
+    "row_program::seeded_live_rows_publish_the_completed_action_first_and_drop_its_replay"
+  ],
+  "gtkTests": [
+    "authored_text_only_pressable_snapshot_keeps_native_owner_and_wraps_inside_padding",
+    "seeded_bare_caption_changes_keep_one_button",
+    "semantics::seeded_bare_caption_repaints_the_same_title_for_new_runs",
+    "semantics::seeded_bare_caption_shares_only_matching_runs_in_one_window",
+    "semantics::seeded_list_item_joins_with_its_pressable",
+    "semantics::seeded_pressable_owns_its_face_and_keyboard_focus",
+    "semantics::seeded_pressable_click_keeps_its_generation",
+    "semantics::seeded_desktop_roles_keep_native_control_semantics",
+    "semantics::seeded_button_looks_match_stock_gtk_reference",
+    "row_program::seeded_live_rows_renew_the_window_after_an_inflight_reorder",
+    "row_program::seeded_collection_press_waits_for_the_reordered_window",
+    "row_program::seeded_local_scroll_keeps_the_same_keyboard_window_as_live_reports"
+  ],
+  "integrationTests": [
+    "seeded_modal_dispatch_ignores_the_underlying_page",
+    "menus::desktop_escape_and_back_dismiss_one_menu_per_press",
+    "menus::seeded_hidden_menu_items_cannot_act"
+  ]
+}

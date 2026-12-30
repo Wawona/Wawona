@@ -218,5 +218,140 @@ class TraceReceipt(unittest.TestCase):
             (root/"fixture-0-540.png").write_bytes(b"tampered capture")
             self.assertFalse(proof(root,("fixture",))["complete"])
 
+class ScalarFixtureCaption(unittest.TestCase):
+    """Synthetic parser negatives only; not actual GTK screenshot evidence."""
+    def setUp(self):
+        self.helpers=runpy.run_path(str(Path(__file__).with_name("native-layout-observer.py")))
+        self.profile=self.helpers["STRESS"]
+        self.frame=node([0],"Flex Scroll Geometry","frame",[0,0,540,900])
+        self.sidebar=node([0,0],"","scroll pane",[0,47,272,853])
+        self.selected=node([0,0,0],self.profile["row"],"push button",[0,95,272,44])
+        self.pane=node([0,1],"","scroll pane",[272,47,268,853])
+        self.title=node([0,1,0],self.profile["title"],"heading",[300,70,212,32])
+        self.sub=node([0,1,1],self.profile["subtitle"],"label",[300,104,212,21])
+        self.help=node([0,1,6],self.profile["help"],"label",[300,400,212,42])
+        self.nodes=[self.frame,self.sidebar,self.selected,self.pane,self.title,self.sub,self.help]
+        self.actions=[];scene=[];worker=[];before=[];after=[];paint=[]
+        for j,(name,caption) in enumerate(self.profile["buttons"]):
+            owner=40+2*j;child=owner+1;target=f"(1, {owner}, 2)";y=130+60*j
+            a=node([0,1,j+2],name,"push button",[300,y,212,52]);self.actions.append(a);self.nodes.append(a)
+            scene += [f"stage=scene-node id=7 node={owner} generation=2 parent=Some(20) local_rect=(28.0, {float(y)}, 212.0, 52.0) kind=Some(Pressable) role=Some(Button) flags=0",
+                      f"stage=scene-node id=7 node={child} generation=2 parent=Some({owner}) local_rect=(16.0, 7.0, 180.0, 38.0) kind=Some(Text) role=Some(Text) flags=0"]
+            worker += [f"stage=worker-scene-node id=7 target={target} control_rect=(28, {y}, 212, 52) kind=Pressable role=Button hidden=false port_extent=None"]
+            before += [f"stage=gtk-before-arrange-node id=7 target={target} rect=(28, {y}, 212, 52) kind=Pressable role=Button hidden=false group=false passive=false"]
+            after += [before[-1].replace("before-arrange","after-arrange")]
+            paint += [f"stage=gtk-after-paint-caption id=7 target={target} valid=true allocation=(0, 0, 212, 52) caption_box=(16, 7, 180, 38) ink=(17, 8, 160, 35) logical=(16, 7, 180, 38) lines=2 ellipsized=false",
+                      f"stage=gtk-after-paint-node id=7 target={target} allocated=true bounds=Some((300.0, {float(y)}, 212.0, 52.0)) allocation=212,52 mapped=true visible=true reached_root=true ancestors_showing=true overflow=Visible"]
+        lines=["stage=worker-scene id=7 controls=4 truncated=false",*scene,"stage=scene-end id=7 visited=8 truncated=false",*worker,
+               "stage=gtk-before-arrange id=7 controls=4 truncated=false",*before,"stage=gtk-after-arrange id=7 controls=4 truncated=false",*after,
+               "stage=gtk-pending id=7 sampled_widgets=4 truncated=false","stage=gtk-after-paint id=7 rendered=true window=540,900 body=540,853 adjustments=None",*paint,
+               "stage=gtk-native-scroll-baseline id=7 signature=[(None, ((0.0, 540.0, 540.0), (0.0, 853.0, 853.0)))]"]
+        self.raw=b"".join(f"exact-gtk-geometry t_us={i} {line}\n".encode() for i,line in enumerate(lines))
+    def fixture_png(self,width=640,height=960):
+        # Valid complete synthetic RGB PNG, not native capture evidence.
+        import struct,zlib
+        def chunk(kind,body):
+            return struct.pack(">I",len(body))+kind+body+struct.pack(">I",zlib.crc32(kind+body)&0xffffffff)
+        return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+chunk(b"IDAT",zlib.compress((b"\x00"+b"\x90\x80\x70"*width)*height))+chunk(b"IEND",b"")
+    def check(self,raw=None,tamper=False,stale=False,wrong_size=False,malformed=False,baseline=None):
+        h=self.helpers["strict_header_witness"](self.nodes,self.selected,self.pane,self.profile,"Flex Scroll Geometry")
+        self.assertFalse(h["qualified"],"original label-child gate has not been weakened")
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);pic=root/"native.png";trace=root/"launch.log"
+            trace.write_bytes(self.raw if raw is None else raw)
+            image=self.fixture_png(width=641 if wrong_size else 640)
+            if malformed:image=b"\x89PNG\r\n\x1a\nnot an actual PNG"
+            def write_fixture(q):
+                # A real subprocess takes time; mimic that only to avoid a
+                # nanosecond filesystem mtime falling within a coarse clock tick.
+                import time
+                time.sleep(.01)
+                q.write_bytes(image)
+            meta=self.helpers["capture_native_fixture"](write_fixture,pic,"fresh-test",trace,self.nodes)
+            meta["afterTreeSha256"]=self.helpers["stable_tree_hash"](self.nodes)
+            if tamper:pic.write_bytes(image+b"tampered")
+            # Decode every supposedly valid complete PNG through the existing
+            # real ImageMagick path, rather than a fabricated decoder result.
+            decode=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))["pixels"]
+            return self.helpers["qualify_fixture_scalar_header"](h,self.nodes,self.pane,pic,hashlib.sha256(image).hexdigest(),
+                trace,0,trace.stat().st_size,540,meta,"older-capture" if stale else "fresh-test",(640,960),decode,baseline)
+    def test_only_complete_latest_native_caption_receipt_can_supply_missing_child(self):
+        h=self.check()
+        self.assertTrue(h["qualified"],h)
+        self.assertEqual(h["scalarSnapshotProof"]["commandCount"],4)
+        self.assertTrue(all(c["caption"] is None and c["nativeScalarWitness"]["receipt"]==7 for c in h["commands"].values()))
+        self.assertFalse(h["glyphRasterAcceptance"])
+    def test_missing_forged_stale_clipped_ellipsized_or_unwrapped_witness_rejected(self):
+        before=self.raw
+        for old,new in (
+            (b"stage=gtk-after-paint-caption",b"stage=absent-caption"),
+            (b"valid=true allocation",b"valid=false allocation"),
+            (b"caption_box=(16, 7, 180, 38)",b"caption_box=(0, 0, 212, 52)"),
+            (b"ink=(17, 8, 160, 35)",b"ink=(1, 8, 200, 35)"),
+            (b"logical=(16, 7, 180, 38)",b"logical=(16, 7, 190, 38)"),
+            (b"ellipsized=false",b"ellipsized=true"),
+            (b"target=(1, 40, 2) valid=true",b"target=(0, 40, 1) valid=true"),
+            (b"local_rect=(16.0, 7.0, 180.0, 38.0)",b"local_rect=(16.0, 7.0, 181.0, 38.0)"),
+            (b"window=540,900 body=540,853",b"window=900,900 body=900,853"),
+            (b"control_rect=(28, 130, 212, 52)",b"control_rect=(28, 130, 210, 52)"),
+            (b"allocation=212,52 mapped=true",b"allocation=210,52 mapped=true"),
+            (b"lines=2 ellipsized=false",b"lines=1 ellipsized=false"),
+        ):
+            self.assertIn(old,before)
+            changed=before.replace(old,new)
+            self.assertFalse(self.check(changed)["qualified"],(old,new))
+        # A newer partial receipt must never fall back to a stale green frame.
+        self.assertFalse(self.check(before+b"exact-gtk-geometry t_us=90 stage=gtk-after-paint id=8 rendered=true window=540,900 body=540,853 adjustments=None\n")["qualified"])
+        self.assertFalse(self.check(before+b"exact-gtk-geometry t_us=90 stage=worker-scene id=8 controls=4 truncated=false\n")["qualified"])
+        for tail in (
+            b"stage=gtk-after-paint stale=true pending=7 painted=8",
+            b"stage=gtk-after-paint id=7 rendered=false reason=retired-root-or-body",
+            b"stage=gtk-after-paint-node id=7 target=(1, 40, 2) allocated=false reason=retired-widget",
+            b"stage=unknown-native-stage id=7",
+            b"stage=gtk-after-paint",
+            b"stage=gtk-after-paint id=7",
+            b"stage=gtk-native-scroll-request id=7 native_epoch=1 requested=4 signature=[]",
+        ):
+            self.assertFalse(self.check(before+b"exact-gtk-geometry t_us=90 "+tail+b"\n")["qualified"],tail)
+        self.assertFalse(self.check(tamper=True)["qualified"])
+        self.assertFalse(self.check(stale=True)["qualified"])
+        self.assertFalse(self.check(wrong_size=True)["qualified"])
+        self.assertFalse(self.check(malformed=True)["qualified"])
+    def test_native_restore_uses_fresh_epoch_without_new_worker_scene(self):
+        baseline=self.check()
+        self.assertTrue(baseline["qualified"])
+        original=baseline["scalarSnapshotProof"]["nativeScrollBaseline"]
+        moved=original.replace("0.0, 853.0, 853.0","100.0, 853.0, 953.0")
+        rows=[f"stage=gtk-native-scroll-request id=7 native_epoch=1 requested=4 signature={moved}",
+              f"stage=gtk-native-scroll-request id=7 native_epoch=2 requested=4 signature={original}",
+              f"stage=gtk-native-scroll-painted id=7 native_epoch=2 window=540,900 body=540,853 signature={original}"]
+        for j,(name,caption) in enumerate(self.profile["buttons"]):
+            target=f"(1, {40+2*j}, 2)";y=130+60*j
+            rows.append(f"stage=gtk-native-scroll-caption id=7 native_epoch=2 target={target} valid=true bounds=Some((300.0, {float(y)}, 212.0, 52.0)) allocation=(0, 0, 212, 52) caption_box=(16, 7, 180, 38) ink=(17, 8, 160, 35) logical=(16, 7, 180, 38) lines=2 ellipsized=false")
+        raw=b"".join(f"exact-gtk-geometry t_us={i} {line}\n".encode() for i,line in enumerate(rows))
+        restored=self.check(raw=raw,baseline=baseline)
+        self.assertTrue(restored["qualified"],restored)
+        self.assertEqual(restored["scalarSnapshotProof"]["nativeEpoch"],2)
+        for old,new in ((b"native_epoch=2 target=",b"native_epoch=1 target="),
+            (b"stage=gtk-native-scroll-painted",b"stage=absent-paint"),(b"id=7 native_epoch=2",b"id=8 native_epoch=2"),
+            (b"requested=4 signature",b"requested=0 signature"),(b"lines=2 ellipsized=false",b"lines=1 ellipsized=false")):
+            self.assertFalse(self.check(raw=raw.replace(old,new),baseline=baseline)["qualified"],(old,new))
+        self.assertFalse(self.check(raw=raw+ b"exact-gtk-geometry t_us=90 stage=gtk-native-scroll-request id=7 native_epoch=3 requested=4 signature=[]\n",baseline=baseline)["qualified"])
+        for tail in (
+            b"stage=gtk-native-scroll-painted id=7 native_epoch=3 window=540,900 body=540,853 signature=[]",
+            b"stage=gtk-native-scroll-caption id=7 native_epoch=3 target=(1, 40, 2) valid=true",
+            b"stage=gtk-after-paint stale=true pending=7 painted=8",
+        ):
+            self.assertFalse(self.check(raw=raw+b"exact-gtk-geometry t_us=91 "+tail+b"\n",baseline=baseline)["qualified"],tail)
+        self.assertFalse(self.check(raw=raw,baseline={})["qualified"])
+
+    def test_existing_selection_title_and_retained_label_failures_still_fail(self):
+        self.title["window"]=[800,70,212,32];self.assertFalse(self.check()["qualified"])
+        self.title["window"]=[300,70,212,32]
+        self.selected["showing"]=False;self.assertFalse(self.check()["qualified"])
+        self.selected["showing"]=True
+        a=self.actions[0];self.nodes.append(node(a["path"]+[0],a["name"],"label",[800,140,180,38]))
+        self.assertFalse(self.check()["qualified"])
+
 if __name__=="__main__":
     unittest.main()
