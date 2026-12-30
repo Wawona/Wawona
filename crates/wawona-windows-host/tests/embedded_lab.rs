@@ -56,24 +56,52 @@ fn top_level() -> HWND {
     .unwrap_or_else(|err| panic!("parent window: {err}"))
 }
 
-/// The embedder's own message loop. The presenter adds none.
+/// How long the embedder's queue may stay non-empty, or one wait may run
+/// past its limit. A presenter that keeps the queue full starves the
+/// embedder's input and paint (posted messages come first); a window
+/// procedure that blocks stalls the embedder. On a615a66c the presenter's
+/// per-frame wakes kept this queue full for minutes at a time.
+const QUEUE_BUSY_LIMIT: Duration = Duration::from_secs(2);
+
+/// The embedder's own message loop. The presenter adds none. It checks its
+/// condition and deadline after every message, and fails the lab if the
+/// queue never empties or a message blocks.
 fn pump_until(timeout: Duration, done: impl Fn() -> bool) -> bool {
     let started = Instant::now();
-    while started.elapsed() < timeout {
+    loop {
+        let busy_since = Instant::now();
         let mut msg = MSG::default();
         // SAFETY: standard message pump on the thread that owns the windows.
         unsafe {
             while PeekMessageW(&raw mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                 let _ = TranslateMessage(&raw const msg);
                 DispatchMessageW(&raw const msg);
+                let busy = busy_since.elapsed();
+                assert!(
+                    busy < QUEUE_BUSY_LIMIT,
+                    "the queue stayed non-empty or a message blocked for {busy:?} in phase {} (last message {:#x})",
+                    phase_name(),
+                    msg.message
+                );
+                if started.elapsed() >= timeout || done() {
+                    break;
+                }
             }
         }
         if done() {
             return true;
         }
+        if started.elapsed() >= timeout {
+            let over = started.elapsed().saturating_sub(timeout);
+            assert!(
+                over < QUEUE_BUSY_LIMIT,
+                "a {timeout:?} wait overran by {over:?} in phase {}",
+                phase_name()
+            );
+            return false;
+        }
         std::thread::sleep(Duration::from_millis(5));
     }
-    done()
 }
 
 /// The phase the lab is in, printed when it starts and read by the watchdog.
@@ -95,6 +123,10 @@ fn phase(name: &'static str) {
     if let Ok(mut current) = PHASE.lock() {
         *current = (name, Some(Instant::now()));
     }
+}
+
+fn phase_name() -> &'static str {
+    PHASE.lock().map_or("unknown", |current| current.0)
 }
 
 fn start_watchdog() {
