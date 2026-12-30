@@ -122,7 +122,7 @@ jobs:
           path: prior-sdk
       - name: Use committed Exact eifel/wear-identity-fix source (stock host + Wear identity fix)
         env:
-          EXACT_FIX: 74a4d5accd8a68424e671728bc52e8638d283309
+          EXACT_FIX: f94dda13dd06f7b986874efae12691bd0c07807d
         run: |
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
@@ -130,24 +130,33 @@ jobs:
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
-          git -C wear-exact fetch --depth=3 origin "$EXACT_FIX"
+          git -C wear-exact fetch --depth=4 origin "$EXACT_FIX"
           fix=$(git -C wear-exact rev-parse FETCH_HEAD)
           test "$fix" = "$EXACT_FIX"
-          # Commit chain: 34b6bdd0 -> stock host (tree 4d4c6d36) -> identity fix (tree c6e91738).
-          test "$(git -C wear-exact rev-parse "$fix^^")" = "$framework"
-          test "$(git -C wear-exact rev-parse "$fix^^{tree}")" = 4d4c6d36070de7399cb65ab62c7bd7c5dc3cb6b0
-          test "$(git -C wear-exact rev-parse "$fix^{tree}")" = c6e917380aa29140d4f900f40a2b0b53305cc1a6
-          # The fix commit changes exactly the two archived lines.
-          git -C wear-exact diff "$fix^" "$fix" > proof/identity-fix.diff
-          test "$(git -C wear-exact diff --name-only "$fix^" "$fix" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/src/lib.rs android/hybrid/src/window.rs '
-          git -C wear-exact diff "$fix^" "$fix" | grep -c '^-.*#\[cfg(any(exact_page, not(exact_core_product)))\]' | grep -Fx 2
+          # Commit chain: 34b6bdd0 -> stock host (tree 4d4c6d36) -> identity fix 74a4d5ac
+          # (tree c6e91738) -> Ben's two verifier corrections (hybrid_verify.rs only).
+          idfix=74a4d5accd8a68424e671728bc52e8638d283309
+          test "$(git -C wear-exact rev-parse "$fix^")" = "$idfix"
+          test "$(git -C wear-exact rev-parse "$idfix^^")" = "$framework"
+          test "$(git -C wear-exact rev-parse "$idfix^^{tree}")" = 4d4c6d36070de7399cb65ab62c7bd7c5dc3cb6b0
+          test "$(git -C wear-exact rev-parse "$idfix^{tree}")" = c6e917380aa29140d4f900f40a2b0b53305cc1a6
+          test "$(git -C wear-exact rev-parse "$fix^{tree}")" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
+          # The identity commit changes exactly the two archived lines.
+          git -C wear-exact diff "$idfix^" "$idfix" > proof/identity-fix.diff
+          test "$(git -C wear-exact diff --name-only "$idfix^" "$idfix" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/src/lib.rs android/hybrid/src/window.rs '
+          git -C wear-exact diff "$idfix^" "$idfix" | grep -c '^-.*#\[cfg(any(exact_page, not(exact_core_product)))\]' | grep -Fx 2
+          # The verifier commit touches only the host-side payload verifier.
+          git -C wear-exact diff "$fix^" "$fix" > proof/verifier-fix.diff
+          test "$(git -C wear-exact diff --name-only "$fix^" "$fix")" = android/tool/src/hybrid_verify.rs
+          git -C wear-exact show "$fix:android/tool/src/hybrid_verify.rs" | grep -F 'fn verify_wear_product_badging'
+          git -C wear-exact show "$fix:android/tool/src/hybrid_verify.rs" | grep -F 'fn verify_wear_product_exports'
           # Stage the committed tree over the unchanged 34b6bdd0 HEAD so later
           # provenance checks (native-host-source, android-only staged diff) still hold.
           git -C wear-exact read-tree -u --reset "$fix"
           test -z "$(git -C wear-exact diff --cached --name-only "$framework" | grep -v '^android/' || true)"
           git -C wear-exact diff --cached --check "$framework"
           git -C wear-exact write-tree > proof/stock-host-tree.txt
-          test "$(cat proof/stock-host-tree.txt)" = c6e917380aa29140d4f900f40a2b0b53305cc1a6
+          test "$(cat proof/stock-host-tree.txt)" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
           git -C wear-exact diff --cached --binary "$framework" > proof/stock-host.patch
           printf '%s\n' "$fix" > proof/exact-fix-commit.txt
           grep -F 'engine.set_host_platform(inputs.is_watch.then_some("wearos"));' wear-exact/android/hybrid/src/lib.rs
