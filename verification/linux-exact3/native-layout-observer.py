@@ -1,0 +1,228 @@
+"""Observer-only native GTK geometry checkpoint. No pointer grant or client click."""
+import json
+import hashlib
+from pathlib import Path
+import runpy
+import time
+
+WIDTHS = (540,900,1280,900,540)
+
+def observe(api):
+    out=api["OUT"]
+    receipt=api["RECEIPT"]
+    resize=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))
+    shot,locate,vertical,mouse,pixels=(resize[k] for k in ("shot","locate","vertical_bounds","mouse","pixels"))
+    sp=api["pyatspi"]
+    outer=api["sys"].argv[3]
+    click,wait,button,name=(api[k] for k in ("click","wait","button","name"))
+    bounds=json.loads((out/"native-window-geometry.json").read_text())["after"]
+    ledger=[]
+    receipt["layoutObservations"]=ledger
+    receipt["observerOnly"]=True
+    receipt["grantAttempted"]=False
+    receipt["clientCheckpointPlan"]=[{"index":i,"width":w,"status":"not observed"} for i,w in enumerate(WIDTHS)]
+    receipt["configureAckVerified"]=False
+    receipt["configureAckEvidence"]="Raw WAYLAND_DEBUG=client launch.log only; no serial-to-resize correlation asserted."
+    expected_pid=int(api["os"].environ["WWN_NATIVE_OBSERVER_APP_PID"])
+    def ext(obj,coord):
+        try:
+            r=obj.queryComponent().getExtents(coord)
+            return [r.x,r.y,r.width,r.height]
+        except (RuntimeError,NotImplementedError,api["GLibError"]):
+            return None
+    def tree():
+        desktop=sp.Registry.getDesktop(0)
+        candidates=[]
+        for ai in range(desktop.childCount):
+            application=desktop.getChildAtIndex(ai)
+            if application is None or application.getRoleName()!="application":continue
+            for fi in range(application.childCount):
+                frame=application.getChildAtIndex(fi)
+                if frame is None:continue
+                record=api["describe"](frame)
+                if record["role"]=="frame" and record["name"]=="Wawona" and api["visible"](record):
+                    candidates.append((application,frame,[ai,fi]))
+        if len(candidates)!=1:raise RuntimeError("expected one showing Wawona native frame")
+        application,frame,path=candidates[0]
+        if application.get_process_id()!=expected_pid or frame.get_process_id()!=expected_pid:
+            raise RuntimeError("Wawona accessibility frame does not belong to launched frozen process")
+        stack=[(frame,path)]
+        nodes=[]
+        while stack:
+            obj,path=stack.pop()
+            if len(nodes)>=3000 or obj is None: raise RuntimeError("incomplete AT-SPI tree")
+            record=api["describe"](obj)
+            state=obj.getState()
+            record.update(path=path,window=ext(obj,sp.WINDOW_COORDS),screen=ext(obj,sp.SCREEN_COORDS),
+                selected=state.contains(sp.STATE_SELECTED),focused=state.contains(sp.STATE_FOCUSED),
+                checked=state.contains(sp.STATE_CHECKED),expanded=state.contains(sp.STATE_EXPANDED))
+            nodes.append(record)
+            count=obj.childCount
+            if count>1000:raise RuntimeError("unbounded AT-SPI children")
+            for i in reversed(range(count)):
+                stack.append((obj.getChildAtIndex(i),path+[i]))
+        return nodes
+    def stable_signature(nodes):
+        return [tuple(r[k] for k in ("path","name","role","window","selected","checked","focused","expanded",
+                                     "enabled","description","visible","showing")) for r in nodes]
+    def route_state(nodes,route,target):
+        showing=[r for r in nodes if api["visible"](r)]
+        def rows(pred):
+            return [r for r in showing if pred(r)]
+        def one(pred,label):
+            matches=rows(pred)
+            if len(matches)!=1:raise RuntimeError("missing or ambiguous current "+label)
+            return matches[0]
+        def same(label,role):
+            return lambda r:r["name"]==label and r["role"]==role
+        def named_button(*labels):
+            return lambda r:r["name"] in labels and r["role"] in ("push button","toggle button","button")
+        # The frozen Contract actually declares Linux isDesktop and isWide;
+        # nevertheless observe a possible narrow native compact projection as
+        # a distinct diagnostic outcome, never demand both route presentations.
+        if route=="machines":
+            selected=lambda r:r["role"]=="push button" and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"]
+            search=lambda r:r["name"]=="Search machines" and r["role"] in ("entry","text")
+            if rows(selected) or rows(search):
+                return {"presentation":"wide-split","desktopWideContractMatchesObserved":True,
+                        "currentMachine":one(selected,"selected Desktop Linux row"),
+                        "search":one(search,"Machines search"),
+                        "detail":one(same("Desktop Linux","label"),"Desktop Linux detail label")}
+            if target!=540:raise RuntimeError("wide Machines lost selected sidebar/detail")
+            return {"presentation":"compact-detail","desktopWideContractMatchesObserved":False,
+                    "detail":one(same("Desktop Linux","heading"),"compact Desktop Linux detail heading"),
+                    "back":one(named_button("Back to Machines","Machines","Back"),"compact Machines back"),
+                    "edit":one(named_button("Edit machine","Edit","Edit…"),"compact machine edit")}
+        if route=="settings":
+            section=one(same("Display","heading"),"Display detail heading")
+            setting=one(same("Force Server-Side Decorations","check box"),"Display decoration control")
+            nav=same("Display","push button")
+            if rows(nav):
+                return {"presentation":"wide-split","desktopWideContractMatchesObserved":True,
+                        "section":section,"sectionRow":one(nav,"Display navigation row"),"setting":setting}
+            if target!=540:raise RuntimeError("wide Settings lost Display sidebar")
+            return {"presentation":"compact-section","desktopWideContractMatchesObserved":False,
+                    "section":section,"setting":setting,
+                    "back":one(named_button("Back to Settings","Settings","Back"),"compact Settings back")}
+        return {"session":one(same("Desktop Linux","heading"),"Desktop Linux session heading"),
+                "sessionTab":one(same("Desktop Linux","page tab"),"Desktop Linux client tab"),
+                "readOnly":one(same("Live Wayland CPU frame stream · read-only","label"),"read-only status"),
+                "image":one(same("Wayland frame stream, read-only","image"),"live frame")}
+    def geometry(p,target):
+        b=locate(p,target)
+        b.update(vertical(p,b))
+        if abs(b["width"]-target)>8 or abs(b["height"]-900)>8:
+            raise RuntimeError(f"unexpected actual frame dimensions {b}")
+        return b
+    def resize_to(target,label):
+        nonlocal bounds
+        old=bounds.copy()
+        start_ns=time.monotonic_ns()
+        start_log=(out/"launch.log").stat().st_size
+        dx=target-bounds["width"]
+        if abs(dx)>2:
+            x=bounds["right"]-30;y=bounds["frameTop"]+200
+            mouse("windowfocus",outer)
+            if x+dx>=bounds["screenWidth"]-10:
+                mouse("mousemove",bounds["left"]+150,bounds["frameTop"]+80,"keydown","Super_L","mousedown",1,"sleep",.2,"mousemove",180,bounds["frameTop"]+80,"sleep",.2,"mouseup",1,"keyup","Super_L")
+                time.sleep(.6)
+                p=out/(label+"-moved.png");shot(p)
+                bounds=geometry(p,old["width"]);x=bounds["right"]-30;y=bounds["frameTop"]+200
+                dx=target-bounds["width"]
+            mouse("mousemove",x,y,"keydown","Super_L","mousedown",3,"sleep",.2,"mousemove",x+dx,y,"sleep",.3,"mouseup",3,"keyup","Super_L")
+        p=out/(label+"-resize.png")
+        time.sleep(1);shot(p);bounds=geometry(p,target)
+        ledger.append({"event":"native Weston resize","requestedWidth":target,"before":old,"after":bounds,
+                       "startMonotonicNs":start_ns,"finishMonotonicNs":time.monotonic_ns(),
+                       "waylandLogByteRange":[start_log,(out/"launch.log").stat().st_size],
+                       "configureAckVerified":False,"note":"Raw log only; not a serial-verified resize."})
+        (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
+    def sample(route,index,target):
+        label=f"{route}-{index}-{target}"
+        checkpoint=receipt["clientCheckpointPlan"][index] if route=="client" else None
+        if checkpoint is not None:checkpoint["status"]="failed or incomplete"
+        resize_to(target,label)
+        p=out/(label+".png")
+        # Bracket the screenshot with equal showing-node signatures and verified
+        # native extents; do not infer geometry from a stale accessible object.
+        last_error="tree changed during capture"
+        for attempt in range(5):
+            try:
+                a=tree();before_route=route_state(a,route,target);shot(p);b=tree();after_route=route_state(b,route,target)
+                if stable_signature(a)==stable_signature(b) and before_route==after_route:break
+            except (RuntimeError,api["GLibError"]) as error:
+                last_error=str(error)
+            time.sleep(.2)
+        else:
+            if checkpoint is not None:checkpoint["reason"]=last_error
+            raise RuntimeError("unstable or invalid Wawona route during "+label+": "+last_error)
+        actual=geometry(p,target)
+        (out/(label+"-atspi.json")).write_text(json.dumps(b,indent=2)+"\n")
+        record={"event":"stable native layout","route":route,"width":target,"frame":actual,
+          "captureSha256":hashlib.sha256(p.read_bytes()).hexdigest(),"stableAttempts":attempt+1,
+          "observedAppPid":expected_pid,"rootFrame":b[0],"verifiedRouteState":after_route,
+          "coordinateSpace":"WINDOW_COORDS relative to GTK frame; SCREEN_COORDS recorded as reported, not assumed global on Wayland",
+          "showingRectangles":sum(api["visible"](r) and r["window"] is not None for r in b)}
+        if route=="client":
+            images=[r for r in b if api["visible"](r) and r["role"]=="image" and r["name"]=="Wayland frame stream, read-only"]
+            if len(images)!=1 or not images[0]["window"]:
+                record.update(causalQuadrantsMatch=False,containedInNativeWindow=False,clientCheckpointPassed=False,
+                               reason="missing actual frame allocation")
+                checkpoint["status"]="failed"
+                checkpoint["reason"]=record["reason"]
+                ledger.append(record)
+                (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
+                return
+            rx,ry,rw,rh=images[0]["window"]
+            scale=min(rw/96,rh/64);w,h=round(96*scale),round(64*scale)
+            x=actual["left"]+rx+(rw-w)//2;y=actual["frameTop"]+ry+(rh-h)//2
+            sw,sh,raw=pixels(p)
+            guard=w>=300 and h>=200 and x>=0 and y>=0 and x+w<=sw and y+h<=sh
+            contained=x>=actual["left"] and y>=actual["frameTop"] and x+w<=actual["right"] and y+h<=actual["frameBottom"]
+            expected=[[255,0,0],[0,255,0],[0,0,255],[255,255,255]]
+            colors=[]
+            if w>16 and h>16 and contained and x>=0 and y>=0 and x+w<=sw and y+h<=sh:
+                for u,v in ((.25,.25),(.75,.25),(.25,.75),(.75,.75)):
+                    px,py=int(x+w*u),int(y+h*v)
+                    vals=[raw[((py+dy)*sw+px+dx)*3:((py+dy)*sw+px+dx)*3+3] for dy in (-2,0,2) for dx in (-2,0,2)]
+                    colors.append([round(sum(q[c] for q in vals)/len(vals)) for c in range(3)])
+            matches=len(colors)==4 and all(max(abs(a-b) for a,b in zip(c,e))<=12 for c,e in zip(colors,expected))
+            record.update(pictureWindow=images[0]["window"],fittedScreen=[x,y,w,h],originalPointerGuard=guard,
+               containedInNativeWindow=contained,viewportHeightFraction=h/actual["height"],
+               originalTallDensityGate=h/actual["height"]>=.65,quadrants=colors,causalQuadrantsMatch=matches,
+               clientCheckpointPassed=contained and matches and (target!=1280 or (guard and h/actual["height"]>=.65)))
+            checkpoint["status"]="passed" if record["clientCheckpointPassed"] else "failed"
+        ledger.append(record)
+        (out/"layout-ledger.json").write_text(json.dumps(ledger,indent=2)+"\n")
+    # Select once on an actual wide route, then observe both directions without
+    # reselecting. Transition between route families at 900 only, so legacy
+    # compact detail navigation cannot conflict with the existing connector.
+    resize_to(900,"setup-machines-wide")
+    wait(button(name("Settings")),"observer-settings")
+    wait(name("Search machines"),"observer-machines")
+    click(button(lambda r:r["name"].startswith("Desktop Linux,")),"observer-machine")
+    wait(lambda r:r["name"].startswith("Desktop Linux,") and "Current item" in r["description"],"observer-machine-selected")
+    for i,w in enumerate(WIDTHS):sample("machines",i,w)
+    resize_to(900,"restore-machines-wide-before-settings")
+    receipt["machinesSelectionRestoredBeforeSettings"]=route_state(tree(),"machines",900)
+    click(button(name("Settings")),"observer-settings-open")
+    click(button(name("Display")),"observer-display")
+    wait(lambda r:"Force Server-Side Decorations" in r["name"],"observer-display-fields")
+    for i,w in enumerate(WIDTHS):sample("settings",i,w)
+    resize_to(900,"restore-settings-wide-before-client")
+    receipt["settingsSelectionRestoredBeforeClient"]=route_state(tree(),"settings",900)
+    click(button(lambda r:r["name"] in ("Done","Close Settings")),"observer-setting-close")
+    endpoint,_=api["connect_product_bridge"]()
+    for i,w in enumerate(WIDTHS):sample("client",i,w)
+    api["close_product_bridge"](endpoint,"observer-session-closed")
+    log=Path(api["os"].environ["WWN_NATIVE_POINTER_CLIENT_LOG"]).read_text()
+    receipt["clientPresses"]=log.count("actual wl_pointer press count=")
+    receipt["clientReleases"]=log.count("actual wl_pointer release count=")
+    if receipt["clientPresses"] or receipt["clientReleases"]:raise RuntimeError("observer leaked pointer input")
+    rows=[r for r in ledger if r.get("route")=="client"]
+    receipt["allClientCheckpointsQualified"]=len(rows)==len(WIDTHS) and all(r["clientCheckpointPassed"] for r in rows)
+    wide=[r for r in rows if r["width"]==1280]
+    receipt["wideClientGeometryQualified"]=len(wide)==1 and all(wide[0].get(k,False) for k in ("originalPointerGuard","containedInNativeWindow","originalTallDensityGate","causalQuadrantsMatch"))
+    receipt["desktopWideContractMatchesObserved"]=all(r["verifiedRouteState"].get("desktopWideContractMatchesObserved",True) for r in ledger if r.get("route") in ("machines","settings"))
+    if not receipt["allClientCheckpointsQualified"] or not receipt["wideClientGeometryQualified"] or not receipt["desktopWideContractMatchesObserved"]:
+        raise RuntimeError("actual client geometry/pixel or desktop presentation checkpoint failed; no grant attempted")

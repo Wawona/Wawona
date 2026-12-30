@@ -4,6 +4,11 @@ on:
     branches: [ben/linux-reconcile-1229]
     paths: ['.github/workflows/linux-exact3-product.yml']
   workflow_dispatch:
+    inputs:
+      observer_only:
+        description: Observe the frozen Linux product without rebuilding
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -12,7 +17,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   product:
-    if: github.ref == 'refs/heads/ben/linux-reconcile-1229'
+    # Keep every full product gate intact; only this explicitly labelled
+    # diagnostic push/manual mode runs the separate frozen observer job.
+    if: >-
+      github.ref == 'refs/heads/ben/linux-reconcile-1229' && !(inputs.observer_only || (github.event_name == 'push' && github.event.head_commit.message == 'Linux: observe frozen native GTK layout without rebuilding'))
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:
@@ -402,3 +410,174 @@ jobs:
           name: linux-exact3-product-native
           path: evidence/
           if-no-files-found: warn
+
+  frozen-layout-observer:
+    if: >-
+      github.ref == 'refs/heads/ben/linux-reconcile-1229' && (inputs.observer_only || (github.event_name == 'push' && github.event.head_commit.message == 'Linux: observe frozen native GTK layout without rebuilding'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Initialize diagnostic receipt before any checkout or download
+        id: initialize
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/linux-layout-observer-proof"
+          printf 'run=%s\nworkflow_sha=%s\nstatus=started\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/linux-layout-observer-proof/preflight.txt"
+      - id: source_checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - id: binary_download
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52688488583
+          name: linux-native-pointer-reuse
+          path: frozen-download
+      - id: receipt_download
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52688488583
+          name: linux-exact3-product-native
+          path: frozen-prior-evidence
+      - name: Validate exact frozen binary and receipt, never compile
+        id: verify_frozen
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          exec > >(tee -a "$RUNNER_TEMP/linux-layout-observer-proof/verify-frozen.log") 2>&1
+          base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
+          git diff --name-only "$base" HEAD | tee observer-changed-files.txt
+          printf '%s\n' .github/workflows/linux-exact3-product.yml verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh | sort | diff - observer-changed-files.txt
+          printf '%s  %s\n' 4b1d01547ac7b5f462558069f94c3e7d949545a4eecac5beb59451da572c45f1 frozen-download/pointer-native-bundle.tar | sha256sum -c
+          mkdir -p frozen evidence
+          tar --extract --file frozen-download/pointer-native-bundle.tar --directory frozen --no-same-owner
+          (cd frozen && sha256sum -c SHA256SUMS) | tee evidence/frozen-hashes.txt
+          cmp <(git ls-tree --full-tree -r "$base") frozen/wawona-git-tree.txt
+          test "$(cat frozen/wawona-source-sha.txt)" = "$base"
+          test "$(cat frozen/contract-sha.txt)" = "$base"
+          test "$(cat frozen/exact-sha.txt)" = 670e55aa729e8c741b25018f3f4671e7092370ae
+          printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract 405a0a5e1adef3512836689ea67a76ddad483132a0c0bf6e0aba71f119759579 frozen/product/app fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be frozen/product/lib/libwawona.so 3228b2512f680061cb6fa4a42292d058874abec31c994207fd2feaf67ade18c9 frozen-prior-evidence/sdk.json | sha256sum -c
+          cp frozen/{SHA256SUMS,wawona-source-sha.txt,exact-sha.txt,staged-inputs.txt,core-build.json} evidence/
+          mv evidence/SHA256SUMS evidence/frozen-source-SHA256SUMS.txt
+          cp frozen-prior-evidence/{sdk.json,toolkit.txt,product-build.json,product-check.json,pointer-native-bundle-sha256.txt} evidence/
+          cp observer-changed-files.txt evidence/
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev libxkbcommon-dev xkb-data weston adwaita-icon-theme librsvg2-common dbus-x11 xvfb xauth imagemagick x11-utils xdotool at-spi2-core python3-pyatspi gsettings-desktop-schemas dconf-service libglib2.0-bin
+          pkg-config --modversion gtk4 libadwaita-1 xkbcommon | tee evidence/observer-toolkit.txt
+          diff evidence/toolkit.txt evidence/observer-toolkit.txt
+          app="$GITHUB_WORKSPACE/frozen/product/app"
+          test -x "$app"
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$app" --verify
+          ldd "$app" | tee evidence/frozen-app-ldd.txt
+          grep -F "$GITHUB_WORKSPACE/frozen/product/lib/libwawona.so" evidence/frozen-app-ldd.txt
+          ! grep -q 'not found' evidence/frozen-app-ldd.txt
+          echo "WAWONA_NATIVE_APP=$app" >> "$GITHUB_ENV"
+      - name: Actual native Machines Settings and live read-only client geometry
+        id: observe_native
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/evidence/product-layout-observer"
+          mkdir -p "$out"
+          source_run=; bridge=; guest=; client=; port=; profile=product-layout-observer
+          cleanup() {
+            local initial_rc=$? cleanup_rc=0 pid i path
+            trap - EXIT
+            set +e
+            {
+              printf 'observer_exit=%s\n' "$initial_rc"
+              if test -n "$port"; then
+                if ss -Htn state established "( sport = :$port or dport = :$port )" > "$out/owned-tcp-after-observer.txt"; then
+                  if test -s "$out/owned-tcp-after-observer.txt"; then echo 'owned TCP still established before process stop'; cleanup_rc=1; else echo 'owned TCP absent before process stop'; fi
+                else echo 'ss failed; TCP absence unknown'; cleanup_rc=1; fi
+              else echo 'TCP not probed: observer never selected port'; fi
+              if test -f "$out/actual-client.log"; then
+                grep -Eq 'actual wl_pointer (press|release) count=' "$out/actual-client.log"
+                case $? in 0) echo 'unexpected client pointer event'; cleanup_rc=1;; 1) echo 'zero client button events';; *) echo 'client log check failed'; cleanup_rc=1;; esac
+              else echo 'client not launched; no client event observation'; fi
+              for pid in "$client" "$guest" "$bridge"; do
+                if test -n "$pid"; then
+                  kill "$pid" 2>/dev/null || true
+                  for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep .1; done
+                  if kill -0 "$pid" 2>/dev/null; then echo "forced owned process stop PID=$pid"; kill -KILL "$pid" 2>/dev/null || true; cleanup_rc=1; fi
+                  wait "$pid" || true
+                  if kill -0 "$pid" 2>/dev/null; then echo "owned PID remains=$pid"; cleanup_rc=1; fi
+                fi
+              done
+              if test -f "$out/profile-cleanup.txt"; then
+                if ! grep -Fxq 'profile_cleanup_exit=0' "$out/profile-cleanup.txt"; then echo 'native profile cleanup failed'; cleanup_rc=1; fi
+              elif test -f "$out/launch.log" || test -f "$out/weston.log" || test -f "$out/xvfb.log"; then
+                echo 'native profile process logs exist without PID cleanup receipt'; cleanup_rc=1
+              else echo 'native profile not launched (no process logs)'; fi
+              if test -n "$source_run"; then
+                for path in "$source_run/control.sock" "$source_run/runtime/wawona-web-0" "$source_run/runtime/wawona-web-0.lock" "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do
+                  if test -e "$path" || test -L "$path"; then echo "owned socket/lock remains: $path"; cleanup_rc=1; else echo "owned socket/lock absent: $path"; fi
+                done
+              else echo 'no source runtime allocated'; fi
+              printf 'cleanup_exit=%s\n' "$cleanup_rc"
+            } > "$out/cleanup.txt" 2>&1
+            cat "$out/cleanup.txt"
+            if test "$initial_rc" -ne 0; then exit "$initial_rc"; fi
+            exit "$cleanup_rc"
+          }
+          trap cleanup EXIT
+          base="$GITHUB_WORKSPACE/frozen/guest"
+          source_run=$(mktemp -d "$RUNNER_TEMP/layout-source.XXXXX")
+          chmod 700 "$source_run"
+          mkdir -m 700 "$source_run/runtime"
+          view=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          printf "::add-mask::%s\n" "$view"
+          port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
+          # NO seat grant configured. The observer cannot authorize pointer input.
+          "$base/wawona-bridge-host" --control "$source_run/control.sock" --pool "$source_run/pool" --ws "127.0.0.1:$port" --ws-session desk --ws-token "$view" > "$out/bridge-host.log" 2>&1 &
+          bridge=$!
+          for i in $(seq 1 100); do test -S "$source_run/control.sock" && break; kill -0 "$bridge"; sleep .1; done
+          test -S "$source_run/control.sock"
+          "$base/wawona-bridge-wayland-guest" --control "$source_run/control.sock" --pool "$source_run/pool" --runtime-dir "$source_run/runtime" --pointer-seat > "$out/actual-guest.log" 2>&1 &
+          guest=$!
+          for i in $(seq 1 200); do grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log" && break; kill -0 "$guest"; sleep .1; done
+          grep -q 'scope=one-cpu-surface pointer-opt-in' "$out/actual-guest.log"
+          test -S "$source_run/runtime/wawona-web-0"
+          env -u WAYLAND_SOCKET XDG_RUNTIME_DIR="$source_run/runtime" WAYLAND_DISPLAY=wawona-web-0 WWN_WEB_POINTER_TEST=1 "$base/web-shm-client" > "$out/actual-client.log" 2>&1 &
+          client=$!
+          for i in $(seq 1 240); do grep -q 'actual quadrant commit after release' "$out/actual-client.log" && break; kill -0 "$client"; sleep .1; done
+          grep -q 'actual quadrant commit after release' "$out/actual-client.log"
+          profile=product-layout-observer
+          mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland"
+          result=0
+          env XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland" \
+            WWN_NATIVE_TEST_ENDPOINT="ws://127.0.0.1:$port/ws/desk" WWN_NATIVE_TEST_TOKEN="$view" WWN_NATIVE_POINTER_CLIENT_LOG="$out/actual-client.log" \
+            timeout --kill-after=10s 12m dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" 106 540 || result=$?
+          unset view
+          exit "$result"
+      - name: Preserve early-stage outcome and hash new observer-only evidence
+        if: always()
+        env:
+          INIT: ${{ steps.initialize.outcome }}
+          CHECKOUT: ${{ steps.source_checkout.outcome }}
+          BINARY: ${{ steps.binary_download.outcome }}
+          RECEIPT: ${{ steps.receipt_download.outcome }}
+          VERIFY: ${{ steps.verify_frozen.outcome }}
+          OBSERVE: ${{ steps.observe_native.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          if test -d "$RUNNER_TEMP/linux-layout-observer-proof"; then cp -a "$RUNNER_TEMP/linux-layout-observer-proof/." evidence/; fi
+          printf 'initialize=%s\ncheckout=%s\nbinary_download=%s\nreceipt_download=%s\nverify=%s\nobserver=%s\n' "$INIT" "$CHECKOUT" "$BINARY" "$RECEIPT" "$VERIFY" "$OBSERVE" > evidence/stage-outcomes.txt
+          if ! test -f evidence/product-layout-observer/cleanup.txt; then
+            printf 'cleanup receipt absent; launched-process cleanup not verified (observer outcome %s)\n' "$OBSERVE" > evidence/cleanup-not-verified.txt
+            if test "$OBSERVE" = success; then exit 1; fi
+          fi
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-frozen-native-layout-observer
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error

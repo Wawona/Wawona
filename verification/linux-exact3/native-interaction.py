@@ -485,7 +485,14 @@ def fixture():
 
 
 try:
-    (fixture if MODE == "fixture" else product_bridge if MODE == "product-bridge-1280" else product_pointer if MODE == "product-pointer-1280" else product)()
+    if MODE == "product-layout-observer":
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("native_layout_observer", Path(__file__).with_name("native-layout-observer.py"))
+        observer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(observer)
+        observer.observe(globals())
+    else:
+        (fixture if MODE == "fixture" else product_bridge if MODE == "product-bridge-1280" else product_pointer if MODE == "product-pointer-1280" else product)()
     RECEIPT["passed"] = True
 except Exception as error:
     RECEIPT["error"] = str(error)
