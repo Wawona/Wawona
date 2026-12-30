@@ -94,8 +94,12 @@ sleep 1
 adb shell uiautomator dump /data/local/tmp/wear-reference.xml >/dev/null 2>&1
 adb exec-out cat /data/local/tmp/wear-reference.xml > "$run/end.xml"
 adb exec-out screencap -p > "$run/end.png"
+# Both measurements always print, so a failure still leaves its numbers in the log.
+rc=0
 python3 "$(dirname "$0")/wear_reference_measure.py" "$run/wm-size.txt" "$run/wm-density.txt" \
-  "$run/initial.xml" "$run/initial.png" "$run/scrolled.xml" "$run/scrolled.png" > "$run/measure.json"
-python3 "$(dirname "$0")/wear_reference_measure.py" "$run/wm-size.txt" "$run/wm-density.txt" \
-  "$run/initial.xml" "$run/initial.png" "$run/end.xml" "$run/end.png" > "$run/measure-end.json" || true
+  "$run/initial.xml" "$run/initial.png" "$run/scrolled.xml" "$run/scrolled.png" > "$run/measure.json" || rc=1
 cat "$run/measure.json"
+python3 "$(dirname "$0")/wear_reference_measure.py" --edge-at-end "$run/wm-size.txt" "$run/wm-density.txt" \
+  "$run/initial.xml" "$run/initial.png" "$run/end.xml" "$run/end.png" > "$run/measure-end.json" || rc=1
+cat "$run/measure-end.json"
+test "$rc" = 0

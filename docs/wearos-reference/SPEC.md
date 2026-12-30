@@ -32,6 +32,7 @@ where `spec = rememberTransformationSpec()`.
 | Button | height 52 dp; content padding 14 dp horizontal and 6 dp vertical; icon 26 dp; CornerLarge shape; fills the list width | FilledButtonTokens, ButtonDefaults |
 | EdgeButton | ExtraSmall 46, Small 56, Medium 70, Large 96 dp tall; icons 24–36 dp; hugs the bottom curve | EdgeButtonDefaults |
 | EdgeButton ↔ list | the list's bottom padding becomes the edge button height plus 16 dp spacing (min spacing = EdgeButtonVerticalPadding) | ScreenScaffold.kt |
+| EdgeButton visibility | "takes the available space below a scrolling list": with an overflowing list it sits below the last item and rises from the bottom edge as the list reaches its end. Measured below: absent at launch, at the bottom edge at the end of the list | ScreenScaffold.kt, reference run |
 
 ## Edge scaling curve
 
@@ -54,6 +55,24 @@ where `spec = rememberTransformationSpec()`.
 - On square screens the stock list uses the same spec. Exact deliberately doesn't apply it on
   square (Alex 8:44 PM: square stays full width). The reference measurements will show whether
   stock square scales.
+
+## Measured stock reference (run 52683956162, artifact 18213741983)
+
+Measured from that run's dumps and screenshots with this commit's `wear_reference_measure.py`
+(both measurements pass). Density 2.0 on both shapes. Round is 454 px (227 dp), square is 360 px (180 dp).
+
+| | round 454 | square 360 |
+|---|---|---|
+| Root | [0,0,454,454] | [0,0,360,360] |
+| Title (ListHeader) | [156,78,298,113]: centre x 0.50, top 17.2 % | [103,69,257,107]: centre x 0.50, top 19.2 % |
+| Search / Settings (ButtonGroup) | [48,145,223,249] / [231,145,406,249]: 87.5×52 dp each, 31.9–54.9 % down | [39,140,176,244] / [184,140,321,244]: 68.5×52 dp |
+| Rows on the first screen | 2 fully visible. Middle row 406 px painted at y 0.68; bottom row 310 px at y 0.90 | 1 fully visible, 306 px at y 0.84 |
+| After one 40 % swipe | moved 175 px. Widths 406 / 406 / 384 / 242 px at y 0.30 / 0.54 / 0.78 / 0.95 | moved 135 px. 320 / 318 / 220 px at y 0.47 / 0.78 / 0.97 |
+| EdgeButton | not in the first dump. At the end of the list: [0,308,454,448], 227×70 dp, bottom 98.7 % | at the end: [0,214,360,354], 180×70 dp |
+
+- **Square scales too.** Stock edge scaling runs on square as well: 220 px against 320 px at the bottom edge. Exact deliberately leaves square unscaled, per Alex 8:44 PM. Matching stock on square means changing that choice.
+- **Bounds shrink.** The accessibility bounds shrink with the transformation in stock: desktop-linux is [68,369,386,450] at the bottom edge. Painted width and bounds width agree.
+- **Rows close up.** Stock rows close up under a shrunk row, with an 8 px gap between rows.
 
 ## Mapping to Exact
 

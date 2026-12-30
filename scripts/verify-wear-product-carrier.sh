@@ -265,9 +265,17 @@ if [ "$mode" = stock ] && [ "${WEAR_MEASURE_SCROLL:-0}" = 1 ]; then
     "$runtime/settings-scroll-before-$suffix.png" "$runtime/settings-scroll-after-$suffix.png" \
     "$runtime/settings-row-transform.txt" > "$runtime/settings-list-measure.json"
   cat "$runtime/settings-list-measure.json"
-  adb shell input swipe $((sw / 2)) $((sh * 32 / 100)) $((sw / 2)) $((sh * 72 / 100)) 700
-  sleep 2
-  observe "$runtime/settings.xml"
+  # Scroll back to the top before tapping Display. Run 52683956162: on square
+  # a swipe starting at 32% (y=115) lay under the two-line Settings header,
+  # so the list never moved. Start inside the list at 50% and repeat until
+  # Display is back; the top clamps, so an extra swipe does not move it.
+  for n in 1 2 3; do
+    adb shell input swipe $((sw / 2)) $((sh * 50 / 100)) $((sw / 2)) $((sh * 90 / 100)) 700
+    sleep 2
+    observe "$runtime/settings.xml"
+    if grep -Fiq "display" "$runtime/settings.xml"; then break; fi
+  done
+  printf '%s\n' "$n" > "$runtime/settings-return-swipes.txt"
   grep -Fiq "display" "$runtime/settings.xml"
 fi
 if [ "$mode" = stock ]; then

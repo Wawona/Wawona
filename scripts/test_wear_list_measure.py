@@ -154,6 +154,24 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual([r["fullyVisible"] for r in out["before"]["rows"]], [True, False])
         self.assertEqual(out["after"]["fullyVisibleRowCount"], 2)
 
+    def test_rows_under_a_header_outside_the_scroll_view_are_not_fully_visible(self):
+        # Square Settings, run 52683956162: Exact reports a row scrolled under
+        # the Canvas header with unclipped bounds [16,69][344,137]; the scroll
+        # view holding the rows starts at 136.
+        def raw(rows):
+            nodes = "".join(
+                f'<node class="android.widget.Button" package="{PKG}" clickable="true" enabled="true" '
+                f'content-desc="{label}" text="" bounds="[{l},{t}][{r},{b}]"/>' for label, (l, t, r, b) in rows)
+            return (f'<?xml version="1.0"?><hierarchy rotation="0"><node package="{PKG}" resource-id="{PKG}:id/wawona-root" '
+                    f'bounds="[0,0][454,454]"><node package="{PKG}" class="android.view.ViewGroup" bounds="[0,0][454,136]"/>'
+                    f'<node package="{PKG}" class="android.widget.ScrollView" bounds="[0,136][454,454]"/>{nodes}</node></hierarchy>')
+        before = [("Display, x", (16, 144, 344, 212)), ("Input, x", (16, 212, 344, 280))]
+        after = [("Input, x", (16, 69, 344, 137)), ("Graphics, x", (16, 137, 344, 205))]
+        rc, out, err = self.run_measure(before, after, raw=(raw(before), raw(after)))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual([r["fullyVisible"] for r in out["before"]["rows"]], [True, True])
+        self.assertEqual([r["fullyVisible"] for r in out["after"]["rows"]], [False, True])
+
     def test_painted_widths_and_transform_log(self):
         bg, fill = (240, 240, 250), (200, 205, 250)
         # Equal row bounds; the edge row paints narrower, as the edge transform does.

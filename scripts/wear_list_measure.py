@@ -18,7 +18,7 @@ the "name, status" form used by the existing carrier verifier.
 
 uiautomator clips bounds to the screen, so a row is fully visible only when
 its bounds touch neither the top nor the bottom screen edge, and lie inside
-the app root (pkg:id/wawona-root) when the dump has one. The stock edge
+the app root (pkg:id/wawona-root) and the scroll view holding the rows. The stock edge
 transformation scales a row inside its (unscaled) accessibility bounds, so
 painted widths come from the screenshots: the widest run of non-background
 pixels on any scanline inside each row's bounds. TRANSFORM_LOG holds the
@@ -138,13 +138,30 @@ def transform_log(path):
     return latest
 
 
-def root_span(path, pkg, h):
+def root_span(path, pkg, h, rows=()):
+    """Vertical span a row must lie in to be fully visible: the app root,
+    narrowed to the scroll view that holds the rows. Exact reports scrolled
+    rows with unclipped bounds, so a row under a Canvas header (Settings on
+    square, run 52683956162) is not visible even though it is on screen."""
+    top, bottom = 0, h
+    scrolls = []
     for n in ET.parse(path).iter("node"):
+        if n.get("package") != pkg:
+            continue
+        b = list(map(int, re.findall(r"-?\d+", n.get("bounds", ""))))
+        if len(b) != 4:
+            continue
         if n.get("resource-id") == pkg + ":id/wawona-root":
-            b = list(map(int, re.findall(r"-?\d+", n.get("bounds", ""))))
-            if len(b) == 4:
-                return b[1], b[3]
-    return 0, h
+            top, bottom = b[1], b[3]
+        elif n.get("class") == "android.widget.ScrollView":
+            scrolls.append(b)
+    def holds(b):
+        return sum(1 for r in rows if b[0] <= (r["bounds"][0] + r["bounds"][2]) / 2 <= b[2] and
+                   b[1] <= (r["bounds"][1] + r["bounds"][3]) / 2 <= b[3])
+    best = max(scrolls, key=lambda b: (holds(b), -(b[3] - b[1])), default=None)
+    if best is not None and holds(best):
+        top, bottom = max(top, best[1]), min(bottom, best[3])
+    return top, bottom
 
 
 def summarize(found, w, h, scale, painted=None, root=None):
@@ -216,8 +233,8 @@ def main(argv):
     out = {
         "screenPx": [w, h],
         "densityScale": scale,
-        "before": summarize(before, w, h, scale, painted[0], root_span(before_xml, pkg, h)),
-        "after": summarize(after, w, h, scale, painted[1], root_span(after_xml, pkg, h)),
+        "before": summarize(before, w, h, scale, painted[0], root_span(before_xml, pkg, h, before)),
+        "after": summarize(after, w, h, scale, painted[1], root_span(after_xml, pkg, h, after)),
         "scroll": delta,
     }
     if log is not None:

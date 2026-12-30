@@ -6,8 +6,8 @@ Usage:
 
 Nodes are found by their Compose test tags (exported as resource ids):
 ref-title, ref-search, ref-settings, ref-add and ref-row-<id>. Prints one JSON
-document. Exits non-zero when the title, a button or the rows are missing, or
-when the list did not move. Row widths come from the screenshots, because the
+document. Exits non-zero when the title or the rows are missing, when the list
+did not move, or (--edge-at-end) when ref-add is absent from the second dump. Row widths come from the screenshots, because the
 stock SurfaceTransformation scales a row inside its accessibility bounds.
 """
 import json
@@ -62,6 +62,10 @@ def phase(xml, png, w, h, scale):
 
 
 def main(argv):
+    # Stock ScreenScaffold keeps the EdgeButton below an overflowing list and
+    # reveals it at the end, so --edge-at-end requires it in the second phase.
+    edge_at_end = "--edge-at-end" in argv
+    argv = [a for a in argv if a != "--edge-at-end"]
     if len(argv) != 7:
         raise SystemExit(__doc__)
     size_txt, dens_txt, x0, p0, x1, p1 = argv[1:]
@@ -71,13 +75,16 @@ def main(argv):
     before = [{"label": r["label"], "bounds": r["bounds"]} for r in first["rows"]["rows"]]
     after = [{"label": r["label"], "bounds": r["bounds"]} for r in second["rows"]["rows"]]
     out["scroll"] = m.scroll_delta(before, after)
+    out["edgeButtonVisible"] = {"initial": first["placement"]["ref-add"] is not None,
+                                "second": second["placement"]["ref-add"] is not None}
     print(json.dumps(out, indent=2))
     problems = []
     if first["rootBounds"] is None:
         problems.append("no app root")
-    for t in ("ref-title", "ref-add"):
-        if first["placement"][t] is None:
-            problems.append(f"{t} missing initially")
+    if first["placement"]["ref-title"] is None:
+        problems.append("ref-title missing initially")
+    if edge_at_end and second["placement"]["ref-add"] is None:
+        problems.append("ref-add missing at the end of the list")
     if not before:
         problems.append("no machine rows initially")
     if out["scroll"]["maxRowMovePx"] < MIN_SCROLL_PX and not out["scroll"]["rowsEntered"]:
