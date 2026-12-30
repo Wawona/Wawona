@@ -5,6 +5,7 @@ root=Path(__file__).resolve().parent
 pins={50:("786c795bc3bd83e7b20a70d6be7f4157698d177e","cadc2aad0c76e657ef685f0c687f47a13b1a1156")}
 pins[49]=('c0287bf8322abdd02891f98add47fbb12c7a7db0','38b9b24622cdede7fa93d34b411943a14d88c1c8')
 pins[51]=('77354898a771f531f16ef67fa1f3b6f20738d1e7','59881c711483f28c1e0f960b4d3c1fb6d6e3b387')
+pins[52]=('62a5bcdca735f2a9005786e11b4e6c7ee58dc0b4','1d4386c33b6d63cf9bb9892f963dd0c0549797b3')
 def require(ok,case):
     if not ok:raise SystemExit(str(case))
 def hashes(f):
@@ -25,6 +26,7 @@ for n,pair in pins.items():
             require(art['Wawona.app/'+key]==value,install)
 def test(name,code=0):
     d=root/name
+    require((d/"exit").is_file(),f"Missing product or test receipt {name}")
     require(int((d/'exit').read_text())==code,name)
     require(('TEST FAILED' if code else 'TEST SUCCEEDED') in (d/'tests.log').read_text(),name)
     print(name,code)
@@ -70,3 +72,26 @@ require(max(subtitles('modern-rows-light-51'))<5,'expected clipping in 51')
 check_rows('modern-rows-dark-51')
 for theme in ('light','dark'):
     test('modern-interaction-'+theme+'-51')
+
+def check_fit(name):
+    check_rows(name)
+    for page in ('portrait','machines','settings'):
+        data=(root/name/(page+'.hierarchy')).read_text()
+        matches=re.findall(r'row UILabel native text=(.*?) font=([\d.]+) line=([\d.]+) height=([\d.]+) fit=([\d.]+)',data)
+        required=['Display','Input'] if page=='settings' else ['North','Test','Tab Open','Tab Open']
+        for title,font,line,h,fit in matches:
+            if title not in required:continue
+            required.remove(title)
+            require(float(h)+1/3+0.001 >= float(fit)>0,(page,title,h,fit))
+        require(not required,(name,page,required))
+    require(min(subtitles(name))>=15,name)
+
+test("modern-fixture-52")
+require((root/"pressure52.exit").read_text().strip()=="4","pressure gate")
+if __name__=="__main__":
+    import sys
+    if "--accept-52" in sys.argv:
+        for appearance in ("light","dark"):
+            check_fit(f"modern-rows-{appearance}-52")
+    else:
+        print("Archive integrity only. Run --accept-52 to require paired product evidence.")
