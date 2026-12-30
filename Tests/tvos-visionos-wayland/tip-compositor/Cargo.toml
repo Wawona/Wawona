@@ -1,0 +1,16 @@
+[workspace]
+members = ["."]
+
+[package]
+name = "wawona-tv-vision-tip"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Lab Wayland compositor for tvOS/visionOS present proof (hand-rolled wire, no wayland-backend)"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+name = "wawona_tv_vision_tip"
+
+[dependencies]
+libc = "0.2"
