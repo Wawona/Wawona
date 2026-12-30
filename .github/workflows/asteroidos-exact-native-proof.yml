@@ -1,4 +1,4 @@
-name: AsteroidOS R4 stock Icon strict native desktop Qt round diagnostic
+name: AsteroidOS R5.1 native physical contact and bounded recovery round diagnostic
 on:
   push:
     branches: [ben/asteroidos-native-reference-proof]
@@ -23,35 +23,37 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Wawona/exact
-          ref: 802c74daaba1f60d1265858ef0c98665d894371c
+          ref: 9aa173c382ff5042e6e481ba6f650b4e6e72c566
           fetch-depth: 2
           path: exact-sdk
           persist-credentials: false
-      - name: Verify sealed one-file R4 delta and frozen R3 base
+      - name: Verify sealed three-file R5.1 native input delta and frozen R4 base
         run: |
           set -euxo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
           evidence="$RUNNER_TEMP/native-frame-evidence"
           mkdir -p "$evidence"
           cd exact-sdk
-          test "$(git rev-parse HEAD)" = 802c74daaba1f60d1265858ef0c98665d894371c
-          test "$(git rev-parse HEAD^{tree})" = 7567c888e2ea467ba9427e33d864869b3b6b88a9
-          test "$(git rev-parse HEAD^)" = c138dbc928e966e76828ba4125fec75baaf419e8
-          test "$(git rev-parse HEAD^1^{tree})" = 6aea1e3b9c9907ccc78be2641d90ae1beff8fa00
+          test "$(git rev-parse HEAD)" = 9aa173c382ff5042e6e481ba6f650b4e6e72c566
+          test "$(git rev-parse HEAD^{tree})" = c59356820a361a8eb1fcd8daef90d50e8a32e425
+          test "$(git rev-parse HEAD^)" = 802c74daaba1f60d1265858ef0c98665d894371c
+          test "$(git rev-parse HEAD^1^{tree})" = 7567c888e2ea467ba9427e33d864869b3b6b88a9
           cat > "$evidence/expected-blobs.txt" <<'EOF'
-          556662aa5f3c9b766d6ba43ca54520deabe7ed2d  host/asteroid/qt/pairs/native/main.cpp
+          169b3e1afe6c4bb86fb53292d7c18b574ba7b401  host/asteroid/qt/pairs/native/ExactNativePair.qml
+          16bda5a87af86ad9b0cfa7257f8f9d910106c770  host/asteroid/qt/pairs/native/ExactReferenceGrid.qml
+          cb2619707b9bbef04f201d65b071b92eb1ff7ed9  host/asteroid/qt/pairs/native/main.cpp
           EOF
-          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/main.cpp)" = 535bef481d5f12810c905832d2b2d3f89e6e39f2
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/main.cpp)" = 556662aa5f3c9b766d6ba43ca54520deabe7ed2d
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/ExactNativePair.qml)" = 5904a4e7e0214cf0dc28e43c7a97b533ce5b2515
+          test "$(git rev-parse HEAD^:host/asteroid/qt/pairs/native/ExactReferenceGrid.qml)" = e06e49a510fd19dec6258ea83add078a005a7006
           test "$(git hash-object host/asteroid/examples/native_pair_driver.rs)" = 8db8a9830fe1a2b181f4bb57bec35691257cfe7e
           test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch-mixed.contract)" = 918826ce6af156e6664d6b75be3252d4f70c9c3a
           test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch-route.contract)" = 5e82906e3263f0b7929b707dac70f934f9295536
           test "$(git hash-object host/asteroid/qt/pairs/contracts/native-scroll-epoch.contract)" = 5be0895ad42c07f37f2ad18e52706927c9fd09df
-          test "$(git hash-object host/asteroid/qt/pairs/native/ExactNativePair.qml)" = 5904a4e7e0214cf0dc28e43c7a97b533ce5b2515
-          test "$(git hash-object host/asteroid/qt/pairs/native/ExactReferenceGrid.qml)" = e06e49a510fd19dec6258ea83add078a005a7006
           git diff-tree -r --no-commit-id --name-only HEAD^ HEAD | LC_ALL=C sort | while IFS= read -r p; do printf '%s  %s\n' "$(git hash-object "$p")" "$p"; done > "$evidence/actual-blobs.txt"
           diff -u "$evidence/expected-blobs.txt" "$evidence/actual-blobs.txt"
           git diff --check HEAD^ HEAD
-          git diff --binary HEAD^ HEAD > "$evidence/native-scroll-epoch-r4.patch"
+          git diff --binary HEAD^ HEAD > "$evidence/native-scroll-epoch-r51.patch"
           test "$(git hash-object host/asteroid/qt/pairs/native/sdk-lock.json)" = 6d7f252aeb9d0411775c0f803373a0148bf6f053
           test "$(git hash-object host/asteroid/qt/pairs/native/download-verified.py)" = b0f6aa7ed7defb3dda95b4d2075c39572558ca93
           test "$(git hash-object host/asteroid/qt/pairs/native/shape_fixture.py)" = 153ade71fe21cacbffd0f5c4b374e017baaabd68
@@ -133,7 +135,7 @@ jobs:
           profile=next(p for p in json.loads((native/"watch-profiles.json").read_text())["profiles"] if p["id"]=="round-240")
           assert profile["size"]==[240,240] and profile["shape"]=="round"
           log=root/"native.log";png=root/"native.png"
-          actions=["epoch:remember:Entry 1","epoch:held-hide:Entry 1","scroll:once-touch-normal","scroll:bottom-normal","epoch:replay","touch:Entry 12"]
+          actions=["epoch:remember:Entry 1","epoch:held-hide:Entry 1","epoch:multi-touch-no-origin","epoch:multi-mouse-no-transfer","scroll:once-touch-normal","scroll:bottom-normal","epoch:replay","touch:Entry 12"]
           with native_profile(profile,root) as env0:
               env={**env0,"EXACT_WATCH_SCROLL_EPOCH_TRIAL":"1","EXACT_WATCH_SCROLL_EPOCH_LAB":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_TRIAL":"1","EXACT_WATCH_NATIVE_ADAPTIVE_METRICS_PROBE":"1","EXACT_WATCH_CONTOUR_TRIAL":"0","EXACT_WATCH_NATIVE_CHROME_TRIAL":"0","EXACT_WATCH_REDUCE_MOTION":"0","HOME":str(root/"home")}
               Path(env["HOME"]).mkdir()
@@ -181,12 +183,27 @@ jobs:
                   bright=sum(v>=max(120,lo+40) for v in values)
                   background=sum(v<=lo+10 for v in values)
                   pixels.append({"asset":"ios-pin","actual_rect":[x,y,w,h],"raw_crop":crop,"min_luma":lo,"max_luma":hi,"bright_pixels":bright,"background_pixels":background,"pass":bright>=4 and background>=4 and hi-lo>=40})
-          checks={"exit":code==0,"stock_positive_control":stock_good,"stock_missing_empty_control":stock_missing,"stock_transparent_empty_control":stock_empty,"actual_visible_stock_glyph_pixels":bool(pixels) and all(p["pass"] for p in pixels),"stock_metric_offer":"actual stock ListItem native metrics" in txt,"stock_row":"native stock ListRow fits" in txt,"present_ack":"strict actual rendered epoch" in txt,"fresh_context":"actual native lifecycle fresh acknowledged context" in txt,"held_release_unchanged":"actual held press release after fresh context did not mutate state" in txt,"native_touch_drag":bool(re.search(r'actual native scroll drag "?touchscreen"?',txt)),"actual_scroll_settled":"actual native single gesture settled" in txt,"native_2_intermediates":len({a[1] for a in acks})>=2,"morph_stable_height":morph,"old_epoch_rejected_unchanged":"actual strict negative wire receipt" in txt and "scene and rows unchanged after event drainage" in txt,"selected_12":'verified result "Selected 12"' in txt,"raw_png":png.exists() and Image.open(png).size==(240,240)}
+          # Mandatory real native adapter negative receipts: exact
+          # requested action, zero Begin, observed input denial, same rows
+          # and offset, zero or one recovery, matching actual ACK identity.
+          physical=[]
+          for line in txt.splitlines():
+              if "actual ambiguous physical input receipt " in line:
+                  physical.append(json.loads(line.split("actual ambiguous physical input receipt ",1)[1]))
+          def negative_pass(action):
+              matches=[r for r in physical if r.get("action")==action]
+              if len(matches)!=1:return False
+              r=matches[0]
+              return (r["denials_delta"]>=1 and r["begin_delta"]==0 and r["same_state"] is True and r["physical_down"] is False and
+                      abs(r["offset_before"]-r["offset_after"])<=0.1 and
+                      ((r["recoveries"]==0 and r["same_presentation"] is True and r["fresh_ack"] is False) or
+                       (r["recoveries"]==1 and r["same_presentation"] is False and r["fresh_ack"] is True)))
+          checks={"exit":code==0,"actual_multi_touch_denied_no_mutation":negative_pass("epoch:multi-touch-no-origin"),"synthetic_two_mouse_all_terminals_denied_no_mutation":negative_pass("epoch:multi-mouse-no-transfer") and "actual two-device synthetic mouse terminal retained first held lifetime" in txt,"native_original_press_verified":"pre-dispatch physical contact verified" in txt,"stock_positive_control":stock_good,"stock_missing_empty_control":stock_missing,"stock_transparent_empty_control":stock_empty,"actual_visible_stock_glyph_pixels":bool(pixels) and all(p["pass"] for p in pixels),"stock_metric_offer":"actual stock ListItem native metrics" in txt,"stock_row":"native stock ListRow fits" in txt,"present_ack":"strict actual rendered epoch" in txt,"fresh_context":"actual native lifecycle fresh acknowledged context" in txt,"held_release_unchanged":"actual held press release after fresh context did not mutate state" in txt,"native_touch_drag":bool(re.search(r'actual native scroll drag "?touchscreen"?',txt)),"actual_scroll_settled":"actual native single gesture settled" in txt,"native_2_intermediates":len({a[1] for a in acks})>=2,"morph_stable_height":morph,"old_epoch_rejected_unchanged":"actual strict negative wire receipt" in txt and "scene and rows unchanged after event drainage" in txt,"selected_12":'verified result "Selected 12"' in txt,"raw_png":png.exists() and Image.open(png).size==(240,240)}
           if png.exists():
               image=Image.open(png).convert("RGBA")
               image.putalpha(geometry_mask((240,240),"round"))
               image.save(root/"native.mask-diagnostic.png")
-          receipt={"scope":"One real stock QML/desktop Qt native fixture on round240 diagnostic; not product, hardware, all shapes or release qualification","exact_pin":"802c74daaba1f60d1265858ef0c98665d894371c","exact_tree":"7567c888e2ea467ba9427e33d864869b3b6b88a9","base":"c138dbc928e966e76828ba4125fec75baaf419e8","r3_failed_run":52698011603,"r3_failed_artifact_sha256":"34cdd71d8f5d7b916f335a7ee16b18a4b64f7960f0e6e1f085683ffd6dfe5fd0","r3_failed_native_log_sha256":"80a2ba12a578cbcb62a5ac1edd0e9a7597753f19c5b054fb81b16a97032874d6","frozen_rust_23_run":52688407447,"frozen_rust_artifact_sha256":"30a4d2c2ffde6c261eadf7045838d5d7f7a676298355e74a8babe296bd394019","profile":profile,"actions":actions,"exit":code,"native_log_sha256":sha(log),"native_raw_png_sha256":sha(png) if png.exists() else None,"actual_native_acks":acks,"actual_raw_visible_stock_glyph_pixels":pixels,"checks":checks,"pass":all(checks.values())}
+          receipt={"scope":"One real stock QML/desktop Qt native fixture on round240 diagnostic; not product, hardware, all shapes or release qualification","exact_pin":"9aa173c382ff5042e6e481ba6f650b4e6e72c566","exact_tree":"c59356820a361a8eb1fcd8daef90d50e8a32e425","base":"802c74daaba1f60d1265858ef0c98665d894371c","r4_failed_run":52702230985,"r4_failed_artifact_sha256":"eb5373290636dc71d5fe9025aaca2bce7093ff07eaf9fab63a3dad73f743b39c","r4_failed_native_log_sha256":"6a5d52c230f140d58394c6e814fe17206a0674d6659584ab86c0d863e0dc46b4","r3_failed_run":52698011603,"r3_failed_artifact_sha256":"34cdd71d8f5d7b916f335a7ee16b18a4b64f7960f0e6e1f085683ffd6dfe5fd0","r3_failed_native_log_sha256":"80a2ba12a578cbcb62a5ac1edd0e9a7597753f19c5b054fb81b16a97032874d6","frozen_rust_23_run":52688407447,"frozen_rust_artifact_sha256":"30a4d2c2ffde6c261eadf7045838d5d7f7a676298355e74a8babe296bd394019","profile":profile,"actions":actions,"exit":code,"native_log_sha256":sha(log),"native_raw_png_sha256":sha(png) if png.exists() else None,"actual_native_acks":acks,"actual_raw_visible_stock_glyph_pixels":pixels,"actual_ambiguous_physical_receipts":physical,"checks":checks,"pass":all(checks.values())}
           (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
           print(json.dumps(receipt,indent=2))
           if not receipt["pass"]:raise SystemExit(1)
@@ -195,7 +212,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: asteroid-native-scroll-epoch-r4-round-diagnostic
+          name: asteroid-native-scroll-epoch-r51-round-diagnostic
           path: ${{ runner.temp }}/native-frame-evidence/
           if-no-files-found: error
           retention-days: 7
