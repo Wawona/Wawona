@@ -1,6 +1,7 @@
 name: Wawona Wear product APK with committed identity fix (eifel)
 # Rebuilds the stock-native Wear product APK from Exact eifel/wear-identity-fix
-# (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738) and the
+# (Ben's stock host 4d4c6d36 + two-line Wear identity fix, tree c6e91738, round fill
+# a361f1e8, Wear dark surface ef6a6021 on eifel/wear-dark-surface) and the
 # product d30461f0 (4c0c672e plus the stock Wear OS list structure a06283f5 and
 # stock margins and two-line rows; its Plan is
 # built here), then runs that APK on round and square Wear emulators. Derived from wear-actual-stock-product.yml; that workflow is unchanged.
@@ -317,7 +318,7 @@ jobs:
           path: prior-sdk
       - name: Use committed Exact eifel/wear-identity-fix source (stock host + Wear identity fix)
         env:
-          EXACT_FIX: a361f1e80b91bc65832bee3f36282edad2250212
+          EXACT_FIX: ef6a6021a52029491c9371d1be267b0bb1f1e7f0
         run: |
           set -euo pipefail
           prefix=docs/wearos-exact3/native-product-projection
@@ -330,12 +331,15 @@ jobs:
           (cd checked-stock-sdk && test -s native-wear-catalog-candidate.aar && sha256sum native-wear-catalog-candidate.aar)
           framework=34b6bdd0844614c1d1b2f3e18082626dde09ec5a
           test "$(git -C wear-exact rev-parse HEAD)" = "$framework"
-          git -C wear-exact fetch --depth=5 origin "$EXACT_FIX"
-          round=$(git -C wear-exact rev-parse FETCH_HEAD)
-          test "$round" = "$EXACT_FIX"
+          git -C wear-exact fetch --depth=6 origin "$EXACT_FIX"
+          dark=$(git -C wear-exact rev-parse FETCH_HEAD)
+          test "$dark" = "$EXACT_FIX"
+          round=a361f1e80b91bc65832bee3f36282edad2250212
+          test "$(git -C wear-exact rev-parse "$dark^")" = "$round"
           # Commit chain: 34b6bdd0 -> stock host (tree 4d4c6d36) -> identity fix 74a4d5ac
           # (tree c6e91738) -> Ben's two verifier corrections f94dda13 (hybrid_verify.rs
-          # only, tree 7b994e96) -> round-screen fill a361f1e8 (tree ff082854).
+          # only, tree 7b994e96) -> round-screen fill a361f1e8 (tree ff082854) -> Wear
+          # dark surface ef6a6021 (tree b0a19f89).
           fix=f94dda13dd06f7b986874efae12691bd0c07807d
           idfix=74a4d5accd8a68424e671728bc52e8638d283309
           test "$(git -C wear-exact rev-parse "$round^")" = "$fix"
@@ -345,10 +349,15 @@ jobs:
           test "$(git -C wear-exact rev-parse "$idfix^{tree}")" = c6e917380aa29140d4f900f40a2b0b53305cc1a6
           test "$(git -C wear-exact rev-parse "$fix^{tree}")" = 7b994e9681fcb55418a75fd0e3cb806d774755f5
           test "$(git -C wear-exact rev-parse "$round^{tree}")" = ff0828543ae25d4bdb5494f0102a499f1ccef257
+          test "$(git -C wear-exact rev-parse "$dark^{tree}")" = b0a19f89dd6d478fb5eaf9c76a96f9a5a848243d
+          # The dark-surface commit touches only the host's night-mode choice, the Wear viewport and its test.
+          git -C wear-exact diff "$round" "$dark" > proof/dark-surface.diff
+          test "$(git -C wear-exact diff --name-only "$round" "$dark" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/ExactActivity.kt android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt '
+          git -C wear-exact show "$dark:android/hybrid/app/src/main/java/exact/android/ExactActivity.kt" | grep -F 'prefersDarkSurface(isWearDevice(), config.uiMode)'
           # The round-fill commit touches only the window insets, the Wear viewport and its test.
           git -C wear-exact diff "$fix" "$round" > proof/round-fill.diff
           test "$(git -C wear-exact diff --name-only "$fix" "$round" | LC_ALL=C sort | tr '\n' ' ')" = 'android/hybrid/app/src/main/java/exact/android/ExactWindowInsets.kt android/hybrid/app/src/main/java/exact/android/WearViewport.kt android/hybrid/tests/jvm/WearViewportTest.kt '
-          if git -C wear-exact grep -n roundWearInset "$round" -- android; then
+          if git -C wear-exact grep -n roundWearInset "$dark" -- android; then
             echo 'round inscribed-square inset still present' >&2; exit 1
           fi
           # The identity commit changes exactly the two archived lines.
@@ -362,13 +371,13 @@ jobs:
           git -C wear-exact show "$fix:android/tool/src/hybrid_verify.rs" | grep -F 'fn verify_wear_product_exports'
           # Stage the committed tree over the unchanged 34b6bdd0 HEAD so later
           # provenance checks (native-host-source, android-only staged diff) still hold.
-          git -C wear-exact read-tree -u --reset "$round"
+          git -C wear-exact read-tree -u --reset "$dark"
           test -z "$(git -C wear-exact diff --cached --name-only "$framework" | grep -v '^android/' || true)"
           git -C wear-exact diff --cached --check "$framework"
           git -C wear-exact write-tree > proof/stock-host-tree.txt
-          test "$(cat proof/stock-host-tree.txt)" = ff0828543ae25d4bdb5494f0102a499f1ccef257
+          test "$(cat proof/stock-host-tree.txt)" = b0a19f89dd6d478fb5eaf9c76a96f9a5a848243d
           git -C wear-exact diff --cached --binary "$framework" > proof/stock-host.patch
-          printf '%s\n' "$round" > proof/exact-fix-commit.txt
+          printf '%s\n' "$dark" > proof/exact-fix-commit.txt
           grep -F 'engine.set_host_platform(inputs.is_watch.then_some("wearos"));' wear-exact/android/hybrid/src/lib.rs
           if grep -B1 'engine.set_host_platform(inputs.is_watch' wear-exact/android/hybrid/src/lib.rs wear-exact/android/hybrid/src/window.rs | grep -F 'exact_page'; then
             echo 'Wear identity call is still gated on exact_page' >&2; exit 1
