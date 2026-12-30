@@ -1,0 +1,19 @@
+{
+  "scene": "idle Smithay host, no Wayland client, machine-session lock set, WWN_IDENTITY_STATS=1",
+  "idle_s": 5,
+  "repetitions": 3,
+  "p99": "render-work microseconds from frame start through identity bookkeeping, excluding MsgWait presentation pacing",
+  "cpu": "GetProcessTimes kernel+user milliseconds over the same 5 s idle window, plus process lifetime CPU at the end of that window",
+  "before_commit": "e17ac73c with local WWN_IDENTITY_STATS instrumentation only",
+  "after_commit": "77f1d42a",
+  "before": [
+    {"rep": 1, "idle_s": 5.017, "timestamp_writes": 286, "logged_writes": 322, "frames": 322, "p99_render_work_us": 3848, "cpu_interval_ms": 15.6, "cpu_lifetime_ms": 78.1, "host_exit": 0},
+    {"rep": 2, "idle_s": 5.017, "timestamp_writes": 295, "logged_writes": 320, "frames": 320, "p99_render_work_us": 3449, "cpu_interval_ms": 0.0, "cpu_lifetime_ms": 62.5, "host_exit": 0},
+    {"rep": 3, "idle_s": 5.005, "timestamp_writes": 308, "logged_writes": 323, "frames": 323, "p99_render_work_us": 2852, "cpu_interval_ms": 15.6, "cpu_lifetime_ms": 62.5, "host_exit": 0}
+  ],
+  "after": [
+    {"rep": 1, "idle_s": 5.008, "timestamp_writes": 1, "logged_writes": 1, "frames": 326, "p99_render_work_us": 264, "cpu_interval_ms": 0.0, "cpu_lifetime_ms": 46.9, "host_exit": 0},
+    {"rep": 2, "idle_s": 5.004, "timestamp_writes": 1, "logged_writes": 1, "frames": 322, "p99_render_work_us": 222, "cpu_interval_ms": 0.0, "cpu_lifetime_ms": 46.9, "host_exit": 0},
+    {"rep": 3, "idle_s": 5.007, "timestamp_writes": 1, "logged_writes": 1, "frames": 324, "p99_render_work_us": 221, "cpu_interval_ms": 0.0, "cpu_lifetime_ms": 62.5, "host_exit": 0}
+  ]
+}

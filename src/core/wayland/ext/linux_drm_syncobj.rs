@@ -10,7 +10,7 @@
 //! (`desktop-protocols` feature).
 
 use std::collections::HashMap;
-use std::os::fd::OwnedFd;
+use wawona_portable_io::OwnedFd;
 
 use wayland_protocols::wp::linux_drm_syncobj::v1::server::{
     wp_linux_drm_syncobj_manager_v1::{self, WpLinuxDrmSyncobjManagerV1},

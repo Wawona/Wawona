@@ -6,7 +6,7 @@
 //! request is forwarded to the client's source. Focused clients keep
 //! Smithay's native path.
 
-use std::os::fd::{AsFd, OwnedFd};
+use wawona_portable_io::{AsFd, OwnedFd};
 
 use smithay::reexports::wayland_protocols::wp::primary_selection::zv1::server::{
     zwp_primary_selection_device_v1::{self, ZwpPrimarySelectionDeviceV1},

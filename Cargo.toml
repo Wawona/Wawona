@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/wawona-bridge"]
+members = [".", "crates/wawona-bridge", "crates/wawona-windows-host", "crates/wawona-portable-io"]
 # Its own workspace: it must run before .deps supplies the path crates.
 exclude = ["xtask", "third_party/wayland-backend"]
 
@@ -79,6 +79,7 @@ crate-type = ["rlib", "staticlib", "cdylib"]
 [dependencies]
 wawona-laws = { path = "crates/wawona-laws" }
 wawona-bridge = { path = "crates/wawona-bridge" }
+wawona-portable-io = { path = "crates/wawona-portable-io" }
 thiserror = "2.0"
 anyhow = "1.0"
 tracing = { version = "0.1", features = ["max_level_trace", "release_max_level_debug"] }
@@ -244,3 +245,14 @@ opt-level = 2          # optimize deps once; keeps our crate fast to iterate
 # the same Darwin path. Path crate expands those cfgs to target_vendor=apple.
 [patch.crates-io]
 wayland-backend = { path = "third_party/wayland-backend" }
+wayland-sys = { path = "third_party/wayland-sys" }
+wayland-server = { path = "third_party/wayland-server" }
+wayland-client = { path = "third_party/wayland-client" }
+smithay = { path = "third_party/smithay" }
+wayland-scanner = { path = "third_party/wayland-scanner" }
+wayland-protocols = { path = "third_party/wayland-protocols" }
+wayland-protocols-wlr = { path = "third_party/wayland-protocols-wlr" }
+wayland-protocols-misc = { path = "third_party/wayland-protocols-misc" }
+wayland-protocols-plasma = { path = "third_party/wayland-protocols-plasma" }
+wayland-protocols-hyprland = { path = "third_party/wayland-protocols-hyprland" }
+xkbcommon = { path = "third_party/xkbcommon" }

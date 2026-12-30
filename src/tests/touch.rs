@@ -340,7 +340,7 @@ fn store_safe_hides_primary_selection() {
     crate::core::wayland::ext::register(&mut state, &handle);
     crate::core::wayland::host_im::attach(&mut display, &mut state);
 
-    let (server_sock, client_sock) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (server_sock, client_sock) = wawona_portable_io::UnixStream::pair().unwrap();
     let client_data = crate::core::state::ClientState { id: Some(4) };
     let server_client = handle
         .insert_client(server_sock, std::sync::Arc::new(client_data))
@@ -370,7 +370,7 @@ fn desktop_advertises_primary_selection() {
     crate::core::wayland::ext::register(&mut state, &handle);
     crate::core::wayland::host_im::attach(&mut display, &mut state);
 
-    let (server_sock, client_sock) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (server_sock, client_sock) = wawona_portable_io::UnixStream::pair().unwrap();
     let client_data = crate::core::state::ClientState { id: Some(3) };
     let server_client = handle
         .insert_client(server_sock, std::sync::Arc::new(client_data))

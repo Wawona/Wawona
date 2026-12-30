@@ -1,0 +1,1540 @@
+diff --git a/meson.build b/meson.build
+index ef34ba4..8fec4b1 100644
+--- a/meson.build
++++ b/meson.build
+@@ -16,7 +16,9 @@ config_h.set_quoted('PACKAGE', meson.project_name())
+ config_h.set_quoted('PACKAGE_VERSION', meson.project_version())
+ 
+ cc_args = []
+-if host_machine.system() not in ['freebsd', 'openbsd']
++if host_machine.system() == 'windows'
++	cc_args += ['-D_GNU_SOURCE']
++elif host_machine.system() not in ['freebsd', 'openbsd']
+ 	cc_args += ['-D_POSIX_C_SOURCE=200809L']
+ endif
+ add_project_arguments(cc_args, language: 'c')
+@@ -69,7 +71,13 @@ endif
+ config_h.set10('HAVE_BROKEN_MSG_CMSG_CLOEXEC', have_broken_msg_cmsg_cloexec)
+ 
+ if get_option('libraries')
+-	if host_machine.system() in ['freebsd', 'openbsd']
++	if host_machine.system() == 'windows'
++		# Client libraries only. The server event loop still needs epoll,
++		# signalfd, and timerfd, which this Windows build does not provide.
++		epoll_dep = []
++		ffi_dep = dependency('libffi')
++		rt_dep = []
++	elif host_machine.system() in ['freebsd', 'openbsd']
+ 		# When building for FreeBSD, epoll(7) is provided by a userspace
+ 		# wrapper around kqueue(2).
+ 		epoll_dep = dependency('epoll-shim')
+@@ -79,23 +87,25 @@ if get_option('libraries')
+ 	endif
+ 	ffi_dep = dependency('libffi')
+ 
+-	decls = [
+-		{ 'header': 'sys/signalfd.h', 'symbol': 'SFD_CLOEXEC' },
+-		{ 'header': 'sys/timerfd.h', 'symbol': 'TFD_CLOEXEC' },
+-		{ 'header': 'time.h', 'symbol': 'CLOCK_MONOTONIC' },
+-	]
+-
+-	foreach d: decls
+-		if not cc.has_header_symbol(d['header'], d['symbol'], dependencies: epoll_dep, args: cc_args)
+-			error('@0@ is needed to compile Wayland libraries'.format(d['symbol']))
+-		endif
+-	endforeach
+-
+-	rt_dep = []
+-	if not cc.has_function('clock_gettime', prefix: '#include <time.h>')
+-		rt_dep = cc.find_library('rt')
+-		if not cc.has_function('clock_gettime', prefix: '#include <time.h>', dependencies: rt_dep, args: cc_args)
+-			error('clock_gettime not found')
++	if host_machine.system() != 'windows'
++		decls = [
++			{ 'header': 'sys/signalfd.h', 'symbol': 'SFD_CLOEXEC' },
++			{ 'header': 'sys/timerfd.h', 'symbol': 'TFD_CLOEXEC' },
++			{ 'header': 'time.h', 'symbol': 'CLOCK_MONOTONIC' },
++		]
++
++		foreach d: decls
++			if not cc.has_header_symbol(d['header'], d['symbol'], dependencies: epoll_dep, args: cc_args)
++				error('@0@ is needed to compile Wayland libraries'.format(d['symbol']))
++			endif
++		endforeach
++
++		rt_dep = []
++		if not cc.has_function('clock_gettime', prefix: '#include <time.h>')
++			rt_dep = cc.find_library('rt')
++			if not cc.has_function('clock_gettime', prefix: '#include <time.h>', dependencies: rt_dep, args: cc_args)
++				error('clock_gettime not found')
++			endif
+ 		endif
+ 	endif
+ endif
+@@ -115,9 +125,13 @@ src_inc = include_directories('src')
+ 
+ subdir('src')
+ 
+-if get_option('libraries')
++if get_option('libraries') and host_machine.system() != 'windows'
+ 	subdir('cursor')
+ 	subdir('egl')
++elif get_option('libraries')
++	# GTK's Wayland backend links wayland-egl. Cursor themes stay on the
++	# Unix path until a Windows cursor loader exists.
++	subdir('egl')
+ endif
+ if get_option('tests')
+ 	subdir('tests')
+diff --git a/src/connection.c b/src/connection.c
+index 3ef8688..08b95d7 100644
+--- a/src/connection.c
++++ b/src/connection.c
+@@ -32,11 +32,16 @@
+ #include <string.h>
+ #include <stdio.h>
+ #include <errno.h>
++#ifdef _WIN32
++#include "wayland-win32.h"
++#define close wl_win_close
++#else
+ #include <sys/uio.h>
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <sys/types.h>
+ #include <sys/socket.h>
++#endif
+ #include <time.h>
+ #include <ffi.h>
+ 
+@@ -62,7 +67,9 @@ struct wl_ring_buffer {
+ };
+ 
+ #define MAX_FDS_OUT	28
++#ifndef _WIN32
+ #define CLEN		(CMSG_LEN(MAX_FDS_OUT * sizeof(int32_t)))
++#endif
+ 
+ struct wl_connection {
+ 	struct wl_ring_buffer in, out;
+@@ -386,6 +393,7 @@ wl_connection_consume(struct wl_connection *connection, size_t size)
+ 	connection->in.tail += size;
+ }
+ 
++#ifndef _WIN32
+ static void
+ build_cmsg(struct wl_ring_buffer *buffer, char *data, size_t *clen)
+ {
+@@ -440,10 +448,53 @@ decode_cmsg(struct wl_ring_buffer *buffer, struct msghdr *msg)
+ 
+ 	return 0;
+ }
++#endif
+ 
+ int
+ wl_connection_flush(struct wl_connection *connection)
+ {
++#ifdef _WIN32
++	size_t tail;
++	int sent_fds = 0;
++
++	if (!connection->want_flush)
++		return 0;
++
++	tail = connection->out.tail;
++	while (ring_buffer_size(&connection->out) > 0) {
++		char chunk[4096];
++		int32_t fds[MAX_FDS_OUT];
++		size_t avail = ring_buffer_size(&connection->out);
++		size_t n = avail > sizeof chunk ? sizeof chunk : avail;
++		size_t fd_bytes = 0;
++		int fd_count = 0;
++		int len;
++		size_t i;
++
++		ring_buffer_copy(&connection->out, chunk, n);
++		if (!sent_fds) {
++			fd_bytes = ring_buffer_size(&connection->fds_out);
++			if (fd_bytes > MAX_FDS_OUT * sizeof(int32_t))
++				fd_bytes = MAX_FDS_OUT * sizeof(int32_t);
++			fd_count = (int)(fd_bytes / sizeof(int32_t));
++			if (fd_count > 0)
++				ring_buffer_copy(&connection->fds_out, fds, fd_bytes);
++		}
++		len = wl_win_send(connection->fd, chunk, n, fds, fd_count);
++		if (len < 0)
++			return -1;
++		if (!sent_fds && fd_count > 0) {
++			for (i = 0; i < (size_t)fd_count; i++)
++				wl_win_close(fds[i]);
++			connection->fds_out.tail += fd_bytes;
++			sent_fds = 1;
++		}
++		connection->out.tail += (size_t)len;
++	}
++
++	connection->want_flush = 0;
++	return connection->out.head - tail;
++#else
+ 	struct iovec iov[2];
+ 	struct msghdr msg = {0};
+ 	char cmsg[CLEN];
+@@ -504,6 +555,7 @@ wl_connection_flush(struct wl_connection *connection)
+ 	connection->want_flush = 0;
+ 
+ 	return connection->out.head - tail;
++#endif
+ }
+ 
+ uint32_t
+@@ -515,6 +567,34 @@ wl_connection_pending_input(struct wl_connection *connection)
+ int
+ wl_connection_read(struct wl_connection *connection)
+ {
++#ifdef _WIN32
++	while (1) {
++		char chunk[4096];
++		int32_t fds[MAX_FDS_OUT];
++		int fd_count = 0;
++		int data_size = ring_buffer_size(&connection->in);
++		int len;
++
++		if (ring_buffer_is_max_size_reached(&connection->in))
++			return data_size;
++		if (ring_buffer_ensure_space(&connection->in, 1) < 0)
++			return -1;
++
++		len = wl_win_recv(connection->fd, chunk, sizeof chunk, fds, MAX_FDS_OUT, &fd_count);
++		if (len == 0)
++			return data_size;
++		if (len < 0) {
++			if (errno == EAGAIN && data_size > 0)
++				return data_size;
++			return len;
++		}
++		if (ring_buffer_put(&connection->in, chunk, (size_t)len) < 0)
++			return -1;
++		if (fd_count > 0 &&
++		    ring_buffer_put(&connection->fds_in, fds, (size_t)fd_count * sizeof(int32_t)) < 0)
++			return -1;
++	}
++#else
+ 	struct iovec iov[2];
+ 	struct msghdr msg;
+ 	char cmsg[CLEN];
+@@ -562,6 +642,7 @@ wl_connection_read(struct wl_connection *connection)
+ 
+ 		connection->in.head += len;
+ 	}
++#endif
+ }
+ 
+ int
+@@ -1506,7 +1587,16 @@ wl_closure_print(struct wl_closure *closure, struct wl_object *target,
+ 	char *buffer;
+ 	size_t buffer_length;
+ 
++#ifdef _WIN32
++	(void)closure;
++	(void)send;
++	(void)discarded;
++	(void)n_parse;
++	(void)queue_name;
++	return;
++#else
+ 	f = open_memstream(&buffer, &buffer_length);
++#endif
+ 	if (f == NULL)
+ 		return;
+ 
+diff --git a/src/meson.build b/src/meson.build
+index 984e34a..46365fd 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -93,13 +93,20 @@ if get_option('libraries')
+ 	mathlib_dep = cc.find_library('m', required: false)
+ 	threads_dep = dependency('threads', required: false)
+ 
++	wayland_private_sources = [
++		'connection.c',
++		'wayland-os.c'
++	]
++	wayland_private_deps = [ epoll_dep, ffi_dep, rt_dep ]
++	if host_machine.system() == 'windows'
++		wayland_private_sources += 'wayland-win32.c'
++		wayland_private_deps += cc.find_library('ws2_32')
++	endif
++
+ 	wayland_private = static_library(
+ 		'wayland-private',
+-		sources: [
+-			'connection.c',
+-			'wayland-os.c'
+-		],
+-		dependencies: [ epoll_dep, ffi_dep, rt_dep ]
++		sources: wayland_private_sources,
++		dependencies: wayland_private_deps
+ 	)
+ 
+ 	wayland_private_dep = declare_dependency(
+@@ -170,6 +177,7 @@ if get_option('libraries')
+ 		error('We probably need to bump the SONAME of libwayland-server and -client')
+ 	endif
+ 
++	if host_machine.system() != 'windows'
+ 	wayland_server = library(
+ 		'wayland-server',
+ 		sources: [
+@@ -222,6 +230,7 @@ if get_option('libraries')
+ 	if meson.version().version_compare('>= 0.54.0')
+ 		meson.override_dependency('wayland-server', wayland_server_dep)
+ 	endif
++	endif
+ 
+ 	wayland_client = library(
+ 		'wayland-client',
+diff --git a/src/wayland-client-core.h b/src/wayland-client-core.h
+index 970e625..8022dbc 100644
+--- a/src/wayland-client-core.h
++++ b/src/wayland-client-core.h
+@@ -26,6 +26,11 @@
+ #ifndef WAYLAND_CLIENT_CORE_H
+ #define WAYLAND_CLIENT_CORE_H
+ 
++/* windows.h defines interface as a macro. Wayland headers use that name. */
++#if defined(_WIN32) && defined(interface)
++#undef interface
++#endif
++
+ #include <stdint.h>
+ #include "wayland-util.h"
+ #include "wayland-version.h"
+diff --git a/src/wayland-client.c b/src/wayland-client.c
+index 2464e7b..eb03bf8 100644
+--- a/src/wayland-client.c
++++ b/src/wayland-client.c
+@@ -33,12 +33,20 @@
+ #include <stdbool.h>
+ #include <errno.h>
+ #include <string.h>
++#ifdef _WIN32
++#include "wayland-win32.h"
++#ifndef unsetenv
++#define unsetenv(name) _putenv_s((name), "")
++#endif
++#else
+ #include <unistd.h>
+ #include <sys/socket.h>
+ #include <sys/un.h>
+-#include <ctype.h>
+ #include <fcntl.h>
+ #include <poll.h>
++#endif
++#include <ctype.h>
++#include <assert.h>
+ #include <pthread.h>
+ 
+ #include "wayland-util.h"
+@@ -1158,10 +1166,19 @@ connect_to_socket(const char *name)
+ 	if (name == NULL)
+ 		name = "wayland-0";
+ 
++#ifdef _WIN32
++	path_is_absolute = name[0] == '/' || name[0] == '\\' ||
++		(name[0] != '\0' && name[1] == ':');
++#else
+ 	path_is_absolute = name[0] == '/';
++#endif
+ 
+ 	runtime_dir = getenv("XDG_RUNTIME_DIR");
++#ifdef _WIN32
++	if ((!runtime_dir || runtime_dir[0] == '\0') && !path_is_absolute) {
++#else
+ 	if (((!runtime_dir || runtime_dir[0] != '/') && !path_is_absolute)) {
++#endif
+ 		wl_log("error: XDG_RUNTIME_DIR is invalid or not set in the environment.\n");
+ 		/* to prevent programs reporting
+ 		 * "failed to create display: Success" */
+@@ -1210,6 +1227,13 @@ connect_to_socket(const char *name)
+ 		return -1;
+ 	}
+ 
++#ifdef _WIN32
++	if (wl_win_set_nonblock(fd) < 0) {
++		close(fd);
++		return -1;
++	}
++#endif
++
+ 	return fd;
+ }
+ 
+@@ -1343,11 +1367,16 @@ wl_display_connect(const char *name)
+ 			return NULL;
+ 		errno = prev_errno;
+ 
++#ifdef _WIN32
++		flags = 0;
++		(void)end;
++#else
+ 		flags = fcntl(fd, F_GETFD);
+ 		if (flags == -1 && errno == EBADF)
+ 			return NULL;
+ 		else if (flags != -1)
+ 			fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
++#endif
+ 		unsetenv("WAYLAND_SOCKET");
+ 	} else {
+ 		fd = connect_to_socket(name);
+diff --git a/src/wayland-os.c b/src/wayland-os.c
+index f00ead4..436e83c 100644
+--- a/src/wayland-os.c
++++ b/src/wayland-os.c
+@@ -27,6 +27,105 @@
+ 
+ #include "../config.h"
+ 
++#ifdef _WIN32
++#include <errno.h>
++#include <stdint.h>
++#include "wayland-os.h"
++#include "wayland-win32.h"
++
++int (*wl_fcntl)(int fildes, int cmd, ...) = 0;
++int (*wl_socket)(int domain, int type, int protocol) = 0;
++ssize_t (*wl_recvmsg)(int socket, struct msghdr *message, int flags) = 0;
++int (*wl_epoll_create1)(int flags) = 0;
++
++int
++wl_os_socket_cloexec(int domain, int type, int protocol)
++{
++	(void)domain;
++	(void)type;
++	(void)protocol;
++	return wl_win_socket();
++}
++
++int
++wl_os_socket_peercred(int sockfd, uid_t *uid, gid_t *gid, pid_t *pid)
++{
++	(void)sockfd;
++	if (uid)
++		*uid = 0;
++	if (gid)
++		*gid = 0;
++	if (pid)
++		*pid = 0;
++	return 0;
++}
++
++int
++wl_os_dupfd_cloexec(int fd, int minfd)
++{
++	HANDLE copied = NULL;
++	(void)minfd;
++	if (fd < 0) {
++		errno = EBADF;
++		return -1;
++	}
++	if (!DuplicateHandle(GetCurrentProcess(),
++			     (HANDLE)wl_win_raw_fd(fd),
++			     GetCurrentProcess(), &copied, 0, FALSE,
++			     DUPLICATE_SAME_ACCESS)) {
++		errno = EBADF;
++		return -1;
++	}
++	if (!wl_win_handle_fits((uintptr_t)copied)) {
++		CloseHandle(copied);
++		errno = EMFILE;
++		return -1;
++	}
++	return (int)(uintptr_t)copied;
++}
++
++ssize_t
++wl_os_recvmsg_cloexec(int sockfd, struct msghdr *msg, int flags)
++{
++	(void)sockfd;
++	(void)msg;
++	(void)flags;
++	errno = ENOSYS;
++	return -1;
++}
++
++int
++wl_os_epoll_create_cloexec(void)
++{
++	errno = ENOSYS;
++	return -1;
++}
++
++int
++wl_os_accept_cloexec(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
++{
++	(void)sockfd;
++	(void)addr;
++	(void)addrlen;
++	errno = ENOSYS;
++	return -1;
++}
++
++void *
++wl_os_mremap_maymove(int fd, void *old_data, ssize_t *old_size,
++		     ssize_t new_size, int prot, int flags)
++{
++	(void)fd;
++	(void)old_data;
++	(void)old_size;
++	(void)new_size;
++	(void)prot;
++	(void)flags;
++	return (void *)(intptr_t)-1;
++}
++
++#else
++
+ #include <sys/types.h>
+ #include <sys/socket.h>
+ #include <unistd.h>
+@@ -260,3 +359,5 @@ wl_os_mremap_maymove(int fd, void *old_data, ssize_t *old_size,
+ 
+ 	return result;
+ }
++
++#endif
+diff --git a/src/wayland-os.h b/src/wayland-os.h
+index 068fd2f..8f447f4 100644
+--- a/src/wayland-os.h
++++ b/src/wayland-os.h
+@@ -26,8 +26,12 @@
+ #ifndef WAYLAND_OS_H
+ #define WAYLAND_OS_H
+ 
++#ifdef _WIN32
++#include "wayland-win32.h"
++#else
+ #include <sys/types.h>
+ #include <sys/socket.h>
++#endif
+ 
+ int
+ wl_os_socket_cloexec(int domain, int type, int protocol);
+diff --git a/src/wayland-win32.c b/src/wayland-win32.c
+new file mode 100644
+index 0000000..bc8ec65
+--- /dev/null
++++ b/src/wayland-win32.c
+@@ -0,0 +1,924 @@
++/*
++ * Windows transport for libwayland-client.
++ *
++ * Windows AF_UNIX has no SCM_RIGHTS. Frames match the Smithay host:
++ * magic, payload length, fd count, sender pid, sequence, payload, then
++ * one u64 handle per fd. The receiver duplicates each handle from the
++ * connected peer and never adopts the raw value. Data and acknowledgements
++ * share one transmit queue.
++ */
++
++#ifdef _WIN32
++
++#include "wayland-win32.h"
++
++#include <errno.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#define WL_WIN_MAGIC 0x324E4157u
++#define WL_WIN_HEADER 20
++#define WL_WIN_MAX_PAYLOAD (1024u * 1024u)
++#define WL_WIN_MAX_FDS 28
++#define WL_WIN_MAX_CONNS 64
++#define WL_WIN_HELD_MAX 256
++#define WL_WIN_ACK_MS 5000
++
++#define WL_WIN_TX_MAX (WL_WIN_HEADER + 4096 + WL_WIN_MAX_FDS * 8 + 64 * WL_WIN_HEADER)
++
++struct wl_win_conn {
++	int fd;
++	unsigned char rx[WL_WIN_HEADER + WL_WIN_MAX_PAYLOAD + WL_WIN_MAX_FDS * 8];
++	size_t rx_len;
++	unsigned char tx[WL_WIN_TX_MAX];
++	size_t tx_len;
++	size_t tx_off;
++	HANDLE held[WL_WIN_HELD_MAX];
++	uint32_t held_seq[WL_WIN_HELD_MAX];
++	DWORD held_tick[WL_WIN_HELD_MAX];
++	int held_count;
++	uint32_t next_seq;
++	uint32_t peer;
++	int frame_queued;
++	int frame_written;
++	int queued_payload;
++	int queued_fds;
++	uint32_t queued_seq;
++	int poisoned;
++	unsigned char pending[WL_WIN_MAX_PAYLOAD];
++	size_t pending_len;
++	size_t pending_off;
++	int32_t pending_fds[WL_WIN_MAX_FDS];
++	int pending_fd_count;
++	int pending_fds_delivered;
++};
++
++static struct wl_win_conn conns[WL_WIN_MAX_CONNS];
++static int winsock_ready;
++static CRITICAL_SECTION held_lock;
++static INIT_ONCE held_once = INIT_ONCE_STATIC_INIT;
++
++/* The peer duplicates a sent handle and then acknowledges that frame.
++ * The local copy stays open until that acknowledgement. A missing
++ * acknowledgement fails the connection. It does not close the handle.
++ */
++
++static BOOL CALLBACK
++init_held_lock(PINIT_ONCE once, PVOID param, PVOID *ctx)
++{
++	(void)once;
++	(void)param;
++	(void)ctx;
++	InitializeCriticalSection(&held_lock);
++	return TRUE;
++}
++
++static void
++lock_held(void)
++{
++	InitOnceExecuteOnce(&held_once, init_held_lock, NULL, NULL);
++	EnterCriticalSection(&held_lock);
++}
++
++static void
++unlock_held(void)
++{
++	LeaveCriticalSection(&held_lock);
++}
++
++static void
++set_errno_from_wsa(void)
++{
++	int err = WSAGetLastError();
++	if (err == WSAEWOULDBLOCK || err == WSAEINPROGRESS)
++		errno = EAGAIN;
++	else if (err == WSAEINTR)
++		errno = EINTR;
++	else if (err == WSAECONNRESET || err == WSAECONNABORTED || err == WSAENOTCONN)
++		errno = ECONNRESET;
++	else
++		errno = EIO;
++}
++
++int
++wl_win_startup(void)
++{
++	WSADATA data;
++	if (winsock_ready)
++		return 0;
++	if (WSAStartup(MAKEWORD(2, 2), &data) != 0) {
++		errno = EIO;
++		return -1;
++	}
++	winsock_ready = 1;
++	return 0;
++}
++
++int
++wl_win_handle_fits(uintptr_t handle)
++{
++	return handle != 0 && handle != (uintptr_t)INVALID_HANDLE_VALUE &&
++	       handle <= 0x7fffffffu;
++}
++
++uintptr_t
++wl_win_raw_fd(int fd)
++{
++	if (fd < 0)
++		return 0;
++	return (uintptr_t)(uint32_t)fd;
++}
++
++static int
++socket_type_ok(int fd)
++{
++	int kind = 0;
++	int len = sizeof kind;
++	return getsockopt((SOCKET)wl_win_raw_fd(fd), SOL_SOCKET, SO_TYPE,
++			  (char *)&kind, &len) == 0;
++}
++
++static struct wl_win_conn *
++conn_for(int fd, int create)
++{
++	int i;
++	int free_at = -1;
++	for (i = 0; i < WL_WIN_MAX_CONNS; i++) {
++		if (conns[i].fd == fd)
++			return &conns[i];
++		if (free_at < 0 && conns[i].fd == 0)
++			free_at = i;
++	}
++	if (!create || free_at < 0)
++		return NULL;
++	memset(&conns[free_at], 0, sizeof conns[free_at]);
++	conns[free_at].fd = fd;
++	conns[free_at].next_seq = 1;
++	return &conns[free_at];
++}
++
++static void
++release_held_locked(struct wl_win_conn *conn)
++{
++	int i;
++	for (i = 0; i < conn->held_count; i++) {
++		if (conn->held[i])
++			CloseHandle(conn->held[i]);
++		conn->held[i] = NULL;
++		conn->held_seq[i] = 0;
++		conn->held_tick[i] = 0;
++	}
++	conn->held_count = 0;
++}
++
++static void
++release_held(struct wl_win_conn *conn)
++{
++	lock_held();
++	release_held_locked(conn);
++	unlock_held();
++}
++
++static void
++release_acked_locked(struct wl_win_conn *conn, uint32_t seq)
++{
++	int i = 0;
++	while (i < conn->held_count) {
++		if (conn->held_seq[i] != seq) {
++			i++;
++			continue;
++		}
++		if (conn->held[i])
++			CloseHandle(conn->held[i]);
++		conn->held_count--;
++		conn->held[i] = conn->held[conn->held_count];
++		conn->held_seq[i] = conn->held_seq[conn->held_count];
++		conn->held_tick[i] = conn->held_tick[conn->held_count];
++		conn->held[conn->held_count] = NULL;
++		conn->held_seq[conn->held_count] = 0;
++		conn->held_tick[conn->held_count] = 0;
++	}
++}
++
++static int
++ack_overdue_locked(struct wl_win_conn *conn)
++{
++	DWORD now = GetTickCount();
++	int i;
++	for (i = 0; i < conn->held_count; i++) {
++		if (conn->held_tick[i] != 0 && now - conn->held_tick[i] >= WL_WIN_ACK_MS)
++			return 1;
++	}
++	return 0;
++}
++
++static void
++stamp_held_locked(struct wl_win_conn *conn, uint32_t seq)
++{
++	DWORD now = GetTickCount();
++	int i;
++	for (i = 0; i < conn->held_count; i++) {
++		if (conn->held_seq[i] == seq && conn->held_tick[i] == 0)
++			conn->held_tick[i] = now ? now : 1;
++	}
++}
++
++static void
++drop_pending_fds(struct wl_win_conn *conn);
++static uint32_t peer_pid(int fd);
++
++static void
++poison_conn_locked(struct wl_win_conn *conn)
++{
++	if (conn->poisoned)
++		return;
++	conn->poisoned = 1;
++	shutdown((SOCKET)wl_win_raw_fd(conn->fd), SD_BOTH);
++	release_held_locked(conn);
++	drop_pending_fds(conn);
++	conn->tx_len = 0;
++	conn->tx_off = 0;
++	conn->frame_queued = 0;
++	conn->frame_written = 0;
++}
++
++static int
++recorded_peer(struct wl_win_conn *conn)
++{
++	uint32_t peer = peer_pid(conn->fd);
++	if (peer == 0) {
++		errno = EPERM;
++		return -1;
++	}
++	if (conn->peer != 0 && conn->peer != peer) {
++		errno = EPERM;
++		return -1;
++	}
++	conn->peer = peer;
++	return 0;
++}
++
++static int
++seq_outstanding_locked(struct wl_win_conn *conn, uint32_t seq)
++{
++	int i;
++	for (i = 0; i < conn->held_count; i++) {
++		if (conn->held_seq[i] == seq && conn->held_tick[i] != 0)
++			return 1;
++	}
++	return 0;
++}
++
++int
++wl_win_socket(void)
++{
++	SOCKET sock;
++	if (wl_win_startup() < 0)
++		return -1;
++	sock = WSASocketW(AF_UNIX, SOCK_STREAM, 0, NULL, 0, WSA_FLAG_OVERLAPPED);
++	if (sock == INVALID_SOCKET) {
++		set_errno_from_wsa();
++		return -1;
++	}
++	if (!wl_win_handle_fits((uintptr_t)sock)) {
++		closesocket(sock);
++		errno = EMFILE;
++		return -1;
++	}
++	lock_held();
++	if (!conn_for((int)sock, 1)) {
++		unlock_held();
++		closesocket(sock);
++		errno = EMFILE;
++		return -1;
++	}
++	unlock_held();
++	return (int)sock;
++}
++
++int
++wl_win_set_nonblock(int fd)
++{
++	u_long mode = 1;
++	if (ioctlsocket((SOCKET)wl_win_raw_fd(fd), FIONBIO, &mode) != 0) {
++		set_errno_from_wsa();
++		return -1;
++	}
++	return 0;
++}
++
++int
++wl_win_close(int fd)
++{
++	struct wl_win_conn *conn;
++	if (fd < 0) {
++		errno = EBADF;
++		return -1;
++	}
++	lock_held();
++	conn = conn_for(fd, 0);
++	if (conn || socket_type_ok(fd)) {
++		if (conn) {
++			poison_conn_locked(conn);
++			memset(conn, 0, sizeof *conn);
++		}
++		unlock_held();
++		if (closesocket((SOCKET)wl_win_raw_fd(fd)) != 0) {
++			set_errno_from_wsa();
++			return -1;
++		}
++		return 0;
++	}
++	unlock_held();
++	if (!CloseHandle((HANDLE)wl_win_raw_fd(fd))) {
++		errno = EBADF;
++		return -1;
++	}
++	return 0;
++}
++
++static int flush_tx(struct wl_win_conn *conn);
++static void note_frame_written(struct wl_win_conn *conn);
++
++int
++wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout)
++{
++	WSAPOLLFD stack[8];
++	WSAPOLLFD *pfds = stack;
++	unsigned long i;
++	int rc;
++	lock_held();
++	for (i = 0; i < WL_WIN_MAX_CONNS; i++) {
++		if (conns[i].fd != 0 && !conns[i].poisoned && conns[i].tx_off < conns[i].tx_len) {
++			if (flush_tx(&conns[i]) == 0)
++				note_frame_written(&conns[i]);
++		}
++	}
++	unlock_held();
++	if (nfds > 8) {
++		pfds = calloc(nfds, sizeof *pfds);
++		if (!pfds) {
++			errno = ENOMEM;
++			return -1;
++		}
++	}
++	for (i = 0; i < nfds; i++) {
++		pfds[i].fd = (SOCKET)wl_win_raw_fd((int)fds[i].fd);
++		pfds[i].events = 0;
++		pfds[i].revents = 0;
++		if (fds[i].events & POLLIN)
++			pfds[i].events |= POLLRDNORM;
++		if (fds[i].events & POLLOUT)
++			pfds[i].events |= POLLWRNORM;
++	}
++	rc = WSAPoll(pfds, (ULONG)nfds, timeout);
++	if (rc == SOCKET_ERROR) {
++		set_errno_from_wsa();
++		if (pfds != stack)
++			free(pfds);
++		return -1;
++	}
++	for (i = 0; i < nfds; i++) {
++		fds[i].revents = 0;
++		if (pfds[i].revents & (POLLRDNORM | POLLIN))
++			fds[i].revents |= POLLIN;
++		if (pfds[i].revents & POLLWRNORM)
++			fds[i].revents |= POLLOUT;
++		if (pfds[i].revents & POLLERR)
++			fds[i].revents |= POLLERR;
++		if (pfds[i].revents & POLLHUP)
++			fds[i].revents |= POLLHUP;
++		if (pfds[i].revents & POLLNVAL)
++			fds[i].revents |= POLLNVAL;
++	}
++	if (pfds != stack)
++		free(pfds);
++	return rc;
++}
++
++int
++wl_win_ppoll(struct pollfd *fds, unsigned long nfds, const struct timespec *timeout, const void *sigmask)
++{
++	int ms = -1;
++	if (sigmask != NULL) {
++		errno = ENOSYS;
++		return -1;
++	}
++	if (timeout) {
++		long long total = (long long)timeout->tv_sec * 1000LL + timeout->tv_nsec / 1000000L;
++		if (timeout->tv_nsec % 1000000L)
++			total += 1;
++		if (total < 0)
++			total = 0;
++		if (total > 2147483647LL)
++			total = 2147483647LL;
++		ms = (int)total;
++	}
++	return wl_win_poll(fds, nfds, ms);
++}
++
++static uint32_t
++peer_pid(int fd)
++{
++	DWORD pid = 0;
++	DWORD returned = 0;
++	/* SIO_AF_UNIX_GETPEERPID */
++	if (WSAIoctl((SOCKET)wl_win_raw_fd(fd), SIO_AF_UNIX_GETPEERPID,
++		     NULL, 0, &pid, sizeof pid, &returned, NULL, NULL) != 0)
++		return 0;
++	return pid;
++}
++
++static int
++dup_from_pid(uint32_t pid, uint64_t raw, int32_t *out)
++{
++	HANDLE process;
++	HANDLE copied = NULL;
++	if (pid == 0 || raw == 0 || raw == UINT64_MAX) {
++		errno = EPERM;
++		return -1;
++	}
++	process = OpenProcess(PROCESS_DUP_HANDLE, FALSE, pid);
++	if (!process) {
++		errno = EPERM;
++		return -1;
++	}
++	if (!DuplicateHandle(process, (HANDLE)(uintptr_t)raw, GetCurrentProcess(),
++			     &copied, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
++		CloseHandle(process);
++		errno = EPERM;
++		return -1;
++	}
++	CloseHandle(process);
++	if (!wl_win_handle_fits((uintptr_t)copied)) {
++		CloseHandle(copied);
++		errno = EMFILE;
++		return -1;
++	}
++	*out = (int32_t)(uintptr_t)copied;
++	return 0;
++}
++
++static void
++compact_tx(struct wl_win_conn *conn)
++{
++	if (conn->tx_off == 0)
++		return;
++	if (conn->tx_off < conn->tx_len)
++		memmove(conn->tx, conn->tx + conn->tx_off, conn->tx_len - conn->tx_off);
++	conn->tx_len -= conn->tx_off;
++	conn->tx_off = 0;
++}
++
++static int
++flush_tx(struct wl_win_conn *conn)
++{
++	while (conn->tx_off < conn->tx_len) {
++		int n = send((SOCKET)wl_win_raw_fd(conn->fd),
++			     (const char *)conn->tx + conn->tx_off,
++			     (int)(conn->tx_len - conn->tx_off), 0);
++		if (n == SOCKET_ERROR) {
++			set_errno_from_wsa();
++			if (errno != EAGAIN)
++				poison_conn_locked(conn);
++			return -1;
++		}
++		if (n == 0) {
++			poison_conn_locked(conn);
++			errno = ECONNRESET;
++			return -1;
++		}
++		conn->tx_off += (size_t)n;
++	}
++	conn->tx_len = 0;
++	conn->tx_off = 0;
++	return 0;
++}
++
++static void
++note_frame_written(struct wl_win_conn *conn)
++{
++	if (conn->frame_queued && !conn->frame_written && conn->tx_off >= conn->tx_len) {
++		conn->frame_written = 1;
++		if (conn->queued_fds > 0)
++			stamp_held_locked(conn, conn->queued_seq);
++	}
++}
++
++static int
++finish_queued_frame(struct wl_win_conn *conn)
++{
++	int payload;
++	note_frame_written(conn);
++	payload = conn->queued_payload;
++	conn->frame_queued = 0;
++	conn->frame_written = 0;
++	conn->queued_payload = 0;
++	conn->queued_fds = 0;
++	conn->queued_seq = 0;
++	return payload;
++}
++
++static int drain_acks(struct wl_win_conn *conn);
++
++static int
++fail_if_overdue(struct wl_win_conn *conn)
++{
++	if (!ack_overdue_locked(conn))
++		return 0;
++	poison_conn_locked(conn);
++	errno = ETIMEDOUT;
++	return -1;
++}
++
++static int
++queue_ack(struct wl_win_conn *conn, uint32_t seq)
++{
++	uint32_t magic = WL_WIN_MAGIC;
++	uint32_t zero = 0;
++	uint32_t pid = GetCurrentProcessId();
++	size_t off;
++	compact_tx(conn);
++	if (conn->tx_len + WL_WIN_HEADER > sizeof conn->tx) {
++		errno = EAGAIN;
++		return -1;
++	}
++	off = conn->tx_len;
++	memcpy(conn->tx + off, &magic, 4); off += 4;
++	memcpy(conn->tx + off, &zero, 4); off += 4;
++	memcpy(conn->tx + off, &zero, 4); off += 4;
++	memcpy(conn->tx + off, &pid, 4); off += 4;
++	memcpy(conn->tx + off, &seq, 4); off += 4;
++	conn->tx_len = off;
++	return 0;
++}
++
++int
++wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_count)
++{
++	struct wl_win_conn *conn;
++	uint32_t magic = WL_WIN_MAGIC;
++	uint32_t payload = (uint32_t)len;
++	uint32_t count = (uint32_t)fd_count;
++	uint32_t pid = GetCurrentProcessId();
++	uint32_t seq;
++	int i;
++	int held_start;
++	int rc;
++	size_t off;
++
++	lock_held();
++	conn = conn_for(fd, 1);
++	if (!conn) {
++		unlock_held();
++		errno = EMFILE;
++		return -1;
++	}
++	if (conn->poisoned) {
++		unlock_held();
++		errno = ECONNRESET;
++		return -1;
++	}
++	if (fail_if_overdue(conn) < 0) {
++		unlock_held();
++		return -1;
++	}
++	if (flush_tx(conn) < 0 && errno != EAGAIN) {
++		unlock_held();
++		return -1;
++	}
++	note_frame_written(conn);
++	if (conn->frame_queued) {
++		if (conn->tx_off < conn->tx_len) {
++			unlock_held();
++			errno = EAGAIN;
++			return -1;
++		}
++		rc = finish_queued_frame(conn);
++		unlock_held();
++		return rc;
++	}
++	if (conn->tx_off < conn->tx_len) {
++		unlock_held();
++		errno = EAGAIN;
++		return -1;
++	}
++	if (!bytes || len == 0 || len > 4096 || fd_count < 0 || fd_count > WL_WIN_MAX_FDS) {
++		unlock_held();
++		errno = EINVAL;
++		return -1;
++	}
++	if (conn->held_count + fd_count > WL_WIN_HELD_MAX) {
++		unlock_held();
++		errno = ENOBUFS;
++		return -1;
++	}
++	if (recorded_peer(conn) < 0) {
++		poison_conn_locked(conn);
++		unlock_held();
++		return -1;
++	}
++
++	seq = conn->next_seq++;
++	if (conn->next_seq == 0)
++		conn->next_seq = 1;
++	held_start = conn->held_count;
++	off = 0;
++	memcpy(conn->tx + off, &magic, 4); off += 4;
++	memcpy(conn->tx + off, &payload, 4); off += 4;
++	memcpy(conn->tx + off, &count, 4); off += 4;
++	memcpy(conn->tx + off, &pid, 4); off += 4;
++	memcpy(conn->tx + off, &seq, 4); off += 4;
++	memcpy(conn->tx + off, bytes, len); off += len;
++	for (i = 0; i < fd_count; i++) {
++		HANDLE held = NULL;
++		uint64_t raw;
++		if (!DuplicateHandle(GetCurrentProcess(),
++				     (HANDLE)wl_win_raw_fd(fds[i]),
++				     GetCurrentProcess(), &held, 0, FALSE,
++				     DUPLICATE_SAME_ACCESS)) {
++			while (conn->held_count > held_start) {
++				conn->held_count--;
++				if (conn->held[conn->held_count])
++					CloseHandle(conn->held[conn->held_count]);
++				conn->held[conn->held_count] = NULL;
++				conn->held_seq[conn->held_count] = 0;
++				conn->held_tick[conn->held_count] = 0;
++			}
++			conn->tx_len = 0;
++			conn->tx_off = 0;
++			unlock_held();
++			errno = EBADF;
++			return -1;
++		}
++		conn->held[conn->held_count] = held;
++		conn->held_seq[conn->held_count] = seq;
++		conn->held_tick[conn->held_count] = 0;
++		conn->held_count++;
++		raw = (uint64_t)(uintptr_t)held;
++		memcpy(conn->tx + off, &raw, 8);
++		off += 8;
++	}
++	conn->tx_len = off;
++	conn->tx_off = 0;
++	conn->frame_queued = 1;
++	conn->frame_written = 0;
++	conn->queued_payload = (int)len;
++	conn->queued_fds = fd_count;
++	conn->queued_seq = seq;
++	if (flush_tx(conn) < 0) {
++		if (errno == EAGAIN) {
++			unlock_held();
++			return -1;
++		}
++		unlock_held();
++		return -1;
++	}
++	rc = finish_queued_frame(conn);
++	unlock_held();
++	return rc;
++}
++
++static int
++fill_rx(struct wl_win_conn *conn)
++{
++	int n;
++	if (conn->rx_len >= sizeof conn->rx) {
++		errno = EOVERFLOW;
++		return -1;
++	}
++	n = recv((SOCKET)wl_win_raw_fd(conn->fd),
++		 (char *)conn->rx + conn->rx_len,
++		 (int)(sizeof conn->rx - conn->rx_len), 0);
++	if (n == 0)
++		return 0;
++	if (n == SOCKET_ERROR) {
++		set_errno_from_wsa();
++		return -1;
++	}
++	conn->rx_len += (size_t)n;
++	return 1;
++}
++
++static int
++frame_header(struct wl_win_conn *conn, uint32_t *magic, uint32_t *payload,
++	     uint32_t *count, uint32_t *pid, uint32_t *seq, size_t *frame_len)
++{
++	if (conn->rx_len < WL_WIN_HEADER)
++		return 0;
++	memcpy(magic, conn->rx + 0, 4);
++	memcpy(payload, conn->rx + 4, 4);
++	memcpy(count, conn->rx + 8, 4);
++	memcpy(pid, conn->rx + 12, 4);
++	memcpy(seq, conn->rx + 16, 4);
++	if (*magic != WL_WIN_MAGIC || *seq == 0 || *payload > WL_WIN_MAX_PAYLOAD ||
++	    *count > WL_WIN_MAX_FDS) {
++		errno = EPROTO;
++		return -1;
++	}
++	if (*payload == 0) {
++		if (*count != 0) {
++			errno = EPROTO;
++			return -1;
++		}
++		*frame_len = WL_WIN_HEADER;
++		return 1;
++	}
++	*frame_len = WL_WIN_HEADER + *payload + *count * 8u;
++	return 1;
++}
++
++static void
++drop_pending_fds(struct wl_win_conn *conn)
++{
++	int i;
++	for (i = 0; i < conn->pending_fd_count; i++) {
++		if (conn->pending_fds[i] >= 0)
++			CloseHandle((HANDLE)wl_win_raw_fd(conn->pending_fds[i]));
++		conn->pending_fds[i] = -1;
++	}
++	conn->pending_fd_count = 0;
++}
++
++static int
++drain_acks(struct wl_win_conn *conn)
++{
++	size_t off = 0;
++
++	while (conn->rx_len - off >= WL_WIN_HEADER) {
++		uint32_t magic, payload, count, pid, seq;
++		size_t frame_len;
++		memcpy(&magic, conn->rx + off + 0, 4);
++		memcpy(&payload, conn->rx + off + 4, 4);
++		memcpy(&count, conn->rx + off + 8, 4);
++		memcpy(&pid, conn->rx + off + 12, 4);
++		memcpy(&seq, conn->rx + off + 16, 4);
++		if (magic != WL_WIN_MAGIC || seq == 0 || payload > WL_WIN_MAX_PAYLOAD ||
++		    count > WL_WIN_MAX_FDS || (payload == 0 && count != 0)) {
++			errno = EPROTO;
++			return -1;
++		}
++		frame_len = payload == 0 ? WL_WIN_HEADER : WL_WIN_HEADER + payload + count * 8u;
++		if (conn->rx_len - off < frame_len)
++			break;
++		if (payload == 0) {
++			if (recorded_peer(conn) < 0 || pid != conn->peer) {
++				errno = EPERM;
++				return -1;
++			}
++			if (!seq_outstanding_locked(conn, seq)) {
++				errno = EPROTO;
++				return -1;
++			}
++			release_acked_locked(conn, seq);
++			memmove(conn->rx + off, conn->rx + off + frame_len,
++				conn->rx_len - off - frame_len);
++			conn->rx_len -= frame_len;
++			continue;
++		}
++		off += frame_len;
++	}
++	return 0;
++}
++
++static int
++take_frame(struct wl_win_conn *conn)
++{
++	uint32_t magic, payload, count, pid, seq;
++	uint32_t peer;
++	size_t frame_len = 0;
++	size_t handles_at;
++	uint32_t i;
++	int ready;
++
++	if (conn->poisoned) {
++		errno = ECONNRESET;
++		return -1;
++	}
++	if (flush_tx(conn) < 0 && errno != EAGAIN)
++		return -1;
++	note_frame_written(conn);
++	if (fail_if_overdue(conn) < 0)
++		return -1;
++	if (drain_acks(conn) < 0) {
++		poison_conn_locked(conn);
++		return -1;
++	}
++	while (conn->rx_len < WL_WIN_HEADER) {
++		int filled = fill_rx(conn);
++		if (filled == 0) {
++			poison_conn_locked(conn);
++			return 0;
++		}
++		if (filled < 0)
++			return filled;
++		if (drain_acks(conn) < 0) {
++			poison_conn_locked(conn);
++			return -1;
++		}
++	}
++	ready = frame_header(conn, &magic, &payload, &count, &pid, &seq, &frame_len);
++	if (ready < 0) {
++		poison_conn_locked(conn);
++		return -1;
++	}
++	if (payload == 0) {
++		if (drain_acks(conn) < 0) {
++			poison_conn_locked(conn);
++			return -1;
++		}
++		errno = EAGAIN;
++		return -1;
++	}
++	while (conn->rx_len < frame_len) {
++		int filled = fill_rx(conn);
++		if (filled == 0) {
++			poison_conn_locked(conn);
++			return 0;
++		}
++		if (filled < 0)
++			return filled;
++	}
++	if (recorded_peer(conn) < 0 || pid != conn->peer) {
++		poison_conn_locked(conn);
++		errno = EPERM;
++		return -1;
++	}
++	peer = conn->peer;
++	handles_at = WL_WIN_HEADER + payload;
++	drop_pending_fds(conn);
++	for (i = 0; i < count; i++) {
++		uint64_t raw;
++		memcpy(&raw, conn->rx + handles_at + i * 8u, 8);
++		if (dup_from_pid(peer, raw, &conn->pending_fds[i]) < 0) {
++			drop_pending_fds(conn);
++			poison_conn_locked(conn);
++			return -1;
++		}
++		conn->pending_fd_count++;
++	}
++	if (count > 0 && queue_ack(conn, seq) < 0) {
++		drop_pending_fds(conn);
++		return -1;
++	}
++	if (count > 0 && flush_tx(conn) < 0 && errno != EAGAIN) {
++		drop_pending_fds(conn);
++		return -1;
++	}
++	memcpy(conn->pending, conn->rx + WL_WIN_HEADER, payload);
++	conn->pending_len = payload;
++	conn->pending_off = 0;
++	conn->pending_fds_delivered = 0;
++	memmove(conn->rx, conn->rx + frame_len, conn->rx_len - frame_len);
++	conn->rx_len -= frame_len;
++	return 1;
++}
++
++int
++wl_win_recv(int fd, void *bytes, size_t len, int32_t *fds, int max_fds, int *fd_count)
++{
++	struct wl_win_conn *conn;
++	size_t copy;
++	int i;
++	int rc;
++
++	*fd_count = 0;
++	lock_held();
++	conn = conn_for(fd, 1);
++	if (!conn || !bytes || len == 0) {
++		unlock_held();
++		errno = EINVAL;
++		return -1;
++	}
++	if (conn->pending_off >= conn->pending_len) {
++		int taken = take_frame(conn);
++		if (taken <= 0) {
++			unlock_held();
++			return taken;
++		}
++	}
++	copy = conn->pending_len - conn->pending_off;
++	if (copy > len)
++		copy = len;
++	memcpy(bytes, conn->pending + conn->pending_off, copy);
++	conn->pending_off += copy;
++	if (!conn->pending_fds_delivered) {
++		if (conn->pending_fd_count > max_fds) {
++			drop_pending_fds(conn);
++			poison_conn_locked(conn);
++			unlock_held();
++			errno = EOVERFLOW;
++			return -1;
++		}
++		for (i = 0; i < conn->pending_fd_count; i++)
++			fds[i] = conn->pending_fds[i];
++		*fd_count = conn->pending_fd_count;
++		conn->pending_fds_delivered = 1;
++	}
++	rc = (int)copy;
++	unlock_held();
++	return rc;
++}
++
++#endif /* _WIN32 */
+diff --git a/src/wayland-win32.h b/src/wayland-win32.h
+new file mode 100644
+index 0000000..e7feb41
+--- /dev/null
++++ b/src/wayland-win32.h
+@@ -0,0 +1,83 @@
++/*
++ * Windows socket and handle helpers for the Wayland client library.
++ * A Wayland fd is a Winsock SOCKET or a kernel HANDLE stored in an int.
++ */
++
++#ifndef WAYLAND_WIN32_H
++#define WAYLAND_WIN32_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include <sys/types.h>
++
++#ifndef _UID_T_
++typedef unsigned int uid_t;
++#endif
++#ifndef _GID_T_
++typedef unsigned int gid_t;
++#endif
++
++#ifdef _WIN32
++
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <winsock2.h>
++#include <windows.h>
++#include <afunix.h>
++
++#ifndef AF_LOCAL
++#define AF_LOCAL AF_UNIX
++#endif
++#ifndef PF_LOCAL
++#define PF_LOCAL AF_UNIX
++#endif
++
++#ifndef socklen_t
++typedef int socklen_t;
++#endif
++
++struct iovec {
++	void *iov_base;
++	size_t iov_len;
++};
++
++struct msghdr {
++	void *msg_name;
++	socklen_t msg_namelen;
++	struct iovec *msg_iov;
++	size_t msg_iovlen;
++	void *msg_control;
++	size_t msg_controllen;
++	int msg_flags;
++};
++
++int wl_win_startup(void);
++int wl_win_socket(void);
++int wl_win_close(int fd);
++int wl_win_poll(struct pollfd *fds, unsigned long nfds, int timeout);
++#define poll(fds, nfds, timeout) wl_win_poll((fds), (nfds), (timeout))
++struct timespec;
++int wl_win_ppoll(struct pollfd *fds, unsigned long nfds, const struct timespec *timeout, const void *sigmask);
++#define ppoll(fds, nfds, timeout, sigmask) wl_win_ppoll((fds), (nfds), (timeout), (sigmask))
++#define close wl_win_close
++int wl_win_set_nonblock(int fd);
++int wl_win_handle_fits(uintptr_t handle);
++/* Widen a Wayland fd to a Windows HANDLE or SOCKET. Negative fds return 0. */
++uintptr_t wl_win_raw_fd(int fd);
++
++/* Send one Wayland frame. Holds duplicates of fds until the peer
++ * acknowledges that it copied them, then closes those duplicates.
++ * A missing acknowledgement fails the connection.
++ * Returns the payload length, or -1 with errno set.
++ */
++int wl_win_send(int fd, const void *bytes, size_t len, const int32_t *fds, int fd_count);
++
++/* Receive one Wayland frame into bytes. Returns the payload length, 0 on EOF,
++ * or -1 with errno set. fds receives duplicated handles owned by the caller.
++ */
++int wl_win_recv(int fd, void *bytes, size_t len, int32_t *fds, int max_fds, int *fd_count);
++
++#endif /* _WIN32 */
++
++#endif

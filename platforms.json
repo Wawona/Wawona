@@ -77,7 +77,7 @@
       "exact_host": "windows",
       "product": "planned",
       "exact_ui": "available",
-      "notes": "Exact `wawona-windows` cargo-checks on Darwin. MSVC package on Windows. Product ship gate separate."
+      "notes": "Exact `wawona-windows` cargo-checks on Darwin. MSVC package on Windows. Native Wayland present is `wawona-windows-host`: DWM windows, D3D11 GPU, and GDI CPU SHM. Product ship gate separate."
     },
     {
       "id": "visionos",

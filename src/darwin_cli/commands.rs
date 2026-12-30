@@ -1199,6 +1199,7 @@ fn networksetup(args: &[String]) -> i32 {
 
 fn list_ifaces() {
     println!("Hardware Ports (public subset):");
+    #[cfg(unix)]
     unsafe {
         let mut ifap: *mut libc::ifaddrs = std::ptr::null_mut();
         if libc::getifaddrs(&mut ifap) != 0 {

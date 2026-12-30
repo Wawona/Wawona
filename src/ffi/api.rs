@@ -312,6 +312,47 @@ fn should_flush_frame_callbacks(point: FrameCallbackFlushPoint) -> bool {
 }
 
 impl WawonaCore {
+    /// xdg window-geometry origin inside the committed buffer.
+    ///
+    /// Hosts that present the full buffer, including client shadows, pass
+    /// buffer-local pointer coordinates. The shared transform adds this origin
+    /// back, so those hosts subtract it first.
+    pub fn window_geometry_origin(&self, window_id: WindowId) -> (i32, i32) {
+        self.window_committed_geometry(window_id)
+            .map(|geometry| (geometry.0, geometry.1))
+            .unwrap_or((0, 0))
+    }
+
+    /// Committed xdg window geometry: origin inside the buffer, then size.
+    ///
+    /// The origin may be negative. The size is the geometry the client
+    /// committed, not the buffer size and not twice the origin.
+    /// Committed xdg min and max size. Zero means that axis is unconstrained.
+    pub fn window_size_limits(&self, window_id: WindowId) -> (i32, i32, i32, i32) {
+        let state = self.state.read_recover();
+        state
+            .xdg
+            .toplevels
+            .values()
+            .find(|tl| tl.window_id == window_id.id as u32)
+            .map(|tl| (tl.min_width, tl.min_height, tl.max_width, tl.max_height))
+            .unwrap_or((0, 0, 0, 0))
+    }
+
+    pub fn window_committed_geometry(&self, window_id: WindowId) -> Option<(i32, i32, i32, i32)> {
+        let state = self.state.read_recover();
+        state.get_window(window_id.id as u32).and_then(|window| {
+            window.read().ok().map(|window| {
+                (
+                    window.geometry_x,
+                    window.geometry_y,
+                    window.width,
+                    window.height,
+                )
+            })
+        })
+    }
+
     fn begin_resize_transaction(
         &self,
         window_id: WindowId,
@@ -424,7 +465,7 @@ impl WawonaCore {
     /// Create a connected Wayland client fd for an in-process conformance
     /// harness. C ABI only (`WWNCoreCreateTestClientSocket`). Not UniFFI:
     /// tuples are not a UniFFI return type.
-    pub fn create_test_client_socket(&self) -> Result<(i32, u32)> {
+    pub fn create_test_client_socket(&self) -> Result<(wawona_portable_io::RawFd, u32)> {
         let mut compositor_guard = self.compositor.lock_recover();
         let compositor = compositor_guard
             .as_mut()
@@ -677,6 +718,28 @@ impl WawonaCore {
         Ok(())
     }
 
+    /// Prefer server decorations when the client has no preference.
+    ///
+    /// Unlike [`set_force_ssd`], an explicit client `set_mode` still wins.
+    /// Call after [`start`]: start copies `force_ssd` and otherwise restores
+    /// the default client preference.
+    pub fn set_prefer_server_decorations(&self, enabled: bool) {
+        if *self.force_ssd.read_recover() {
+            return;
+        }
+        let mut state = self.state.write_recover();
+        state.decoration_policy = if enabled {
+            crate::core::state::DecorationPolicy::PreferServer
+        } else {
+            crate::core::state::DecorationPolicy::PreferClient
+        };
+        crate::wlog!(
+            crate::util::logging::FFI,
+            "FFI: set_prefer_server_decorations({})",
+            enabled
+        );
+    }
+
     /// Set whether server-side decorations (SSD) should be forced
     pub fn set_force_ssd(&self, enabled: bool) {
         if *self.force_ssd.read_recover() == enabled {
@@ -758,25 +821,11 @@ impl WawonaCore {
                     &state, window_id,
                 )
             };
-            let new_mode =
-                crate::core::wayland::xdg::decoration::decoration_mode_from_xdg(xdg_mode);
             toplevel.with_pending_state(|pending| {
                 pending.decoration_mode = Some(xdg_mode);
             });
+            // Host chrome follows the commit that acks this configure.
             let _ = toplevel.send_pending_configure();
-
-            if let Some(window) = state.get_window(window_id) {
-                let mut window = window.write_recover();
-                if window.decoration_mode != new_mode {
-                    window.decoration_mode = new_mode;
-                    state.pending_compositor_events.push(
-                        crate::core::compositor::CompositorEvent::DecorationModeChanged {
-                            window_id,
-                            mode: new_mode,
-                        },
-                    );
-                }
-            }
         }
 
         for decoration in kde_decorations {
@@ -3158,13 +3207,23 @@ fn deliver_pointer_motion_to_clients(
     state.deliver_pointer_motion(timestamp_ms, lx, ly);
 }
 
-/// Push a pointer motion at the seat's current global position so clients
+/// Push a pointer motion at the seat's current position so clients
 /// (e.g. nested Weston desktop-shell) see coordinates before button events.
+///
+/// Platform hosts inject window-local coordinates and leave
+/// `global_position` unset. Those values are already surface-local after
+/// `inject_pointer_motion`. Re-hit-testing them as output coordinates
+/// subtracts the window origin and delivers the wrong edge.
 fn dispatch_pointer_motion_at_seat(state: &mut CompositorState, timestamp_ms: u32, _serial: u32) {
-    let focus_sid = state.seat.pointer.focus;
-    let sx = state.seat.pointer.x;
-    let sy = state.seat.pointer.y;
-    let (lx, ly) = pointer_surface_local_coords(state, sx, sy, focus_sid);
+    if state.seat.pointer.focus.is_none() {
+        return;
+    }
+    let (lx, ly) = if state.seat.pointer.global_position.is_some() {
+        let focus_sid = state.seat.pointer.focus;
+        pointer_surface_local_coords(state, state.seat.pointer.x, state.seat.pointer.y, focus_sid)
+    } else {
+        (state.seat.pointer.focus_x, state.seat.pointer.focus_y)
+    };
     state.seat.pointer.focus_x = lx;
     state.seat.pointer.focus_y = ly;
     deliver_pointer_motion_to_clients(state, timestamp_ms, lx, ly);
@@ -3195,9 +3254,18 @@ fn ensure_pointer_focus(
         return;
     }
 
-    let x = state.seat.pointer.x;
-    let y = state.seat.pointer.y;
-    let (lx, ly) = pointer_surface_local_coords(state, x, y, Some(target_sid));
+    let (lx, ly) = if state.seat.pointer.global_position.is_some() {
+        pointer_surface_local_coords(
+            state,
+            state.seat.pointer.x,
+            state.seat.pointer.y,
+            Some(target_sid),
+        )
+    } else {
+        // Platform injection already stored coordinates local to the window
+        // that received the event.
+        (state.seat.pointer.x, state.seat.pointer.y)
+    };
     focus_pointer_surface(state, target_sid, lx, ly, serial_fn);
 }
 
@@ -3264,6 +3332,37 @@ impl WawonaCore {
             );
         }
         popped
+    }
+
+    /// Copy the current `wl_shm` buffer for one surface.
+    ///
+    /// `pop_pending_buffer` keeps one buffer per window, so a subsurface commit
+    /// replaces the toplevel. Hosts that composite the scene read each surface
+    /// here instead of presenting only that pending buffer.
+    pub fn surface_shm_buffer(&self, surface_id: types::SurfaceId) -> Option<types::WindowBuffer> {
+        self.with_surface_shm(surface_id, |map| {
+            let mut pixels = map.pixels.to_vec();
+            if map.force_opaque {
+                for chunk in pixels.chunks_exact_mut(4) {
+                    chunk[3] = 0xFF;
+                }
+            }
+            types::WindowBuffer {
+                window_id: map.window_id,
+                surface_id: map.surface_id,
+                buffer: types::Buffer {
+                    id: map.buffer_id,
+                    data: types::BufferData::Shm {
+                        pixels,
+                        width: map.width,
+                        height: map.height,
+                        format: map.format,
+                        stride: map.stride,
+                    },
+                },
+                buffer_scale: map.buffer_scale,
+            }
+        })
     }
 
     /// Whether Apple Metal present must apply a V remap (`cpu_y_flip` / shader
@@ -3538,81 +3637,135 @@ impl WawonaCore {
     /// and sends `wl_data_device.enter/motion/leave/drop` to the focused
     /// Wayland client.
     pub fn inject_drag_enter(&self, window_id: WindowId, x: f64, y: f64, mime_types: String) {
+        self.inject_drag_enter_action(window_id, x, y, mime_types, true);
+    }
+
+    /// Start a host drag and record whether the source offered copy.
+    pub fn inject_drag_enter_action(
+        &self,
+        window_id: WindowId,
+        x: f64,
+        y: f64,
+        mime_types: String,
+        copy: bool,
+    ) {
         if let Ok(mut state) = self.state.write() {
             // Store the offered MIME types so `ServerDndGrabHandler::send` can
             // serve the right content when the client calls `wl_data_offer.receive`.
-            if let Ok(mut bridge) = state.dnd_bridge.write() {
-                bridge.active_mime_types = mime_types
+            if !copy {
+                return;
+            }
+            let generation = if let Ok(mut bridge) = state.dnd_bridge.write() {
+                crate::core::state::expire_dnd_offers(
+                    &mut bridge,
+                    std::time::Instant::now(),
+                    std::time::Duration::from_secs(30),
+                );
+                if bridge.offers.len() >= 8 {
+                    return;
+                }
+                bridge.next_generation = bridge.next_generation.saturating_add(1).max(1);
+                let generation = bridge.next_generation;
+                let mimes = mime_types
                     .split(',')
                     .map(|s| s.trim().to_string())
-                    .collect();
-                bridge.active = true;
-                bridge.pending_drop_data = None;
-                tracing::debug!(
-                    "DnD enter: window={}, pos=({}, {}), mimes={:?}",
-                    window_id.id,
-                    x,
-                    y,
-                    bridge.active_mime_types
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>();
+                bridge.offers.insert(
+                    generation,
+                    crate::core::state::DndOffer {
+                        generation,
+                        window: window_id.id,
+                        client: None,
+                        seat: String::new(),
+                        enter_serial: 0,
+                        offer_id: None,
+                        mime_types: mimes,
+                        payload: None,
+                        payload_kind: None,
+                        accepted: None,
+                        accepted_mime: None,
+                        action_copy: false,
+                        created: std::time::Instant::now(),
+                    },
                 );
-            }
-
-            let dh = if let Some(ref d) = state.smithay_runtime.display_handle {
-                d.clone()
+                bridge.active_generation = Some(generation);
+                generation
             } else {
                 return;
             };
-            if let Some(ref seat) = state.smithay_runtime.seat.clone() {
-                let focus = state
-                    .get_window(window_id.id.try_into().unwrap())
-                    .and_then(|w| state.get_surface(w.read().unwrap().surface_id))
-                    .and_then(|s| s.read().unwrap().resource.clone());
-
-                if let Some(surface) = focus {
-                    use smithay::input::pointer::GrabStartData as PointerGrabStartData;
-                    use smithay::wayland::selection::data_device::{start_dnd, SourceMetadata};
-                    use wayland_server::protocol::wl_data_device_manager::DndAction;
-
-                    let parsed_mimes: Vec<String> = mime_types
-                        .split(',')
-                        .map(|s| s.trim().to_string())
-                        .filter(|s| !s.is_empty())
-                        .collect();
-
-                    let metadata = SourceMetadata {
-                        mime_types: parsed_mimes,
-                        dnd_action: DndAction::Copy,
-                    };
-
-                    let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-                    let time_ms = {
-                        use std::time::{SystemTime, UNIX_EPOCH};
-                        SystemTime::now()
-                            .duration_since(UNIX_EPOCH)
-                            .map(|d| d.as_millis() as u32)
-                            .unwrap_or(0)
-                    };
-                    let (sx, sy) = platform_pointer_surface_local(&state, window_id, x, y);
-
-                    let start_data = PointerGrabStartData {
-                        // The coordinate system is relative to (0.0, 0.0) for this window's surface
-                        focus: Some((surface, (0.0, 0.0).into())),
-                        button: 0x110, // BTN_LEFT: matches the button the grab tracks
-                        location: (sx, sy).into(),
-                    };
-
-                    start_dnd(
-                        &dh,
-                        seat,
-                        &mut *state,
-                        serial,
-                        Some(start_data),
-                        None,
-                        metadata,
-                    );
-                } else {
-                    tracing::warn!("DnD enter: no surface found for window {}", window_id.id);
+            let abandon = |state: &mut crate::core::state::CompositorState, generation: u64| {
+                if let Ok(mut bridge) = state.dnd_bridge.write() {
+                    bridge.offers.remove(&generation);
+                    if bridge.active_generation == Some(generation) {
+                        bridge.active_generation = None;
+                    }
                 }
+            };
+            let Some(dh) = state.smithay_runtime.display_handle.clone() else {
+                abandon(&mut state, generation);
+                return;
+            };
+            let Some(seat) = state.smithay_runtime.seat.clone() else {
+                abandon(&mut state, generation);
+                return;
+            };
+            if seat.get_pointer().is_none() {
+                abandon(&mut state, generation);
+                return;
+            }
+            let focus = state
+                .get_window(window_id.id.try_into().unwrap_or(u32::MAX))
+                .and_then(|w| state.get_surface(w.read().unwrap().surface_id))
+                .and_then(|s| s.read().unwrap().resource.clone());
+
+            if let Some(surface) = focus {
+                let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+                if let Ok(mut bridge) = state.dnd_bridge.write() {
+                    if let Some(offer) = bridge.offers.get_mut(&generation) {
+                        offer.client = surface
+                            .client()
+                            .map(|client| format!("{:?}", client.id()));
+                        offer.seat = seat.name().to_string();
+                    }
+                }
+                use smithay::input::pointer::GrabStartData as PointerGrabStartData;
+                use smithay::wayland::selection::data_device::{start_dnd, SourceMetadata};
+                use wayland_server::protocol::wl_data_device_manager::DndAction;
+
+                let parsed_mimes: Vec<String> = mime_types
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+
+                let metadata = SourceMetadata {
+                    mime_types: parsed_mimes,
+                    dnd_action: DndAction::Copy,
+                    generation,
+                };
+
+                let (sx, sy) = platform_pointer_surface_local(&state, window_id, x, y);
+
+                let start_data = PointerGrabStartData {
+                    // The coordinate system is relative to (0.0, 0.0) for this window's surface
+                    focus: Some((surface, (0.0, 0.0).into())),
+                    button: 0x110, // BTN_LEFT: matches the button the grab tracks
+                    location: (sx, sy).into(),
+                };
+
+                start_dnd(
+                    &dh,
+                    &seat,
+                    &mut *state,
+                    serial,
+                    Some(start_data),
+                    None,
+                    metadata,
+                );
+            } else {
+                tracing::warn!("DnD enter: no surface found for window {}", window_id.id);
+                abandon(&mut state, generation);
             }
         }
         // Flush so the client receives the enter event + data offer immediately,
@@ -3667,44 +3820,136 @@ impl WawonaCore {
     /// `ServerDndGrabHandler::send` can write it into the client's fd when
     /// the client calls `wl_data_offer.receive`.  Then releases the virtual
     /// button to trigger Smithay's `ServerDnDGrab::unset` → `drop()`.
-    pub fn inject_drag_drop(&self, _window_id: WindowId, data: String) {
+    pub fn inject_drag_drop(&self, window_id: WindowId, data: String) -> bool {
         tracing::debug!("DnD drop: data len={}", data.len());
+        if data.len() > 1024 * 1024 {
+            self.inject_drag_leave(window_id);
+            return false;
+        }
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
-            bridge.pending_drop_data = Some(data);
-        }
-        if let Some(seat) = state.smithay_runtime.seat.clone() {
-            if let Some(pointer) = seat.get_pointer() {
-                let time_ms = {
-                    use std::time::{SystemTime, UNIX_EPOCH};
-                    SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map(|d| d.as_millis() as u32)
-                        .unwrap_or(0)
-                };
-                let serial = smithay::utils::SERIAL_COUNTER.next_serial();
-                let event = smithay::input::pointer::ButtonEvent {
-                    button: 0x110, // BTN_LEFT: must match start_data.button
-                    state: smithay::backend::input::ButtonState::Released,
-                    serial,
-                    time: time_ms,
-                };
-                pointer.button(&mut *state, &event);
+            let Some(generation) = bridge.active_generation else {
+                return false;
+            };
+            let Some(offer) = bridge.offers.get_mut(&generation) else {
+                return false;
+            };
+            if offer.window != window_id.id || offer.payload.is_some() {
+                return false;
             }
+            let mime_ok = offer.accepted_mime.as_ref().is_some_and(|mime| {
+                offer.mime_types.iter().any(|offered| offered == mime)
+            });
+            if offer.accepted != Some(true)
+                || !offer.action_copy
+                || !mime_ok
+                || offer.offer_id.is_none()
+                || offer.client.is_none()
+            {
+                return false;
+            }
+            let kind = if offer.mime_types.iter().any(|mime| mime == "text/uri-list")
+                && !offer
+                    .mime_types
+                    .iter()
+                    .any(|mime| mime.starts_with("text/plain"))
+            {
+                crate::core::state::DndPayloadKind::UriList
+            } else {
+                crate::core::state::DndPayloadKind::Text
+            };
+            offer.payload_kind = Some(kind);
+            offer.payload = Some(std::sync::Arc::from(data));
+        } else {
+            return false;
         }
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return false;
+        };
+        let Some(pointer) = seat.get_pointer() else {
+            return false;
+        };
+        let time_ms = {
+            use std::time::{SystemTime, UNIX_EPOCH};
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis() as u32)
+                .unwrap_or(0)
+        };
+        let serial = smithay::utils::SERIAL_COUNTER.next_serial();
+        let event = smithay::input::pointer::ButtonEvent {
+            button: 0x110, // BTN_LEFT: must match start_data.button
+            state: smithay::backend::input::ButtonState::Released,
+            serial,
+            time: time_ms,
+        };
+        pointer.button(&mut *state, &event);
         drop(state);
         self.flush_clients();
+        true
+    }
+
+    /// Accept state of the active host drag. 0 pending, 1 copy accepted, 2 rejected.
+    pub fn dnd_accept_state(&self) -> u8 {
+        let state = self.state.read_recover();
+        let Ok(bridge) = state.dnd_bridge.read() else {
+            return 2;
+        };
+        let Some(generation) = bridge.active_generation else {
+            return 2;
+        };
+        let Some(offer) = bridge.offers.get(&generation) else {
+            return 2;
+        };
+        if state
+            .get_window(offer.window.try_into().unwrap_or(u32::MAX))
+            .is_none()
+        {
+            return 2;
+        }
+        let mime_ok = offer.accepted_mime.as_ref().is_some_and(|mime| {
+            offer.mime_types.iter().any(|offered| offered == mime)
+        });
+        match offer.accepted {
+            None => 0,
+            Some(false) => 2,
+            Some(true)
+                if offer.action_copy
+                    && mime_ok
+                    && offer.offer_id.is_some()
+                    && offer.client.is_some() =>
+            {
+                1
+            }
+            Some(true) => 0,
+        }
     }
 
     /// Cancel/leave a host DnD drag without dropping.
-    pub fn inject_drag_leave(&self, _window_id: WindowId) {
+    pub fn inject_drag_leave(&self, window_id: WindowId) {
         let mut state = self.state.write_recover();
         if let Ok(mut bridge) = state.dnd_bridge.write() {
-            bridge.active = false;
+            let Some(generation) = bridge.active_generation else {
+                return;
+            };
+            let Some(offer) = bridge.offers.get(&generation) else {
+                return;
+            };
+            if offer.window != window_id.id {
+                return;
+            }
+            if offer.payload.is_none() {
+                bridge.offers.remove(&generation);
+            }
+            bridge.active_generation = None;
         }
 
-        let seat = state.smithay_runtime.seat.clone().unwrap();
-        let pointer = seat.get_pointer().unwrap();
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return;
+        };
+        let Some(pointer) = seat.get_pointer() else {
+            return;
+        };
         let time_ms = {
             use std::time::{SystemTime, UNIX_EPOCH};
             SystemTime::now()
@@ -3803,6 +4048,15 @@ impl WawonaCore {
                     .map(|w| w.read_recover().app_id.clone())
                     .unwrap_or_default();
                 nested_compositor_output_scale(&app_id, global)
+            };
+            let (width, height) = {
+                let state = self.state.read_recover();
+                state
+                    .xdg
+                    .toplevels
+                    .get(&tid)
+                    .map(|tl| tl.clamp_size(width, height))
+                    .unwrap_or((width, height))
             };
             self.set_output_geometry_for_window(window_id, width, height, scale);
 
@@ -4334,6 +4588,115 @@ impl WawonaCore {
 }
 
 impl WawonaCore {
+    /// Drop every pending buffer and return the commit ids.
+    ///
+    /// The pixel copy stays in the surface mapping. Hosts that can read that
+    /// mapping use this so a present does not clone the buffer first.
+    pub fn take_pending_commits(&self) -> Vec<types::PendingCommit> {
+        let mut pending = self.pending_buffers.write_recover();
+        pending
+            .drain()
+            .map(|(_, buf)| types::PendingCommit {
+                window_id: buf.window_id,
+                surface_id: buf.surface_id,
+                buffer_id: buf.buffer.id,
+            })
+            .collect()
+    }
+
+    /// Read the current `wl_shm` mapping for one surface.
+    ///
+    /// `read` runs while the pool stays mapped. It must not call back into the
+    /// compositor. Returns `None` when the surface has no mapped SHM buffer.
+    pub fn with_surface_shm<R>(
+        &self,
+        surface_id: types::SurfaceId,
+        read: impl FnOnce(types::ShmMap<'_>) -> R,
+    ) -> Option<R> {
+        let mut state = self.state.write_recover();
+        let surface = state.surfaces.get(&surface_id.id)?.clone();
+        let (buffer_id, client_id, buffer_scale, is_opaque) = {
+            let surf = surface.read_recover();
+            let buffer_id = surf.current.buffer_id?;
+            let client_id = surf.client_id.clone()?;
+            let is_opaque = surf
+                .current
+                .opaque_region
+                .as_ref()
+                .map(|region| !region.is_empty())
+                .unwrap_or(false);
+            (
+                buffer_id,
+                client_id,
+                surf.current.scale.max(1) as u32,
+                is_opaque,
+            )
+        };
+        let window_id = state
+            .resolve_window_id_for_surface(surface_id.id)
+            .unwrap_or(0);
+        let auth_buffer = state.buffers.get(&(client_id.clone(), buffer_id))?.clone();
+        let buffer = auth_buffer.read_recover();
+        let crate::core::surface::BufferType::Shm(shm) = &buffer.buffer_type else {
+            return None;
+        };
+        let mut read = Some(read);
+        let mapped = buffer.resource.as_ref().and_then(|wlbuf| {
+            let access =
+                smithay::wayland::shm::with_buffer_contents(wlbuf, |ptr, pool_len, data| {
+                    let format =
+                        crate::core::surface::buffer::wl_shm_format_to_legacy_u32(data.format);
+                    let offset = data.offset as usize;
+                    let need = (data.height as usize).saturating_mul(data.stride as usize);
+                    if offset.saturating_add(need) > pool_len {
+                        return None;
+                    }
+                    let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), need) };
+                    let read = read.take()?;
+                    Some(read(shm_map(
+                        window_id,
+                        surface_id,
+                        buffer_id,
+                        buffer_scale,
+                        is_opaque,
+                        data.width as u32,
+                        data.height as u32,
+                        data.stride as u32,
+                        format,
+                        pixels,
+                    )))
+                });
+            match access {
+                Ok(mapped) => mapped,
+                Err(_) => None,
+            }
+        });
+        if mapped.is_some() {
+            return mapped;
+        }
+        let pool = state.shm_pools.get_mut(&(client_id, shm.pool_id))?;
+        let ptr = pool.map()?;
+        let offset = shm.offset as usize;
+        let size = (shm.height * shm.stride) as usize;
+        if offset.saturating_add(size) > pool.size {
+            return None;
+        }
+        let pixels = unsafe { std::slice::from_raw_parts(ptr.add(offset), size) };
+        let read = read?;
+        Some(read(shm_map(
+            window_id,
+            surface_id,
+            buffer_id,
+            buffer_scale,
+            is_opaque,
+            shm.width as u32,
+            shm.height as u32,
+            shm.stride as u32,
+            shm.format,
+            pixels,
+        )))
+    }
+
     /// Pointer button at the current pointer focus. `Some(window)` is the
     /// platform path: focus is first corrected to that window's root surface.
     /// `None` keeps the focus global motion established (may be a subsurface).
@@ -4409,6 +4772,7 @@ impl WawonaCore {
             }
             _ => {}
         }
+        state.seat.pointer.last_button_serial = serial;
 
         let focused_client = state.focused_pointer_client();
         let mut delivered = false;
@@ -4598,6 +4962,26 @@ impl WawonaCore {
             mime_types,
             crate::core::wayland::selection_proxy::SelectionOwner::Host,
         );
+    }
+
+    /// Drop the compositor clipboard offer after the host clipboard no longer
+    /// has a supported text format. Clients must not keep a stale selection.
+    pub fn clear_clipboard_text(&self) {
+        if !self.is_running() {
+            return;
+        }
+        let mut state = self.state.write_recover();
+        if let Ok(mut bridge) = state.clipboard_bridge.write() {
+            bridge.outgoing_to_client = None;
+        }
+        let Some(dh) = state.smithay_runtime.display_handle.clone() else {
+            return;
+        };
+        let Some(seat) = state.smithay_runtime.seat.clone() else {
+            return;
+        };
+        state.cancel_proxied_selection(smithay::wayland::selection::SelectionTarget::Clipboard);
+        smithay::wayland::selection::data_device::clear_data_device_selection(&dh, &seat);
     }
 
     /// Pop the most recent text a Wayland client copied to the clipboard
@@ -5160,7 +5544,11 @@ impl WawonaCore {
         if !self.is_running() {
             return;
         }
-        crate::wlog!(crate::util::logging::INPUT, "text_input commit: {:?}", text);
+        crate::wlog!(
+            crate::util::logging::INPUT,
+            "text_input commit chars={}",
+            text.chars().count()
+        );
         let mut state = self.state.write_recover();
         state.ext.text_input.commit_string(text);
         if let Some(im) = &state.host_im {
@@ -5178,8 +5566,8 @@ impl WawonaCore {
         }
         crate::wlog!(
             crate::util::logging::INPUT,
-            "text_input preedit: {:?}",
-            text
+            "text_input preedit chars={}",
+            text.chars().count()
         );
         let mut state = self.state.write_recover();
         state
@@ -5585,6 +5973,40 @@ impl WawonaCore {
             .insert(wkey, (width, height, scale_key));
     }
 
+    /// Publish the primary output name and refresh rate.
+    ///
+    /// `set_output_size` updates logical size and scale. Hosts that know the
+    /// real monitor call this afterward so `wl_output` reports that name and
+    /// refresh. Unix hosts that never call it keep the existing defaults.
+    pub fn set_output_details(&self, name: &str, refresh_mhz: u32) {
+        let refresh = if refresh_mhz == 0 {
+            60_000
+        } else {
+            refresh_mhz
+        };
+        let output_id;
+        {
+            let mut state = self.state.write_recover();
+            let idx = state.primary_output;
+            let Some(output) = state.outputs.get_mut(idx) else {
+                return;
+            };
+            if output.name == name && output.refresh == refresh {
+                return;
+            }
+            output.name = name.to_string();
+            output.description = format!("{} ({}x{})", name, output.width, output.height);
+            output.model = name.to_string();
+            output.refresh = refresh;
+            if let Some(mode) = output.modes.get_mut(0) {
+                mode.refresh = refresh;
+            }
+            output_id = output.id;
+        }
+        let state = self.state.read_recover();
+        crate::core::wayland::wayland::output::notify_output_change(&state, output_id);
+    }
+
     /// Set platform safe area insets on the primary output.
     /// On iOS these correspond to the notch, home indicator, and rounded corners.
     pub fn set_safe_area_insets(&self, top: i32, right: i32, bottom: i32, left: i32) {
@@ -5625,8 +6047,22 @@ impl WawonaCore {
             let mut state = self.state.write_recover();
             state.keyboard_repeat_rate = rate;
             state.keyboard_repeat_delay = delay;
+            state.seat.keyboard.repeat_rate = rate;
+            state.seat.keyboard.repeat_delay = delay;
+            for keyboard in &state.seat.keyboard.resources {
+                if keyboard.version() >= 4 {
+                    keyboard.repeat_info(rate, delay);
+                }
+            }
+            if let Some(keyboard) = state
+                .smithay_runtime
+                .seat
+                .as_ref()
+                .and_then(|seat| seat.get_keyboard())
+            {
+                keyboard.change_repeat_info(rate, delay);
+            }
         }
-        // TODO: Send wl_keyboard::repeat_info
     }
 
     // =========================================================================
@@ -6319,6 +6755,45 @@ impl WawonaCore {
                 height: 0,
             }
         }
+    }
+}
+
+fn shm_map<'a>(
+    window_id: u32,
+    surface_id: types::SurfaceId,
+    buffer_id: u32,
+    buffer_scale: u32,
+    is_opaque: bool,
+    width: u32,
+    height: u32,
+    stride: u32,
+    format: u32,
+    pixels: &'a [u8],
+) -> types::ShmMap<'a> {
+    let (fmt, mut force_opaque) = match format {
+        0 => (types::BufferFormat::Argb8888, is_opaque),
+        1 => (types::BufferFormat::Xrgb8888, true),
+        _ => (types::BufferFormat::Argb8888, is_opaque),
+    };
+    if !force_opaque && format == 0 && pixels.len() >= 4 {
+        let sample = (stride as usize)
+            .saturating_mul(height as usize)
+            .min(pixels.len());
+        force_opaque = pixels[..sample].chunks_exact(4).all(|px| px[3] == 0);
+    }
+    types::ShmMap {
+        window_id: types::WindowId::new(window_id as u64),
+        surface_id,
+        buffer_id: types::BufferId {
+            id: buffer_id as u64,
+        },
+        buffer_scale,
+        width,
+        height,
+        stride,
+        format: fmt,
+        force_opaque,
+        pixels,
     }
 }
 

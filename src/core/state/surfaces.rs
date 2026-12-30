@@ -205,6 +205,32 @@ impl CompositorState {
         }
     }
 
+    /// Copy committed `xdg_toplevel` min and max size into the clamp used by
+    /// `send_toplevel_configure`. Pending limits stay unused until this commit.
+    pub fn sync_xdg_size_limits_from_surface(
+        &mut self,
+        wl_surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+        surface_id: u32,
+    ) {
+        use smithay::wayland::compositor::with_states;
+        use smithay::wayland::shell::xdg::SurfaceCachedState;
+
+        let (min_size, max_size) = with_states(wl_surface, |states| {
+            let mut cached = states.cached_state.get::<SurfaceCachedState>();
+            let current = cached.current();
+            (current.min_size, current.max_size)
+        });
+        for data in self.xdg.toplevels.values_mut() {
+            if data.surface_id == surface_id {
+                data.min_width = min_size.w.max(0);
+                data.min_height = min_size.h.max(0);
+                data.max_width = max_size.w.max(0);
+                data.max_height = max_size.h.max(0);
+                return;
+            }
+        }
+    }
+
     /// Handle a surface commit request
     pub fn handle_surface_commit(&mut self, surface_id: u32) {
         if let Some((_, xdg_surface_data)) = self
@@ -270,7 +296,10 @@ impl CompositorState {
         }
 
         let allow_tearing = self.ext.tearing_control.prefers_tearing(surface_id);
-        let _content_seq = self.ext.presentation.mark_committed(surface_id, allow_tearing);
+        let _content_seq = self
+            .ext
+            .presentation
+            .mark_committed(surface_id, allow_tearing);
         // Latch commit-timing hold-until-target for this surface.
         let now_ns = crate::core::Compositor::timestamp_ms() as u64 * 1_000_000;
         let _ = self.ext.commit_timing.latch_on_commit(surface_id, now_ns);
@@ -465,6 +494,20 @@ impl CompositorState {
                                     target_height = inter_h;
                                     target_geometry_x = inter_x1;
                                     target_geometry_y = inter_y1;
+                                }
+                            } else if window.decoration_mode
+                                == crate::core::window::DecorationMode::ClientSide
+                            {
+                                // Logical size stays the window geometry. The
+                                // buffer may be larger because of CSD shadows.
+                                // Presentation still shows the full surface.
+                                if let Some((gx, gy, gw, gh)) = xdg_geometry {
+                                    if gw > 0 && gh > 0 {
+                                        target_width = gw;
+                                        target_height = gh;
+                                        target_geometry_x = gx;
+                                        target_geometry_y = gy;
+                                    }
                                 }
                             }
 

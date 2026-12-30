@@ -3,11 +3,13 @@
 use std::collections::VecDeque;
 use std::io::{ErrorKind, IoSlice, IoSliceMut, Result as IoResult};
 use std::mem::MaybeUninit;
-use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
-use std::os::unix::net::UnixStream;
 use std::slice;
+use wawona_portable_io::UnixStream;
+use wawona_portable_io::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
 
+#[cfg(unix)]
 use rustix::io::retry_on_intr;
+#[cfg(unix)]
 use rustix::net::{
     recvmsg, send, sendmsg, RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags,
     SendAncillaryBuffer, SendAncillaryMessage, SendFlags,
@@ -31,6 +33,73 @@ pub const MAX_BYTES_OUT: usize = 4096;
 #[derive(Debug)]
 pub struct Socket {
     stream: UnixStream,
+    #[cfg(windows)]
+    windows: std::sync::Mutex<WindowsSocketState>,
+}
+
+// Windows reads and writes go through the mutex so Socket methods can stay `&self`.
+
+#[cfg(windows)]
+const WINDOWS_FRAME_MAGIC: u32 = 0x324E_4157;
+#[cfg(windows)]
+const WINDOWS_HEADER: usize = 20;
+#[cfg(windows)]
+const WINDOWS_MAX_PAYLOAD: usize = 1024 * 1024;
+#[cfg(windows)]
+const WINDOWS_MAX_RX: usize = WINDOWS_MAX_PAYLOAD + WINDOWS_HEADER + MAX_FDS_OUT * 8;
+#[cfg(windows)]
+const WINDOWS_HELD_MAX: usize = 256;
+#[cfg(windows)]
+const WINDOWS_ACK_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+#[cfg(windows)]
+const WINDOWS_MAX_TX: usize =
+    WINDOWS_HEADER + WINDOWS_MAX_PAYLOAD + MAX_FDS_OUT * 8 + 64 * WINDOWS_HEADER;
+
+#[cfg(windows)]
+#[derive(Debug)]
+struct WindowsSocketState {
+    rx: Vec<u8>,
+    tx: Vec<u8>,
+    /// Local duplicates of handles already named in a sent frame. The caller
+    /// may close its fd when send returns. The copy stays open until the peer
+    /// acknowledges that it duplicated the handle.
+    held: Vec<(u32, OwnedFd)>,
+    /// Sequences whose handle frame has been fully written, with the time
+    /// that write completed.
+    outstanding: Vec<(u32, std::time::Instant)>,
+    /// Index in `held` where the frame still being written began.
+    frame_hold: usize,
+    next_seq: u32,
+    frame_queued: bool,
+    /// The queued frame has been fully written. This stays set after an ACK
+    /// arrives, until the caller observes that the send completed.
+    frame_written: bool,
+    queued_fds: usize,
+    queued_seq: u32,
+    queued_len: usize,
+    peer: Option<u32>,
+    poisoned: bool,
+}
+
+#[cfg(windows)]
+impl Default for WindowsSocketState {
+    fn default() -> Self {
+        Self {
+            rx: Vec::new(),
+            tx: Vec::new(),
+            held: Vec::new(),
+            outstanding: Vec::new(),
+            frame_hold: 0,
+            next_seq: 1,
+            frame_queued: false,
+            frame_written: false,
+            queued_fds: 0,
+            queued_seq: 0,
+            queued_len: 0,
+            peer: None,
+            poisoned: false,
+        }
+    }
 }
 
 impl Socket {
@@ -42,22 +111,31 @@ impl Socket {
     /// slice should not be longer than `MAX_BYTES_OUT` otherwise the receiving
     /// end may lose some data.
     pub fn send_msg(&self, bytes: &[u8], fds: &[OwnedFd]) -> IoResult<usize> {
-        #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
-        let flags = SendFlags::DONTWAIT | SendFlags::NOSIGNAL;
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        let flags = SendFlags::DONTWAIT;
+        #[cfg(windows)]
+        {
+            return self.send_msg_windows(bytes, fds);
+        }
+        #[cfg(unix)]
+        {
+            #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
+            let flags = SendFlags::DONTWAIT | SendFlags::NOSIGNAL;
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            let flags = SendFlags::DONTWAIT;
 
-        if !fds.is_empty() {
-            let iov = [IoSlice::new(bytes)];
-            let mut cmsg_space =
-                vec![MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(fds.len()))];
-            let mut cmsg_buffer = SendAncillaryBuffer::new(&mut cmsg_space);
-            let fds =
-                unsafe { slice::from_raw_parts(fds.as_ptr() as *const BorrowedFd, fds.len()) };
-            cmsg_buffer.push(SendAncillaryMessage::ScmRights(fds));
-            Ok(retry_on_intr(|| sendmsg(self, &iov, &mut cmsg_buffer, flags))?)
-        } else {
-            Ok(retry_on_intr(|| send(self, bytes, flags))?)
+            if !fds.is_empty() {
+                let iov = [IoSlice::new(bytes)];
+                let mut cmsg_space =
+                    vec![MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(fds.len()))];
+                let mut cmsg_buffer = SendAncillaryBuffer::new(&mut cmsg_space);
+                let fds =
+                    unsafe { slice::from_raw_parts(fds.as_ptr() as *const BorrowedFd, fds.len()) };
+                cmsg_buffer.push(SendAncillaryMessage::ScmRights(fds));
+                Ok(retry_on_intr(|| {
+                    sendmsg(self, &iov, &mut cmsg_buffer, flags)
+                })?)
+            } else {
+                Ok(retry_on_intr(|| send(self, bytes, flags))?)
+            }
         }
     }
 
@@ -73,31 +151,457 @@ impl Socket {
     /// slice `MAX_FDS_OUT` long, otherwise some data of the received message may
     /// be lost.
     pub fn rcv_msg(&self, buffer: &mut [u8], fds: &mut VecDeque<OwnedFd>) -> IoResult<usize> {
-        #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
-        let flags = RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC;
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        let flags = RecvFlags::DONTWAIT;
+        #[cfg(windows)]
+        {
+            return self.rcv_msg_windows(buffer, fds);
+        }
+        #[cfg(unix)]
+        {
+            #[cfg(not(any(target_vendor = "apple", target_os = "redox")))]
+            let flags = RecvFlags::DONTWAIT | RecvFlags::CMSG_CLOEXEC;
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            let flags = RecvFlags::DONTWAIT;
 
-        let mut cmsg_space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(MAX_FDS_OUT))];
-        let mut cmsg_buffer = RecvAncillaryBuffer::new(&mut cmsg_space);
-        let mut iov = [IoSliceMut::new(buffer)];
-        let msg = retry_on_intr(|| recvmsg(&self.stream, &mut iov[..], &mut cmsg_buffer, flags))?;
+            let mut cmsg_space =
+                [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(MAX_FDS_OUT))];
+            let mut cmsg_buffer = RecvAncillaryBuffer::new(&mut cmsg_space);
+            let mut iov = [IoSliceMut::new(buffer)];
+            let msg =
+                retry_on_intr(|| recvmsg(&self.stream, &mut iov[..], &mut cmsg_buffer, flags))?;
 
-        let received_fds = cmsg_buffer
-            .drain()
-            .filter_map(|cmsg| match cmsg {
-                RecvAncillaryMessage::ScmRights(fds) => Some(fds),
-                _ => None,
-            })
-            .flatten();
-        fds.extend(received_fds);
-        #[cfg(any(target_vendor = "apple", target_os = "redox"))]
-        for fd in fds.iter() {
-            if let Ok(flags) = rustix::io::fcntl_getfd(fd) {
-                let _ = rustix::io::fcntl_setfd(fd, flags | rustix::io::FdFlags::CLOEXEC);
+            let received_fds = cmsg_buffer
+                .drain()
+                .filter_map(|cmsg| match cmsg {
+                    RecvAncillaryMessage::ScmRights(fds) => Some(fds),
+                    _ => None,
+                })
+                .flatten();
+            fds.extend(received_fds);
+            #[cfg(any(target_vendor = "apple", target_os = "redox"))]
+            for fd in fds.iter() {
+                if let Ok(flags) = rustix::io::fcntl_getfd(fd) {
+                    let _ = rustix::io::fcntl_setfd(fd, flags | rustix::io::FdFlags::CLOEXEC);
+                }
+            }
+            Ok(msg.bytes)
+        }
+    }
+
+    #[cfg(windows)]
+    fn send_msg_windows(&self, bytes: &[u8], fds: &[OwnedFd]) -> IoResult<usize> {
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        if state.poisoned {
+            return Err(poisoned_error());
+        }
+        if ack_overdue(&state) {
+            poison_socket(&mut state, &self.stream);
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "wayland handle acknowledgement timed out",
+            ));
+        }
+        flush_tx(&mut state, &self.stream)?;
+        if state.frame_queued {
+            if !state.tx.is_empty() {
+                return Err(std::io::Error::from(ErrorKind::WouldBlock));
+            }
+            let sent = state.queued_len;
+            finish_queued_frame(&mut state);
+            return Ok(sent);
+        }
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        if bytes.is_empty() || bytes.len() > WINDOWS_MAX_PAYLOAD || fds.len() > MAX_FDS_OUT {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "wayland frame exceeds payload or fd limit",
+            ));
+        }
+        if state.held.len() + fds.len() > WINDOWS_HELD_MAX {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "wayland handle acknowledgements are outstanding",
+            ));
+        }
+        // Windows AF_UNIX has no SCM_RIGHTS. Keep a local duplicate so the
+        // caller may close its fd when send returns. The frame names that
+        // duplicate. The peer copies it with DuplicateHandle from this
+        // process and never adopts the raw value. The duplicate is closed
+        // only after the peer acknowledges that copy.
+        let peer = recorded_peer(&mut state, self.stream.as_raw_fd())?;
+        let _ = peer;
+        let seq = state.next_seq;
+        state.next_seq = state.next_seq.wrapping_add(1).max(1);
+        state.frame_hold = state.held.len();
+        state
+            .tx
+            .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&(bytes.len() as u32).to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&(fds.len() as u32).to_ne_bytes());
+        state
+            .tx
+            .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+        state.tx.extend_from_slice(&seq.to_ne_bytes());
+        state.tx.extend_from_slice(bytes);
+        for fd in fds {
+            match fd.try_clone() {
+                Ok(held) => {
+                    let raw = held.as_raw_fd() as u64;
+                    state.held.push((seq, held));
+                    state.tx.extend_from_slice(&raw.to_ne_bytes());
+                }
+                Err(err) => {
+                    let hold = state.frame_hold;
+                    state.held.truncate(hold);
+                    state.tx.clear();
+                    return Err(err);
+                }
             }
         }
-        Ok(msg.bytes)
+        state.frame_queued = true;
+        state.queued_fds = fds.len();
+        state.queued_seq = seq;
+        state.queued_len = bytes.len();
+        flush_tx(&mut state, &self.stream)?;
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        finish_queued_frame(&mut state);
+        Ok(bytes.len())
+    }
+
+    #[cfg(windows)]
+    fn rcv_msg_windows(&self, buffer: &mut [u8], fds: &mut VecDeque<OwnedFd>) -> IoResult<usize> {
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        let mut tmp = [0u8; 8192];
+        loop {
+            if state.poisoned {
+                return Err(poisoned_error());
+            }
+            if ack_overdue(&state) {
+                poison_socket(&mut state, &self.stream);
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "wayland handle acknowledgement timed out",
+                ));
+            }
+            flush_tx(&mut state, &self.stream)?;
+            if state.frame_queued && state.tx.is_empty() {
+                note_frame_written(&mut state);
+            }
+            match take_acks(&mut state, &self.stream) {
+                Ok(true) => continue,
+                Ok(false) => {}
+                Err(err) => {
+                    poison_socket(&mut state, &self.stream);
+                    return Err(err);
+                }
+            }
+            if state.rx.len() >= WINDOWS_HEADER {
+                let magic = u32::from_ne_bytes(state.rx[0..4].try_into().unwrap());
+                let payload_len = u32::from_ne_bytes(state.rx[4..8].try_into().unwrap()) as usize;
+                let fd_count = u32::from_ne_bytes(state.rx[8..12].try_into().unwrap()) as usize;
+                let seq = u32::from_ne_bytes(state.rx[16..20].try_into().unwrap());
+                if magic != WINDOWS_FRAME_MAGIC
+                    || seq == 0
+                    || payload_len == 0
+                    || payload_len > WINDOWS_MAX_PAYLOAD
+                    || fd_count > MAX_FDS_OUT
+                {
+                    poison_socket(&mut state, &self.stream);
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "bad wayland frame",
+                    ));
+                }
+                let frame_len = WINDOWS_HEADER + payload_len + fd_count * 8;
+                if state.rx.len() >= frame_len {
+                    let pid = u32::from_ne_bytes(state.rx[12..16].try_into().unwrap());
+                    let peer = match recorded_peer(&mut state, self.stream.as_raw_fd()) {
+                        Ok(peer) => peer,
+                        Err(err) => {
+                            poison_socket(&mut state, &self.stream);
+                            return Err(err);
+                        }
+                    };
+                    if pid != peer {
+                        poison_socket(&mut state, &self.stream);
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::PermissionDenied,
+                            "wayland frame pid is not the connected peer",
+                        ));
+                    }
+                    let copy = payload_len.min(buffer.len());
+                    buffer[..copy].copy_from_slice(&state.rx[WINDOWS_HEADER..WINDOWS_HEADER + copy]);
+                    let handles_at = WINDOWS_HEADER + payload_len;
+                    let mut taken = Vec::new();
+                    for i in 0..fd_count {
+                        let at = handles_at + i * 8;
+                        let raw = u64::from_ne_bytes(state.rx[at..at + 8].try_into().unwrap());
+                        match wawona_portable_io::duplicate_from_pid(peer, raw, false) {
+                            Ok(fd) => taken.push(wawona_portable_io::classify_received_handle(fd)),
+                            Err(_) => {
+                                drop(taken);
+                                poison_socket(&mut state, &self.stream);
+                                return Err(std::io::Error::new(
+                                    std::io::ErrorKind::PermissionDenied,
+                                    "wayland frame handle is not a transfer from the peer",
+                                ));
+                            }
+                        }
+                    }
+                    if copy < payload_len {
+                        drop(taken);
+                        poison_socket(&mut state, &self.stream);
+                        return Err(std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "wayland payload larger than receive buffer",
+                        ));
+                    }
+                    if fd_count > 0 {
+                        if let Err(err) = queue_ack(&mut state, seq) {
+                            drop(taken);
+                            return Err(err);
+                        }
+                        flush_tx(&mut state, &self.stream)?;
+                    }
+                    state.rx.drain(..frame_len);
+                    fds.extend(taken);
+                    return Ok(copy);
+                }
+            }
+            if state.rx.len() > WINDOWS_MAX_RX {
+                poison_socket(&mut state, &self.stream);
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "wayland frame buffer overflow",
+                ));
+            }
+            match self.stream.recv(&mut tmp) {
+                Ok(0) => {
+                    poison_socket(&mut state, &self.stream);
+                    return Ok(0);
+                }
+                Ok(n) => state.rx.extend_from_slice(&tmp[..n]),
+                Err(err)
+                    if err.kind() == ErrorKind::WouldBlock || err.raw_os_error() == Some(10035) =>
+                {
+                    return Err(std::io::Error::from(ErrorKind::WouldBlock));
+                }
+                Err(err) => {
+                    poison_socket(&mut state, &self.stream);
+                    return Err(err);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn poisoned_error() -> std::io::Error {
+    std::io::Error::new(
+        std::io::ErrorKind::NotConnected,
+        "wayland socket is shut down",
+    )
+}
+
+#[cfg(windows)]
+fn poison_socket(state: &mut WindowsSocketState, stream: &UnixStream) {
+    if state.poisoned {
+        return;
+    }
+    state.poisoned = true;
+    wawona_portable_io::shutdown_socket(stream.as_raw_fd());
+    state.held.clear();
+    state.outstanding.clear();
+    state.tx.clear();
+    state.frame_queued = false;
+    state.frame_written = false;
+    state.queued_len = 0;
+}
+
+#[cfg(windows)]
+fn recorded_peer(state: &mut WindowsSocketState, socket: RawFd) -> IoResult<u32> {
+    let peer = wawona_portable_io::peer_pid(socket)?;
+    match state.peer {
+        Some(recorded) if recorded != peer => Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "wayland peer pid changed",
+        )),
+        Some(recorded) => Ok(recorded),
+        None => {
+            state.peer = Some(peer);
+            Ok(peer)
+        }
+    }
+}
+
+#[cfg(windows)]
+fn ack_overdue(state: &WindowsSocketState) -> bool {
+    state
+        .outstanding
+        .iter()
+        .any(|(_, since)| since.elapsed() >= WINDOWS_ACK_WAIT)
+}
+
+#[cfg(windows)]
+fn note_frame_written(state: &mut WindowsSocketState) {
+    if state.frame_queued && !state.frame_written && state.tx.is_empty() {
+        state.frame_written = true;
+        if state.queued_fds > 0 {
+            state
+                .outstanding
+                .push((state.queued_seq, std::time::Instant::now()));
+        }
+    }
+}
+
+#[cfg(windows)]
+fn finish_queued_frame(state: &mut WindowsSocketState) {
+    note_frame_written(state);
+    state.frame_queued = false;
+    state.frame_written = false;
+    state.queued_fds = 0;
+    state.queued_seq = 0;
+    state.queued_len = 0;
+}
+
+#[cfg(windows)]
+fn flush_tx(state: &mut WindowsSocketState, stream: &UnixStream) -> IoResult<()> {
+    while !state.tx.is_empty() {
+        match stream.send(&state.tx) {
+            Ok(0) => {
+                poison_socket(state, stream);
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::WriteZero,
+                    "wayland socket closed",
+                ));
+            }
+            Ok(n) => {
+                state.tx.drain(..n);
+            }
+            Err(err)
+                if err.kind() == ErrorKind::WouldBlock
+                    || err.kind() == ErrorKind::Interrupted
+                    || err.raw_os_error() == Some(10035) =>
+            {
+                return Ok(());
+            }
+            Err(err) => {
+                poison_socket(state, stream);
+                return Err(err);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn queue_ack(state: &mut WindowsSocketState, seq: u32) -> IoResult<()> {
+    if state.tx.len() + WINDOWS_HEADER > WINDOWS_MAX_TX {
+        return Err(std::io::Error::from(ErrorKind::WouldBlock));
+    }
+    state
+        .tx
+        .extend_from_slice(&WINDOWS_FRAME_MAGIC.to_ne_bytes());
+    state.tx.extend_from_slice(&0u32.to_ne_bytes());
+    state.tx.extend_from_slice(&0u32.to_ne_bytes());
+    state
+        .tx
+        .extend_from_slice(&wawona_portable_io::current_pid().to_ne_bytes());
+    state.tx.extend_from_slice(&seq.to_ne_bytes());
+    Ok(())
+}
+
+#[cfg(windows)]
+impl Socket {
+    fn flush_windows_tx(&self) -> IoResult<()> {
+        let mut state = self.windows.lock().map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::Other, "wayland socket lock poisoned")
+        })?;
+        if state.poisoned {
+            return Err(poisoned_error());
+        }
+        flush_tx(&mut state, &self.stream)?;
+        if state.frame_queued && state.tx.is_empty() {
+            note_frame_written(&mut state);
+        }
+        if !state.tx.is_empty() {
+            return Err(std::io::Error::from(ErrorKind::WouldBlock));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn take_acks(state: &mut WindowsSocketState, stream: &UnixStream) -> IoResult<bool> {
+    let mut consumed = false;
+    let mut off = 0;
+    while state.rx.len().saturating_sub(off) >= WINDOWS_HEADER {
+        let magic = u32::from_ne_bytes(state.rx[off..off + 4].try_into().unwrap());
+        let payload_len = u32::from_ne_bytes(state.rx[off + 4..off + 8].try_into().unwrap()) as usize;
+        let fd_count = u32::from_ne_bytes(state.rx[off + 8..off + 12].try_into().unwrap()) as usize;
+        let pid = u32::from_ne_bytes(state.rx[off + 12..off + 16].try_into().unwrap());
+        let seq = u32::from_ne_bytes(state.rx[off + 16..off + 20].try_into().unwrap());
+        if magic != WINDOWS_FRAME_MAGIC
+            || seq == 0
+            || payload_len > WINDOWS_MAX_PAYLOAD
+            || fd_count > MAX_FDS_OUT
+            || (payload_len == 0 && fd_count != 0)
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "bad wayland frame",
+            ));
+        }
+        let frame_len = if payload_len == 0 {
+            WINDOWS_HEADER
+        } else {
+            WINDOWS_HEADER + payload_len + fd_count * 8
+        };
+        if state.rx.len() - off < frame_len {
+            break;
+        }
+        if payload_len != 0 {
+            off += frame_len;
+            continue;
+        }
+        let peer = recorded_peer(state, stream.as_raw_fd())?;
+        if pid != peer {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "wayland acknowledgement pid is not the connected peer",
+            ));
+        }
+        if !state.outstanding.iter().any(|(held_seq, _)| *held_seq == seq) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "wayland acknowledgement sequence is not outstanding",
+            ));
+        }
+        state.held.retain(|(held_seq, _)| *held_seq != seq);
+        state.outstanding.retain(|(held_seq, _)| *held_seq != seq);
+        state.rx.drain(off..off + frame_len);
+        consumed = true;
+    }
+    Ok(consumed)
+}
+
+#[cfg(windows)]
+impl Drop for Socket {
+    fn drop(&mut self) {
+        if let Ok(mut state) = self.windows.lock() {
+            poison_socket(&mut state, &self.stream);
+        }
     }
 }
 
@@ -106,7 +610,12 @@ impl From<UnixStream> for Socket {
         // Apple Darwin doesn't have MSG_NOSIGNAL; uses SO_NOSIGPIPE instead
         #[cfg(target_vendor = "apple")]
         let _ = rustix::net::sockopt::set_socket_nosigpipe(&stream, true);
-        Self { stream }
+        let _ = stream.set_nonblocking(true);
+        Self {
+            stream,
+            #[cfg(windows)]
+            windows: std::sync::Mutex::new(WindowsSocketState::default()),
+        }
     }
 }
 
@@ -153,6 +662,8 @@ impl BufferedSocket {
 
     /// Flush the contents of the outgoing buffer into the socket
     pub fn flush(&mut self) -> IoResult<()> {
+        #[cfg(windows)]
+        self.socket.flush_windows_tx()?;
         let bytes = self.out_data.get_contents();
         let fds = &self.out_fds;
         let mut written_bytes = 0;
@@ -218,7 +729,10 @@ impl BufferedSocket {
                 }
                 Err(MessageWriteError::BufferTooSmall) => {
                     self.out_fds.truncate(fds_len);
-                    if self.max_buffer_size.is_some_and(|s| s <= self.out_data.storage.len()) {
+                    if self
+                        .max_buffer_size
+                        .is_some_and(|s| s <= self.out_data.storage.len())
+                    {
                         return Ok(false);
                     }
                     self.out_data.increase_capacity();
@@ -248,7 +762,10 @@ impl BufferedSocket {
             if !self.attempt_write_message(msg)? {
                 // If this fails again, this means the message is too big
                 // to be transmitted at all
-                return Err(rustix::io::Errno::TOOBIG.into());
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "message too big",
+                ));
             }
         }
         Ok(())
@@ -266,7 +783,10 @@ impl BufferedSocket {
         };
         if in_bytes == 0 {
             // the other end of the socket was closed
-            return Err(rustix::io::Errno::PIPE.into());
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "wayland socket closed",
+            ));
         }
         // advance the storage
         self.in_data.advance(in_bytes);
@@ -339,7 +859,11 @@ struct Buffer<T: Copy> {
 
 impl<T: Copy + Default> Buffer<T> {
     fn new(size: usize) -> Self {
-        Self { storage: vec![T::default(); size], occupied: 0, offset: 0 }
+        Self {
+            storage: vec![T::default(); size],
+            occupied: 0,
+            offset: 0,
+        }
     }
 
     /// Advance the internal counter of occupied space
@@ -389,7 +913,10 @@ impl<T: Copy + Default> Buffer<T> {
 }
 
 fn round_max_buffer_size(max_buffer_size: usize) -> usize {
-    max_buffer_size.checked_next_power_of_two().unwrap_or(usize::MAX).max(DEFAULT_MAX_BUFFER_SIZE)
+    max_buffer_size
+        .checked_next_power_of_two()
+        .unwrap_or(usize::MAX)
+        .max(DEFAULT_MAX_BUFFER_SIZE)
 }
 
 #[cfg(test)]
@@ -398,7 +925,7 @@ mod tests {
     use crate::protocol::{AllowNull, Argument, ArgumentType, Message};
 
     use std::ffi::CString;
-    use std::os::unix::io::IntoRawFd;
+    use wawona_portable_io::IntoRawFd;
 
     use smallvec::smallvec;
 
@@ -438,7 +965,9 @@ mod tests {
             args: smallvec![
                 Argument::Uint(3),
                 Argument::Fixed(-89),
-                Argument::Str(Some(Box::new(CString::new(&b"I like trains!"[..]).unwrap()))),
+                Argument::Str(Some(Box::new(
+                    CString::new(&b"I like trains!"[..]).unwrap()
+                ))),
                 Argument::Array(vec![1, 2, 3, 4, 5, 6, 7, 8, 9].into()),
                 Argument::Object(88),
                 Argument::NewId(56),
@@ -446,7 +975,7 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -465,18 +994,20 @@ mod tests {
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 42 && opcode == 7 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 42 && opcode == 7 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
 
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 
     #[test]
@@ -490,7 +1021,7 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -501,17 +1032,19 @@ mod tests {
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 42 && opcode == 7 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 42 && opcode == 7 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 
     #[test]
@@ -549,7 +1082,7 @@ mod tests {
             &[ArgumentType::Uint, ArgumentType::Fd],
         ];
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
@@ -572,7 +1105,10 @@ mod tests {
         }
         assert_eq!(recv_msgs.len(), 3);
         for (msg1, msg2) in messages.into_iter().zip(recv_msgs.into_iter()) {
-            assert_eq_msgs(&msg1.map_fd(|fd| fd.as_raw_fd()), &msg2.map_fd(IntoRawFd::into_raw_fd));
+            assert_eq_msgs(
+                &msg1.map_fd(|fd| fd.as_raw_fd()),
+                &msg2.map_fd(IntoRawFd::into_raw_fd),
+            );
         }
     }
 
@@ -588,29 +1124,34 @@ mod tests {
             ],
         };
 
-        let (client, server) = ::std::os::unix::net::UnixStream::pair().unwrap();
+        let (client, server) = ::wawona_portable_io::UnixStream::pair().unwrap();
         let mut client = BufferedSocket::new(Socket::from(client), Some(DEFAULT_MAX_BUFFER_SIZE));
         let mut server = BufferedSocket::new(Socket::from(server), Some(DEFAULT_MAX_BUFFER_SIZE));
 
         client.write_message(&msg).unwrap();
         client.flush().unwrap();
 
-        static SIGNATURE: &[ArgumentType] =
-            &[ArgumentType::Uint, ArgumentType::Str(AllowNull::No), ArgumentType::Uint];
+        static SIGNATURE: &[ArgumentType] = &[
+            ArgumentType::Uint,
+            ArgumentType::Str(AllowNull::No),
+            ArgumentType::Uint,
+        ];
 
         server.fill_incoming_buffers().unwrap();
 
-        let ret_msg =
-            server
-                .read_one_message(|sender_id, opcode| {
-                    if sender_id == 2 && opcode == 0 {
-                        Some(SIGNATURE)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap();
+        let ret_msg = server
+            .read_one_message(|sender_id, opcode| {
+                if sender_id == 2 && opcode == 0 {
+                    Some(SIGNATURE)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
 
-        assert_eq_msgs(&msg.map_fd(|fd| fd.as_raw_fd()), &ret_msg.map_fd(IntoRawFd::into_raw_fd));
+        assert_eq_msgs(
+            &msg.map_fd(|fd| fd.as_raw_fd()),
+            &ret_msg.map_fd(IntoRawFd::into_raw_fd),
+        );
     }
 }

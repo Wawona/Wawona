@@ -83,6 +83,9 @@ Android Play: `cargo xtask archive android` → Exact AAB → Fastlane upload.
 ```bash
 cargo xtask build web
 cargo xtask build windows      # cargo check on Darwin; MSVC package on Windows
+cargo build -p wawona-windows-host --release
+# Native present: DWM windows, D3D11 GPU, GDI CPU SHM.
+# .\target\release\wawona-windows-host.exe --demo
 cargo xtask build linux        # Exact Linux host, headless on macOS
 cargo xtask build asteroidos   # host-machine binary
 cargo xtask build wearos       # Android Canvas APK with the watch manifest

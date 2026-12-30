@@ -4,8 +4,8 @@
 //! middle-click paste and primary selection data transfers.
 
 use std::collections::HashMap;
-use std::os::fd::{AsFd, OwnedFd};
 use std::sync::Arc;
+use wawona_portable_io::{AsFd, OwnedFd};
 
 use wayland_protocols_misc::gtk_primary_selection::server::{
     gtk_primary_selection_device::{self, GtkPrimarySelectionDevice},

@@ -1,11 +1,6 @@
-use std::{
-    ffi::CString,
-    os::unix::{
-        io::{AsFd, BorrowedFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
-    sync::Arc,
-};
+use std::{ffi::CString,
+    sync::Arc};
+use wawona_portable_io::{AsFd, BorrowedFd, OwnedFd, RawFd, UnixStream};
 
 use crate::{
     core_interfaces::{WL_CALLBACK_INTERFACE, WL_DISPLAY_INTERFACE, WL_REGISTRY_INTERFACE},
@@ -348,7 +343,7 @@ impl<D> Client<D> {
         &mut self,
     ) -> std::io::Result<(Message<u32, OwnedFd>, Object<Data<D>>)> {
         if self.killed {
-            return Err(rustix::io::Errno::PIPE.into());
+            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "wayland socket closed"));
         }
         loop {
             let map = &self.map;
@@ -370,7 +365,7 @@ impl<D> Client<D> {
                 }
                 Err(MessageParseError::Malformed) => {
                     self.kill(DisconnectReason::ConnectionClosed);
-                    return Err(rustix::io::Errno::PROTO.into());
+                    return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "wayland protocol error"));
                 }
             };
 

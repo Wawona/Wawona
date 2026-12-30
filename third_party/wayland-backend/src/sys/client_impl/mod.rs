@@ -1,19 +1,14 @@
 //! Client-side implementation of a Wayland protocol backend using `libwayland`
 
-use std::{
-    collections::HashSet,
+use std::{collections::HashSet,
     ffi::CStr,
     os::raw::{c_int, c_void},
-    os::unix::{
-        io::{BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
     ptr::{self, NonNull},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex, MutexGuard, Weak,
-    },
-};
+    }};
+use wawona_portable_io::{BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd, UnixStream};
 
 use crate::{
     core_interfaces::WL_DISPLAY_INTERFACE,

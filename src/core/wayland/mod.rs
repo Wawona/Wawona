@@ -103,8 +103,15 @@ pub(crate) fn log_shm_buffer_access_error(
 
 /// `F_GETFD` on a pool fd already held by Wawona. Not an mmap.
 pub(crate) fn shm_pool_fd_valid(pool: &crate::core::state::ShmPool) -> bool {
-    use std::os::unix::io::AsRawFd;
-    unsafe { libc::fcntl(pool.fd.as_raw_fd(), libc::F_GETFD) >= 0 }
+    use wawona_portable_io::AsRawFd;
+    #[cfg(unix)]
+    {
+        unsafe { libc::fcntl(pool.fd.as_raw_fd(), libc::F_GETFD) >= 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        pool.fd.as_raw_fd() != 0 && pool.fd.as_raw_fd() != -1
+    }
 }
 
 impl smithay::wayland::output::OutputHandler for crate::core::state::CompositorState {}
@@ -390,7 +397,11 @@ impl smithay::wayland::compositor::CompositorHandler for crate::core::state::Com
         }
 
         self.sync_xdg_window_geometry_from_surface(surface, surface_id);
+        self.sync_xdg_size_limits_from_surface(surface, surface_id);
         self.handle_surface_commit(surface_id);
+        // Smithay's xdg post-commit hook has already copied the acked
+        // decoration mode into current state.
+        self.commit_decoration_mode(surface);
         self.commit_layer_surface(surface, surface_id);
         self.configure_parentless_popup_on_commit(surface);
     }
@@ -485,7 +496,7 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
         &mut self,
         ty: smithay::wayland::selection::SelectionTarget,
         source: Option<smithay::wayland::selection::SelectionSource>,
-        seat: smithay::input::Seat<Self>,
+        _seat: smithay::input::Seat<Self>,
     ) {
         self.cancel_proxied_selection(ty);
         // The native pasteboard has one slot: only the clipboard feeds it.
@@ -498,11 +509,13 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
             // Selection cleared client-side; nothing to push natively.
             return;
         };
+        // Smithay calls new_selection before the seat selection is replaced.
+        // Reading the seat here would see the previous owner, often the host
+        // selection, and fail with ServerSideSelection.
+        let source = source.clone();
         self.bridge_client_clipboard(&source.mime_types(), |mime, writer| {
-            smithay::wayland::selection::data_device::request_data_device_client_selection(
-                &seat, mime, writer,
-            )
-            .map_err(|err| format!("{err:?}"))
+            source.send(mime, writer);
+            Ok(())
         });
     }
 
@@ -514,7 +527,7 @@ impl smithay::wayland::selection::SelectionHandler for crate::core::state::Compo
         &mut self,
         ty: smithay::wayland::selection::SelectionTarget,
         mime_type: String,
-        fd: std::os::fd::OwnedFd,
+        fd: wawona_portable_io::OwnedFd,
         _seat: smithay::input::Seat<Self>,
         user_data: &Self::SelectionUserData,
     ) {
@@ -550,7 +563,7 @@ impl crate::core::state::CompositorState {
     pub(crate) fn bridge_client_clipboard(
         &self,
         mimes: &[String],
-        request: impl FnOnce(String, std::os::fd::OwnedFd) -> Result<(), String>,
+        request: impl FnOnce(String, wawona_portable_io::OwnedFd) -> Result<(), String>,
     ) {
         let mime = [
             "text/plain;charset=utf-8",
@@ -562,10 +575,11 @@ impl crate::core::state::CompositorState {
         .find(|candidate| mimes.iter().any(|m| m == candidate))
         .map(str::to_string);
         let Some(mime) = mime else {
+            tracing::warn!("Clipboard bridge: client offered no text mime");
             return;
         };
 
-        let (reader, writer) = match rustix::pipe::pipe() {
+        let (reader, writer) = match wawona_portable_io::pipe() {
             Ok(fds) => fds,
             Err(err) => {
                 tracing::warn!("Clipboard bridge: failed to create pipe: {err}");
@@ -581,12 +595,9 @@ impl crate::core::state::CompositorState {
         std::thread::Builder::new()
             .name("wwn-clipboard-read".into())
             .spawn(move || {
-                use std::io::Read;
-                let mut file = std::fs::File::from(reader);
-                let mut buf = Vec::new();
-                if file.read_to_end(&mut buf).is_err() {
+                let Ok(buf) = wawona_portable_io::read_transfer(reader, 8 * 1024 * 1024) else {
                     return;
-                }
+                };
                 if let Ok(text) = String::from_utf8(buf) {
                     if let Ok(mut bridge) = bridge.write() {
                         bridge.pending_from_client = Some(text);
@@ -635,113 +646,190 @@ impl smithay::wayland::selection::data_device::ClientDndGrabHandler
 impl smithay::wayland::selection::data_device::ServerDndGrabHandler
     for crate::core::state::CompositorState
 {
-    fn accept(&mut self, mime_type: Option<String>, seat: smithay::input::Seat<Self>) {
+    fn accept(
+        &mut self,
+        mime_type: Option<String>,
+        seat: smithay::input::Seat<Self>,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
+        serial: u32,
+    ) {
         tracing::debug!(
-            "DnD server: accept mime_type={:?}, seat={}",
+            "DnD server: accept mime_type={:?}, seat={} generation={} offer={}",
             mime_type,
-            seat.name()
+            seat.name(),
+            generation,
+            offer_id
         );
+        if let Ok(mut bridge) = self.dnd_bridge.write() {
+            let Some(offer) = bridge.offers.get_mut(&generation) else {
+                return;
+            };
+            if !reply_matches_offer(offer, seat.name(), &client, offer_id) {
+                return;
+            }
+            if serial == 0 {
+                return;
+            }
+            if offer.enter_serial != 0 && offer.enter_serial != serial {
+                return;
+            }
+            offer.enter_serial = serial;
+            offer.offer_id = Some(offer_id);
+            let accepted = mime_type.as_ref().is_some_and(|mime| {
+                offer.mime_types.iter().any(|offered| offered == mime)
+            });
+            offer.accepted = Some(accepted);
+            offer.accepted_mime = accepted.then(|| mime_type.clone()).flatten();
+        }
     }
 
     fn action(
         &mut self,
         action: wayland_server::protocol::wl_data_device_manager::DndAction,
         seat: smithay::input::Seat<Self>,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
     ) {
-        tracing::debug!("DnD server: action={:?}, seat={}", action, seat.name());
-    }
-
-    fn dropped(&mut self, seat: smithay::input::Seat<Self>) {
-        tracing::debug!("DnD server: dropped, seat={}", seat.name());
-    }
-
-    fn cancelled(&mut self, seat: smithay::input::Seat<Self>) {
-        tracing::debug!("DnD server: cancelled, seat={}", seat.name());
-        // Clean up DnD bridge state on cancel
+        tracing::debug!(
+            "DnD server: action={:?}, seat={} generation={} offer={}",
+            action,
+            seat.name(),
+            generation,
+            offer_id
+        );
         if let Ok(mut bridge) = self.dnd_bridge.write() {
-            bridge.active = false;
-            bridge.pending_drop_data = None;
-            bridge.active_mime_types.clear();
+            let Some(offer) = bridge.offers.get_mut(&generation) else {
+                return;
+            };
+            if !reply_matches_offer(offer, seat.name(), &client, offer_id) {
+                return;
+            }
+            offer.offer_id = Some(offer_id);
+            offer.action_copy =
+                action == wayland_server::protocol::wl_data_device_manager::DndAction::Copy;
         }
+    }
+
+    fn dropped(&mut self, seat: smithay::input::Seat<Self>, generation: u64) {
+        tracing::debug!(
+            "DnD server: dropped, seat={} generation={}",
+            seat.name(),
+            generation
+        );
+    }
+
+    fn cancelled(&mut self, seat: smithay::input::Seat<Self>, generation: u64) {
+        tracing::debug!(
+            "DnD server: cancelled, seat={} generation={}",
+            seat.name(),
+            generation
+        );
+        remove_dnd_offer(self, generation);
+    }
+
+    fn offer_destroyed(
+        &mut self,
+        generation: u64,
+        client: wayland_server::backend::ClientId,
+        offer_id: u32,
+    ) {
+        tracing::debug!(
+            "DnD server: offer destroyed generation={} offer={}",
+            generation,
+            offer_id
+        );
+        if let Ok(mut bridge) = self.dnd_bridge.write() {
+            let Some(offer) = bridge.offers.get(&generation) else {
+                return;
+            };
+            if offer.client.as_deref() != Some(client_key(&client).as_str()) {
+                return;
+            }
+            if offer.offer_id.is_some_and(|bound| bound != offer_id) {
+                return;
+            }
+        }
+        remove_dnd_offer(self, generation);
     }
 
     fn send(
         &mut self,
         mime_type: String,
-        fd: std::os::fd::OwnedFd,
-        _seat: smithay::input::Seat<Self>,
+        fd: wawona_portable_io::OwnedFd,
+        seat: smithay::input::Seat<Self>,
+        generation: u64,
     ) {
-        tracing::debug!("DnD server: send requested for mime_type={}", mime_type);
+        tracing::debug!(
+            "DnD server: send requested for mime_type={} generation={}",
+            mime_type,
+            generation
+        );
 
-        let bridge_data = self
-            .dnd_bridge
-            .read()
-            .ok()
-            .and_then(|bridge| bridge.pending_drop_data.clone());
+        let snapshot = self.dnd_bridge.read().ok().and_then(|bridge| {
+            bridge.offers.get(&generation).map(|offer| {
+                (
+                    offer.payload.clone(),
+                    offer.mime_types.clone(),
+                    offer.payload_kind,
+                    offer.seat.is_empty() || offer.seat == seat.name(),
+                )
+            })
+        });
+        let Some((bridge_data, offered, payload_kind, seat_ok)) = snapshot else {
+            tracing::warn!("DnD send: refused missing offer generation={generation}");
+            return;
+        };
+
+        if !seat_ok {
+            tracing::warn!("DnD send: refused offer for a different seat");
+            return;
+        }
+        if !mime_was_offered(&offered, &mime_type) {
+            tracing::warn!("DnD send: refused unoffered mime");
+            return;
+        }
 
         if let Some(data) = bridge_data {
-            let requested_mime = mime_type.clone();
-            // Write to the file descriptor in a background thread to avoid
-            // blocking the compositor.
-            std::thread::Builder::new()
+            if data.len() > 1024 * 1024 {
+                tracing::warn!("DnD send: refused oversized drop payload");
+                return;
+            }
+            let Some(payload) = payload_for_mime(&data, payload_kind, &offered, &mime_type) else {
+                return;
+            };
+            if payload.len() > 1024 * 1024 {
+                tracing::warn!("DnD send: refused oversized drop payload");
+                return;
+            }
+            if !reserve_send_worker() {
+                tracing::warn!("DnD send: refused because the worker bound is full");
+                return;
+            }
+            // Write on a worker so a stalled reader cannot block the compositor.
+            let spawned = std::thread::Builder::new()
                 .name("wwn-dnd-send".into())
                 .spawn(move || {
-                    use std::io::Write;
-                    let mut file = std::fs::File::from(fd);
-
-                    let payload = if requested_mime == "text/uri-list" {
-                        // Send the URI list as-is (already in text/uri-list format)
-                        data.into_bytes()
-                    } else if requested_mime.starts_with("text/plain") {
-                        // Convert URI list to plain text paths:
-                        // "file:///path/to/file.png\r\n" → "/path/to/file.png\n"
-                        let lines: Vec<String> = data
-                            .lines()
-                            .filter(|l| !l.is_empty())
-                            .map(|line| {
-                                let trimmed = line.trim();
-                                if let Some(path) = trimmed.strip_prefix("file://") {
-                                    // Percent-decode the path
-                                    percent_decode(path)
-                                } else {
-                                    trimmed.to_string()
-                                }
-                            })
-                            .collect();
-                        lines.join("\n").into_bytes()
-                    } else if requested_mime == "image/png" {
-                        // If the data is a file:// URI pointing to a PNG, read it
-                        let uri = data.lines().next().unwrap_or("").trim();
-                        if let Some(path) = uri.strip_prefix("file://") {
-                            let decoded_path = percent_decode(path);
-                            match std::fs::read(&decoded_path) {
-                                Ok(bytes) => bytes,
-                                Err(e) => {
-                                    tracing::warn!(
-                                        "DnD send: failed to read image at {}: {}",
-                                        decoded_path,
-                                        e
-                                    );
-                                    return;
-                                }
-                            }
-                        } else {
-                            data.into_bytes()
+                    struct WorkerGuard;
+                    impl Drop for WorkerGuard {
+                        fn drop(&mut self) {
+                            DND_SEND_WORKERS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                         }
-                    } else {
-                        // Unknown MIME type: send raw data
-                        tracing::debug!(
-                            "DnD send: unknown mime '{}', sending raw data",
-                            requested_mime
-                        );
-                        data.into_bytes()
-                    };
-
-                    if let Err(e) = file.write_all(&payload) {
-                        tracing::warn!("DnD send: failed to write to fd: {}", e);
                     }
-                })
-                .ok();
+                    let _guard = WorkerGuard;
+                    if let Err(err) = wawona_portable_io::write_all_deadline(
+                        fd,
+                        &payload,
+                        std::time::Duration::from_millis(1500),
+                    ) {
+                        tracing::warn!("DnD send: failed to write to fd: {}", err);
+                    }
+                });
+            if spawned.is_err() {
+                DND_SEND_WORKERS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            }
         } else {
             tracing::warn!(
                 "DnD send: no pending drop data available for mime={}",
@@ -750,14 +838,168 @@ impl smithay::wayland::selection::data_device::ServerDndGrabHandler
         }
     }
 
-    fn finished(&mut self, seat: smithay::input::Seat<Self>) {
-        tracing::debug!("DnD server: finished, seat={}", seat.name());
-        // Clean up DnD bridge state
-        if let Ok(mut bridge) = self.dnd_bridge.write() {
-            bridge.active = false;
-            bridge.pending_drop_data = None;
-            bridge.active_mime_types.clear();
+    fn finished(&mut self, seat: smithay::input::Seat<Self>, generation: u64) {
+        tracing::debug!(
+            "DnD server: finished, seat={} generation={}",
+            seat.name(),
+            generation
+        );
+        remove_dnd_offer(self, generation);
+    }
+}
+
+static DND_SEND_WORKERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+const DND_SEND_WORKER_LIMIT: usize = 4;
+
+fn mime_was_offered(offered: &[String], requested: &str) -> bool {
+    offered.iter().any(|mime| mime == requested)
+}
+
+fn client_key(client: &wayland_server::backend::ClientId) -> String {
+    format!("{client:?}")
+}
+
+fn reply_matches_offer(
+    offer: &crate::core::state::DndOffer,
+    seat: &str,
+    client: &wayland_server::backend::ClientId,
+    offer_id: u32,
+) -> bool {
+    if !offer.seat.is_empty() && offer.seat != seat {
+        return false;
+    }
+    if offer.client.as_deref() != Some(client_key(client).as_str()) {
+        return false;
+    }
+    offer.offer_id.is_none_or(|bound| bound == offer_id)
+}
+
+fn remove_dnd_offer(state: &crate::core::state::CompositorState, generation: u64) {
+    if let Ok(mut bridge) = state.dnd_bridge.write() {
+        bridge.offers.remove(&generation);
+        if bridge.active_generation == Some(generation) {
+            bridge.active_generation = None;
         }
+    }
+}
+
+fn reserve_send_worker() -> bool {
+    loop {
+        let current = DND_SEND_WORKERS.load(std::sync::atomic::Ordering::SeqCst);
+        if current >= DND_SEND_WORKER_LIMIT {
+            return false;
+        }
+        if DND_SEND_WORKERS
+            .compare_exchange(
+                current,
+                current + 1,
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+            )
+            .is_ok()
+        {
+            return true;
+        }
+    }
+}
+
+fn payload_for_mime(
+    data: &str,
+    kind: Option<crate::core::state::DndPayloadKind>,
+    offered: &[String],
+    requested: &str,
+) -> Option<Vec<u8>> {
+    if requested == "text/uri-list" {
+        return Some(data.as_bytes().to_vec());
+    }
+    if requested.starts_with("text/plain") {
+        let original_text = matches!(kind, Some(crate::core::state::DndPayloadKind::Text))
+            || offered.iter().any(|mime| mime.starts_with("text/plain"));
+        if original_text {
+            return Some(data.as_bytes().to_vec());
+        }
+        if matches!(kind, Some(crate::core::state::DndPayloadKind::UriList))
+            || offered.iter().any(|mime| mime == "text/uri-list")
+        {
+            let lines: Vec<String> = data
+                .lines()
+                .filter(|line| !line.is_empty())
+                .map(|line| {
+                    let trimmed = line.trim();
+                    if let Some(path) = trimmed.strip_prefix("file://") {
+                        percent_decode(path)
+                    } else {
+                        trimmed.to_string()
+                    }
+                })
+                .collect();
+            return Some(lines.join("\n").into_bytes());
+        }
+        return Some(data.as_bytes().to_vec());
+    }
+    if requested == "image/png" {
+        if !offered.iter().any(|mime| mime == "image/png") {
+            tracing::warn!("DnD send: refused file read for unoffered image");
+            return None;
+        }
+        let uri = data.lines().next().unwrap_or("").trim();
+        if let Some(path) = uri.strip_prefix("file://") {
+            let decoded_path = percent_decode(path);
+            return match std::fs::read(&decoded_path) {
+                Ok(bytes) if bytes.len() <= 8 * 1024 * 1024 => Some(bytes),
+                Ok(_) => None,
+                Err(err) => {
+                    tracing::warn!("DnD send: failed to read image at {}: {}", decoded_path, err);
+                    None
+                }
+            };
+        }
+        return Some(data.as_bytes().to_vec());
+    }
+    Some(data.as_bytes().to_vec())
+}
+
+#[cfg(test)]
+mod dnd_payload_tests {
+    use super::payload_for_mime;
+    use crate::core::state::DndPayloadKind;
+
+    #[test]
+    fn text_plain_keeps_original_bytes() {
+        let text = "  keep\nlines  \nfile://literal\nα";
+        let offered = vec![
+            "text/plain;charset=utf-8".to_string(),
+            "text/plain".to_string(),
+        ];
+        let bytes = payload_for_mime(
+            text,
+            Some(DndPayloadKind::Text),
+            &offered,
+            "text/plain;charset=utf-8",
+        )
+        .unwrap();
+        assert_eq!(bytes, text.as_bytes());
+    }
+
+    #[test]
+    fn uri_list_text_conversion_stays_separate() {
+        let offered = vec!["text/uri-list".to_string()];
+        let bytes = payload_for_mime(
+            "file:///C:/tmp/a.txt\r\n",
+            Some(DndPayloadKind::UriList),
+            &offered,
+            "text/plain",
+        )
+        .unwrap();
+        assert_eq!(bytes, b"/C:/tmp/a.txt");
+        let uri = payload_for_mime(
+            "file:///C:/tmp/a.txt\r\n",
+            Some(DndPayloadKind::UriList),
+            &offered,
+            "text/uri-list",
+        )
+        .unwrap();
+        assert_eq!(uri, b"file:///C:/tmp/a.txt\r\n");
     }
 }
 
@@ -811,9 +1053,8 @@ smithay::reexports::wayland_server::delegate_global_dispatch!(crate::core::state
 smithay::reexports::wayland_server::delegate_global_dispatch!(crate::core::state::CompositorState: [
     smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_decoration_manager_v1::ZxdgDecorationManagerV1: smithay::wayland::shell::xdg::decoration::XdgDecorationManagerGlobalData
 ] => smithay::wayland::shell::xdg::decoration::XdgDecorationState);
-smithay::reexports::wayland_server::delegate_dispatch!(crate::core::state::CompositorState: [
-    smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::ZxdgToplevelDecorationV1: smithay::wayland::shell::xdg::ToplevelSurface
-] => smithay::wayland::shell::xdg::decoration::XdgDecorationState);
+// zxdg_toplevel_decoration_v1 requests run through surface_validation so
+// destroy can defer the client-side switch until the next commit.
 smithay::delegate_xdg_foreign!(crate::core::state::CompositorState);
 smithay::delegate_xdg_activation!(crate::core::state::CompositorState);
 smithay::delegate_xdg_dialog!(crate::core::state::CompositorState);

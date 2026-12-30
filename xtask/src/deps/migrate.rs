@@ -60,9 +60,31 @@ fn ports_staging_lib() -> PathBuf {
 
 fn nix_store_pname(path: &str) -> Option<String> {
     let needle = "/nix/store/";
-    let rest = path.split_once(needle)?.1;
-    let after_hash = rest.split_once('-')?.1;
-    Some(after_hash.split('/').next()?.to_string())
+    if let Some((_, rest)) = path.split_once(needle) {
+        let after_hash = rest.split_once('-')?.1;
+        return Some(after_hash.split('/').next()?.to_string());
+    }
+    // Inventory records the package name without a store prefix.
+    let first = path.split('/').next()?;
+    if first.is_empty() || path.starts_with('@') || path.starts_with('.') || !path.contains('/') {
+        return None;
+    }
+    Some(first.to_string())
+}
+
+fn without_store_prefix(path: &str) -> String {
+    let mut out = path.to_string();
+    while let Some(at) = out.find("/nix/store/") {
+        let rest = &out[at + "/nix/store/".len()..];
+        let Some(dash) = rest.find('-') else { break };
+        let hash = &rest[..dash];
+        if hash.len() == 32 && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            out.replace_range(at..at + "/nix/store/".len() + dash + 1, "");
+        } else {
+            break;
+        }
+    }
+    out
 }
 
 /// Group inventory artifacts into authoritative Nix store packages (INFRA-002b).
@@ -512,10 +534,15 @@ pub fn inventory_macosx() -> Result<()> {
     let mut rows = Vec::new();
     for path in files {
         let rel = path.strip_prefix(&root).unwrap_or(&path).display().to_string();
-        let install = dylib_install_name(&path)?.unwrap_or_default();
-        let loads = macho::store_deps(&path).unwrap_or_default();
+        let raw_install = dylib_install_name(&path)?.unwrap_or_default();
+        let install = without_store_prefix(&raw_install);
+        let loads: Vec<String> = macho::store_deps(&path)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|load| without_store_prefix(&load))
+            .collect();
         let arch = macho::is_macho(&path);
-        let nix_id = install.starts_with("/nix/store/");
+        let nix_id = raw_install.contains("/nix/store/");
         let nix_loads = !loads.is_empty();
         let tmp_prefix = install.contains("/tmp/wawona-prefix")
             || output(cmd("otool").arg("-L").arg(&path))

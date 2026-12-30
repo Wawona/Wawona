@@ -388,20 +388,28 @@ fn unescape_xml(s: &str) -> String {
 }
 
 pub fn finder_time(t: SystemTime) -> String {
-    let secs = t.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as libc::time_t;
-    unsafe {
-        let mut tm = std::mem::zeroed::<libc::tm>();
-        if libc::localtime_r(&secs, &mut tm).is_null() {
-            return "01/01/1970 00:00:00".into();
+    #[cfg(not(unix))]
+    {
+        let secs = t.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        return format!("{secs}");
+    }
+    #[cfg(unix)]
+    {
+        let secs = t.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as libc::time_t;
+        unsafe {
+            let mut tm = std::mem::zeroed::<libc::tm>();
+            if libc::localtime_r(&secs, &mut tm).is_null() {
+                return "01/01/1970 00:00:00".into();
+            }
+            let mut buf = [0u8; 32];
+            let n = libc::strftime(
+                buf.as_mut_ptr() as *mut libc::c_char,
+                buf.len(),
+                b"%m/%d/%Y %H:%M:%S\0".as_ptr() as *const libc::c_char,
+                &tm,
+            );
+            String::from_utf8_lossy(&buf[..n as usize]).into_owned()
         }
-        let mut buf = [0u8; 32];
-        let n = libc::strftime(
-            buf.as_mut_ptr() as *mut libc::c_char,
-            buf.len(),
-            b"%m/%d/%Y %H:%M:%S\0".as_ptr() as *const libc::c_char,
-            &tm,
-        );
-        String::from_utf8_lossy(&buf[..n as usize]).into_owned()
     }
 }
 

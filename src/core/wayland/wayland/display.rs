@@ -117,35 +117,55 @@ impl WawonaDisplay {
     /// Ensure XDG_RUNTIME_DIR exists with proper permissions (0700)
     /// Following XDG Base Directory Specification
     fn ensure_runtime_dir() -> Result<String> {
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
 
         // Check if XDG_RUNTIME_DIR is already set
         if let Ok(dir) = std::env::var("XDG_RUNTIME_DIR") {
             // Verify it exists and has correct permissions
             if let Ok(metadata) = std::fs::metadata(&dir) {
-                let perms = metadata.permissions();
-                if perms.mode() & 0o777 == 0o700 {
+                #[cfg(unix)]
+                {
+                    let perms = metadata.permissions();
+                    if perms.mode() & 0o777 == 0o700 {
+                        return Ok(dir);
+                    }
+                    crate::wlog!(
+                        crate::util::logging::DISPLAY,
+                        "Warning: XDG_RUNTIME_DIR has incorrect permissions, creating new one"
+                    );
+                }
+                #[cfg(not(unix))]
+                {
+                    let _ = metadata;
                     return Ok(dir);
                 }
-                crate::wlog!(
-                    crate::util::logging::DISPLAY,
-                    "Warning: XDG_RUNTIME_DIR has incorrect permissions, creating new one"
-                );
             }
         }
 
-        // Create runtime directory: /tmp/<UID>-runtime
-        // This follows the XDG spec for systems without /run/user
-        let uid = unsafe { libc::getuid() };
-        let runtime_dir = format!("/tmp/{}-runtime", uid);
+        #[cfg(windows)]
+        let runtime_dir = {
+            let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".to_string());
+            format!("{base}\\Wawona")
+        };
+        #[cfg(not(windows))]
+        let runtime_dir = {
+            // Create runtime directory: /tmp/<UID>-runtime
+            // This follows the XDG spec for systems without /run/user
+            let uid = unsafe { libc::getuid() };
+            format!("/tmp/{}-runtime", uid)
+        };
 
         // Create directory if it doesn't exist
         std::fs::create_dir_all(&runtime_dir)?;
 
-        // Set strict permissions: 0700 (owner read/write/execute only)
-        let mut perms = std::fs::metadata(&runtime_dir)?.permissions();
-        perms.set_mode(0o700);
-        std::fs::set_permissions(&runtime_dir, perms)?;
+        #[cfg(unix)]
+        {
+            // Set strict permissions: 0700 (owner read/write/execute only)
+            let mut perms = std::fs::metadata(&runtime_dir)?.permissions();
+            perms.set_mode(0o700);
+            std::fs::set_permissions(&runtime_dir, perms)?;
+        }
 
         // Set XDG_RUNTIME_DIR for child processes
         std::env::set_var("XDG_RUNTIME_DIR", &runtime_dir);

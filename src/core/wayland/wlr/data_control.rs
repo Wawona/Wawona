@@ -1,4 +1,4 @@
-use std::os::unix::io::AsFd;
+use wawona_portable_io::AsFd;
 use wayland_server::{Dispatch, DisplayHandle, GlobalDispatch, Resource};
 
 use crate::core::state::CompositorState;

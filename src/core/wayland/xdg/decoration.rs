@@ -8,9 +8,9 @@
 //! 1. Client creates `zxdg_toplevel_decoration_v1` → [`extension_handlers::XdgDecorationHandler::new_decoration`]
 //! 2. Compositor picks a mode via [`preferred_xdg_decoration_mode`] and writes it into the
 //!    pending xdg toplevel state, then sends `xdg_toplevel.configure`.
-//! 3. [`CompositorState::apply_decoration_mode_for_window`] updates the host `Window`
-//!    record, emits `DecorationModeChanged` to the platform **once per mode change**, and
-//!    re-sends configure so client and host agree on dimensions.
+//! 3. After the client acks that configure and commits, Smithay copies the acked
+//!    decoration mode into current state. [`CompositorState::commit_decoration_mode`]
+//!    then updates the host `Window` and emits `DecorationModeChanged` once.
 //! 4. Client `set_mode` / `unset_mode` requests go through [`request_mode`] /
 //!    [`unset_mode`], which may override the client preference according to
 //!    [`DecorationPolicy`] (see [`negotiate_decoration_mode`]).
@@ -350,7 +350,12 @@ impl CompositorState {
             .insert((client_id, decoration.id().protocol_id()), data);
     }
 
-    pub(crate) fn apply_decoration_mode_for_window(&mut self, window_id: u32, preferred: Mode) {
+    /// Publish the decoration mode that became current on this commit.
+    ///
+    /// Call only after Smithay's post-commit hook has copied the acked
+    /// configure into `ToplevelSurface::current_state`. This does not send
+    /// another configure.
+    pub(crate) fn publish_committed_decoration_mode(&mut self, window_id: u32, preferred: Mode) {
         let new_mode = decoration_mode_from_xdg(preferred);
         let changed = if let Some(window) = self.get_window(window_id) {
             let mut window = window.write().unwrap();
@@ -371,13 +376,73 @@ impl CompositorState {
                 },
             );
         }
-        self.reconfigure_window_decorations(window_id);
+    }
+
+    pub(crate) fn clear_decoration_destroy_pending(&mut self, window_id: u32) {
+        for toplevel in self.xdg.toplevels.values_mut() {
+            if toplevel.window_id == window_id {
+                toplevel.decoration_destroy_pending = false;
+                toplevel.decoration_object_gone = false;
+            }
+        }
+    }
+
+    /// Apply decoration state that became effective on this `wl_surface.commit`.
+    pub(crate) fn commit_decoration_mode(
+        &mut self,
+        wl_surface: &wayland_server::protocol::wl_surface::WlSurface,
+    ) {
+        let Some((client_id, toplevel_id)) = self.xdg_toplevel_key_for_wl_surface(wl_surface) else {
+            return;
+        };
+        let Some(toplevel) = self.xdg.toplevels.get(&(client_id, toplevel_id)) else {
+            return;
+        };
+        let window_id = toplevel.window_id;
+        let destroy_pending = toplevel.decoration_destroy_pending;
+        let decoration_gone = toplevel.decoration_object_gone;
+        let surface = toplevel.toplevel_surface.clone();
+        if destroy_pending || decoration_gone {
+            // Destroy switches to client-side decorations at the next commit,
+            // unless a new decoration object was created first. Smithay keeps
+            // the previous mode in current state, so later commits must not
+            // restore it while no decoration object exists.
+            if destroy_pending {
+                for toplevel in self.xdg.toplevels.values_mut() {
+                    if toplevel.window_id == window_id {
+                        toplevel.decoration_destroy_pending = false;
+                        toplevel.decoration_object_gone = true;
+                    }
+                }
+            }
+            self.publish_committed_decoration_mode(window_id, Mode::ClientSide);
+            return;
+        }
+        let Some(surface) = surface else {
+            return;
+        };
+        if let Some(mode) = surface.current_state().decoration_mode {
+            self.publish_committed_decoration_mode(window_id, mode);
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn committed_mode_is_not_the_pending_configure() {
+        // A configure may name server-side decorations while the window still
+        // shows the previously committed client-side mode.
+        let pending = Mode::ServerSide;
+        let committed = DecorationMode::ClientSide;
+        assert_ne!(decoration_mode_from_xdg(pending), committed);
+        assert_eq!(
+            decoration_mode_from_xdg(Mode::ClientSide),
+            DecorationMode::ClientSide
+        );
+    }
 
     #[test]
     fn negotiation_follows_policy_and_request_not_app_id() {

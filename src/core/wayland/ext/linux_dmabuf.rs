@@ -24,8 +24,8 @@
 //! 3. waypipe-client uses kosmickrisp Vulkan to import the buffer
 //! 4. Buffer is rendered via Metal on macOS
 
-use std::os::fd::IntoRawFd;
-use std::os::fd::RawFd;
+use wawona_portable_io::IntoRawFd;
+use wawona_portable_io::RawFd;
 use wayland_protocols::wp::linux_dmabuf::zv1::server::{
     zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1,
 };
@@ -41,7 +41,7 @@ pub struct DmabufBufferParamsData {
     pub height: u32,
     pub format: u32, // DRM fourcc format
     pub flags: u32,
-    pub fds: Vec<i32>,
+    pub fds: Vec<wawona_portable_io::RawFd>,
     pub plane_indices: Vec<u32>,
     pub offsets: Vec<u32>,
     pub strides: Vec<u32>,
@@ -76,7 +76,7 @@ pub struct BufferParams {
 
 #[derive(Clone, Copy)]
 pub struct Plane {
-    pub fd: std::os::unix::io::RawFd,
+    pub fd: wawona_portable_io::RawFd,
     pub plane_idx: u32,
     pub offset: u32,
     pub stride: u32,
@@ -87,7 +87,7 @@ fn close_raw_fds(fds: &[RawFd]) {
     for fd in fds {
         // Safety: fds are owned by the compositor after `into_raw_fd`.
         unsafe {
-            libc::close(*fd);
+            wawona_portable_io::close_raw_fd(*fd);
         }
     }
 }
@@ -140,7 +140,11 @@ fn validate_iosurface_params(
 ) -> Result<ValidatedIOSurface, ImportReject> {
     use zwp_linux_buffer_params_v1::Error;
     if width <= 0 || height <= 0 {
-        return Err(import_reject("non-positive dimensions", Error::InvalidDimensions, false));
+        return Err(import_reject(
+            "non-positive dimensions",
+            Error::InvalidDimensions,
+            false,
+        ));
     }
     if !matches!(format, DRM_FORMAT_ARGB8888 | DRM_FORMAT_XRGB8888) {
         return Err(import_reject(
@@ -150,13 +154,25 @@ fn validate_iosurface_params(
         ));
     }
     if params.fds.len() != 1 || params.plane_indices.as_slice() != [0] {
-        return Err(import_reject("plane set is not a single plane 0", Error::PlaneSet, false));
+        return Err(import_reject(
+            "plane set is not a single plane 0",
+            Error::PlaneSet,
+            false,
+        ));
     }
     if params.offsets.as_slice() != [0] {
-        return Err(import_reject("plane offset is not zero", Error::OutOfBounds, false));
+        return Err(import_reject(
+            "plane offset is not zero",
+            Error::OutOfBounds,
+            false,
+        ));
     }
     if params.strides.len() != 1 || params.modifiers.len() != 1 {
-        return Err(import_reject("plane metadata is incomplete", Error::Incomplete, false));
+        return Err(import_reject(
+            "plane metadata is incomplete",
+            Error::Incomplete,
+            false,
+        ));
     }
     let modifier = params.modifiers[0];
     if modifier & IOSURFACE_MODIFIER == 0 {
@@ -168,7 +184,11 @@ fn validate_iosurface_params(
     }
     let encoded_id = modifier & !IOSURFACE_MODIFIER;
     if encoded_id == 0 {
-        return Err(import_reject("IOSurface id is zero", Error::InvalidWlBuffer, true));
+        return Err(import_reject(
+            "IOSurface id is zero",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     }
     if encoded_id > u32::MAX as u64 {
         return Err(import_reject(
@@ -179,7 +199,11 @@ fn validate_iosurface_params(
     }
     let id = encoded_id as u32;
     let Some(owner) = crate::core::surface::buffer::retain_iosurface(id) else {
-        return Err(import_reject("IOSurfaceLookup failed", Error::InvalidWlBuffer, true));
+        return Err(import_reject(
+            "IOSurfaceLookup failed",
+            Error::InvalidWlBuffer,
+            true,
+        ));
     };
     let raw = owner.raw();
     let actual_width = unsafe { IOSurfaceGetWidth(raw) };
@@ -269,7 +293,11 @@ impl GlobalDispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorSta
     ) {
         let dmabuf = data_init.init(resource, ());
 
-        #[cfg(not(target_os = "watchos"))]
+        #[cfg(target_os = "windows")]
+        tracing::info!(
+            "linux-dmabuf bound without formats: Windows GPU buffer import is unavailable"
+        );
+        #[cfg(all(not(target_os = "watchos"), not(target_os = "windows")))]
         {
             // Advertise the IOSurface-modifier convention (#86 / iLand + waypipe).
             // High bit set = IOSurface id in low 63 bits. Do NOT advertise LINEAR
@@ -316,11 +344,11 @@ impl Dispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorState {
             }
             zwp_linux_dmabuf_v1::Request::GetDefaultFeedback { id } => {
                 let feedback = data_init.init(id, ());
-                send_iosurface_dmabuf_feedback(&feedback);
+                send_dmabuf_feedback(&feedback);
             }
             zwp_linux_dmabuf_v1::Request::GetSurfaceFeedback { id, surface: _ } => {
                 let feedback = data_init.init(id, ());
-                send_iosurface_dmabuf_feedback(&feedback);
+                send_dmabuf_feedback(&feedback);
             }
             zwp_linux_dmabuf_v1::Request::Destroy => {}
             _ => {}
@@ -330,14 +358,27 @@ impl Dispatch<zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1, ()> for CompositorState {
 
 use wayland_protocols::wp::linux_dmabuf::zv1::server::zwp_linux_dmabuf_feedback_v1;
 
+fn send_dmabuf_feedback(feedback: &zwp_linux_dmabuf_feedback_v1::ZwpLinuxDmabufFeedbackV1) {
+    #[cfg(target_os = "windows")]
+    {
+        // No Windows GPU buffer import is implemented. An empty table lets the
+        // client continue, and it does not name a format this host cannot import.
+        feedback.main_device(Vec::new());
+        feedback.done();
+    }
+    #[cfg(not(target_os = "windows"))]
+    send_iosurface_dmabuf_feedback(feedback);
+}
+
 /// Advertise IOSurface-modifier dmabuf formats (v4 feedback). Clients waiting
 /// on `done` proceed immediately. Do not advertise LINEAR (raw dmabuf): that
 /// path is unsupported and caused client failures.
+#[cfg(not(target_os = "windows"))]
 fn send_iosurface_dmabuf_feedback(
     feedback: &zwp_linux_dmabuf_feedback_v1::ZwpLinuxDmabufFeedbackV1,
 ) {
     use std::io::Write;
-    use std::os::fd::AsFd;
+    use wawona_portable_io::AsFd;
 
     const FORMATS: [u32; 2] = [DRM_FORMAT_ARGB8888, DRM_FORMAT_XRGB8888];
 
@@ -431,7 +472,7 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                 // Store FD by converting to raw (we own it now).
                 let raw_fd = fd.into_raw_fd();
                 if state.ext.linux_dmabuf.used_params.contains(&key) {
-                    unsafe { libc::close(raw_fd) };
+                    unsafe { wawona_portable_io::close_raw_fd(raw_fd) };
                     resource.failed();
                     return;
                 }
@@ -444,7 +485,7 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
 
                 if stride == 0 || p.plane_indices.contains(&plane_idx) {
                     unsafe {
-                        libc::close(raw_fd);
+                        wawona_portable_io::close_raw_fd(raw_fd);
                     }
                     resource.failed();
                     return;
@@ -568,30 +609,30 @@ impl Dispatch<zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1, BufferParams>
                         return;
                     }
                 };
-                    let buffer_resource = data_init.init(buffer_id, ());
-                    let internal_id = buffer_resource.id().protocol_id();
-                    let backing_id = validated.id;
-                    let buffer = make_iosurface_buffer(
-                        internal_id,
-                        width,
-                        height,
-                        format,
-                        buffer_resource,
-                        validated,
-                    );
-                    state.buffers.insert(
-                        (client_id, internal_id),
-                        std::sync::Arc::new(std::sync::RwLock::new(buffer)),
-                    );
-                    tracing::info!(
-                        target: "wwn.dmabuf",
-                        op = "create_immed",
-                        internal_id,
-                        backing_id,
-                        width,
-                        height,
-                        "imported retained IOSurface"
-                    );
+                let buffer_resource = data_init.init(buffer_id, ());
+                let internal_id = buffer_resource.id().protocol_id();
+                let backing_id = validated.id;
+                let buffer = make_iosurface_buffer(
+                    internal_id,
+                    width,
+                    height,
+                    format,
+                    buffer_resource,
+                    validated,
+                );
+                state.buffers.insert(
+                    (client_id, internal_id),
+                    std::sync::Arc::new(std::sync::RwLock::new(buffer)),
+                );
+                tracing::info!(
+                    target: "wwn.dmabuf",
+                    op = "create_immed",
+                    internal_id,
+                    backing_id,
+                    width,
+                    height,
+                    "imported retained IOSurface"
+                );
             }
             zwp_linux_buffer_params_v1::Request::Destroy => {
                 let key = (_client.id(), resource.id().protocol_id());
@@ -665,9 +706,9 @@ mod import_reject_tests {
 #[cfg(test)]
 mod create_immed_survival {
     use super::*;
-    use std::os::unix::net::UnixStream;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
+    use wawona_portable_io::UnixStream;
     use wayland_client::protocol::{wl_buffer, wl_callback, wl_registry};
     use wayland_client::{Connection, Dispatch, QueueHandle};
     use wayland_protocols::wp::linux_dmabuf::zv1::client::{
@@ -775,7 +816,10 @@ mod create_immed_survival {
         }
     }
 
-    fn flush_and_read(display: &mut Display<CompositorState>, queue: &mut wayland_client::EventQueue<impl DispatchAll>) {
+    fn flush_and_read(
+        display: &mut Display<CompositorState>,
+        queue: &mut wayland_client::EventQueue<impl DispatchAll>,
+    ) {
         let _ = display.flush_clients();
         if let Some(guard) = queue.prepare_read() {
             let _ = guard.read();

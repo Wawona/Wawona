@@ -1,12 +1,7 @@
-use std::{
-    any::Any,
+use std::{any::Any,
     fmt,
-    os::unix::{
-        io::{BorrowedFd, OwnedFd, RawFd},
-        net::UnixStream,
-    },
-    sync::Arc,
-};
+    sync::Arc};
+use wawona_portable_io::{BorrowedFd, OwnedFd, RawFd, UnixStream};
 
 #[cfg(doc)]
 use std::io::ErrorKind::WouldBlock;

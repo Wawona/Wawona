@@ -75,7 +75,7 @@ impl_client_objectdata!(client_rs);
 impl_client_objectdata!(client_sys);
 
 expand_test!(destructor_request, {
-    let (tx, rx) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (tx, rx) = wawona_portable_io::UnixStream::pair().unwrap();
     let mut server = server_backend::Backend::new().unwrap();
     let _client_id = server.handle().insert_client(rx, Arc::new(())).unwrap();
     let client = client_backend::Backend::connect(tx).unwrap();
@@ -136,7 +136,7 @@ expand_test!(destructor_request, {
 });
 
 expand_test!(destructor_cleanup, {
-    let (tx, rx) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (tx, rx) = wawona_portable_io::UnixStream::pair().unwrap();
     let mut server = server_backend::Backend::new().unwrap();
     let _client_id = server.handle().insert_client(rx, Arc::new(())).unwrap();
     let client = client_backend::Backend::connect(tx).unwrap();
@@ -211,7 +211,7 @@ impl_server_clientdata!(server_rs);
 impl_server_clientdata!(server_sys);
 
 expand_test!(destructor_client_cleanup, {
-    let (tx, rx) = std::os::unix::net::UnixStream::pair().unwrap();
+    let (tx, rx) = wawona_portable_io::UnixStream::pair().unwrap();
     let mut server = server_backend::Backend::new().unwrap();
     let client_data = Arc::new(ServerClientData(AtomicBool::new(false)));
     let _client_id = server.handle().insert_client(rx, client_data.clone()).unwrap();

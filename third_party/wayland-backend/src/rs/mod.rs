@@ -4,7 +4,7 @@ mod client_impl;
 mod server_impl;
 
 mod map;
-pub(crate) mod socket;
+pub mod socket;
 mod wire;
 
 // Matches `WL_BUFFER_DEFAULT_MAX_SIZE` in `libwayland`

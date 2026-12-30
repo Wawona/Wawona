@@ -1,10 +1,10 @@
 //! PTY launch and window present for Linux Wawona Terminal.
 
 use std::fs::File;
-use std::os::unix::io::FromRawFd;
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
 use std::sync::Arc;
+use wawona_portable_io::FromRawFd;
 
 use adw::prelude::*;
 use gtk4 as gtk;

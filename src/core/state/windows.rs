@@ -376,6 +376,14 @@ impl CompositorState {
 
             self.pending_compositor_events
                 .push(crate::core::compositor::CompositorEvent::WindowDestroyed { window_id });
+            if let Ok(mut bridge) = self.dnd_bridge.write() {
+                bridge.offers.retain(|_, offer| offer.window != window_id as u64);
+                if let Some(generation) = bridge.active_generation {
+                    if !bridge.offers.contains_key(&generation) {
+                        bridge.active_generation = None;
+                    }
+                }
+            }
         }
     }
 

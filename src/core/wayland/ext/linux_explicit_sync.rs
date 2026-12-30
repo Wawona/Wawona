@@ -5,7 +5,7 @@
 //! the protocol so clients do not error.
 
 use std::collections::HashMap;
-use std::os::unix::io::{AsRawFd, OwnedFd};
+use wawona_portable_io::{AsRawFd, OwnedFd};
 
 use crate::core::wayland::protocol::server::wp::linux_explicit_synchronization::zv1::server::{
     zwp_linux_buffer_release_v1::{self, ZwpLinuxBufferReleaseV1},

@@ -3,10 +3,10 @@
 use crate::util::ssh::{pump, SshConfig, SshTunnel};
 use std::ffi::CStr;
 use std::os::raw::{c_char, c_int};
-use std::os::unix::io::AsRawFd;
-use std::os::unix::net::UnixStream;
 use std::thread;
 use tracing::{error, info};
+use wawona_portable_io::AsRawFd;
+use wawona_portable_io::UnixStream;
 
 #[no_mangle]
 pub extern "C" fn wawona_ssh_tunnel_create(
@@ -89,7 +89,7 @@ pub extern "C" fn wawona_ssh_tunnel_spawn_pump(
                     // Actually, if we return the FD, the caller owns it.
                     // But UnixStream will close the FD when dropped.
                     // So we must leak it or use into_raw_fd.
-                    use std::os::unix::io::IntoRawFd;
+                    use wawona_portable_io::IntoRawFd;
                     let local_fd_final = local_stream.into_raw_fd();
 
                     // Spawn the pump thread
