@@ -1,0 +1,51 @@
+row UIImageView 0 {{343.66666666666669, 349.33333333333331}, {21.333333333333314, 21.666666666666686}} parent=_UITabButton:0 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row UIImageView 0 {{343.66666666666669, 349.33333333333331}, {21.333333333333314, 21.666666666666686}} parent=_UITabButton:0 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row Wawona.PlainTypographyLabel 295 {{62, 78}, {0, 0}} parent=Wawona.SceneBox:65626 ax=(null) label=Settings hidden=0
+row Wawona.PlainTypographyLabel 65625 {{364, 78}, {0, 0}} parent=Wawona.SceneBox:65595 ax=(null) label=Display hidden=0
+row Wawona.SceneControl 251 {{78, 78}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-display label=Display hidden=1
+row Wawona.SceneControl 252 {{78, 130}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-input label=Input hidden=1
+row Wawona.SceneControl 253 {{78, 182}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-graphics label=Graphics hidden=1
+row Wawona.SceneControl 254 {{78, 234}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-environment label=Env Vars hidden=1
+row Wawona.SceneControl 255 {{78, 286}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-tags label=Tags hidden=1
+row Wawona.SceneControl 256 {{78, 338}, {270, 52}} parent=Wawona.SceneBox:65630 ax=settings-section-icloudSync label=iCloud Sync hidden=1
+row UICollectionView 0 {{78, 78}, {270, 572}} parent=Wawona.SceneBox:65630 ax=(null) label=(null) hidden=0
+row UIImageView 0 {{50, 346}, {20.666666666666671, 19.333333333333314}} parent=UISearchBarTextField:296 ax=magnifyingglass label=Search hidden=0
+row Wawona.PlainTypographyLabel 294 {{120, 93}, {216, 22}} parent=Wawona.SceneControl:251 ax=(null) label=Display hidden=0
+row Wawona.SceneImageView 293 {{90, 95}, {18, 18}} parent=Wawona.SceneControl:251 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row Wawona.PlainTypographyLabel 291 {{120, 145}, {216, 22}} parent=Wawona.SceneControl:252 ax=(null) label=Input hidden=0
+row Wawona.SceneImageView 290 {{90, 147}, {18, 18}} parent=Wawona.SceneControl:252 ax=slider.horizontal.3 label=edit hidden=0
+row Wawona.PlainTypographyLabel 288 {{120, 197}, {216, 22}} parent=Wawona.SceneControl:253 ax=(null) label=Graphics hidden=0
+row Wawona.SceneImageView 287 {{90, 199}, {18, 18}} parent=Wawona.SceneControl:253 ax=waveform.path.ecg label=ECG waveform path hidden=0
+row Wawona.PlainTypographyLabel 285 {{124, 249}, {208, 22}} parent=Wawona.SceneControl:254 ax=(null) label=Env Vars hidden=0
+row Wawona.SceneImageView 284 {{94, 251}, {18, 18}} parent=Wawona.SceneControl:254 ax=list.bullet label=List hidden=0
+row Wawona.PlainTypographyLabel 282 {{124, 301}, {208, 22}} parent=Wawona.SceneControl:255 ax=(null) label=Tags hidden=0
+row Wawona.SceneImageView 281 {{94, 303}, {18, 18}} parent=Wawona.SceneControl:255 ax=number label=Number sign hidden=0
+row UICollectionViewListCell ax=settings-section-display selected=1 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 78}, {270, 52}} parent=UICollectionView:0 ax=settings-section-display label=Display hidden=0
+row UICollectionViewListCell ax=settings-section-input selected=0 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 130}, {270, 52}} parent=UICollectionView:0 ax=settings-section-input label=Input hidden=0
+row UICollectionViewListCell ax=settings-section-graphics selected=0 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 182}, {270, 52}} parent=UICollectionView:0 ax=settings-section-graphics label=Graphics hidden=0
+row UICollectionViewListCell ax=settings-section-environment selected=0 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 234}, {270, 52}} parent=UICollectionView:0 ax=settings-section-environment label=Env Vars hidden=0
+row UICollectionViewListCell ax=settings-section-tags selected=0 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 286}, {270, 52}} parent=UICollectionView:0 ax=settings-section-tags label=Tags hidden=0
+row UICollectionViewListCell ax=settings-section-icloudSync selected=0 config=UIListContentConfiguration accessories=0
+row _TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell 0 {{78, 338}, {270, 52}} parent=UICollectionView:0 ax=settings-section-icloudSync label=iCloud Sync hidden=0
+row UIListContentView 0 {{78, 78}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 130}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 182}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 234}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 286}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row UIListContentView 0 {{78, 338}, {270, 52}} parent=_TtCC6Wawona8ListRowsP33_367A2FF99F0F0CC13BD6B2AB642F23CA4Cell:0 ax=(null) label=(null) hidden=0
+row _UIListContentImageView 0 {{92.333333333333343, 90.333333333333329}, {27.333333333333314, 27.666666666666671}} parent=UIListContentView:0 ax=square.3.layers.3d label=Three layered squares in three-dimensional perspective hidden=0
+row UILabel 0 {{128, 94}, {57.666666666666686, 20.333333333333343}} parent=UIListContentView:0 ax=(null) label=Display hidden=0
+row _UIListContentImageView 0 {{92.333333333333343, 145}, {27.333333333333314, 22}} parent=UIListContentView:0 ax=slider.horizontal.3 label=edit hidden=0
+row UILabel 0 {{128, 146}, {39.333333333333314, 20.333333333333343}} parent=UIListContentView:0 ax=(null) label=Input hidden=0
+row _UIListContentImageView 0 {{93, 195}, {26, 26.333333333333343}} parent=UIListContentView:0 ax=waveform.path.ecg label=ECG waveform path hidden=0
+row UILabel 0 {{128, 198}, {68.333333333333314, 20.333333333333343}} parent=UIListContentView:0 ax=(null) label=Graphics hidden=0
+row _UIListContentImageView 0 {{92.333333333333343, 250}, {27.333333333333314, 19.666666666666629}} parent=UIListContentView:0 ax=list.bullet label=List hidden=0
+row UILabel 0 {{128, 250}, {66, 20.333333333333371}} parent=UIListContentView:0 ax=(null) label=Env Vars hidden=0
+row _UIListContentImageView 0 {{93.666666666666657, 299.66666666666663}, {24.666666666666686, 25}} parent=UIListContentView:0 ax=number label=Number sign hidden=0
+row UILabel 0 {{128, 302}, {36, 20.333333333333371}} parent=UIListContentView:0 ax=(null) label=Tags hidden=0
+row UIImageView 0 {{150, 170}, {630, 31}} parent=UIView:0 ax=(null) label=(null) hidden=1

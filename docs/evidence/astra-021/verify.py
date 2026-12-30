@@ -67,3 +67,6 @@ def subtitles(name):
     print(name,'portrait subtitle heights',heights)
     return heights
 require(max(subtitles('modern-rows-light-51'))<5,'expected clipping in 51')
+check_rows('modern-rows-dark-51')
+for theme in ('light','dark'):
+    test('modern-interaction-'+theme+'-51')

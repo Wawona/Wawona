@@ -1,0 +1,4 @@
+Window (Main), {{0.0, 0.0}, {874.0, 402.0}}
+NavigationBar, {{0.0, 24.0}, {874.0, 54.0}}, identifier: 'Add Machine'
+Button, {{42.0, 28.0}, {36.0, 36.0}}, identifier: 'add-cancel', label: 'Cancel'
+Button, {{796.0, 28.0}, {36.0, 36.0}}, identifier: 'add-save', label: 'Add Machine', Disabled
