@@ -1,5 +1,6 @@
 """Observer-only native GTK geometry checkpoint. No pointer grant or client click."""
 import json
+import math
 import hashlib
 from pathlib import Path
 import runpy
@@ -7,11 +8,84 @@ import time
 
 WIDTHS = (540,900,1280,900,540)
 
+def valid_rect(r):
+    return isinstance(r,(list,tuple)) and len(r)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in r) and r[2]>0 and r[3]>0
+
+def contains(outer,inner):
+    if not valid_rect(outer) or not valid_rect(inner):return False
+    x,y,w,h=outer;a,b,c,d=inner
+    return a>=x and b>=y and a+c<=x+w and b+d<=y+h
+
+def descendant(node,ancestor):
+    p,q=node["path"],ancestor["path"]
+    return len(p)>len(q) and p[:len(q)]==q
+
+def common_scroll(nodes,controls,exclude=()):
+    owners=[r for r in nodes if r["role"]=="scroll pane" and r["visible"] and r["showing"] and valid_rect(r["window"]) and all(descendant(c,r) for c in controls) and not any(descendant(c,r) for c in exclude if c)]
+    # Outermost exclusive inspector owner is the actual viewport, not a nested
+    # content scroller that may be taller than (and clipped by) its parent.
+    return min(owners,key=lambda r:len(r["path"]),default=None) if controls else None
+
+def fully_contained(nodes,node,frame_name="Wawona"):
+    if not node or not node["visible"] or not node["showing"] or not valid_rect(node["window"]):return False
+    frames=[r for r in nodes if r["role"]=="frame" and r["name"]==frame_name and descendant(node,r)]
+    if len(frames)!=1:return False
+    frame=frames[0]
+    paths={}
+    for r in nodes:
+        key=tuple(r["path"])
+        if key in paths:return False
+        paths[key]=r
+    # All prefixes must exist, including the actual named frame and every
+    # intermediate owner. A hidden parent invalidates a showing leaf.
+    for length in range(len(frame["path"]),len(node["path"])):
+        ancestor=paths.get(tuple(node["path"][:length]))
+        if not ancestor or not ancestor["visible"] or not ancestor["showing"]:return False
+        if ancestor["role"] in ("frame","scroll pane") and not contains(ancestor["window"],node["window"]):return False
+    return True
+
+def detail_witness(nodes,route,selected,search=None):
+    # Do not accept a sidebar label with the same text as a detail heading.
+    # AT-SPI showing alone is not proof of clipping containment.
+    visible=[r for r in nodes if r["visible"] and r["showing"]]
+    def unique(name,role):
+        m=[r for r in visible if r["name"]==name and r["role"]==role]
+        return m[0] if len(m)==1 else None
+    issues=[]
+    if route=="machines":
+        edit=unique("Edit machine","push button")
+        start=unique("Start Bridge","push button") or unique("Focus","push button")
+        pane=common_scroll(nodes,[edit,start],(selected,search)) if edit and start else None
+        headings=[r for r in visible if r["name"]=="Desktop Linux" and r["role"]=="heading" and pane and descendant(r,pane) and (not selected or not descendant(r,selected))]
+        title=headings[0] if len(headings)==1 else None
+        if not edit or not start:issues.append("missing unique detail actions")
+        if not fully_contained(nodes,edit) or not fully_contained(nodes,start):issues.append("detail actions outside native visible scroll extent")
+        setting=None
+    else:
+        setting=unique("Force Server-Side Decorations","check box")
+        pane=common_scroll(nodes,[setting],(selected,)) if setting else None
+        headings=[r for r in visible if r["name"]=="Display" and r["role"]=="heading" and pane and valid_rect(r["window"]) and (not selected or not descendant(r,selected))
+                  and r["path"][:len(pane["path"])-1]==pane["path"][:-1]
+                  and r["window"][0]>=pane["window"][0] and r["window"][0]<pane["window"][0]+pane["window"][2]]
+        title=headings[0] if len(headings)==1 else None
+        if not fully_contained(nodes,setting):issues.append("setting outside native visible scroll extent")
+    # A native scroll pane shared with the sidebar is the outer viewport,
+    # not an inspector; it must not qualify as a detail owner.
+    if not pane or (selected and descendant(selected,pane)) or (search and descendant(search,pane)):
+        issues.append("missing exclusive native detail scroll pane")
+        pane=None
+    title_ok=bool(pane and title and fully_contained(nodes,title) and title["window"][0]>=pane["window"][0] and title["window"][0]+title["window"][2]<=pane["window"][0]+pane["window"][2])
+    if not title_ok:issues.append("missing or clipped explicit detail heading")
+    return {"pane":pane,"title":title,"titleQualified":title_ok,"setting":setting,
+            "settingQualified":route=="settings" and fully_contained(nodes,setting),
+            "geometryIssues":issues,"geometryQualified":not issues}
+
 def observe(api):
     out=api["OUT"]
     reference=api["MODE"]=="gtk-layout-reference"
-    ui_only=api["MODE"]=="product-layout-ui-observer"
-    window_name="GTK stock reference" if reference else "Wawona"
+    fixture=api["MODE"]=="fixture-layout-ui-observer"
+    ui_only=api["MODE"]=="product-layout-ui-observer" or fixture
+    window_name="GTK stock reference" if reference else "Flex Scroll Geometry" if fixture else "Wawona"
     receipt=api["RECEIPT"]
     resize=runpy.run_path(str(Path(__file__).with_name("native-window-resize.py")))
     shot,locate,vertical,mouse,pixels=(resize[k] for k in ("shot","locate","vertical_bounds","mouse","pixels"))
@@ -25,6 +99,7 @@ def observe(api):
     receipt["grantAttempted"]=False
     receipt["uiOnly"]=ui_only
     receipt["referenceOnly"]=reference
+    receipt["fixtureOnly"]=fixture
     receipt["transportObserverParked"]=ui_only or reference
     receipt["clientCheckpointPlan"]=[] if ui_only or reference else [{"index":i,"width":w,"status":"not observed"} for i,w in enumerate(WIDTHS)]
     receipt["configureAckVerified"]=False
@@ -95,6 +170,16 @@ def observe(api):
             if not needed.issubset(measured["widgets"]) or any(min(measured["widgets"][k][2:])<=0 for k in needed):
                 raise RuntimeError("incomplete mounted reference geometry")
             return {"presentation":"stock-gtk-reference","measured":measured}
+        if fixture:
+            chosen=one(named_button("Beta"),"fixture Beta sidebar row")
+            actions=rows(named_button("Inspect"));action=actions[0] if len(actions)==1 else None
+            pane=common_scroll(nodes,[action],(chosen,)) if action else None
+            headings=rows(lambda r:r["name"]=="Beta" and r["role"]=="heading" and pane and descendant(r,pane))
+            title=headings[0] if len(headings)==1 else None
+            title_ok=bool(pane and title and fully_contained(nodes,title,window_name))
+            action_ok=bool(pane and action and fully_contained(nodes,action,window_name))
+            return {"presentation":"generic-native-flex-scroll","selectedFixtureRow":chosen,"detailPane":pane,"detail":title,"action":action,
+                    "detailWitness":{"titleQualified":title_ok,"actionQualified":action_ok,"geometryQualified":title_ok and action_ok}}
         # The frozen Contract actually declares Linux isDesktop and isWide;
         # nevertheless observe a possible narrow native compact projection as
         # a distinct diagnostic outcome, never demand both route presentations.
@@ -102,25 +187,27 @@ def observe(api):
             selected=lambda r:r["role"]=="push button" and r["name"].startswith("Desktop Linux,") and "Current item" in r["description"]
             search=lambda r:r["name"]=="Search machines" and r["role"] in ("entry","text")
             if rows(selected) or rows(search):
+                current=one(selected,"selected Desktop Linux row");entry=one(search,"Machines search")
+                witness=detail_witness(nodes,route,current,entry)
                 return {"presentation":"wide-split","desktopWideContractMatchesObserved":True,
-                        "currentMachine":one(selected,"selected Desktop Linux row"),
-                        "search":one(search,"Machines search"),
-                        "detail":one(same("Desktop Linux","label"),"Desktop Linux detail label")}
+                        "currentMachine":current,"search":entry,"detail":witness["title"],
+                        "detailPane":witness["pane"],"detailWitness":witness}
             if target!=540:raise RuntimeError("wide Machines lost selected sidebar/detail")
             return {"presentation":"compact-detail","desktopWideContractMatchesObserved":False,
                     "detail":one(same("Desktop Linux","heading"),"compact Desktop Linux detail heading"),
                     "back":one(named_button("Back to Machines","Machines","Back"),"compact Machines back"),
                     "edit":one(named_button("Edit machine","Edit","Edit…"),"compact machine edit")}
         if route=="settings":
-            section=one(same("Display","heading"),"Display detail heading")
-            setting=one(same("Force Server-Side Decorations","check box"),"Display decoration control")
             nav=same("Display","push button")
             if rows(nav):
+                current=one(nav,"Display navigation row");witness=detail_witness(nodes,route,current)
                 return {"presentation":"wide-split","desktopWideContractMatchesObserved":True,
-                        "section":section,"sectionRow":one(nav,"Display navigation row"),"setting":setting}
+                        "section":witness["title"],"sectionRow":current,"setting":witness["setting"],
+                        "detailPane":witness["pane"],"detailWitness":witness}
             if target!=540:raise RuntimeError("wide Settings lost Display sidebar")
             return {"presentation":"compact-section","desktopWideContractMatchesObserved":False,
-                    "section":section,"setting":setting,
+                    "section":one(same("Display","heading"),"compact Display detail heading"),
+                    "setting":one(same("Force Server-Side Decorations","check box"),"compact Display decoration control"),
                     "back":one(named_button("Back to Settings","Settings","Back"),"compact Settings back")}
         return {"session":one(same("Desktop Linux","heading"),"Desktop Linux session heading"),
                 "sessionTab":one(same("Desktop Linux","page tab"),"Desktop Linux client tab"),
@@ -179,6 +266,7 @@ def observe(api):
         record={"event":"stable native layout","route":route,"width":target,"frame":actual,
           "captureSha256":hashlib.sha256(p.read_bytes()).hexdigest(),"stableAttempts":attempt+1,
           "observedAppPid":expected_pid,"rootFrame":b[0],"verifiedRouteState":after_route,
+          "traceLogByteRange":[ledger[-1]["waylandLogByteRange"][0],(out/"launch.log").stat().st_size],
           "coordinateSpace":"WINDOW_COORDS relative to GTK frame; DESKTOP_COORDS (screen-relative) recorded as reported, not assumed global on Wayland",
           "showingRectangles":sum(api["visible"](r) and r["window"] is not None for r in b)}
         if route=="client":
@@ -215,6 +303,14 @@ def observe(api):
     # Select once on an actual wide route, then observe both directions without
     # reselecting. Transition between route families at 900 only, so legacy
     # compact detail navigation cannot conflict with the existing connector.
+    if fixture:
+        resize_to(900,"setup-fixture-wide")
+        click(button(name("Beta")),"fixture-select-beta")
+        for i,w in enumerate(WIDTHS):sample("fixture",i,w)
+        rows=[r for r in ledger if r.get("route")=="fixture"]
+        receipt["fixtureGeometryQualified"]=len(rows)==len(WIDTHS) and all(r["verifiedRouteState"]["detailWitness"]["geometryQualified"] for r in rows)
+        if not receipt["fixtureGeometryQualified"]:raise RuntimeError("generic native fixture detail geometry failed; raw observations retained")
+        return
     resize_to(900,"setup-machines-wide")
     wait(button(name("Settings")),"observer-settings")
     if not reference:
@@ -242,7 +338,10 @@ def observe(api):
         receipt["machinesSelectionRestoredAfterSettings"]=route_state(tree(),"machines",900)
         receipt["nativeLayoutEvidenceComplete"]=True
         receipt["desktopWideContractMatchesObserved"]=all(r["verifiedRouteState"].get("desktopWideContractMatchesObserved",True) for r in ledger if r.get("route") in ("machines","settings"))
-        if not receipt["desktopWideContractMatchesObserved"]:raise RuntimeError("desktop presentation mismatch")
+        ui_rows=[r for r in ledger if r.get("route") in ("machines","settings")]
+        receipt["allDetailGeometryQualified"]=len(ui_rows)==2*len(WIDTHS) and all(r["verifiedRouteState"].get("detailWitness",{}).get("geometryQualified",False) for r in ui_rows)
+        if not receipt["desktopWideContractMatchesObserved"] or not receipt["allDetailGeometryQualified"]:
+            raise RuntimeError("desktop presentation or detail title/action containment failed; all raw captures retained")
         return
     endpoint,_=api["connect_product_bridge"]()
     for i,w in enumerate(WIDTHS):sample("client",i,w)

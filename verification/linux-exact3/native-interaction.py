@@ -485,7 +485,7 @@ def fixture():
 
 
 try:
-    if MODE in ("product-layout-observer","product-layout-ui-observer","gtk-layout-reference"):
+    if MODE in ("product-layout-observer","product-layout-ui-observer","gtk-layout-reference","fixture-layout-ui-observer"):
         import importlib.util
         spec = importlib.util.spec_from_file_location("native_layout_observer", Path(__file__).with_name("native-layout-observer.py"))
         observer = importlib.util.module_from_spec(spec)

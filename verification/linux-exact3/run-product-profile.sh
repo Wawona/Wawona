@@ -46,7 +46,7 @@ observer_cleanup() {
   exit "$cleanup_rc"
 }
 observer_profile=false
-case "$profile" in product-layout-observer|product-layout-ui-observer|gtk-layout-reference) observer_profile=true;; esac
+case "$profile" in product-layout-observer|product-layout-ui-observer|gtk-layout-reference|fixture-layout-ui-observer) observer_profile=true;; esac
 if test "$observer_profile" = true; then trap observer_cleanup EXIT; fi
 # Real per-session GNOME interface preference informs Exact's native appearance
 # watcher; GTK_THEME selects the matching toolkit theme, not a separate palette.

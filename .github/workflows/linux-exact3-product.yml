@@ -32,7 +32,7 @@ jobs:
     # Keep every full product gate intact; only this explicitly labelled
     # diagnostic push/manual mode runs the separate frozen observer job.
     if: >-
-      github.ref == 'refs/heads/ben/linux-reconcile-1229' && !inputs.transport_observer && !(inputs.observer_only || (github.event_name == 'push' && github.event.head_commit.message == 'Linux: observe frozen native GTK layout without rebuilding'))
+      github.ref == 'refs/heads/ben/linux-reconcile-1229' && !inputs.transport_observer && !(inputs.observer_only || (github.event_name == 'push' && github.event.head_commit.message == 'Linux: observe frozen native GTK layout without rebuilding')) && !(github.event_name == 'push' && github.event.head_commit.message == 'Linux: diagnose native GTK split geometry')
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     env:
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: Wawona/exact
-          ref: 670e55aa729e8c741b25018f3f4671e7092370ae
+          ref: 21f580aefefc2292775aadfe27b32fbc6ed434fb
           path: exact-candidate
           persist-credentials: false
       # Materialize only the two immutable legacy ABI files by Git transport.
@@ -529,41 +529,7 @@ jobs:
         id: compare_native
         run: |
           set -euo pipefail
-          python3 - <<'PY_COMPARE'
-          import json, math
-          from pathlib import Path
-          def valid_rect(v):
-              return isinstance(v,(list,tuple)) and len(v)==4 and all(type(x) in (int,float) and math.isfinite(x) for x in v) and v[2]>0 and v[3]>0
-          e=Path("evidence")
-          def rows(profile):
-              p=e/profile/"layout-ledger.json"
-              return [r for r in json.loads(p.read_text()) if r.get("event")=="stable native layout"] if p.exists() else []
-          p=rows("product-layout-ui-observer");r=rows("gtk-layout-reference")
-          expected=[(route,w) for route in ("machines","settings") for w in (540,900,1280,900,540)]
-          def keys(rows):return [(v["route"],v["width"]) for v in rows]
-          comparisons=[]
-          for i,(route,width) in enumerate(expected):
-              required={"selectedRow","title","search"} if route=="machines" else {"selectedRow","title","settingControl"}
-              if i>=len(p) or i>=len(r) or keys(p[:i+1])!=expected[:i+1] or keys(r[:i+1])!=expected[:i+1]:
-                  comparisons.append({"route":route,"width":width,"status":"missing matched native observation","missingExpectedMetrics":sorted(required)});continue
-              x,y=p[i],r[i]
-              actual=x["verifiedRouteState"];stock=y["verifiedRouteState"]["measured"]["widgets"]
-              fields={"selectedRow":"currentMachine" if route=="machines" else "sectionRow","title":"detail" if route=="machines" else "section","search":"search","settingControl":"setting"}
-              metrics={}
-              for k,v in fields.items():
-                  if k in stock and v in actual and valid_rect(actual[v].get("window")) and valid_rect(stock[k]):
-                      a=actual[v]["window"];b=stock[k]
-                      metrics[k]={"productWindowExtents":a,"stockGtkAllocation":b,"widthDelta":a[2]-b[2],"heightDelta":a[3]-b[3]}
-              missing=sorted(required-set(metrics))
-              comparisons.append({"route":route,"width":width,"matchedViewport":abs(x["frame"]["width"]-y["frame"]["width"])<=8 and abs(x["frame"]["height"]-y["frame"]["height"])<=8,
-                                  "productScreenshotSha256":x["captureSha256"],"stockScreenshotSha256":y["captureSha256"],
-                                  "metrics":metrics,"missingExpectedMetrics":missing,
-                                  "status":"required metrics missing" if missing else "matched metric inputs only",
-                                  "note":"Different coordinate sources; compare logical width/height only, not position; no visual grade."})
-          result={"productObservations":len(p),"referenceObservations":len(r),"matched":comparisons,"referenceOnly":True,"visualAcceptance":False}
-          (e/"native-stock-comparison.json").write_text(json.dumps(result,indent=2)+"\n")
-          assert keys(p)==expected and keys(r)==expected and all(c.get("matchedViewport") and "title" in c.get("metrics",{}) and not c["missingExpectedMetrics"] for c in comparisons)
-          PY_COMPARE
+          python3 verification/linux-exact3/compare-native-layout.py
       - name: Parked actual read-only client geometry (manual transport opt-in only)
         if: github.event_name == 'workflow_dispatch' && inputs.observer_only && inputs.transport_observer && steps.compare_native.outcome == 'success'
         id: observe_native
@@ -672,6 +638,253 @@ jobs:
         if: always()
         with:
           name: linux-frozen-native-layout-observer
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
+
+  native-geometry-diagnostic:
+    # Exact source-only diagnostic push, not any existing product/transport job.
+    if: >-
+      github.ref == 'refs/heads/ben/linux-reconcile-1229' && github.event_name == 'push' && github.event.head_commit.message == 'Linux: diagnose native GTK split geometry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - name: Initialize independent diagnostic receipt before checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/linux-geometry-proof"
+          printf 'run=%s\nworkflow_sha=%s\ntransport=disabled\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/linux-geometry-proof/preflight.txt"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: Wawona/exact
+          ref: 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          path: exact-candidate
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52688488583
+          name: linux-native-pointer-reuse
+          path: frozen-download
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52688488583
+          name: linux-exact3-product-native
+          path: frozen-prior-evidence
+      - name: Verify immutable diagnostic-only delta and frozen Linux core
+        id: verify_inputs
+        run: |
+          set -euo pipefail
+          mkdir -p evidence frozen
+          base=d098c99eebd3ccad7b5207ebf8bf3fa0c003a15d
+          test "$(git rev-parse HEAD^)" = 4cbf13d8698595d33ff86cd62283c916b21d8cc7
+          test "$(git rev-parse "$base^{tree}")" = bad41564ec00be6761bee3a0c4e82c249280cdda
+          git merge-base --is-ancestor "$base" HEAD
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          printf '%s\n' .github/workflows/linux-exact3-product.yml exact3-integration.toml verification/linux-exact3/compare-native-layout.py verification/linux-exact3/native-gtk-reference.py verification/linux-exact3/native-interaction.py verification/linux-exact3/native-layout-observer.py verification/linux-exact3/run-product-profile.sh verification/linux-exact3/test_native_layout_geometry.py verification/linux-exact3/verify-native-geometry-trace.py | LC_ALL=C sort | diff - <(git diff --name-only "$base" HEAD | LC_ALL=C sort)
+          printf '%s\n' host/linux/src/desktop.rs host/linux/src/desktop/backend.rs host/linux/src/desktop/geometry_trace.rs host/linux/src/desktop/scroll.rs host/linux/src/desktop/worker.rs host/linux/tests/desktop/flex-scroll-geometry.contract | LC_ALL=C sort | diff - <(git -C exact-candidate diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git -C exact-candidate rev-parse HEAD)" = 21f580aefefc2292775aadfe27b32fbc6ed434fb
+          test "$(git -C exact-candidate rev-parse HEAD^)" = 670e55aa729e8c741b25018f3f4671e7092370ae
+          test "$(git -C exact-candidate rev-parse HEAD^{tree})" = 9c0a82f09a2bdf84ff585863ef296d51167aa6c6
+          python3 - <<'PY_PIN'
+          import subprocess,tomllib
+          assert tomllib.load(open('exact3-integration.toml','rb'))['framework']['pinned_commit']==subprocess.check_output(['git','-C','exact-candidate','rev-parse','HEAD'],text=True).strip()
+          PY_PIN
+          printf '%s  %s\n' 4b1d01547ac7b5f462558069f94c3e7d949545a4eecac5beb59451da572c45f1 frozen-download/pointer-native-bundle.tar | sha256sum -c
+          tar --extract --file frozen-download/pointer-native-bundle.tar --directory frozen --no-same-owner
+          (cd frozen && sha256sum -c SHA256SUMS) | tee evidence/frozen-hashes.txt
+          cmp <(git ls-tree --full-tree -r "$base") frozen/wawona-git-tree.txt
+          test "$(cat frozen/wawona-source-sha.txt)" = "$base"
+          test "$(cat frozen/exact-sha.txt)" = 670e55aa729e8c741b25018f3f4671e7092370ae
+          printf '%s  %s\n' 9854161ce8a7203d26eba26ec587188844bc9b09fadb82796647491835418010 apps/wawona-exact3/app.contract fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be frozen/product/lib/libwawona.so 3228b2512f680061cb6fa4a42292d058874abec31c994207fd2feaf67ade18c9 frozen-prior-evidence/sdk.json | sha256sum -c
+          cp frozen/core-build.json evidence/reused-core-build.json
+          cp frozen/SHA256SUMS evidence/reused-core-source-SHA256SUMS.txt
+          cp frozen-prior-evidence/sdk.json evidence/historical-sdk.json
+          git rev-parse HEAD > evidence/wawona-source-sha.txt
+          git rev-parse HEAD^{tree} > evidence/wawona-tree.txt
+          git -C exact-candidate rev-parse HEAD > evidence/exact-sha.txt
+          git -C exact-candidate rev-parse HEAD^{tree} > evidence/exact-tree.txt
+          git diff --name-only "$base" HEAD > evidence/diagnostic-delta.txt
+          sha256sum apps/wawona-exact3/app.contract apps/wawona-exact3/app.json apps/wawona-exact3/modules/wawona-present/linux/lib.rs exact3-integration.toml exact-candidate/Cargo.lock Cargo.lock > evidence/source-inputs.txt
+      - name: Provision matching GTK SDK and run pure observer regression
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libgtk-4-dev libadwaita-1-dev libxkbcommon-dev xkb-data weston adwaita-icon-theme librsvg2-common dbus-x11 xvfb xauth imagemagick x11-utils xdotool at-spi2-core python3-pyatspi gsettings-desktop-schemas dconf-service libglib2.0-bin
+          pkg-config --modversion gtk4 libadwaita-1 xkbcommon > evidence/toolkit.txt
+          diff frozen-prior-evidence/toolkit.txt evidence/toolkit.txt
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup target add --toolchain 1.100.1 wasm32-unknown-unknown
+          rustc -vV > evidence/exact-rustc.txt
+          tools="$RUNNER_TEMP/exact-ts-tools"
+          mkdir -p "$tools/bin"
+          npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 typescript@7.0.2
+          ln -s ../node_modules/@esbuild/linux-x64/bin/esbuild "$tools/bin/esbuild"
+          ln -s ../node_modules/typescript/bin/tsc "$tools/bin/tsc"
+          echo "EXACT_TS_TOOLS_DIR=$tools" >> "$GITHUB_ENV"
+          PYTHONDONTWRITEBYTECODE=1 python3 verification/linux-exact3/test_native_layout_geometry.py 2>&1 | tee evidence/observer-unit-tests.txt
+      - name: Compile only actual source-built Exact CLI and plain native GTK fixture runner
+        working-directory: exact-candidate
+        run: |
+          set -euo pipefail
+          cargo fetch --locked --target x86_64-unknown-linux-gnu 2>&1 | tee ../evidence/sdk-fetch.txt
+          cargo build --locked -p exact-cli --bin exact 2>&1 | tee ../evidence/cli-build.txt
+          cargo build --locked --offline -p exact-linux --bin exact-linux-desktop --features desktop 2>&1 | tee ../evidence/fixture-host-build.txt
+          python3 scripts/stage-linux-provider-sdk.py --source . --exact-bin target/debug/exact --script | tee ../evidence/sdk.json
+          sha256sum target/debug/exact target/debug/exact-linux-desktop target/debug/linux-sdk/script-Provider.lock target/debug/linux-sdk-receipt.json > ../evidence/exact-host-sha256.txt
+          python3 - <<'PY_SDK'
+          import hashlib,json,subprocess,runpy
+          from pathlib import Path
+          p=Path('target/debug');r=json.loads((p/'linux-sdk-receipt.json').read_text());emitted=json.load(open('../evidence/sdk.json'))
+          assert emitted.pop('reused') is False and r==emitted and r['source']==subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert r['binarySha256']==hashlib.sha256((p/'exact').read_bytes()).hexdigest() and r['lockSha256']==hashlib.sha256((p/'linux-sdk/script-Provider.lock').read_bytes()).hexdigest()
+          assert r['features']==['desktop','script'] and r['target']=='x86_64-unknown-linux-gnu' and r['lock']=='script-Provider.lock'
+          tree_digest=runpy.run_path('scripts/stage-linux-provider-sdk.py')['tree_digest']
+          assert r['treeSha256']==tree_digest(p/'linux-sdk')
+          PY_SDK
+      - name: Package actual generic fixture and unchanged Wawona app with reused core
+        id: package_geometry
+        env:
+          EXACT_LINUX_BUILD_TRACE: '1'
+        run: |
+          set -euo pipefail
+          exact="$GITHUB_WORKSPACE/exact-candidate/target/debug/exact"
+          fixture="$RUNNER_TEMP/linux-geometry-fixture"
+          product="$RUNNER_TEMP/linux-geometry-product"
+          mkdir -p "$fixture"
+          cp exact-candidate/host/linux/tests/desktop/flex-scroll-geometry.contract "$fixture/app.contract"
+          printf '%s\n' '{"app":{"id":"org.example.exact.flexgeometry","name":"Flex Scroll Geometry"},"host":{"linux":{"store":false}}}' > "$fixture/app.json"
+          cp -a apps/wawona-exact3 "$product"
+          mkdir -p "$product/native"
+          cp frozen/product/lib/libwawona.so "$product/native/"
+          python3 - "$product" <<'PY_PRODUCT'
+          import hashlib,json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]);path=p/'app.json';data=json.loads(path.read_text());sha=hashlib.sha256((p/'native/libwawona.so').read_bytes()).hexdigest()
+          assert data['host']['linux']['store'] is False and sha=='fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be'
+          data['host']['linux']['nativeLibraries']=[{'file':'native/libwawona.so','sha256':sha}]
+          path.write_text(json.dumps(data,indent=2)+'\n')
+          PY_PRODUCT
+          cmp apps/wawona-exact3/app.contract "$product/app.contract"
+          sha256sum "$fixture/app.contract" "$fixture/app.json" "$product/app.contract" "$product/app.json" "$product/modules/wawona-present/linux/lib.rs" > evidence/staged-inputs.txt
+          (cd "$fixture"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/fixture-check.json
+          (cd "$fixture"; "$exact" build linux --out "$RUNNER_TEMP/linux-geometry-fixture-out" --json; ) 2>&1 | tee evidence/fixture-build.json
+          (cd "$product"; "$exact" check linux app.contract --json; ) 2>&1 | tee evidence/product-check.json
+          (cd "$product"; "$exact" build linux --out "$RUNNER_TEMP/linux-geometry-product-out" --json; ) 2>&1 | tee evidence/product-build.json
+          mapfile -t fixture_apps < <(find "$RUNNER_TEMP/linux-geometry-fixture-out" -type f -name app -executable)
+          mapfile -t product_apps < <(find "$RUNNER_TEMP/linux-geometry-product-out" -type f -name app -executable)
+          test "${#fixture_apps[@]}" -eq 1 && test "${#product_apps[@]}" -eq 1
+          fixture_app="${fixture_apps[0]}"; product_app="${product_apps[0]}"
+          cmp "$fixture_app" "$GITHUB_WORKSPACE/exact-candidate/target/debug/exact-linux-desktop"
+          test "$(sha256sum "$(dirname "$product_app")/lib/libwawona.so" | cut -d' ' -f1)" = fa9b9b0e1430fab14c82d4dbe8d51e01dc3ebd105c67ceadb60ae268404190be
+          env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT "$product_app" --verify 2>&1 | tee evidence/product-verify.txt
+          readelf -hW "$fixture_app" | tee evidence/fixture-elf.txt
+          readelf -hW "$product_app" | tee evidence/product-elf.txt
+          for f in evidence/fixture-elf.txt evidence/product-elf.txt; do grep -q ELF64 "$f"; grep -q 'Advanced Micro Devices X86-64' "$f"; done
+          ldd "$fixture_app" | tee evidence/fixture-ldd.txt
+          ldd "$product_app" | tee evidence/product-ldd.txt
+          grep -F "$(dirname "$product_app")/lib/libwawona.so" evidence/product-ldd.txt
+          ! grep -q 'not found' evidence/fixture-ldd.txt evidence/product-ldd.txt
+          grep -F 'libgtk-4.so' evidence/fixture-ldd.txt
+          grep -F 'libgtk-4.so' evidence/product-ldd.txt
+          sha256sum "$fixture_app" "$product_app" "$(dirname "$product_app")/lib/libwawona.so" > evidence/new-native-binaries.sha256
+          # Retain only new package closures plus source/SDK receipts, no guests, core recompilation or transport.
+          mkdir -p geometry-bundles/fixture geometry-bundles/product
+          cp -a "$(dirname "$fixture_app")/." geometry-bundles/fixture/
+          cp -a "$(dirname "$product_app")/." geometry-bundles/product/
+          test -z "$(find geometry-bundles -type l -print -quit)"
+          cp evidence/{exact-sha.txt,exact-tree.txt,wawona-source-sha.txt,wawona-tree.txt,source-inputs.txt,staged-inputs.txt,exact-host-sha256.txt,sdk.json,reused-core-build.json} geometry-bundles/
+          (cd geometry-bundles; find . -type f -print0 | sort -z | xargs -0 sha256sum > ../geometry-bundle-SHA256SUMS)
+          mv geometry-bundle-SHA256SUMS geometry-bundles/SHA256SUMS
+          (cd geometry-bundles; sha256sum -c SHA256SUMS)
+          tar -C geometry-bundles -cf geometry-bundles.tar .
+          test "$(stat -c %s geometry-bundles.tar)" -le 167772160
+          sha256sum geometry-bundles.tar > evidence/geometry-bundles-sha256.txt
+          echo "GEOMETRY_FIXTURE_APP=$fixture_app" >> "$GITHUB_ENV"
+          echo "GEOMETRY_PRODUCT_APP=$product_app" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.package_geometry.outcome == 'success'
+        with:
+          name: linux-geometry-native-packages
+          path: geometry-bundles.tar
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - name: Actual generic native fixture, no transport
+        if: always() && steps.package_geometry.outcome == 'success'
+        id: trace_fixture
+        run: |
+          set -euo pipefail
+          profile=fixture-layout-ui-observer
+          mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland"
+          result=0
+          env -u WWN_NATIVE_TEST_ENDPOINT -u WWN_NATIVE_TEST_TOKEN -u WWN_NATIVE_TEST_POINTER_TOKEN -u WWN_NATIVE_POINTER_CLIENT_LOG EXACT_GTK_LAYOUT_TRACE=1 WAWONA_NATIVE_APP="$GEOMETRY_FIXTURE_APP" XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland" timeout --kill-after=10s 8m dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" 105 540 || result=$?
+          grep -Fxq 'profile_cleanup_exit=0' "evidence/$profile/profile-cleanup.txt"
+          for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
+          exit "$result"
+      - name: Actual Wawona Machines and Settings diagnostic, no transport
+        if: always() && steps.package_geometry.outcome == 'success'
+        id: trace_product
+        run: |
+          set -euo pipefail
+          profile=product-layout-ui-observer
+          mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland"
+          result=0
+          env -u WWN_NATIVE_TEST_ENDPOINT -u WWN_NATIVE_TEST_TOKEN -u WWN_NATIVE_TEST_POINTER_TOKEN -u WWN_NATIVE_POINTER_CLIENT_LOG EXACT_GTK_LAYOUT_TRACE=1 WAWONA_NATIVE_APP="$GEOMETRY_PRODUCT_APP" XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland" timeout --kill-after=10s 8m dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" 106 540 || result=$?
+          grep -Fxq 'profile_cleanup_exit=0' "evidence/$profile/profile-cleanup.txt"
+          for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
+          exit "$result"
+      - name: Independent stock reference, no trace or transport
+        if: always() && steps.package_geometry.outcome == 'success'
+        id: reference_geometry
+        run: |
+          set -euo pipefail
+          profile=gtk-layout-reference
+          mkdir -m 700 "$RUNNER_TEMP/$profile-config" "$RUNNER_TEMP/$profile-wayland"
+          result=0
+          env -u EXACT_GTK_LAYOUT_TRACE -u WWN_NATIVE_TEST_ENDPOINT -u WWN_NATIVE_TEST_TOKEN -u WWN_NATIVE_TEST_POINTER_TOKEN -u WWN_NATIVE_POINTER_CLIENT_LOG XDG_CONFIG_HOME="$RUNNER_TEMP/$profile-config" XDG_RUNTIME_DIR="$RUNNER_TEMP/$profile-wayland" timeout --kill-after=10s 8m dbus-run-session -- bash verification/linux-exact3/run-product-profile.sh "$profile" 107 540 || result=$?
+          grep -Fxq 'profile_cleanup_exit=0' "evidence/$profile/profile-cleanup.txt"
+          for path in "$RUNNER_TEMP/$profile-wayland/$profile-wayland" "$RUNNER_TEMP/$profile-wayland/$profile-wayland.lock"; do test ! -e "$path" && test ! -L "$path"; done
+          exit "$result"
+      - name: Trace coverage only (not geometry acceptance)
+        if: always() && steps.package_geometry.outcome == 'success'
+        id: verify_trace
+        run: python3 verification/linux-exact3/verify-native-geometry-trace.py
+      - name: Compare actual native product and stock reference
+        if: always() && steps.package_geometry.outcome == 'success'
+        id: compare_geometry
+        run: python3 verification/linux-exact3/compare-native-layout.py
+      - name: Preserve exact source, raw trace, captures and independent stage status
+        if: always()
+        env:
+          INPUTS: ${{ steps.verify_inputs.outcome }}
+          PACKAGE: ${{ steps.package_geometry.outcome }}
+          FIXTURE: ${{ steps.trace_fixture.outcome }}
+          PRODUCT: ${{ steps.trace_product.outcome }}
+          REFERENCE: ${{ steps.reference_geometry.outcome }}
+          TRACE: ${{ steps.verify_trace.outcome }}
+          COMPARE: ${{ steps.compare_geometry.outcome }}
+        run: |
+          mkdir -p evidence
+          if test -d "$RUNNER_TEMP/linux-geometry-proof"; then cp -a "$RUNNER_TEMP/linux-geometry-proof/." evidence/; fi
+          printf 'inputs=%s\npackage=%s\nfixture=%s\nproduct=%s\nreference=%s\ntrace=%s\ncomparison=%s\ntransport=disabled\n' "$INPUTS" "$PACKAGE" "$FIXTURE" "$PRODUCT" "$REFERENCE" "$TRACE" "$COMPARE" > evidence/stage-outcomes.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-native-geometry-diagnostic
           path: evidence/
           retention-days: 7
           if-no-files-found: error
